@@ -17,10 +17,16 @@ import sharp from "sharp";
 import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
-import { createNanoGPT } from "../ai-stream/providers/nano-gpt";
+import {
+  createNanoGPT,
+  LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES,
+} from "../ai-stream/providers/nano-gpt";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
-import { imageVisionModelOptions } from "../ai-stream/vision-models";
+import {
+  ImageVisionModelId,
+  imageVisionModelOptions,
+} from "../ai-stream/vision-models";
 import { buildStorageFilePath } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { ApiProvider } from "../models/models";
@@ -64,12 +70,14 @@ it("asks for the original image when the saved attachment is missing", async () 
   expect(dispatch).not.toHaveBeenCalled();
 });
 
-it.each([false, true])("validates the image before sending it to vision (truncated: %s)", async (truncated) => {
+it.each(["inline", "truncated", "remote"])(
+  "validates the %s image before sending it to vision",
+  async (source) => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
   const model = imageVisionModelOptions.find(
-    (option) => option.apiProvider === ApiProvider.NANO_GPT,
+    (option) => option.id === ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   );
   if (!model) {
     expect(model).toBeDefined();
@@ -97,7 +105,7 @@ it.each([false, true])("validates the image before sending it to vision (truncat
   );
   let now = 0;
   spyOn(performance, "now").mockImplementation(() => now);
-  const send = mock(async () => {
+  const send = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => {
     now += 30_000;
     return Response.json(
       {
@@ -125,11 +133,28 @@ it.each([false, true])("validates the image before sending it to vision (truncat
     createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
   );
   const callerToolCallId = "describe-image-timing-fixture";
-  const png = (await sharp({
-    create: { width: 8, height: 8, channels: 3, background: "#f00" },
-  }).png().toBuffer()).toString("base64");
+  const size = source === "remote" ? 512 : 8;
+  const pngBytes = await sharp({
+    create: { width: size, height: size, channels: 3, background: "#f00" },
+  }).png({ compressionLevel: 0 }).toBuffer();
+  const png = pngBytes.toString("base64");
+  const remoteUrl = "https://cdn.example.test/photo.png";
+  if (source === "remote") {
+    expect(model.providerModel).toBe("openuncensored/deepseek-v4.1-flash-1214-uncensored");
+    expect(pngBytes.byteLength).toBeGreaterThan(LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES);
+    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+      ok: true,
+      data: pngBytes,
+      mediaType: "image/png",
+      evidence: { disposition: "downloaded", redirectHops: 0 },
+    });
+  }
   const result = await DescribeImageRepository.describeImage(
-    { fileUrl: `data:image/png;base64,${truncated ? png.slice(0, 40) : png}` },
+    {
+      fileUrl: source === "remote"
+        ? remoteUrl
+        : `data:image/png;base64,${source === "truncated" ? png.slice(0, 40) : png}`,
+    },
     {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -142,7 +167,7 @@ it.each([false, true])("validates the image before sending it to vision (truncat
     { ...rootlessToolExecutionContext(), callerToolCallId },
   );
 
-  if (truncated) {
+  if (source === "truncated") {
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
@@ -157,6 +182,9 @@ it.each([false, true])("validates the image before sending it to vision (truncat
     data: { text: "A red square." },
   });
   expect(send).toHaveBeenCalledTimes(1);
+  if (source === "remote") {
+    expect(send.mock.calls[0]?.[1]?.body).toContain("data:image/png;base64,");
+  }
   expect(takeMediaToolTiming(callerToolCallId)).toEqual({
     tool: "describe_image",
     resolveMs: 0,
@@ -172,7 +200,7 @@ it.each([false, true])("validates the image before sending it to vision (truncat
         edgeRequestId: "fixture-edge",
         imageInput: {
           delivery: "inline",
-          bytes: Buffer.from(png, "base64").length,
+          bytes: pngBytes.byteLength,
         },
         inputTokens: 10,
         outputTokens: 3,
@@ -180,7 +208,8 @@ it.each([false, true])("validates the image before sending it to vision (truncat
       },
     ],
   });
-});
+  },
+);
 
 it("keeps an authorized PDF out of vision and returns localized guidance", async () => {
   const locale = "de-DE";

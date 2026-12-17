@@ -46,7 +46,10 @@ import type { UploadLookupFailure } from "../cortex/mounts/uploads";
 import { getEnvAvailability } from "../env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { ApiProvider } from "../models/models";
-import { toVisionImageFormat } from "../shared/compact-vision-image";
+import {
+  compactImageForVision,
+  toVisionImageFormat,
+} from "../shared/compact-vision-image";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
@@ -436,25 +439,30 @@ export class DescribeImageRepository {
             | undefined;
           let imageInput: MediaProviderAttempt["imageInput"];
           try {
-            // Prefer the validated public URL for large images on NanoGPT
-            // (which supports remote image_url references) to avoid multi-MB
-            // inline base64 POST bodies that trigger edge keep-alive resets.
-            const imagePartData =
+            // NanoGPT's OpenUncensored DeepSeek 1214 route rejects
+            // remote_image_url_input. Send the validated bytes on that route.
+            const usePublicUrl =
               !visionImage.converted &&
               model.apiProvider === ApiProvider.NANO_GPT &&
+              model.providerModel !==
+                "openuncensored/deepseek-v4.1-flash-1214-uncensored" &&
               remoteUrl &&
               downloaded?.ok &&
               downloaded.data.byteLength >=
                 LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES &&
               (remoteUrl.protocol === "https:" ||
-                remoteUrl.protocol === "http:")
-                ? remoteUrl
-                : visionImage.converted
-                  ? visionImage.bytes
-                  : mediaData;
+                remoteUrl.protocol === "http:");
+            const inlineImage = usePublicUrl
+              ? null
+              : await compactImageForVision(
+                  visionImage.bytes,
+                  visionImage.mimeType,
+                  logger,
+                );
             imageInput = {
-              delivery: imagePartData instanceof URL ? "url" : "inline",
-              bytes: visionImage.bytes.byteLength,
+              delivery: inlineImage ? "inline" : "url",
+              bytes:
+                inlineImage?.bytes.byteLength ?? visionImage.bytes.byteLength,
             };
             const result = await aiGenerateText({
               model: languageModel,
@@ -467,8 +475,9 @@ export class DescribeImageRepository {
                     // OpenRouter as a generic "file" the model can't see.
                     {
                       type: "file" as const,
-                      data: imagePartData,
-                      mediaType: visionImage.mimeType,
+                      data:
+                        inlineImage?.bytes ?? remoteUrl ?? visionImage.bytes,
+                      mediaType: inlineImage?.mimeType ?? visionImage.mimeType,
                     },
                     {
                       type: "text" as const,
