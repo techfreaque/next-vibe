@@ -1,8 +1,13 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  recordBrowserTransportFailure,
+  resetBrowserTransportEvidenceForTests,
+} from "next-vibe/logger/browser-transport-evidence";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
+import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/call-api";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -251,10 +256,68 @@ describe("sendWithOneResend", () => {
     ).toBe(2);
   });
 
+  it("backs off a lost multipart send when another request on the connection also failed", async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    Object.defineProperties(globalThis, {
+      document: { configurable: true, value: new EventTarget() },
+      window: { configurable: true, value: new EventTarget() },
+    });
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("visible");
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const controller = new AbortController();
+    const attempt = { requestId: "upload", lostResponseAdmitted: false };
+    const data = {
+      ...send,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      attachments: [new File(["attachment"], "draft.txt")],
+    };
+    let calls = 0;
+    setConcurrentDropRetryDelaysForTests([25]);
+    try {
+      const resumed = sendWithOneResend({
+        data,
+        attempt,
+        signal: controller.signal,
+        logger,
+        sendPost: async () => {
+          calls += 1;
+          if (calls === 1) {
+            recordBrowserTransportFailure("http", "sibling", Date.now());
+            return lost;
+          }
+          return ok;
+        },
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(calls).toBe(1);
+      expect(await resumed).toBe(ok);
+      expect(calls).toBe(2);
+    } finally {
+      controller.abort();
+      setConcurrentDropRetryDelaysForTests();
+      resetBrowserTransportEvidenceForTests();
+      visibility.mockRestore();
+      online.mockRestore();
+      if (originalDocument) {
+        Object.defineProperty(globalThis, "document", originalDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (originalWindow) {
+        Object.defineProperty(globalThis, "window", originalWindow);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+    }
+  });
+
   it.each([
     [DefaultFolderId.INCOGNITO, ChatMessageRole.ASSISTANT],
     [DefaultFolderId.INCOGNITO, ChatMessageRole.ERROR],
     [DefaultFolderId.PRIVATE, ChatMessageRole.ASSISTANT],
+    [DefaultFolderId.PRIVATE, ChatMessageRole.USER],
   ] satisfies [DefaultFolderId, ChatMessageRole][])(
     "keeps a %s send whose sequenced %s arrived over the socket after the POST failed",
     async (rootFolderId, role) => {
@@ -284,8 +347,9 @@ describe("sendWithOneResend", () => {
       });
       const reply = buildSseMessageRow({
         ...placeholder,
-        id: crypto.randomUUID(),
+        id: role === ChatMessageRole.USER ? parentId : crypto.randomUUID(),
         role,
+        parentId: role === ChatMessageRole.USER ? null : parentId,
         sequenceId: crypto.randomUUID(),
         metadata: {},
       });

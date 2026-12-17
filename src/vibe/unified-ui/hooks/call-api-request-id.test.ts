@@ -2024,7 +2024,9 @@ describe("request id propagation", () => {
     });
     const clock = spyOn(Date, "now").mockReturnValue(1_795_407_002_300);
     try {
-      const { callApi } = await import("./call-api");
+      const { callApi, setConcurrentDropRetryDelaysForTests } = await import(
+        "./call-api"
+      );
       recordBrowserTransportFailure(
         "websocket",
         "browser-socket-request",
@@ -2218,6 +2220,39 @@ describe("request id propagation", () => {
         data: { unreadCount: 2 },
       });
       expect(sentHeaders.length - beforeNotification).toBe(2);
+
+      const truncatedJson = (): Response =>
+        new Response(
+          new ReadableStream({
+            start(controller): void {
+              controller.error(new TypeError("Failed to fetch"));
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      queuedResponses.push(truncatedJson(), truncatedJson());
+      setConcurrentDropRetryDelaysForTests([0]);
+      try {
+        const lostBody = await callApi<CreateApiEndpointAny>(
+          notificationCountDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        );
+        expect(lostBody).toMatchObject({
+          success: false,
+          interruptedReadResponse: true,
+        });
+        expect(lostBody.success ? undefined : lostBody.noHttpResponse).toBeUndefined();
+      } finally {
+        setConcurrentDropRetryDelaysForTests();
+      }
 
       const beforeAbortedBody = sentHeaders.length;
       queuedResponses.push(

@@ -13,7 +13,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/call-api";
+import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/call-api";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
@@ -93,9 +93,8 @@ export function isResendableIncognitoSend(
   );
 }
 
-/** A sequenced child, including a terminal error, proves the server ran
- * the turn even when its POST response never reached the browser. */
-function hasSequencedReply(
+/** A server-confirmed user message or its sequenced child proves admission. */
+function hasCachedAdmission(
   data: AiStreamPostRequestOutput,
   logger: EndpointLogger,
 ): boolean {
@@ -105,13 +104,15 @@ function hasSequencedReply(
     !!data.userMessageId &&
     getCachedMessages(data.threadId, data.rootFolderId, logger).some(
       (message) =>
-        message.parentId === data.userMessageId &&
         !!message.sequenceId &&
         !message.metadata?.isLocalOnly &&
         !message.metadata?.isOptimistic &&
-        (message.role === ChatMessageRole.ASSISTANT ||
-          message.role === ChatMessageRole.TOOL ||
-          message.role === ChatMessageRole.ERROR),
+        ((message.id === data.userMessageId &&
+          message.role === ChatMessageRole.USER) ||
+          (message.parentId === data.userMessageId &&
+            (message.role === ChatMessageRole.ASSISTANT ||
+              message.role === ChatMessageRole.TOOL ||
+              message.role === ChatMessageRole.ERROR))),
     )
   );
 }
@@ -156,7 +157,7 @@ export async function sendWithOneResend<
   ) {
     return first;
   }
-  if (hasSequencedReply(data, logger)) {
+  if (hasCachedAdmission(data, logger)) {
     attempt.lostResponseAdmitted = true;
     return first;
   }
@@ -164,11 +165,15 @@ export async function sendWithOneResend<
     return first;
   }
   if (typeof document !== "undefined") {
-    const retry = await waitForRequestRetry(startedAt, signal);
-    if (retry.outcome !== "retry" || signal.aborted) {
+    const retry = await waitForInterruptedWriteRetry(
+      startedAt,
+      attempt.requestId,
+      signal,
+    );
+    if (!retry || signal.aborted) {
       return first;
     }
-    if (hasSequencedReply(data, logger)) {
+    if (hasCachedAdmission(data, logger)) {
       attempt.lostResponseAdmitted = true;
       return first;
     }
@@ -194,7 +199,7 @@ export async function confirmSendAdmitted({
   locale: CountryLanguage;
 }): Promise<boolean> {
   const { threadId, userMessageId } = data;
-  if (hasSequencedReply(data, logger)) {
+  if (hasCachedAdmission(data, logger)) {
     return true;
   }
   if (
@@ -214,7 +219,7 @@ export async function confirmSendAdmitted({
     { threadId },
     locale,
   );
-  if (hasSequencedReply(data, logger)) {
+  if (hasCachedAdmission(data, logger)) {
     return true;
   }
   if (!response.success) {
@@ -236,7 +241,7 @@ export async function confirmSendAdmitted({
     { threadId, messageId: userMessageId },
     locale,
   );
-  return exact.success || hasSequencedReply(data, logger);
+  return exact.success || hasCachedAdmission(data, logger);
 }
 
 /** Load the stored turn: the reply may have finished while the page was away. */

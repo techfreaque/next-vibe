@@ -82,11 +82,14 @@ function hasRequiredPathParams(
 /** Reads again after network-loss failures, per streak of such failures. */
 const LOST_READ_MAX_RETRIES = 2;
 
-/** A cached result callApi marked as lost before any HTTP response. */
-export function isNoHttpResponseFailure<TData>(
+/** A cached read whose request or response body was lost in transit. */
+function isInterruptedRead<TData>(
   data: ResponseType<TData> | undefined,
 ): boolean {
-  return data?.success === false && data.noHttpResponse === true;
+  return (
+    data?.success === false &&
+    (data.noHttpResponse === true || data.interruptedReadResponse === true)
+  );
 }
 
 const noopUnsubscribe = (): void => undefined;
@@ -351,7 +354,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // TanStack's reconnect (online-manager.ts) and the next mount read it
     // again instead of showing the failure for the whole staleTime.
     staleTime: (cached) =>
-      isNoHttpResponseFailure(cached.state.data) ? 0 : staleTime,
+      isInterruptedRead(cached.state.data) ? 0 : staleTime,
     gcTime,
     refetchOnWindowFocus,
     refetchInterval,
@@ -399,13 +402,13 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     queryRef.current = query;
     hasAllPathParamsRef.current = hasAllPathParams;
   });
-  // A read the network lost before any HTTP response reads again once any
+  // A read the network interrupted reads again once any
   // request gets an answer (network-reachable.ts): the reconnect refetch can
   // fail too when the browser fires `online` before the link works (Firefox).
   // At most twice per loss streak, so an endpoint that only ever fails at the
   // transport cannot loop on other requests' successes.
   const lostReadRetriesRef = useRef(0);
-  const lostRead = enabled && isNoHttpResponseFailure(query.data);
+  const lostRead = enabled && isInterruptedRead(query.data);
   const lostReadAt = lostRead ? query.dataUpdatedAt : 0;
   useEffect(() => {
     // Each new lost result (dataUpdatedAt) arms one wake-up.

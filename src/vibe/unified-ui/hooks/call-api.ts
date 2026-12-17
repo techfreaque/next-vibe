@@ -775,6 +775,28 @@ export function waitForRequestRetry(
   });
 }
 
+/** Back off a replayable write whose connection also lost a sibling request. */
+export async function waitForInterruptedWriteRetry(
+  startedAt: number,
+  requestId: string | undefined,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (
+    requestId &&
+    hasConcurrentTransportDrop(Date.now(), new Set([requestId]), true)
+  ) {
+    const backoff = await waitForRetryBackoff(
+      concurrentDropRetryDelaysMs[0] ?? 0,
+      startedAt,
+      signal,
+    );
+    if (backoff.outcome === "page-unloaded" || signal.aborted) {
+      return false;
+    }
+  }
+  return (await waitForRequestRetry(startedAt, signal)).outcome === "retry";
+}
+
 // Online/offline/visibility history of this page, read by failure reports.
 const networkEventClock = createNetworkEventClock();
 let lastPagehide: { at: number; persisted: boolean } | null = null;
@@ -2338,6 +2360,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       interruptedResponse &&
       diag.phase === "fetch" &&
       (diag.status ?? null) === null;
+    const lostReadBody =
+      endpoint.method === Methods.GET &&
+      diag.phase === "response-body" &&
+      (interruptedResponse || abortedReadBody) &&
+      diag.status !== undefined &&
+      diag.status >= 200 &&
+      diag.status < 300;
     // Lost again: the held report keeps waiting (its streak grew). Any other
     // failure ends the wait and reports the held loss.
     if (readKey !== null && !lostBeforeResponse) {
@@ -2347,6 +2376,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // refetches on reconnect instead of keeping the failure for staleTime.
     if (lostBeforeResponse) {
       return { ...result, noHttpResponse: true };
+    }
+    if (lostReadBody) {
+      return { ...result, interruptedReadResponse: true };
     }
     if (
       confirmLostWrite &&
