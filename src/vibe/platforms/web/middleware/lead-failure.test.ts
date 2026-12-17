@@ -1682,6 +1682,14 @@ it("asks a stale chat document to refresh its identity without admitting the set
   expect(cookieless.headers.get("server-timing")).toBe(CHAT_SETTINGS_IDENTITY_MISSING_METRIC);
   expect(cookieless.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
 
+  settings.cookies.set("theme", "dark");
+  const preferencesOnly = await middleware(settings, options);
+  expect(preferencesOnly.status).toBe(401);
+  expect(preferencesOnly.headers.get("server-timing")).toBe(
+    CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+  );
+  expect(preferencesOnly.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+
   settings.headers.delete(DOCUMENT_EDGE_REQUEST_HEADER);
   const uncorrelated = await middleware(settings, options);
   expect(uncorrelated.status).toBe(401);

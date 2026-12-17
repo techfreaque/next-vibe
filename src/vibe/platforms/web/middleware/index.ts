@@ -818,6 +818,21 @@ export async function middleware(
           : null;
       const routeSegments = path.split("/").filter(Boolean).slice(2);
       const routePath = routeSegments.join("/");
+      const refreshChatIdentity =
+        requestId !== null &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        request.method === "GET" &&
+        routePath === "vibe/agent/chat/settings" &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        fetchSite === "same-origin" &&
+        (fetchMode === "cors" || fetchMode === "same-origin") &&
+        fetchDestination === "empty" &&
+        refererPage === "threads" &&
+        request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        readEdgeRequestId(
+          request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+        ) !== null;
       const safePath = sanitizeRoutePath(path);
       const route = safePath.split("/").slice(3).join("/");
       // Files have a per-file endpoint at threads/files/{threadId}/{filename}.
@@ -1167,16 +1182,9 @@ export async function middleware(
         const headers = {
           "Cache-Control": "private, no-store",
           ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
-          ...(requestId !== null &&
-            request.method === "GET" &&
-            routePath === "vibe/agent/chat/settings" &&
-            refererPage === "threads" &&
-            fetchDestination === "empty" &&
-            readEdgeRequestId(
-              request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
-            ) !== null && {
-              "Server-Timing": CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
-            }),
+          ...(refreshChatIdentity && {
+            "Server-Timing": CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+          }),
         };
         const response =
           request.method === "HEAD"
@@ -1772,23 +1780,6 @@ export async function middleware(
       if (!isTelemetryEndpoint) {
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
-      const refreshChatIdentity =
-        requestId !== null &&
-        reason === "missing" &&
-        request.method === "GET" &&
-        routePath === "vibe/agent/chat/settings" &&
-        authHeader === null &&
-        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
-        (request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value.length ?? 0) >=
-          32 &&
-        fetchSite === "same-origin" &&
-        (fetchMode === "cors" || fetchMode === "same-origin") &&
-        fetchDestination === "empty" &&
-        refererPage === "threads" &&
-        request.headers.has(PAGE_BUILD_HEADER_NAME) &&
-        readEdgeRequestId(
-          request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
-        ) !== null;
       const { t } = sharedTranslation.scopedT(locale);
       return NextResponseClass.json(
         {

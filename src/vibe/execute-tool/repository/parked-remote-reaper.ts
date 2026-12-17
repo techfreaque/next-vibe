@@ -249,7 +249,9 @@ export class ParkedRemoteCallReaper {
             output: pendingCallResults.output,
           })
           .from(pendingCallResults)
-          .where(eq(pendingCallResults.callId, pendingResultKey(userId, callId)))
+          .where(
+            eq(pendingCallResults.callId, pendingResultKey(userId, callId)),
+          )
           .limit(1);
       }
       if (received) {
