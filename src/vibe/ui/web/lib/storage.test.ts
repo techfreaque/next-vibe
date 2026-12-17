@@ -1226,7 +1226,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
-  it("keeps a visible write readable and retries on resume after commit abort", async () => {
+  it.each(["aborted commit", "read-only open"] as const)(
+    "keeps the edit readable and persists it on resume after a %s",
+    async (failure) => {
     const docTarget = new EventTarget();
     Object.defineProperty(docTarget, "visibilityState", { value: "visible" });
     const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -1241,7 +1243,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       const uncommitted = "x".repeat(65_536);
       data.set(key, "committed");
       const realPut = backend.put;
-      backend.put = async () => ({
+      backend.put = async () => failure === "read-only open" ? ({
+        ok: false,
+        error: new DOMException(
+          "A mutation operation was attempted on a database that did not allow mutations.",
+          "InvalidStateError",
+        ),
+        stage: "open-request",
+        openRequest: { elapsedMs: 0, upgradeStarted: false },
+      }) : ({
         ok: false,
         error: "transaction aborted",
         stage: "transaction-abort",
@@ -1265,11 +1275,20 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         level: "error",
         message: "[storage] indexedDB.set failed",
         context: {
-          indexedDbRequestSucceeded: true,
+          indexedDbStage: failure === "read-only open" ? "open-request" : "transaction-abort",
+          ...(failure === "aborted commit" && { indexedDbRequestSucceeded: true }),
           indexedDbRetainedForPage: true,
         },
       });
 
+      if (failure === "read-only open") {
+        docTarget.dispatchEvent(new Event("visibilitychange"));
+        for (let tick = 0; tick < 10; tick++) {
+          await Promise.resolve();
+        }
+        expect(await store.getItem(key, logger)).toBe(uncommitted);
+        expect(data.get(key)).toBe("committed");
+      }
       backend.put = realPut;
       docTarget.dispatchEvent(new Event("visibilitychange"));
       for (let tick = 0; tick < 10; tick++) {

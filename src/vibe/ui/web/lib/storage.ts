@@ -1250,7 +1250,10 @@ export function createLargeStorage(
                 valueLength: pending.value.length,
               },
             );
-          } else if (isHiddenTabWriteRequestWithoutTransaction(retried)) {
+          } else if (
+            isHiddenTabWriteRequestWithoutTransaction(retried) ||
+            isReadOnlyOpenFailure(retried)
+          ) {
             await reportIdb(
               backend,
               "set",
@@ -1527,9 +1530,12 @@ export function createLargeStorage(
           isIndexedDbFileUnavailable(written) ||
           isReadOnlyOpenFailure(written))
       ) {
-        if (visibleCommitAborted && typeof document !== "undefined") {
-          // The staged write rolled back. Retry the latest value on the next
-          // foreground transition, even if the user makes no further edits.
+        if (
+          (visibleCommitAborted || isReadOnlyOpenFailure(written)) &&
+          typeof document !== "undefined"
+        ) {
+          // A rolled-back commit or failed open did not save this edit.
+          // Retry the latest value on the next foreground transition.
           pendingHiddenWrites.set(key, { value, logger, version });
           ensureResumeListeners();
         } else {
