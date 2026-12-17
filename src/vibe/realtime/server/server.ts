@@ -1289,14 +1289,32 @@ export function startWebSocketServer(
           suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
             ? suppliedRequestId
             : undefined;
+        const ingressRequestId = readWsIngressRequestId(req.headers);
+        const browserHandshake = req.headers.has("origin");
+        if (requestId && browserHandshake && !req.signal.aborted) {
+          void recordRequestReceipt(
+            requestId,
+            {
+              outcome: "websocket-upgrade-refused",
+              receivedBytes: null,
+              contentLength: null,
+              elapsedMs: 0,
+              at: Date.now(),
+              responseStatus: 426,
+              ...(ingressRequestId ? { ingressRequestId } : {}),
+            },
+            undefined,
+            "websocket",
+          );
+        }
         logger.info(OperationalOutcome.WS_UPGRADE_HEADERS_STRIPPED, {
           requestId,
           clientRetry: url.searchParams.get("retry") === "1",
           documentBuildId: readPageBuildId(
             url.searchParams.get(WS_DOCUMENT_BUILD_PARAM),
           ),
-          ingressRequestId: readWsIngressRequestId(req.headers),
-          browserHandshake: req.headers.has("origin"),
+          ingressRequestId,
+          browserHandshake,
           userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
           upgradeEvidence: describeUpgradeHeaders(req.headers),
         });

@@ -175,6 +175,12 @@ it("answers /ws without Upgrade headers with 426, counts it and names the handsh
     expect(head.toLowerCase()).toContain(
       `set-cookie: vibe_ws_refusal=upgrade-stripped.${requestId}; path=/; max-age=600; samesite=lax; secure`,
     );
+    expect(await readRequestReceipt(requestId, undefined, "websocket")).toMatchObject({
+      outcome: "websocket-upgrade-refused",
+      responseStatus: 426,
+      ingressRequestId: legacyRequestId,
+    });
+    expect(await readRequestReceipt(requestId)).toBeNull();
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.WS_UPGRADE_HEADERS_STRIPPED,
       expect.objectContaining({
