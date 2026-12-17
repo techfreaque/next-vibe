@@ -70,6 +70,7 @@ import {
 import {
   claimErrorReport,
   describeExternalImageFallback,
+  describeMarkdownImageFallback,
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
@@ -2741,6 +2742,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                           event,
                           src,
                         ),
+                        markdownImageFallback:
+                          describeMarkdownImageFallback(event),
                       }
                     : {}),
                 }

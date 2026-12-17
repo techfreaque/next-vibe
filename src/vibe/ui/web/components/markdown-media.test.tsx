@@ -120,7 +120,10 @@ describe("Markdown media", () => {
     const { JSDOM } = await import("jsdom");
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { hasVisibleMarkdownImageFallback } = await import(
+    const {
+      describeMarkdownImageFallback,
+      hasVisibleMarkdownImageFallback,
+    } = await import(
       "../../../logger/client-context"
     );
 
@@ -183,11 +186,14 @@ describe("Markdown media", () => {
       const extErr = new dom.window.Event("error");
       await act(async () => {
         extImg?.dispatchEvent(extErr);
+        expect(describeMarkdownImageFallback(extErr)).toBe("waiting-for-commit");
       });
       expect(hasVisibleMarkdownImageFallback(extErr)).toBe(true);
+      expect(describeMarkdownImageFallback(extErr)).toBe("placeholder-visible");
       await act(async () => {
         extRoot.unmount();
       });
+      expect(describeMarkdownImageFallback(extErr)).toBe("placeholder-detached");
 
       const localContainer = dom.window.document.createElement("div");
       dom.window.document.body.append(localContainer);
@@ -202,6 +208,7 @@ describe("Markdown media", () => {
         localImg?.dispatchEvent(localErr);
       });
       expect(hasVisibleMarkdownImageFallback(localErr)).toBe(false);
+      expect(describeMarkdownImageFallback(localErr)).toBe("handler-unobserved");
       await act(async () => {
         localRoot.unmount();
       });

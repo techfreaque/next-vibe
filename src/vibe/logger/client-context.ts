@@ -75,8 +75,8 @@ export function getClientReportContext(): Record<
  */
 const reportedErrors = new WeakSet<Error>();
 
-// Link the native failure to the placeholder committed by its React handler.
-const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
+// The error handler and the placeholder commit can straddle navigation.
+const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement | null>();
 interface ExternalImageFallback {
   element: HTMLElement;
   seenVisible: boolean;
@@ -115,13 +115,31 @@ function isVisibleFallbackElement(element: HTMLElement | undefined): boolean {
 
 export function recordMarkdownImageFallback(
   failure: Event,
-  placeholder: HTMLSpanElement,
+  placeholder: HTMLSpanElement | null,
 ): void {
   markdownImageFallbacks.set(failure, placeholder);
 }
 
 export function hasVisibleMarkdownImageFallback(failure: Event): boolean {
-  return isVisibleFallbackElement(markdownImageFallbacks.get(failure));
+  return isVisibleFallbackElement(
+    markdownImageFallbacks.get(failure) ?? undefined,
+  );
+}
+
+export function describeMarkdownImageFallback(failure: Event): string {
+  const placeholder = markdownImageFallbacks.get(failure);
+  if (placeholder === undefined) {
+    return "handler-unobserved";
+  }
+  if (placeholder === null) {
+    return "waiting-for-commit";
+  }
+  if (!placeholder.isConnected) {
+    return "placeholder-detached";
+  }
+  return isVisibleFallbackElement(placeholder)
+    ? "placeholder-visible"
+    : "placeholder-hidden";
 }
 
 /**

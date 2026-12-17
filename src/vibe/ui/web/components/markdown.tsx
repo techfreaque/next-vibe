@@ -906,6 +906,7 @@ const MarkdownImage = memo(function MarkdownImage({
     // mimic our storage path (e.g. a model writing https://example.com/api/.../files/...,
     // prod L2oIwuaIcj__qxJj) are external failures handled by the fallback placeholder.
     if (!isLocalStorageUrl) {
+      recordMarkdownImageFallback(event.nativeEvent, null);
       if (pendingFallback.current?.src !== trimmedSrc) {
         pendingFallback.current = { src: trimmedSrc, failures: [] };
       }
