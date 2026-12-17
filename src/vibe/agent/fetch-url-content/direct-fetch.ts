@@ -135,6 +135,10 @@ export interface DirectLaneEvidence {
   robotsHeadersReceived?: number;
   robotsLastRequestMs?: number;
   robotsBodyBytesRead?: number;
+  robotsPolicy?: {
+    scope: "product" | "wildcard" | "none";
+    decision: "allowed" | "no-match" | "disallow-all" | "disallow-pattern";
+  };
   targetRequestsStarted?: number;
   targetHeadersReceived?: number;
   targetLastRequestMs?: number;
@@ -219,15 +223,26 @@ export function robotsAllows(
   token: string,
   pathWithQuery: string,
 ): boolean {
+  const { decision } = robotsDecision(robotsTxt, token, pathWithQuery);
+  return decision === "allowed" || decision === "no-match";
+}
+
+function robotsDecision(
+  robotsTxt: string,
+  token: string,
+  pathWithQuery: string,
+): NonNullable<DirectLaneEvidence["robotsPolicy"]> {
   if (pathWithQuery === "/robots.txt") {
-    return true;
+    return { scope: "none", decision: "allowed" };
   }
   const groups = parseRobots(robotsTxt);
   const ownToken = token.toLowerCase();
   const own = groups.filter((group) => group.agents.includes(ownToken));
   const applicable =
     own.length > 0 ? own : groups.filter((group) => group.agents.includes("*"));
-  let best: { allow: boolean; length: number } | undefined;
+  const scope =
+    own.length > 0 ? "product" : applicable.length > 0 ? "wildcard" : "none";
+  let best: RobotsGroup["rules"][number] | undefined;
   for (const { rules } of applicable) {
     for (const rule of rules) {
       if (!ruleMatches(rule.pattern, pathWithQuery)) {
@@ -236,14 +251,23 @@ export function robotsAllows(
       const length = rule.pattern.length;
       if (
         !best ||
-        length > best.length ||
-        (length === best.length && rule.allow && !best.allow)
+        length > best.pattern.length ||
+        (length === best.pattern.length && rule.allow && !best.allow)
       ) {
-        best = { allow: rule.allow, length };
+        best = rule;
       }
     }
   }
-  return best?.allow ?? true;
+  if (!best) {
+    return { scope, decision: "no-match" };
+  }
+  if (best.allow) {
+    return { scope, decision: "allowed" };
+  }
+  return {
+    scope,
+    decision: best.pattern === "/" ? "disallow-all" : "disallow-pattern",
+  };
 }
 
 export async function readBoundedResponse(
@@ -511,13 +535,14 @@ async function checkRobots(
     if (body.tooLarge) {
       return "robots-unavailable";
     }
-    const text = decodeBody(body.data, robots.headers.get("content-type"));
+    evidence.robotsPolicy = robotsDecision(
+      decodeBody(body.data, robots.headers.get("content-type")),
+      DIRECT_FETCH_ROBOTS_TOKEN,
+      `${target.pathname}${target.search}`,
+    );
     if (
-      !robotsAllows(
-        text,
-        DIRECT_FETCH_ROBOTS_TOKEN,
-        `${target.pathname}${target.search}`,
-      )
+      evidence.robotsPolicy.decision === "disallow-all" ||
+      evidence.robotsPolicy.decision === "disallow-pattern"
     ) {
       return "robots-disallowed";
     }

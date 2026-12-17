@@ -63,7 +63,13 @@ describe("robotsAllows", () => {
     const own = `${robots}\n\nUser-agent: Unbottled-Fetch\nDisallow: /article\n`;
     expect(robotsAllows(own, "unbottled-fetch", "/article")).toBe(false);
     expect(robotsAllows(own, "unbottled-fetch", "/private/x")).toBe(true);
-    expect(robotsAllows("User-agent: *\nDisallow: /", "unbottled-fetch", "/robots.txt")).toBe(true);
+    expect(
+      robotsAllows(
+        "User-agent: *\nDisallow: /",
+        "unbottled-fetch",
+        "/robots.txt",
+      ),
+    ).toBe(true);
   });
 
   it("lets Allow win a tie and treats an empty Disallow as no rule", async () => {
@@ -78,6 +84,43 @@ describe("robotsAllows", () => {
 });
 
 describe("fetchDirect SSRF guard", () => {
+  it("reports the scope of a robots refusal without retaining the matching path", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      for (const rule of [
+        {
+          text: "User-agent: *\nDisallow: /",
+          scope: "wildcard",
+          decision: "disallow-all",
+        },
+        {
+          text: "User-agent: unbottled-fetch\nDisallow: /private-fixture",
+          scope: "product",
+          decision: "disallow-pattern",
+        },
+      ]) {
+        const result = await fetchResource(
+          "https://public.example.com/private-fixture",
+          recordingFetch(calls, () => new Response(rule.text)),
+          5_000,
+        );
+        expect(result).toMatchObject({
+          ok: false,
+          evidence: {
+            outcome: "robots-disallowed",
+            robotsPolicy: { scope: rule.scope, decision: rule.decision },
+          },
+        });
+        expect(JSON.stringify(result)).not.toContain("private-fixture");
+      }
+    }
+    expect(calls).toEqual(
+      Array(4).fill("https://public.example.com/robots.txt"),
+    );
+  });
+
   it("never connects to a host that resolves to a private address", async () => {
     const { fetchDirect } = await loadDirect();
     answers = { "internal.example.com": ["10.0.0.5"] };
@@ -166,7 +209,9 @@ describe("direct fetch deadline evidence", () => {
           return Promise.resolve(new Response("User-agent: *"));
         }
         if (path === "/start") {
-          return Promise.resolve(Response.redirect("https://public.example.com/end"));
+          return Promise.resolve(
+            Response.redirect("https://public.example.com/end"),
+          );
         }
         return Promise.reject(reset);
       },
@@ -174,7 +219,11 @@ describe("direct fetch deadline evidence", () => {
     );
     for (const fetchResource of [fetchDirect, fetchDirectFile]) {
       expect(
-        await fetchResource("https://public.example.com/start", fetchImpl, 5_000),
+        await fetchResource(
+          "https://public.example.com/start",
+          fetchImpl,
+          5_000,
+        ),
       ).toMatchObject({
         ok: false,
         evidence: {
@@ -200,7 +249,9 @@ describe("direct fetch deadline evidence", () => {
         (): Promise<Response> => Promise.reject(timeout),
         { preconnect: globalThis.fetch.preconnect },
       );
-      expect(await fetchDirectResource(url, robotsRequestTimeout, 5_000)).toMatchObject({
+      expect(
+        await fetchDirectResource(url, robotsRequestTimeout, 5_000),
+      ).toMatchObject({
         ok: false,
         evidence: {
           outcome: "deadline",
@@ -211,18 +262,26 @@ describe("direct fetch deadline evidence", () => {
         },
       });
 
-      const robotsBodyTimeout = recordingFetch([], () =>
-        new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.error(timeout);
-            },
-          }),
-        ),
+      const robotsBodyTimeout = recordingFetch(
+        [],
+        () =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(timeout);
+              },
+            }),
+          ),
       );
-      expect(await fetchDirectResource(url, robotsBodyTimeout, 5_000)).toMatchObject({
+      expect(
+        await fetchDirectResource(url, robotsBodyTimeout, 5_000),
+      ).toMatchObject({
         ok: false,
-        evidence: { outcome: "deadline", phase: "robots-body", robotsStatus: 200 },
+        evidence: {
+          outcome: "deadline",
+          phase: "robots-body",
+          robotsStatus: 200,
+        },
       });
 
       const targetRequestTimeout = Object.assign(
@@ -232,9 +291,15 @@ describe("direct fetch deadline evidence", () => {
             : Promise.reject(timeout),
         { preconnect: globalThis.fetch.preconnect },
       );
-      expect(await fetchDirectResource(url, targetRequestTimeout, 5_000)).toMatchObject({
+      expect(
+        await fetchDirectResource(url, targetRequestTimeout, 5_000),
+      ).toMatchObject({
         ok: false,
-        evidence: { outcome: "deadline", phase: "target-request", robotsStatus: 403 },
+        evidence: {
+          outcome: "deadline",
+          phase: "target-request",
+          robotsStatus: 403,
+        },
       });
     }
   });
@@ -250,7 +315,9 @@ it("keeps the byte count when the target disconnects after sending headers", asy
         first = false;
         controller.enqueue(Uint8Array.of(60, 112));
       } else {
-        controller.error(Object.assign(new Error("reset"), { code: "ECONNRESET" }));
+        controller.error(
+          Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+        );
       }
     },
   });
@@ -290,16 +357,22 @@ it("reports the matched challenge marker without retaining the page", async () =
   );
   expect(result).toMatchObject({
     ok: false,
-    evidence: { outcome: "bot-challenge", challengeMarker: "cloudflare-challenge" },
+    evidence: {
+      outcome: "bot-challenge",
+      challengeMarker: "cloudflare-challenge",
+    },
   });
   expect(JSON.stringify(result)).not.toContain("fixture-only body");
 });
 
 it("names a thrown transport error by name and system code only", async () => {
   const { describeTransportError } = await loadDirect();
-  const refused = Object.assign(new Error("connect ECONNREFUSED 203.0.113.5:443"), {
-    code: "ECONNREFUSED",
-  });
+  const refused = Object.assign(
+    new Error("connect ECONNREFUSED 203.0.113.5:443"),
+    {
+      code: "ECONNREFUSED",
+    },
+  );
   expect(describeTransportError(refused)).toEqual({
     name: "Error",
     code: "ECONNREFUSED",
@@ -311,5 +384,7 @@ it("names a thrown transport error by name and system code only", async () => {
     name: "TypeError",
     code: "ENOTFOUND",
   });
-  expect(JSON.stringify(describeTransportError(refused))).not.toContain("203.0.113.5");
+  expect(JSON.stringify(describeTransportError(refused))).not.toContain(
+    "203.0.113.5",
+  );
 });
