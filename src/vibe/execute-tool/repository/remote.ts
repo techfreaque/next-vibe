@@ -1006,6 +1006,20 @@ export class RemoteDispatch {
         lostSignal,
         callerAborted.promise,
       ]);
+      if (raced === null || (raced !== "caller-aborted" && "loss" in raced)) {
+        // The channel can disappear while a peer result is already committed
+        // on a sibling process. Recover that result before declaring failure
+        // or turning the inline call into a parked continuation.
+        const reconciled = await Promise.race([
+          PendingCalls.getReconciled(callId),
+          callerAborted.promise,
+        ]);
+        if (reconciled === "caller-aborted") {
+          raced = reconciled;
+        } else if (reconciled?.result) {
+          raced = reconciled.result;
+        }
+      }
     } finally {
       clearTimeout(readyTimer);
       clearTimeout(inlineTimer);

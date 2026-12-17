@@ -9,6 +9,7 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
+import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
 import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
 import { RemoteConnectionRepository } from "../../remote-connection/repository";
 import { CallbackMode } from "../constants";
@@ -26,12 +27,13 @@ const user: JwtPrivatePayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
-it.each(["caller closes", "peer responds", "peer reports a cap"])(
+it.each(["caller closes", "peer responds", "peer reports a cap", "channel closes after result"])(
   "settles a remote AI WAIT on the first real event when %s",
   async (event) => {
     const controller = new AbortController();
     const emitted = Promise.withResolvers<string>();
     const reply = Promise.withResolvers<PendingCallResult>();
+    const lost = Promise.withResolvers<KeyedSignalLoss>();
     const inferenceAccess = {
       reason: "cap_reached",
       remainingCredits: 1.25,
@@ -64,7 +66,7 @@ it.each(["caller closes", "peer responds", "peer reports a cap"])(
     const subscribe = spyOn(ResultSignals, "subscribe").mockReturnValue({
       ready: Promise.resolve(),
       signal: reply.promise,
-      lost: Promise.withResolvers<never>().promise,
+      lost: lost.promise,
       cancel,
     });
     const emit = spyOn(remoteEvents, "emitToolRequest").mockImplementation(
@@ -121,6 +123,12 @@ it.each(["caller closes", "peer responds", "peer reports a cap"])(
         );
       } else if (event === "peer responds") {
         reply.resolve({ status: "completed", output: { fixture: true } });
+      } else if (event === "channel closes after result") {
+        PendingCalls.complete(id, {
+          status: "completed",
+          output: { fixture: true },
+        });
+        lost.resolve({ reason: "hub-unreachable", hubUrl: null, detail: "Fixture disconnected" });
       } else {
         reply.resolve({
           status: "failed",
@@ -134,7 +142,7 @@ it.each(["caller closes", "peer responds", "peer reports a cap"])(
       const result = await dispatch;
       expect(result).toMatchObject({
         kind: "return",
-        value: { success: event === "peer responds" },
+        value: { success: event === "peer responds" || event === "channel closes after result" },
       });
       if (event === "peer reports a cap") {
         expect(result).toMatchObject({
