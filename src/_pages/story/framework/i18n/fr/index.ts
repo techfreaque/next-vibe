@@ -213,11 +213,6 @@ export const translations: typeof enTranslations = {
       },
       title: "Ce qui est stable, ce qui ne l'est pas encore",
     },
-    widget: {
-      preview: "Aperçu du widget",
-      description:
-        "Le même widget s’affiche sur le web, dans l’application native et sur les interfaces CLI, MCP et IA.",
-    },
     steps: {
       define: {
         title: "Définissez-le une fois",
@@ -245,6 +240,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "Le même fichier widget.tsx affiche ce formulaire sur le web, dans l’application native et sur les interfaces CLI, MCP et IA.",
       badge: "En direct",
       body: "Rendu à partir de la définition. Envoyez-le, il arrive chez notre équipe.",
     },

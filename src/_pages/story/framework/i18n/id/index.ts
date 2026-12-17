@@ -211,11 +211,6 @@ export const translations: typeof enTranslations = {
       },
       title: "Mana yang stabil, mana yang belum",
     },
-    widget: {
-      preview: "Pratinjau widget",
-      description:
-        "Widget yang sama dirender di web, di aplikasi native, serta di antarmuka CLI, MCP, dan AI.",
-    },
     steps: {
       define: {
         title: "Definisikan sekali",
@@ -243,6 +238,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "File widget.tsx yang sama merender formulir ini di web, di aplikasi native, serta di antarmuka CLI, MCP, dan AI.",
       badge: "Live",
       body: "Dirender langsung dari definisi. Kirim, dan pesannya sampai ke tim kami.",
     },

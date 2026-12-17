@@ -212,11 +212,6 @@ export const translations: typeof enTranslations = {
       },
       title: "Qué es estable y qué todavía no",
     },
-    widget: {
-      preview: "Vista previa del widget",
-      description:
-        "El mismo widget se renderiza en la web, en la app nativa y en las interfaces de CLI, MCP e IA.",
-    },
     steps: {
       define: {
         title: "Defínelo una vez",
@@ -242,6 +237,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "El mismo archivo widget.tsx renderiza este formulario en la web, en la app nativa y en las interfaces de CLI, MCP e IA.",
       badge: "En vivo",
       body: "Renderizado desde la definición. Envíalo y llega a nuestro equipo.",
     },

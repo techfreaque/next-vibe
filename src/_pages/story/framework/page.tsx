@@ -7,9 +7,6 @@
  * Fully server-rendered.
  */
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -109,6 +106,7 @@ import {
   CONTACT_REPOSITORY,
   CONTACT_ROUTE,
   CONTACT_SOURCE_PATH,
+  CONTACT_WIDGET,
   FEATURE_TREE,
   FEATURE_TREE_NARROW,
   HERO_DEFINITION,
@@ -124,7 +122,6 @@ import {
 import { TOPIC_HUB_PATHS } from "../blog/topics";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
 import { EndpointFanout } from "./_components/endpoint-fanout";
-import { ContactWidgetPreview } from "./contact-widget-preview";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -144,7 +141,6 @@ export interface FrameworkPageData {
   /** Typed endpoints in the repo, from the generated endpoint index. */
   endpointCount: number;
   apiBaseUrl: string;
-  contactWidgetSource: string;
   /** API-callable abliterated / fine-tuned uncensored models, featured first. */
   abliterated: UncensoredModelChip[];
   /** The model trained on its own (banned-texts) corpus, when live. */
@@ -265,10 +261,9 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<FrameworkPageData> {
   const { locale } = await params;
-  const [availability, endpointStats, contactWidgetSource] = await Promise.all([
+  const [availability, endpointStats] = await Promise.all([
     getEnvAvailability(),
     getEndpointStats(),
-    readFile(join(process.cwd(), CONTACT_SOURCE_PATH, "widget.tsx"), "utf8"),
   ]);
   const uncensored = listModelFacts(availability)
     .filter((model) => isApiCallable(model))
@@ -287,7 +282,6 @@ export async function tanstackLoader({
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
     endpointCount: endpointStats.endpointCount,
-    contactWidgetSource,
     apiBaseUrl: buildPublicApiBaseUrl(HOSTED_API_ORIGIN, locale),
     abliterated: uncensored
       .filter(({ kind }) => kind !== "ownWorldview")
@@ -582,7 +576,6 @@ export function TanstackPage({
   modelCount,
   endpointCount,
   apiBaseUrl,
-  contactWidgetSource,
   abliterated,
   worldview,
   moduleCounts,
@@ -802,31 +795,11 @@ export function TanstackPage({
             n={2}
             title={t("framework.steps.implement.title")}
             body={renderRich(t("framework.steps.implement.body"))}
-            points={
-              <>
-                {IMPLEMENT_POINTS.map((key) => (
-                  <IconRow key={key} icon={Check}>
-                    {renderRich(t(`framework.steps.implement.points.${key}`))}
-                  </IconRow>
-                ))}
-                <Div
-                  id="contact-widget-preview"
-                  className="mt-2 overflow-hidden rounded-xl border border-border bg-card"
-                >
-                  <Div className="border-b border-border bg-muted/50 px-4 py-3">
-                    <CardLabel>{t("framework.widget.preview")}</CardLabel>
-                    <P className="mt-1 text-sm text-muted-foreground">
-                      {t("framework.widget.description")}
-                    </P>
-                  </Div>
-                  <ContactWidgetPreview
-                    locale={locale}
-                    user={publicUser}
-                    platform={platform}
-                  />
-                </Div>
-              </>
-            }
+            points={IMPLEMENT_POINTS.map((key) => (
+              <IconRow key={key} icon={Check}>
+                {renderRich(t(`framework.steps.implement.points.${key}`))}
+              </IconRow>
+            ))}
           >
             <MobileReveal label={t("code.show", { name: "repository.ts" })}>
               <CodeTabs
@@ -846,7 +819,7 @@ export function TanstackPage({
                   {
                     label: "widget.tsx",
                     language: "typescript",
-                    code: contactWidgetSource,
+                    code: CONTACT_WIDGET,
                   },
                 ]}
               />
@@ -860,31 +833,36 @@ export function TanstackPage({
           >
             <Div className="flex min-w-0 flex-col gap-4">
               <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
-                <Div
-                  id="contact"
-                  className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-                >
-                  <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
-                    <Globe className="size-4 text-primary" />
-                    <Span className="text-sm font-semibold text-foreground">
-                      {t("framework.surfaces.web.title")}
-                    </Span>
-                    <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
-                      <Span className="size-1.5 rounded-full bg-success" />
-                      {t("framework.webLive.badge")}
-                    </Span>
-                    <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
-                      {t("framework.webLive.body")}
-                    </Span>
+                <Div className="min-w-0">
+                  <Div
+                    id="contact"
+                    className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+                  >
+                    <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
+                      <Globe className="size-4 text-primary" />
+                      <Span className="text-sm font-semibold text-foreground">
+                        {t("framework.surfaces.web.title")}
+                      </Span>
+                      <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
+                        <Span className="size-1.5 rounded-full bg-success" />
+                        {t("framework.webLive.badge")}
+                      </Span>
+                      <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
+                        {t("framework.webLive.body")}
+                      </Span>
+                    </Div>
+                    <Div className="p-4 md:p-5">
+                      <ContactFormSection
+                        locale={locale}
+                        user={publicUser}
+                        platform={platform}
+                        embedded
+                      />
+                    </Div>
                   </Div>
-                  <Div className="p-4 md:p-5">
-                    <ContactFormSection
-                      locale={locale}
-                      user={publicUser}
-                      platform={platform}
-                      embedded
-                    />
-                  </Div>
+                  <P className="mt-2 text-sm text-muted-foreground">
+                    {t("framework.webLive.widget")}
+                  </P>
                 </Div>
                 <MobileReveal
                   label={t("code.show", { name: "CLI, MCP, AI" })}

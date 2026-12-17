@@ -210,10 +210,6 @@ export const translations: typeof enTranslations = {
       },
       title: "क्या पक्का है, क्या अभी नहीं",
     },
-    widget: {
-      preview: "विजेट की झलक",
-      description: "एक ही विजेट वेब, नेटिव ऐप, CLI, MCP और AI में रेंडर होता है।",
-    },
     steps: {
       define: {
         title: "एक बार define करें",
@@ -240,6 +236,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "यही widget.tsx इस फ़ॉर्म को वेब, नेटिव ऐप, CLI, MCP और AI में रेंडर करता है।",
       badge: "लाइव",
       body: "सीधे definition से रेंडर हुआ। भेजिए, मैसेज हमारी टीम तक पहुँचेगा।",
     },

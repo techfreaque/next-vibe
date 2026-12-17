@@ -1,6 +1,6 @@
 /**
  * Real, trimmed code used on the developer page.
- * Sources: src/contact/{definition,repository,route}.ts,
+ * Sources: src/contact/{definition,repository,route}.ts, src/contact/widget.tsx,
  * src/credits/expire/task.ts.
  * Keep in sync with those files.
  */
@@ -81,6 +81,33 @@ export const { POST, tools } = endpointsHandler({
       ContactRepository.submitContactForm(data, user, locale, logger, t, request),
   },
 });`;
+
+export const CONTACT_WIDGET = `// src/contact/widget.tsx (trimmed)
+export function ContactFormWidget({
+  field,
+  embedded = false,
+  incognitoExport,
+}: ContactFormWidgetProps): React.JSX.Element {
+  const data = useWidgetValue<typeof definition.POST>();
+  const t = useWidgetTranslation<typeof definition.POST>();
+  // ... form state and handlers
+
+  if (data?.success) {
+    // ... CLI and MCP success layout
+    return (
+      <Div className="flex flex-col gap-4 p-4">
+        <Div className="rounded-lg border border-success/30 bg-success/10 p-6 flex flex-col items-center gap-3 text-center">
+          {/* ... success icon */}
+          <Span className="font-semibold text-base">{t("success.title")}</Span>
+          <Span className="text-sm text-muted-foreground max-w-sm">
+            {t("success.description")}
+          </Span>
+        </Div>
+      </Div>
+    );
+  }
+  // ... contact form JSX
+}`;
 
 /** Real `vibe contact-form --help` output (en), trimmed where marked. */
 export const SURFACE_CLI = `$ vibe contact-form --help

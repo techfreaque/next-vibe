@@ -209,11 +209,6 @@ export const translations = {
       },
       title: "What is stable, what is not",
     },
-    widget: {
-      preview: "Widget preview",
-      description:
-        "One widget renders on the web, in the native app, and on CLI, MCP and AI surfaces.",
-    },
     steps: {
       define: {
         title: "Define it once",
@@ -240,6 +235,8 @@ export const translations = {
       },
     },
     webLive: {
+      widget:
+        "The same widget.tsx renders this form on the web, in the native app, and on CLI, MCP and AI surfaces.",
       badge: "Live",
       body: "Rendered from the definition. Send it and it reaches our team.",
     },

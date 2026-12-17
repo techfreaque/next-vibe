@@ -210,11 +210,6 @@ export const translations: typeof enTranslations = {
       },
       title: "Was stabil ist und was nicht",
     },
-    widget: {
-      preview: "Widget-Vorschau",
-      description:
-        "Ein Widget rendert im Web, in der nativen App und auf den Oberflächen für CLI, MCP und KI.",
-    },
     steps: {
       define: {
         title: "Einmal definieren",
@@ -242,6 +237,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "Dieselbe widget.tsx rendert dieses Formular im Web, in der nativen App und auf den Oberflächen für CLI, MCP und KI.",
       badge: "Live",
       body: "Direkt aus der Definition gerendert. Abschicken, und die Nachricht landet bei unserem Team.",
     },

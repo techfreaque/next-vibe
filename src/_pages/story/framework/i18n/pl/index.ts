@@ -212,11 +212,6 @@ export const translations: typeof enTranslations = {
       },
       title: "Co jest stabilne, a co jeszcze nie",
     },
-    widget: {
-      preview: "Podgląd widżetu",
-      description:
-        "Ten sam widżet działa w przeglądarce, w aplikacji natywnej oraz w CLI, MCP i AI.",
-    },
     steps: {
       define: {
         title: "Zdefiniuj raz",
@@ -244,6 +239,8 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      widget:
+        "Ten sam plik widget.tsx renderuje formularz w przeglądarce, w aplikacji natywnej oraz w CLI, MCP i AI.",
       badge: "Na żywo",
       body: "Wyrenderowany prosto z definicji. Wyślij, a wiadomość trafi do naszego zespołu.",
     },

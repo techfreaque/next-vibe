@@ -157,7 +157,7 @@ function buildSurfacesGroup(t: ScopedT): MessageGroup {
     tid,
     tid,
     seq,
-    t("home.nextvibe.demos.surfaces.reasoning"),
+    `<think>${t("home.nextvibe.demos.surfaces.reasoning")}</think>`,
   );
 
   const response = mkAssistantMsg(
