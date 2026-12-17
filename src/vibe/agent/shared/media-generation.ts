@@ -519,7 +519,27 @@ export async function checkMediaBalance(
         await CreditRepository.releaseCreditHolds([holdId], logger);
         // The allowance gate knows which shared limit refused the request and
         // when it resets. Speech's balance formatter describes a wallet only.
-        return cap;
+        // Typed like the unreserved branch above: an untyped 402 was grouped
+        // per caller, so every guest who met the free slot on image, video,
+        // speech or transcription opened its own warn row (prod 2026-12-17:
+        // seven single-hit rows, all slot/highDemand scopes). PublicCap
+        // already logged the planned refusal with its math, and the studio
+        // form, Read Aloud and the voice input show the reason and reset.
+        const refusal = withHttpFailureSource(
+          logger,
+          cap,
+          "handler-result",
+          "media-daily-allowance",
+          { model, requiredCredits: creditCost },
+        );
+        if (
+          isPlannedAllowanceRefusal(cap.allowance, !user.isPublic) &&
+          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+            "same-origin"
+        ) {
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
       }
       publicCapReservationId = cap.data?.reservationId ?? null;
     }

@@ -535,6 +535,40 @@ describe("media credit holds", () => {
       )).toBe(refusal);
       expect(release).toHaveBeenCalledWith(["speech-hold"], logger);
       expect(formatter).not.toHaveBeenCalled();
+
+      // Over HTTP the refusal is typed (one row per endpoint + code, not
+      // per guest) and a same-origin client's planned slot refusal is
+      // already reported by PublicCap.
+      const { coreEnv } = await import("next-vibe/core/env");
+      const { hasReportedHttpRefusal, httpFailureSource, setHttpSecurityContext } =
+        await import("next-vibe/logger/security-event");
+      const { NextRequest } = await import("next-vibe/ui/lib/request");
+      const httpRefusal = async (
+        fetchSite: string,
+      ): Promise<Awaited<ReturnType<typeof checkMediaBalance>>> => {
+        const httpLogger = createEndpointLogger(false, "en-GLOBAL");
+        const request = new NextRequest(
+          new URL("/api/en-GLOBAL/vibe/agent/speech-to-text", coreEnv.NEXT_PUBLIC_APP_URL),
+          { method: "POST", headers: { "sec-fetch-site": fetchSite } },
+        );
+        setHttpSecurityContext(httpLogger, request.headers, undefined, request);
+        return checkMediaBalance(
+          user, 1, "en-GLOBAL", httpLogger, model.id,
+          { reserve: true, speech: { insufficientCredits: formatter } },
+        );
+      };
+      const sameOrigin = await httpRefusal("same-origin");
+      expect(sameOrigin.success).toBe(false);
+      if (!sameOrigin.success) {
+        expect(sameOrigin.message).toBe(refusal.message);
+        expect(httpFailureSource(sameOrigin)).toMatchObject({
+          stage: "handler-result",
+          denialCode: "media-daily-allowance",
+        });
+        expect(hasReportedHttpRefusal(sameOrigin)).toBe(true);
+      }
+      const crossSite = await httpRefusal("cross-site");
+      expect(!crossSite.success && hasReportedHttpRefusal(crossSite)).toBe(false);
     } finally {
       gate.mockRestore();
       release.mockRestore();
