@@ -86,6 +86,7 @@ interface FailoverAttempt {
   /** The provider sent an in-band error event on this request. */
   sawErrorEvent: boolean;
   sawFinishReason: boolean;
+  sawStop: boolean;
   sawDoneMarker: boolean;
   costUsd: number | null;
   promptTokens: number | null;
@@ -216,6 +217,9 @@ function observeChunk(
         isJsonRecord(choice) &&
         typeof choice.finish_reason === "string" &&
         choice.finish_reason.length > 0,
+    );
+    attempt.sawStop ||= chunk.choices.some(
+      (choice) => isJsonRecord(choice) && choice.finish_reason === "stop",
     );
   }
   if (
@@ -364,6 +368,7 @@ export class RouteFailoverAttempts {
       outputChars: 0,
       sawErrorEvent: false,
       sawFinishReason: false,
+      sawStop: false,
       sawDoneMarker: false,
       costUsd: null,
       promptTokens: null,
@@ -531,11 +536,16 @@ export class RouteFailoverAttempts {
       attempt.endedBy === "body" &&
       !attempt.sawFinishReason &&
       !attempt.sawDoneMarker;
+    // A provider can report usage and a clean stop without delivering any
+    // output. The replacement still failed to answer (including after a
+    // tool result), so its reported cost belongs to the provider ledger.
+    const emptyStop = attempt.sawStop && attempt.outputChars === 0;
     if (
       attempt.sawErrorEvent ||
       attempt.endedBy === "body-error" ||
       prematureEof ||
-      incompleteOpenUncensored
+      incompleteOpenUncensored ||
+      emptyStop
     ) {
       this.logger.info(
         "[Route failover] Failover request cut by the provider - not billed, absorbed",
@@ -558,7 +568,11 @@ export class RouteFailoverAttempts {
           startedAt: new Date(attempt.startedAt),
           costSource: reported !== null ? "provider-reported" : "estimate",
           endedBy: attempt.endedBy === "body-error" ? "body-error" : "body",
-          finishReason: attempt.sawErrorEvent ? "error" : null,
+          finishReason: attempt.sawErrorEvent
+            ? "error"
+            : emptyStop
+              ? "stop"
+              : null,
         });
       }
       return null;

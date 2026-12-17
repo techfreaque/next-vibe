@@ -1164,6 +1164,54 @@ it.each(["", "data: [DONE]\n\n"])("absorbs reported OpenUncensored replacement c
   ]);
 });
 
+it("absorbs the AI/ML API replacement bill for an empty stop after a tool result", async () => {
+  const route = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GPT_6_1_TERRA &&
+      option.apiProvider === ApiProvider.AIMLAPI,
+  );
+  if (!route) {
+    expect.unreachable("Terra needs an AI/ML API route");
+  }
+  const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
+  const attempts = new RouteFailoverAttempts(
+    route,
+    async () =>
+      new Response(
+        sse(
+          { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+          { choices: [], usage: { prompt_tokens: 10209, completion_tokens: 4 } },
+        ) + "data: [DONE]\n\n",
+        { headers: { "x-request-id": "aiml_empty_stop" } },
+      ),
+    createEndpointLogger(false, defaultLocale),
+    async (charge) => {
+      absorbed.push(charge);
+    },
+  );
+  const response = await attempts.start(
+    JSON.stringify({
+      model: "fixture",
+      stream: true,
+      messages: [{ role: "tool", tool_call_id: "fixture", content: "result" }],
+    }),
+    undefined,
+  );
+  await response.text();
+
+  expect(attempts.take("chat-turn")).toEqual([]);
+  expect(attempts.take("chat-turn")).toEqual([]);
+  expect(absorbed).toEqual([
+    expect.objectContaining({
+      apiProvider: ApiProvider.AIMLAPI,
+      providerJobId: "aiml_empty_stop",
+      finishReason: "stop",
+      costSource: "estimate",
+    }),
+  ]);
+  expect(absorbed[0]?.costUsd).toBeGreaterThan(0);
+});
+
 it("records actual Gab quota for a completed wire failover without a dollar charge", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const route = chatModelOptionsPool.find(
