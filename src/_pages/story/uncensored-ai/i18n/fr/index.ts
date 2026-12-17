@@ -24,6 +24,14 @@ export const translations: typeof enTranslations = {
   price: "Coût estimé par échange : {{credits}} crédits",
   chat: "Discuter avec {{model}}",
   questions: "IA sans censure : vos questions",
+  tryChat: {
+    title: "Essayer un chat IA sans censure avec votre propre question",
+    compare:
+      "Commencez par une question courte dont vous pouvez juger la réponse. Pour une fiction, demandez une scène où le personnage poursuit un but précis. Pour un débat, demandez les meilleurs arguments de chaque camp et faites signaler les affirmations invérifiables. Le mode invité permet de faire ce test dans le navigateur sans créer de compte.",
+    verify:
+      "Donnez la même consigne à un autre modèle. Voyez s’il suit vos instructions, conserve les noms et les détails, et vous donne une piste pour la suite. Pour un texte long, regardez la quantité de texte que le modèle peut garder en contexte et le coût possible d’un échange prolongé.",
+    writingLink: "Écrire des textes longs avec une IA sans censure",
+  },
   faq: {
     cost: {
       q: "Combien coûte le chat IA sans censure ?",

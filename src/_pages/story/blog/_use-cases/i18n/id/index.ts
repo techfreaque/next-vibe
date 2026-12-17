@@ -26,7 +26,9 @@ export const translations: typeof enTranslations = {
     tryTitle: "Coba alur kerjanya",
     browseModels: "Lihat daftar model",
     browseSkills: "Jelajahi agen AI spesialis",
+    productSource: "Informasi resmi dari {{product}}",
     links: {
+      uncensoredApi: "Siapkan API LLM tanpa sensor",
       vsVenice: "unbottled.ai vs Venice AI",
       comparePlatforms: "Bandingkan 14 platform AI tanpa sensor",
       modelsCatalog: "Lihat katalog model AI & harga langsung",
@@ -49,6 +51,40 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    myUncensored: {
+      title: "Alternatif My Uncensored AI untuk chat karakter",
+      description:
+        "Bandingkan My Uncensored dan unbottled.ai untuk bermain peran tanpa sensor, mencoba chat tanpa akun, dan memilih model.",
+      lead: "Di My Uncensored, kamu bisa langsung mengobrol tanpa akun setelah mendeskripsikan karakter. Kalau ingin memilih sendiri model untuk bermain peran tanpa sensor, buka beberapa chat di unbottled.ai dengan deskripsi karakter yang sama.",
+      workflowTitle: "Bandingkan gaya bicara dan ingatan karakter",
+      prepare:
+        "Tulis peran, gaya bicara, dan tujuan karakter dewasa. Tambahkan detail yang harus diingatnya, lalu pakai deskripsi yang sama di chat baru.",
+      prompt:
+        "Berperanlah sebagai penjaga malam museum yang ketus dan diam-diam suka melukis pemandangan. Aku pengunjung yang menanyakan kenapa satu lukisan hilang. Tetap dalam peranmu dan beri aku petunjuk.",
+      check:
+        "Ajukan pertanyaan lanjutan yang berkaitan dengan petunjuk tadi. Periksa apakah model tetap memerankan karakter, ingat jawabannya sendiri, dan membiarkan kamu memilih langkah berikutnya.",
+      question:
+        "Bisakah saya mencoba alternatif My Uncensored tanpa membuat akun?",
+      answer:
+        "Bisa. Chat tamu unbottled.ai menyediakan {{freeCreditsGuest}} kredit gratis per bulan. Konfirmasi usia untuk memakai model tanpa sensor. Simpan deskripsi karakter secara terpisah agar bisa dipakai lagi saat pindah chat.",
+    },
+    openUncensored: {
+      title: "Alternatif OpenUncensored untuk chat dan API",
+      description:
+        "Bandingkan OpenUncensored dan unbottled.ai menurut cara permintaan diteruskan ke model, fitur chat tamu, dan akses API.",
+      lead: "OpenUncensored meneruskan permintaan ke model tanpa sensor lewat API yang kompatibel dengan OpenAI dan menyediakan aplikasi desktop. unbottled.ai juga memakai OpenUncensored sebagai penyedia inferensi, serta menyediakan model dari beberapa penyedia melalui chat dan API sendiri.",
+      workflowTitle: "Uji tugas yang sama di chat dan lewat API",
+      prepare:
+        "Pilih model yang mendukung fitur yang dibutuhkan aplikasi kamu. Jika memungkinkan, gunakan instruksi, batas keluaran, dan versi model yang sama.",
+      prompt:
+        "Ringkas transkrip fiktif rapat warga ini. Pisahkan usulan, keberatan, dan pertanyaan yang belum terjawab. Tandai klaim yang tidak bisa diperiksa dari transkrip saja.",
+      check:
+        "Periksa apakah tiap jawaban mengikuti susunan yang diminta. Sebelum memindahkan pekerjaan ke API, coba streaming dan pemanggilan alat dengan contoh sederhana.",
+      question:
+        "Bisakah saya menilai alternatif OpenUncensored sebelum membayar akses API?",
+      answer:
+        "Bisa. Bandingkan jawaban di browser memakai kredit tamu unbottled.ai, lalu lihat dokumentasi dan penagihan API. Kredit tamu berlaku untuk chat web. Kunci API memerlukan pembelian atau kredit pemberian yang membuka akses API.",
+    },
     uncensoredChat: {
       title: "Alternatif uncensored.chat (2026): Model & Chat Gratis",
       description:

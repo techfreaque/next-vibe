@@ -26,7 +26,9 @@ export const translations: typeof enTranslations = {
     tryTitle: "Wypróbuj ten sposób pracy",
     browseModels: "Przeglądaj modele",
     browseSkills: "Przeglądaj wyspecjalizowanych agentów AI",
+    productSource: "Oficjalne informacje od {{product}}",
     links: {
+      uncensoredApi: "Skonfiguruj API modeli LLM bez cenzury",
       vsVenice: "unbottled.ai kontra Venice AI",
       comparePlatforms: "Porównaj 14 platform AI bez cenzury",
       modelsCatalog: "Przeglądaj modele AI i ceny na żywo",
@@ -49,6 +51,40 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    myUncensored: {
+      title: "Alternatywy dla My Uncensored AI do rozmów z postaciami",
+      description:
+        "Porównaj My Uncensored i unbottled.ai pod kątem odgrywania ról bez cenzury, czatu bez konta i wyboru modelu.",
+      lead: "W My Uncensored wystarczy opisać postać, by zacząć z nią rozmawiać bez konta. Jeśli chcesz też wybrać model do odgrywania ról bez cenzury, otwórz kilka czatów na unbottled.ai i wklej do każdego ten sam opis postaci.",
+      workflowTitle: "Porównaj sposób mówienia i pamięć postaci",
+      prepare:
+        "Opisz rolę, sposób mówienia i cel dorosłej postaci. Dodaj szczegół, który ma zapamiętać, i powtórz ten sam opis w nowych czatach.",
+      prompt:
+        "Zagraj szorstkiego nocnego stróża w muzeum, który w tajemnicy maluje pejzaże. Jestem zwiedzającym i pytam, dlaczego zniknął jeden z obrazów. Odpowiedz jako stróż i zostaw mi wskazówkę.",
+      check:
+        "Nawiąż w kolejnym pytaniu do wskazówki. Sprawdź, czy model trzyma się roli, pamięta własną odpowiedź i zostawia ci decyzję, co zrobić dalej.",
+      question:
+        "Czy mogę wypróbować alternatywę dla My Uncensored bez zakładania konta?",
+      answer:
+        "Tak. W czacie gościnnym unbottled.ai masz {{freeCreditsGuest}} darmowych kredytów miesięcznie. Potwierdź wiek, aby korzystać z modeli bez cenzury. Zapisz opis postaci osobno, żeby użyć go ponownie w innym czacie.",
+    },
+    openUncensored: {
+      title: "Alternatywy dla OpenUncensored do czatu i API",
+      description:
+        "Porównaj OpenUncensored i unbottled.ai pod kątem kierowania zapytań do modeli, czatu gościnnego i dostępu do API.",
+      lead: "OpenUncensored kieruje zapytania do modeli bez cenzury przez API zgodne z OpenAI i udostępnia aplikację komputerową. unbottled.ai również korzysta z OpenUncensored jako dostawcy inferencji, a we własnym czacie i API udostępnia modele różnych dostawców.",
+      workflowTitle: "Sprawdź to samo zadanie w czacie i przez API",
+      prepare:
+        "Wybierz model obsługujący funkcje potrzebne twojej aplikacji. Jeśli to możliwe, użyj tego samego polecenia, limitu odpowiedzi i wersji modelu.",
+      prompt:
+        "Streść fikcyjny zapis zebrania osiedlowego. Oddziel propozycję, zastrzeżenia i pytania bez odpowiedzi. Oznacz twierdzenia, których nie da się potwierdzić na podstawie samego zapisu.",
+      check:
+        "Sprawdź, czy odpowiedzi mają oczekiwaną strukturę. Zanim przeniesiesz zadanie do API, przetestuj strumieniowanie i wywołania narzędzi na prostym przykładzie.",
+      question:
+        "Czy mogę ocenić alternatywę dla OpenUncensored przed zakupem dostępu do API?",
+      answer:
+        "Tak. Użyj kredytów gościnnych unbottled.ai, aby porównać odpowiedzi w przeglądarce, a potem sprawdź dokumentację i rozliczenia API. Kredyty gościnne działają w czacie przeglądarkowym. Klucz API wymaga zakupu lub przyznanych kredytów, które odblokowują dostęp.",
+    },
     uncensoredChat: {
       title: "Alternatywy dla uncensored.chat (2026): modele i czat",
       description:

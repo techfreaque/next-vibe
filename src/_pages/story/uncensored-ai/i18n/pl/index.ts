@@ -24,6 +24,14 @@ export const translations: typeof enTranslations = {
   price: "Szacowany koszt wymiany w kredytach: {{credits}}",
   chat: "Rozpocznij czat z {{model}}",
   questions: "AI bez cenzury: najczęstsze pytania",
+  tryChat: {
+    title: "Wypróbuj czat AI bez cenzury z własnym pytaniem",
+    compare:
+      "Zacznij od krótkiego pytania, na które potrafisz ocenić odpowiedź. Jeśli piszesz opowiadanie, poproś o scenę z postacią, która ma konkretny cel. Przy dyskusji poproś o najmocniejsze argumenty obu stron i oznaczenie twierdzeń, których nie da się zweryfikować. W czacie gościnnym zrobisz to w przeglądarce bez konta.",
+    verify:
+      "Podaj to samo polecenie innemu modelowi. Zobacz, czy trzyma się wskazówek, zachowuje imiona i szczegóły oraz daje ci punkt wyjścia do dalszej pracy. Przy dłuższym tekście sprawdź, ile treści model może uwzględnić naraz i ile może kosztować dłuższa rozmowa.",
+    writingLink: "Pisanie dłuższych tekstów z AI bez cenzury",
+  },
   faq: {
     cost: {
       q: "Ile kosztuje czat AI bez cenzury?",

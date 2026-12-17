@@ -24,7 +24,9 @@ export const translations = {
     tryTitle: "Try the workflow",
     browseModels: "Browse models",
     browseSkills: "Browse specialized AI agents",
+    productSource: "Official information from {{product}}",
     links: {
+      uncensoredApi: "Uncensored LLM API setup",
       vsVenice: "unbottled.ai vs Venice AI",
       comparePlatforms: "Compare 14 uncensored AI platforms",
       modelsCatalog: "Browse live AI models & prices",
@@ -47,6 +49,39 @@ export const translations = {
     },
   },
   posts: {
+    myUncensored: {
+      title: "My Uncensored AI alternatives for character chat",
+      description:
+        "Compare My Uncensored with unbottled.ai for uncensored character chat, no-account access, and control over the model behind each reply.",
+      lead: "My Uncensored starts a character chat from a description, with no account required to try it. For uncensored roleplay where you can choose the model, use unbottled.ai and start with the same character description in each chat.",
+      workflowTitle: "Compare character voice and memory",
+      prepare:
+        "Describe an adult character’s role, speaking style, objective, and one detail they should remember. Paste the same setup into fresh chats.",
+      prompt:
+        "Play a blunt night-shift museum guard who secretly paints landscapes. I’m a visitor asking why one painting disappeared. Answer in character and leave me a clue.",
+      check:
+        "Ask a follow-up that relies on the earlier clue. Check whether each model stays in character, remembers its own answer, and leaves room for your next move.",
+      question: "Can I try an alternative to My Uncensored without an account?",
+      answer:
+        "Yes. At unbottled.ai you can use guest chat with {{freeCreditsGuest}} free credits per month and confirm your age to access uncensored models. Keep a separate copy of the character brief so you can reuse it when you switch chats.",
+    },
+    openUncensored: {
+      title: "OpenUncensored alternatives for chat and API access",
+      description:
+        "Compare OpenUncensored and unbottled.ai by model routing, guest chat, and how each service handles API access.",
+      lead: "OpenUncensored routes requests to uncensored models through an OpenAI-compatible API and offers a desktop client. unbottled.ai also uses OpenUncensored as an inference provider, and its own chat and API offer models from several providers.",
+      workflowTitle: "Compare the same task in chat and through an API",
+      prepare:
+        "Pick a model that supports the features your client needs. For a meaningful comparison, keep the prompt, output limit and model version the same wherever possible.",
+      prompt:
+        "Summarize this fictional town hall transcript. Separate the proposal, objections, and unanswered questions. Mark any claim that the transcript alone cannot verify.",
+      check:
+        "Check whether each answer follows the requested structure. For an API rollout, also test streaming and tool calling with a harmless sample before moving your workload.",
+      question:
+        "Can I evaluate an OpenUncensored alternative before buying API access?",
+      answer:
+        "Yes. Use unbottled.ai’s guest credits to compare answers in the browser, then check the API documentation and billing. Guest credits cover browser chat. An API key requires a purchase or eligible granted credits.",
+    },
     uncensoredChat: {
       title: "uncensored.chat Alternatives (2026): Models & Free Chat",
       description:

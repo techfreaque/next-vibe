@@ -26,7 +26,9 @@ export const translations: typeof enTranslations = {
     tryTitle: "Vyskúšaj tento postup",
     browseModels: "Prehliadať modely",
     browseSkills: "Prehliadať špecializovaných AI agentov",
+    productSource: "Oficiálne informácie od {{product}}",
     links: {
+      uncensoredApi: "Nastavenie API pre LLM bez cenzúry",
       vsVenice: "unbottled.ai vs. Venice AI",
       comparePlatforms: "Porovnať 14 platforiem AI bez cenzúry",
       modelsCatalog: "Prehľad živých AI modelov a cien",
@@ -49,6 +51,39 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    myUncensored: {
+      title: "Alternatívy k My Uncensored AI na chat s postavami",
+      description:
+        "Porovnajte My Uncensored a unbottled.ai pri hraní rolí bez cenzúry, čete bez účtu a výbere modelu.",
+      lead: "V My Uncensored stačí opísať postavu a konverzácia sa začne bez účtu. Ak si pri hraní rolí bez cenzúry chcete vybrať aj model, otvorte viacero četov na unbottled.ai a použite rovnaký opis postavy.",
+      workflowTitle: "Porovnajte prejav a pamäť postavy",
+      prepare:
+        "Opíšte rolu, spôsob reči a cieľ dospelej postavy. Pridajte detail, ktorý si má zapamätať, a použite rovnaký opis v nových četoch.",
+      prompt:
+        "Hraj mrzutého nočného strážnika v múzeu, ktorý tajne maľuje krajinky. Som návštevník a chcem vedieť, prečo zmizol obraz. Odpovedz v úlohe strážnika a nechaj mi stopu.",
+      check:
+        "V ďalšej otázke sa vráťte k stope. Všímajte si, či sa model drží roly, pamätá si vlastnú odpoveď a nechá ďalší krok na vás.",
+      question: "Môžem vyskúšať alternatívu k My Uncensored bez účtu?",
+      answer:
+        "Áno. Hosťovský čet unbottled.ai ponúka {{freeCreditsGuest}} bezplatných kreditov mesačne. Po potvrdení veku môžete použiť modely bez cenzúry. Opis postavy si uložte samostatne, aby ste ho mohli použiť aj v inom čete.",
+    },
+    openUncensored: {
+      title: "Alternatívy k OpenUncensored pre čet a API",
+      description:
+        "Porovnajte OpenUncensored a unbottled.ai podľa smerovania požiadaviek, hosťovského četu a prístupu k API.",
+      lead: "OpenUncensored smeruje požiadavky k modelom bez cenzúry cez API kompatibilné s OpenAI a ponúka aplikáciu pre počítač. unbottled.ai tiež využíva OpenUncensored ako poskytovateľa inferencie a vo vlastnom čete a API sprístupňuje modely viacerých poskytovateľov.",
+      workflowTitle: "Vyskúšajte rovnakú úlohu v čete aj cez API",
+      prepare:
+        "Vyberte model, ktorý podporuje funkcie potrebné pre vášho klienta. Ak sa dá, zachovajte rovnaké zadanie, limit výstupu aj verziu modelu.",
+      prompt:
+        "Zhrň tento fiktívny prepis schôdze obyvateľov. Oddeľ návrh, námietky a nezodpovedané otázky. Označ tvrdenia, ktoré sa nedajú overiť len z prepisu.",
+      check:
+        "Skontrolujte, či odpovede dodržali požadovanú štruktúru. Pred prechodom na API otestujte na jednoduchom príklade aj priebežný výstup a volanie nástrojov.",
+      question:
+        "Môžem posúdiť alternatívu k OpenUncensored pred nákupom prístupu k API?",
+      answer:
+        "Áno. Porovnajte odpovede v prehliadači s hosťovskými kreditmi unbottled.ai a potom si prečítajte dokumentáciu a podmienky účtovania API. Hosťovské kredity platia pre webový čet. Na kľúč API potrebujete nákup alebo pridelené kredity, ktoré tento prístup odomknú.",
+    },
     uncensoredChat: {
       title: "Alternatívy k uncensored.chat (2026): modely a chat",
       description:

@@ -12,6 +12,8 @@ import {
 } from "next-vibe/agent/video-generation/models";
 
 export const USE_CASE_SUBJECTS = [
+  "myUncensored",
+  "openUncensored",
   "uncensoredChat",
   "mobileApps",
   "privateAi",
@@ -40,6 +42,8 @@ export const USE_CASE_SUBJECTS = [
 export type UseCase = (typeof USE_CASE_SUBJECTS)[number];
 
 export const USE_CASE_SLUGS = {
+  myUncensored: "my-uncensored-ai-alternatives",
+  openUncensored: "openuncensored-alternatives",
   uncensoredChat: "uncensored-chat-alternatives",
   mobileApps: "uncensored-ai-apps",
   privateAi: "private-uncensored-ai",
@@ -67,6 +71,14 @@ export const USE_CASE_SLUGS = {
 } as const;
 
 export const CHAT_PICKS = {
+  myUncensored: [
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+    ChatModelId.GLM_5_3_FLASH_ROLEPLAY,
+  ],
+  openUncensored: [
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    ChatModelId.QWEN_4_35B_UNCENSORED,
+  ],
   uncensoredChat: [
     ChatModelId.GLM_5_3_UNCENSORED,
     ChatModelId.KIMI_K3_1_PRO_UNCENSORED,

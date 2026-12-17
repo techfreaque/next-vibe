@@ -24,6 +24,14 @@ export const translations: typeof enTranslations = {
   price: "Odhad za výmenu správ: {{credits}} kr.",
   chat: "Otvoriť čet s modelom {{model}}",
   questions: "Pred prvým četom",
+  tryChat: {
+    title: "Vyskúšajte čet s AI bez cenzúry na vlastnej otázke",
+    compare:
+      "Začnite krátkou otázkou, pri ktorej viete posúdiť odpoveď. Pri poviedke požiadajte o scénu, kde má postava jasný cieľ. Pri diskusii si vypýtajte najsilnejšie argumenty oboch strán a nechajte označiť tvrdenia, ktoré sa nedajú overiť. Ako hosť to zvládnete priamo v prehliadači bez účtu.",
+    verify:
+      "Zadajte rovnakú otázku ďalšiemu modelu. Skontrolujte, či dodrží pokyny, zachová mená a detaily a dá vám podnet na pokračovanie. Pri dlhšom texte sledujte, koľko obsahu model udrží v kontexte a koľko môže stáť dlhší rozhovor.",
+    writingLink: "Písanie dlhších textov s AI bez cenzúry",
+  },
   faq: {
     cost: {
       q: "Koľko stojí AI chat bez cenzúry?",

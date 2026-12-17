@@ -341,6 +341,19 @@ export function TanstackPage({
           ) : undefined
         }
       />
+      <PageSection id="try-uncensored-chat" title={t("tryChat.title")} narrow>
+        <Div className="flex flex-col gap-3">
+          <P>{t("tryChat.compare")}</P>
+          <P>{t("tryChat.verify")}</P>
+          <Div className="flex flex-wrap gap-3">
+            <CardLink href="#chat-models" label={t("chooseModel")} />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-ai-text-generator`}
+              label={t("tryChat.writingLink")}
+            />
+          </Div>
+        </Div>
+      </PageSection>
       <PageSection
         id="chat-models"
         title={t("models")}

@@ -22,6 +22,14 @@ export const translations = {
   price: "Estimated credits per turn: {{credits}}",
   chat: "Chat with {{model}}",
   questions: "Before you start",
+  tryChat: {
+    title: "Try an uncensored AI chatbot with your own prompt",
+    compare:
+      "Start with a short question you can evaluate. For fiction, ask for a scene with a clear character goal. For a discussion, ask for the strongest arguments on each side and have the model flag claims it cannot verify. Guest chat lets you run this check in your browser without creating an account.",
+    verify:
+      "Try the same prompt in another model. Compare whether it follows your instructions, preserves names and details, and gives you a clear next step. For a longer draft, check how much text the model can keep in view and what a longer exchange can cost.",
+    writingLink: "Writing longer texts with uncensored AI",
+  },
   faq: {
     cost: {
       q: "How much does uncensored AI chat cost?",

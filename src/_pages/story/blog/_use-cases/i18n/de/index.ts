@@ -26,7 +26,9 @@ export const translations: typeof enTranslations = {
     tryTitle: "Probier es selbst aus",
     browseModels: "Modelle ansehen",
     browseSkills: "Spezialisierte KI-Agenten entdecken",
+    productSource: "Offizielle Informationen von {{product}}",
     links: {
+      uncensoredApi: "Unzensierte LLM-API einrichten",
       vsVenice: "unbottled.ai vs. Venice AI",
       comparePlatforms: "14 unzensierte KI-Plattformen im Vergleich",
       modelsCatalog: "Alle Live-KI-Modelle & Preise ansehen",
@@ -49,6 +51,40 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    myUncensored: {
+      title: "My Uncensored AI: Alternativen für Charakterchats",
+      description:
+        "Vergleiche My Uncensored und unbottled.ai für unzensierte Charakterchats, den Einstieg ohne Konto und die Wahl deines Modells.",
+      lead: "Bei My Uncensored beschreibst du eine Figur und kannst ohne Konto mit ihr chatten. Wenn du beim unzensierten Rollenspiel das Modell selbst wählen willst, starte bei unbottled.ai neue Chats mit derselben Figurenbeschreibung.",
+      workflowTitle: "Stimme und Gedächtnis der Figur vergleichen",
+      prepare:
+        "Beschreibe die Rolle, Sprechweise und Absicht einer erwachsenen Figur. Gib ihr ein Detail mit, das sie sich merken soll. Verwende dieselbe Beschreibung in neuen Chats.",
+      prompt:
+        "Spiele einen schroffen Nachtwächter im Museum, der heimlich Landschaften malt. Ich frage als Besucher, warum ein Gemälde verschwunden ist. Bleib in deiner Rolle und gib mir einen Hinweis.",
+      check:
+        "Stelle eine Folgefrage, für die der Hinweis wichtig ist. Prüfe, ob das Modell in seiner Rolle bleibt, sich an die eigene Antwort erinnert und dir die nächste Entscheidung überlässt.",
+      question:
+        "Kann ich eine Alternative zu My Uncensored ohne Konto ausprobieren?",
+      answer:
+        "Ja. Bei unbottled.ai stehen dir im Gastchat monatlich {{freeCreditsGuest}} kostenlose Credits zur Verfügung. Bestätige dein Alter, um unzensierte Modelle zu nutzen. Heb die Figurenbeschreibung separat auf, damit du sie im nächsten Chat wiederverwenden kannst.",
+    },
+    openUncensored: {
+      title: "OpenUncensored: Alternativen für Chat und API",
+      description:
+        "Vergleiche OpenUncensored und unbottled.ai bei der Modellweiterleitung, beim Gastchat und beim Zugang zur API.",
+      lead: "OpenUncensored leitet Anfragen über eine OpenAI-kompatible API an unzensierte Modelle weiter und bietet eine Desktop-App an. unbottled.ai nutzt OpenUncensored ebenfalls als Inferenzanbieter und stellt über den eigenen Chat und die eigene API Modelle mehrerer Anbieter bereit.",
+      workflowTitle: "Dieselbe Aufgabe im Chat und per API testen",
+      prepare:
+        "Wähle ein Modell, das die Funktionen deines Clients unterstützt. Verwende möglichst denselben Prompt, dasselbe Ausgabelimit und dieselbe Modellversion.",
+      prompt:
+        "Fasse dieses fiktive Protokoll einer Bürgerversammlung zusammen. Trenne Vorschlag, Einwände und offene Fragen. Markiere Behauptungen, die sich anhand des Protokolls allein nicht prüfen lassen.",
+      check:
+        "Prüfe, ob die Antworten der gewünschten Gliederung folgen. Teste vor der Umstellung auf die API auch Streaming und Werkzeugaufrufe mit einem harmlosen Beispiel.",
+      question:
+        "Kann ich eine Alternative zu OpenUncensored vor dem Kauf des API-Zugangs testen?",
+      answer:
+        "Ja. Vergleiche die Antworten mit den Gratis-Credits von unbottled.ai im Browser und prüfe anschließend die API-Dokumentation und Abrechnung. Die Gast-Credits gelten für den Browserchat. Für einen API-Schlüssel brauchst du einen Kauf oder dafür freigegebene Credits.",
+    },
     uncensoredChat: {
       title: "uncensored.chat-Alternativen (2026): Modelle & Test",
       description:

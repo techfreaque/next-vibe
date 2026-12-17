@@ -23,6 +23,8 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "my-uncensored-ai-alternatives": "uncensored",
+  "openuncensored-alternatives": "developers",
   "uncensored-chat-alternatives": "uncensored",
   "uncensored-ai-apps": "uncensored",
   "private-uncensored-ai": "uncensored",
@@ -249,6 +251,14 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "my-uncensored-ai-alternatives": {
+    hub: "uncensored",
+    related: ["ai-roleplay-without-filter", "ai-chat-no-sign-up"],
+  },
+  "openuncensored-alternatives": {
+    hub: "uncensored",
+    related: ["uncensored-llm-api", "venice-vs-openrouter"],
+  },
   "uncensored-chat-alternatives": {
     hub: "uncensored",
     related: [
@@ -308,6 +318,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "venice-vs-openrouter": {
     hub: "uncensored",
     related: [
+      "openuncensored-alternatives",
       "venice-ai-alternatives",
       "openrouter-alternatives",
       "venice-vs-nanogpt",
@@ -846,6 +857,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-chat-no-sign-up": {
     hub: "uncensored",
     related: [
+      "my-uncensored-ai-alternatives",
       "private-uncensored-ai",
       "uncensored-chat-alternatives",
       "unblocked-ai-chat",
@@ -864,6 +876,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-llm-api": {
     hub: "uncensored",
     related: [
+      "openuncensored-alternatives",
       "venice-vs-openrouter",
       "uncensored-ai-pricing-guide",
       "openai-anthropic-compatible-api",
@@ -936,6 +949,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-roleplay-without-filter": {
     hub: "uncensored",
     related: [
+      "my-uncensored-ai-alternatives",
       "best-nsfw-llm",
       "uncensored-ai-apps",
       "spicychat-alternatives",

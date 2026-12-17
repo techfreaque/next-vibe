@@ -24,6 +24,14 @@ export const translations: typeof enTranslations = {
   price: "Geschätzte Credits pro Gesprächsrunde: {{credits}}",
   chat: "Mit {{model}} chatten",
   questions: "KI ohne Zensur: die wichtigsten Fragen",
+  tryChat: {
+    title: "Unzensierten KI-Chat mit einer eigenen Frage ausprobieren",
+    compare:
+      "Beginne mit einer kurzen Aufgabe, deren Antwort du einschätzen kannst. Für eine Geschichte gibst du der Figur ein klares Ziel. Für eine Diskussion fragst du nach den stärksten Argumenten beider Seiten und lässt unbelegte Aussagen markieren. Im Gastchat geht das direkt im Browser ohne Konto.",
+    verify:
+      "Verwende denselben Prompt in einem anderen Modell. Prüfe, ob es deine Vorgaben einhält, Namen und Details beibehält und dir einen nächsten Schritt nennt. Bei längeren Entwürfen zählen auch die verfügbare Textmenge im Kontext und die Kosten eines längeren Austauschs.",
+    writingLink: "Mit unzensierter KI längere Texte schreiben",
+  },
   faq: {
     cost: {
       q: "Was kostet unzensierter KI-Chat?",

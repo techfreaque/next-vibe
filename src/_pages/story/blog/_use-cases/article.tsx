@@ -5,6 +5,7 @@ import { Image } from "next-vibe/ui/components/icons/Image";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Video } from "next-vibe/ui/components/icons/Video";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
@@ -51,13 +52,26 @@ type InArticleLinkKey =
   | "roleplayGuide"
   | "spicychatGuide"
   | "noSignUpGuide"
+  | "uncensoredApi"
   | "securityPage"
   | "selfHostPage";
 
 const IN_ARTICLE_LINKS: Partial<
   Record<UseCase, readonly { path: string; key: InArticleLinkKey }[]>
 > = {
+  myUncensored: [
+    { path: "/story/blog/ai-roleplay-without-filter", key: "roleplayGuide" },
+    { path: "/story/blog/ai-chat-no-sign-up", key: "noSignUpGuide" },
+  ],
+  openUncensored: [
+    { path: "/story/blog/uncensored-llm-api", key: "uncensoredApi" },
+    { path: "/models", key: "modelsCatalog" },
+  ],
+  assistant: [
+    { path: "/story/uncensored-ai#try-uncensored-chat", key: "uncensoredHub" },
+  ],
   uncensoredChat: [
+    { path: "/story/uncensored-ai#try-uncensored-chat", key: "uncensoredHub" },
     { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },
     { path: "/story/blog/ai-chat-no-sign-up", key: "noSignUpGuide" },
     { path: "/story/blog/uncensored-llm-leaderboard", key: "leaderboardGuide" },
@@ -107,6 +121,16 @@ const IN_ARTICLE_LINKS: Partial<
   ],
 };
 
+const PRODUCT_SOURCES: Partial<
+  Record<UseCase, { name: string; href: string }>
+> = {
+  myUncensored: { name: "My Uncensored", href: "https://myuncensored.ai/" },
+  openUncensored: {
+    name: "OpenUncensored",
+    href: "https://openuncensored.com/docs",
+  },
+};
+
 export async function buildUseCaseMetadata(
   subject: UseCase,
   { params }: UseCaseProps,
@@ -146,6 +170,7 @@ export function UseCaseArticle({
     modelId: liveChat?.id ?? CHAT_PICKS[subject][0],
   };
   const question = t(`posts.${subject}.question`, params);
+  const source = PRODUCT_SOURCES[subject];
   const answer = t(`posts.${subject}.answer`, params);
 
   return (
@@ -160,6 +185,17 @@ export function UseCaseArticle({
       />
       <ArticleBody>
         <ArticleLead>{t(`posts.${subject}.lead`, params)}</ArticleLead>
+
+        {source !== undefined && (
+          <ArticleP>
+            <ExternalLink
+              href={source.href}
+              className="text-primary underline underline-offset-4"
+            >
+              {t("common.productSource", { product: source.name })}
+            </ExternalLink>
+          </ArticleP>
+        )}
 
         {models.length > 0 && (
           <ArticleSection

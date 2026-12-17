@@ -24,6 +24,14 @@ export const translations: typeof enTranslations = {
   price: "Perkiraan kredit per giliran: {{credits}}",
   chat: "Chat dengan {{model}}",
   questions: "Sebelum Anda mulai",
+  tryChat: {
+    title: "Coba chatbot AI tanpa sensor dengan pertanyaanmu sendiri",
+    compare:
+      "Mulai dengan pertanyaan singkat yang jawabannya bisa kamu nilai. Untuk fiksi, minta adegan dengan tujuan karakter yang jelas. Untuk diskusi, minta argumen terkuat dari kedua pihak dan minta model menandai klaim yang tidak bisa diperiksa. Cobalah langsung di browser sebagai tamu tanpa membuat akun.",
+    verify:
+      "Berikan instruksi yang sama ke model lain. Periksa apakah model mengikuti arahan, mempertahankan nama dan detail, serta membantumu menentukan langkah berikutnya. Untuk draf panjang, cek seberapa banyak teks yang bisa dipertahankan dalam konteks dan perkiraan biaya untuk percakapan yang lebih panjang.",
+    writingLink: "Menulis teks panjang dengan AI tanpa sensor",
+  },
   faq: {
     cost: {
       q: "Berapa biaya chat AI tanpa sensor?",
