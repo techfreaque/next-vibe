@@ -1064,9 +1064,11 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   // Bun's fetch body does not close the connection when the reader is
   // cancelled (the upstream keeps streaming into a native buffer); only the
   // abort signal does. The client leaving mid-body must abort the fetch.
-  req.signal.addEventListener("abort", () => controller.abort(), {
-    once: true,
-  });
+  const downstreamAbortReason = new DOMException(
+    "Client closed response",
+    "AbortError",
+  );
+  const abortBody = (): void => controller.abort(downstreamAbortReason);
 
   const status = upstream.status;
   const edgeRequestId = readEdgeRequestId(
@@ -1165,8 +1167,10 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       });
     };
     if (req.signal.aborted) {
+      abortBody();
       recordDisconnect();
     } else {
+      req.signal.addEventListener("abort", abortBody, { once: true });
       req.signal.addEventListener("abort", recordDisconnect, { once: true });
     }
     endTracking(inFlight);
@@ -1178,8 +1182,50 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   let pulling = false;
   let responseBytes = 0;
   const ttfbMs = Date.now() - a.proxyStartMs;
+  const recordBodyOutcome = (
+    outcome: "client-left-during-response" | "upstream-response-interrupted",
+    appCompleted?: boolean,
+  ): void => {
+    const at = Date.now();
+    recordResponseReceipt({
+      outcome,
+      receivedBytes: null,
+      contentLength: null,
+      elapsedMs: at - a.proxyStartMs,
+      at,
+      appCompleted,
+      responseStatus: status,
+      responseBytes,
+      ttfbMs,
+    });
+  };
+  let onClientBodyAbort: (() => void) | undefined;
+  const detachBodyAbort = (): void => {
+    if (onClientBodyAbort) {
+      req.signal.removeEventListener("abort", onClientBodyAbort);
+    }
+  };
   const stream = new ReadableStream<Uint8Array>(
     {
+      start(streamController): void {
+        // Bun may leave a pending reader.read() unresolved when the signal
+        // aborts while the renderer is idle. Settle the outgoing body and
+        // release admission immediately, then abort the upstream fetch.
+        onClientBodyAbort = (): void => {
+          finished = true;
+          endTracking(inFlight);
+          recordBodyOutcome("client-left-during-response");
+          streamController.error(downstreamAbortReason);
+          abortBody();
+        };
+        if (req.signal.aborted) {
+          onClientBodyAbort();
+        } else {
+          req.signal.addEventListener("abort", onClientBodyAbort, {
+            once: true,
+          });
+        }
+      },
       // Pull-based with a zero high-water mark: the next upstream chunk is
       // only read when the client has drained the previous one.
       async pull(streamController): Promise<void> {
@@ -1202,6 +1248,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             outcome = "eof";
             streamController.close();
             finished = true;
+            detachBodyAbort();
             endTracking(inFlight);
             return;
           }
@@ -1218,23 +1265,10 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           }
           outcome = "failed";
           finished = true;
+          detachBodyAbort();
           endTracking(inFlight);
-          // Upstream died mid-body: the browser gets a truncated response
-          // with the upstream status (client-side ChunkLoadError / failed
-          // resource), so the proxy must say why.
+          recordBodyOutcome("upstream-response-interrupted");
           const err = parseError(error);
-          recordResponseReceipt({
-            outcome: req.signal.aborted
-              ? "client-left-during-response"
-              : "upstream-response-interrupted",
-            receivedBytes: null,
-            contentLength: null,
-            elapsedMs: Date.now() - a.proxyStartMs,
-            at: Date.now(),
-            responseStatus: status,
-            responseBytes,
-            ttfbMs,
-          });
           logger.error("[Proxy] Upstream response failed mid-body", {
             ...rendererIncident(),
             requestId,
@@ -1279,6 +1313,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           return;
         }
         finished = true;
+        detachBodyAbort();
         const appCompleted = await rendererFinishedBody({
           reader,
           pulling,
@@ -1288,17 +1323,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
         endTracking(inFlight);
         // The edge reports the aborted write later; this receipt says
         // whether the app had finished by then (see client-log intake).
-        recordResponseReceipt({
-          outcome: "client-left-during-response",
-          receivedBytes: null,
-          contentLength: null,
-          elapsedMs: Date.now() - a.proxyStartMs,
-          at: Date.now(),
-          appCompleted,
-          responseStatus: status,
-          responseBytes,
-          ttfbMs,
-        });
+        recordBodyOutcome("client-left-during-response", appCompleted);
         // The browser went away: stop reading from Next.js.
         logger.debug("[Proxy] Client closed response mid-body", {
           requestId,

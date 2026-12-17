@@ -1338,6 +1338,52 @@ it.each([
   },
 );
 
+it("records a native response read aborted by the caller without reporting a renderer failure", async () => {
+  const requestId = crypto.randomUUID();
+  const abort = new AbortController();
+  const upstreamSocket = Promise.withResolvers<Socket>();
+  const server = createServer((socket) => {
+    upstreamSocket.resolve(socket);
+    socket.once("data", () => {
+      socket.write(
+        "HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nstart",
+      );
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const error = mock<EndpointLogger["error"]>();
+  try {
+    const response = await handleHttpProxy(
+      new Request("http://localhost/api/en-US/partial-response", {
+        signal: abort.signal,
+        headers: { "x-request-id": requestId },
+      }),
+      {
+        nextPort: address && typeof address !== "string" ? address.port : 0,
+        logger: { ...logger, error },
+        isShuttingDown: () => false,
+      },
+    );
+    expect(response.status).toBe(200);
+    const interrupted = response.text().then(
+      () => false,
+      (error) => error instanceof Error && error.name === "AbortError",
+    );
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    abort.abort();
+    expect(await interrupted).toBe(true);
+    expect(error).not.toHaveBeenCalled();
+    expect(await readRequestReceipt(requestId)).toMatchObject({
+      outcome: "client-left-during-response",
+      responseStatus: 200,
+    });
+  } finally {
+    void upstreamSocket.promise.then((socket) => socket.destroy());
+    server.close();
+  }
+});
+
 it("does not drain an unbuffered write response ahead of the browser", async () => {
   const requestId = crypto.randomUUID();
   const upstreamSocket = Promise.withResolvers<Socket>();
