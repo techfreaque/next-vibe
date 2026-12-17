@@ -26,6 +26,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
     cpuSeconds: 1.5,
     peakMemoryMb: 14,
     wallMs,
+    timing: { assetsMs: 21, slotWaitMs: 120, bootMs: 300 },
   });
   const currentToolMessageId = "fixture-python-tool";
   const request = new NextRequest("https://example.test/api/en-US/vibe/agent/run-code");
@@ -61,6 +62,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
           kind: "wall-limit",
           wallMs,
           wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
+          sandboxTiming: { assetsMs: 21, slotWaitMs: 120, bootMs: 300 },
         },
       });
     }

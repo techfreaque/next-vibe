@@ -191,6 +191,7 @@ export class RunCodeRepository {
           : null,
         initialQueuePosition,
         sandboxElapsedMs,
+        sandboxTiming: outcome.timing,
         toolMessageTag,
       };
       log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
@@ -226,6 +227,7 @@ export class RunCodeRepository {
     }
 
     const { result } = outcome;
+    const persistenceStartedAt = performance.now();
     const persisted = await persistOutputs({
       user,
       locale,
@@ -235,6 +237,7 @@ export class RunCodeRepository {
       platform,
       logger,
     });
+    const persistenceMs = Math.round(performance.now() - persistenceStartedAt);
     for (const failed of persisted.failed) {
       notes.push(
         t("post.notes.saveFailed", {
@@ -285,6 +288,8 @@ export class RunCodeRepository {
       wallMs: outcome.wallMs,
       warmStart: outcome.warmStart,
       sandboxElapsedMs,
+      sandboxTiming: outcome.timing,
+      persistenceMs,
       initialQueuePosition,
       toolMessageTag,
       inputFiles: plan.files.length,

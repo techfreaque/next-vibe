@@ -110,7 +110,7 @@ export type SandboxFailureKind =
   /** The caller left (HTTP client closed, AI turn stopped). */
   | "cancelled";
 
-export type SandboxRunOutcome =
+type SandboxExecutionOutcome =
   | {
       ok: true;
       result: SandboxResultMessage;
@@ -127,6 +127,10 @@ export type SandboxRunOutcome =
       peakMemoryMb: number;
       wallMs: number;
     };
+
+export type SandboxRunOutcome = SandboxExecutionOutcome & {
+  timing: { assetsMs?: number; slotWaitMs?: number; bootMs?: number };
+};
 
 interface SandboxProcess {
   child: ChildProcess;
@@ -434,6 +438,7 @@ export async function runInSandbox(
   signal?: AbortSignal,
 ): Promise<SandboxRunOutcome> {
   const started = Date.now();
+  const timing: SandboxRunOutcome["timing"] = {};
   const unavailable = (detail: string): SandboxRunOutcome => ({
     ok: false,
     kind: "unavailable",
@@ -441,6 +446,7 @@ export async function runInSandbox(
     cpuSeconds: 0,
     peakMemoryMb: 0,
     wallMs: Date.now() - started,
+    timing,
   });
 
   const nodeBinary = resolveNodeBinary();
@@ -450,7 +456,9 @@ export async function runInSandbox(
     });
     return unavailable("node-missing");
   }
+  const assetsStartedAt = performance.now();
   const prepared = await ensureSandboxAssets(logger);
+  timing.assetsMs = Math.round(performance.now() - assetsStartedAt);
   if (!prepared.ok) {
     return unavailable(prepared.reason);
   }
@@ -463,11 +471,16 @@ export async function runInSandbox(
     cpuSeconds: 0,
     peakMemoryMb: 0,
     wallMs: Date.now() - started,
+    timing,
   });
-  if (!(await acquireSlot(onQueued, signal))) {
+  const queueStartedAt = performance.now();
+  const acquired = await acquireSlot(onQueued, signal);
+  timing.slotWaitMs = Math.round(performance.now() - queueStartedAt);
+  if (!acquired) {
     return cancelled();
   }
   try {
+    const bootStartedAt = performance.now();
     let sandbox = pool.warm;
     let warmStart = true;
     pool.warm = null;
@@ -483,10 +496,13 @@ export async function runInSandbox(
       // A stale warm process (killed, crashed): one cold retry.
       sandbox = spawnSandbox(assets, nodeBinary, logger);
       warmStart = false;
-      if (!(await sandbox.ready)) {
+      const retryBooted = await sandbox.ready;
+      timing.bootMs = Math.round(performance.now() - bootStartedAt);
+      if (!retryBooted) {
         return unavailable(sandbox.stderrTail.slice(-500) || "boot-failed");
       }
     }
+    timing.bootMs ??= Math.round(performance.now() - bootStartedAt);
     // The next caller finds a booted interpreter.
     bootWarm(assets, nodeBinary, logger);
     if (signal?.aborted) {
@@ -494,7 +510,14 @@ export async function runInSandbox(
       sandbox.child.kill("SIGKILL");
       return cancelled();
     }
-    return await executeOnce(sandbox, request, warmStart, logger, signal);
+    const outcome = await executeOnce(
+      sandbox,
+      request,
+      warmStart,
+      logger,
+      signal,
+    );
+    return { ...outcome, timing };
   } finally {
     releaseSlot();
   }
@@ -506,7 +529,7 @@ function executeOnce(
   warmStart: boolean,
   logger: EndpointLogger,
   signal: AbortSignal | undefined,
-): Promise<SandboxRunOutcome> {
+): Promise<SandboxExecutionOutcome> {
   const { child } = sandbox;
   const pid = child.pid;
   const startedAt = Date.now();
@@ -515,9 +538,9 @@ function executeOnce(
   let cpuSeconds = 0;
   let peakMemoryMb = baseline?.rssMb ?? 0;
 
-  return new Promise<SandboxRunOutcome>((resolve) => {
+  return new Promise<SandboxExecutionOutcome>((resolve) => {
     let settled = false;
-    const finish = (outcome: SandboxRunOutcome): void => {
+    const finish = (outcome: SandboxExecutionOutcome): void => {
       if (settled) {
         return;
       }

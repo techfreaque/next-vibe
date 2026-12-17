@@ -191,6 +191,11 @@ print(checks)
     expect(positions).toEqual([1]);
     expect(first.ok && first.result.stdout).toBe("first");
     expect(second.ok && second.result.stdout).toBe("second");
+    expect(second.timing.slotWaitMs).toBeGreaterThan(0);
+    expect(second.timing).toMatchObject({
+      assetsMs: expect.any(Number),
+      bootMs: expect.any(Number),
+    });
   }, 120_000);
 
   it("stops a running run when its caller leaves and frees the slot", async () => {
