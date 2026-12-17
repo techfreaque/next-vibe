@@ -117,7 +117,7 @@ it("counts a Venice 422 content-policy refusal as an operational outcome and ret
   );
 });
 
-it("streams reasoning_content deltas through the tool-call processor as reasoning-delta parts", async () => {
+it.each([false, true])("streams reasoning deltas and records trailing system messages (%s)", async (hasTrailingSystem) => {
   const chunk = {
     id: "venice-reasoning-fixture",
     object: "chat.completion.chunk",
@@ -175,7 +175,11 @@ it("streams reasoning_content deltas through the tool-call processor as reasonin
           output: { type: "text", value: "Fixture result" },
         }],
       },
+      ...(hasTrailingSystem
+        ? [{ role: "system" as const, content: "Fixture context." }]
+        : []),
     ],
+    allowSystemInMessages: true,
     maxRetries: 0,
   });
 
@@ -194,8 +198,11 @@ it("streams reasoning_content deltas through the tool-call processor as reasonin
   expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
   expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
     requestToolResultCount: 1,
-    requestLastRole: "tool",
-    wireLastRole: "user",
+    requestUserMessageCount: 1,
+    requestLastRole: hasTrailingSystem ? "system" : "tool",
+    wireLastRole: hasTrailingSystem ? "system" : "user",
+    wireLastConversationRole: "user",
+    wireTrailingSystemMessageCount: hasTrailingSystem ? 1 : 0,
     requestToolsEnabled: false,
   });
 });

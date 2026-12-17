@@ -1033,6 +1033,13 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
       toolCallCount: 0,
       echoedToolResults: 0,
       finishReason,
+      requestToolResultCount: 0,
+      requestUserMessageCount: 1,
+      requestLastRole: "user",
+      wireLastRole: "user",
+      wireLastConversationRole: "user",
+      wireTrailingSystemMessageCount: 0,
+      requestToolsEnabled: false,
       ...(finishReason === "tool_calls"
         ? { providerRequestId: "fixture-venice-receipt", upstreamToolCallChunks }
         : {}),

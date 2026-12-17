@@ -546,13 +546,23 @@ export function createPromptEngineeredProvider(
       undefined,
       costCapture
         ? (shape): void => {
+            const lastWireConversationIndex = modifiedMessages.findLastIndex(
+              ({ role }) => role !== "system",
+            );
             costCapture.responseShape = {
               ...shape,
               requestToolResultCount: messages.filter(
                 ({ role }) => role === "tool",
               ).length,
+              requestUserMessageCount: messages.filter(
+                ({ role }) => role === "user",
+              ).length,
               requestLastRole: messages.at(-1)?.role ?? null,
               wireLastRole: modifiedMessages.at(-1)?.role ?? null,
+              wireLastConversationRole:
+                modifiedMessages[lastWireConversationIndex]?.role ?? null,
+              wireTrailingSystemMessageCount:
+                modifiedMessages.length - lastWireConversationIndex - 1,
               requestToolsEnabled: allowTools,
             };
           }
