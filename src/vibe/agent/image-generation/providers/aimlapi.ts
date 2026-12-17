@@ -537,6 +537,8 @@ export async function generateWithAimlapi(params: {
     imageUrl: string;
     upstreamCostUsd?: number;
     providerJobId?: string;
+    providerEdgeId?: string;
+    providerResponseDate?: string;
     submittedSize?: string;
     responseHeadersMs?: number;
     firstBodyMs?: number;
@@ -710,16 +712,18 @@ export async function generateWithAimlapi(params: {
       if (providerJobId) {
         onProviderJobId?.(providerJobId);
       }
+      const providerEdgeId = response.headers
+        .get("cf-ray")
+        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+      const providerResponseDate =
+        readProviderResponseDate(response.headers) ?? undefined;
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
         const receipt = {
           status: response.status,
           providerJobId: providerJobId ?? null,
-          edgeRequestId:
-            response.headers
-              .get("cf-ray")
-              ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0] ?? null,
-          responseDate: readProviderResponseDate(response.headers),
+          edgeRequestId: providerEdgeId ?? null,
+          responseDate: providerResponseDate ?? null,
           responseHeadersMs,
           responseBodyMs: firstBodyMs,
         };
@@ -923,7 +927,8 @@ export async function generateWithAimlapi(params: {
           response.status >= 500 &&
           (/^text\/html(?:\s*;|$)/i.test(
             response.headers.get("content-type") ?? "",
-          ) || /^\s*<!doctype html\b/i.test(text));
+          ) ||
+            /^\s*<!doctype html\b/i.test(text));
         // providerJobId is the id AI/ML API support traces a failed job by.
         // Transient HTTP 500s happen on Nano Banana edits while surrounding
         // edits succeed; after the single retry above, log both job IDs.
@@ -1003,6 +1008,8 @@ export async function generateWithAimlapi(params: {
         imageUrl,
         upstreamCostUsd,
         providerJobId,
+        providerEdgeId,
+        providerResponseDate,
         submittedSize,
         responseHeadersMs,
         firstBodyMs,

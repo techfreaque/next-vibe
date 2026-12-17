@@ -118,10 +118,18 @@ describe("generateWithAimlapi", () => {
 
   test("sends an explicit size and returns the url with the real cost", async () => {
     const { fetchImpl, calls } = scriptedFetch([
-      json({
-        data: [{ url: "https://files.aimlapi.com/files/a.png" }],
-        meta: { usage: { credits_used: 48000, usd_spent: 0.024 } },
-      }),
+      Response.json(
+        {
+          data: [{ url: "https://files.aimlapi.com/files/a.png" }],
+          meta: { usage: { credits_used: 48000, usd_spent: 0.024 } },
+        },
+        {
+          headers: {
+            "cf-ray": "fixture-success-edge",
+            date: "Wed, 01 Jan 2025 12:00:00 GMT",
+          },
+        },
+      ),
     ]);
     const result = await generateWithAimlapi({
       providerModel: "aimlapi/seedream-5.5-uncensored",
@@ -136,6 +144,8 @@ describe("generateWithAimlapi", () => {
       imageUrl: "https://files.aimlapi.com/files/a.png",
       upstreamCostUsd: 0.024,
       providerJobId: undefined,
+      providerEdgeId: "fixture-success-edge",
+      providerResponseDate: "2025-01-01T12:00:00.000Z",
       submittedSize: "1088x1920",
       responseHeadersMs: expect.any(Number),
       firstBodyMs: expect.any(Number),

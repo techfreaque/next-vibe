@@ -316,6 +316,7 @@ type ImageRouteResult = ResponseType<{
   /** Provider request/job/generation ID for dashboard charge matching. */
   providerJobId?: string;
   providerEdgeId?: string;
+  providerResponseDate?: string;
   submittedSize?: string;
   responseHeadersMs?: number;
   firstBodyMs?: number;
@@ -937,6 +938,8 @@ export class ImageGenerationRepository {
           model: target.providerModel,
           elapsedMs: Math.round(performance.now() - startedAt),
           requestId,
+          edgeRequestId: response?.providerEdgeId,
+          providerResponseDate: response?.providerResponseDate,
           outcome:
             response?.refusal?.kind === "contentPolicy"
               ? "content-refusal"
