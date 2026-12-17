@@ -7,6 +7,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import meEndpoints from "@/user/private/me/definition";
@@ -20,6 +21,8 @@ import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
 import type { ChatModelId } from "../../models";
+import { scopedTranslation } from "../i18n";
+import { isBackingFileGone } from "./attachment-readability";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { UseAIStreamReturn } from "./use-ai-stream";
 
@@ -344,7 +347,18 @@ export async function createAndSendUserMessage(
     // message is confirmed persisted (or saved to incognito localStorage).
     return true;
   } catch (error) {
-    logger.error(`Failed to ${operation} message`, parseError(error), {
+    const cause = parseError(error);
+    if (
+      phase === "read-incognito-attachment" &&
+      isBackingFileGone(cause.name)
+    ) {
+      const { t } = scopedTranslation.scopedT(deps.locale);
+      toast({
+        description: t("input.attachments.unreadable"),
+        variant: "destructive",
+      });
+    }
+    logger.error(`Failed to ${operation} message`, cause, {
       phase,
       rootFolderId: currentRootFolderId,
       refusalDetail: {

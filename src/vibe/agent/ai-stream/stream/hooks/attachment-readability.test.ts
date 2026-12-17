@@ -1,5 +1,10 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { ChatModelId } from "../../models-definitions";
 import {
   findUnreadableAttachment,
   isBackingFileGone,
@@ -42,4 +47,79 @@ describe("isBackingFileGone", () => {
     expect(isBackingFileGone("SecurityError")).toBe(false);
     expect(isBackingFileGone(null)).toBe(false);
   });
+});
+
+const toast = mock(() => undefined);
+mock.module("next-vibe/ui/hooks/use-toast", () => ({ toast }));
+mock.module("../../../chat/incognito/storage", () => ({
+  getIncognitoThread: () => Promise.resolve(null),
+}));
+
+class UnreadableFullFile extends File {
+  override arrayBuffer(): Promise<ArrayBuffer> {
+    return Promise.reject(
+      new DOMException("File is no longer readable", "NotReadableError"),
+    );
+  }
+}
+
+it("prompts reattachment and keeps the send error when only the full read fails", async () => {
+  const { createAndSendUserMessage } = await import("./shared");
+  const attachment = new UnreadableFullFile(["draft"], "draft.txt", {
+    type: "text/plain",
+  });
+  const startStream = mock(() => Promise.resolve(true));
+  const error = mock<EndpointLogger["error"]>(() => undefined);
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+    error,
+  };
+
+  expect(await findUnreadableAttachment([attachment])).toBeNull();
+  const result = await createAndSendUserMessage(
+    {
+      content: "draft",
+      parentMessageId: null,
+      threadId: crypto.randomUUID(),
+      attachments: [attachment],
+      operation: "send",
+    },
+    {
+      logger,
+      startStream,
+      currentRootFolderId: DefaultFolderId.INCOGNITO,
+      currentSubFolderId: null,
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      settings: {
+        selectedModel: ChatModelId.GPT_6_3_ASTRA,
+        selectedSkill: "thea",
+        ttsAutoplay: false,
+      },
+      favoriteConfig: null,
+      locale: "en-GLOBAL",
+    },
+  );
+
+  expect(result).toBe(false);
+  expect(startStream).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledWith(
+    "Failed to send message",
+    expect.objectContaining({ name: "NotReadableError" }),
+    expect.objectContaining({ phase: "read-incognito-attachment" }),
+  );
+  expect(toast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      description:
+        "Your browser couldn't read an attachment. Remove it and select the file again.",
+      variant: "destructive",
+    }),
+  );
 });
