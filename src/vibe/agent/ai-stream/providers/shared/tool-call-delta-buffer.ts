@@ -297,7 +297,7 @@ function parsesAsJson(text: string): boolean {
   }
 }
 
-function describeJsonFailure(
+export function describeJsonFailure(
   text: string,
   firstParsableChars: number | null,
 ): NonNullable<ToolCallWireEvidence["jsonFailure"]> {

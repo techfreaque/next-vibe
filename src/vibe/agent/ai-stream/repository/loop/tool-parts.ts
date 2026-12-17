@@ -65,6 +65,7 @@ import {
   describeExecuteToolValidationStage,
   describeNestedExecuteToolArgs,
   describeToolArgShape,
+  describeWrappedJsonFailure,
   modelDispatchControls,
   normalizeExecuteToolArgs,
   normalizeWaitingExecuteToolCall,
@@ -395,6 +396,9 @@ async function logValidationFailure(
       ? "wrapper-target-self"
       : validationIssueKind(call.toolName, raw);
   const validationCause = toolValidationCause(issueKind, targetFields, detail);
+  const wrapperInputEncoding = isExecuteWrapper
+    ? describeExecuteToolInputEncoding(input)
+    : undefined;
   const metadata = {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
@@ -431,13 +435,12 @@ async function logValidationFailure(
             schemaTarget === DESCRIBE_IMAGE_ALIAS ? "fileUrl" : "inputMediaUrl",
           ),
       targetFields,
-      wrapperInputEncoding: isExecuteWrapper
-        ? describeExecuteToolInputEncoding(input)
-        : undefined,
+      wrapperInputEncoding,
       wrapperInputShape: isExecuteWrapper
         ? describeToolArgShape(input)
         : undefined,
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
+      ...describeWrappedJsonFailure(input, wrapperInputEncoding),
       ...(isExecuteWrapper && Array.isArray(arrayInput)
         ? {
             wrapperInputArrayLength: arrayInput.length,

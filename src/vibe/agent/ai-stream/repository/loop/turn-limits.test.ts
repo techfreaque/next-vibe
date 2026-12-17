@@ -1493,8 +1493,9 @@ it("classifies rejected tool fields without values or localized text", () => {
   ).toBeUndefined();
 });
 
-it("reports the encoding of an invalid wrapped string without storing its contents", async () => {
-  const invalid = { toolName: "rename-thread", input: "private plain text" };
+it("reports malformed wrapped JSON without storing its contents", async () => {
+  const input = '{"path":"private text","content":';
+  const invalid = { toolName: "cortex-write", input };
   const { loop, warnings } = makeRenameReplay([
     { answer: "Hello!", args: invalid },
     { args: rename },
@@ -1507,11 +1508,13 @@ it("reports the encoding of an invalid wrapped string without storing its conten
     issueKind: "wrapper-input-not-object",
     toolValidationTurnEvidence: {
       source: "recorded-input",
-      wrapperInputEncoding: "plain-text",
+      wrapperInputEncoding: "malformed-json",
+      wrapperInputJsonFailure: "unexpected-end",
+      wrapperInputJsonChars: input.length,
       wrappedTargetRemote: false,
     },
   });
-  expect(JSON.stringify(warning)).not.toContain("private plain text");
+  expect(JSON.stringify(warning)).not.toContain("private text");
 });
 
 it("rejects a Cortex read without a path before dispatch and links the failed call", async () => {

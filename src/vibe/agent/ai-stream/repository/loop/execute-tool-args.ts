@@ -50,7 +50,10 @@ import {
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import type { ToolCall } from "../../../chat/db";
-import { repairToolArguments } from "../../providers/shared/tool-call-delta-buffer";
+import {
+  describeJsonFailure,
+  repairToolArguments,
+} from "../../providers/shared/tool-call-delta-buffer";
 
 interface ArgsRecord {
   [key: string]: WidgetData;
@@ -185,6 +188,24 @@ export function describeExecuteToolInputEncoding(
       ? "malformed-json"
       : "plain-text";
   }
+}
+
+/** A valid outer tool call can still contain broken JSON in its input string. */
+export function describeWrappedJsonFailure(
+  value: WidgetData,
+  encoding: string | undefined,
+): {
+  wrapperInputJsonFailure?: ReturnType<typeof describeJsonFailure>;
+  wrapperInputJsonChars?: number;
+} {
+  if (typeof value !== "string" || encoding !== "malformed-json") {
+    return {};
+  }
+  const json = value.trim();
+  return {
+    wrapperInputJsonFailure: describeJsonFailure(json, null),
+    wrapperInputJsonChars: json.length,
+  };
 }
 
 export function describeNestedExecuteToolArgs(value: WidgetData): {
