@@ -209,6 +209,9 @@ export const translations: typeof enTranslations = {
     readFailed: "Não foi possível consultar os dados para a conciliação.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Os comprovantes do provedor explicam o pico de uso em {{provider}}.",
+    receiptCost: "Os comprovantes do provedor somam {{cost}} neste período.",
     explained: "O razão contábil explica o pico de uso de {{provider}}.",
     unexplained: "Possível comprometimento da chave de {{provider}}.",
     ledgerAboveProvider:

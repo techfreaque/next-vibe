@@ -206,6 +206,9 @@ export const translations: typeof enTranslations = {
     readFailed: "Údaje na porovnanie nákladov sa nepodarilo načítať.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Záznamy o účtovaní od poskytovateľa vysvetľujú nárast používania služby {{provider}}.",
+    receiptCost: "Za toto obdobie je v záznamoch poskytovateľa spolu {{cost}}.",
     explained:
       "Účtovná evidencia vysvetľuje nárast spotreby u poskytovateľa {{provider}}.",
     unexplained: "Možné zneužitie kľúča poskytovateľa {{provider}}.",

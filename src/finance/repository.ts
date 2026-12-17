@@ -123,6 +123,7 @@ import {
 } from "./logic";
 import {
   loadOpenRouterLedgerCosts,
+  loadOpenRouterReceiptCost,
   openRouterModelSlugs,
 } from "./openrouter-ledger";
 import { reconcileOpenRouterActivity } from "./openrouter-reconciliation";
@@ -992,6 +993,7 @@ export class FinanceRepository {
       }
 
       let ledgerUsage: LedgerUsageBreakdown | null = null;
+      let providerReceiptCostUsd: number | undefined;
       const previousBalanceUsd = previous?.balanceUsd ?? null;
       const reconcileWallet =
         adapter.reconcileWalletTopUps === true &&
@@ -1030,6 +1032,28 @@ export class FinanceRepository {
               "Wallet funding may have offset usage. USD spend for this interval is estimated from the credit ledger";
             note = note ? `${note}. ${fundingNote}` : fundingNote;
           }
+        }
+      }
+
+      if (
+        provider === FinanceSource.OPENROUTER &&
+        spendBasis === "provider-api" &&
+        previous &&
+        previous.cumulativeUsageUsd !== null &&
+        cumulativeUsageUsd !== null &&
+        cumulativeUsageUsd >= previous.cumulativeUsageUsd &&
+        delta &&
+        delta.spendUsd >= thresholds.minSpikeUsd
+      ) {
+        try {
+          providerReceiptCostUsd = await loadOpenRouterReceiptCost(
+            previous.capturedAt,
+            now,
+          );
+        } catch (error) {
+          logger.warn("[Finance] OpenRouter spend receipt read failed", {
+            error: parseError(error).message,
+          });
         }
       }
 
@@ -1108,6 +1132,7 @@ export class FinanceRepository {
               thresholds,
               spendBasis,
               ledgerUsage,
+              providerReceiptCostUsd,
               t,
             }),
           );
@@ -2783,6 +2808,7 @@ export class FinanceRepository {
       ledgerExplained,
       ledgerAboveProvider,
       ledgerUnderRecorded,
+      providerReceiptsMatch,
       ledgerCalls,
       billedUsd,
       spendUsd,
@@ -2802,7 +2828,7 @@ export class FinanceRepository {
       c.severity === AlertSeverity.WARNING &&
       (coveredLedgerEstimate ||
         (spendBasis === "provider-api" &&
-          ledgerExplained === true &&
+          (ledgerExplained === true || providerReceiptsMatch === true) &&
           ledgerUnderRecorded === false)) &&
       delivery === "sent";
     const log = drainObservationDelivered
@@ -2814,14 +2840,16 @@ export class FinanceRepository {
         ? " (ledger estimate)"
         : ledgerExplained === true
           ? " (explained by ledger)"
-          : ledgerAboveProvider === true
-            ? " (ledger exceeds provider spend)"
-            : ledgerUnderRecorded === true
-              ? " (ledger under-recorded)"
-              : c.type === FinanceAlertType.BALANCE_DRAIN ||
-                  c.type === FinanceAlertType.SPEND_SPIKE
-                ? " (unexplained)"
-                : "";
+          : providerReceiptsMatch === true
+            ? " (matched provider receipts)"
+            : ledgerAboveProvider === true
+              ? " (ledger exceeds provider spend)"
+              : ledgerUnderRecorded === true
+                ? " (ledger under-recorded)"
+                : c.type === FinanceAlertType.BALANCE_DRAIN ||
+                    c.type === FinanceAlertType.SPEND_SPIKE
+                  ? " (unexplained)"
+                  : "";
     const isDateSubject = /^\d{4}-\d{2}-\d{2}$/.test(c.subject);
     const stableSubject = isDateSubject ? "daily" : c.subject;
     log(
@@ -2847,6 +2875,10 @@ export class FinanceRepository {
               ledgerAbsorbedCostUsd:
                 c.metadata["ledgerAbsorbedCostUsd"] ?? null,
               ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
+              providerReceiptCostUsd:
+                c.metadata["providerReceiptCostUsd"] ?? null,
+              providerReceiptsMatch:
+                c.metadata["providerReceiptsMatch"] ?? null,
               spendElapsedHours: c.metadata["elapsedHours"] ?? null,
               spendHourlyUsd: c.metadata["perHourUsd"] ?? null,
               baselineHourlyUsd: c.metadata["trailingAvgHourlyUsd"] ?? null,

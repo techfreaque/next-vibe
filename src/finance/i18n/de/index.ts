@@ -212,6 +212,10 @@ export const translations: typeof enTranslations = {
       "Die Daten für den Kostenabgleich konnten nicht abgerufen werden.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Die Anbieterbelege erklären den Nutzungsanstieg bei {{provider}}.",
+    receiptCost:
+      "Die Anbieterbelege ergeben für diesen Zeitraum insgesamt {{cost}}.",
     explained: "Das Ledger erklärt die Nutzungsspitze bei {{provider}}.",
     unexplained: "API-Schlüssel möglicherweise kompromittiert: {{provider}}.",
     ledgerAboveProvider:

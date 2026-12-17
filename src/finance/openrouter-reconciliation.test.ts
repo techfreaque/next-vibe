@@ -8,6 +8,8 @@ const now = new Date("2025-08-26T01:00:00Z");
 const inferenceKey = "fixture-inference-key";
 const inferenceHash =
   "018e4ce220b29a0d506c5bcf4e480b2a909f90a7902925914f292ba585f9a059";
+const keyUrl = `https://openrouter.ai/api/v1/keys/${inferenceHash}`;
+const keyResponse = { status: 200, json: { data: { hash: inferenceHash } } };
 const model = "openai/gpt-4.1";
 const modelSlugs = new Map([["internal-model", "openai/gpt-4.1-2025-04-14"]]);
 
@@ -16,6 +18,9 @@ describe("OpenRouter billing reconciliation", () => {
     const calls: HttpRequest[] = [];
     const http: FinanceHttp = async (request) => {
       calls.push(request);
+      if (request.url === keyUrl) {
+        return keyResponse;
+      }
       const date = new URL(request.url).searchParams.get("date");
       return {
         status: 200,
@@ -60,6 +65,7 @@ describe("OpenRouter billing reconciliation", () => {
       modelSlugs,
     );
     expect(calls.map(({ url }) => url)).toEqual([
+      keyUrl,
       `https://openrouter.ai/api/v1/activity?date=2025-08-24&api_key_hash=${inferenceHash}`,
       `https://openrouter.ai/api/v1/activity?date=2025-08-25&api_key_hash=${inferenceHash}`,
     ]);
@@ -102,6 +108,31 @@ describe("OpenRouter billing reconciliation", () => {
     });
   });
 
+  it("rejects a management key that cannot see the inference key before requesting activity", async () => {
+    const calls: string[] = [];
+    const result = await reconcileOpenRouterActivity(
+      async ({ url }) => {
+        calls.push(url);
+        return { status: 404, json: null };
+      },
+      "fixture-key",
+      inferenceKey,
+      now,
+      1,
+      async () => {
+        expect.unreachable("An unverified key must not be compared");
+        return [];
+      },
+      modelSlugs,
+    );
+    expect(calls).toEqual([keyUrl]);
+    expect(result).toEqual({
+      status: "failed",
+      httpStatus: 404,
+      reason: "inference-key-not-visible",
+    });
+  });
+
   it("rejects unsuccessful or out-of-window activity before comparing the ledger", async () => {
     const loadLedger = async () => {
       expect.unreachable("A failed activity response must not be compared");
@@ -109,7 +140,8 @@ describe("OpenRouter billing reconciliation", () => {
     };
     expect(
       await reconcileOpenRouterActivity(
-        async () => ({ status: 404, json: null }),
+        async ({ url }) =>
+          url === keyUrl ? keyResponse : { status: 404, json: null },
         "fixture-key",
         inferenceKey,
         now,
@@ -125,7 +157,8 @@ describe("OpenRouter billing reconciliation", () => {
     });
     expect(
       await reconcileOpenRouterActivity(
-        async () => ({ status: 200, json: openRouterActivity }),
+        async ({ url }) =>
+          url === keyUrl ? keyResponse : { status: 200, json: openRouterActivity },
         "fixture-key",
         inferenceKey,
         now,
@@ -143,7 +176,8 @@ describe("OpenRouter billing reconciliation", () => {
 
   it("fails an empty activity day with positive ledger costs", async () => {
     const result = await reconcileOpenRouterActivity(
-      async () => ({ status: 200, json: { data: [] } }),
+      async ({ url }) =>
+        url === keyUrl ? keyResponse : { status: 200, json: { data: [] } },
       "fixture-key",
       inferenceKey,
       now,

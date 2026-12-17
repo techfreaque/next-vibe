@@ -211,6 +211,10 @@ export const translations: typeof enTranslations = {
     readFailed: "Non è stato possibile leggere i dati per la riconciliazione.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Le ricevute del fornitore spiegano il picco di utilizzo di {{provider}}.",
+    receiptCost:
+      "Le ricevute del fornitore ammontano a {{cost}} per questo periodo.",
     explained: "Il registro spiega il picco di utilizzo su {{provider}}.",
     unexplained: "Chiave API potenzialmente compromessa su {{provider}}.",
     ledgerAboveProvider:

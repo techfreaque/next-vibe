@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
     readFailed: "Impossible de lire les données du rapprochement.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Les justificatifs du fournisseur expliquent le pic d’utilisation chez {{provider}}.",
+    receiptCost:
+      "Les justificatifs du fournisseur totalisent {{cost}} sur cette période.",
     explained: "Le registre d’usage explique le pic chez {{provider}}.",
     unexplained: "Clé API potentiellement compromise chez {{provider}}.",
     ledgerAboveProvider:

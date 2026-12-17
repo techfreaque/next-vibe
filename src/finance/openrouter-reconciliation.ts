@@ -7,6 +7,7 @@ import { dayKey, startOfUtcDay } from "./logic";
 import type { FinanceHttp } from "./sources/http";
 
 const ACTIVITY_URL = "https://openrouter.ai/api/v1/activity";
+const KEYS_URL = "https://openrouter.ai/api/v1/keys";
 const MINIMUM_TOLERANCE_USD = 0.01;
 const RELATIVE_TOLERANCE = 0.05;
 
@@ -21,6 +22,7 @@ const activitySchema = z.object({
     }),
   ),
 });
+const keySchema = z.object({ data: z.object({ hash: z.string() }) });
 
 export interface OpenRouterLedgerCost {
   day: string;
@@ -60,6 +62,7 @@ export async function reconcileOpenRouterActivity(
       reason:
         | "missing-inference-key"
         | "inference-key-not-visible"
+        | "key-verification-failed"
         | "activity-request-failed"
         | "invalid-activity-response"
         | "empty-activity-with-ledger-spend";
@@ -79,6 +82,32 @@ export async function reconcileOpenRouterActivity(
   const apiKeyHash = createHash("sha256")
     .update(trimmedInferenceKey)
     .digest("hex");
+  const headers = { Authorization: `Bearer ${managementKey}` };
+  // An empty activity response does not establish access to this key.
+  const keyResponse = await http({
+    url: `${KEYS_URL}/${apiKeyHash}`,
+    method: "GET",
+    headers,
+    rejectRedirects: true,
+  });
+  if (keyResponse.status !== 200) {
+    return {
+      status: "failed",
+      httpStatus: keyResponse.status,
+      reason:
+        keyResponse.status === 404
+          ? "inference-key-not-visible"
+          : "key-verification-failed",
+    };
+  }
+  const parsedKey = keySchema.safeParse(keyResponse.json);
+  if (!parsedKey.success || parsedKey.data.data.hash !== apiKeyHash) {
+    return {
+      status: "failed",
+      httpStatus: null,
+      reason: "key-verification-failed",
+    };
+  }
   const end = startOfUtcDay(now);
   const start = new Date(end.getTime() - days * FINANCE_CONFIG.dayMs);
   const rows = new Map<string, OpenRouterTotals>();
@@ -105,7 +134,7 @@ export async function reconcileOpenRouterActivity(
     const response = await http({
       url: `${ACTIVITY_URL}?date=${day}&api_key_hash=${apiKeyHash}`,
       method: "GET",
-      headers: { Authorization: `Bearer ${managementKey}` },
+      headers,
       rejectRedirects: true,
     });
     if (response.status !== 200) {

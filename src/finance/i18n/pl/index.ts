@@ -201,6 +201,10 @@ export const translations: typeof enTranslations = {
     readFailed: "Nie udało się odczytać danych do uzgodnienia kosztów.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Zapisy rozliczeniowe dostawcy wyjaśniają skok użycia w {{provider}}.",
+    receiptCost:
+      "Łączna kwota z zapisów dostawcy za ten okres wynosi {{cost}}.",
     explained: "Rejestr rozliczeń wyjaśnia wzrost użycia: {{provider}}.",
     unexplained: "Możliwe przejęcie klucza API: {{provider}}.",
     ledgerAboveProvider:

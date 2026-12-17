@@ -188,6 +188,9 @@ export const translations: typeof enTranslations = {
     readFailed: "मिलान के लिए ज़रूरी रिकॉर्ड पढ़े नहीं जा सके।",
   },
   spendAlert: {
+    receiptsExplained:
+      "प्रदाता की रसीदों से {{provider}} के उपयोग में हुई बढ़ोतरी का पता चलता है।",
+    receiptCost: "इस अवधि की प्रदाता रसीदों की कुल राशि {{cost}} है।",
     explained: "उपयोग में उछाल लेजर से समझ आता है: {{provider}}।",
     unexplained: "key के लीक होने की आशंका: {{provider}}।",
     ledgerAboveProvider:

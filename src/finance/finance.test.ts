@@ -98,6 +98,7 @@ import {
   spendBetween,
   trailingSpendRate,
 } from "./logic";
+import { loadOpenRouterReceiptCost } from "./openrouter-ledger";
 import {
   aggregateEvents,
   defaultFinanceDeps,
@@ -350,6 +351,38 @@ describe("detectProviderAnomalies", () => {
     t,
   };
   const noBaseline = trailingSpendRate({ windowSpendUsd: 0, coveredHours: 0 });
+
+  it("uses matching response receipts independently of the unsettled wallet ledger", () => {
+    const input = {
+      ...base,
+      spendUsd: 8.004,
+      elapsedHours: 1,
+      trailing: baselineAt(1),
+      ledgerUsage: { ...EMPTY_LEDGER_BREAKDOWN, upstreamCostUsd: 5.5 },
+    };
+    const [matched] = detectProviderAnomalies({
+      ...input,
+      providerReceiptCostUsd: 8.002,
+    });
+    expect(matched).toMatchObject({
+      severity: AlertSeverity.WARNING,
+      metadata: {
+        ledgerExplained: false,
+        ledgerShortfallUsd: 2.5,
+        providerReceiptsMatch: true,
+        providerReceiptCostUsd: 8,
+      },
+    });
+    expect(matched?.message).toContain("Provider receipts total $8.00");
+    const [partial] = detectProviderAnomalies({
+      ...input,
+      providerReceiptCostUsd: 2.5,
+    });
+    expect(partial).toMatchObject({
+      severity: AlertSeverity.CRITICAL,
+      metadata: { providerReceiptsMatch: false },
+    });
+  });
 
   it("flags an hourly spend over the cap as possible key compromise", () => {
     const out = detectProviderAnomalies({
@@ -1603,6 +1636,38 @@ describe("finance ingest (mocked externals)", () => {
     FinanceRepository.deps = defaultFinanceDeps;
   });
 
+  it("counts each matching OpenRouter response receipt once in its counter window", async () => {
+    const from = new Date("2041-01-02T03:00:00Z");
+    const to = new Date("2041-01-02T04:00:00Z");
+    const endedAt = new Date("2041-01-02T03:20:00Z");
+    const generationId = `gen-${crypto.randomUUID()}`;
+    const ids = Array.from({ length: 4 }, () => crypto.randomUUID());
+    const receipt = {
+      apiProvider: ApiProvider.OPENROUTER,
+      endedAt,
+      startedAt: endedAt,
+      createdAt: endedAt,
+      generationId,
+      reportedCostUsd: 1.25,
+    };
+    try {
+      await db.insert(providerGenerationAttempts).values(
+        ids.map((id, index): typeof providerGenerationAttempts.$inferInsert => ({
+          ...receipt,
+          id,
+          generationId: index < 2 ? generationId : `gen-${id}`,
+          costSource: index === 3 ? "estimate" : "stream-usage",
+          endedAt: index === 2 ? to : endedAt,
+        })),
+      );
+      expect(await loadOpenRouterReceiptCost(from, to)).toBe(1.25);
+    } finally {
+      await db.delete(providerGenerationAttempts).where(
+        inArray(providerGenerationAttempts.id, ids),
+      );
+    }
+  });
+
   it("reconciles daily OpenRouter activity through the finance alerts and skips a missing key", async () => {
     const day = "2031-03-03";
     const model = "deepseek/deepseek-v4.1-flash";
@@ -1627,6 +1692,12 @@ describe("finance ingest (mocked externals)", () => {
         ...testDeps,
         openRouterActivityKey: () => "fixture-key",
         http: async (request) => {
+          if (request.url.startsWith("https://openrouter.ai/api/v1/keys/")) {
+            const hash = new URL(request.url).pathname.slice("/api/v1/keys/".length);
+            expect(hash).toMatch(/^[a-f0-9]{64}$/);
+            expect(request.headers["Authorization"]).toBe("Bearer fixture-key");
+            return { status: 200, json: { data: { hash } } };
+          }
           if (!request.url.includes("/api/v1/activity")) {
             return await mockHttp(request);
           }

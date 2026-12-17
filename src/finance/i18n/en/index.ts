@@ -198,6 +198,9 @@ export const translations = {
     readFailed: "The reconciliation evidence could not be read.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Provider receipts explain the usage spike for {{provider}}.",
+    receiptCost: "Provider receipts total {{cost}} for this window.",
     explained: "Usage spike explained by ledger: {{provider}}.",
     unexplained: "Possible key compromise: {{provider}}.",
     ledgerAboveProvider:

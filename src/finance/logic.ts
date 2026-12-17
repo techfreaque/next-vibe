@@ -774,6 +774,8 @@ const providerSpendAlertMetadata = z.object({
   ledgerUpstreamCostUsd: z.number().nullable(),
   ledgerEstimatedUpstreamCostUsd: z.number().optional(),
   ledgerAbsorbedCostUsd: z.number().optional(),
+  providerReceiptCostUsd: z.number().optional(),
+  providerReceiptsMatch: z.boolean().optional(),
   ledgerShortfallUsd: z.number().optional(),
   ledgerAction: z.literal("reconciled-provider-debit").optional(),
   ledgerCalls: z.number().optional(),
@@ -822,14 +824,16 @@ function providerSpendAlertMessage(
 ): string {
   const lead = facts.ledgerExplained
     ? t("spendAlert.explained", { provider: facts.providerLabel })
-    : facts.ledgerAboveProvider
-      ? t("spendAlert.ledgerAboveProvider", {
-          provider: facts.providerLabel,
-          spend: money(facts.spendUsd),
-        })
-      : facts.ledgerUnderRecorded
-        ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
-        : t("spendAlert.unexplained", { provider: facts.providerLabel });
+    : facts.providerReceiptsMatch
+      ? t("spendAlert.receiptsExplained", { provider: facts.providerLabel })
+      : facts.ledgerAboveProvider
+        ? t("spendAlert.ledgerAboveProvider", {
+            provider: facts.providerLabel,
+            spend: money(facts.spendUsd),
+          })
+        : facts.ledgerUnderRecorded
+          ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
+          : t("spendAlert.unexplained", { provider: facts.providerLabel });
   const hourlyDetail = (): string =>
     type === FinanceAlertType.SPEND_SPIKE
       ? t("spendAlert.cap", {
@@ -871,6 +875,10 @@ function providerSpendAlertMessage(
     facts.ledgerAbsorbedCostUsd !== undefined && facts.ledgerAbsorbedCostUsd > 0
       ? ` ${t("spendAlert.absorbedCost", { cost: money(facts.ledgerAbsorbedCostUsd) })}`
       : "";
+  const receipts =
+    facts.providerReceiptCostUsd === undefined
+      ? ""
+      : ` ${t("spendAlert.receiptCost", { cost: money(facts.providerReceiptCostUsd) })}`;
   const estimate =
     facts.ledgerUnderRecorded &&
     facts.ledgerShortfallUsd !== undefined &&
@@ -884,7 +892,7 @@ function providerSpendAlertMessage(
     facts.ledgerExplained && facts.topWallets
       ? ` ${t("spendAlert.topWallets", { wallets: facts.topWallets })}`
       : "";
-  return `${lead} ${detail}${ledger}${absorbed}${estimate}${wallets}`;
+  return `${lead} ${detail}${ledger}${absorbed}${receipts}${estimate}${wallets}`;
 }
 
 /**
@@ -913,6 +921,7 @@ export function detectProviderAnomalies(input: {
   spendBasis: SpendBasis;
   /** Billed usage by this provider's accounts during the same spend window. */
   ledgerUsage?: LedgerUsageBreakdown | null;
+  providerReceiptCostUsd?: number;
   t: FinanceT;
 }): AlertCandidate[] {
   const { thresholds: th } = input;
@@ -953,11 +962,22 @@ export function detectProviderAnomalies(input: {
     explainedCost >=
       input.spendUsd * (1 - FINANCE_CONFIG.providerLedgerTolerance) &&
     !ledgerAboveProvider;
+  const receiptCost = input.providerReceiptCostUsd;
+  // The receipts and wallet debits may cover the same calls. Compare the
+  // receipts independently, at the currency precision used in the alert.
+  const providerReceiptsMatch =
+    input.spendBasis === "provider-api" &&
+    !ledgerExplained &&
+    !ledgerAboveProvider &&
+    receiptCost !== undefined &&
+    receiptCost > 0 &&
+    round2(receiptCost) === round2(input.spendUsd);
   const estimatedCost = input.ledgerUsage?.estimatedUpstreamCostUsd ?? 0;
   const ledgerShortfall = input.spendUsd - (explainedCost ?? 0);
   // A small amount of estimated traffic cannot explain an arbitrarily large drain.
   const ledgerUnderRecorded =
     !ledgerExplained &&
+    !providerReceiptsMatch &&
     ledgerCost !== null &&
     ledgerCost > 0 &&
     (input.ledgerUsage?.calls ?? 0) > 0 &&
@@ -989,6 +1009,9 @@ export function detectProviderAnomalies(input: {
     ...(absorbedCost > 0
       ? { ledgerAbsorbedCostUsd: round2(absorbedCost) }
       : {}),
+    ...(receiptCost !== undefined && receiptCost > 0
+      ? { providerReceiptCostUsd: round2(receiptCost), providerReceiptsMatch }
+      : {}),
     ledgerShortfallUsd: round2(Math.max(0, ledgerShortfall)),
     ...(reconciledUsage && {
       ledgerAction: "reconciled-provider-debit",
@@ -1013,7 +1036,7 @@ export function detectProviderAnomalies(input: {
     : providerFacts;
   const severity =
     ledger?.severity ??
-    (ledgerExplained || ledgerAboveProvider
+    (ledgerExplained || ledgerAboveProvider || providerReceiptsMatch
       ? AlertSeverity.WARNING
       : AlertSeverity.CRITICAL);
   const dedupProvider =

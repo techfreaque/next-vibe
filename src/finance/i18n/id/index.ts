@@ -205,6 +205,10 @@ export const translations: typeof enTranslations = {
     readFailed: "Data pencocokan biaya tidak dapat dibaca.",
   },
   spendAlert: {
+    receiptsExplained:
+      "Bukti tagihan dari penyedia menjelaskan lonjakan penggunaan {{provider}}.",
+    receiptCost:
+      "Total pada bukti tagihan penyedia untuk periode ini adalah {{cost}}.",
     explained: "Buku besar menjelaskan lonjakan pemakaian pada {{provider}}.",
     unexplained: "Kunci {{provider}} mungkin bocor.",
     ledgerAboveProvider:
