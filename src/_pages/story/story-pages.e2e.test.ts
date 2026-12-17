@@ -64,12 +64,16 @@ describe("E2E: story subpages", () => {
     });
   }
 
-  // The hero answer is the real chat UI: the owner footer must render from
-  // the demo's usage-meter metadata (subscription source, $0 cash cost).
-  e2e.it("/story/self-host demo answer shows the owner usage footer", async ({ page, gotoReady }) => {
+  // Demo chats must store real tool aliases + schema-shaped payloads so the
+  // real widget loads (an unresolved tool shows its raw alias as the title).
+  e2e.it("/story/self-host demo tool cards load their real widgets", async ({ page, gotoReady }) => {
     await gotoReady("/story/self-host", async () => {
-      await page.getByText(/via Codex subscription/).first().waitFor();
+      await page.getByText("/memories/ops/email-smtp-playbook.md", { exact: true }).waitFor();
     });
-    expect(await page.getByText(/cost \$0\.00/).count()).toBeGreaterThan(0);
+    for (const alias of ["task-list", "cortex-search", "coding-agent", "cortex-exec"]) {
+      expect(await page.getByText(alias, { exact: true }).count(), `${alias}: widget not loaded`).toBe(0);
+    }
+    // cortex-exec must not rewrite the host page URL when rendered pre-filled
+    expect(new URL(page.url()).searchParams.has("path")).toBe(false);
   });
 });
