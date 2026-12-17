@@ -19,8 +19,10 @@ export type MediaProviderAttempt = {
   responseHeadersMs?: number;
   firstBodyMs?: number;
   /** Usage of an answered model call (attachment bridges). */
+  inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
+  imageInput?: { delivery: "url" | "inline"; bytes: number };
   jobTiming?: {
     submitMs: number;
     pollDelayMs: number;

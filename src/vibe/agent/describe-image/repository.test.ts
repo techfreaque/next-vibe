@@ -126,6 +126,13 @@ it("records the vision provider wait and request ID on the calling tool", async 
         requestStartedAt: expect.any(String),
         providerResponseDate: "2025-01-01T12:00:00.000Z",
         edgeRequestId: "fixture-edge",
+        imageInput: {
+          delivery: "inline",
+          bytes: Buffer.from(png, "base64").length,
+        },
+        inputTokens: 10,
+        outputTokens: 3,
+        reasoningTokens: 0,
       },
     ],
   });

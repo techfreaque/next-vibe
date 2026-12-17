@@ -384,6 +384,10 @@ export class DescribeImageRepository {
           const requestStartedAt = new Date().toISOString();
           let requestId: string | undefined;
           let responseHeaders: Readonly<Record<string, string>> | undefined;
+          let usage:
+            | Awaited<ReturnType<typeof aiGenerateText>>["usage"]
+            | undefined;
+          let imageInput: MediaProviderAttempt["imageInput"];
           try {
             // Prefer the validated public URL for large images on NanoGPT
             // (which supports remote image_url references) to avoid multi-MB
@@ -401,6 +405,10 @@ export class DescribeImageRepository {
                 : visionImage.converted
                   ? visionImage.bytes
                   : mediaData;
+            imageInput = {
+              delivery: imagePartData instanceof URL ? "url" : "inline",
+              bytes: visionImage.bytes.byteLength,
+            };
             const result = await aiGenerateText({
               model: languageModel,
               abortSignal,
@@ -426,6 +434,7 @@ export class DescribeImageRepository {
               ],
             });
             responseHeaders = result.response.headers;
+            usage = result.usage;
             requestId = extractLanguageModelRequestId(
               result.response,
               result.providerMetadata,
@@ -439,6 +448,10 @@ export class DescribeImageRepository {
               requestId,
               requestStartedAt,
               ...mediaResponseReceipt(responseHeaders),
+              imageInput,
+              inputTokens: usage?.inputTokens,
+              outputTokens: usage?.outputTokens,
+              reasoningTokens: usage?.outputTokenDetails.reasoningTokens,
             });
             const charge = await takeOpenUncensoredCharge(
               languageModel,
