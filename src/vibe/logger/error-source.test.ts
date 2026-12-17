@@ -51,6 +51,7 @@ function classify(
     ErrorSourceInput,
     | "filename"
     | "lineno"
+    | "navigationUrl"
     | "stack"
     | "iosBrave"
     | "iosChrome"
@@ -244,6 +245,19 @@ describe("classifyErrorSource", () => {
       expect(result.injectedBy).toContain("Firefox-compatible reader global");
       expect(errorSourceTag(result)).toBe("[injected-global: __firefox__]");
     }
+  });
+
+  it("attributes a Brave reader error across two URLs belonging to the same document", () => {
+    const original = `${pageOrigin}/en-US/threads/incognito/new`;
+    const message =
+      "undefined is not an object (evaluating 'window.__firefox__.reader')";
+    const report = classify(message, {
+      iosBrave: true,
+      filename: pageUrl,
+      stack: `global code@${original}:1:19`,
+      navigationUrl: original,
+    });
+    expect(errorSourceTag(report)).toContain("Brave iOS reader");
   });
 
   it("tags iOS Firefox reader-mode scripts as injected-global", () => {

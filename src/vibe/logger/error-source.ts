@@ -132,6 +132,8 @@ export interface ErrorSourceInput {
   pageOrigin: string;
   /** Full URL of the current page, to recognise inline/document frames. */
   pageUrl?: string | null;
+  /** Original HTML document URL, before client-side navigation. */
+  navigationUrl?: string | null;
   iosBrave?: boolean;
   iosGlassiu?: boolean;
   xIosEmbeddedBrowser?: boolean;
@@ -425,11 +427,18 @@ export function classifyErrorSource(
         ? parseUrl(documentFrame, input.pageOrigin)
         : null;
       const eventUrl = filename ? parseUrl(filename, input.pageOrigin) : null;
+      const documentHref = stripHash(documentUrl?.href ?? "");
+      const eventHref = stripHash(eventUrl?.href ?? "");
+      const documentUrls = [input.pageUrl, input.navigationUrl]
+        .map((url) => stripHash(url ?? ""))
+        .filter(Boolean);
       injectedBy =
         BRAVE_IOS_READER_ERRORS.has(input.message) &&
         documentUrl?.origin === input.pageOrigin &&
         !SCRIPT_PATH.test(documentUrl.pathname) &&
-        stripHash(eventUrl?.href ?? "") === stripHash(documentUrl.href)
+        (eventHref === documentHref ||
+          (documentUrls.includes(documentHref) &&
+            documentUrls.includes(eventHref)))
           ? BRAVE_IOS_READER_INJECTOR
           : "Brave for iOS (Firefox-compatible reader global)";
     }

@@ -364,6 +364,7 @@ function attributeErrorSource(input: {
     ...input,
     pageOrigin: getCurrentOrigin(),
     pageUrl: getCurrentUrl(),
+    navigationUrl: performance.getEntriesByType("navigation")[0]?.name,
     iosBrave: isIosBraveWebKit(userAgent, getMaxTouchPoints()),
     iosGlassiu:
       /\bGlassiu\/\d/i.test(userAgent) &&
@@ -3093,7 +3094,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     const navigationDocumentUrl = navigation.documentNavigationPath
       ? `${getCurrentOrigin()}${navigation.documentNavigationPath}`
       : undefined;
+    // Keep confirmed Brave reader failures in the error monitor under their
+    // vendor-specific fingerprint.
     if (
+      attributed.injectedBy !== BRAVE_IOS_READER_INJECTOR &&
       isHostWebViewBridgeException({
         isTrusted: event.isTrusted,
         fromDocument: fromPageDocument || fromNavigationDocument,
