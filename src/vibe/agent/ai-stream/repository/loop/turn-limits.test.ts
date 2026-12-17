@@ -366,7 +366,7 @@ function makeToolLoop(params: {
 
 afterEach(() => mock.restore());
 
-it.each([false, true])("keeps a provider failure when the SDK appends an empty-output error (rate limit: %s)", async (rateLimited) => {
+it.each([null, 429, 503])("keeps a provider failure when the SDK appends an empty-output error (HTTP status: %s)", async (statusCode) => {
   const { loop, notice } = makeToolLoop({ creditBalance: 100_000 });
   const { ctx, logger, model, modelConfig, threadId, user } = loop.p;
   const loggedError = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -378,15 +378,18 @@ it.each([false, true])("keeps a provider failure when the SDK appends an empty-o
   );
   const modelFixture = provider.chat("fixture");
   spyOn(provider, "chat").mockReturnValue(modelFixture);
-  const upstreamMessage = rateLimited
-    ? "Rate limit exceeded. Please try again later."
-    : "Upstream closed the connection";
-  const upstream = rateLimited
+  const upstreamMessage =
+    statusCode === 429
+      ? "Rate limit exceeded. Please try again later."
+      : statusCode === 503
+        ? "The requested service is temporarily unavailable."
+        : "Upstream closed the connection";
+  const upstream = statusCode !== null
     ? new APICallError({
         message: upstreamMessage,
         url: "https://provider.example/v1/chat/completions",
         requestBodyValues: {},
-        statusCode: 429,
+        statusCode,
         isRetryable: false,
       })
     : new Error(upstreamMessage);
@@ -421,15 +424,15 @@ it.each([false, true])("keeps a provider failure when the SDK appends an empty-o
   expect(ctx.lastProviderErrorText).toContain(upstreamMessage);
   expect(notice).toHaveBeenCalledTimes(1);
   expect(notice.mock.calls[0]?.[0].causeKey).toBe(
-    rateLimited ? "errors.providerBusy" : "errors.upstreamConnectionClosed",
+    statusCode !== null ? "errors.providerBusy" : "errors.upstreamConnectionClosed",
   );
-  if (rateLimited) {
+  if (statusCode !== null) {
     expect(loggedError).toHaveBeenCalledWith(
       "Stream error",
       upstream,
       expect.objectContaining({
         streamFailureEvidence: expect.objectContaining({
-          upstreamStatus: 429,
+          upstreamStatus: statusCode,
           upstreamRetryable: false,
         }),
       }),
