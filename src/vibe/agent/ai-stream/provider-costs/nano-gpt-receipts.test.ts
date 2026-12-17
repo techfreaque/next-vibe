@@ -353,3 +353,26 @@ describe("NanoGPT request end", () => {
     }
   });
 });
+
+it("keeps checking a missing NanoGPT receipt while the provider can still serve it", () => {
+  const started = new Date("2026-12-17T00:00:00Z");
+  const fourthLookup = new Date("2026-12-17T11:00:00Z");
+  const fifth = nextNanoGptLookup(started, fourthLookup, NaN, 4, () => 0);
+  expect(fifth?.toISOString()).toBe("2026-12-17T17:00:00.000Z");
+  if (fifth) {
+    const sixth = nextNanoGptLookup(started, fifth, NaN, 5, () => 0);
+    expect(sixth?.toISOString()).toBe("2026-12-17T23:00:00.000Z");
+    if (sixth) {
+      expect(nextNanoGptLookup(started, sixth, NaN, 6, () => 0)).toBeNull();
+    }
+  }
+  expect(
+    nextNanoGptLookup(
+      started,
+      fourthLookup,
+      Date.parse("2026-12-18T00:00:00Z"),
+      4,
+      () => 0,
+    ),
+  ).toBeNull();
+});

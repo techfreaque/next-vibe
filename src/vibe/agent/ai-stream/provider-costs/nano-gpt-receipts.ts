@@ -36,6 +36,15 @@ const receiptSchema = z.object({
   cost_scope: z.literal("primary_charge"),
 });
 const RECEIPT_WINDOW_MS = 24 * 60 * 60_000;
+// The shared schedule jumps from six hours to a full day. That puts NanoGPT's
+// next lookup outside its receipt window, even when half the window remains.
+const NANO_GPT_RECEIPT_RETRY_DELAYS_MS = [
+  ...PROVIDER_ATTEMPT_RETRY_DELAYS_MS.filter(
+    (delay) => delay < RECEIPT_WINDOW_MS,
+  ),
+  6 * 60 * 60_000,
+  6 * 60 * 60_000,
+];
 
 export function readNanoGptRequestId(value: string | null): string | undefined {
   const parsed = requestIdSchema.safeParse(value);
@@ -402,12 +411,13 @@ export function nextNanoGptLookup(
   attempts: number,
   random: () => number,
 ): Date | null {
+  const delay = NANO_GPT_RECEIPT_RETRY_DELAYS_MS[attempts - 1];
+  if (delay === undefined) {
+    return null;
+  }
   const next = new Date(
-    Math.max(
-      now.getTime() +
-        (PROVIDER_ATTEMPT_RETRY_DELAYS_MS[attempts - 1] ?? RECEIPT_WINDOW_MS),
-      Number.isFinite(retryAt) ? retryAt : 0,
-    ) + Math.floor(random() * PROVIDER_ATTEMPT_JITTER_MS),
+    Math.max(now.getTime() + delay, Number.isFinite(retryAt) ? retryAt : 0) +
+      Math.floor(random() * PROVIDER_ATTEMPT_JITTER_MS),
   );
   return nanoGptReceiptExpired(startedAt, next) ? null : next;
 }
