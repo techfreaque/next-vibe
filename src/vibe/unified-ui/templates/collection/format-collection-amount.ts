@@ -1,6 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
+import type { ResourceColumnSum } from "./list-totals";
 import type { CollectionAmount } from "./model";
 
 export function formatCollectionAmount(
@@ -30,4 +31,26 @@ export function formatCollectionAmount(
     .formatToParts(number)
     .map((part) => (part.type === "fraction" ? localizedFraction : part.value))
     .join("");
+}
+
+/** A footer sum: currency amounts like the list cells, plain numbers grouped. */
+export function formatResourceSum(
+  { amount, currency }: ResourceColumnSum,
+  locale: CountryLanguage,
+): string {
+  if (currency && /^[A-Z]{3}$/u.test(currency)) {
+    // Same look as the money cells; beyond float precision keep the exact
+    // decimal in the code format.
+    return Math.abs(Number(amount)) < 1e12
+      ? new Intl.NumberFormat(toIntlLocale(locale), {
+          style: "currency",
+          currency,
+        }).format(Number(amount))
+      : formatCollectionAmount({ amount, currency }, locale);
+  }
+  const precision = Math.min(amount.split(".")[1]?.length ?? 0, 6);
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+  }).format(Number(amount));
 }
