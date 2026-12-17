@@ -33,6 +33,7 @@ const BROWSER_CALL_FAILED =
 const NON_JSON_RESPONSE = "[client] callApi: non-JSON response";
 const EDGE_INCOMPLETE_RESPONSE =
   /^\[client\] Caddy incomplete response \([a-z ]+\)$/;
+const EDGE_RELAY_WRITER_CLOSED = "[client] Caddy relay response writer closed";
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
@@ -310,11 +311,16 @@ function getEvidence(
   }
 
   if (EDGE_INCOMPLETE_RESPONSE.test(message)) {
-    const receipt = fields.get("hostRuntimeReceipt");
-    const phase =
-      isEvidenceRecord(receipt) && "responsePhase" in receipt
-        ? receipt.responsePhase
-        : null;
+    const receipt = fingerprintFields([fields.get("hostRuntimeReceipt")]);
+    const phase = receipt.get("responsePhase");
+    const hop = receipt.get("edgeHop");
+    if (
+      phase === "writing" &&
+      receipt.get("downstreamWriterClosed") === true &&
+      (hop === "internal-loopback" || hop === "peer-relay-in")
+    ) {
+      return [EDGE_RELAY_WRITER_CLOSED];
+    }
     // The failed operation distinguishes an upstream read from a downstream
     // write. Hop, node, request ID and the app's receipt are samples.
     return [phase === "reading" || phase === "writing" ? phase : null];
@@ -1767,6 +1773,13 @@ export function fingerprintFromEvidence(
     groupMessage = OPENUNCENSORED_INTERRUPTED;
   } else if (message.startsWith(`${STREAM_ERROR}: `)) {
     groupMessage = STREAM_ERROR;
+  } else if (
+    EDGE_INCOMPLETE_RESPONSE.test(message) &&
+    evidence[0] === EDGE_RELAY_WRITER_CLOSED
+  ) {
+    // Both TCP peer-close errors and an HTTP/2 stream closure describe the
+    // same failed write to an adjacent relay. Keep the wire reason in the sample.
+    groupMessage = EDGE_RELAY_WRITER_CLOSED;
   } else if (isHostCpuStealVendorWarning(message)) {
     groupMessage = HOST_CPU_STEAL_VENDOR_WARNING;
   } else if (TTS_PLAYBACK_ERRORS.test(message)) {

@@ -68,6 +68,32 @@ it("groups equivalent Caddy response failures across transports and hosts", () =
   ])).not.toBe(key);
 });
 
+it("groups proven relay writer closures while keeping upstream failures separate", () => {
+  const fingerprint = (
+    reason: string,
+    responsePhase: string,
+    downstreamWriterClosed: boolean,
+  ) =>
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      `[client] Caddy incomplete response (${reason})`,
+      [{
+        hostRuntimeReceipt: {
+          responsePhase,
+          downstreamWriterClosed,
+          edgeHop: "internal-loopback",
+        },
+      }],
+    );
+  const key = fingerprint("broken pipe", "writing", true);
+  expect(key).toBeDefined();
+  expect(fingerprint("stream closed", "writing", true)).toBe(key);
+  expect(fingerprint("connection reset by peer", "writing", true)).toBe(key);
+  expect(fingerprint("broken pipe", "reading", false)).not.toBe(key);
+  expect(fingerprint("timeout", "writing", false)).not.toBe(key);
+});
+
 it("groups task budget breaches by the enforced cap and phase", () => {
   const evidence = {
     scope: "enums.budgetScope.task",
