@@ -127,7 +127,7 @@ export function isTlsCertificateFailure(
 }
 
 /** Log evidence of the direct lane. Never carries the URL or the page. */
-interface DirectUrlChecks {
+type DirectUrlChecks = {
   started: number;
   completed: number;
   lastMs?: number;
@@ -135,7 +135,7 @@ interface DirectUrlChecks {
     PublicUrlCheckProgress,
     { stage: "complete" }
   >["dnsOutcome"];
-}
+};
 
 export interface DirectLaneEvidence {
   outcome: DirectLaneOutcome;
