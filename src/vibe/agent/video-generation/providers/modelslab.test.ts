@@ -404,6 +404,52 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
     },
   );
 
+  test.each(["processing", "success"])("delivers from a second supplier link when the first is empty and the job is %s", async (status) => {
+    const pollUrl = `${V7}/fetch/195387777`;
+    const emptyUrl = "https://cdn.modelslab.example/empty.mp4";
+    const bytes = new Uint8Array([0, 1, 2]);
+    const replayHeaders = { [FIXTURE_REPLAY_HEADER]: "true" };
+    const calls: string[] = [];
+    const fetchImpl = fetchFrom((url, init) => {
+      if (url === IMAGE || (url === VIDEO && init?.method === "HEAD")) {
+        return new Response(null, { headers: replayHeaders });
+      }
+      if (url === emptyUrl) {
+        return new Response(null, { headers: { "content-length": "0" } });
+      }
+      if (url === VIDEO) {
+        return new Response(bytes);
+      }
+      if (url === pollUrl) {
+        return Response.json(status === "success"
+          ? { status, output: [emptyUrl], proxy_links: [VIDEO] }
+          : { status, future_links: [emptyUrl, VIDEO] },
+          { headers: replayHeaders },
+        );
+      }
+      return Response.json(
+        { status: "processing", eta: 3, fetch_result: pollUrl },
+        { headers: replayHeaders },
+      );
+    }, calls);
+
+    const result = await generateVideoWithModelsLab({
+      providerModel: "wan2.6-i2v-flash",
+      prompt: "waves",
+      durationSeconds: 10,
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+      inputImageUrl: IMAGE,
+      fetchImpl,
+    });
+    expect(result.success && result.data).toMatchObject({
+      videoUrl: VIDEO,
+      videoBuffer: Buffer.from(bytes),
+    });
+    expect(calls.filter((url) => url === `${V7}/image-to-video`)).toHaveLength(1);
+    expect(calls).toContain(emptyUrl);
+  });
+
   test("retains the empty delivery and terminal poll evidence without logging the supplier message", async () => {
     const calls: string[] = [];
     const fetchUrl = `${V7}/fetch/195387777`;

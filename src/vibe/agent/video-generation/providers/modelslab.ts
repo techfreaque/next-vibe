@@ -680,20 +680,29 @@ export async function generateVideoWithModelsLab(params: {
       return null;
     };
 
-    const submittedVideoUrl =
-      result.status === "success"
-        ? (result.output?.[0] ?? result.proxy_links?.[0])
-        : undefined;
-    if (submittedVideoUrl) {
-      const videoBuffer = await downloadVideo(submittedVideoUrl);
-      if (videoBuffer) {
-        return success({
-          videoUrl: submittedVideoUrl,
-          videoBuffer,
-          providerJobId,
-          jobTiming,
-        });
+    const videoUrls = (job: typeof result): Set<string> =>
+      new Set(
+        job.status === "success"
+          ? [...(job.output ?? []), ...(job.proxy_links ?? [])]
+          : [],
+      );
+    const downloadFirstVideo = async (
+      urls: Iterable<string>,
+    ): Promise<{ videoUrl: string; videoBuffer: Buffer } | null> => {
+      for (const videoUrl of urls) {
+        if (signal?.aborted) {
+          break;
+        }
+        const videoBuffer = await downloadVideo(videoUrl);
+        if (videoBuffer) {
+          return { videoUrl, videoBuffer };
+        }
       }
+      return null;
+    };
+    const submittedVideo = await downloadFirstVideo(videoUrls(result));
+    if (submittedVideo) {
+      return success({ ...submittedVideo, providerJobId, jobTiming });
     }
 
     // A job can expose an empty CDN placeholder before its video is ready.
@@ -702,7 +711,7 @@ export async function generateVideoWithModelsLab(params: {
       result.fetch_result
     ) {
       const fetchUrl = result.fetch_result;
-      let futureUrl = result.future_links?.[0];
+      let futureUrls = new Set(result.future_links);
       logger.debug("[ModelsLab Video] Request queued, polling", {
         providerJobId: providerJobId ?? null,
         eta: result.eta,
@@ -892,28 +901,33 @@ export async function generateVideoWithModelsLab(params: {
         if (lastJobStatus === "processing") {
           processingPolls++;
         }
-        const updatedFutureUrl = pollResult.future_links?.[0];
-        if (updatedFutureUrl && updatedFutureUrl !== futureUrl) {
-          futureLinkChanges++;
-          futureUrl = updatedFutureUrl;
-        }
-        const videoUrl =
-          pollResult.status === "success"
-            ? (pollResult.output?.[0] ?? pollResult.proxy_links?.[0])
-            : undefined;
-        if (videoUrl) {
-          const videoBuffer = await downloadVideo(videoUrl);
-          if (videoBuffer) {
-            return success({
-              videoUrl,
-              videoBuffer,
-              providerJobId: finalJobId,
-              jobTiming,
-            });
+        if (pollResult.future_links?.length) {
+          const updatedFutureUrls = new Set(pollResult.future_links);
+          if (
+            updatedFutureUrls.size !== futureUrls.size ||
+            [...updatedFutureUrls].some((url) => !futureUrls.has(url))
+          ) {
+            futureLinkChanges++;
           }
+          futureUrls = updatedFutureUrls;
+        }
+        const completedUrls = videoUrls(pollResult);
+        const completedVideo = await downloadFirstVideo(completedUrls);
+        if (completedVideo) {
+          return success({
+            ...completedVideo,
+            providerJobId: finalJobId,
+            jobTiming,
+          });
         }
 
-        if (futureUrl && futureUrl !== videoUrl && attempt + 1 >= etaAttempts) {
+        for (const futureUrl of futureUrls) {
+          if (signal?.aborted || attempt + 1 < etaAttempts) {
+            break;
+          }
+          if (completedUrls.has(futureUrl)) {
+            continue;
+          }
           futureLinkProbes.attempts++;
           const head = await fetchImpl(futureUrl, {
             method: "HEAD",
@@ -949,16 +963,13 @@ export async function generateVideoWithModelsLab(params: {
         });
       }
 
-      if (futureUrl) {
-        const videoBuffer = await downloadVideo(futureUrl);
-        if (videoBuffer) {
-          return success({
-            videoUrl: futureUrl,
-            videoBuffer,
-            providerJobId: finalJobId,
-            jobTiming,
-          });
-        }
+      const deliveredVideo = await downloadFirstVideo(futureUrls);
+      if (deliveredVideo) {
+        return success({
+          ...deliveredVideo,
+          providerJobId: finalJobId,
+          jobTiming,
+        });
       }
       logger.error("[ModelsLab Video] Poll timed out without video bytes", {
         providerJobId: finalJobId ?? null,
@@ -977,7 +988,7 @@ export async function generateVideoWithModelsLab(params: {
           elapsedMs: Date.now() - pollStartedAt,
           initialEtaSeconds: jobTiming.initialEtaSeconds,
           lastEtaSeconds,
-          hasFutureUrl: futureUrl !== undefined,
+          hasFutureUrl: futureUrls.size > 0,
           futureLinkProbes,
         },
         supplierDeliveryEvidence: {
