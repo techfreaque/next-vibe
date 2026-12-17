@@ -40,6 +40,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { REFUSAL_DETAIL_LOG_KEY } from "next-vibe/logger/refusal-detail";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions } from "@/credits/db";
@@ -476,27 +477,34 @@ export class ProviderCostsRepository {
                   : turnCharges.get(row.generationId);
               return `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}:${describeUnsettledCharge(evidence)}:lookupAttempts:${lookupAttempts}`;
             });
+          // Provider and failure kind name the class. Row counts, request
+          // ids and receipts differ per run: prod 12-17 split one NanoGPT
+          // 404 class into six one-occurrence groups by these fields.
           logger.error(
             `[ProviderCosts] Generation cost lookups gave up (${provider})`,
             {
               provider,
-              failed: attempts.length,
-              failures: [
-                ...new Set(attempts.map(({ failure }) => failure)),
-              ].join(","),
-              failedRows: failedRows.join(","),
-              receiptEvidence: attempts
-                .slice(0, 10)
-                .map(({ row, failure, matchedLedger, finalLookupReceipt }) => ({
-                  generationId: row.generationId,
-                  providerModel: row.providerModel,
-                  requestStartedAt: row.startedAt.toISOString(),
-                  requestEndedAt: row.endedAt?.toISOString(),
-                  previousLookupFailure: row.lastLookupFailure,
-                  finalLookupFailure: failure,
-                  ledgered: matchedLedger,
-                  finalLookupReceipt,
-                })),
+              failures: [...new Set(attempts.map(({ failure }) => failure))]
+                .toSorted()
+                .join(","),
+              [REFUSAL_DETAIL_LOG_KEY]: {
+                failed: attempts.length,
+                failedRows: failedRows.join(","),
+                receiptEvidence: attempts
+                  .slice(0, 10)
+                  .map(
+                    ({ row, failure, matchedLedger, finalLookupReceipt }) => ({
+                      generationId: row.generationId,
+                      providerModel: row.providerModel,
+                      requestStartedAt: row.startedAt.toISOString(),
+                      requestEndedAt: row.endedAt?.toISOString(),
+                      previousLookupFailure: row.lastLookupFailure,
+                      finalLookupFailure: failure,
+                      ledgered: matchedLedger,
+                      finalLookupReceipt,
+                    }),
+                  ),
+              },
             },
           );
         }

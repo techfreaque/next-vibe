@@ -511,6 +511,11 @@ describe("ProviderCostsRepository.settle", () => {
       expect(errors[0]).toContain(
         `Generation cost lookups gave up (${ApiProvider.NANO_GPT})`,
       );
+      // Only provider and failure kind name the group; the rows, ids and
+      // receipts are per-occurrence detail outside the fingerprint.
+      expect(errors[0]).toContain(
+        `"provider":"${ApiProvider.NANO_GPT}","failures":"HTTP 404","refusalDetail":{"failed":1,`,
+      );
       expect(errors[0]).toContain(
         `${ids.nanoUnbilled}:body:-:200:${ChatModelId.CLAUDE_SONNET_5_5}:charged:0(turn `,
       );
