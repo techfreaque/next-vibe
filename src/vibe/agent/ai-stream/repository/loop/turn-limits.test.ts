@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { APICallError, asSchema, NoOutputGeneratedError, streamText, tool } from "ai";
+import {
+  APICallError,
+  asSchema,
+  NoOutputGeneratedError,
+  streamText,
+  tool,
+} from "ai";
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -47,7 +53,10 @@ import {
 } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
-import { TtsModelId, ttsModelDefinitions } from "../../../text-to-speech/models";
+import {
+  ttsModelDefinitions,
+  TtsModelId,
+} from "../../../text-to-speech/models";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import {
   ChatModelId,
@@ -56,14 +65,9 @@ import {
   getChatModelById,
 } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import {
-  minAffordableOutputTokens,
-  worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import { estimateInputTokens } from "../core/token-estimator";
-import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
@@ -75,9 +79,14 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { ToolsSetupHandler } from "../core/tools-setup-handler";
+import {
+  minAffordableOutputTokens,
+  worstCaseOutputCredits,
+} from "../core/output-cost-cap";
 import * as stream from "../core/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
+import { estimateInputTokens } from "../core/token-estimator";
+import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import { TurnTiming } from "../core/turn-timing";
 import { StreamErrorCatchHandler } from "../errors/errors";
 import { accruedModelCreditsForTask } from "./finalize";
@@ -225,7 +234,9 @@ function makeToolLoop(params: {
                 id,
                 type: "function",
                 function: {
-                  name: recorded?.toolName ?? (recorded ? "execute-tool" : "fixture_tool"),
+                  name:
+                    recorded?.toolName ??
+                    (recorded ? "execute-tool" : "fixture_tool"),
                   arguments:
                     typeof recorded?.args === "string"
                       ? recorded.args
@@ -369,79 +380,87 @@ function makeToolLoop(params: {
 
 afterEach(() => mock.restore());
 
-it.each([null, 429, 503])("keeps a provider failure when the SDK appends an empty-output error (HTTP status: %s)", async (statusCode) => {
-  const { loop, notice } = makeToolLoop({ creditBalance: 100_000 });
-  const { ctx, logger, model, modelConfig, threadId, user } = loop.p;
-  const loggedError = spyOn(logger, "error").mockImplementation(() => undefined);
-  const provider = createNanoGPT(
-    logger,
-    Object.assign(async () => new Response(null, { status: 500 }), {
-      preconnect: fetch.preconnect,
-    }),
-  );
-  const modelFixture = provider.chat("fixture");
-  spyOn(provider, "chat").mockReturnValue(modelFixture);
-  const upstreamMessage =
-    statusCode === 429
-      ? "Rate limit exceeded. Please try again later."
-      : statusCode === 503
-        ? "The requested service is temporarily unavailable."
-        : "Upstream closed the connection";
-  const upstream = statusCode !== null
-    ? new APICallError({
-        message: upstreamMessage,
-        url: "https://provider.example/v1/chat/completions",
-        requestBodyValues: {},
-        statusCode,
-        isRetryable: false,
-      })
-    : new Error(upstreamMessage);
-  spyOn(modelFixture, "doStream").mockResolvedValue({
-    stream: new ReadableStream<LanguageModelV4StreamPart>({
-      start(controller): void {
-        controller.enqueue({ type: "error", error: upstream });
-        controller.enqueue({
-          type: "error",
-          error: new NoOutputGeneratedError({
-            message: "No output generated. Check the stream for errors.",
-          }),
-        });
-        controller.close();
-      },
-    }),
-  });
-  loop.p.provider = provider;
-
-  await loop.run().catch((error: Error) =>
-    StreamErrorCatchHandler.handleError({
-      error,
-      ctx,
-      model,
-      modelConfig,
-      threadId,
-      user,
+it.each([null, 429, 503])(
+  "keeps a provider failure when the SDK appends an empty-output error (HTTP status: %s)",
+  async (statusCode) => {
+    const { loop, notice } = makeToolLoop({ creditBalance: 100_000 });
+    const { ctx, logger, model, modelConfig, threadId, user } = loop.p;
+    const loggedError = spyOn(logger, "error").mockImplementation(
+      () => undefined,
+    );
+    const provider = createNanoGPT(
       logger,
-      t,
-    }),
-  );
-  expect(ctx.lastProviderErrorText).toContain(upstreamMessage);
-  expect(notice).toHaveBeenCalledTimes(1);
-  expect(notice.mock.calls[0]?.[0].causeKey).toBe(
-    statusCode !== null ? "errors.providerBusy" : "errors.upstreamConnectionClosed",
-  );
-  if (statusCode !== null) {
-    expect(loggedError).toHaveBeenCalledWith(
-      "Stream error",
-      upstream,
-      expect.objectContaining({
-        streamFailureEvidence: expect.objectContaining({
-          upstreamStatus: statusCode,
-          upstreamRetryable: false,
-        }),
+      Object.assign(async () => new Response(null, { status: 500 }), {
+        preconnect: fetch.preconnect,
       }),
     );
-  }
-});
+    const modelFixture = provider.chat("fixture");
+    spyOn(provider, "chat").mockReturnValue(modelFixture);
+    const upstreamMessage =
+      statusCode === 429
+        ? "Rate limit exceeded. Please try again later."
+        : statusCode === 503
+          ? "The requested service is temporarily unavailable."
+          : "Upstream closed the connection";
+    const upstream =
+      statusCode !== null
+        ? new APICallError({
+            message: upstreamMessage,
+            url: "https://provider.example/v1/chat/completions",
+            requestBodyValues: {},
+            statusCode,
+            isRetryable: false,
+          })
+        : new Error(upstreamMessage);
+    spyOn(modelFixture, "doStream").mockResolvedValue({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "error", error: upstream });
+          controller.enqueue({
+            type: "error",
+            error: new NoOutputGeneratedError({
+              message: "No output generated. Check the stream for errors.",
+            }),
+          });
+          controller.close();
+        },
+      }),
+    });
+    loop.p.provider = provider;
+
+    await loop.run().catch((error: Error) =>
+      StreamErrorCatchHandler.handleError({
+        error,
+        ctx,
+        model,
+        modelConfig,
+        threadId,
+        user,
+        logger,
+        t,
+      }),
+    );
+    expect(ctx.lastProviderErrorText).toContain(upstreamMessage);
+    expect(notice).toHaveBeenCalledTimes(1);
+    expect(notice.mock.calls[0]?.[0].causeKey).toBe(
+      statusCode !== null
+        ? "errors.providerBusy"
+        : "errors.upstreamConnectionClosed",
+    );
+    if (statusCode !== null) {
+      expect(loggedError).toHaveBeenCalledWith(
+        "Stream error",
+        upstream,
+        expect.objectContaining({
+          streamFailureEvidence: expect.objectContaining({
+            upstreamStatus: statusCode,
+            upstreamRetryable: false,
+          }),
+        }),
+      );
+    }
+  },
+);
 
 const rename = {
   toolName: "rename-thread",
@@ -533,7 +552,10 @@ it("advertises remote dispatch only where the execute-tool folder permits it", a
 it.each([
   { firstCall: "rename", rejectedCalls: ["execute-tool"] },
   { firstCall: "rename", rejectedCalls: ["generate_video"] },
-  { firstCall: "validation failure", rejectedCalls: ["execute-tool", "generate_video"] },
+  {
+    firstCall: "validation failure",
+    rejectedCalls: ["execute-tool", "generate_video"],
+  },
 ])(
   "delivers rejected $rejectedCalls input when $firstCall comes first in the step",
   async ({ firstCall, rejectedCalls }) => {
@@ -561,7 +583,10 @@ it.each([
         : {
             answer: "Preparing the clip.",
             ...wrappedCall,
-            additionalCalls: [directCall, { toolName: "execute-tool", args: rename }],
+            additionalCalls: [
+              directCall,
+              { toolName: "execute-tool", args: rename },
+            ],
           },
     ]);
     const rejection = fail({
@@ -627,10 +652,12 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
   const voice = new StreamingTTSHandler({
     wsEmit: (slug, event): EmitResult => {
       if (slug === "audio-chunk") {
-        const frame = z.object({
-          audioIsFinal: z.boolean(),
-          chunkIndex: z.number(),
-        }).safeParse(event?.responseData);
+        const frame = z
+          .object({
+            audioIsFinal: z.boolean(),
+            chunkIndex: z.number(),
+          })
+          .safeParse(event?.responseData);
         if (frame.success) {
           audioFrames.push(frame.data);
         }
@@ -647,7 +674,7 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
     user: p.user,
     enabled: true,
     availability: {
-      ...await getEnvAvailability(),
+      ...(await getEnvAvailability()),
       edenAiTts: true,
       nanoGPT: false,
       openAiTts: false,
@@ -749,10 +776,14 @@ it("reports the streaming speech resolution failure and the matching localized e
       wsEmit: (slug, event): EmitResult => {
         if (slug === "error") {
           const result = z
-            .object({ messages: z.array(z.object({ errorMessage: z.string() })) })
+            .object({
+              messages: z.array(z.object({ errorMessage: z.string() })),
+            })
             .safeParse(event?.responseData);
           if (result.success) {
-            emitted.push(...result.data.messages.map((part) => part.errorMessage));
+            emitted.push(
+              ...result.data.messages.map((part) => part.errorMessage),
+            );
           }
         }
         return { delivered: true, relayed: false, dropped: false };
@@ -898,13 +929,14 @@ it.each([
         },
       ],
     });
-    const dispatch = spyOn(RouteExecuteRepository, "execute").mockImplementation(
-      async () => {
-        // Slower than the SDK's step turnaround.
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        return outcome;
-      },
-    );
+    const dispatch = spyOn(
+      RouteExecuteRepository,
+      "execute",
+    ).mockImplementation(async () => {
+      // Slower than the SDK's step turnaround.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return outcome;
+    });
     await loop.run();
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(requestBodies).toHaveLength(2);
@@ -1037,47 +1069,50 @@ it("records the allowance scope of a discovered tool refusal", async () => {
   );
 });
 
-it("keeps an Antigravity provider tool error without redispatching it through Vibe", async () => {
-  const { loop } = makeToolLoop({ creditBalance: 100_000 });
-  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
-    fail({
-      message: t("errors.toolExecutionError"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    }),
-  );
-  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
-  await onToolError(
-    loop,
-    {
-      type: "tool-error",
-      toolName: "native:agy:read",
-      toolCallId: "fixture-read",
-      providerExecuted: true,
-      error: "The provider denied the file read",
-    },
-    {
-      messageId: crypto.randomUUID(),
-      toolCallData: {
-        parentId: null,
-        toolCall: {
-          toolCallId: "fixture-read",
-          toolName: "native:agy:read",
-          args: { Path: "workspace.txt" },
+it.each(["native:agy:read", "native:codex:shell", "native:claude:Read"])(
+  "keeps a %s provider tool error without redispatching it through Vibe",
+  async (toolName) => {
+    const { loop } = makeToolLoop({ creditBalance: 100_000 });
+    const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    );
+    const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
+    await onToolError(
+      loop,
+      {
+        type: "tool-error",
+        toolName,
+        toolCallId: "fixture-read",
+        providerExecuted: true,
+        error: "The provider denied the file read",
+      },
+      {
+        messageId: crypto.randomUUID(),
+        toolCallData: {
+          parentId: null,
+          toolCall: {
+            toolCallId: "fixture-read",
+            toolName,
+            args: { Path: "workspace.txt" },
+          },
         },
       },
-    },
-  );
+    );
 
-  expect(dispatch).not.toHaveBeenCalled();
-  expect(stored.mock.calls[0]?.[0]).toMatchObject({
-    toolCall: { status: "failed" },
-    error: {
-      message: t("errors.toolExecutionErrorDetail", {
-        error: "The provider denied the file read",
-      }),
-    },
-  });
-});
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(stored.mock.calls[0]?.[0]).toMatchObject({
+      toolCall: { status: "failed" },
+      error: {
+        message: t("errors.toolExecutionErrorDetail", {
+          error: "The provider denied the file read",
+        }),
+      },
+    });
+  },
+);
 
 it("validates a discovered tool before showing its confirmation", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
@@ -1122,7 +1157,10 @@ it("stores the validated destination and fields when a nested call waits for app
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
   const toolCallId = "fixture-nested-contact";
-  const input = { name: "Ada Lovelace", message: "Please help with the sidebar." };
+  const input = {
+    name: "Ada Lovelace",
+    message: "Please help with the sidebar.",
+  };
   const rawArgs = { input: { toolName: "contact-form", ...input } };
   await onToolResult(
     loop,
@@ -1130,7 +1168,12 @@ it("stores the validated destination and fields when a nested call waits for app
       type: "tool-result",
       toolName: "execute-tool",
       toolCallId,
-      output: { result: { status: "waiting_for_confirmation", toolName: "contact-form" } },
+      output: {
+        result: {
+          status: "waiting_for_confirmation",
+          toolName: "contact-form",
+        },
+      },
     },
     {
       messageId: crypto.randomUUID(),
@@ -1153,34 +1196,37 @@ it.each([
   { input: { prompt: "Draw a bicycle." } },
   { prompt: "Draw a bicycle.", input: {} },
   { prompt: "Draw a bicycle.", input: { prompt: "Draw a bicycle." } },
-])("unwraps compatible fields for a discovered image tool: %j", async (args) => {
-  const { loop } = makeToolLoop({ creditBalance: 100_000 });
-  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
-    success({ result: { imageUrl: "https://example.test/fixture.png" } }),
-  );
-  const part = {
-    type: "tool-error" as const,
-    toolName: "generate_image",
-    toolCallId: "fixture-image",
-  };
-  await onToolError(loop, part, {
-    messageId: crypto.randomUUID(),
-    toolCallData: {
-      parentId: null,
-      toolCall: {
-        toolCallId: part.toolCallId,
-        toolName: part.toolName,
-        args: { ...args, callbackMode: "endLoop" },
+])(
+  "unwraps compatible fields for a discovered image tool: %j",
+  async (args) => {
+    const { loop } = makeToolLoop({ creditBalance: 100_000 });
+    const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+      success({ result: { imageUrl: "https://example.test/fixture.png" } }),
+    );
+    const part = {
+      type: "tool-error" as const,
+      toolName: "generate_image",
+      toolCallId: "fixture-image",
+    };
+    await onToolError(loop, part, {
+      messageId: crypto.randomUUID(),
+      toolCallData: {
+        parentId: null,
+        toolCall: {
+          toolCallId: part.toolCallId,
+          toolName: part.toolName,
+          args: { ...args, callbackMode: "endLoop" },
+        },
       },
-    },
-  });
-  expect(dispatch).toHaveBeenCalledTimes(1);
-  expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
-    toolName: "generate_image",
-    input: { prompt: "Draw a bicycle." },
-    callbackMode: "endLoop",
-  });
-});
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
+      toolName: "generate_image",
+      input: { prompt: "Draw a bicycle." },
+      callbackMode: "endLoop",
+    });
+  },
+);
 
 it("gives a discovered tool call its own call identity", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
@@ -1371,7 +1417,10 @@ it.each([
   },
 );
 
-const fields = (missing: string[], unknown = 0): {
+const fields = (
+  missing: string[],
+  unknown = 0,
+): {
   missingRequiredFields: string[];
   unrecognizedFieldCount: number;
 } => ({ missingRequiredFields: missing, unrecognizedFieldCount: unknown });
@@ -1393,24 +1442,50 @@ it("classifies rejected tool fields without values or localized text", () => {
     ),
   ).toBe("invalid:fileUrl");
   expect(
-    toolValidationCause(kind, fields(["threadId"]), "• threadId: received undefined\n  • messageId: received undefined"),
+    toolValidationCause(
+      kind,
+      fields(["threadId"]),
+      "• threadId: received undefined\n  • messageId: received undefined",
+    ),
   ).toBe("missing:threadId");
   expect(
-    toolValidationCause(kind, fields([], 1), "input: Unknown key 'startLine' in input."),
+    toolValidationCause(
+      kind,
+      fields([], 1),
+      "input: Unknown key 'startLine' in input.",
+    ),
   ).toBe("unknown-field");
   expect(
-    toolValidationCause("arguments-rejected", undefined, "Tool error: Unknown key 'input' in input."),
+    toolValidationCause(
+      "arguments-rejected",
+      undefined,
+      "Tool error: Unknown key 'input' in input.",
+    ),
   ).toBe("unknown-field");
-  expect(toolValidationCause(kind, undefined, "input.url: Use a public http(s) URL")).toBe(
-    "invalid:url",
-  );
   expect(
-    toolValidationCause(kind, fields([]), "• items.0.name: Required\n• items[1].name: Required"),
+    toolValidationCause(kind, undefined, "input.url: Use a public http(s) URL"),
+  ).toBe("invalid:url");
+  expect(
+    toolValidationCause(
+      kind,
+      fields([]),
+      "• items.0.name: Required\n• items[1].name: Required",
+    ),
   ).toBe("invalid:items");
   expect(
-    toolValidationCause(kind, fields([]), "Line range 25-25 is out of bounds. The file has 20 lines."),
+    toolValidationCause(
+      kind,
+      fields([]),
+      "Line range 25-25 is out of bounds. The file has 20 lines.",
+    ),
   ).toBe("refused");
-  expect(toolValidationCause("wrapper-input-empty", fields(["prompt"]), "• prompt: Required")).toBeUndefined();
+  expect(
+    toolValidationCause(
+      "wrapper-input-empty",
+      fields(["prompt"]),
+      "• prompt: Required",
+    ),
+  ).toBeUndefined();
 });
 
 it("reports the encoding of an invalid wrapped string without storing its contents", async () => {
@@ -1471,19 +1546,30 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
 });
 
 it.each([
-  { toolName: "web-search", input: { query: "train schedules" }, hint: "input.query: required" },
-  { toolName: "rename-thread", input: { description: "Weekend plans" }, hint: "Provide title or description" },
-])("requires the missing input before dispatching %j", async ({ toolName, input, hint }) => {
-  const { loop, dispatch, stored } = makeRenameReplay([
-    { args: { toolName, input: {} } },
-    { args: { toolName, input } },
-  ]);
-  await loop.run();
+  {
+    toolName: "web-search",
+    input: { query: "train schedules" },
+    hint: "input.query: required",
+  },
+  {
+    toolName: "rename-thread",
+    input: { description: "Weekend plans" },
+    hint: "Provide title or description",
+  },
+])(
+  "requires the missing input before dispatching %j",
+  async ({ toolName, input, hint }) => {
+    const { loop, dispatch, stored } = makeRenameReplay([
+      { args: { toolName, input: {} } },
+      { args: { toolName, input } },
+    ]);
+    await loop.run();
 
-  expect(dispatch).toHaveBeenCalledTimes(1);
-  expect(dispatch.mock.calls[0]?.[0].input).toEqual(input);
-  expect(stored.mock.calls[0]?.[0].error?.message).toContain(hint);
-});
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]?.[0].input).toEqual(input);
+    expect(stored.mock.calls[0]?.[0].error?.message).toContain(hint);
+  },
+);
 
 it("reports the shape of an unrecoverable singleton wrapper input", async () => {
   const invalid = {
@@ -1577,21 +1663,26 @@ it.each([
     toolName: rename.toolName,
     input: { ...rename.input, callbackMode: rename.callbackMode },
   },
-])("rejects a guest rename with a dispatch control and accepts the corrected input", async (badArgs) => {
-  const corrected = { toolName: rename.toolName, input: rename.input };
-  const { loop, dispatch, stored, requestBodies } = makeRenameReplay(
-    [{ answer: "Hello!", args: badArgs }, { args: corrected }],
-    true,
-  );
+])(
+  "rejects a guest rename with a dispatch control and accepts the corrected input",
+  async (badArgs) => {
+    const corrected = { toolName: rename.toolName, input: rename.input };
+    const { loop, dispatch, stored, requestBodies } = makeRenameReplay(
+      [{ answer: "Hello!", args: badArgs }, { args: corrected }],
+      true,
+    );
 
-  await loop.run();
+    await loop.run();
 
-  expect(dispatch.mock.calls.map(([data]) => data.input)).toEqual([rename.input]);
-  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
-    "Omit callbackMode",
-  );
-  expect(requestBodies[1]).toContain("Omit callbackMode");
-});
+    expect(dispatch.mock.calls.map(([data]) => data.input)).toEqual([
+      rename.input,
+    ]);
+    expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+      "Omit callbackMode",
+    );
+    expect(requestBodies[1]).toContain("Omit callbackMode");
+  },
+);
 
 it("shows the correct envelope for a recursive execute-tool call", async () => {
   const recursive = {
@@ -1643,7 +1734,8 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     ],
   });
   const modelConfig = chatModelOptionsPool.find(
-    (option) => option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_UNCENSORED &&
       option.apiProvider === ApiProvider.OPENUNCENSORED,
   );
   if (!modelConfig) {
@@ -1657,7 +1749,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
       { toolId: "web-search" },
     ],
     availableTools: null,
-    confirmationOverrides: [{ toolId: "generate_image", requiresConfirmation: true }],
+    confirmationOverrides: [
+      { toolId: "generate_image", requiresConfirmation: true },
+    ],
     rootFolderId: DefaultFolderId.INCOGNITO,
     user: loop.p.user,
     locale: loop.p.locale,
@@ -1666,9 +1760,13 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     toolConfirmationResults: [],
     toolExecutionContext: loop.p.toolExecutionContext,
   };
-  const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
+  const { tools, systemPrompt } =
+    await ToolsSetupHandler.setupStreamingTools(setup);
   expect(Object.keys(tools ?? {}).toSorted()).toEqual([
-    "execute-tool", "generate_image", "rename-thread", "web-search",
+    "execute-tool",
+    "generate_image",
+    "rename-thread",
+    "web-search",
   ]);
   expect(systemPrompt).toContain("generate_image [native] [confirm]");
   expect(systemPrompt).toContain('Call rename-thread with {"title":');
@@ -1694,17 +1792,27 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   ).toBe(false);
   expect((await imageSchema.validate?.({}))?.success).toBe(false);
   expect((await renameSchema.validate?.({}))?.success).toBe(false);
-  expect((await renameSchema.validate?.({ description: "Trip preview" }))?.success).toBe(true);
+  expect(
+    (await renameSchema.validate?.({ description: "Trip preview" }))?.success,
+  ).toBe(true);
 
-  const dispatch = spyOn(RouteExecuteRepository, "execute")
-    .mockResolvedValue(success({ result: "fixture" }));
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    success({ result: "fixture" }),
+  );
   const model = loop.p.provider.chat("fixture");
   const imageTurn = streamText({ model, prompt: "Draw a goldfinch.", tools });
   expect(await imageTurn.toolResults).toMatchObject([
-    { toolName: "generate_image", output: { status: "waiting_for_confirmation" } },
+    {
+      toolName: "generate_image",
+      output: { status: "waiting_for_confirmation" },
+    },
   ]);
   expect(dispatch).not.toHaveBeenCalled();
-  const renameTurn = streamText({ model, prompt: "Name this thread Trip plans.", tools });
+  const renameTurn = streamText({
+    model,
+    prompt: "Name this thread Trip plans.",
+    tools,
+  });
   expect(await renameTurn.toolResults).toMatchObject([
     { toolName: "rename-thread", output: { result: "fixture" } },
   ]);
@@ -1718,17 +1826,46 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   ]);
   expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
     tools: expect.arrayContaining([
-      expect.objectContaining({ function: expect.objectContaining({ name: "generate_image", parameters: expect.objectContaining({ required: ["prompt"] }) }) }),
-      expect.objectContaining({ function: expect.objectContaining({ name: "rename-thread", parameters: expect.objectContaining({ properties: expect.objectContaining({ title: expect.anything(), description: expect.anything() }) }) }) }),
-      expect.objectContaining({ function: expect.objectContaining({ name: "web-search", parameters: expect.objectContaining({ required: ["query"] }) }) }),
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "generate_image",
+          parameters: expect.objectContaining({ required: ["prompt"] }),
+        }),
+      }),
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "rename-thread",
+          parameters: expect.objectContaining({
+            properties: expect.objectContaining({
+              title: expect.anything(),
+              description: expect.anything(),
+            }),
+          }),
+        }),
+      }),
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "web-search",
+          parameters: expect.objectContaining({ required: ["query"] }),
+        }),
+      }),
     ]),
   });
   expect(dispatch).toHaveBeenCalledWith(
-    expect.objectContaining({ toolName: "rename-thread", input: { title: "Trip plans", threadId: loop.p.threadId } }),
-    loop.p.user, loop.p.locale, loop.p.logger, expect.any(Function), expect.anything(), Platform.AI,
+    expect.objectContaining({
+      toolName: "rename-thread",
+      input: { title: "Trip plans", threadId: loop.p.threadId },
+    }),
+    loop.p.user,
+    loop.p.locale,
+    loop.p.logger,
+    expect.any(Function),
+    expect.anything(),
+    Platform.AI,
   );
   expect(dispatch.mock.calls.map(([data]) => data.toolName)).toEqual([
-    "rename-thread", "web-search",
+    "rename-thread",
+    "web-search",
   ]);
 
   const limited = await ToolsSetupHandler.setupStreamingTools({
@@ -1754,10 +1891,17 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     "execute-tool",
     "rename-thread",
   ]);
-  const flashRenameSchema = asSchema(flash.tools?.["rename-thread"]?.inputSchema);
-  expect((await flashRenameSchema.jsonSchema).required ?? []).not.toContain("title");
+  const flashRenameSchema = asSchema(
+    flash.tools?.["rename-thread"]?.inputSchema,
+  );
+  expect((await flashRenameSchema.jsonSchema).required ?? []).not.toContain(
+    "title",
+  );
   expect((await flashRenameSchema.validate?.({}))?.success).toBe(false);
-  expect((await flashRenameSchema.validate?.({ description: "Trip preview" }))?.success).toBe(true);
+  expect(
+    (await flashRenameSchema.validate?.({ description: "Trip preview" }))
+      ?.success,
+  ).toBe(true);
 
   const fetchSetup = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
@@ -1768,7 +1912,8 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   );
   expect((await fetchSchema.jsonSchema).required).toEqual(["url"]);
   expect(
-    (await fetchSchema.validate?.({ url: "https://example.test/guide" }))?.success,
+    (await fetchSchema.validate?.({ url: "https://example.test/guide" }))
+      ?.success,
   ).toBe(true);
   expect((await fetchSchema.validate?.({ input: "{}" }))?.success).toBe(false);
 
@@ -1780,7 +1925,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
       { toolId: "vibe_agent_chat_threads_threadId_messages_GET" },
     ],
   });
-  const mediaSchema = asSchema(historyTools.tools?.["media-history"]?.inputSchema);
+  const mediaSchema = asSchema(
+    historyTools.tools?.["media-history"]?.inputSchema,
+  );
   const mediaParameters = await mediaSchema.jsonSchema;
   expect(mediaParameters.properties?.kind).toBeDefined();
   expect(mediaParameters.properties?.page).toBeUndefined();
@@ -1838,7 +1985,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(cortexTools.systemPrompt).toContain(
     'For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1.',
   );
-  expect(cortexTools.systemPrompt).not.toContain('{"toolName":"cortex-edit","input":');
+  expect(cortexTools.systemPrompt).not.toContain(
+    '{"toolName":"cortex-edit","input":',
+  );
   const path = "/documents/trip.txt";
   expect((await cortexSearchSchema.validate?.({ path }))?.success).toBe(false);
   expect(
@@ -1849,13 +1998,23 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   });
   const edit = { path, find: "Vienna", replace: "Graz" };
   expect(
-    (await editSchema.validate?.({ ...edit, replace: true, newContent: "Graz" }))
-      ?.success,
+    (
+      await editSchema.validate?.({
+        ...edit,
+        replace: true,
+        newContent: "Graz",
+      })
+    )?.success,
   ).toBe(false);
   expect((await editSchema.validate?.(edit))?.success).toBe(true);
   expect(
-    (await editSchema.validate?.({ ...edit, replace: null, newContent: "Graz" }))
-      ?.success,
+    (
+      await editSchema.validate?.({
+        ...edit,
+        replace: null,
+        newContent: "Graz",
+      })
+    )?.success,
   ).toBe(true);
   expect(cortexTools.toolsConfig.get("cortex-edit")?.requiresConfirmation).toBe(
     true,
@@ -1879,7 +2038,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
       `{"toolName":"${toolName}","input":`,
     );
   }
-  const readSchema = asSchema(cortexFileTools.tools?.["cortex-read"]?.inputSchema);
+  const readSchema = asSchema(
+    cortexFileTools.tools?.["cortex-read"]?.inputSchema,
+  );
   expect((await readSchema.jsonSchema).required).toEqual(["path"]);
   expect((await readSchema.jsonSchema).properties?.query).toBeUndefined();
   expect((await readSchema.validate?.({ path }))?.success).toBe(true);
@@ -1998,7 +2159,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     "execute-tool",
     "generate_image",
   ]);
-  expect(uncensored.systemPrompt).toContain("generate_image [native] [confirm]");
+  expect(uncensored.systemPrompt).toContain(
+    "generate_image [native] [confirm]",
+  );
   const uncensoredImageSchema = asSchema(
     uncensored.tools?.generate_image?.inputSchema,
   );
@@ -2049,11 +2212,13 @@ it("gives MiniMax a direct web-search schema only when the tool is visible and a
     toolConfirmationResults: [],
     toolExecutionContext: loop.p.toolExecutionContext,
   };
-  const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
+  const { tools, systemPrompt } =
+    await ToolsSetupHandler.setupStreamingTools(setup);
   expect(systemPrompt).toContain('Call web-search with {"query":');
 
-  const dispatch = spyOn(RouteExecuteRepository, "execute")
-    .mockResolvedValue(success({ result: "fixture" }));
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    success({ result: "fixture" }),
+  );
   const result = streamText({
     model: loop.p.provider.chat(modelConfig.providerModel),
     prompt: "Search for train schedules.",
@@ -2111,9 +2276,7 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   if (!validation || !("success" in validation) || validation.success) {
     return;
   }
-  expect(validation.message).toContain(
-    "at least one field is provided",
-  );
+  expect(validation.message).toContain("at least one field is provided");
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(2);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
@@ -2187,46 +2350,50 @@ it.each([
     format: "unrecognized-upload-path",
   },
   {
-    reference: " /api/en-GLOBAL/vibe/agent/chat/threads/files/thread/private.png ",
+    reference:
+      " /api/en-GLOBAL/vibe/agent/chat/threads/files/thread/private.png ",
     format: "storage-file-with-surrounding-whitespace",
   },
-])("classifies rejected Describe Image references without logging values", async ({ reference, format }) => {
-  const input = { fileUrl: reference, context: "private visual question" };
-  const { loop, warnings, dispatch } = makeRenameReplay([
-    { args: { toolName: "describe_image", input } },
-    { args: rename },
-  ]);
-  const handler = await getRouteHandler("describe_image");
-  const rejected = await handler?.({
-    data: input,
-    urlPathParams: {},
-    user: loop.p.user,
-    platform: Platform.AI,
-    locale,
-    logger: loop.p.logger,
-    toolExecutionContext: loop.p.toolExecutionContext,
-  });
-  expect(rejected).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
-  });
-  if (!rejected || !("success" in rejected) || rejected.success) {
-    return;
-  }
-  dispatch.mockResolvedValueOnce(rejected);
-  await loop.run();
+])(
+  "classifies rejected Describe Image references without logging values",
+  async ({ reference, format }) => {
+    const input = { fileUrl: reference, context: "private visual question" };
+    const { loop, warnings, dispatch } = makeRenameReplay([
+      { args: { toolName: "describe_image", input } },
+      { args: rename },
+    ]);
+    const handler = await getRouteHandler("describe_image");
+    const rejected = await handler?.({
+      data: input,
+      urlPathParams: {},
+      user: loop.p.user,
+      platform: Platform.AI,
+      locale,
+      logger: loop.p.logger,
+      toolExecutionContext: loop.p.toolExecutionContext,
+    });
+    expect(rejected).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    if (!rejected || !("success" in rejected) || rejected.success) {
+      return;
+    }
+    dispatch.mockResolvedValueOnce(rejected);
+    await loop.run();
 
-  const warning = warnings.mock.calls.find(
-    ([message]) => message === "[AI Stream] Invalid model tool arguments",
-  );
-  expect(warning?.[1]).toMatchObject({
-    targetToolName: "describe_image",
-    validationCause: "invalid:fileUrl",
-    toolValidationTurnEvidence: { mediaReferenceFormat: format },
-  });
-  expect(JSON.stringify(warning)).not.toContain(reference.trim());
-  expect(JSON.stringify(warning)).not.toContain(input.context);
-});
+    const warning = warnings.mock.calls.find(
+      ([message]) => message === "[AI Stream] Invalid model tool arguments",
+    );
+    expect(warning?.[1]).toMatchObject({
+      targetToolName: "describe_image",
+      validationCause: "invalid:fileUrl",
+      toolValidationTurnEvidence: { mediaReferenceFormat: format },
+    });
+    expect(JSON.stringify(warning)).not.toContain(reference.trim());
+    expect(JSON.stringify(warning)).not.toContain(input.context);
+  },
+);
 
 it("distinguishes malformed wrapper arrays without logging their contents", async () => {
   const { loop, dispatch, warnings } = makeRenameReplay([
@@ -2345,7 +2512,11 @@ it("counts a rejected rename once the model's next request carried the error", a
   // rename was excluded from delivery receipts, so every repair stayed a
   // warning.
   const timing = new TurnTiming(performance.now());
-  const empty = { toolName: rename.toolName, input: {}, callbackMode: "endLoop" };
+  const empty = {
+    toolName: rename.toolName,
+    input: {},
+    callbackMode: "endLoop",
+  };
   const { loop, dispatch, warnings, requestBodies } = makeRenameReplay(
     [{ args: empty }, { answer: "Hello!", args: rename }],
     false,
@@ -2390,10 +2561,7 @@ it("says why the last rejected rename never reached the model", async () => {
   const timing = new TurnTiming(performance.now());
   const missingInput = { toolName: "rename-thread" };
   const { loop, warnings } = makeRenameReplay(
-    [
-      { answer: "Hello!", args: missingInput },
-      { args: missingInput },
-    ],
+    [{ answer: "Hello!", args: missingInput }, { args: missingInput }],
     false,
     undefined,
     timing,
@@ -2746,9 +2914,7 @@ it("compacts slow single-lane NanoGPT routes at their 24k route cap when a tool 
   loop.p.midStreamCompactingThreshold = 150_000;
   // Seed ~16k-token conversation history, then append a ~15k-token tool result
   // (~31k total > 24k route cap) while Step 0 reported only 200 input tokens.
-  loop.p.messages = [
-    { role: "user", content: "x".repeat(56_000) },
-  ];
+  loop.p.messages = [{ role: "user", content: "x".repeat(56_000) }];
   execute.mockResolvedValue("y".repeat(40_000));
   const compact = spyOn(
     MidStreamCompactingHandler,
@@ -2819,7 +2985,9 @@ it.each(["before preparation", "after compaction"] as const)(
     await loop.run();
 
     expect(replay).toHaveBeenCalledTimes(1);
-    expect(compact).toHaveBeenCalledTimes(stopPhase === "after compaction" ? 1 : 0);
+    expect(compact).toHaveBeenCalledTimes(
+      stopPhase === "after compaction" ? 1 : 0,
+    );
     expect(admission.mock.calls.map(([params]) => params)).toEqual([
       { taskId, accruedModelCredits: 0 },
       { taskId, accruedModelCredits: requestCredits },
@@ -3022,7 +3190,10 @@ it.each([true, false])(
     const router = createOpenRouter({
       apiKey: "fixture",
       fetch: Object.assign(
-        async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+        async (
+          input: RequestInfo | URL,
+          init?: RequestInit,
+        ): Promise<Response> =>
           new Response((await replay(input, init)).body, {
             headers: { "content-type": "text/event-stream" },
           }),
@@ -3100,11 +3271,13 @@ it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", 
 
   expect(requestBodies).toHaveLength(2);
   for (const body of requestBodies) {
-    const request = z.object({ max_tokens: z.number().positive() }).parse(
-      JSON.parse(body),
-    );
+    const request = z
+      .object({ max_tokens: z.number().positive() })
+      .parse(JSON.parse(body));
     expect(request.max_tokens).toBeLessThan(modelConfig.maxOutputTokens);
-    expect(worstCaseOutputCredits(modelConfig, request.max_tokens)).toBeLessThan(10);
+    expect(
+      worstCaseOutputCredits(modelConfig, request.max_tokens),
+    ).toBeLessThan(10);
   }
 });
 
@@ -3138,61 +3311,139 @@ it.each([
   { ageMs: 72_166, lastRefreshAgeMs: 12_103, count: 1, expected: true },
   { ageMs: 179_000, lastRefreshAgeMs: 178_000, count: 1, expected: false },
   { ageMs: 5_000, lastRefreshAgeMs: 5_000, count: 2, expected: false },
-])("distinguishes fresh and renewed free-pool holds from stale or incomplete evidence ($ageMs/$lastRefreshAgeMs/$count)", async ({ ageMs, lastRefreshAgeMs, count, expected }) => {
-  const { PublicCapRepository } =
-    await import("@/credits/public-cap/repository");
-  const { scopedTranslation: publicCapTranslation } =
-    await import("@/credits/public-cap/i18n");
-  const capT = publicCapTranslation.scopedT(locale).t;
-  const { loop, replay, reserve, deduction, notice } = makeToolLoop({
-    model: ChatModelId.UNCENSORED_LM_V1_2,
-    modelCost: 6.5,
-    creditBalance: 7,
-  });
-  const reservationId = crypto.randomUUID();
-  loop.p.freeTierReservationId = reservationId;
-  loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
-  const info = spyOn(loop.p.logger, "info").mockImplementation(() => undefined);
-  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
-  reserve.mockResolvedValue(
-    success({
-      holdId: null,
-      granted: 0,
-      available: 0.5,
-      spendable: 7,
-      reserved: 6.5,
-      activeHolderCount: count,
-      holders: [{
-        holdId: crypto.randomUUID(),
-        ageMs,
-        lastRefreshAgeMs,
-        expiresInMs: 180_000 - lastRefreshAgeMs,
-        amount: 6.5,
-        modelId: ChatModelId.UNCENSORED_LM_V1_2,
-      }],
-    }),
-  );
-  const release = spyOn(
-    PublicCapRepository,
-    "releaseUnusedReservation",
-  ).mockResolvedValue(undefined);
-  try {
-    const result = await loop.run();
-    expect(result).toMatchObject({
-      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      message: capT("repository.reservedByRunningReply"),
-      allowance: { scope: "inFlight", remaining: 0.5 },
+])(
+  "distinguishes fresh and renewed free-pool holds from stale or incomplete evidence ($ageMs/$lastRefreshAgeMs/$count)",
+  async ({ ageMs, lastRefreshAgeMs, count, expected }) => {
+    const { PublicCapRepository } =
+      await import("@/credits/public-cap/repository");
+    const { scopedTranslation: publicCapTranslation } =
+      await import("@/credits/public-cap/i18n");
+    const capT = publicCapTranslation.scopedT(locale).t;
+    const { loop, replay, reserve, deduction, notice } = makeToolLoop({
+      model: ChatModelId.UNCENSORED_LM_V1_2,
+      modelCost: 6.5,
+      creditBalance: 7,
     });
-    expect(notice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        content: capT("repository.reservedByRunningReply"),
-        error: expect.objectContaining({ allowance: { scope: "inFlight", remaining: 0.5, resetsAt: expect.any(String) } }),
+    const reservationId = crypto.randomUUID();
+    loop.p.freeTierReservationId = reservationId;
+    loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
+    const info = spyOn(loop.p.logger, "info").mockImplementation(
+      () => undefined,
+    );
+    const warn = spyOn(loop.p.logger, "warn").mockImplementation(
+      () => undefined,
+    );
+    reserve.mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0.5,
+        spendable: 7,
+        reserved: 6.5,
+        activeHolderCount: count,
+        holders: [
+          {
+            holdId: crypto.randomUUID(),
+            ageMs,
+            lastRefreshAgeMs,
+            expiresInMs: 180_000 - lastRefreshAgeMs,
+            amount: 6.5,
+            modelId: ChatModelId.UNCENSORED_LM_V1_2,
+          },
+        ],
       }),
     );
-    expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
+    const release = spyOn(
+      PublicCapRepository,
+      "releaseUnusedReservation",
+    ).mockResolvedValue(undefined);
+    try {
+      const result = await loop.run();
+      expect(result).toMatchObject({
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        message: capT("repository.reservedByRunningReply"),
+        allowance: { scope: "inFlight", remaining: 0.5 },
+      });
+      expect(notice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: capT("repository.reservedByRunningReply"),
+          error: expect.objectContaining({
+            allowance: {
+              scope: "inFlight",
+              remaining: 0.5,
+              resetsAt: expect.any(String),
+            },
+          }),
+        }),
+      );
+      expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
+      expect(replay).not.toHaveBeenCalled();
+      expect(deduction).not.toHaveBeenCalled();
+      const warning =
+        "[AI Stream] Request refused - pool credits held by another in-flight reply";
+      if (expected) {
+        expect(info).toHaveBeenCalledWith(
+          OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
+          expect.objectContaining({ refusalDetail: expect.anything() }),
+        );
+        expect(warn).not.toHaveBeenCalledWith(warning, expect.anything());
+      } else {
+        expect(warn).toHaveBeenCalledWith(
+          warning,
+          expect.objectContaining({ refusalDetail: expect.anything() }),
+        );
+        expect(info).not.toHaveBeenCalledWith(
+          OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
+          expect.anything(),
+        );
+      }
+    } finally {
+      release.mockRestore();
+    }
+  },
+);
+
+it.each([
+  { freshHolderCount: 31, freshHeldCredits: 133.27, expected: true },
+  { freshHolderCount: 30, freshHeldCredits: 128.27, expected: false },
+])(
+  "counts a paid wallet held by fresh holds past the sample cap as concurrency ($freshHolderCount)",
+  async ({ freshHolderCount, freshHeldCredits, expected }) => {
+    const { loop, replay, reserve } = makeToolLoop({
+      model: ChatModelId.KIMI_K3,
+      creditBalance: 133.27,
+    });
+    const info = spyOn(loop.p.logger, "info").mockImplementation(
+      () => undefined,
+    );
+    const warn = spyOn(loop.p.logger, "warn").mockImplementation(
+      () => undefined,
+    );
+    // Prod 12-10 QCOIvw_3: 31 live step holds, only 24 in the sample.
+    reserve.mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0,
+        spendable: 133.27,
+        reserved: 133.27,
+        activeHolderCount: 31,
+        freshHolderCount,
+        freshHeldCredits,
+        holders: Array.from({ length: 24 }, () => ({
+          holdId: crypto.randomUUID(),
+          ageMs: 60_000,
+          lastRefreshAgeMs: 11_000,
+          expiresInMs: 169_000,
+          amount: 4.9,
+          modelId: ChatModelId.KIMI_K3,
+        })),
+      }),
+    );
+    await loop.run();
     expect(replay).not.toHaveBeenCalled();
-    expect(deduction).not.toHaveBeenCalled();
-    const warning = "[AI Stream] Request refused - pool credits held by another in-flight reply";
+    const warning =
+      "[AI Stream] Request refused - pool credits held by another in-flight reply";
     if (expected) {
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
@@ -3204,60 +3455,9 @@ it.each([
         warning,
         expect.objectContaining({ refusalDetail: expect.anything() }),
       );
-      expect(info).not.toHaveBeenCalledWith(OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD, expect.anything());
     }
-  } finally {
-    release.mockRestore();
-  }
-});
-
-it.each([
-  { freshHolderCount: 31, freshHeldCredits: 133.27, expected: true },
-  { freshHolderCount: 30, freshHeldCredits: 128.27, expected: false },
-])("counts a paid wallet held by fresh holds past the sample cap as concurrency ($freshHolderCount)", async ({ freshHolderCount, freshHeldCredits, expected }) => {
-  const { loop, replay, reserve } = makeToolLoop({
-    model: ChatModelId.KIMI_K3,
-    creditBalance: 133.27,
-  });
-  const info = spyOn(loop.p.logger, "info").mockImplementation(() => undefined);
-  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
-  // Prod 12-10 QCOIvw_3: 31 live step holds, only 24 in the sample.
-  reserve.mockResolvedValue(
-    success({
-      holdId: null,
-      granted: 0,
-      available: 0,
-      spendable: 133.27,
-      reserved: 133.27,
-      activeHolderCount: 31,
-      freshHolderCount,
-      freshHeldCredits,
-      holders: Array.from({ length: 24 }, () => ({
-        holdId: crypto.randomUUID(),
-        ageMs: 60_000,
-        lastRefreshAgeMs: 11_000,
-        expiresInMs: 169_000,
-        amount: 4.9,
-        modelId: ChatModelId.KIMI_K3,
-      })),
-    }),
-  );
-  await loop.run();
-  expect(replay).not.toHaveBeenCalled();
-  const warning = "[AI Stream] Request refused - pool credits held by another in-flight reply";
-  if (expected) {
-    expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
-      expect.objectContaining({ refusalDetail: expect.anything() }),
-    );
-    expect(warn).not.toHaveBeenCalledWith(warning, expect.anything());
-  } else {
-    expect(warn).toHaveBeenCalledWith(
-      warning,
-      expect.objectContaining({ refusalDetail: expect.anything() }),
-    );
-  }
-});
+  },
+);
 
 it("ends the loop when a later request's hold is refused and bills the finished step", async () => {
   const { loop, replay, reserve, deduction } = makeToolLoop({
@@ -3516,24 +3716,31 @@ it("warns about and then pauses a repeated identical tool call", async () => {
 
 // A document cut at the output limit mid tool call (prod 2026-12-08: GLM 5.3
 // Uncensored steps of exactly 16,384 tokens re-sending the same cortex-write).
-const CUT_DOCUMENT = '{"content": "# Chapter One\\n\\nTHE-CUT-PAYLOAD rain fell on the';
+const CUT_DOCUMENT =
+  '{"content": "# Chapter One\\n\\nTHE-CUT-PAYLOAD rain fell on the';
 
 it("returns a corrective validation error without echoing malformed arguments", async () => {
   const { loop, replay, execute, requestBodies } = makeToolLoop({
     turnStepLimit: 5,
     creditBalance: 100_000,
-    recording: [{
-      toolName: "fixture_tool",
-      args: CUT_DOCUMENT,
-    }],
+    recording: [
+      {
+        toolName: "fixture_tool",
+        args: CUT_DOCUMENT,
+      },
+    ],
   });
 
   await loop.run();
 
   expect(replay).toHaveBeenCalledTimes(2);
   expect(execute).not.toHaveBeenCalled();
-  expect(requestBodies[1]).toContain("The tool did not run because its arguments failed validation.");
-  expect(requestBodies[1]).toContain("Correct the arguments using the tool schema");
+  expect(requestBodies[1]).toContain(
+    "The tool did not run because its arguments failed validation.",
+  );
+  expect(requestBodies[1]).toContain(
+    "Correct the arguments using the tool schema",
+  );
   expect(requestBodies[1]).not.toContain("THE-CUT-PAYLOAD");
 });
 
@@ -3742,7 +3949,9 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
   const catalog = mock(async (): Promise<Response> =>
     Response.json({
       id: modelConfig.providerModel,
-      providers: [{ name: "priced-fixture", status: "online", pricing: tariff }],
+      providers: [
+        { name: "priced-fixture", status: "online", pricing: tariff },
+      ],
     }),
   );
   loop.p.provider = createOpenUncensored(
@@ -3752,7 +3961,9 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
     modelConfig,
     Object.assign(catalog, { preconnect: fetch.preconnect }),
   );
-  loop.p.messages = [{ role: "user", content: "prompt ".repeat(promptTokens / 2) }];
+  loop.p.messages = [
+    { role: "user", content: "prompt ".repeat(promptTokens / 2) },
+  ];
   loop.p.tools = undefined;
 
   await loop.run();
@@ -3760,13 +3971,21 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
   expect(notice).not.toHaveBeenCalled();
   expect(catalog).toHaveBeenCalledTimes(1);
   expect(requestBodies).toHaveLength(1);
-  const request = z.object({ max_tokens: z.number(), routing: z.json() })
+  const request = z
+    .object({ max_tokens: z.number(), routing: z.json() })
     .parse(JSON.parse(requestBodies[0] ?? "{}"));
-  expect(request.routing).toEqual({ only: ["priced-fixture"], allow_fallbacks: false });
+  expect(request.routing).toEqual({
+    only: ["priced-fixture"],
+    allow_fallbacks: false,
+  });
   // The wallet never caps the output: the route's full limit goes out, even
   // though it could cost more than the balance at this host.
-  expect<number | undefined>(request.max_tokens).toBe(modelConfig.maxOutputTokens);
-  expect(hostCharge(loop, request.max_tokens, tariff)).toBeGreaterThan(creditBalance);
+  expect<number | undefined>(request.max_tokens).toBe(
+    modelConfig.maxOutputTokens,
+  );
+  expect(hostCharge(loop, request.max_tokens, tariff)).toBeGreaterThan(
+    creditBalance,
+  );
   // The gate (input plus a minimal answer) is priced at the pinned host.
   expect(reserve).toHaveBeenCalledTimes(1);
   expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
@@ -3794,7 +4013,11 @@ it("reserves for the costliest serving host when OpenUncensored routes the call 
     creditBalance,
     finalAnswerAfter: 1,
   });
-  const pricey = { input_per_mtok: 0.28, output_per_mtok: 1.12, cache_read_per_mtok: 0.007 };
+  const pricey = {
+    input_per_mtok: 0.28,
+    output_per_mtok: 1.12,
+    cache_read_per_mtok: 0.007,
+  };
   const catalog = mock(async (): Promise<Response> =>
     Response.json({
       id: modelConfig.providerModel,
@@ -3802,14 +4025,22 @@ it("reserves for the costliest serving host when OpenUncensored routes the call 
         {
           name: "cheap-fixture",
           status: "online",
-          pricing: { input_per_mtok: 0.12, output_per_mtok: 0.45, cache_read_per_mtok: 0.025 },
+          pricing: {
+            input_per_mtok: 0.12,
+            output_per_mtok: 0.45,
+            cache_read_per_mtok: 0.025,
+          },
         },
         { name: "pricey-fixture", status: "online", pricing: pricey },
         // The router does not send calls to a host it lists offline.
         {
           name: "offline-fixture",
           status: "offline",
-          pricing: { input_per_mtok: 5, output_per_mtok: 20, cache_read_per_mtok: 1 },
+          pricing: {
+            input_per_mtok: 5,
+            output_per_mtok: 20,
+            cache_read_per_mtok: 1,
+          },
         },
       ],
     }),
@@ -3821,7 +4052,9 @@ it("reserves for the costliest serving host when OpenUncensored routes the call 
     modelConfig,
     Object.assign(catalog, { preconnect: fetch.preconnect }),
   );
-  loop.p.messages = [{ role: "user", content: "prompt ".repeat(promptTokens / 2) }];
+  loop.p.messages = [
+    { role: "user", content: "prompt ".repeat(promptTokens / 2) },
+  ];
   loop.p.tools = undefined;
 
   await loop.run();
@@ -3835,8 +4068,12 @@ it("reserves for the costliest serving host when OpenUncensored routes the call 
     .parse(JSON.parse(requestBodies[0] ?? "{}"));
   // Routing stays with the router: only the budget changes.
   expect(request).not.toHaveProperty("routing");
-  expect<number | undefined>(request.max_tokens).toBe(modelConfig.maxOutputTokens);
-  expect(hostCharge(loop, request.max_tokens, pricey)).toBeGreaterThan(creditBalance);
+  expect<number | undefined>(request.max_tokens).toBe(
+    modelConfig.maxOutputTokens,
+  );
+  expect(hostCharge(loop, request.max_tokens, pricey)).toBeGreaterThan(
+    creditBalance,
+  );
   // The gate is priced at the costliest online host the router may pick.
   expect(reserve).toHaveBeenCalledTimes(1);
   expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
@@ -3904,10 +4141,30 @@ it.each([
 // no max_tokens; host uncensuredai cut three cortex-write tool calls at its
 // 16,384 default. Every step now carries the route's own full output limit.
 it.each([
-  [ApiProvider.OPENUNCENSORED, ChatModelId.GLM_5_3_UNCENSORED, "glm-5.3-uncensored", 131_072],
-  [ApiProvider.NANO_GPT, ChatModelId.GLM_5_3_UNCENSORED, "z-ai/glm-5.3-uncensored", 131_072],
-  [ApiProvider.VENICE_AI, ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5-3-flash-uncensored", 131_072],
-  [ApiProvider.NANO_GPT, ChatModelId.GLM_5_3_FLASH_UNCENSORED, "z-ai/glm-5.3-flash-uncensored", 32_768],
+  [
+    ApiProvider.OPENUNCENSORED,
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "glm-5.3-uncensored",
+    131_072,
+  ],
+  [
+    ApiProvider.NANO_GPT,
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "z-ai/glm-5.3-uncensored",
+    131_072,
+  ],
+  [
+    ApiProvider.VENICE_AI,
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    "glm-5-3-flash-uncensored",
+    131_072,
+  ],
+  [
+    ApiProvider.NANO_GPT,
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    "z-ai/glm-5.3-flash-uncensored",
+    32_768,
+  ],
 ] as const)(
   "sends the route's full output limit on every step (%s %s)",
   async (apiProvider, id, providerModel, expected) => {

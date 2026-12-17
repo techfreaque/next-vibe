@@ -1268,10 +1268,7 @@ export async function onToolError(
 
   const { messageId: toolMessageId, toolCallData } = pendingToolMessage;
 
-  if (
-    part.providerExecuted &&
-    parseNativeToolName(part.toolName)?.cli === "agy"
-  ) {
+  if (part.providerExecuted && parseNativeToolName(part.toolName)) {
     return emitOriginalToolError(state, part, toolMessageId, toolCallData);
   }
 
