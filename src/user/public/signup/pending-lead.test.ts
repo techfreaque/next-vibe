@@ -94,7 +94,8 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE newsletter_subscriptions (email text, status text);
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
-      message_id text, channel text, uid int, sent_at timestamp, bounced_at timestamp, status text, error text
+      message_id text, channel text, uid int, sent_at timestamp, bounced_at timestamp, status text, error text,
+      template_id text
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,
@@ -1084,6 +1085,75 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
   ] as const) {
     expect(isSmtpRecipientFailure(Object.assign(new Error(response), { command, responseCode, response }))).toBe(expected);
   }
+});
+
+it("preserves outbound delivery and suppression state when a report names two messages", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const recipient = "conflicting-report@example.com";
+  const mailbox = "sender@example.com";
+  const first = "<conflicting-first@example.com>";
+  const second = "<conflicting-second@example.com>";
+  const receivedAt = new Date();
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at)
+     VALUES ($1, $2, $3, $5, $6), ($1, $2, $4, $5, $6)`,
+    [recipient, mailbox, first, second, MessageChannel.EMAIL, receivedAt],
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  expect(await recordOutgoingDeliveryFailures(
+    {
+      envelopeMessageId: first,
+      messageId: second,
+      failures: [{ recipient, reason: SignupBounceReason.OTHER }],
+    },
+    receivedAt, mailbox, null, defaultLocale, t, logger,
+  )).toBe(0);
+  expect((await pg.query(
+    "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1", [recipient],
+  )).rows).toEqual([{ count: 0 }]);
+  expect((await pg.query(
+    "SELECT status, error FROM emails WHERE recipient_email = $1", [recipient],
+  )).rows).toEqual([{ status: null, error: null }, { status: null, error: null }]);
+});
+
+it("keeps an explicit sender block on the dispatch without adding recipient suppression", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { readDeliveryPolicyReceipt } = await import("./bounces/provider-block");
+  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const recipient = "sender-block-example@example.com";
+  const mailbox = "sender@example.com";
+  const messageId = "<sender-blocked@example.com>";
+  const receivedAt = new Date();
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [recipient, mailbox, messageId, MessageChannel.EMAIL, receivedAt],
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  expect(await recordOutgoingDeliveryFailures(
+    {
+      messageId,
+      failures: [{
+        recipient,
+        reason: SignupBounceReason.POLICY,
+        policy: { status: "5.7.1", block: "sender-blocklisted" },
+      }],
+    },
+    receivedAt, mailbox, null, defaultLocale, t, logger,
+  )).toBe(1);
+  expect(await readDeliveryPolicyReceipt(recipient, messageId)).toEqual({
+    provider: "example.com", smtpStatus: "5.7.1", block: "sender-blocklisted",
+  });
+  expect((await pg.query(
+    "SELECT status FROM emails WHERE recipient_email = $1", [recipient],
+  )).rows).toEqual([{ status: MessageStatus.BOUNCED }]);
+  expect((await pg.query(
+    "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1", [recipient],
+  )).rows).toEqual([{ count: 0 }]);
 });
 
 it("learns a still-retrying signup delivery from its delay report without an outbound ledger row", async () => {

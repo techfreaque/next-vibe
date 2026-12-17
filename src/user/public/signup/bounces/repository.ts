@@ -473,6 +473,7 @@ export async function recordOutgoingDeliveryFailures(
   let marked = 0;
   for (const failure of report.failures) {
     const recipient = normalizeRecipientAddress(failure.recipient);
+    const policy = deliveryPolicy(failure);
     const match = and(
       eq(emails.channel, MessageChannel.EMAIL),
       isNull(emails.uid),
@@ -496,10 +497,19 @@ export async function recordOutgoingDeliveryFailures(
       .select({ id: emails.id })
       .from(emails)
       .where(and(match, identity))
-      .limit(ids.length ? 1 : 2);
+      .limit(2);
     const [outbound] = outgoing;
-    if (!outbound || outgoing.length !== 1) {
-      if (outgoing.length || !failure.delayed || !ids.length) {
+    if (outgoing.length > 1) {
+      logger.error("Outgoing delivery report matches multiple messages", {
+        matchMethod: ids.length ? "message-id" : "subject-and-date",
+        reason: failure.reason,
+        smtpDelayed: failure.delayed === true,
+        smtpPolicyBlock: failure.policy?.block,
+      });
+      continue;
+    }
+    if (!outbound) {
+      if (!failure.delayed || !ids.length || policy?.block) {
         continue;
       }
       // The challenge can retain the SMTP Message-ID even when the outbound
@@ -535,7 +545,11 @@ export async function recordOutgoingDeliveryFailures(
       }
       continue;
     }
-    await recordRecipientDeliveryFailure(recipient, receivedAt);
+    // Keep an explicit sender block on the failed message and its provider
+    // alert. It does not establish an address-level delivery failure.
+    if (!policy?.block) {
+      await recordRecipientDeliveryFailure(recipient, receivedAt);
+    }
     if (
       failure.temporary ||
       failure.reason === SignupBounceReason.MAILBOX_FULL
@@ -543,7 +557,6 @@ export async function recordOutgoingDeliveryFailures(
       marked++;
       continue;
     }
-    const policy = deliveryPolicy(failure);
     const reason = policy
       ? `${policy.prefix}${policy.reason}`
       : (failure.reason.split(".").at(-1) ?? failure.reason);
