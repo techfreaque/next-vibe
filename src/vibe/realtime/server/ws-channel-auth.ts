@@ -490,6 +490,9 @@ export function describeSubscribeIdentity(
     return { socketUid };
   }
   const requestedUid = match[1];
+  if (requestedUid === socketUid) {
+    return { requestedUid, socketUid };
+  }
   if (
     !user.isPublic &&
     (requestedUid === user.leadId || requestedUidIsLinkedLead)

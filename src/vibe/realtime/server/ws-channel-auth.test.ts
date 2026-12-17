@@ -870,6 +870,13 @@ describe("WebSocket browser session authorization", () => {
 });
 
 describe("describeSubscribeIdentity", () => {
+  it("identifies denied subscriptions to the socket's own namespace", () => {
+    expect(describeSubscribeIdentity(loggedIn, `user/${USER}/ws-credits-GET`))
+      .toEqual({ requestedUid: USER, socketUid: USER });
+    expect(describeSubscribeIdentity(guest, `user/${LEAD}/ws-credits-GET`))
+      .toEqual({ requestedUid: LEAD, socketUid: LEAD });
+  });
+
   it("refreshes a stale guest page against a signed-in browser socket", () => {
     const stale = describeSubscribeIdentity(loggedIn, `user/${LEAD}/ws-credits-GET`);
     const foreign = describeSubscribeIdentity(loggedIn, `user/${OTHER}/ws-credits-GET`);
