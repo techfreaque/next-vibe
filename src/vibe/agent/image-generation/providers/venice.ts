@@ -31,6 +31,7 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { describeOwnMediaPath } from "../../shared/remote-media-reference";
+import { parseRetryAfterMs } from "../../shared/retry-after";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -362,26 +363,35 @@ export async function generateWithVenice(params: {
     let response = await send();
     let attempts = 1;
     const firstStatus = response.status;
+    const firstRetryAfter = response.headers.get("retry-after");
     let retryDelayMs: number | null = null;
+    let retryAfterExceedsBudget = false;
     // "The model is at capacity. Please try again later." (503, prod
     // 2026-11-25 chroma) clears within seconds: one paced retry before the
     // user sees an outage. Nothing is billed for the refused attempt.
     if (response.status === 503 || response.status === 429) {
-      const retryAfterSeconds = Number(response.headers.get("retry-after"));
+      // Venice also accepts fractional seconds in its retry hints.
+      const fractionalSeconds = /^\d+\.\d+$/.test(firstRetryAfter ?? "")
+        ? Number(firstRetryAfter)
+        : null;
       const waitMs =
-        Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
-          ? Math.min(retryAfterSeconds * 1000, VENICE_RETRY_MAX_WAIT_MS)
-          : VENICE_RETRY_WAIT_MS;
-      retryDelayMs = waitMs;
-      logger.debug("[Venice Images] Busy, retrying once", {
-        status: response.status,
-        model: providerModel,
-        waitMs,
-      });
-      void response.body?.cancel().catch(() => undefined);
-      await pollDelay(waitMs, response);
-      response = await send();
-      attempts = 2;
+        parseRetryAfterMs(response.headers) ??
+        (fractionalSeconds === null
+          ? VENICE_RETRY_WAIT_MS
+          : fractionalSeconds * 1000);
+      retryAfterExceedsBudget = waitMs > VENICE_RETRY_MAX_WAIT_MS;
+      if (!retryAfterExceedsBudget) {
+        retryDelayMs = waitMs;
+        logger.debug("[Venice Images] Busy, retrying once", {
+          status: response.status,
+          model: providerModel,
+          waitMs,
+        });
+        void response.body?.cancel().catch(() => undefined);
+        await pollDelay(waitMs, response);
+        response = await send();
+        attempts = 2;
+      }
     }
 
     // A gateway error page (HTML 502/503) is an outage, not a parse crash.
@@ -421,7 +431,9 @@ export async function generateWithVenice(params: {
         retryAfter: response.headers.get("retry-after"),
         providerStepEvidence: {
           firstStatus,
+          firstRetryAfter,
           retryDelayMs,
+          retryAfterExceedsBudget,
           responseWasJson,
         },
         providerJobId:
@@ -841,6 +853,7 @@ async function editWithVenice(params: {
     }
 
     phase = "edit-headers";
+    const editRequestStartedAt = performance.now();
     const response = await fetchImpl(VENICE_IMAGE_EDIT_URL, {
       method: "POST",
       headers: {
@@ -859,6 +872,7 @@ async function editWithVenice(params: {
       ...(abortSignal ? { signal: abortSignal } : {}),
     });
     editResponse = response;
+    const editHeadersAt = performance.now();
     phase = "edit-body";
     const providerJobId = extractHeaderRequestId(response.headers, [
       "x-venice-request-id",
@@ -872,6 +886,8 @@ async function editWithVenice(params: {
         requestedAspectRatio: aspectRatio ?? null,
         providerJobId: providerJobId ?? null,
         providerEdgeId: providerEdgeId ?? null,
+        responseHeadersMs: Math.round(editHeadersAt - editRequestStartedAt),
+        retryAfter: response.headers.get("retry-after"),
         referenceKind: inline ? "inline" : "downloaded",
         referenceBase64Chars: refBase64.length,
         promptLength: prompt.length,
@@ -894,6 +910,7 @@ async function editWithVenice(params: {
           ...editResponseEvidence.providerStepEvidence,
           responseBodyKind: parsed.bodyKind,
           responseBytes: Buffer.byteLength(responseText),
+          responseBodyMs: Math.round(performance.now() - editHeadersAt),
           invalidFields: parsed.invalidFields ?? [],
           referenceDimensions: referenceDimensions
             ? {

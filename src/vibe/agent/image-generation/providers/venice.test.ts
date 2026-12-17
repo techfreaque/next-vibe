@@ -321,6 +321,38 @@ it("retries a busy model once before reporting an outage (prod 11-25 chroma 503)
   expect(result.success).toBe(true);
 });
 
+it("returns a busy response immediately when Venice asks for a wait outside the retry budget", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const handler = mock(async (): Promise<Response> =>
+    Response.json(
+      { error: "The model is at capacity. Please try again later." },
+      { status: 503, headers: { "retry-after": "60" } },
+    ),
+  );
+  const result = await generateWithVenice({
+    providerModel: "chroma",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+  expect(result.success).toBe(false);
+  expect(handler).toHaveBeenCalledTimes(1);
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] API error",
+    expect.objectContaining({
+      retryAfter: "60",
+      providerStepEvidence: expect.objectContaining({
+        firstRetryAfter: "60",
+        retryDelayMs: null,
+        retryAfterExceedsBudget: true,
+      }),
+    }),
+  );
+});
+
 it.each([
   [
     "Your prompt violates the content policy of Venice.ai or the model provider: private fixture",
@@ -422,7 +454,7 @@ it.each([
   "black policy frame",
   "unclassified black frame",
 ])(
-  "classifies a Venice %s response without settling credits",
+  "classifies a Venice %s response and settles only billed refusals",
   async (scenario) => {
     const pageLink = scenario === "edit web page link";
     const edit = scenario === "edit 422" || pageLink;
@@ -549,7 +581,7 @@ it.each([
       expect(settle).toHaveBeenCalledTimes(1);
       expect(settle.mock.calls[0]?.[1]).toBe(4.52);
       expect(settle.mock.calls[0]?.[7]).toBe(0.04);
-      expect(settle.mock.calls[0]?.[10]).toBe(true);
+      expect(settle.mock.calls[0]?.[11]).toBe(true);
     } else {
       expect(settle).not.toHaveBeenCalled();
     }
