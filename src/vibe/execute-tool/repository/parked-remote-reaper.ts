@@ -244,8 +244,7 @@ export class ParkedRemoteCallReaper {
       }
       const timely = waitedMs <= deadlineMs + timelyWindowMs;
       // A receiver may commit the handoff and exit before reviving the
-      // park. Keep a completed result even if the sweep catches up much
-      // later. An older failed handoff can be the local timeout itself.
+      // park. Preserve either outcome if the sweep catches up much later.
       // Recheck immediately before a failure in case a peer committed its
       // result between the batch read and the presence check.
       if (!received) {
@@ -258,7 +257,7 @@ export class ParkedRemoteCallReaper {
           .where(eq(pendingCallResults.callId, resultKey))
           .limit(1);
       }
-      if (received && (timely || received.status === "completed")) {
+      if (received) {
         if (!dryRun && timely) {
           const owner = await resolveTaskOwnerUser(
             dbUserIdToOwner(userId),
@@ -279,11 +278,16 @@ export class ParkedRemoteCallReaper {
           await CronTasksRepository.settleParkedWithoutFiring(
             row.id,
             {
-              wakeUpStatus: "completed",
-              wakeUpResult: PendingCalls.peelReceiverEnvelope(received.output),
+              wakeUpStatus: received.status,
+              wakeUpResult:
+                received.status === "completed"
+                  ? PendingCalls.peelReceiverEnvelope(received.output)
+                  : received.output,
             },
             "wakeUpStatus",
-            CronTaskStatus.COMPLETED,
+            received.status === "completed"
+              ? CronTaskStatus.COMPLETED
+              : CronTaskStatus.FAILED,
           );
         }
         continue;

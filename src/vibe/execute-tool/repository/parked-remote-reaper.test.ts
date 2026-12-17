@@ -65,6 +65,7 @@ const calls = {
   liveUnboundedAwait: callIdFor(livePeer, "unbounded-await"),
   resultBeforeRevival: callIdFor(livePeer, "received"),
   receivedBacklog: callIdFor(livePeer, "received-backlog"),
+  failedReceiptBacklog: callIdFor(livePeer, "failed-receipt-backlog"),
   liveFresh: callIdFor(livePeer, "fresh"),
   settledOld: callIdFor(livePeer, "settled"),
 };
@@ -199,6 +200,7 @@ describe("parked remote-call reaper", () => {
     // should use the result immediately while the peer and call are still live.
     await park(calls.resultBeforeRevival, 2);
     await park(calls.receivedBacklog, 45);
+    await park(calls.failedReceiptBacklog, 46);
     await db.insert(pendingCallResults).values(
       [calls.resultBeforeRevival, calls.receivedBacklog].map((callId) => ({
         callId: pendingResultKey(admin.id, callId),
@@ -206,6 +208,11 @@ describe("parked remote-call reaper", () => {
         output: { result: { recovered: true } },
       })),
     );
+    await db.insert(pendingCallResults).values({
+      callId: pendingResultKey(admin.id, calls.failedReceiptBacklog),
+      status: "failed",
+      output: { message: "Remote endpoint refused the request" },
+    });
     await park(calls.liveFresh, 2);
     await park(calls.settledOld, 3 * 24 * 60);
     await db
@@ -228,6 +235,7 @@ describe("parked remote-call reaper", () => {
       inArray(pendingCallResults.callId, [
         pendingResultKey(admin.id, calls.resultBeforeRevival),
         pendingResultKey(admin.id, calls.receivedBacklog),
+        pendingResultKey(admin.id, calls.failedReceiptBacklog),
       ]),
     );
     await db
@@ -417,6 +425,23 @@ describe("parked remote-call reaper", () => {
         );
       const byId = new Map(rows.map((row) => [row.id, row]));
       expect(settledCalls.has(calls.receivedBacklog)).toBe(false);
+      expect(settledCalls.has(calls.failedReceiptBacklog)).toBe(false);
+      expect(byId.get(parkedId(calls.failedReceiptBacklog))).toMatchObject({
+        enabled: false,
+        lastExecutionStatus: CronTaskStatus.FAILED,
+        wakeUpStatus: {
+          wakeUpStatus: "failed",
+          wakeUpResult: { message: "Remote endpoint refused the request" },
+        },
+      });
+      expect(error.mock.calls).not.toContainEqual([
+        REMOTE_CALL_EXPIRED_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            callId: calls.failedReceiptBacklog,
+          }),
+        }),
+      ]);
       expect(byId.get(parkedId(calls.receivedBacklog))).toMatchObject({
         enabled: false,
         lastExecutionStatus: CronTaskStatus.COMPLETED,
