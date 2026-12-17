@@ -74,6 +74,7 @@ import {
   TOOL_ARGUMENT_REPETITION,
   TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
 } from "./file-tool-repetition";
+import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
   describeProviderTransportError,
   reportWireOutput,
@@ -408,14 +409,7 @@ interface SseEvent {
 }
 
 function parseEvent(raw: string): SseEvent {
-  // The eventsource decoder joins data fields with a newline. Use that
-  // same payload here so a multiline completion cannot bypass this buffer.
-  const data = raw
-    .split(/\r?\n/)
-    .filter((line) => line.startsWith("data:"))
-    .map((line) => line.slice(5).replace(/^ /, ""))
-    .join("\n")
-    .trim();
+  const data = sseEventData(raw);
   if (data === "") {
     return { raw, chunk: null, done: false };
   }
@@ -436,27 +430,16 @@ async function* readSseEvents(
   countBytes: (bytes: number) => void,
 ): AsyncGenerator<string> {
   const reader = openCancellableStreamReader(body, signal, () => undefined);
-  const decoder = new TextDecoder();
-  let buffer = "";
+  const events = new SseEventDecoder();
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) {
-        break;
+        yield* events.read();
+        return;
       }
       countBytes(value.byteLength);
-      buffer += decoder.decode(value, { stream: true });
-      let boundary = /\r?\n\r?\n/.exec(buffer);
-      while (boundary) {
-        const end = boundary.index + boundary[0].length;
-        yield buffer.slice(0, end);
-        buffer = buffer.slice(end);
-        boundary = /\r?\n\r?\n/.exec(buffer);
-      }
-    }
-    buffer += decoder.decode();
-    if (buffer.trim() !== "") {
-      yield buffer;
+      yield* events.read(value);
     }
   } finally {
     reader.close();
@@ -1569,7 +1552,7 @@ async function* transformEvents(
       }
       const chunk = event.chunk;
       if (!chunk) {
-        if (/^(?::[^\r\n]*(?:\r?\n|$))+\s*$/.test(event.raw)) {
+        if (/^(?::[^\r\n]*(?:\r\n|\r|\n|$))+\s*$/.test(event.raw)) {
           reportWirePrelude(activeBody, "comment");
         }
         yield event.raw;

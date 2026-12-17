@@ -488,6 +488,24 @@ function nanoModel(responses: Array<() => Response>): {
   };
 }
 
+it("recovers a malformed call framed with carriage returns and delivers the replacement finish at EOF", async () => {
+  const error = data({ error: { code: "malformed_tool_call" } }).replaceAll("\n", "\r");
+  const alternate = mock(async () =>
+    sse([text("Recovered."), finish("stop").split("data: [DONE]")[0]?.trimEnd() ?? ""]),
+  );
+  const response = await withBufferedToolCalls(sse([error.slice(0, -1), "\r"]), {
+    provider: "NanoGPT",
+    logger,
+    requiresTerminalEvent: true,
+    failover: { route: "openuncensored:example-model", start: alternate },
+  }).text();
+
+  expect(alternate).toHaveBeenCalledTimes(1);
+  expect(response).toContain("Recovered.");
+  expect(response).toContain('"finish_reason":"stop"');
+  expect(response.endsWith("\n\n")).toBe(true);
+});
+
 describe("malformed tool call retry (NanoGPT shape)", () => {
   const malformed = data({
     error: {
