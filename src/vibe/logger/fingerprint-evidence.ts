@@ -31,6 +31,8 @@ const BROWSER_TRANSPORT =
 const BROWSER_CALL_FAILED =
   /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 const NON_JSON_RESPONSE = "[client] callApi: non-JSON response";
+const EDGE_INCOMPLETE_RESPONSE =
+  /^\[client\] Caddy incomplete response \([a-z ]+\)$/;
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
@@ -270,6 +272,17 @@ function getEvidence(
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (EDGE_INCOMPLETE_RESPONSE.test(message)) {
+    const receipt = fields.get("hostRuntimeReceipt");
+    const phase =
+      isEvidenceRecord(receipt) && "responsePhase" in receipt
+        ? receipt.responsePhase
+        : null;
+    // The failed operation distinguishes an upstream read from a downstream
+    // write. Hop, node, request ID and the app's receipt are samples.
+    return [phase === "reading" || phase === "writing" ? phase : null];
+  }
 
   if (AIMLAPI_IMAGE_FAILURES.has(message)) {
     const failureClass = field("failureClass");
@@ -1626,6 +1639,7 @@ export function fingerprintFromEvidence(
     !BROWSER_TRANSPORT.test(message) &&
     !BROWSER_CALL_FAILED.test(message) &&
     message !== NON_JSON_RESPONSE &&
+    !EDGE_INCOMPLETE_RESPONSE.test(message) &&
     !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&

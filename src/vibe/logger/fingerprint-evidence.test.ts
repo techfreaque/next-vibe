@@ -2,6 +2,39 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups equivalent Caddy response failures across transports and hosts", () => {
+  const message = "[client] Caddy incomplete response (stream error)";
+  const peer = {
+    reportedBy: "node-one",
+    hostRuntimeReceipt: {
+      responsePhase: "reading",
+      edgeHop: "peer-relay-in",
+      requestClass: "rsc-navigation",
+      edgeRequestId: "first",
+    },
+  };
+  const direct = {
+    reportedBy: "node-two",
+    hostRuntimeReceipt: {
+      responsePhase: "reading",
+      edgeHop: "public-edge",
+      requestClass: "media-range",
+      edgeRequestId: "second",
+    },
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [peer]);
+  expect(key).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [
+    direct, { appReceipt: "found", appCompleted: false },
+  ])).toBe(key);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    hostRuntimeReceipt: { responsePhase: "writing" },
+  }])).not.toBe(key);
+  expect(fingerprintFromEvidence("warn", null, message.replace("stream error", "eof"), [
+    direct,
+  ])).not.toBe(key);
+});
+
 it("groups task budget breaches by the enforced cap and phase", () => {
   const evidence = {
     scope: "enums.budgetScope.task",
