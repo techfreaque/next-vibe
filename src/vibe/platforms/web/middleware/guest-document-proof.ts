@@ -27,8 +27,12 @@ export function issueGuestDocumentProof(pathname: string): string {
   return `${issuedAt}.${sign(pathname, issuedAt).toString("base64url")}`;
 }
 
-export function verifyGuestDocumentProof(proof: string | null, pathname: string): boolean {
-  const [, issuedAt, signature] = /^(\d{13})\.([\w-]{43})$/.exec(proof ?? "") ?? [];
+export function verifyGuestDocumentProof(
+  proof: string | null,
+  pathname: string,
+): boolean {
+  const [, issuedAt, signature] =
+    /^(\d{13})\.([\w-]{43})$/.exec(proof ?? "") ?? [];
   if (!issuedAt || !signature) {
     return false;
   }
@@ -36,6 +40,9 @@ export function verifyGuestDocumentProof(proof: string | null, pathname: string)
   return (
     age >= 0 &&
     age <= DOCUMENT_PROOF_MAX_AGE_MS &&
-    timingSafeEqual(Buffer.from(signature, "base64url"), sign(pathname, issuedAt))
+    timingSafeEqual(
+      Buffer.from(signature, "base64url"),
+      sign(pathname, issuedAt),
+    )
   );
 }

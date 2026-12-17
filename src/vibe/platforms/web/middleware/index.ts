@@ -34,7 +34,10 @@ import {
 } from "../../../agent/cortex/_shared/document-download";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../agent/skills/constants";
 import { coreEnv } from "../../../core/env";
-import { type CountryLanguage, CountryLanguageValues } from "../../../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  CountryLanguageValues,
+} from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
 import { scopedTranslation as sharedTranslation } from "../../../core/i18n/shared";
 import { matchesAppOrigin } from "../../../core/route/csrf";
@@ -101,8 +104,14 @@ import {
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
-import { isRendererWarmupRequest, RENDERER_WARMUP_HEADER } from "../renderer-warmup-token";
-import { permitsGuestDocumentProof, verifyGuestDocumentProof } from "./guest-document-proof";
+import {
+  isRendererWarmupRequest,
+  RENDERER_WARMUP_HEADER,
+} from "../renderer-warmup-token";
+import {
+  permitsGuestDocumentProof,
+  verifyGuestDocumentProof,
+} from "./guest-document-proof";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
@@ -114,7 +123,11 @@ import {
   shouldSkipPath,
   V1_API_PATH_REGEX,
 } from "./utils";
-import { firstPageTouch, isVisitMeasurementPage, landingTouch } from "./visit-measurement";
+import {
+  firstPageTouch,
+  isVisitMeasurementPage,
+  landingTouch,
+} from "./visit-measurement";
 
 /**
  * HTTP stacks of our own non-browser clients: the native app (iOS CFNetwork,
@@ -128,13 +141,20 @@ const FIRST_PARTY_HTTP_STACK_USER_AGENT = /\b(?:CFNetwork|okhttp|Dart|Bun)\b/i;
  * Add CORS headers to API responses so cross-origin clients (e.g. a local
  * instance connecting to the cloud) can read the response body and headers.
  */
-function addCorsHeaders(request: NextRequest, response: NextResponse, path: string): void {
+function addCorsHeaders(
+  request: NextRequest,
+  response: NextResponse,
+  path: string,
+): void {
   if (!path.startsWith("/api/")) {
     return;
   }
   const origin = request.headers.get("origin") ?? "*";
   response.headers.set("Access-Control-Allow-Origin", origin);
-  response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  response.headers.set(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  );
   response.headers.set(
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization, X-CSRF-Token, X-CSRF-Retry, X-Request-Id",
@@ -152,14 +172,17 @@ function addCorsHeaders(request: NextRequest, response: NextResponse, path: stri
 function stampCsrfCookie(request: NextRequest, response: NextResponse): void {
   const existing = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
   const token =
-    existing && existing.length >= 32 ? existing : crypto.randomUUID().replaceAll("-", "");
+    existing && existing.length >= 32
+      ? existing
+      : crypto.randomUUID().replaceAll("-", "");
 
   response.cookies.set({
     name: CSRF_TOKEN_COOKIE_NAME,
     value: token,
     httpOnly: false, // Must be readable by JS for the double-submit pattern
     path: "/",
-    secure: coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+    secure:
+      coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
     sameSite: "strict" as const,
     maxAge: 24 * 60 * 60, // 1 day - refreshed on every request
   });
@@ -235,7 +258,8 @@ export async function middleware(
       status: 204,
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+        "Access-Control-Allow-Methods":
+          "GET, POST, PUT, PATCH, DELETE, OPTIONS",
         "Access-Control-Allow-Headers":
           "Content-Type, Authorization, X-CSRF-Token, X-CSRF-Retry, X-Request-Id, Cookie",
         "Access-Control-Max-Age": "86400",
@@ -260,8 +284,14 @@ export async function middleware(
     .t("websiteUrl")
     .replace(/\/+$/, "");
 
-  const withCanonicalHeader = (response: NextResponse, canonicalPath: string): NextResponse => {
-    response.headers.set("Link", `<${publicBaseUrl}${canonicalPath}>; rel="canonical"`);
+  const withCanonicalHeader = (
+    response: NextResponse,
+    canonicalPath: string,
+  ): NextResponse => {
+    response.headers.set(
+      "Link",
+      `<${publicBaseUrl}${canonicalPath}>; rel="canonical"`,
+    );
     return response;
   };
 
@@ -313,19 +343,30 @@ export async function middleware(
     // for a supported language (/de-us/about-us -> /de-DE/story/about-us).
     const legacyTarget = isApiPath
       ? null
-      : legacyRedirectPath(localeRedirect.locale, destinationRest, redirectOptions);
+      : legacyRedirectPath(
+          localeRedirect.locale,
+          destinationRest,
+          redirectOptions,
+        );
     const sameLanguage =
       localeRedirect.replaceSegment &&
       localeRedirect.locale.split("-")[0] ===
         (path.split("/").find(Boolean) ?? "").slice(0, 2).toLowerCase();
     const canonicalPrefix = `/${canonicalSeoLocale(localeRedirect.locale)}/`;
-    const isCanonicalTarget = legacyTarget !== null && legacyTarget.startsWith(canonicalPrefix);
-    const permanent = localeRedirect.permanent || (sameLanguage && isCanonicalTarget);
+    const isCanonicalTarget =
+      legacyTarget !== null && legacyTarget.startsWith(canonicalPrefix);
+    const permanent =
+      localeRedirect.permanent || (sameLanguage && isCanonicalTarget);
     const targetPath = legacyTarget ?? destination;
     const redirectUrl = new URL(targetPath, publicOrigin);
     redirectUrl.search = request.nextUrl.search;
-    const response = NextResponseClass.redirect(redirectUrl, permanent ? 308 : 307);
-    return isCanonicalTarget ? withCanonicalHeader(response, targetPath) : response;
+    const response = NextResponseClass.redirect(
+      redirectUrl,
+      permanent ? 308 : 307,
+    );
+    return isCanonicalTarget
+      ? withCanonicalHeader(response, targetPath)
+      : response;
   }
 
   // Step 2: Extract locale from path for leadId middleware
@@ -345,7 +386,9 @@ export async function middleware(
     );
     const response = refusalGuardResponse(
       retryAfter,
-      readEdgeRequestId(request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined),
+      readEdgeRequestId(
+        request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+      ),
       locale,
     );
     addCorsHeaders(request, response, path);
@@ -395,7 +438,9 @@ export async function middleware(
             value: payload.leadId,
             httpOnly: true,
             path: "/",
-            secure: coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+            secure:
+              coreEnv.NODE_ENV === Environment.PRODUCTION &&
+              !coreEnv.IS_PREVIEW_MODE,
             sameSite: "none" as const, // Required for cross-origin iframes
             maxAge: 365 * 24 * 60 * 60 * 10,
           });
@@ -406,7 +451,9 @@ export async function middleware(
             value: payload.authToken,
             httpOnly: true,
             path: "/",
-            secure: coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+            secure:
+              coreEnv.NODE_ENV === Environment.PRODUCTION &&
+              !coreEnv.IS_PREVIEW_MODE,
             sameSite: "none" as const, // Required for cross-origin iframes
             maxAge: 30 * 24 * 60 * 60, // 30 days
           });
@@ -466,7 +513,8 @@ export async function middleware(
     const leadId = getLeadIdFromRequest(request);
     if (leadIdCheck === LeadIdCheckResult.VALID && leadId) {
       try {
-        const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
+        const { GrowthJourneyRepository } =
+          await import("@/leads/growth/repository");
         if (await GrowthJourneyRepository.stopVisitMeasurement(leadId)) {
           const response = NextResponseClass.redirect(
             new URL(`${path}#visit-measurement`, publicOrigin),
@@ -482,7 +530,8 @@ export async function middleware(
         );
       }
     }
-    const { scopedTranslation } = await import("@/_pages/story/privacy-policy/i18n");
+    const { scopedTranslation } =
+      await import("@/_pages/story/privacy-policy/i18n");
     return new NextResponseClass(
       scopedTranslation.scopedT(locale).t("sections.visitMeasurement.error"),
       {
@@ -499,7 +548,8 @@ export async function middleware(
     const touch = leadId ? landingTouch(request, publicOrigin) : null;
     // Not an acquisition (internal navigation): still the first page of a
     // lead whose arrival was never measured.
-    const firstPage = leadId && !touch ? firstPageTouch(request, publicOrigin) : null;
+    const firstPage =
+      leadId && !touch ? firstPageTouch(request, publicOrigin) : null;
     if (!leadId || (!touch && !firstPage)) {
       return;
     }
@@ -542,7 +592,10 @@ export async function middleware(
       return;
     }
     const remaining = Promise.withResolvers<void>();
-    const timer = setTimeout(remaining.resolve, Math.max(0, deadlineMs - performance.now()));
+    const timer = setTimeout(
+      remaining.resolve,
+      Math.max(0, deadlineMs - performance.now()),
+    );
     try {
       await Promise.race([work, remaining.promise]);
     } finally {
@@ -550,7 +603,10 @@ export async function middleware(
     }
   };
 
-  if (leadIdCheck === LeadIdCheckResult.INVALID || leadIdCheck === LeadIdCheckResult.MISSING) {
+  if (
+    leadIdCheck === LeadIdCheckResult.INVALID ||
+    leadIdCheck === LeadIdCheckResult.MISSING
+  ) {
     const isApiRoute = path.startsWith("/api/");
 
     if (isApiRoute) {
@@ -601,7 +657,9 @@ export async function middleware(
       const vitalsReferer = request.headers.get("referer");
       const vitalsRefererPath = URL.parse(vitalsReferer ?? "")?.pathname ?? "";
       const vitalsFetchMode = request.headers.get("sec-fetch-mode");
-      const vitalsDocumentLead = readDocumentLeadState(request.headers.get(DOCUMENT_LEAD_HEADER));
+      const vitalsDocumentLead = readDocumentLeadState(
+        request.headers.get(DOCUMENT_LEAD_HEADER),
+      );
       const vitalsCsrf = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
       const vitalsDocumentRequestId = readEdgeRequestId(
         request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
@@ -615,10 +673,14 @@ export async function middleware(
         request.headers.get("sec-fetch-site") === "same-origin" &&
         (vitalsFetchMode === "cors" || vitalsFetchMode === "same-origin") &&
         request.headers.get("sec-fetch-dest") === "empty" &&
-        matchesAppOrigin(request.headers.get("origin"), coreEnv.NEXT_PUBLIC_APP_URL) === true &&
+        matchesAppOrigin(
+          request.headers.get("origin"),
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        ) === true &&
         vitalsReferer !== null &&
         matchesAppOrigin(vitalsReferer, coreEnv.NEXT_PUBLIC_APP_URL) === true &&
-        ((vitalsDocumentLead === "degraded" && isPublicDocumentPath(vitalsRefererPath)) ||
+        ((vitalsDocumentLead === "degraded" &&
+          isPublicDocumentPath(vitalsRefererPath)) ||
           (vitalsCsrf === undefined &&
             !request.headers.has(CSRF_TOKEN_HEADER_NAME) &&
             matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
@@ -628,7 +690,8 @@ export async function middleware(
               vitalsRefererPath,
             )) ||
           ((vitalsDocumentLead === "cookie-set" ||
-            ((vitalsDocumentLead === "cookie-present" || vitalsDocumentLead === null) &&
+            ((vitalsDocumentLead === "cookie-present" ||
+              vitalsDocumentLead === null) &&
               vitalsDocumentRequestId !== null)) &&
             request.headers.has(PAGE_BUILD_HEADER_NAME) &&
             matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
@@ -647,7 +710,10 @@ export async function middleware(
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.get(LEAD_ID_COOKIE_NAME)) {
           stampCsrfCookie(request, vitalsResponse);
-          vitalsResponse.headers.append("Server-Timing", GUEST_LEAD_RECOVERED_TIMING_METRIC);
+          vitalsResponse.headers.append(
+            "Server-Timing",
+            GUEST_LEAD_RECOVERED_TIMING_METRIC,
+          );
         }
         addCorsHeaders(request, vitalsResponse, path);
         return vitalsResponse;
@@ -681,7 +747,9 @@ export async function middleware(
             value: newLeadId,
             httpOnly: true,
             path: "/",
-            secure: coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+            secure:
+              coreEnv.NODE_ENV === Environment.PRODUCTION &&
+              !coreEnv.IS_PREVIEW_MODE,
             sameSite: "lax" as const,
             maxAge: 365 * 24 * 60 * 60 * 10,
           });
@@ -707,7 +775,11 @@ export async function middleware(
       }
 
       const logger = createEndpointLogger(false, locale);
-      const verifiedSession = await verifyHttpCallerSession(request, logger, locale);
+      const verifiedSession = await verifyHttpCallerSession(
+        request,
+        logger,
+        locale,
+      );
       if (verifiedSession?.leadId && UUID_REGEX.test(verifiedSession.leadId)) {
         // The signed session carries its own lead. The handler still validates
         // the live web session, checks roles and resolves that user's live lead.
@@ -718,15 +790,23 @@ export async function middleware(
       }
 
       // Requests without a usable lead or signed session still need a refusal.
-      const requestId = readEdgeRequestId(request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined);
+      const requestId = readEdgeRequestId(
+        request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+      );
       const fetchSite = request.headers.get("sec-fetch-site");
       const fetchMode = request.headers.get("sec-fetch-mode");
       const fetchDestination = request.headers.get("sec-fetch-dest");
       const userAgent = request.headers.get("user-agent");
       const referer = request.headers.get("referer");
       const origin = request.headers.get("origin");
-      const originMatchesPublicApp = matchesAppOrigin(origin, coreEnv.NEXT_PUBLIC_APP_URL);
-      const refererMatchesPublicApp = matchesAppOrigin(referer, coreEnv.NEXT_PUBLIC_APP_URL);
+      const originMatchesPublicApp = matchesAppOrigin(
+        origin,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
+      const refererMatchesPublicApp = matchesAppOrigin(
+        referer,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
       const refererPage =
         referer && refererMatchesPublicApp
           ? (/^\/(?:[a-z]{2}-[A-Z]+\/)?(threads|story|models|skills|pricing|signup|login|tools|frame|docs)(?:\/|$)/.exec(
@@ -743,7 +823,8 @@ export async function middleware(
         routeSegments.length === 6 &&
         routePath.startsWith("vibe/agent/chat/threads/") &&
         routeSegments[5] === "files";
-      const missingCreditsHistoryRoute = path === `/api/${locale}/vibe/agent/credits/history`;
+      const missingCreditsHistoryRoute =
+        path === `/api/${locale}/vibe/agent/credits/history`;
       // No route serves this path (or this method on it). Identity cannot
       // change that: the route layer would answer 404/405 for a signed-in
       // caller too. Only for credentialless callers that are not our own
@@ -891,7 +972,8 @@ export async function middleware(
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
-      const credentiallessScriptShape = credentiallessShapeAnyOrigin && origin === null;
+      const credentiallessScriptShape =
+        credentiallessShapeAnyOrigin && origin === null;
       // The same read carrying a session cookie that did not verify and no
       // lead cookie. A valid session was forwarded above (its signed token
       // names the user's lead), so the cookie is expired, forged or not a
@@ -902,7 +984,9 @@ export async function middleware(
       // a datacenter address read api-keys with only a session cookie, after a
       // throwaway-inbox signup and a CSRF-less api-keys POST).
       const sessionTokenState =
-        verifiedSession === undefined ? readSessionTokenState(request) : "absent";
+        verifiedSession === undefined
+          ? readSessionTokenState(request)
+          : "absent";
       const unverifiedSessionShapeAnyOrigin =
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
@@ -916,7 +1000,8 @@ export async function middleware(
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
-      const unverifiedSessionScriptShape = unverifiedSessionShapeAnyOrigin && origin === null;
+      const unverifiedSessionScriptShape =
+        unverifiedSessionShapeAnyOrigin && origin === null;
       // Same 401 body as every identity refusal, and the edge refusal guard
       // still admits it.
       const refuseCredentiallessScript = (
@@ -931,7 +1016,9 @@ export async function middleware(
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
         logger.info(
-          unverifiedSession ? OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ : outcome,
+          unverifiedSession
+            ? OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ
+            : outcome,
           {
             requestId,
             route,
@@ -1014,7 +1101,10 @@ export async function middleware(
           OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
         );
       }
-      const cookielessTelemetry = getVisitorTelemetryEndpoint(request.method, path);
+      const cookielessTelemetry = getVisitorTelemetryEndpoint(
+        request.method,
+        path,
+      );
       const cookielessSpaWrite =
         request.method !== "GET" &&
         request.method !== "HEAD" &&
@@ -1036,7 +1126,8 @@ export async function middleware(
         (fetchMode === "cors" || fetchMode === "same-origin") &&
         refererMatchesPublicApp === true &&
         (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
-          (cookielessTelemetry !== null && request.headers.has(DOCUMENT_LEAD_HEADER)))
+          (cookielessTelemetry !== null &&
+            request.headers.has(DOCUMENT_LEAD_HEADER)))
       ) {
         // A telemetry POST may lack the build header when the page could not
         // read its build id (prod 2026-12-09 08:27 CUkIka1o6I: Edge story page
@@ -1073,6 +1164,16 @@ export async function middleware(
         const headers = {
           "Cache-Control": "private, no-store",
           ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+          ...(requestId !== null &&
+            request.method === "GET" &&
+            routePath === "vibe/agent/chat/settings" &&
+            refererPage === "threads" &&
+            fetchDestination === "empty" &&
+            readEdgeRequestId(
+              request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+            ) !== null && {
+              "Server-Timing": CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+            }),
         };
         const response =
           request.method === "HEAD"
@@ -1114,7 +1215,8 @@ export async function middleware(
             // A link followed from another app or site arrives cross-site
             // without the activation header (prod 2026-12-15 00:34: Chrome
             // mobile, no cookie, no referer).
-            ((fetchSite === "none" && referer === null) || fetchSite === "cross-site") &&
+            ((fetchSite === "none" && referer === null) ||
+              fetchSite === "cross-site") &&
             acceptsHtml &&
             origin === null &&
             !request.headers.has("cookie"))) &&
@@ -1191,10 +1293,18 @@ export async function middleware(
       // Callers that cannot hold our cookies (link-preview and sharing
       // fetchers) asking for a private thread file: the non-cacheable 401
       // is the whole answer and the edge refusal guard stays in force.
-      const refuseExternalAttachmentFetcher = (fetcher: string): NextResponse => {
+      const refuseExternalAttachmentFetcher = (
+        fetcher: string,
+      ): NextResponse => {
         const externalCaller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
-        void recordHttpRefusal(guardIp, route, externalCaller, logger, requestId);
+        void recordHttpRefusal(
+          guardIp,
+          route,
+          externalCaller,
+          logger,
+          requestId,
+        );
         logger.info(OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED, {
           requestId,
           method: request.method,
@@ -1260,7 +1370,10 @@ export async function middleware(
         // sends no browser fetch metadata (prod 2026-12-14 01:22, j0n461orP0hAqWSU).
         return refuseExternalAttachmentFetcher("android-dalvik");
       }
-      const telemetryEndpoint = getVisitorTelemetryEndpoint(request.method, path);
+      const telemetryEndpoint = getVisitorTelemetryEndpoint(
+        request.method,
+        path,
+      );
       const isTelemetryEndpoint = telemetryEndpoint !== null;
       const identityRequestContext = isTelemetryEndpoint
         ? "telemetry"
@@ -1276,7 +1389,9 @@ export async function middleware(
       const caller = describeHttpCaller(request, verifiedSession);
       const browserAutomation = identifyBrowserAutomation(userAgent ?? "");
       const botLikeCaller =
-        !caller.userId && (browserAutomation !== null || caller.userAgentFamily.startsWith("bot"));
+        !caller.userId &&
+        (browserAutomation !== null ||
+          caller.userAgentFamily.startsWith("bot"));
       const verifiedCrawler =
         botLikeCaller && caller.ipSource === "ha-edge"
           ? await verifyCrawler(userAgent, caller.ip)
@@ -1303,10 +1418,13 @@ export async function middleware(
       // reads that carry our page build id qualify; direct API hits from a
       // crawler UA stay warnings.
       const declaredPageCrawler =
-        verifiedCrawler === null && !caller.userId && caller.reportedPageBuildId !== null
+        verifiedCrawler === null &&
+        !caller.userId &&
+        caller.reportedPageBuildId !== null
           ? matchDeclaredCrawler(userAgent)
           : null;
-      const reason = leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
+      const reason =
+        leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
       if (
         declaredPageCrawler !== null &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
@@ -1493,7 +1611,9 @@ export async function middleware(
           [reason, identityRequestContext],
         ),
         requestId,
-        path: attachmentRequest ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id") : safePath,
+        path: attachmentRequest
+          ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id")
+          : safePath,
         method: request.method,
         reason,
         // Set by the proxy for a request from this host's own loopback
@@ -1505,8 +1625,9 @@ export async function middleware(
         csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
         csrfHeaderPresent: request.headers.has(CSRF_TOKEN_HEADER_NAME),
         fetchSite:
-          ["same-origin", "same-site", "cross-site", "none"].find((value) => value === fetchSite) ??
-          null,
+          ["same-origin", "same-site", "cross-site", "none"].find(
+            (value) => value === fetchSite,
+          ) ?? null,
         fetchMode:
           ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
             (value) => value === fetchMode,
@@ -1519,14 +1640,24 @@ export async function middleware(
           : botLikeCaller && caller.ipSource === "ha-edge"
             ? "unverified"
             : null,
-        refusalGuardEvidence: isTelemetryEndpoint ? null : refusalGuardEvidence(guardIp, route),
+        refusalGuardEvidence: isTelemetryEndpoint
+          ? null
+          : refusalGuardEvidence(guardIp, route),
         refusalDetail: {
           client: userAgentFamily(userAgent),
           userAgentProduct: userAgentProduct(userAgent),
           fetchDestination:
-            ["audio", "document", "iframe", "empty", "script", "image", "video", "worker"].find(
-              (value) => value === fetchDestination,
-            ) ?? (fetchDestination === null ? null : "other"),
+            [
+              "audio",
+              "document",
+              "iframe",
+              "empty",
+              "script",
+              "image",
+              "video",
+              "worker",
+            ].find((value) => value === fetchDestination) ??
+            (fetchDestination === null ? null : "other"),
           acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
             request.headers.get("accept") ?? "",
           ),
@@ -1549,7 +1680,9 @@ export async function middleware(
               : null,
           // Unknown agents ("other") are named by their own words, capped.
           userAgentExcerpt:
-            userAgentFamily(userAgent) === "other" ? (userAgent ?? "").slice(0, 160) : null,
+            userAgentFamily(userAgent) === "other"
+              ? (userAgent ?? "").slice(0, 160)
+              : null,
           identityRequestContext,
           telemetryEndpoint,
           // Record which signals reached middleware. Categorized values above
@@ -1559,7 +1692,9 @@ export async function middleware(
             fetchModePresent: fetchMode !== null,
             fetchDestinationPresent: fetchDestination !== null,
             pageBuildPresent: request.headers.has(PAGE_BUILD_HEADER_NAME),
-            documentReceiptPresent: request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER),
+            documentReceiptPresent: request.headers.has(
+              DOCUMENT_EDGE_REQUEST_HEADER,
+            ),
             applicationCookiesPresent:
               request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
               request.cookies.has(LEAD_ID_COOKIE_NAME) ||
@@ -1570,7 +1705,10 @@ export async function middleware(
           // response. The ID carries no identity and is excluded from grouping.
           reportedDocumentEdgeRequestId:
             fetchSite === "same-origin"
-              ? readEdgeRequestId(request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined)
+              ? readEdgeRequestId(
+                  request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ??
+                    undefined,
+                )
               : null,
           ...(isTelemetryEndpoint && {
             proxyCookieState: readTelemetryProxyCookieState(
@@ -1578,11 +1716,14 @@ export async function middleware(
             ),
             reportedDocumentLeadState:
               fetchSite === "same-origin"
-                ? readDocumentLeadState(request.headers.get(DOCUMENT_LEAD_HEADER))
+                ? readDocumentLeadState(
+                    request.headers.get(DOCUMENT_LEAD_HEADER),
+                  )
                 : null,
           }),
           browserClientHintsPresent:
-            request.headers.has("sec-ch-ua") || request.headers.has("sec-ch-ua-mobile"),
+            request.headers.has("sec-ch-ua") ||
+            request.headers.has("sec-ch-ua-mobile"),
           acceptLanguagePresent: request.headers.has("accept-language"),
           prefetchRequested:
             request.headers.has("next-router-prefetch") ||
@@ -1598,14 +1739,17 @@ export async function middleware(
               cortexRead: {
                 pathParameterPresent: request.nextUrl.searchParams.has("path"),
                 downloadRequested:
-                  request.nextUrl.searchParams.get(CORTEX_DOWNLOAD_PARAM) === "true",
-                userActivatedNavigation: request.headers.get("sec-fetch-user") === "?1",
+                  request.nextUrl.searchParams.get(CORTEX_DOWNLOAD_PARAM) ===
+                  "true",
+                userActivatedNavigation:
+                  request.headers.get("sec-fetch-user") === "?1",
               },
             }),
           ...(attachmentRequest
             ? {
                 rangeHeaderPresent: request.headers.has("range"),
-                downloadRequested: request.nextUrl.searchParams.has(DOWNLOAD_NAME_PARAM),
+                downloadRequested:
+                  request.nextUrl.searchParams.has(DOWNLOAD_NAME_PARAM),
                 userActivatedNavigation: fetchUser === "?1",
                 fetchUserHeaderPresent: fetchUser !== null,
                 attachmentReferenceParsed: attachment !== null,
@@ -1616,7 +1760,8 @@ export async function middleware(
                   .digest("base64url")
                   .slice(0, 12),
                 conditionalAttachmentRequest:
-                  request.headers.has("if-none-match") || request.headers.has("if-modified-since"),
+                  request.headers.has("if-none-match") ||
+                  request.headers.has("if-modified-since"),
               }
             : {}),
         },
@@ -1631,13 +1776,16 @@ export async function middleware(
         routePath === "vibe/agent/chat/settings" &&
         authHeader === null &&
         !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
-        (request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value.length ?? 0) >= 32 &&
+        (request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value.length ?? 0) >=
+          32 &&
         fetchSite === "same-origin" &&
         (fetchMode === "cors" || fetchMode === "same-origin") &&
         fetchDestination === "empty" &&
         refererPage === "threads" &&
         request.headers.has(PAGE_BUILD_HEADER_NAME) &&
-        readEdgeRequestId(request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined) !== null;
+        readEdgeRequestId(
+          request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+        ) !== null;
       const { t } = sharedTranslation.scopedT(locale);
       return NextResponseClass.json(
         {
@@ -1671,7 +1819,9 @@ export async function middleware(
       try {
         restoreUrlLead = await isLeadIdValid(urlLeadId, deadlineMs);
       } catch (error) {
-        return lookupFailure(error instanceof Error ? error : parseError(error));
+        return lookupFailure(
+          error instanceof Error ? error : parseError(error),
+        );
       }
     }
     if (urlLeadId && restoreUrlLead) {
@@ -1681,7 +1831,9 @@ export async function middleware(
         value: urlLeadId,
         httpOnly: true,
         path: "/",
-        secure: coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+        secure:
+          coreEnv.NODE_ENV === Environment.PRODUCTION &&
+          !coreEnv.IS_PREVIEW_MODE,
         sameSite: "lax" as const,
         maxAge: 365 * 24 * 60 * 60 * 10,
       });
