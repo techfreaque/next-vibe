@@ -761,8 +761,12 @@ describe("NanoGPT upstream errors", () => {
         upstreamErrorCode: code,
         retryAfter: "30",
         providerRequestId: "nano-outage-fixture",
+        responseDate: "2025-01-01T12:00:00.000Z",
+        errorBodyInterrupted: false,
       };
-      expect(error).toHaveBeenCalledWith("[NanoGPT] API Error", {
+      expect(error.mock.calls[0]?.[0]).toBe("[NanoGPT] API Error");
+      const loggedFailure = error.mock.calls[0]?.[1];
+      expect(loggedFailure).toMatchObject({
         status: 503,
         upstreamResponseKind: "api",
         upstreamErrorCode: code,
@@ -781,11 +785,47 @@ describe("NanoGPT upstream errors", () => {
           earlierAttempts: [attempt, attempt],
         },
       });
+      expect(loggedFailure).toHaveProperty("retryEvidence.earlierAttempts.0.requestStartedAt", expect.any(String));
+      expect(loggedFailure).toHaveProperty("retryEvidence.earlierAttempts.0.attemptElapsedMs", expect.any(Number));
+      expect(loggedFailure).toHaveProperty("retryEvidence.earlierAttempts.0.errorBodyReadMs", expect.any(Number));
       expect(JSON.stringify(error.mock.calls)).not.toContain(
         "Supplier detail fixture.",
       );
     },
   );
+
+  it("keeps the HTTP failure when its response body disconnects", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = mock<typeof logger.error>(() => undefined);
+    const send = mock(async () => new Response(
+      new ReadableStream({
+        start: (controller): void => controller.error(new Error("Fixture reset")),
+      }),
+      {
+        status: 502,
+        headers: { "retry-after": "120", "x-request-id": "nano-reset-fixture" },
+      },
+    ));
+    const provider = createNanoGPT(
+      { ...logger, error },
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    const result = await generateText({
+      model: provider.chat("z-ai/glm-5.3-uncensored"),
+      prompt: "Fixture",
+      maxRetries: 0,
+    }).then(() => null, (failure: Error) => failure);
+    expect(result).toMatchObject({ statusCode: 502 });
+    expect(error.mock.calls[0]?.[0]).toBe("[NanoGPT] API Error");
+    const loggedFailure = error.mock.calls[0]?.[1];
+    expect(loggedFailure).toMatchObject({
+      status: 502,
+      providerRequestId: "nano-reset-fixture",
+      upstreamResponseKind: "interrupted-body",
+      gatewayEvidence: { bodyPresent: null, errorBodyInterrupted: true },
+    });
+    expect(loggedFailure).toHaveProperty("gatewayEvidence.attemptElapsedMs", expect.any(Number));
+  });
 
   it.each([502, 503])("honors a long gateway retry hint and labels an empty HTTP %s", async (status) => {
     const reporter = createEndpointLogger(false, "en-US");
@@ -807,21 +847,25 @@ describe("NanoGPT upstream errors", () => {
       responseHeaders: { "retry-after-ms": "120000" },
     });
     expect(request).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith("[NanoGPT] API Error", expect.objectContaining({
+    expect(error.mock.calls[0]?.[0]).toBe("[NanoGPT] API Error");
+    const loggedFailure = error.mock.calls[0]?.[1];
+    expect(loggedFailure).toMatchObject({
       status,
       recovered: false,
       upstreamResponseKind: "empty-gateway",
       gatewayEvidence: {
         requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
         responseDate: status === 502 ? "2025-01-01T12:00:00.000Z" : null,
+        errorBodyInterrupted: false,
         bodyPresent: false,
         server: "fixture-gateway",
         viaHeaderPresent: false,
         proxyStatusHeaderPresent: false,
         retryAfterMs: "120000",
-        attemptElapsedMs: expect.any(Number),
       },
-    }));
+    });
+    expect(loggedFailure).toHaveProperty("gatewayEvidence.attemptElapsedMs", expect.any(Number));
+    expect(loggedFailure).toHaveProperty("gatewayEvidence.errorBodyReadMs", expect.any(Number));
   });
 
   it("stops repeated 502 empty_response for the same shape after 2 attempts without holding the route", async () => {

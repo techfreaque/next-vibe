@@ -272,6 +272,11 @@ interface FailedAttempt {
     upstreamErrorCode: string | null;
     retryAfter: string | null;
     providerRequestId: string | null;
+    requestStartedAt: string;
+    responseDate: string | null;
+    attemptElapsedMs: number;
+    errorBodyReadMs: number;
+    errorBodyInterrupted: boolean;
   };
 }
 
@@ -915,15 +920,23 @@ export function createNanoGPT(
         const attemptElapsedMs = Math.round(
           performance.now() - attemptStartedAt,
         );
+        const bodyReadStartedAt = performance.now();
+        const body = await response.text().then(
+          (text) => ({ text, interrupted: false }),
+          () => ({ text: "", interrupted: true }),
+        );
         const gatewayTiming = {
           requestStartedAt: requestStartedAt.toISOString(),
           responseDate: readProviderResponseDate(response.headers),
+          attemptElapsedMs,
+          errorBodyReadMs: Math.round(performance.now() - bodyReadStartedAt),
+          errorBodyInterrupted: body.interrupted,
         };
         const upstreamError = summarizeUpstreamError(
           "NanoGPT",
           response.status,
           response.headers,
-          await response.text(),
+          body.text,
         );
         const requestEvidence = await describeRequestShape(init?.body);
         const { inlineImageShape, inlineVideoShape, ...requestShapeEvidence } =
@@ -982,6 +995,7 @@ export function createNanoGPT(
           holdOrLogFailure(
             {
               summary: {
+                ...gatewayTiming,
                 status: response.status,
                 upstreamErrorCode: modelUnavailable.value.error.code,
                 retryAfter: response.headers.get("retry-after"),
@@ -998,7 +1012,6 @@ export function createNanoGPT(
                   cfRay: upstreamError.cfRay,
                   retryAfter: response.headers.get("retry-after"),
                   retryAfterMs: response.headers.get("retry-after-ms"),
-                  attemptElapsedMs,
                   requestShape: requestEvidence.requestShape,
                   imageTransportCounts: requestEvidence.imageTransportCounts,
                   ...(inlineVideoShape && { inlineVideoShape }),
@@ -1197,7 +1210,8 @@ export function createNanoGPT(
         const rateLimited = response.status === 429;
         const gatewayFailure =
           response.status === 502 || response.status === 503;
-        const emptyGateway = gatewayFailure && !upstreamError.body.trim();
+        const emptyGateway =
+          gatewayFailure && !body.interrupted && !upstreamError.body.trim();
         const invalidRequest =
           response.status === 400 && !upstreamError.isHtmlPage
             ? await safeParseJSON({
@@ -1314,6 +1328,7 @@ export function createNanoGPT(
             shapeKey: emptyShapeKey,
             emptyGateway,
             summary: {
+              ...gatewayTiming,
               status: response.status,
               upstreamErrorCode,
               retryAfter: response.headers.get("retry-after"),
@@ -1325,11 +1340,13 @@ export function createNanoGPT(
               ...(upstreamErrorCode !== "empty_response"
                 ? { body: upstreamError.summary }
                 : {}),
-              upstreamResponseKind: upstreamError.isHtmlPage
-                ? "edge-html"
-                : emptyGateway
-                  ? "empty-gateway"
-                  : "api",
+              upstreamResponseKind: body.interrupted
+                ? "interrupted-body"
+                : upstreamError.isHtmlPage
+                  ? "edge-html"
+                  : emptyGateway
+                    ? "empty-gateway"
+                    : "api",
               ...(upstreamErrorCode && { upstreamErrorCode }),
               cfRay: upstreamError.cfRay,
               providerRequestId: response.headers.get("x-request-id"),
@@ -1337,7 +1354,7 @@ export function createNanoGPT(
               ...(gatewayFailure && {
                 gatewayEvidence: {
                   ...gatewayTiming,
-                  bodyPresent: !emptyGateway,
+                  bodyPresent: body.interrupted ? null : !emptyGateway,
                   server: response.headers
                     .get("server")
                     ?.match(/^[a-z0-9_./-]{1,80}$/i)?.[0],
@@ -1345,7 +1362,6 @@ export function createNanoGPT(
                   proxyStatusHeaderPresent:
                     response.headers.has("proxy-status"),
                   retryAfterMs: response.headers.get("retry-after-ms"),
-                  attemptElapsedMs,
                   ...(inlineVideoShape && { inlineVideoShape }),
                 },
               }),
@@ -1380,6 +1396,9 @@ export function createNanoGPT(
           init?.signal,
         );
         const errorResponse = upstreamErrorResponse(response, upstreamError);
+        if (body.interrupted) {
+          errorResponse.headers.delete("content-length");
+        }
         if (repeatedEmptyResponse || repeatedBareGateway502) {
           const headers = new Headers(errorResponse.headers);
           if (repeatedEmptyResponse) {
