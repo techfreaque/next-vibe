@@ -280,6 +280,28 @@ function getEvidence(
   if (slowVendor) {
     const phase = field("slowPhase");
     const timing = fingerprintFields([fields.get("slowTurnTiming")]);
+    if (typeof phase === "string" && phase.startsWith("provider-")) {
+      const attempts = timing.get("providerAttempts");
+      const slowAttemptIndex = timing.get("slowAttemptIndex");
+      const models = new Set<string>();
+      if (Array.isArray(attempts)) {
+        for (const attempt of attempts) {
+          const receipt = fingerprintFields([attempt]);
+          const model = receipt.get("providerModel");
+          if (
+            receipt.get("apiProvider") === slowVendor &&
+            typeof model === "string" &&
+            (slowAttemptIndex === undefined ||
+              receipt.get("index") === slowAttemptIndex)
+          ) {
+            models.add(model);
+          }
+        }
+      }
+      // When the SDK only gives a step-wide wait, a single observed serving
+      // model is sufficient. Keep the existing fallback for ambiguous timing.
+      return models.size === 1 ? [phase, ...models] : undefined;
+    }
     const bridges = timing.get("attachmentBridgeCalls");
     const bridge: LoggerMetadata = Array.isArray(bridges)
       ? bridges[0]

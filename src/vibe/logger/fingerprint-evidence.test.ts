@@ -2,6 +2,32 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups slow replacement waits by the selected serving route", () => {
+  const fingerprint = (
+    model: string,
+    providerModel: string,
+    requestId: string,
+  ) =>
+    fingerprintFromEvidence("warn", null, "[AI Stream] Slow upstream wait: nano-gpt", [
+      {
+        model,
+        slowPhase: "provider-first-output",
+        slowTurnTiming: {
+          slowAttemptIndex: 1,
+          providerAttempts: [
+            { index: 0, apiProvider: "nano-gpt", providerModel: model },
+            { index: 1, apiProvider: "nano-gpt", providerModel, requestId },
+          ],
+        },
+      },
+    ]);
+
+  const key = fingerprint("chat-one", "served-one", "request-one");
+  expect(key).toBeDefined();
+  expect(fingerprint("chat-two", "served-one", "request-two")).toBe(key);
+  expect(fingerprint("chat-two", "served-two", "request-two")).not.toBe(key);
+});
+
 it("groups slow image bridges by their serving model across chat models", () => {
   const message = "[AI Stream] Slow upstream wait: nano-gpt";
   const fingerprint = (model: string, bridgeModel: string, phase: string) =>
