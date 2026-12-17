@@ -16,6 +16,7 @@ import {
 } from "./openrouter/garbled-guard";
 import {
   activeProviderAccountHold,
+  bindRouteStallRequester,
   clearRouteStalls,
   isRouteStalled,
 } from "./route-stall-breaker";
@@ -473,9 +474,10 @@ it("logs info instead of warn when caller cancels Gab Arya stream (prod Ohbp2Ekk
   }
 });
 
-it("retains the Gab gateway receipt when a refusal has no application request ID", async () => {
+it("scopes a Gab HTTP 500 to its requester and retains the gateway receipt", async () => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
+  bindRouteStallRequester(logger, "fixture-requester");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const send = mock(async () =>
     Response.json(
@@ -501,6 +503,9 @@ it("retains the Gab gateway receipt when a refusal has no application request ID
       new AbortController().signal,
     );
     expect(response.status).toBe(500);
+    const route = { apiProvider: ApiProvider.GAB_AI, providerModel: "example/native" };
+    expect(isRouteStalled(route, Date.now(), "fixture-requester")).toBe(true);
+    expect(isRouteStalled(route, Date.now(), "another-requester")).toBe(false);
     expect(error).toHaveBeenCalledWith(
       "[GabAI] API Error",
       expect.objectContaining({

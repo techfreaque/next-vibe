@@ -420,6 +420,14 @@ export function createGabAI(
             providerRequestId: response.headers.get("x-request-id"),
             holdMs: GAB_RESERVATION_OVERLOAD_HOLD_MS,
           });
+        } else if (response.status === 500) {
+          // A generic internal error identifies a failed request without
+          // establishing that the flat-rate plan is unavailable to everyone.
+          recordRouteStall(ApiProvider.GAB_AI, requestModel, {
+            kind: "provider-unavailable",
+            providerRequestId: response.headers.get("x-request-id"),
+            requester: routeStallRequester(logger),
+          });
         } else if (response.status !== 400) {
           recordRouteStall(ApiProvider.GAB_AI, requestModel, {
             kind: "plan-route-refused",
