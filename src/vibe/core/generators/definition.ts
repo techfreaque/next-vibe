@@ -60,6 +60,15 @@ const { POST } = createEndpoint({
         columns: 4,
         schema: z.boolean().optional().default(false),
       }),
+      commit: requestField({
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "Commit drift",
+        description:
+          "Generate from HEAD in a clean secretless export (like the deploy gate) and git-commit only the generated files HEAD is missing. Run after committing your source change, then push. Uncommitted tree work is kept.",
+        columns: 4,
+        schema: z.boolean().optional().default(false),
+      }),
 
       // === RESPONSE FIELDS ===
       success: responseField({
@@ -125,16 +134,38 @@ const { POST } = createEndpoint({
         schema: z.string().optional(),
       }),
 
+      committed: responseField({
+        type: WidgetType.TEXT,
+        label: "Committed generated output",
+        schema: z
+          .object({
+            baseSha: z.string(),
+            commitSha: z.string().nullable(),
+            summary: z.array(z.string()),
+            files: z.array(
+              z.object({
+                path: z.string(),
+                generator: z.string(),
+                deleted: z.boolean(),
+                tree: z.enum(["updated", "kept"]),
+              }),
+            ),
+          })
+          .optional(),
+      }),
+
       generationStats: responseField({
         type: WidgetType.TEXT,
         label: "Generation Statistics",
-        schema: z.object({
-          totalGenerators: z.coerce.number(),
-          generatorsRun: z.coerce.number(),
-          generatorsSkipped: z.coerce.number(),
-          outputDirectory: z.string(),
-          functionalGeneratorsCompleted: z.boolean(),
-        }),
+        schema: z
+          .object({
+            totalGenerators: z.coerce.number(),
+            generatorsRun: z.coerce.number(),
+            generatorsSkipped: z.coerce.number(),
+            outputDirectory: z.string(),
+            functionalGeneratorsCompleted: z.boolean(),
+          })
+          .optional(),
       }),
     },
   }),
@@ -212,6 +243,7 @@ const { POST } = createEndpoint({
     requests: {
       default: { force: false },
       force: { force: true },
+      commit: { commit: true },
     },
     responses: {
       default: {
@@ -232,6 +264,32 @@ const { POST } = createEndpoint({
           generatorsSkipped: 0,
           outputDirectory: GENERATED_DIR,
           functionalGeneratorsCompleted: true,
+        },
+      },
+      committed: {
+        success: true,
+        generationCompleted: true,
+        isComplete: true,
+        committed: {
+          baseSha: "4bb2a7c42c",
+          commitSha: "9c2f1b556b",
+          summary: [
+            "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+          ],
+          files: [
+            {
+              path: "src/generated/endpoints/meta/en.ts",
+              generator: "generators/endpoints-meta",
+              deleted: false,
+              tree: "updated",
+            },
+            {
+              path: "src/generated/endpoints/meta/de.ts",
+              generator: "generators/endpoints-meta",
+              deleted: false,
+              tree: "kept",
+            },
+          ],
         },
       },
       withSkips: {

@@ -145,7 +145,7 @@ One \`definition.ts\` serves web, CLI, MCP, native and AI. Labels and descriptio
 | Task                                                    | Command                                                                                                |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Type check + lint                                       | \`vibe check <touched files>\` (or the \`check\` MCP tool), once at the end. Never \`tsc\`/\`eslint\` directly |
-| Codegen (routes, MCP/CLI tool lists, skills, {{AGENT_DOCS_FILE}}) | \`vibe gen\` (\`--force\` ignores the input cache)                                                         |
+| Codegen (routes, MCP/CLI tool lists, skills, {{AGENT_DOCS_FILE}}) | \`vibe gen\` (\`--force\` ignores the input cache; \`--commit\` commits what HEAD lacks)                       |
 | Migration from schema change                            | \`vibe dgen\`, review the SQL, then it runs on next \`vibe dev\`/\`vibe start\` or \`vibe migrate\`            |
 | Seeds                                                   | \`vibe seed\` (also automatic on \`vibe dev\` startup)                                                     |
 | SQL                                                     | \`vibe sql "SELECT ..."\` or \`vibe sql --queryFile=<path>\`                                               |
@@ -170,12 +170,13 @@ Explore -> implement -> verify -> report. Keep going until blocked by something 
 
 - **Improve the flow by default:** improving UX and adding new tools that fit how you actually work is part of every task, not a separate request. After each piece of work ask: which tool, workflow, fix or improvement would have made this faster, safer or clearer? A manual SQL lookup, a hand-run script, a repeated multi-step check or a confusing screen is a missing tool or a UX bug: build it (an endpoint with a widget, so it works on every surface) or queue it.
 - **Ask vs do:** stop only for architectural tradeoffs, irreversible actions or genuinely ambiguous requirements. Never block on a modal question dialog; ask in text and keep working on what is not blocked.
-- **New endpoint:** write the files -> \`vibe gen\` -> restart dev (new routes need it) -> verify on CLI and in the browser. Commit the generated output (\`src/generated/**\`, \`src/app/**\` shims) in the same commit as the endpoint change; stale generated files fail the deploy gate.
+- **New endpoint:** write the files -> \`vibe gen\` -> restart dev (new routes need it) -> verify on CLI and in the browser. Never commit generated output from the shared tree (it mixes in other agents' WIP).
 - **Schema change:** edit schema -> \`vibe dgen\` -> review and improve the migration. Commit \`drizzle/<tag>.sql\` together with \`drizzle/meta/_journal.json\` and the snapshot.
 - **Never \`rm\`.** \`mv\` to \`.tmp/todelete/<name>/<original>\`; delete your own temp copies with \`find ... -delete\`.
 - **Git:** none unless asked. Never \`stash\`, \`checkout\`, \`reset\`, \`revert\`, and never git worktrees: the tree is a long-lived branch with many uncommitted files from parallel agents, and a worktree branches from HEAD.
 - **Lead agents cap concurrent sub-agents at ~4.** More parallel agents (each with its own checks, tests and builds) exhaust RAM.
 - **Never \`git add -A\`** or add whole files when other agents have WIP in the tree. Stage explicit paths or hunks (see Autonomous Operations: result collection).
+- **Generated output follows every commit:** after committing source that feeds a generator (definitions, i18n, skills, env, enums, routes, pages), run \`vibe gen --commit\` before you push. It regenerates HEAD in a clean secretless export (exactly like the deploy gate) and commits only the generated files HEAD lacks, leaving tree WIP intact. Nothing to commit is a normal result.
 - **Wait on PIDs, not patterns.** \`while pgrep -f "foo"\` matches its own shell and never ends; use \`kill -0 $PID\`, \`pgrep -f "[f]oo"\`, or the harness's background notifications. Stop your own waiters and test servers before you report.
 
 ## Testing (hard gate)

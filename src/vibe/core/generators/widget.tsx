@@ -121,6 +121,64 @@ function GenPhaseList({
   );
 }
 
+// ── Commit mode (`vibe gen --commit`) ─────────────────────────
+
+interface GenCommitted {
+  baseSha: string;
+  commitSha: string | null;
+  summary: string[];
+  files: { path: string; tree: "updated" | "kept" }[];
+}
+
+/**
+ * Result of `vibe gen --commit`: which generated files HEAD was missing, grouped
+ * by generator, and the commit that now carries them. Same plain rows on every
+ * platform (CLI fast renderer has no layout engine).
+ */
+function GenCommittedResult({
+  committed,
+}: {
+  committed: GenCommitted;
+}): React.JSX.Element {
+  const base = committed.baseSha.slice(0, 10);
+  if (!committed.commitSha) {
+    return (
+      <Div className="flex items-center gap-2">
+        <Span className="text-success">
+          <CheckCircle className={ICON_SIZE} />
+        </Span>
+        <Span>{` Generated output already matches HEAD ${base}. Nothing to commit.`}</Span>
+      </Div>
+    );
+  }
+  const kept = committed.files.filter((file) => file.tree === "kept");
+  return (
+    <Div className="flex flex-col gap-1">
+      <Div className="flex items-center gap-2">
+        <Span className="text-success">
+          <CheckCircle className={ICON_SIZE} />
+        </Span>
+        <Span>
+          {` Committed ${String(committed.files.length)} generated files as ${committed.commitSha.slice(0, 10)} (on ${base}). Push it with your work.`}
+        </Span>
+      </Div>
+      {committed.summary.map((line) => (
+        <Span key={line} className="text-muted-foreground">
+          {`  ${line}`}
+        </Span>
+      ))}
+      {kept.length > 0 && (
+        <Span className="text-muted-foreground">
+          {`  ${String(kept.length)} files keep uncommitted tree changes on top: ${kept
+            .slice(0, 3)
+            .map((file) => file.path)
+            .join(", ")}`}
+        </Span>
+      )}
+    </Div>
+  );
+}
+
 export function GenerateAllWidget(): React.JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
   const platform = useWidgetPlatform();
@@ -138,6 +196,9 @@ export function GenerateAllWidget(): React.JSX.Element {
     // isComplete: true and flows into the summary below.
     if (value?.isComplete === false) {
       return <GenPhaseList phases={value.phases} />;
+    }
+    if (value?.committed) {
+      return <GenCommittedResult committed={value.committed} />;
     }
     if (!hasResult || !stats) {
       return (
@@ -197,6 +258,10 @@ export function GenerateAllWidget(): React.JSX.Element {
           </Div>
           <GenPhaseList phases={value?.phases} />
         </Div>
+      )}
+
+      {hasResult && !isLoading && value.committed && (
+        <GenCommittedResult committed={value.committed} />
       )}
 
       {/* Results */}

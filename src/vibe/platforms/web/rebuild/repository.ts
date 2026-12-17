@@ -97,7 +97,7 @@ export class RebuildRepository {
       const codegenOk = await runStep(t("post.steps.codegen"), async () => {
         try {
           const generateResult = await GenerateAllRepository.generateAll(
-            { force: false },
+            { force: false, commit: false },
             logger,
             user,
           );

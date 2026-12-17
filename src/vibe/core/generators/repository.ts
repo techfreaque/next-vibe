@@ -16,7 +16,7 @@ import "server-only";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { GENERATED_DIR, getApiDir } from "@/env/paths";
+import { GENERATED_DIR, getApiDir, getProjectRoot } from "@/env/paths";
 import type { GeneratorEntry } from "@/generated/generators/index";
 
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -547,6 +547,20 @@ export class GenerateAllRepository {
     user: JwtPayloadType,
   ): Promise<BaseResponseType<GenerateAllResponseOutput>> {
     try {
+      if (data.commit) {
+        const { commitGeneratedDrift } = await import("./commit-drift");
+        const committed = await commitGeneratedDrift(logger, getProjectRoot());
+        if (!committed.success) {
+          return committed;
+        }
+        return success({
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: committed.data,
+        });
+      }
+
       // Emitter + definition are loaded lazily: the bootstrap CLI entry below
       // must stay runnable on a tree with no generated files, and this handler
       // path only ever runs behind the endpoint route.

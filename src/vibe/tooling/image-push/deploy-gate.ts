@@ -39,6 +39,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 
+import { describeGeneratedFiles } from "../../core/generators/shared/generated-by";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -801,11 +802,17 @@ export async function runDeployGate(
     }
 
     if (refreshedFiles.length > 0) {
-      logger.info("Refreshed generated output in exported build snapshot", {
-        sha,
-        count: refreshedFiles.length,
-        files: refreshedFiles.slice(0, MAX_STALE_FILES_IN_MESSAGE),
-      });
+      // The build stays correct (it ships the regenerated output), but the
+      // commit lacks it: name the generators and the one-command fix.
+      logger.warn(
+        "Commit lacks generated output; the gate regenerated it for this build. Fix the commit with `vibe gen --commit` (then push)",
+        {
+          sha,
+          count: refreshedFiles.length,
+          generators: describeGeneratedFiles(contextDir, refreshedFiles),
+          files: refreshedFiles.slice(0, MAX_STALE_FILES_IN_MESSAGE),
+        },
+      );
 
       // Commit the regenerated snapshot to the scratch repo so `vibe check`
       // formatting edits are reverted back to THIS regenerated baseline on
