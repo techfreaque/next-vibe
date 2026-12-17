@@ -1687,13 +1687,16 @@ export class StreamLoop implements StreamLoopState {
               // this turn still owes a reply, spend the next step on that.
               // Pending user input and completed tools take precedence.
               if (
-                endLoopNeedsAnswerStep(toolExecutionContext) &&
                 steps.length - ctx.turnStepOffset >= 2 &&
                 ctx.pendingWakeUpInjections.length === 0 &&
                 !QueueRegistry.hasQueued(this.p.threadId) &&
                 steps.slice(-2).every(onlyRejectedRenames)
               ) {
-                if (ctx.sdkTurnHasAnswerText || ctx.forcedAnswerStepUsed) {
+                if (
+                  !endLoopNeedsAnswerStep(toolExecutionContext) ||
+                  ctx.sdkTurnHasAnswerText ||
+                  ctx.forcedAnswerStepUsed
+                ) {
                   ctx.renameRepairsExhausted = true;
                   return true;
                 }

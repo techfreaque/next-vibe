@@ -2363,6 +2363,23 @@ it("counts a rejected rename once the model's next request carried the error", a
   );
 });
 
+it("stops a background turn after its second rejected rename", async () => {
+  const missingInput = { toolName: "rename-thread" };
+  const { loop, replay, dispatch, stored } = makeRenameReplay([
+    { args: missingInput },
+    { args: missingInput },
+    { args: rename },
+  ]);
+  loop.p.toolExecutionContext.cronTaskId = crypto.randomUUID();
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(stored).toHaveBeenCalledTimes(2);
+  expect(loop.p.ctx.renameRepairsExhausted).toBe(true);
+});
+
 it("says why the last rejected rename never reached the model", async () => {
   const timing = new TurnTiming(performance.now());
   const missingInput = { toolName: "rename-thread" };
