@@ -242,6 +242,8 @@ it("serves a stream on the next route when the first route answers 503 before an
     "Served".length,
     undefined,
     undefined,
+    undefined,
+    expect.objectContaining({ clientDisconnected: false, finishReason: "stop" }),
   );
   expect(onDone).toHaveBeenCalledTimes(1);
   expect(error).not.toHaveBeenCalled();

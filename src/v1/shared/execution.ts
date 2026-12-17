@@ -33,6 +33,7 @@ import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import {
+  type CostStreamOutcome,
   estimateCutOffStepCost,
   TokenAccumulator,
 } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
@@ -227,6 +228,7 @@ export interface V1Call {
     providerMetadata: ProviderMetadata | undefined,
     providerJobId?: string,
     noCharge?: boolean,
+    streamOutcome?: CostStreamOutcome,
   ) => Promise<V1Totals>;
   /**
    * Charges a non-streaming call the HTTP caller hung up on, exactly like a
@@ -560,6 +562,7 @@ export async function prepareV1Call(
         providerMetadata,
         providerJobId,
         noCharge,
+        streamOutcome,
       ) => {
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
@@ -580,6 +583,7 @@ export async function prepareV1Call(
             logTag: input.logTag,
             wireCharge,
             noCharge,
+            streamOutcome,
           }),
         );
         outcome?.addBilling(
@@ -709,6 +713,7 @@ async function bill(params: {
   logTag: string;
   wireCharge: OpenUncensoredCharge | null | undefined;
   noCharge: boolean | undefined;
+  streamOutcome?: CostStreamOutcome;
 }): Promise<V1Totals> {
   const { user, model, usage, locale, logger } = params;
   const inputTokens = usage?.inputTokens ?? params.estimatedInputTokens;
@@ -757,6 +762,7 @@ async function bill(params: {
       },
       params.providerMetadata,
       logger,
+      params.streamOutcome,
     );
   logger.info(`[${params.logTag}] Call charge`, {
     model: model.id,
@@ -1607,6 +1613,14 @@ export async function runV1Stream(
                 output.chars,
                 providerMetadata,
                 providerJobId,
+                undefined,
+                {
+                  source: call.logTag,
+                  clientDisconnected: abortedByClient,
+                  disconnectSource,
+                  failureSource: failure.source,
+                  finishReason: terminal.finish?.finishReason,
+                },
               );
         if (blockedByProvider) {
           const error = contentFilterError(

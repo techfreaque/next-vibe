@@ -50,6 +50,15 @@ export type TokenCounters = Pick<
   | "upstreamProvider"
 >;
 
+/** How a standalone stream reached billing when usage can be incomplete. */
+export type CostStreamOutcome = {
+  source: string;
+  clientDisconnected: boolean;
+  disconnectSource?: "request-signal" | "response-body";
+  failureSource?: "error-event" | "exception";
+  finishReason?: string;
+};
+
 /** One finished step's token usage (full input, cached part included). */
 export interface StepTokens {
   inputTokens: number;
@@ -545,6 +554,7 @@ export class TokenAccumulator {
       deliveredToolCalls: number;
       deliveredFiles: number;
     },
+    streamOutcome?: CostStreamOutcome,
   ): number | undefined {
     const usesInvoice = billsUpstreamCost(modelConfig);
     if (
@@ -689,6 +699,7 @@ export class TokenAccumulator {
       nanoGptCostEvidence: upstream.nanoGptCostEvidence,
       upstreamCostEvidence,
       completedStep,
+      ...(streamOutcome && { streamOutcome }),
       ...(upstream.proxyRequestId
         ? { proxyRequestId: upstream.proxyRequestId }
         : {}),
@@ -927,6 +938,7 @@ export class TokenAccumulator {
     tokens: StepTokens,
     providerMetadata: ProviderMetadata | undefined,
     logger: EndpointLogger,
+    streamOutcome?: CostStreamOutcome,
   ): TurnCharge {
     const counters = TokenAccumulator.emptyCounters();
     TokenAccumulator.recordUpstreamCost(
@@ -935,6 +947,8 @@ export class TokenAccumulator {
       tokens,
       readStepUpstreamCost(providerMetadata),
       logger,
+      undefined,
+      streamOutcome,
     );
     return TokenAccumulator.resolveCharge(counters, modelConfig, tokens);
   }

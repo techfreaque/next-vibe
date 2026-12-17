@@ -535,18 +535,22 @@ describe("TokenAccumulator actual upstream cost billing", () => {
         readStepUpstreamCost(evidence(10)),
         logger,
       );
-      // So does a step without any provider usage.
-      TokenAccumulator.recordUpstreamCost(
-        freshCounters(),
-        model,
-        step,
-        readStepUpstreamCost(undefined),
-        logger,
-      );
+      // So does a standalone request without any provider usage.
+      TokenAccumulator.chargeSingleCall(model, step, undefined, logger, {
+        source: "v1/responses",
+        clientDisconnected: true,
+        disconnectSource: "response-body",
+      });
       expect(warn).toHaveBeenCalledTimes(2);
-      expect(warn).toHaveBeenCalledWith(
+      expect(warn).toHaveBeenLastCalledWith(
         expect.stringContaining("Upstream cost missing for step"),
-        expect.anything(),
+        expect.objectContaining({
+          streamOutcome: {
+            source: "v1/responses",
+            clientDisconnected: true,
+            disconnectSource: "response-body",
+          },
+        }),
       );
     } finally {
       warn.mockRestore();
@@ -588,7 +592,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
-  it("bills a NanoGPT step the failover route served only for NanoGPT's own receipt", () => {
+  it("keeps a failed NanoGPT attempt out of the charge for a step served by failover", () => {
     // Prod 2026-12-12..14: NanoGPT GLM 5.3 Uncensored reported a malformed
     // tool call on both attempts; OpenUncensored served the request and is
     // billed as its own charge row. The step must not bill its tokens again.
@@ -622,7 +626,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
         TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP).credits,
       ).toBe(0);
 
-      // A receipt NanoGPT reported for its failed attempt is its charge.
+      // The failed attempt's receipt is recorded as supplier cost outside the customer charge.
       const receipted = freshCounters();
       TokenAccumulator.recordUpstreamCost(
         receipted,
@@ -634,8 +638,15 @@ describe("TokenAccumulator actual upstream cost billing", () => {
         logger,
       );
       expect(
-        TokenAccumulator.resolveCharge(receipted, model, FIRST_STEP).upstreamCost,
-      ).toMatchObject({ upstreamCostUsd: 0.0004, fallbackCostUsd: 0 });
+        TokenAccumulator.resolveCharge(receipted, model, FIRST_STEP),
+      ).toMatchObject({
+        credits: 0,
+        upstreamCost: { upstreamCostUsd: 0, fallbackCostUsd: 0 },
+      });
+      expect(info).toHaveBeenLastCalledWith(
+        OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE,
+        expect.objectContaining({ routeFailover: route, failedAttemptCostUsd: 0.0004 }),
+      );
     } finally {
       warn.mockRestore();
       info.mockRestore();

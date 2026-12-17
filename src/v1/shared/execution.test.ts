@@ -177,7 +177,14 @@ it.each([false, true])(
       expect(bill).toHaveBeenCalledTimes(1);
       if (stalled) {
         expect(upstreamAborted).toHaveBeenCalledTimes(1);
-        expect(bill).toHaveBeenCalledWith(undefined, 14, undefined, undefined);
+        expect(bill).toHaveBeenCalledWith(
+          undefined,
+          14,
+          undefined,
+          undefined,
+          undefined,
+          expect.objectContaining({ source: "v1/fixture", clientDisconnected: false, failureSource: "error-event" }),
+        );
         expect(logger.error).toHaveBeenCalledWith(
           "[v1/fixture] Stream failed",
           expect.objectContaining({
@@ -409,6 +416,11 @@ it.each(["already-aborted", "request-signal", "response-body"])(
       source === "already-aborted" ? "request-signal" : source,
     );
     expect(bill).toHaveBeenCalledTimes(1);
+    expect(bill.mock.calls[0]?.[5]).toMatchObject({
+      source: "v1/fixture",
+      clientDisconnected: true,
+      disconnectSource: source === "already-aborted" ? "request-signal" : source,
+    });
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
       "[v1/fixture] Stream failed",
