@@ -2,10 +2,7 @@
 import { NextResponse } from "next/server";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { CountryLanguageValues } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
 import { scopedTranslation } from "./i18n";
 

@@ -123,9 +123,7 @@ export function isClosedPopperResizeObserverDelivery(
   const others = Object.entries(changes).filter(
     ([surface]) => surface !== "popper",
   );
-  return (
-    others.length > 0 && others.every(([, change]) => change === "stable")
-  );
+  return others.length > 0 && others.every(([, change]) => change === "stable");
 }
 
 /**

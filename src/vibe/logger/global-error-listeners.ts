@@ -40,8 +40,8 @@ import {
   isWebKitInlineMediaPlaybackRejection,
 } from "./browser-exception-stack";
 import {
-  isResizeObserverLoopMessage,
   isClosedPopperResizeObserverDelivery,
+  isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
   isStableResizeObserverRepeat,

@@ -19,13 +19,9 @@ it("starts playback inside the call on engines whose play() returns no promise",
   expect(await legacy).toBeUndefined();
   const refused = new Error("denied");
   refused.name = "NotAllowedError";
-  let rejectedWith: Error | null = null;
-  await playMedia({ play: () => Promise.reject(refused) }).catch(
-    (error: Error) => {
-      rejectedWith = error;
-    },
-  );
-  expect(rejectedWith).toBe(refused);
+  await expect(
+    playMedia({ play: () => Promise.reject(refused) }),
+  ).rejects.toBe(refused);
 });
 
 function domError(name: string, message: string): Error {
