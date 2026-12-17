@@ -8,7 +8,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { readBankSigningKey } from "../env";
 import { readFeedBalance } from "../repository";
-import { createEnableBankingAdapter, enableBankingBalance } from "./adapter";
+import {
+  createEnableBankingAdapter,
+  enableBankingBalance,
+  enableBankingPage,
+} from "./adapter";
 import { applicationAccess } from "./application";
 import { createEnableBankingTransport } from "./http";
 
@@ -77,6 +81,31 @@ describe("Enable Banking read access",()=>{
     expect(result.data.rows[0]?.amount).toBe("-10.2400");
     expect(result.data.rows[0]?.nativeAmount).toBe("-12.0000");
     expect(result.data.rows[0]?.counterparty).toBe("Fixture supplier");
+  });
+  it("ends a window on an empty continuation key and names the check that rejects a page", async () => {
+    const cash = { amount: "10.24", currency: "EUR" };
+    const txn = { status: "BOOK" as const, credit_debit_indicator: "CRDT" as const, booking_date: "2026-01-05", transaction_amount: cash };
+    const ended = enableBankingPage({ transactions: [txn], continuation_key: "" });
+    expect(ended.success && ended.data.next).toBeNull();
+    expect(enableBankingPage({ transactions: [txn, { ...txn, booking_date: null }] })).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "booking-date", row: 1 },
+    });
+    expect(enableBankingPage({ transactions: [{ ...txn, transaction_amount: { ...cash, amount: "n/a" } }] })).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "booked-amount", row: 0 },
+    });
+    const adapter = createEnableBankingAdapter(app, pem, app, async () =>
+      Response.json({ transactions: [{ ...txn, booking_date: "2026-01-05T00:00:00Z" }] }),
+    );
+    const result = await adapter.readPage(range, null);
+    expect(result).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "page-schema", issues: "transactions.0.booking_date:invalid_format" },
+    });
   });
   it("reads the booked account balance and reports provider refusals without guessing",async()=>{
     const paths:string[]=[];

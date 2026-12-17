@@ -54,7 +54,11 @@ describe("bank feed windows", () => {
         },
         period,
       ),
-    ).toEqual({ success: false, reason: "invalidResponse" });
+    ).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "cursor-repeat", page: 1 },
+    });
     expect(
       await collectBankWindow(
         {
@@ -65,7 +69,11 @@ describe("bank feed windows", () => {
         },
         period,
       ),
-    ).toEqual({ success: false, reason: "invalidResponse" });
+    ).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "row-date", page: 0, row: 0 },
+    });
     expect(
       await collectBankWindow(
         {

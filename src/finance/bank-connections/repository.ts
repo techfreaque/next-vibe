@@ -440,6 +440,8 @@ export async function syncBankFeed(
         stage: "statement-window",
         reason: page.reason,
         windowIndex: run,
+        windowDays: `${current.from}..${current.to}`,
+        ...(page.evidence ? { failedCheck: page.evidence } : {}),
       });
       if (run > 0) {
         // Earlier windows are imported and checkpointed; report them and stop here.

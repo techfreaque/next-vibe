@@ -166,18 +166,33 @@ function signedAmount(value: string, debit: boolean): string | undefined {
   return debit && Number(amount) !== 0 ? `-${amount}` : amount;
 }
 
+/** Issue paths and codes only: field names and indexes, never values. */
+function schemaIssueShapes(error: z.ZodError): string {
+  return error.issues
+    .slice(0, 5)
+    .map((issue) => `${issue.path.map(String).join(".")}:${issue.code}`)
+    .join(", ");
+}
+
 export function enableBankingPage(
   data: z.input<typeof responseSchema>,
 ): BankFeedResult<BankFeedPage> {
   const rows: BankFeedRow[] = [];
-  for (const txn of data.transactions) {
+  for (const [index, txn] of data.transactions.entries()) {
     if (txn.status !== "BOOK") {
       continue;
     }
     const debit = txn.credit_debit_indicator === "DBIT";
     const amount = signedAmount(txn.transaction_amount.amount, debit);
     if (!amount || !txn.booking_date) {
-      return { success: false, reason: "invalidResponse" };
+      return {
+        success: false,
+        reason: "invalidResponse",
+        evidence: {
+          check: amount ? "booking-date" : "booked-amount",
+          row: index,
+        },
+      };
     }
     const instructed = txn.exchange_rate?.instructed_amount;
     const original =
@@ -188,7 +203,11 @@ export function enableBankingPage(
       ? signedAmount(original.amount, debit)
       : undefined;
     if (original && !nativeAmount) {
-      return { success: false, reason: "invalidResponse" };
+      return {
+        success: false,
+        reason: "invalidResponse",
+        evidence: { check: "native-amount", row: index },
+      };
     }
     rows.push({
       transactionId: txn.entry_reference || undefined,
@@ -204,7 +223,12 @@ export function enableBankingPage(
       counterparty: (debit ? txn.creditor : txn.debtor)?.name || undefined,
     });
   }
-  return { success: true, data: { rows, next: data.continuation_key ?? null } };
+  // An empty continuation key carries no position to resume from: it ends
+  // the window like an absent one instead of failing it as a bad cursor.
+  return {
+    success: true,
+    data: { rows, next: data.continuation_key || null },
+  };
 }
 
 export function createEnableBankingAdapter(
@@ -275,7 +299,14 @@ export function createEnableBankingAdapter(
         const result = responseSchema.safeParse(await response.json());
         return result.success
           ? enableBankingPage(result.data)
-          : { success: false, reason: "invalidResponse" };
+          : {
+              success: false,
+              reason: "invalidResponse",
+              evidence: {
+                check: "page-schema",
+                issues: schemaIssueShapes(result.error),
+              },
+            };
       } catch {
         return { success: false, reason: "unavailable" };
       }

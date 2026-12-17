@@ -26,9 +26,31 @@ export type BankFeedError =
   | "unavailable"
   | "invalidResponse"
   | "windowTooLarge";
+/** Which check rejected a statement page, without any booking content. */
+export type BankFeedFailureEvidence = {
+  check:
+    | "window-dates"
+    | "row-date"
+    | "cursor-repeat"
+    | "page-schema"
+    | "booked-amount"
+    | "booking-date"
+    | "native-amount";
+  /** Zero-based page of the window the check failed on. */
+  page?: number;
+  /** Zero-based transaction index on that page. */
+  row?: number;
+  /** Zod issue paths and codes (field names and indexes only, no values). */
+  issues?: string;
+};
+
 export type BankFeedResult<T> =
   | { success: true; data: T }
-  | { success: false; reason: BankFeedError };
+  | {
+      success: false;
+      reason: BankFeedError;
+      evidence?: BankFeedFailureEvidence;
+    };
 
 export type BankBalanceResult = {
   providerRequestId?: string;
@@ -93,7 +115,11 @@ export async function collectBankWindow(
     !day.safeParse(period.to).success ||
     period.to < period.from
   ) {
-    return { success: false, reason: "invalidResponse" };
+    return {
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "window-dates" },
+    };
   }
   const seen = new Set<string>();
   const rows: BankFeedRow[] = [];
@@ -101,11 +127,17 @@ export async function collectBankWindow(
   for (let page = 0; page < pageLimit; page++) {
     const result = await adapter.readPage(period, cursor);
     if (!result.success) {
-      return result;
+      return result.evidence
+        ? { ...result, evidence: { ...result.evidence, page } }
+        : result;
     }
-    for (const row of result.data.rows) {
+    for (const [index, row] of result.data.rows.entries()) {
       if (!day.safeParse(row.bookedDate).success) {
-        return { success: false, reason: "invalidResponse" };
+        return {
+          success: false,
+          reason: "invalidResponse",
+          evidence: { check: "row-date", page, row: index },
+        };
       }
       // Some banks filter the window by transaction day, not booking day
       // (C24 2026-12-09: window 03-27..06-26 returned bookings dated 06-27
@@ -126,7 +158,11 @@ export async function collectBankWindow(
       return { success: true, data: rows };
     }
     if (!cursor || seen.has(cursor)) {
-      return { success: false, reason: "invalidResponse" };
+      return {
+        success: false,
+        reason: "invalidResponse",
+        evidence: { check: "cursor-repeat", page },
+      };
     }
     seen.add(cursor);
   }
