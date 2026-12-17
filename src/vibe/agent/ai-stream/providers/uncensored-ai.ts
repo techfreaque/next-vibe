@@ -360,12 +360,14 @@ function readUncensoredTraceHeader(value: string | null): string | null {
 export function createUncensoredAiRejectionRecorder(
   route?: ModelOptionBase,
   recordAbsorbedCharge?: UncensoredAiAbsorbedChargeRecorder,
-): ((response: Response, startedAt: Date) => void) | undefined {
+):
+  | ((response: Response, startedAt: Date, reportedCostUsd?: number) => void)
+  | undefined {
   const flatCredits = route?.creditCost;
   if (!route || typeof flatCredits !== "number" || !recordAbsorbedCharge) {
     return undefined;
   }
-  return (response, startedAt): void => {
+  return (response, startedAt, reportedCostUsd): void => {
     void recordAbsorbedCharge({
       apiProvider: ApiProvider.UNCENSORED_AI,
       modelId: route.id,
@@ -374,7 +376,11 @@ export function createUncensoredAiRejectionRecorder(
         readUncensoredTraceHeader(response.headers.get("sb-request-id")) ??
         readUncensoredTraceHeader(response.headers.get("x-request-id")),
       httpStatus: response.status,
-      costUsd: flatCredits * CREDIT_VALUE_USD,
+      costUsd: reportedCostUsd ?? flatCredits * CREDIT_VALUE_USD,
+      ...(reportedCostUsd !== undefined && {
+        costSource: "provider-reported",
+        keepZeroCost: true,
+      }),
       startedAt,
     });
   };
@@ -429,6 +435,8 @@ export interface UncensoredAiAbsorbedCharge {
   providerJobId: string | null;
   httpStatus: number;
   costUsd: number;
+  costSource?: "provider-reported";
+  keepZeroCost?: boolean;
   startedAt: Date;
 }
 
@@ -1159,19 +1167,25 @@ export function createUncensoredAI(
         {
           signal: activeInit.signal,
           resend: async () => {
-            // The emptied attempt was billed; only the resend can be charged.
-            recordBilledWithoutCharge(response);
-            attemptStartedAt = new Date();
+            const retryStartedAt = new Date();
             const retried = await fetchImpl(input, activeInit);
-            if (retried.ok && retried.body) {
-              if (costCapture) {
-                costCapture.costUsd = null;
-              }
-              recordTraceHeaders(retried);
-            } else if (retried.status === 400 || retried.status >= 500) {
-              recordBilledWithoutCharge(retried);
+            if (retried.status === 400 || retried.status >= 500) {
+              recordRejection?.(retried, retryStartedAt);
             }
             return retried;
+          },
+          onAccepted: (retried): void => {
+            // The SDK settles the original stream if the replacement cannot
+            // open. Record it here only when the replacement takes over.
+            recordRejection?.(
+              response,
+              attemptStartedAt,
+              costCapture?.costUsd ?? undefined,
+            );
+            if (costCapture) {
+              costCapture.costUsd = null;
+            }
+            recordTraceHeaders(retried);
           },
         },
         costCapture

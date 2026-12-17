@@ -1302,7 +1302,8 @@ describe("Uncensored.ai billing and usage accounting", () => {
         expect.objectContaining({
           providerJobId: "fixture-empty-1",
           httpStatus: 200,
-          costUsd: 0.05,
+          costUsd: 0.02,
+          costSource: "provider-reported",
         }),
       );
       expect(error).toHaveBeenCalledWith(
@@ -1317,4 +1318,39 @@ describe("Uncensored.ai billing and usage accounting", () => {
       error.mockRestore();
     }
   });
+  it("keeps a failed empty-stream replacement separate from the SDK's original attempt", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    spyOn(logger, "error").mockImplementation(() => undefined);
+    const absorbed = mock(() => Promise.resolve());
+    const fetchImpl = mock(async () =>
+      new Response("supplier unavailable", {
+        status: 503,
+        headers: { "sb-request-id": "fixture-unavailable-retry" },
+      }),
+    ).mockImplementationOnce(async () =>
+      sseResponse([], false, { "sb-request-id": "fixture-original-empty" }),
+    );
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(fetchImpl, { preconnect: fetch.preconnect }),
+      flatModel,
+      absorbed,
+    );
+    const result = streamText({
+      model: provider.chat("uncensored-lm"),
+      prompt: "Empty stream recovery",
+      onError: () => undefined,
+    });
+
+    expect(await result.finishReason).toBe("error");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({ providerJobId: "fixture-unavailable-retry", httpStatus: 503 }),
+    );
+    expect((await result.providerMetadata)?.[ApiProvider.UNCENSORED_AI]).toMatchObject({
+      proxyRequestId: "fixture-original-empty",
+    });
+  });
+
 });

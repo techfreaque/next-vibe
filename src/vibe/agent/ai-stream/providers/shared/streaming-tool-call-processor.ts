@@ -370,6 +370,7 @@ export async function processStreamingResponseWithToolCalls(
   retryEmptyStream?: {
     readonly signal?: AbortSignal | null;
     readonly resend: () => Promise<Response>;
+    readonly onAccepted?: (response: Response) => void;
   },
   /** The finished response's text/reasoning shape, without its text. The
    *  turn's "ended without answer text" row carries it (prod 2026-12-14
@@ -1248,8 +1249,12 @@ export async function processStreamingResponseWithToolCalls(
                   retryResponse &&
                   retryResponse.ok &&
                   retryResponse.body &&
+                  retryResponse.headers
+                    .get("content-type")
+                    ?.includes("text/event-stream") &&
                   !retryEmptyStream.signal?.aborted
                 ) {
+                  retryEmptyStream.onAccepted?.(retryResponse);
                   logger.error(
                     `[${providerName}] Upstream stream ended before the completion event`,
                     buildIncompleteEvidence(true, false, true),
