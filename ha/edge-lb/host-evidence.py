@@ -755,7 +755,9 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             app_class = app if app in PG_APPLICATIONS else ("other" if app else "unspecified")
             details = {"postgresApplication": app_class}
-            if pid and cause in ("connection terminated", "statement canceled", "recovery conflict"):
+            if pid and cause in (
+                "connection terminated", "statement canceled", "recovery conflict", "undefined column",
+            ):
                 details["postgresBackendPid"] = int(pid)
             if sqlstate:
                 details["postgresSqlstate"] = sqlstate
@@ -1320,8 +1322,12 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                         samples.pop(0)
                     if (
                         pg_line
-                        and details.get("postgresDiagnostic")
-                        in ("statement-timeout", "lock-timeout", "user-request", "recovery-conflict")
+                        and (
+                            "postgresColumnContext" in details
+                            or details.get("postgresDiagnostic") in (
+                                "statement-timeout", "lock-timeout", "user-request", "recovery-conflict",
+                            )
+                        )
                     ):
                         pg_prefix = clean_content[:pg_line.start("severity")]
                         postgres_statements[pg_prefix] = sample

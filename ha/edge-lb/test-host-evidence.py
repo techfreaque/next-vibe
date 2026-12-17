@@ -308,19 +308,27 @@ class Evidence(unittest.TestCase):
         )
         self.assertNotIn("private_", json.dumps(report))
 
-    def test_postgres_timeout_samples_keep_only_exact_statement_kind(self):
+    def test_postgres_samples_keep_only_exact_statement_kind(self):
+        for state, error, statement, kind in (
+            ("57014", "canceling statement due to statement timeout", "SELECT private_column FROM private_table", "select"),
+            ("42703", 'column "private_field" of relation "private_relation" does not exist', "UPDATE private_relation SET private_field = 1", "update"),
+        ):
+            with self.subTest(state=state):
+                self.assert_postgres_statement_kind(state, error, statement, kind)
+
+    def assert_postgres_statement_kind(self, state, error, statement, kind):
         at = "2026-12-17T04:19:16.617Z"
         prefix = (
-            "2026-12-17 04:19:16.617 UTC [416] sqlstate=57014 "
+            f"2026-12-17 04:19:16.617 UTC [416] sqlstate={state} "
             "private_user@private_db app=vibe-app "
         )
         other_backend = prefix.replace("[416]", "[417]")
         proc = MagicMock()
         proc.stdout = io.StringIO()
         proc.stderr = io.StringIO(
-            f"{at} {prefix}ERROR: canceling statement due to statement timeout\n"
+            f"{at} {prefix}ERROR: {error}\n"
             f"{at} {other_backend}STATEMENT: DELETE FROM private_table\n"
-            f"{at} {prefix}STATEMENT: SELECT private_column FROM private_table\n"
+            f"{at} {prefix}STATEMENT: {statement}\n"
         )
         proc.wait.return_value = 0
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
@@ -335,7 +343,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(report["metadata"][0]["occurrences"], 1)
         self.assertEqual(
             report["metadata"][0]["hostRuntimeReceipt"]["postgresBackendSamples"],
-            [{"backendPid": 416, "at": at, "statementKind": "select"}],
+            [{"backendPid": 416, "at": at, "statementKind": kind}],
         )
         self.assertNotIn("private_", json.dumps(report))
 
@@ -598,7 +606,7 @@ class Evidence(unittest.TestCase):
                         {
                             "postgresApplication": "psql",
                             "postgresSqlstate": state,
-                            **({"postgresColumnContext": "reference"} if state == "42703" else {}),
+                            **({"postgresColumnContext": "reference", "postgresBackendPid": 416} if state == "42703" else {}),
                         },
                         None,
                     ),
@@ -617,7 +625,7 @@ class Evidence(unittest.TestCase):
                 )
                 self.assertEqual((level, summary), ("error", "PostgreSQL ERROR: undefined column"))
                 self.assertEqual(
-                    details, {"postgresApplication": "psql", "postgresColumnContext": context}
+                    details, {"postgresApplication": "psql", "postgresColumnContext": context, "postgresBackendPid": 416}
                 )
                 self.assertNotIn("private", json.dumps(details))
 
