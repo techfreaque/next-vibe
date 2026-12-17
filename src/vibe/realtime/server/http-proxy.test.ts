@@ -228,7 +228,7 @@ it("correlates a startup refusal and its retry outcome", async () => {
         : undefined;
     expect(typeof requestId).toBe("string");
     expect(warn).toHaveBeenCalledWith(
-      "[Proxy] Request arrived before Next.js was up",
+      "[Proxy] Request arrived before the renderer was ready",
       expect.objectContaining({ requestId, path: "/robots.txt" }),
     );
     expect(warn).toHaveBeenCalledWith(
@@ -612,7 +612,10 @@ it("counts a request body still uploading until it completes or the client leave
   const before = bodyUploadCount();
   const upload = (
     signal?: AbortSignal,
-  ): { controller: ReadableStreamDefaultController<Uint8Array>; done: Promise<Response> } => {
+  ): {
+    controller: ReadableStreamDefaultController<Uint8Array>;
+    done: Promise<Response>;
+  } => {
     let controller!: ReadableStreamDefaultController<Uint8Array>;
     const body = new ReadableStream<Uint8Array>({
       start(c): void {
@@ -898,9 +901,7 @@ it.each([false, true])(
     expect(await response.text()).toBe(
       clientDisconnected ? "" : "Request body read failed",
     );
-    expect(response.headers.get("x-request-id")).toBe(
-      requestId,
-    );
+    expect(response.headers.get("x-request-id")).toBe(requestId);
     expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
       "request-body-read-failed",
     );
@@ -1256,7 +1257,9 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
     finish.resolve();
     expect(await reading).toBe("first last");
     expect(pending).not.toBeNull();
-    expect(sample).toContain("GET /en-US/story 10ms pending read at byte 6, 5ms overlap");
+    expect(sample).toContain(
+      "GET /en-US/story 10ms pending read at byte 6, 5ms overlap",
+    );
     expect(sample).toMatch(/read started \d+ms after headers/);
     expect(sample).not.toContain("fixture-private");
   } finally {
@@ -1265,63 +1268,70 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
   }
 });
 
-it.each([true, false])("records an incomplete upstream response (via edge=%s)", async (viaEdge) => {
-  const requestId = crypto.randomUUID();
-  const edgeRequestId = viaEdge ? crypto.randomUUID() : null;
-  const upstreamSocket = Promise.withResolvers<Socket>();
-  const server = createServer((socket) => {
-    upstreamSocket.resolve(socket);
-    socket.once("data", () => {
-      socket.write(
-        "HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nstart",
-      );
+it.each([true, false])(
+  "records an incomplete upstream response (via edge=%s)",
+  async (viaEdge) => {
+    const requestId = crypto.randomUUID();
+    const edgeRequestId = viaEdge ? crypto.randomUUID() : null;
+    const upstreamSocket = Promise.withResolvers<Socket>();
+    const server = createServer((socket) => {
+      upstreamSocket.resolve(socket);
+      socket.once("data", () => {
+        socket.write(
+          "HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nstart",
+        );
+      });
     });
-  });
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const address = server.address();
-  const error = mock<EndpointLogger["error"]>();
-  try {
-    const response = await handleHttpProxy(
-      new Request("http://localhost/api/en-US/partial-response", {
-        headers: {
-          "x-request-id": requestId,
-          ...(edgeRequestId ? { "x-vibe-edge-request-id": edgeRequestId } : {}),
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    const error = mock<EndpointLogger["error"]>();
+    try {
+      const response = await handleHttpProxy(
+        new Request("http://localhost/api/en-US/partial-response", {
+          headers: {
+            "x-request-id": requestId,
+            ...(edgeRequestId
+              ? { "x-vibe-edge-request-id": edgeRequestId }
+              : {}),
+          },
+        }),
+        {
+          nextPort: address && typeof address !== "string" ? address.port : 0,
+          logger: { ...logger, error },
+          isShuttingDown: () => false,
         },
-      }),
-      {
-        nextPort: address && typeof address !== "string" ? address.port : 0,
-        logger: { ...logger, error },
-        isShuttingDown: () => false,
-      },
-    );
-    expect(response.status).toBe(200);
-    (await upstreamSocket.promise).end();
-    await expect(response.text()).rejects.toThrow();
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(
-      "[Proxy] Upstream response failed mid-body",
-      expect.objectContaining({
-        requestId,
-        edgeRequestId,
-        status: 200,
-      }),
-    );
-    expect(await readRequestReceipt(edgeRequestId ?? requestId)).toMatchObject({
-      outcome: "upstream-response-interrupted",
-      responseStatus: 200,
-      appCompleted: null,
-    });
-    expect(await readRequestReceipt(requestId)).toMatchObject({
-      outcome: "upstream-response-interrupted",
-      responseStatus: 200,
-      ...(edgeRequestId && { ingressRequestId: edgeRequestId }),
-    });
-  } finally {
-    server.close();
-  }
-});
+      );
+      expect(response.status).toBe(200);
+      (await upstreamSocket.promise).end();
+      await expect(response.text()).rejects.toThrow();
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[Proxy] Upstream response failed mid-body",
+        expect.objectContaining({
+          requestId,
+          edgeRequestId,
+          status: 200,
+        }),
+      );
+      expect(
+        await readRequestReceipt(edgeRequestId ?? requestId),
+      ).toMatchObject({
+        outcome: "upstream-response-interrupted",
+        responseStatus: 200,
+        appCompleted: null,
+      });
+      expect(await readRequestReceipt(requestId)).toMatchObject({
+        outcome: "upstream-response-interrupted",
+        responseStatus: 200,
+        ...(edgeRequestId && { ingressRequestId: edgeRequestId }),
+      });
+    } finally {
+      server.close();
+    }
+  },
+);
 
 it("joins a cancelled large response without claiming the renderer finished", async () => {
   const edgeRequestId = crypto.randomUUID();

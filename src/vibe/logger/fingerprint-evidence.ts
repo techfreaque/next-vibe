@@ -99,6 +99,7 @@ const GUEST_GEO_LOOKUP_LATE =
  */
 const PROXY_RENDERER_UNREACHABLE = new Set([
   "[Proxy] Next.js went down before crash",
+  "[Proxy] Renderer connection refused after serving requests",
   "[Proxy] Server not ready, retrying",
   "[Proxy] Server unreachable",
   "[Proxy] Upstream unavailable for a non-retriable request",

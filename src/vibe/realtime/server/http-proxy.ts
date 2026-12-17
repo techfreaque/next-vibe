@@ -647,33 +647,35 @@ function endTracking(inFlight: symbol): void {
 }
 
 /**
- * On first ECONNREFUSED, dump recent request history. Before Next.js has ever
- * answered, this is the boot window (it never went down); that is reported
- * separately so a real crash stays an unambiguous signal. Both carry uptime.
+ * On first ECONNREFUSED, dump recent request history. A refusal during
+ * renderer boot and one after a successful response have distinct severity.
  */
 function logFirstRefusal(
   logger: EndpointLogger,
   requestId: string,
   path: string,
   method: string,
+  targetPort: number,
 ): void {
+  const refusal = {
+    ...rendererIncident(),
+    requestId,
+    path: sanitizeRoutePath(path),
+    method,
+    targetPort,
+    errorCode: "ECONNREFUSED",
+    uptime: Math.floor(process.uptime()),
+    recent: summarizeRecentRequests(),
+  };
   if (lastUpstreamOkAt === 0) {
-    logger.warn("[Proxy] Request arrived before Next.js was up", {
-      requestId,
-      path,
-      method,
-      uptime: Math.floor(process.uptime()),
-      recent: summarizeRecentRequests(),
-    });
+    logger.warn(
+      "[Proxy] Request arrived before the renderer was ready",
+      refusal,
+    );
   } else {
-    logger.error("[Proxy] Next.js went down before crash", {
-      ...rendererIncident(),
-      requestId,
-      path,
-      method,
-      uptime: Math.floor(process.uptime()),
+    logger.error("[Proxy] Renderer connection refused after serving requests", {
+      ...refusal,
       lastUpstreamOkMsAgo: Date.now() - lastUpstreamOkAt,
-      recent: summarizeRecentRequests(),
     });
   }
 }
@@ -983,7 +985,13 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     const shuttingDown = a.isShuttingDown();
     if (refused && !shuttingDown && a.isIdempotent) {
       if (a.attempt === 0) {
-        logFirstRefusal(logger, requestId, url.pathname, req.method);
+        logFirstRefusal(
+          logger,
+          requestId,
+          url.pathname,
+          req.method,
+          a.nextPort,
+        );
       }
       a.onRefused("ECONNREFUSED");
       return null;
@@ -1950,13 +1958,16 @@ async function forwardHttpRequest(
               // Non-idempotent methods and shutdown: return 502/503 immediately.
               if (isConnRefused && !shuttingDown && isIdempotent) {
                 lastProxyError = errorCode;
-                // On first ECONNREFUSED, dump recent request history. Before
-                // Next.js has ever answered, this is the boot window (it never went
-                // down); that is reported separately so a real crash stays an
-                // unambiguous signal. Both carry uptime.
+                // Include recent requests on the first refusal.
                 if (attempt === 0) {
                   retryRequestId = requestId;
-                  logFirstRefusal(logger, requestId, url.pathname, req.method);
+                  logFirstRefusal(
+                    logger,
+                    requestId,
+                    url.pathname,
+                    req.method,
+                    nextPort,
+                  );
                 }
                 settle(null); // null = retry
                 return;
