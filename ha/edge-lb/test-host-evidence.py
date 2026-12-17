@@ -390,6 +390,7 @@ class Evidence(unittest.TestCase):
     def test_edge_upload_receipt_reports_an_upload_that_ended_early(self):
         domain = "example.test"
         request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"
+        ingress_id = "22222222-2222-4222-8222-222222222222"
         cut = {
             "level": "info",
             "logger": "http.log.access.unbottled_api_write",
@@ -399,6 +400,7 @@ class Evidence(unittest.TestCase):
             "request_content_length": "17681374",
             "duration": 20.775233933,
             "api_request_id": request_id,
+            "edge_ingress_request_id": ingress_id,
             "api_path": "/api/en-GLOBAL/vibe/agent/ai-stream/stream",
         }
         self.assertEqual(
@@ -408,6 +410,7 @@ class Evidence(unittest.TestCase):
                 "Edge upload receipt",
                 {
                     "edgeReceiptRequestId": request_id,
+                    "edgeIngressRequestId": ingress_id,
                     "bytesRead": 17390250,
                     "contentLength": 17681374,
                     "elapsedMs": 20775,

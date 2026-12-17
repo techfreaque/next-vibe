@@ -305,6 +305,7 @@ describe("edgeUploadReceipt", () => {
     {
       hostRuntimeReceipt: {
         edgeReceiptRequestId: ID,
+        edgeIngressRequestId: INGRESS_ID,
         bytesRead: 17_390_250,
         contentLength: 17_681_374,
         elapsedMs: 20_775,
@@ -313,7 +314,14 @@ describe("edgeUploadReceipt", () => {
   ];
 
   test("stores the edge's record under the browser request id", async () => {
-    const entries: Record<string, string> = {};
+    const entries: Record<string, string> = {
+      [INGRESS_ID]: JSON.stringify({
+        outcome: "upstream-response-interrupted",
+        elapsedMs: 200,
+        responseStatus: 200,
+        at: Date.now(),
+      }),
+    };
     const store: RequestReceiptStore = {
       put: async (key, value) => {
         entries[key] = value;
@@ -324,6 +332,11 @@ describe("edgeUploadReceipt", () => {
     const evidence = await requestReceiptEvidence([{ requestId: ID }], store);
     expect(evidence?.["serverReceiptOutcome"]).toBe("edge-upload-cut");
     expect(evidence?.["serverReceiptReceivedBytes"]).toBe(17_390_250);
+    expect(evidence?.["serverReceiptIngressRequestId"]).toBe(INGRESS_ID);
+    expect(evidence?.["responseServerReceipt"]).toMatchObject({
+      edgeRequestId: INGRESS_ID,
+      appResponseOutcome: "upstream-response-interrupted",
+    });
   });
 
   test("keeps an app receipt and ignores malformed reports", async () => {
@@ -362,7 +375,17 @@ describe("edgeUploadReceipt", () => {
       get: async (key) => empty[key] ?? null,
     };
     await edgeUploadReceipt(
-      [{ hostRuntimeReceipt: { edgeReceiptRequestId: "nope", elapsedMs: 1 } }],
+      [
+        { hostRuntimeReceipt: { edgeReceiptRequestId: "nope", elapsedMs: 1 } },
+        {
+          hostRuntimeReceipt: {
+            edgeReceiptRequestId: ID,
+            bytesRead: 1024,
+            contentLength: 1024,
+            elapsedMs: 250,
+          },
+        },
+      ],
       emptyStore,
     );
     expect(Object.keys(empty)).toEqual([]);

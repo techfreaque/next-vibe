@@ -742,17 +742,15 @@ def edge_upload_receipt(event):
         or elapsed is None
     ):
         return None
-    return (
-        "warn",
-        EDGE_UPLOAD_RECEIPT_MESSAGE,
-        {
-            "edgeReceiptRequestId": receipt["api_request_id"],
-            "bytesRead": read,
-            "contentLength": announced,
-            "elapsedMs": elapsed,
-        },
-        None,
-    )
+    details = {
+        "edgeReceiptRequestId": receipt["api_request_id"],
+        "bytesRead": read,
+        "contentLength": announced,
+        "elapsedMs": elapsed,
+    }
+    if "edge_ingress_request_id" in receipt:
+        details["edgeIngressRequestId"] = receipt["edge_ingress_request_id"]
+    return "warn", EDGE_UPLOAD_RECEIPT_MESSAGE, details, None
 
 
 def runtime_diagnostic_receipt(role, line, domain):

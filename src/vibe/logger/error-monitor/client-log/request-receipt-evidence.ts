@@ -2,8 +2,7 @@
  * Stamps a browser transport failure with what the app nodes saw of that
  * request (see realtime/server/request-receipts.ts): did the upload die
  * mid-body (and at which byte), or did the browser leave before the response.
- * Absence is stated as "none-recorded": no app node saw the request end
- * abnormally, so it either finished here or never arrived.
+ * "none-recorded" means there is no receipt in the stores queried.
  */
 
 import "server-only";
@@ -102,14 +101,16 @@ async function httpAttemptReceipt(
       ? appResponseReceipt(responseEdgeId, store)
       : null,
   ]);
-  // When the browser lost the response before headers, only the app's
-  // receipt may know the ingress ID under which the response copy was saved.
-  const appIngressId = receiptId(request["serverReceiptIngressRequestId"]);
-  const joinedEdgeId = appIngressId ?? responseEdgeId;
+  // When the browser lost the response before headers, a server receipt can
+  // still name the ingress ID under which the response copy was saved.
+  const serverIngressId =
+    receiptId(request["serverReceiptIngressRequestId"]) ??
+    receiptId(upload["serverReceiptIngressRequestId"]);
+  const joinedEdgeId = serverIngressId ?? responseEdgeId;
   const ingressIdMismatch =
-    appIngressId !== null &&
+    serverIngressId !== null &&
     responseEdgeId !== null &&
-    appIngressId !== responseEdgeId;
+    serverIngressId !== responseEdgeId;
   const response =
     joinedEdgeId === null || joinedEdgeId === id
       ? null
@@ -218,8 +219,6 @@ function handshakeRequestId(value: LoggerMetadata | undefined): string | null {
   return readEdgeRequestId(value.requestId);
 }
 
-const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;
-
 function receiptId(value: LoggerMetadata | undefined): string | null {
   return typeof value === "string" ? readEdgeRequestId(value) : null;
 }
@@ -257,21 +256,29 @@ export async function edgeUploadReceipt(
     ) {
       continue;
     }
-    const requestId = receipt["edgeReceiptRequestId"];
+    const requestId = receiptId(receipt["edgeReceiptRequestId"]);
+    const ingressRequestId = receiptId(receipt["edgeIngressRequestId"]);
     const elapsedMs = receiptNumber(receipt["elapsedMs"]);
+    const receivedBytes = receiptNumber(receipt["bytesRead"]);
+    const contentLength = receiptNumber(receipt["contentLength"]);
     if (
-      typeof requestId === "string" &&
-      EDGE_REQUEST_ID.test(requestId) &&
-      elapsedMs !== null
+      requestId !== null &&
+      elapsedMs !== null &&
+      receivedBytes !== null &&
+      contentLength !== null &&
+      Number.isSafeInteger(receivedBytes) &&
+      Number.isSafeInteger(contentLength) &&
+      receivedBytes < contentLength
     ) {
       await recordRequestReceipt(
         requestId,
         {
           outcome: "edge-upload-cut",
-          receivedBytes: receiptNumber(receipt["bytesRead"]),
-          contentLength: receiptNumber(receipt["contentLength"]),
+          receivedBytes,
+          contentLength,
           elapsedMs,
           at: Date.now(),
+          ...(ingressRequestId !== null && { ingressRequestId }),
         },
         store,
         "edge-upload",
