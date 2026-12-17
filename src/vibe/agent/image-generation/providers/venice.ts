@@ -21,6 +21,7 @@ import {
 } from "../../ai-stream/repository/core/constants";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { agentEnv } from "../../env";
+import { compactImageForVision } from "../../shared/compact-vision-image";
 import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
@@ -719,6 +720,7 @@ async function editWithVenice(params: {
     // a base64 data URI: decode it, never fetch it. Only a public third-party
     // URL is fetched, SSRF-guarded and fixture-aware.
     let refBase64: string;
+    let referenceMimeType: string;
     const refuseNonImageReference = (mimeType: string): ResponseType<never> =>
       withHttpFailureSource(
         logger,
@@ -740,6 +742,7 @@ async function editWithVenice(params: {
         return refuseNonImageReference(inline.mimeType);
       }
       refBase64 = inline.base64;
+      referenceMimeType = inline.mimeType;
     } else {
       const referenceFetchEvidence: {
         redirectHops: number | null;
@@ -815,6 +818,7 @@ async function editWithVenice(params: {
       phase = "reference-body";
       const refArrayBuf = await refRes.arrayBuffer();
       refBase64 = Buffer.from(new Uint8Array(refArrayBuf)).toString("base64");
+      referenceMimeType = contentType;
     }
 
     // Sample the encoded header first to avoid decoding another full copy
@@ -853,24 +857,58 @@ async function editWithVenice(params: {
     }
 
     phase = "edit-headers";
-    const editRequestStartedAt = performance.now();
-    const response = await fetchImpl(VENICE_IMAGE_EDIT_URL, {
-      method: "POST",
-      headers: {
-        // eslint-disable-next-line i18next/no-literal-string
-        Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: providerModel,
-        prompt,
-        image: refBase64,
-        aspect_ratio: aspectRatio,
-        safe_mode: false,
-        output_format: "webp",
-      }),
-      ...(abortSignal ? { signal: abortSignal } : {}),
-    });
+    let editRequestStartedAt = performance.now();
+    const sendEdit = (image: string): Promise<Response> =>
+      fetchImpl(VENICE_IMAGE_EDIT_URL, {
+        method: "POST",
+        headers: {
+          // eslint-disable-next-line i18next/no-literal-string
+          Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: providerModel,
+          prompt,
+          image,
+          aspect_ratio: aspectRatio,
+          safe_mode: false,
+          output_format: "webp",
+        }),
+        ...(abortSignal ? { signal: abortSignal } : {}),
+      });
+    const originalReferenceBase64Chars = refBase64.length;
+    const originalReferenceBytes = Buffer.byteLength(refBase64, "base64");
+    let response = await sendEdit(refBase64);
+    editResponse = response;
+    if (
+      response.status === 413 &&
+      isHtmlReferenceContentType(response.headers.get("content-type") ?? "") &&
+      !abortSignal?.aborted
+    ) {
+      // The gateway rejected the request body before the edit ran. Preserve
+      // the original upload and resize only the copy sent to Venice.
+      const compacted = await compactImageForVision(
+        Buffer.from(refBase64, "base64"),
+        referenceMimeType,
+        logger,
+      );
+      if (compacted.compacted && !abortSignal?.aborted) {
+        logger.error(
+          "[Venice Images] Edit gateway rejected the original request body",
+          {
+            status: response.status,
+            model: providerModel,
+            originalReferenceBase64Chars,
+            compactedReferenceBytes: compacted.bytes.byteLength,
+            providerEdgeId: readProviderEdgeId(response.headers),
+          },
+        );
+        void response.body?.cancel().catch(() => undefined);
+        refBase64 = compacted.bytes.toString("base64");
+        editRequestStartedAt = performance.now();
+        response = await sendEdit(refBase64);
+      }
+    }
     editResponse = response;
     const editHeadersAt = performance.now();
     phase = "edit-body";
@@ -890,6 +928,9 @@ async function editWithVenice(params: {
         retryAfter: response.headers.get("retry-after"),
         referenceKind: inline ? "inline" : "downloaded",
         referenceBase64Chars: refBase64.length,
+        ...(refBase64.length !== originalReferenceBase64Chars && {
+          originalReferenceBase64Chars,
+        }),
         promptLength: prompt.length,
         contentType:
           response.headers.get("content-type")?.split(";")[0] ?? null,
@@ -994,7 +1035,7 @@ async function editWithVenice(params: {
         ...readVeniceResponseEvidence(response),
         editReference: {
           kind: inline ? "inline" : "downloaded",
-          decodedBytes: Buffer.byteLength(refBase64, "base64"),
+          decodedBytes: originalReferenceBytes,
           width: referenceDimensions?.width ?? null,
           height: referenceDimensions?.height ?? null,
           outputBytes: outArrayBuf.byteLength,

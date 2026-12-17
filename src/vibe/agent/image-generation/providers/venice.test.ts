@@ -145,6 +145,59 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
   }
 });
 
+it("retries a Venice gateway 413 with a smaller copy of the edit reference", async () => {
+  const width = 768;
+  const height = 1536;
+  const source = await sharp({
+    create: { width, height, channels: 3, background: "#2b6ec6" },
+  })
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  const references: Buffer[] = [];
+  const handler = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const body: { image: string; prompt: string; aspect_ratio: string } =
+      JSON.parse(String(init?.body));
+    expect(body.prompt).toBe("fixture");
+    expect(body.aspect_ratio).toBe("9:16");
+    references.push(Buffer.from(body.image, "base64"));
+    if (references.length === 1) {
+      return new Response("<html>Payload Too Large</html>", {
+        status: 413,
+        headers: { "content-type": "text/html" },
+      });
+    }
+    return new Response(new Uint8Array([1]), {
+      headers: { "content-type": "image/webp" },
+    });
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error");
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.PORTRAIT_1792,
+    aspectRatio: "9:16",
+    inputMediaUrl: `data:image/png;base64,${source.toString("base64")}`,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+
+  expect(result.success).toBe(true);
+  expect(handler).toHaveBeenCalledTimes(2);
+  expect(references[0]?.equals(source)).toBe(true);
+  const compacted = references[1];
+  if (!compacted) {
+    expect.unreachable("The retry must send an edit reference");
+  }
+  expect(compacted.byteLength).toBeLessThan(source.byteLength);
+  expect(await sharp(compacted).metadata()).toMatchObject({ width, height });
+  expect(error).toHaveBeenCalledWith(
+    "[Venice Images] Edit gateway rejected the original request body",
+    expect.objectContaining({ status: 413, model: "qwen-edit-uncensored" }),
+  );
+});
+
 it.each(["lustify-v8", "chroma"])(
   "retains %s's wire size and Venice content decision on a successful response",
   async (providerModel) => {
