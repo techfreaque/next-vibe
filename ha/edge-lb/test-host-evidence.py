@@ -1243,6 +1243,20 @@ class Evidence(unittest.TestCase):
         del request["headers"]["X-Deployment-Id"]
         self.assertNotIn("private-thread", json.dumps(receipt))
         self.assertEqual(receipt[3], edge_id)
+        for remote, expected_hop in (
+            ("::ffff:127.0.0.1", "internal-loopback"),
+            ("127.0.0.2", "internal-loopback"),
+            ("not-an-address", None),
+            (None, None),
+        ):
+            event = {**wav_client, "request": {**request, "remote_ip": remote}}
+            writer = host.runtime_diagnostic_receipt("caddy", json.dumps(event), domain)
+            self.assertEqual(writer[0], "warn")
+            self.assertEqual(writer[2].get("edgeHop"), expected_hop)
+            if expected_hop is None:
+                event["error"] = "reading: context canceled"
+                reader = host.runtime_diagnostic_receipt("caddy", json.dumps(event), domain)
+                self.assertEqual(reader[0], "warn")
         request["headers"]["Next-Router-Segment-Prefetch"] = ["/_tree"]
         request["headers"]["X-Vibe-Edge-Request-Id"] = [edge_id + "\n"]
         receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(wav_client), domain)

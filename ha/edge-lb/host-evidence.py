@@ -6,6 +6,7 @@ import fcntl
 import gzip
 import hashlib
 import importlib.util
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -471,12 +472,20 @@ def incomplete_response_details(event, error_lower):
         else {}
     )
     remote_ip = request.get("remote_ip")
-    if remote_ip in ("127.0.0.1", "::1"):
-        details["edgeHop"] = "internal-loopback"
-    elif hdrs.get("x-ha-relay") == ["1"]:
-        details["edgeHop"] = "peer-relay-in"
-    else:
-        details["edgeHop"] = "public-edge"
+    if isinstance(remote_ip, str):
+        try:
+            peer = ipaddress.ip_address(remote_ip)
+        except ValueError:
+            peer = None
+        if isinstance(peer, ipaddress.IPv6Address) and peer.ipv4_mapped:
+            peer = peer.ipv4_mapped
+        if peer is not None:
+            if peer.is_loopback:
+                details["edgeHop"] = "internal-loopback"
+            elif hdrs.get("x-ha-relay") == ["1"]:
+                details["edgeHop"] = "peer-relay-in"
+            else:
+                details["edgeHop"] = "public-edge"
     raw_uri = request.get("uri")
     path = raw_uri.split("?", 1)[0] if isinstance(raw_uri, str) else ""
     dest = next(
@@ -595,6 +604,7 @@ def response_read_canceled(logger, details, error):
     return (
         logger == "http.handlers.reverse_proxy"
         and error == "reading: context canceled"
+        and "edgeHop" in details
         and details.get("requestClass") != "admission-probe"
         and details.get("targetClass") in (
             "origin-loopback", "peer-loopback", "peer-edge", "app-origin",
