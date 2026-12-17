@@ -277,13 +277,19 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
   });
 
   it("reports a commit abort with the request and database lifecycle evidence", async () => {
-    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
     const page: { visibilityState: DocumentVisibilityState } = {
       visibilityState: "visible",
     };
     const request = new EventTarget();
     const transaction = Object.assign(new EventTarget(), {
-      error: new DOMException("Internal error committing transaction.", "OperationError"),
+      error: new DOMException(
+        "Internal error committing transaction.",
+        "OperationError",
+      ),
       durability: "default",
       objectStore: () => ({
         put: (): EventTarget => {
@@ -549,7 +555,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
             ? { ok: true, value: "[saved attachment]" }
             : {
                 ok: false,
-                error: new DOMException("The operation was aborted.", "AbortError"),
+                error: new DOMException(
+                  "The operation was aborted.",
+                  "AbortError",
+                ),
                 stage: "open-request",
               },
         );
@@ -612,10 +621,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     try {
       const backend = createIndexedDbBackend();
       const store = createLargeStorage(() => backend);
-      expect(await Promise.all([
-        store.getItem("incognito_threads", logger),
-        store.getItem("incognito_folders", logger),
-      ])).toEqual(["[value for incognito_threads]", "[value for incognito_folders]"]);
+      expect(
+        await Promise.all([
+          store.getItem("incognito_threads", logger),
+          store.getItem("incognito_folders", logger),
+        ]),
+      ).toEqual([
+        "[value for incognito_threads]",
+        "[value for incognito_folders]",
+      ]);
       expect(opens).toBe(2);
       expect(calls).toHaveLength(2);
       for (const warning of calls) {
@@ -631,7 +645,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       }
 
       closing.dispatchEvent(new Event("close"));
-      expect(await store.getItem("incognito_threads", logger)).toBe("[value for incognito_threads]");
+      expect(await store.getItem("incognito_threads", logger)).toBe(
+        "[value for incognito_threads]",
+      );
       expect(opens).toBe(2);
     } finally {
       if (original) {
@@ -646,10 +662,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     const local = new FakeLocalStorage();
     installLocalStorage(local);
     const { backend } = createMemoryBackend();
-    const broken = (): Promise<{ ok: false; error: string; stage: "open-request" }> =>
+    const broken = (): Promise<{
+      ok: false;
+      error: string;
+      stage: "open-request";
+    }> =>
       Promise.resolve({
         ok: false,
-        error: "UnknownError Internal error opening backing store for indexedDB.open.",
+        error:
+          "UnknownError Internal error opening backing store for indexedDB.open.",
         stage: "open-request",
       });
     backend.put = broken;
@@ -682,7 +703,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     const fileFailure = {
       ok: false,
       stage: "open-request",
-      error: new DOMException("Unable to open database file on disk", "UnknownError"),
+      error: new DOMException(
+        "Unable to open database file on disk",
+        "UnknownError",
+      ),
     } as const;
     backend.put = async () => fileFailure;
     backend.delete = async () => fileFailure;
@@ -705,9 +729,47 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(data.get("incognito_folders")).toBe("[old folders]");
     await store.setItem("incognito_threads", "[saved chat]", logger);
     await store.removeItem("incognito_folders", logger);
-    expect(await store.getItem("incognito_threads", logger)).toBe("[saved chat]");
+    expect(await store.getItem("incognito_threads", logger)).toBe(
+      "[saved chat]",
+    );
     expect(data.get("incognito_threads")).toBe("[saved chat]");
     expect(data.has("incognito_folders")).toBe(false);
+  });
+
+  it("keeps incognito changes readable after an open fails before any upgrade", async () => {
+    const { backend, data } = createMemoryBackend();
+    const put = backend.put;
+    const remove = backend.delete;
+    const openFailure = {
+      ok: false,
+      stage: "open-request",
+      error: new DOMException(
+        "A mutation operation was attempted on a database that did not allow mutations.",
+        "InvalidStateError",
+      ),
+      openRequest: { elapsedMs: 17, upgradeStarted: false },
+    } as const;
+    backend.put = async () => openFailure;
+    backend.delete = async () => openFailure;
+    data.set("incognito_threads", "older thread");
+    data.set("chat-draft:attachments", "deleted draft");
+    const store = createLargeStorage(() => backend);
+
+    await store.setItem("incognito_threads", "new thread", logger);
+    await store.removeItem("chat-draft:attachments", logger);
+    expect(await store.getItem("incognito_threads", logger)).toBe("new thread");
+    expect(await store.getItem("chat-draft:attachments", logger)).toBeNull();
+    expect(calls).toMatchObject([
+      { level: "error", context: { indexedDbRetainedForPage: true } },
+      { level: "warn", context: { indexedDbRetainedForPage: true } },
+    ]);
+
+    backend.put = put;
+    backend.delete = remove;
+    await store.setItem("incognito_threads", "saved thread", logger);
+    await store.removeItem("chat-draft:attachments", logger);
+    expect(data.get("incognito_threads")).toBe("saved thread");
+    expect(data.has("chat-draft:attachments")).toBe(false);
   });
 
   it("keeps a removed draft hidden when the delete retry cannot reopen IndexedDB", async () => {
@@ -1361,11 +1423,16 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
       if (!call) {
         return undefined;
       }
-      return fingerprintFromEvidence("error", null, `[client] ${call.message}`, [
-        { locale: "en-GLOBAL" },
-        call.context,
-        { route, userAgent: DESKTOP_CHROME },
-      ]);
+      return fingerprintFromEvidence(
+        "error",
+        null,
+        `[client] ${call.message}`,
+        [
+          { locale: "en-GLOBAL" },
+          call.context,
+          { route, userAgent: DESKTOP_CHROME },
+        ],
+      );
     };
     const first = sample("/en-GLOBAL/story", "theme_v2");
     expect(first).toBeDefined();

@@ -878,12 +878,12 @@ export function createIndexedDbBackend(options?: {
       // Pending operations can share bounded retries without replaying a write.
       // Safari's WebIDBServer reconnect needs a brief backoff; generic
       // UnknownError keeps a single immediate retry.
-      const isUnknownOpenError =
+      const retryableOpenError =
         !first.ok &&
         first.stage === "open-request" &&
         typeof first.error !== "string" &&
-        first.error.name === "UnknownError";
-      if (!isUnknownOpenError) {
+        (first.error.name === "UnknownError" || isReadOnlyOpenFailure(first));
+      if (!retryableOpenError) {
         if (!first.ok) {
           dbPromise = null;
         }
@@ -1077,6 +1077,16 @@ function isIndexedDbFileUnavailable(failure: LargeStoreFailure): boolean {
     typeof failure.error !== "string" &&
     failure.error.name === "UnknownError" &&
     /unable to open database file on disk/i.test(failure.error.message)
+  );
+}
+
+function isReadOnlyOpenFailure(failure: LargeStoreFailure): boolean {
+  return (
+    failure.stage === "open-request" &&
+    failure.openRequest?.upgradeStarted === false &&
+    typeof failure.error !== "string" &&
+    failure.error.name === "InvalidStateError" &&
+    failure.error.message.includes("database that did not allow mutations")
   );
 }
 
@@ -1494,7 +1504,9 @@ export function createLargeStorage(
           : written.error.message) === "transaction aborted";
       if (
         currentWrite &&
-        (visibleCommitAborted || isIndexedDbFileUnavailable(written))
+        (visibleCommitAborted ||
+          isIndexedDbFileUnavailable(written) ||
+          isReadOnlyOpenFailure(written))
       ) {
         if (visibleCommitAborted && typeof document !== "undefined") {
           // The staged write rolled back. Retry the latest value on the next
@@ -1610,7 +1622,8 @@ export function createLargeStorage(
           });
         } else if (
           !removed.ok &&
-          isIndexedDbFileUnavailable(removed) &&
+          (isIndexedDbFileUnavailable(removed) ||
+            isReadOnlyOpenFailure(removed)) &&
           writeVersions.get(key) === version
         ) {
           retainedValues.set(key, null);
