@@ -681,8 +681,10 @@ export async function middleware(
         matchesAppOrigin(vitalsReferer, coreEnv.NEXT_PUBLIC_APP_URL) === true &&
         ((vitalsDocumentLead === "degraded" &&
           isPublicDocumentPath(vitalsRefererPath)) ||
-          (vitalsCsrf === undefined &&
-            !request.headers.has(CSRF_TOKEN_HEADER_NAME) &&
+          ((vitalsCsrf === undefined
+            ? !request.headers.has(CSRF_TOKEN_HEADER_NAME)
+            : vitalsCsrf.length >= 32 &&
+              request.headers.get(CSRF_TOKEN_HEADER_NAME) === vitalsCsrf) &&
             matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
             permitsGuestDocumentProof(vitalsRefererPath) &&
             verifyGuestDocumentProof(
@@ -704,7 +706,8 @@ export async function middleware(
         // was set on the document or sent with its navigation. A document
         // receipt and matching CSRF token also work if the browser omitted
         // the lead timing entry.
-        // A signed public document proof also covers loss of both cookies.
+        // A signed document proof also covers a missing edge receipt and
+        // loss of either or both cookies.
         // Every recovery provisions a fresh guest without granting access to
         // the original guest's data.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);

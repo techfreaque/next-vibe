@@ -1643,6 +1643,16 @@ it.each(["story", "threads/incognito/new"])(
     expect(recovered.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
     expect(recovered.cookies.has(CSRF_TOKEN_COOKIE_NAME)).toBe(true);
     expect(create).toHaveBeenCalledTimes(2);
+
+    const csrf = crypto.randomUUID().replaceAll("-", "");
+    beacon.cookies.set(CSRF_TOKEN_COOKIE_NAME, csrf);
+    beacon.headers.set(CSRF_TOKEN_HEADER_NAME, "wrong-token");
+    expect((await middleware(beacon, options)).status).toBe(401);
+    beacon.headers.set(CSRF_TOKEN_HEADER_NAME, csrf);
+    const partialRecovery = await proxy(beacon);
+    expect(partialRecovery.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+    expect(partialRecovery.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
+    expect(create).toHaveBeenCalledTimes(3);
   },
 );
 
@@ -1665,6 +1675,7 @@ it("asks a stale chat document to refresh its identity without admitting the set
   expect(response.headers.get("server-timing")).toBe(CHAT_SETTINGS_IDENTITY_MISSING_METRIC);
   expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
 
+  settings.cookies.delete(CSRF_TOKEN_COOKIE_NAME);
   settings.headers.delete("cookie");
   const cookieless = await middleware(settings, options);
   expect(cookieless.status).toBe(401);
