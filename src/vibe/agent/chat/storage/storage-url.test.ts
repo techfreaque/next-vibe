@@ -157,6 +157,19 @@ describe("mediaUrlSchema", () => {
         .success,
     ).toBe(false);
   });
+  it("accepts an encoded Cortex upload filename and rejects malformed paths", () => {
+    expect(
+      mediaUrlSchema.safeParse("/uploads/audio/thread/sample%2Dwav.md").success,
+    ).toBe(true);
+    for (const value of [
+      "/uploads/audio/thread/sample%ZZ.wav.md",
+      "/uploads/audio/thread/%2e%2e/file.md",
+      "/uploads/audio/thread%2fother/file.md",
+    ]) {
+      expect(mediaUrlSchema.safeParse(value).success).toBe(false);
+    }
+  });
+
   it("accepts a portable storage path (what tool results now return)", () => {
     expect(mediaUrlSchema.safeParse(PORTABLE).success).toBe(true);
   });

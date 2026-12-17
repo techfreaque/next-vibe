@@ -133,6 +133,20 @@ export function findStorageUrls(text: string): string[] {
   return text.match(new RegExp(STORAGE_URL_SOURCE, "g")) ?? [];
 }
 
+/** Cortex upload links may percent-encode characters within path segments. */
+function isCortexUploadLink(value: string): boolean {
+  if (!value.startsWith("/uploads/") || /%(?:2f|5c)/i.test(value)) {
+    return false;
+  }
+  try {
+    return /^\/uploads\/(?:images|audio|video|documents|other)\/[\w-]+\/[\w-]+\.md$/.test(
+      decodeURIComponent(value),
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Request-field schema for media URLs an AI or user passes back in: an
  * absolute URL OR a portable storage path (what tool results now return).
@@ -144,9 +158,7 @@ export const mediaUrlSchema = z
     (value) =>
       isStorageUrl(value) ||
       parseUrl(value) !== null ||
-      /^\/uploads\/(?:images|audio|video|documents|other)\/[\w-]+\/[\w-]+\.md$/.test(
-        value,
-      ),
+      isCortexUploadLink(value),
     {
       message:
         "Expected an absolute URL, a storage file path or a Cortex upload path",
