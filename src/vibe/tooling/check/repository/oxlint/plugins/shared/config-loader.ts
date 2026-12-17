@@ -10,9 +10,10 @@
  * - Compiled output (dist folder)
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { COMPILED_CHECK_CONFIG_SEGMENTS } from "../../../../config/constants";
 import { findCheckConfigRoot } from "../../../../config/find-root";
 import type {
   BoilerplatePluginConfig,
@@ -100,15 +101,35 @@ function findProjectRoot(): string {
   );
 }
 
+function isCurrentCompile(compiledPath: string, sourcePath: string): boolean {
+  try {
+    return statSync(compiledPath).mtimeMs >= statSync(sourcePath).mtimeMs;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Get all possible config file paths to try
  */
 function getConfigPaths(): string[] {
   const projectRoot = findProjectRoot();
 
+  const sourcePath = resolve(projectRoot, "check.config.ts");
+  // Under Node, the standalone checker compiles check.config.ts to ESM before
+  // it runs oxlint. Node may not be able to require the .ts file itself (a
+  // CommonJS project, or no type stripping), so use the compiled copy while
+  // it is current.
+  const compiledPath = resolve(projectRoot, ...COMPILED_CHECK_CONFIG_SEGMENTS);
+  const compiled =
+    typeof Bun === "undefined" && isCurrentCompile(compiledPath, sourcePath)
+      ? [compiledPath]
+      : [];
+
   return [
+    ...compiled,
     // TypeScript source (Bun runtime, development)
-    resolve(projectRoot, "check.config.ts"),
+    sourcePath,
     // JavaScript compiled (Node.js runtime, production)
     resolve(projectRoot, "check.config.js"),
     // NPM package scenarios

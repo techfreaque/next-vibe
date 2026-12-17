@@ -45,9 +45,34 @@ process.stdout.write(pack.filename);
 NODE
 )
 
+# Run the checker the way npm users do: Node only. CI installs Bun to build the
+# package, so hide every PATH entry that provides a bun executable.
+node_only_path=""
+IFS=: read -r -a path_entries <<< "$PATH"
+for entry in "${path_entries[@]}"; do
+  if [[ -n "$entry" && ! -x "$entry/bun" ]]; then
+    node_only_path="${node_only_path:+$node_only_path:}$entry"
+  fi
+done
+export PATH="$node_only_path"
+if command -v bun >/dev/null; then
+  printf '%s\n' 'bun is still on PATH; the smoke test must run without it.' >&2
+  exit 1
+fi
+
+# The bin must start with exactly one Node shebang (3.3.3 shipped two and
+# 3.3.0 asked for bun).
+bin_file="$package_dir/bin/vibe-check.js"
+test "$(head -n 1 "$bin_file")" = '#!/usr/bin/env node'
+if sed -n 2p "$bin_file" | grep -q '^#!'; then
+  printf '%s\n' "$bin_file has more than one shebang line." >&2
+  exit 1
+fi
+
 cd "$smoke_dir"
+# Keep the npm init default ("type" unset = CommonJS): check.config.ts must
+# load there too.
 npm init -y >/dev/null
-npm pkg set type=module
 npm install --ignore-scripts --no-audit --no-fund "$pack_dir/$tarball"
 npx --no-install vibe-check --help | tee help.log
 grep -q 'Usage: vibe-check' help.log
@@ -111,6 +136,22 @@ fi
 cat client-boundary.log
 grep -q 'client-bundle/no-server-only' client-boundary.log
 grep -q 'src/client.ts -> src/load.ts -> src/server.ts' client-boundary.log
+
+# Lint runs with the generated config: a built-in oxlint rule and a rule
+# from the packaged JS plugins both report.
+printf '%s\n' 'export function check(value: string): string {' '  if (value === "") {' '    throw new Error("empty");' '  }' '  debugger;' '  return value;' '}' > src/lint.ts
+if npx --no-install vibe-check src/lint.ts > lint.log 2>&1; then
+  printf '%s\n' 'The checker accepted lint violations.' >&2
+  exit 1
+fi
+cat lint.log
+grep -q 'eslint(no-debugger)' lint.log
+grep -q 'restricted(no-throw)' lint.log
+if grep -q 'could not be loaded\|Failed to load' lint.log; then
+  printf '%s\n' 'check.config.ts did not load cleanly.' >&2
+  exit 1
+fi
+find src/lint.ts -delete
 
 printf '%s\n' 'export const greeting: string = 7;' > src/sample.ts
 if npx --no-install vibe-check src/sample.ts > diagnostics.log; then

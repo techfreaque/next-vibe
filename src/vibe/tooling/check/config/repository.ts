@@ -27,6 +27,7 @@ import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
 import type { Platform } from "../../../platforms/platforms";
 import { parseJsonWithComments } from "../repository/parse-json";
+import { COMPILED_CHECK_CONFIG_SEGMENTS } from "./constants";
 import type {
   ConfigCreateRequestOutput,
   ConfigCreateResponseOutput,
@@ -40,6 +41,12 @@ import type {
   GenerateVSCodeSettingsResult,
   OxlintJsPlugin,
 } from "./types";
+
+/** The exports check.config.ts may provide. */
+interface CheckConfigModule {
+  default?: CheckConfig | (() => CheckConfig);
+  config?: CheckConfig | (() => CheckConfig);
+}
 
 /**
  * The command a user runs to create check.config.ts. Uses the dlx runner
@@ -506,16 +513,16 @@ export default checkConfig.eslint?.buildFlatConfig?.(
     // ~2.3s between the `[ROUTE] executing` and `[RouteExecute] Executing route`
     // log lines.
     const loaded = await ConfigRepositoryImpl.loadCheckConfig(logger);
-    if (!loaded) {
+    if (!loaded.success) {
       return {
         ready: false,
         error: "load_failed",
-        message: `check.config.ts could not be loaded. Run '${configCreateCommand()}' to create a default configuration.`,
+        message: `check.config.ts could not be loaded: ${loaded.message}`,
         configPath,
       };
     }
 
-    const { config, configMtimeMs } = loaded;
+    const { config, configMtimeMs } = loaded.data;
     const status = await ConfigRepositoryImpl.checkConfigStatus(
       logger,
       config,
@@ -861,49 +868,101 @@ export default checkConfig.eslint?.buildFlatConfig?.(
 
   private static async loadCheckConfig(
     logger: EndpointLogger,
-  ): Promise<{ config: CheckConfig; configMtimeMs: number } | null> {
-    try {
-      const configPath = ConfigRepositoryImpl.getConfigFilePath();
+  ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
+    const configPath = ConfigRepositoryImpl.getConfigFilePath();
 
-      if (!existsSync(configPath)) {
-        logger.debug("check.config.ts not found", { path: configPath });
-        return null;
-      }
+    if (!existsSync(configPath)) {
+      logger.debug("check.config.ts not found", { path: configPath });
+      return failInline({
+        message: `${configPath} not found`,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
 
-      // Stat and dynamic import in parallel - stat is needed for stale check anyway
-      // Use indirect import to prevent Turbopack static analysis
-      // eslint-disable-next-line -- dynamic import required for runtime config loading
-      const dynamicImport = new Function("p", "return import(p)") as (
-        p: string,
-      ) => Promise<{
-        default?: CheckConfig | (() => CheckConfig);
-        config?: CheckConfig | (() => CheckConfig);
-      }>;
-      // A file:// URL is the only specifier form both Node and Bun accept here;
-      // Node's ESM loader rejects bare absolute paths (notably Windows "C:\...").
-      const [configStats, configModule] = await Promise.all([
-        fs.stat(configPath),
-        dynamicImport(pathToFileURL(configPath).href),
-      ]);
-
-      const exportedValue = configModule.default ?? configModule.config;
-
-      if (!exportedValue) {
-        logger.warn("check.config.ts must export 'default' or 'config'");
-        return null;
-      }
-
-      // Support both direct object exports and factory functions
-      const config =
-        typeof exportedValue === "function" ? exportedValue() : exportedValue;
-
-      logger.debug(`Loaded check.config.ts (path: ${configPath})`);
-      return { config, configMtimeMs: configStats.mtimeMs };
-    } catch (error) {
+    const [configStats, imported] = await Promise.all([
+      fs.stat(configPath),
+      ConfigRepositoryImpl.importCheckConfig(configPath),
+    ]);
+    if (!imported.success) {
       logger.debug(
-        `Failed to load check.config.ts (error: ${parseError(error).message})`,
+        `Failed to load check.config.ts (error: ${imported.message})`,
       );
-      return null;
+      return imported;
+    }
+
+    const exportedValue = imported.data.default ?? imported.data.config;
+    if (!exportedValue) {
+      return failInline({
+        message: "check.config.ts must export 'default' or 'config'",
+        errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+      });
+    }
+
+    // Support both direct object exports and factory functions
+    const config =
+      typeof exportedValue === "function" ? exportedValue() : exportedValue;
+
+    logger.debug(`Loaded check.config.ts (path: ${configPath})`);
+    return success({ config, configMtimeMs: configStats.mtimeMs });
+  }
+
+  /**
+   * Import check.config.ts. Bun loads it as is. Node cannot rely on its own
+   * type stripping: a project whose package.json lacks `"type": "module"` (the
+   * `npm init` default) has the file parsed as CommonJS, and older Node
+   * versions do not strip types at all. Under Node the standalone checker
+   * therefore compiles the config with esbuild to an .mjs file under
+   * node_modules/.cache, where bare imports still resolve from the project
+   * and the oxlint JS plugins find it too.
+   */
+  private static async importCheckConfig(
+    configPath: string,
+  ): Promise<ResponseType<CheckConfigModule>> {
+    // Use indirect import to prevent Turbopack static analysis
+    // eslint-disable-next-line -- dynamic import required for runtime config loading
+    const dynamicImport = new Function("p", "return import(p)") as (
+      p: string,
+    ) => Promise<CheckConfigModule>;
+    // A file:// URL is the only specifier form both Node and Bun accept here;
+    // Node's ESM loader rejects bare absolute paths (notably Windows "C:\...").
+    if (typeof Bun !== "undefined") {
+      try {
+        return success(await dynamicImport(pathToFileURL(configPath).href));
+      } catch (error) {
+        return failInline({
+          message: parseError(error).message,
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+    }
+
+    const outfile = resolve(
+      dirname(configPath),
+      ...COMPILED_CHECK_CONFIG_SEGMENTS,
+    );
+    try {
+      const { build } = await import("esbuild");
+      await build({
+        entryPoints: [configPath],
+        outfile,
+        bundle: true,
+        packages: "external",
+        format: "esm",
+        platform: "node",
+        logLevel: "silent",
+      });
+      // The query defeats Node's module cache when the config changes.
+      const { mtimeMs } = await fs.stat(configPath);
+      return success(
+        await dynamicImport(
+          `${pathToFileURL(outfile).href}?mtime=${String(mtimeMs)}`,
+        ),
+      );
+    } catch (error) {
+      return failInline({
+        message: parseError(error).message,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
     }
   }
 
