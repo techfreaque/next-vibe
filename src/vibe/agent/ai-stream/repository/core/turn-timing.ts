@@ -1110,6 +1110,32 @@ export class TurnTiming {
     };
   }
 
+  /** The current attempt's receipt before the SDK has delivered a finish. */
+  latestBodyReadFailure():
+    | {
+        stepIndex: number;
+        requestId: string | null;
+        responseId: string | null;
+        status: number | null;
+        bodyBytes: number;
+        bodyReadCount: number;
+      }
+    | undefined {
+    const step = this.steps.at(-1);
+    const attempt = step?.attempts.at(-1);
+    if (!step || !attempt || attempt.endReason !== "body-read-failed") {
+      return undefined;
+    }
+    return {
+      stepIndex: step.index,
+      requestId: this.providerRequestIds.get(attempt) ?? null,
+      responseId: this.providerStreamResponseIds.get(attempt) ?? null,
+      status: attempt.httpStatus ?? null,
+      bodyBytes: attempt.bodyBytes ?? 0,
+      bodyReadCount: attempt.bodyReadCount ?? 0,
+    };
+  }
+
   /**
    * The turn's request timing for its credit ledger row: per attempt the
    * route that served it and when headers, first byte and first answer

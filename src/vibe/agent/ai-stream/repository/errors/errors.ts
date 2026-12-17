@@ -67,6 +67,7 @@ import {
   estimateCompletionTokens,
   estimateTokensFromContext,
 } from "../core/token-estimator";
+import type { TurnTiming } from "../core/turn-timing";
 import {
   billsUpstreamCost,
   type CutOffStepEstimate,
@@ -424,6 +425,7 @@ export class StreamErrorCatchHandler {
             streamedChars: ctx.currentAssistantContent.length,
             completedSteps: ctx.tokenStepCount,
             finishFailure: ctx.providerFailureFinishReason,
+            bodyReadFailure: ctx.turnTiming?.latestBodyReadFailure(),
           },
           threadId,
           user,
@@ -1262,6 +1264,7 @@ export class StreamErrorHandler {
       streamedChars: number;
       completedSteps: number;
       finishFailure: "error" | "content-filter" | null;
+      bodyReadFailure?: ReturnType<TurnTiming["latestBodyReadFailure"]>;
     };
     threadId: string;
     user: JwtPayloadType;

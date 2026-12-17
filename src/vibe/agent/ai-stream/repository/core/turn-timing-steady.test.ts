@@ -1533,3 +1533,29 @@ it("names a peer that never answered inside the inline wait as the slow tool's c
     }),
   );
 });
+
+it("keeps an interrupted body's supplier receipt before any step finishes", () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const primary = timing.startAttempt();
+  primary?.headers(200, "first-attempt");
+  primary?.end("cancelled");
+  const replacement = timing.startAttempt();
+  replacement?.headers(200, "replacement-http");
+  replacement?.responseId("replacement-stream");
+  replacement?.observeRead(4096, performance.now(), "chunk");
+  replacement?.observeRead(0, performance.now(), "failed");
+  replacement?.end("body-read-failed");
+
+  expect(timing.latestBodyReadFailure()).toEqual({
+    stepIndex: 0,
+    requestId: "replacement-http",
+    responseId: "replacement-stream",
+    status: 200,
+    bodyBytes: 4096,
+    bodyReadCount: 2,
+  });
+
+  timing.startStep(1);
+  expect(timing.latestBodyReadFailure()).toBeUndefined();
+});
