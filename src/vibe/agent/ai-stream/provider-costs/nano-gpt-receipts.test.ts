@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, mock } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -200,6 +200,41 @@ describe("NanoGPT request end", () => {
     ]);
   });
 
+  it("reports the charge a billed error frame carries, and none for a finished stream", async () => {
+    const pricing = { x_nanogpt_pricing: { costUsd: 0.00714665, currency: "USD", requestId: "req_fixture" } };
+    const billedError: NanoGptRequestEnd[] = [];
+    await new Response(observeNanoGptBodyEnd(
+      chunked([
+        'data: {"choices":[{"delta":{"content":"Partial"}}]}\n\n',
+        `data: ${JSON.stringify({ error: { message: "Upstream busy" }, ...pricing })}\n\n`,
+      ]),
+      undefined,
+      (end) => billedError.push(end),
+    )).text();
+    expect(billedError).toEqual([
+      { endedBy: "body", finishReason: "error", reportedCostUsd: 0.00714665 },
+    ]);
+
+    const unbilledError: NanoGptRequestEnd[] = [];
+    await new Response(observeNanoGptBodyEnd(
+      chunked(['data: {"error":{"message":"Upstream busy"}}\n\n']),
+      undefined,
+      (end) => unbilledError.push(end),
+    )).text();
+    expect(unbilledError).toEqual([{ endedBy: "body", finishReason: "error" }]);
+
+    const finished: NanoGptRequestEnd[] = [];
+    await new Response(observeNanoGptBodyEnd(
+      chunked([
+        `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }], ...pricing })}\n\n`,
+        "data: [DONE]\n\n",
+      ]),
+      undefined,
+      (end) => finished.push(end),
+    )).text();
+    expect(finished).toEqual([{ endedBy: "body", finishReason: "stop" }]);
+  });
+
   it("keeps a content-filter finish and model text mentioning the code outside the refund rule", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const frame = {
@@ -287,6 +322,59 @@ describe("NanoGPT request end", () => {
     expect(second?.endedBy).toBe("body");
     expect(second?.finishReason).toBe("stop");
     expect(second?.endedAt?.getTime()).toBe(endedAt.getTime());
+  });
+
+  it("settles an error frame's reported charge without replacing a receipt", async () => {
+    const billedRowId = crypto.randomUUID();
+    const billedReceipt = `req_billed-${billedRowId}`;
+    const receiptRowId = crypto.randomUUID();
+    const receiptId = `req_receipt-${receiptRowId}`;
+    const startedAt = new Date();
+    await db.insert(providerGenerationAttempts).values([
+      {
+        id: billedRowId,
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: billedReceipt,
+        startedAt,
+        nextLookupAt: new Date(Date.now() + 60 * 60_000),
+      },
+      {
+        id: receiptRowId,
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: receiptId,
+        startedAt,
+        providerCostUsd: 0.004,
+        costSource: "generation-lookup",
+        lookupState: "settled",
+        ledgered: false,
+      },
+    ]);
+    try {
+      const logger = createEndpointLogger(false, defaultLocale);
+      for (const id of [billedReceipt, receiptId]) {
+        await recordNanoGptRequestEnd(
+          id,
+          { endedBy: "body", finishReason: "error", reportedCostUsd: 0.007 },
+          startedAt,
+          logger,
+        );
+      }
+      const rows = await db.select().from(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]));
+      expect(rows.find((row) => row.id === billedRowId)).toMatchObject({
+        reportedCostUsd: 0.007,
+        providerCostUsd: 0.007,
+        costSource: "stream-usage",
+        lookupState: "pending",
+      });
+      expect(rows.find((row) => row.id === receiptRowId)).toMatchObject({
+        providerCostUsd: 0.004,
+        costSource: "generation-lookup",
+      });
+    } finally {
+      await db.delete(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]));
+    }
   });
 
   it("replaces a settled gross charge with the vendor's zero net cost", async () => {

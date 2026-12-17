@@ -14,6 +14,7 @@ import { ApiProvider } from "../../models/models";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
 import { forwardWireObserver } from "../providers/shared/stream-transport";
+import { readNanoGptCostUsd } from "../providers/shared/upstream-cost";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_RETRY_DELAYS_MS,
@@ -62,6 +63,12 @@ export interface NanoGptRequestEnd {
   endedBy: "body" | "cancelled" | "body-error";
   finishReason: string | null;
   fullyRefunded?: true;
+  /**
+   * USD charge a stream that ended on a terminal error frame reported
+   * (`x_nanogpt_pricing`, else `usage.cost`). NanoGPT sends it when it
+   * billed the failed request.
+   */
+  reportedCostUsd?: number;
 }
 
 const FINISH_REASON_PATTERN = /"finish_reason"\s*:\s*"([A-Za-z0-9_-]{1,40})"/g;
@@ -117,6 +124,19 @@ function refundSettlement(
   };
 }
 
+/** The charge a NanoGPT SSE event reports, or null when it carries none. */
+function readEventCostUsd(data: string): number | null {
+  if (!data.includes('"x_nanogpt_pricing"') && !data.includes('"usage"')) {
+    return null;
+  }
+  try {
+    return readNanoGptCostUsd(parseJsonData(data));
+  } catch {
+    // An incomplete or malformed SSE frame reports no charge.
+    return null;
+  }
+}
+
 function lastFinishReason(
   text: string,
   previous: string | null,
@@ -144,13 +164,16 @@ export function observeNanoGptBodyEnd(
   const events = new SseEventDecoder();
   let finishReason: string | null = null;
   let errorFrame: ReturnType<typeof readErrorFrame> = null;
+  let reportedCostUsd: number | null = null;
   let ended = false;
   const observeEvents = (bytes?: Uint8Array): void => {
     for (const event of events.read(bytes)) {
       finishReason = lastFinishReason(event, finishReason);
+      const data = sseEventData(event);
       if (errorFrame !== "refund") {
-        errorFrame = readErrorFrame(sseEventData(event)) ?? errorFrame;
+        errorFrame = readErrorFrame(data) ?? errorFrame;
       }
+      reportedCostUsd = readEventCostUsd(data) ?? reportedCostUsd;
     }
   };
   const end = (endedBy: NanoGptRequestEnd["endedBy"]): void => {
@@ -165,6 +188,11 @@ export function observeNanoGptBodyEnd(
       // finish_reason. Keep that evidence even if the SDK cancels the reader.
       finishReason: errorFrame ? "error" : finishReason,
       ...(errorFrame === "refund" ? { fullyRefunded: true } : {}),
+      // Only a billed error frame: a completed stream's charge reaches the
+      // ledger with the turn, and wallet reconciliation counts it there.
+      ...(errorFrame === "error" && reportedCostUsd !== null
+        ? { reportedCostUsd }
+        : {}),
     });
   };
   const observedBody = new ReadableStream<Uint8Array>({
@@ -213,6 +241,18 @@ export async function recordNanoGptRequestEnd(
         finishReason: end.finishReason,
         // A looked-up receipt's accounting time stays the row's end.
         endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, ${endedAt})`,
+        // The stream's own charge settles the row without a receipt lookup.
+        // Prod 12-17: a GLM stream cut by a "busy" error frame carried its
+        // charge on that frame; its receipt answered 200 while error frames
+        // without one answered 404 for the whole receipt window.
+        ...(end.reportedCostUsd !== undefined && !end.fullyRefunded
+          ? {
+              reportedCostUsd: end.reportedCostUsd,
+              // A receipt looked up first stays the row's cost.
+              providerCostUsd: sql<number>`coalesce(${providerGenerationAttempts.providerCostUsd}, ${end.reportedCostUsd})`,
+              costSource: sql<"stream-usage">`coalesce(${providerGenerationAttempts.costSource}, 'stream-usage')`,
+            }
+          : {}),
         ...(end.fullyRefunded ? refundSettlement(endedAt) : {}),
       })
       .where(
