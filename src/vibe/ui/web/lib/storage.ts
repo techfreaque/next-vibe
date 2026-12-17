@@ -798,6 +798,7 @@ export function createIndexedDbBackend(options?: {
     new Promise<LargeStoreResult<IndexedDbConnection>>((resolve) => {
       const requestStartedAt = performance.now();
       let upgradeStarted = false;
+      let blocked = false;
       let request: IDBOpenDBRequest;
       try {
         request =
@@ -820,6 +821,13 @@ export function createIndexedDbBackend(options?: {
       });
       request.addEventListener("success", () => {
         const db = request.result;
+        // A blocked request can still open later, after its caller has
+        // moved on and opened a newer connection. Release the abandoned
+        // handle so it cannot pin the database open across tab upgrades.
+        if (blocked) {
+          db.close();
+          return;
+        }
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           const nextVersion = db.version + 1;
           db.close();
@@ -864,6 +872,7 @@ export function createIndexedDbBackend(options?: {
         });
       });
       request.addEventListener("blocked", () => {
+        blocked = true;
         resolve({
           ok: false,
           error: "indexedDB.open blocked",
@@ -1444,6 +1453,12 @@ export function createLargeStorage(
           detachResumeListeners();
         }
         setLocalItem(key, value, logger);
+        return;
+      }
+      if (pendingHiddenWrites.has(key) && isDocumentHidden()) {
+        // The browser has already rejected this key's hidden transaction.
+        // Keep the latest value for the foreground flush while it is suspended.
+        pendingHiddenWrites.set(key, { value, logger, version });
         return;
       }
       const written = await backend.put(key, value);

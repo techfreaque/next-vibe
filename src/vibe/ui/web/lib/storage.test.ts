@@ -658,6 +658,64 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
+  it("closes a blocked IndexedDB open that finishes after the next reader succeeds", async () => {
+    let abandonedClosed = false;
+    const abandoned = Object.assign(new EventTarget(), {
+      close: () => { abandonedClosed = true; },
+    });
+    const active = Object.assign(new EventTarget(), {
+      objectStoreNames: { contains: () => true },
+      version: 1,
+      transaction: () => ({
+        objectStore: () => ({
+          get: () => {
+            const request = Object.assign(new EventTarget(), {
+              result: "draft",
+            });
+            queueMicrotask(() => request.dispatchEvent(new Event("success")));
+            return request;
+          },
+        }),
+      }),
+    });
+    const blocked = Object.assign(new EventTarget(), { result: abandoned });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    let opens = 0;
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          opens += 1;
+          if (opens === 1) {
+            queueMicrotask(() => blocked.dispatchEvent(new Event("blocked")));
+            return blocked;
+          }
+          const request = Object.assign(new EventTarget(), { result: active });
+          queueMicrotask(() => request.dispatchEvent(new Event("success")));
+          return request;
+        },
+      },
+    });
+    try {
+      const backend = createIndexedDbBackend();
+      expect(await backend?.get("draft")).toMatchObject({
+        ok: false,
+        stage: "open-blocked",
+      });
+      expect(await backend?.get("draft")).toEqual({ ok: true, value: "draft" });
+      blocked.dispatchEvent(new Event("success"));
+      expect(abandonedClosed).toBe(true);
+      expect(await backend?.get("draft")).toEqual({ ok: true, value: "draft" });
+      expect(opens).toBe(2);
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "indexedDB", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it("counts an unopenable IndexedDB backing store and keeps values in localStorage", async () => {
     const local = new FakeLocalStorage();
     installLocalStorage(local);
@@ -1039,9 +1097,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       await store.setItem("incognito_threads", "[latest]", logger);
       await store.setItem("incognito_folders", "[folder]", logger);
       expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
-      expect(writes).toBe(3);
+      expect(writes).toBe(2);
       expect(data.has("incognito_threads")).toBe(false);
-      expect(calls).toHaveLength(3);
+      expect(calls).toHaveLength(2);
       expect(calls[0]).toMatchObject({
         level: "error",
         message: "[storage] indexedDB.set failed",
@@ -1057,7 +1115,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       for (let tick = 0; tick < 10; tick++) {
         await Promise.resolve();
       }
-      expect(writes).toBe(5);
+      expect(writes).toBe(4);
       expect(data.has("incognito_threads")).toBe(false);
       expect(data.get("incognito_folders")).toBe("[folder]");
       expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
@@ -1071,7 +1129,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       for (let tick = 0; tick < 10; tick++) {
         await Promise.resolve();
       }
-      expect(writes).toBe(6);
+      expect(writes).toBe(5);
       expect(data.get("incognito_threads")).toBe("[latest]");
     } finally {
       if (originalDoc) {
