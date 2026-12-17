@@ -451,6 +451,7 @@ export function StudioForm({
       {showModelPicker && <CommercialUseLine info={model?.commercialUse} />}
       {children}
       <MediaRefusalWarning quote={refusalQuote} locale={locale} />
+      {kind === "transcribe" && outOfCredits && <FormAlertWidget field={{}} />}
       {outOfCredits &&
       user.isPublic &&
       !response.allowance &&
