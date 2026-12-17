@@ -1538,6 +1538,7 @@ export class VideoGenerationRepository {
       ctx,
       requestData.model,
       studio.video.model,
+      !requestData.frameReferences?.length,
     );
     const patch: Partial<VideoGenerationPostRequestInput> = model
       ? { model }
@@ -1570,6 +1571,7 @@ export class VideoGenerationRepository {
     },
     requestedModel: string | undefined,
     studioModel: StudioVideoDefaults["model"],
+    requireTextOnlyInput: boolean,
   ): Promise<VideoGenModelId | undefined> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
@@ -1607,6 +1609,11 @@ export class VideoGenerationRepository {
         studioVideoModel: studioModel,
       });
     }
-    return filterVideoGenModels(sel, ctx.user, availability)[0]?.id;
+    return filterVideoGenModels(
+      sel,
+      ctx.user,
+      availability,
+      requireTextOnlyInput,
+    )[0]?.id;
   }
 }

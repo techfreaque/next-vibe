@@ -3716,12 +3716,28 @@ export function filterVideoGenModels(
   selection: VideoGenModelSelection | null | undefined,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
+  requireTextOnlyInput = false,
 ): VideoGenModelOption[] {
   const pool = availability.unbottledForce
     ? videoGenModelOptionsPool.filter(
-        (m) => m.apiProvider === ApiProvider.UNBOTTLED,
+        (model) => model.apiProvider === ApiProvider.UNBOTTLED,
       )
     : videoGenModelOptionsPool;
+  if (requireTextOnlyInput) {
+    const textOptions = filterRoleModels(
+      pool.filter(
+        (model) =>
+          model.inputs.includes("text") &&
+          !videoModelRequiresImage(videoGenModelDefinitions[model.id]),
+      ),
+      selection,
+      user,
+      availability,
+    );
+    if (textOptions.length > 0) {
+      return textOptions;
+    }
+  }
   return filterRoleModels(pool, selection, user, availability);
 }
 

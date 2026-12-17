@@ -22,7 +22,10 @@ import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
 import { TtsModelId } from "../text-to-speech/models";
 import { TextToSpeechRepository } from "../text-to-speech/repository";
 import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
-import { VideoGenModelId } from "../video-generation/models";
+import {
+  VideoGenModelId,
+  videoGenModelRequiresImage,
+} from "../video-generation/models";
 
 const ctx = {
   user: {
@@ -190,4 +193,44 @@ describe("media tool requests with a session selection fixture", () => {
       ).toEqual({ [field]: explicit });
     },
   );
+
+  it.each([
+    VideoGenModelId.SEEDANCE_1_5_PRO,
+    VideoGenModelId.HAILUO_2_3_FAST_I2V,
+  ])("selects a text-to-video default when %s needs a first frame", async (model) => {
+    availabilitySpy = spyOn(providers, "getEnvAvailability").mockResolvedValue(
+      availability,
+    );
+    const videoContext = {
+      ...ctx,
+      toolExecutionContext: {
+        ...ctx.toolExecutionContext,
+        resolvedMediaSelections: {
+          ...ctx.toolExecutionContext.resolvedMediaSelections,
+          videoGenModelSelection: {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: model,
+          },
+        },
+      },
+    } satisfies Parameters<typeof resolveCallerRequestDefaults>[0]["ctx"];
+    const resolveDefaults = (input: {
+      model?: VideoGenModelId;
+      frameReferences?: { role: "first"; url: string }[];
+    }) =>
+      resolveCallerRequestDefaults({
+        ctx: videoContext,
+        toolName: VIDEO_GEN_ALIAS,
+        input,
+      });
+
+    const defaults = await resolveDefaults({});
+    expect(defaults).toMatchObject({ model: expect.any(String) });
+    expect(typeof defaults?.model === "string" &&
+      videoGenModelRequiresImage(defaults.model)).toBe(false);
+    expect(await resolveDefaults({ model })).toMatchObject({ model });
+    expect(await resolveDefaults({
+      frameReferences: [{ role: "first", url: "https://example.test/frame.png" }],
+    })).toMatchObject({ model });
+  });
 });
