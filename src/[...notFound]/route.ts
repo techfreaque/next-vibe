@@ -2,6 +2,10 @@
 import { NextResponse } from "next/server";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { CountryLanguageValues } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 
 import { scopedTranslation } from "./i18n";
 
@@ -39,10 +43,20 @@ function getLocaleFromRequest(request: Request): CountryLanguage {
   return allLocales[0];
 }
 
+/**
+ * Unknown API path: the same JSON error envelope every endpoint returns, so
+ * API clients read a NOT_FOUND result instead of an unparseable text body.
+ * An open tab from a newer build calling an endpoint this server lacks (prod
+ * Z23I2QYo3dGI0JF_ after the 2026-12-17 rollback) got 22 bytes of text/plain
+ * and logged a non-JSON response on every poll.
+ */
 function notFoundResponse(request: Request): NextResponse {
   const locale = getLocaleFromRequest(request);
   const { t } = scopedTranslation.scopedT(locale);
-  return new NextResponse(t("not_found"), { status: 404 });
+  return NextResponse.json(
+    fail({ message: t("not_found"), errorType: ErrorResponseTypes.NOT_FOUND }),
+    { status: 404, headers: { "Cache-Control": "private, no-store" } },
+  );
 }
 
 export function GET(request: Request): NextResponse {
