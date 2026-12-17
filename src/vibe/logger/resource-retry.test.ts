@@ -10,20 +10,63 @@ import {
 } from "./client-context";
 import {
   isImageRetryAwaitingLoad,
+  isRetryableAttachmentImageBody,
   isRetryableUnansweredSameOriginMedia,
   reloadFailedResource,
 } from "./global-error-listeners";
 
+it("retries an empty edge attachment response without retrying refusals or downloaded images", () => {
+  const interrupted = {
+    tag: "img",
+    src: "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread/preview.webp",
+    resourceOrigin: "same-origin",
+    responseSource: "edge",
+    responseStatus: 200,
+    responseMediaType: "image",
+    responseReadMs: 120,
+    encodedBodySize: 0,
+    resourceTimingCandidateCount: 1,
+    imageUsesSrcset: false,
+  };
+  expect(isRetryableAttachmentImageBody(interrupted)).toBe(true);
+  expect(
+    isRetryableAttachmentImageBody({ ...interrupted, responseStatus: 404 }),
+  ).toBe(false);
+  expect(
+    isRetryableAttachmentImageBody({ ...interrupted, encodedBodySize: 512 }),
+  ).toBe(false);
+  expect(
+    isRetryableAttachmentImageBody({
+      ...interrupted,
+      resourceTimingCandidateCount: 2,
+    }),
+  ).toBe(false);
+});
+
 describe("image retry completion", () => {
   it("waits while the same image is still loading", () => {
     const url = "https://example.com/image.png";
-    const image = { isConnected: true, complete: false, currentSrc: "", src: url };
+    const image = {
+      isConnected: true,
+      complete: false,
+      currentSrc: "",
+      src: url,
+    };
     expect(isImageRetryAwaitingLoad(image, url)).toBe(true);
-    expect(isImageRetryAwaitingLoad({ ...image, currentSrc: url }, url)).toBe(true);
-    expect(isImageRetryAwaitingLoad({ ...image, complete: true }, url)).toBe(false);
-    expect(isImageRetryAwaitingLoad({ ...image, isConnected: false }, url)).toBe(false);
+    expect(isImageRetryAwaitingLoad({ ...image, currentSrc: url }, url)).toBe(
+      true,
+    );
+    expect(isImageRetryAwaitingLoad({ ...image, complete: true }, url)).toBe(
+      false,
+    );
     expect(
-      isImageRetryAwaitingLoad({ ...image, currentSrc: "https://example.com/other.png" }, url),
+      isImageRetryAwaitingLoad({ ...image, isConnected: false }, url),
+    ).toBe(false);
+    expect(
+      isImageRetryAwaitingLoad(
+        { ...image, currentSrc: "https://example.com/other.png" },
+        url,
+      ),
     ).toBe(false);
   });
 });
@@ -195,9 +238,7 @@ describe("external image fallback keyed by the failed element", () => {
       // The self-hosted copy failing on the same element stays a warning.
       const copyFailure = new win.Event("error");
       img.dispatchEvent(copyFailure);
-      expect(hasVisibleExternalImageFallback(copyFailure, copyUrl)).toBe(
-        false,
-      );
+      expect(hasVisibleExternalImageFallback(copyFailure, copyUrl)).toBe(false);
       // A hidden fallback never counts.
       img.style.visibility = "hidden";
       expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(

@@ -25,8 +25,8 @@ import {
   getUserAgent,
   isOnline,
 } from "next-vibe/ui/lib/media";
-import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 
+import { isStorageUrl } from "../agent/chat/storage/storage-url";
 import { takeClientEnvPlaceholderLeaks } from "../env/define-env-client";
 import {
   EDGE_REQUEST_TIMING_METRIC,
@@ -1997,6 +1997,35 @@ export function isRetryablePublicEdgeImageBody(details: {
   );
 }
 
+/** Retry a protected preview that got headers with an empty image body. */
+export function isRetryableAttachmentImageBody(details: {
+  tag: string;
+  src: string | null;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+  responseMediaType: string | null;
+  responseReadMs: number | null;
+  encodedBodySize: number | null;
+  resourceTimingCandidateCount: number | null;
+  imageUsesSrcset: boolean | null;
+}): boolean {
+  return (
+    details.tag === "img" &&
+    details.src !== null &&
+    isStorageUrl(details.src) &&
+    details.resourceOrigin === "same-origin" &&
+    details.responseSource === "edge" &&
+    details.responseStatus === 200 &&
+    (details.responseMediaType === "image" ||
+      details.responseMediaType === null) &&
+    details.responseReadMs !== null &&
+    details.encodedBodySize === 0 &&
+    details.resourceTimingCandidateCount === 1 &&
+    details.imageUsesSrcset === false
+  );
+}
+
 /**
  * Decide whether an observed resource failure should log at `info` instead of
  * `warn`. Visible public-badge retries keep warning so edge body drops remain
@@ -2019,14 +2048,10 @@ export function shouldLogResourceFailureAsInfo(params: {
 }
 
 /**
- * Calls `run` once the tab is visible and online and, after a network loss,
- * once any request received an HTTP answer again. Returns the cancel.
+ * The resource recheck already waits for the failed transfer to settle.
+ * Once visible and online, retry even if this media is the only pending read.
  */
-function whenResourceRetryReady(
-  waitForNetwork: boolean,
-  run: () => void,
-): () => void {
-  let networkBack = !waitForNetwork;
+function whenResourceRetryReady(run: () => void): () => void {
   let done = false;
   const cleanups: (() => void)[] = [];
   const stop = (): void => {
@@ -2037,7 +2062,6 @@ function whenResourceRetryReady(
   const check = (): void => {
     if (
       done ||
-      !networkBack ||
       getVisibilityState() !== "visible" ||
       !isNotExplicitlyFalse(isOnline())
     ) {
@@ -2047,14 +2071,6 @@ function whenResourceRetryReady(
     stop();
     run();
   };
-  if (waitForNetwork) {
-    cleanups.push(
-      onNextNetworkReachable(() => {
-        networkBack = true;
-        check();
-      }),
-    );
-  }
   cleanups.push(addDocumentListener("visibilitychange", check));
   cleanups.push(addWindowListener("online", check));
   check();
@@ -2424,6 +2440,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         ...details,
         visibilityAtFailure,
       });
+      const retryableAttachmentBody = isRetryableAttachmentImageBody({
+        ...details,
+        src,
+      });
       const retryTarget = media instanceof HTMLMediaElement ? media : target;
       // A transport receipt describes the bytes. The browser's load and CSP
       // events can arrive after the element error, even with HTTP 200.
@@ -2564,7 +2584,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           event.isTrusted &&
           imagePolicyBlock === null &&
           !lateHttpError &&
-          (retryableUnanswered || retryablePublicImageBody) &&
+          (retryableUnanswered ||
+            retryablePublicImageBody ||
+            retryableAttachmentBody) &&
           retryAfterFailure === null &&
           visibleRetryStartedAt === null &&
           retryTarget.isConnected &&
@@ -2578,32 +2600,28 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }
           removeVisibilityRecheck?.();
           removeVisibilityRecheck = null;
-          cancelRetryWait = whenResourceRetryReady(
-            nearbyBrowserTransportFailure("http", resourceFailedAt) !==
-              undefined,
-            () => {
-              cancelRetryWait = null;
-              if (reported) {
-                return;
-              }
-              if (
-                !retryTarget.isConnected ||
-                (image &&
-                  (!failedImageStillSelected() ||
-                    imagePolicyBlockAt(src, failedAt) !== null))
-              ) {
-                reportRecheck(true);
-                return;
-              }
-              if (image && resourceRecovered(image, src, failedAt)) {
-                retryAfterFailure = "recovered-before-retry";
-                reportRecheck(true);
-                return;
-              }
-              retryAfterFailure = "sent";
-              retryResource(retryTarget);
-            },
-          );
+          cancelRetryWait = whenResourceRetryReady(() => {
+            cancelRetryWait = null;
+            if (reported) {
+              return;
+            }
+            if (
+              !retryTarget.isConnected ||
+              (image &&
+                (!failedImageStillSelected() ||
+                  imagePolicyBlockAt(src, failedAt) !== null))
+            ) {
+              reportRecheck(true);
+              return;
+            }
+            if (image && resourceRecovered(image, src, failedAt)) {
+              retryAfterFailure = "recovered-before-retry";
+              reportRecheck(true);
+              return;
+            }
+            retryAfterFailure = "sent";
+            retryResource(retryTarget);
+          });
           return;
         }
         reported = true;
