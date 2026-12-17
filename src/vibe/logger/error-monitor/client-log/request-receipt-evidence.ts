@@ -50,7 +50,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
 async function attemptReceipt(
   id: string,
   store?: RequestReceiptStore,
-  scope: "http" | "websocket" = "http",
+  scope: "http" | "websocket" | "edge-upload" = "http",
 ): Promise<Record<string, LoggerMetadata>> {
   const receipt = await readRequestReceipt(id, store, scope);
   return receipt
@@ -87,16 +87,19 @@ async function httpAttemptReceipt(
   responseEdgeId: string | null,
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata>> {
-  if (!responseEdgeId || responseEdgeId === id) {
-    return await attemptReceipt(id, store);
-  }
-  const [request, response] = await Promise.all([
+  const [request, upload, response] = await Promise.all([
     attemptReceipt(id, store),
-    appResponseReceipt(responseEdgeId, store),
+    attemptReceipt(id, store, "edge-upload"),
+    responseEdgeId && responseEdgeId !== id
+      ? appResponseReceipt(responseEdgeId, store)
+      : null,
   ]);
   return {
-    ...request,
-    responseServerReceipt: { edgeRequestId: responseEdgeId, ...response },
+    ...(request["serverReceipt"] === "found" ? request : upload),
+    ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
+    ...(response && {
+      responseServerReceipt: { edgeRequestId: responseEdgeId, ...response },
+    }),
   };
 }
 
@@ -235,10 +238,6 @@ export async function edgeUploadReceipt(
       EDGE_REQUEST_ID.test(requestId) &&
       elapsedMs !== null
     ) {
-      // An app node's own receipt knows more (and came first): keep it.
-      if (await readRequestReceipt(requestId, store)) {
-        return;
-      }
       await recordRequestReceipt(
         requestId,
         {
@@ -249,6 +248,7 @@ export async function edgeUploadReceipt(
           at: Date.now(),
         },
         store,
+        "edge-upload",
       );
       return;
     }

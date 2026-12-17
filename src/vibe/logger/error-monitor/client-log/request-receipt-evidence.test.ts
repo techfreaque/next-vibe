@@ -235,6 +235,14 @@ describe("edgeUploadReceipt", () => {
     expect(JSON.parse(entries[ID] ?? "{}").outcome).toBe(
       "client-left-during-upload",
     );
+    expect(await requestReceiptEvidence([{ requestId: ID }], store)).toMatchObject({
+      serverReceiptOutcome: "client-left-during-upload",
+      serverReceiptReceivedBytes: 1,
+      edgeUploadReceipt: {
+        serverReceiptOutcome: "edge-upload-cut",
+        serverReceiptReceivedBytes: 17_390_250,
+      },
+    });
     const empty: Record<string, string> = {};
     const emptyStore: RequestReceiptStore = {
       put: async (key, value) => {

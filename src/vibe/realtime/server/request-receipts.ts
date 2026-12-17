@@ -117,6 +117,15 @@ export interface RequestReceiptStore {
   get(key: string): Promise<string | null>;
 }
 
+type RequestReceiptScope = "http" | "websocket" | "edge-upload";
+
+function receiptKey(requestId: string, scope: RequestReceiptScope): string {
+  if (scope === "http") {
+    return requestId;
+  }
+  return `${scope === "websocket" ? "ws" : scope}:${requestId}`;
+}
+
 const localReceipts = new Map<string, { value: string; expiresAt: number }>();
 
 function putLocal(key: string, value: string, ttlMs: number): void {
@@ -195,14 +204,14 @@ export async function recordRequestReceipt(
   requestId: string,
   receipt: RequestReceipt,
   store: RequestReceiptStore = defaultStore,
-  scope: "http" | "websocket" = "http",
+  scope: RequestReceiptScope = "http",
 ): Promise<void> {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     return;
   }
   try {
     await store.put(
-      scope === "websocket" ? `ws:${requestId}` : requestId,
+      receiptKey(requestId, scope),
       JSON.stringify(receipt),
       RECEIPT_TTL_MS,
     );
@@ -219,15 +228,13 @@ function numberOrNull(value: number | null | undefined): number | null {
 export async function readRequestReceipt(
   requestId: string,
   store: RequestReceiptStore = defaultStore,
-  scope: "http" | "websocket" = "http",
+  scope: RequestReceiptScope = "http",
 ): Promise<RequestReceipt | null> {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     return null;
   }
   try {
-    const raw = await store.get(
-      scope === "websocket" ? `ws:${requestId}` : requestId,
-    );
+    const raw = await store.get(receiptKey(requestId, scope));
     if (raw === null) {
       return null;
     }
