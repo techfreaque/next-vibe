@@ -653,6 +653,9 @@ export async function middleware(
         request.headers.get(DOCUMENT_LEAD_HEADER),
       );
       const vitalsCsrf = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
+      const vitalsDocumentRequestId = readEdgeRequestId(
+        request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+      );
       if (
         request.method === "POST" &&
         path === `/api/${locale}/analytics/web-vitals` &&
@@ -670,7 +673,9 @@ export async function middleware(
         matchesAppOrigin(vitalsReferer, coreEnv.NEXT_PUBLIC_APP_URL) === true &&
         ((vitalsDocumentLead === "degraded" &&
           isPublicDocumentPath(URL.parse(vitalsReferer)?.pathname ?? "")) ||
-          (vitalsDocumentLead === "cookie-set" &&
+          ((vitalsDocumentLead === "cookie-set" ||
+            (vitalsDocumentLead === "cookie-present" &&
+              vitalsDocumentRequestId !== null)) &&
             request.headers.has(PAGE_BUILD_HEADER_NAME) &&
             matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
             vitalsCsrf !== undefined &&
@@ -678,7 +683,8 @@ export async function middleware(
             request.headers.get(CSRF_TOKEN_HEADER_NAME) === vitalsCsrf))
       ) {
         // The public document may render before provisioning its lead, or the
-        // browser may keep the CSRF cookie but lose the newly issued lead cookie.
+        // browser may keep its CSRF cookie after losing a lead cookie that
+        // was set on the document or sent with its navigation.
         // In both cases this beacon can recover a guest identity.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.has(LEAD_ID_COOKIE_NAME)) {
@@ -1660,8 +1666,8 @@ export async function middleware(
               request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
             identifiedHttpTool: isThirdPartyHttpToolCaller(caller),
           },
-          // A join hint from the original HTML response. It is client-reported
-          // and never participates in admission or fingerprinting.
+          // The client-reported request ID joins this call to its HTML
+          // response. The ID carries no identity and is excluded from grouping.
           reportedDocumentEdgeRequestId:
             fetchSite === "same-origin"
               ? readEdgeRequestId(

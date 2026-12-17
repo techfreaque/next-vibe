@@ -32,7 +32,10 @@ import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../platforms";
-import { LEAD_CONGESTION_DELAY_MS } from "../../../realtime/core/proxy-timing";
+import {
+  DOCUMENT_EDGE_REQUEST_HEADER,
+  LEAD_CONGESTION_DELAY_MS,
+} from "../../../realtime/core/proxy-timing";
 import { serverSystemEnv } from "../env";
 import { middleware } from "./index";
 import {
@@ -1572,6 +1575,19 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
     `${LEAD_ID_COOKIE_NAME}=${leadId}`,
   );
   expect(create).toHaveBeenCalledTimes(1);
+
+  const returningDocument = beacon(csrf);
+  returningDocument.headers.set(DOCUMENT_LEAD_HEADER, "cookie-present");
+  expect((await middleware(returningDocument, options)).status).toBe(401);
+  returningDocument.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, "malformed");
+  expect((await middleware(returningDocument, options)).status).toBe(401);
+  expect(create).toHaveBeenCalledTimes(1);
+  returningDocument.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
+  const restored = await proxy(returningDocument);
+  expect(restored.headers.get("x-middleware-next")).toBe("1");
+  expect(restored.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(restored.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
+  expect(create).toHaveBeenCalledTimes(2);
 });
 
 it("shares an ongoing lead lookup only with the same visitor", async () => {
