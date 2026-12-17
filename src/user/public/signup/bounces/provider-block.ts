@@ -114,6 +114,15 @@ export async function alertOnDeliveryBlock(
   const [matching] = await db
     .select({
       count: sql<number>`count(DISTINCT lower(${emails.recipientEmail}))::int`,
+      sameReasonCount: sql<number>`count(DISTINCT lower(${emails.recipientEmail})) filter (
+        where ${emails.error} = ${policy.prefix + policy.reason}
+      )::int`,
+      firstBounceAt: sql<Date | null>`min(${emails.bouncedAt})`.mapWith(
+        emails.bouncedAt,
+      ),
+      lastBounceAt: sql<Date | null>`max(${emails.bouncedAt})`.mapWith(
+        emails.bouncedAt,
+      ),
     })
     .from(emails)
     .where(
@@ -147,6 +156,13 @@ export async function alertOnDeliveryBlock(
     reason: policy.reason,
     smtpPolicyBlock: policy.block,
     affectedRecipients: affected,
+    sameReasonRecipients: matching?.sameReasonCount ?? 0,
+    firstBounceAgeMs: matching?.firstBounceAt
+      ? now.getTime() - matching.firstBounceAt.getTime()
+      : null,
+    lastBounceAgeMs: matching?.lastBounceAt
+      ? now.getTime() - matching.lastBounceAt.getTime()
+      : null,
     affectedWindowMs: now.getTime() - floor.getTime(),
     triggeringTemplateId: receipt.templateId,
     reportAgeMs: Math.max(0, now.getTime() - receipt.receivedAt.getTime()),
