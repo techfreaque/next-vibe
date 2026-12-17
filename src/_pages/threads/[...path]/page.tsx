@@ -411,6 +411,18 @@ export async function tanstackLoader({
       initialThreadsData = threadsResult.data;
     }
     if (
+      initialRootFolderId === DefaultFolderId.PRIVATE &&
+      !user.isPublic &&
+      messagesResult?.success === false &&
+      messagesResult.errorType === ErrorResponseTypes.FORBIDDEN
+    ) {
+      // The client already leaves another account's thread after a 403.
+      // Apply that navigation here when prefetch already has the answer.
+      redirect(
+        `/${locale}/threads/${initialRootFolderId}/${NEW_MESSAGE_ID}${prefillQuery}`,
+      );
+    }
+    if (
       messagesResult &&
       !messagesResult.success &&
       messagesResult.errorType === ErrorResponseTypes.NOT_FOUND
