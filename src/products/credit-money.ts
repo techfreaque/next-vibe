@@ -19,12 +19,19 @@ import { ProductIds, productsRepository } from "./repository-client";
 
 /** Rounded range for copy that covers model routes across providers. */
 export function formatModelMarkupRange(locale: CountryLanguage): string {
-  return new Intl.NumberFormat(toIntlLocale(locale), {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
     maximumFractionDigits: 0,
-  }).formatRange(
-    Math.min(STANDARD_MARKUP_PERCENTAGE, OPENROUTER_MARKUP_PERCENTAGE) * 100,
-    Math.max(STANDARD_MARKUP_PERCENTAGE, OPENROUTER_MARKUP_PERCENTAGE) * 100,
-  );
+  });
+  const min =
+    Math.min(STANDARD_MARKUP_PERCENTAGE, OPENROUTER_MARKUP_PERCENTAGE) * 100;
+  const max =
+    Math.max(STANDARD_MARKUP_PERCENTAGE, OPENROUTER_MARKUP_PERCENTAGE) * 100;
+  if (typeof formatter.formatRange === "function") {
+    return formatter.formatRange(min, max);
+  }
+  const lower = formatter.format(min);
+  const upper = formatter.format(max);
+  return lower === upper ? lower : `${lower}–${upper}`;
 }
 
 /** Price of a single credit in the locale's checkout currency. */
