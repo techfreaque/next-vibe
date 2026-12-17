@@ -221,6 +221,78 @@ export function getToolImageUrls(toolCall: ToolCall): string[] {
   return urls;
 }
 
+export interface StepFile {
+  key: string;
+  url: string;
+  name: string;
+}
+
+function downloadFileName(url: string, path: string | null): string {
+  const fromPath = path?.split("/").filter(Boolean).pop();
+  if (fromPath) {
+    return fromPath;
+  }
+  const [base, query = ""] = url.split("#", 1)[0].split("?", 2);
+  const queryPath = new URLSearchParams(query).get("path");
+  const candidate = (queryPath ?? base).split("/").filter(Boolean).pop() ?? "";
+  try {
+    return decodeURIComponent(candidate) || url;
+  } catch {
+    return candidate || url;
+  }
+}
+
+function collectDownloadFiles(
+  value: WidgetData,
+  depth: number,
+  out: { url: string; name: string }[],
+): void {
+  if (depth > 6 || value === null || typeof value !== "object") {
+    return;
+  }
+  if (value instanceof Date) {
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectDownloadFiles(item, depth + 1, out);
+    }
+    return;
+  }
+  const url = value.downloadUrl;
+  if (typeof url === "string" && url.length > 0) {
+    if (!out.some((file) => file.url === url)) {
+      const path =
+        typeof value.path === "string"
+          ? value.path
+          : typeof value.savedPath === "string"
+            ? value.savedPath
+            : null;
+      out.push({ url, name: downloadFileName(url, path) });
+    }
+    return;
+  }
+  for (const child of Object.values(value)) {
+    collectDownloadFiles(child, depth + 1, out);
+  }
+}
+
+/**
+ * Files a tool call produced for download (run-code output files, saved
+ * fetch-url-content files, also when wrapped by execute-tool). They stay
+ * clickable outside the fold once later turns collapse the tool card.
+ */
+export function getToolDownloadFiles(
+  toolCall: ToolCall,
+): { url: string; name: string }[] {
+  const files: { url: string; name: string }[] = [];
+  if (toolCall.error || toolCall.result === undefined) {
+    return files;
+  }
+  collectDownloadFiles(toolCall.result, 0, files);
+  return files;
+}
+
 /** True when the answer text already shows this image (e.g. a markdown image of the same file). */
 export function isImageInText(url: string, text: string): boolean {
   if (!text) {
@@ -296,6 +368,8 @@ export type TurnSegment<M extends StepMessage> =
       steps: TurnStep<M>[];
       /** Images the tools in this run produced, shown inline below the row. */
       images: StepImage[];
+      /** Files the tools in this run produced for download, shown below the row. */
+      files: StepFile[];
       /** Wall time of the run in ms, null when it cannot be measured. */
       durationMs: number | null;
     }
@@ -469,12 +543,25 @@ export function buildTurnSegments<M extends StepMessage>(
           anchorId: step.message.id,
           steps: [],
           images: [],
+          files: [],
           durationMs: null,
         };
         segments.push(run);
       }
       run.steps.push(step);
       if (step.kind === "tool") {
+        for (const file of getToolDownloadFiles(step.toolCall)) {
+          if (
+            !answerText.includes(file.url) &&
+            !run.files.some((existing) => existing.url === file.url)
+          ) {
+            run.files.push({
+              key: `${step.key}:${file.url}`,
+              url: file.url,
+              name: file.name,
+            });
+          }
+        }
         const media = readStoredChatMediaResult(step.toolCall);
         for (const url of getToolImageUrls(step.toolCall)) {
           if (!isImageInText(url, answerText)) {

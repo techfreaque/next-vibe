@@ -14,6 +14,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
@@ -43,6 +44,7 @@ import type {
   SendMessageParams,
   SendMessageResult,
 } from "../../../../../ai-stream/stream/hooks/send-message";
+import { CompactCallActions } from "../../../../../ai-stream/stream/widget/call-mode/compact-actions";
 import { calculateCreditCost } from "../../../../../models/models";
 import { useSkill } from "../../../../../skills/[id]/hooks";
 import {
@@ -64,6 +66,7 @@ import {
   buildTurnSegments,
   isCompactDisplay,
   isToolRunning,
+  type StepFile,
   type StepImage,
   useDetailsDisplay,
 } from "./details-display";
@@ -439,6 +442,28 @@ function StepImages({
           model={image.model}
           locale={locale}
         />
+      ))}
+    </Div>
+  );
+}
+
+/** Download links of a steps run's tool results: part of the answer, never folded. */
+function StepFiles({ files }: { files: StepFile[] }): JSX.Element {
+  return (
+    <Div className="mt-2 flex flex-wrap gap-2" data-testid="step-files">
+      {files.map((file) => (
+        <ExternalLink
+          key={file.key}
+          href={file.url}
+          download={file.name}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={file.name}
+          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" />
+          <Span className="truncate">{file.name}</Span>
+        </ExternalLink>
       ))}
     </Div>
   );
@@ -887,6 +912,7 @@ const MessagesList = memo(function MessagesList({
               {segment.images.length > 0 && (
                 <StepImages images={segment.images} locale={locale} />
               )}
+              {segment.files.length > 0 && <StepFiles files={segment.files} />}
             </Div>
           );
         }
@@ -1369,31 +1395,37 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         )}
         {!hideActions && (
           <Div className="h-10 sm:h-8 flex items-center">
-            <MessageActionsWrapper
-              primaryId={primary.id}
-              primaryThreadId={primary.threadId}
-              allMessages={allMessages}
-              isGroupStreaming={isGroupStreaming}
+            <CompactCallActions
               locale={locale}
-              onAnswerAsModel={onAnswerAsModel}
-              rootFolderId={rootFolderId}
-              logger={logger}
-              model={primary.model}
-              promptTokens={groupTotals.promptTokens}
-              completionTokens={groupTotals.completionTokens}
-              cachedInputTokens={groupTotals.cachedInputTokens}
-              cacheWriteTokens={groupTotals.cacheWriteTokens}
-              timeToFirstToken={groupTotals.timeToFirstToken}
-              streamingTime={groupTotals.streamingTime}
-              serverCreditCost={groupTotals.creditCost}
-              readOnly={readOnly}
-              user={user}
-              ttsAutoplay={ttsAutoplay}
-              voiceId={voiceId}
-              onVote={onVote}
-              userVote={userVote}
-              voteScore={voteScore}
-            />
+              align="start"
+              pending={isGroupStreaming}
+            >
+              <MessageActionsWrapper
+                primaryId={primary.id}
+                primaryThreadId={primary.threadId}
+                allMessages={allMessages}
+                isGroupStreaming={isGroupStreaming}
+                locale={locale}
+                onAnswerAsModel={onAnswerAsModel}
+                rootFolderId={rootFolderId}
+                logger={logger}
+                model={primary.model}
+                promptTokens={groupTotals.promptTokens}
+                completionTokens={groupTotals.completionTokens}
+                cachedInputTokens={groupTotals.cachedInputTokens}
+                cacheWriteTokens={groupTotals.cacheWriteTokens}
+                timeToFirstToken={groupTotals.timeToFirstToken}
+                streamingTime={groupTotals.streamingTime}
+                serverCreditCost={groupTotals.creditCost}
+                readOnly={readOnly}
+                user={user}
+                ttsAutoplay={ttsAutoplay}
+                voiceId={voiceId}
+                onVote={onVote}
+                userVote={userVote}
+                voteScore={voteScore}
+              />
+            </CompactCallActions>
           </Div>
         )}
         {/* Variant toggle - shows "Show transcript" / "Show description" for gap-fill messages */}

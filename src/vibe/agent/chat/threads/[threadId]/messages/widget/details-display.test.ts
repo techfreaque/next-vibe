@@ -415,6 +415,43 @@ describe("buildTurnSegments", () => {
     expect(embedded[0]).toMatchObject({ kind: "steps", images: [] });
   });
 
+  it("lifts download links out of the fold so old files stay clickable", () => {
+    const run = {
+      toolName: "run-code",
+      result: {
+        outputFiles: [
+          {
+            path: "/documents/exports/shops.xlsx",
+            downloadUrl: "https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx",
+          },
+        ],
+      },
+    };
+    const first = buildTurnSegments([
+      tool("t1", run, 0),
+      assistant("a1", "Done.", 4),
+    ]);
+    expect(first[0]).toMatchObject({
+      kind: "steps",
+      files: [{ name: "shops.xlsx" }],
+    });
+    // The next turn does not change the earlier turn's segments.
+    const later = buildTurnSegments([
+      tool("t1", run, 0),
+      assistant("a1", "Done.", 4),
+    ]);
+    expect(later[0]).toEqual(first[0]);
+    const embedded = buildTurnSegments([
+      tool("t1", run, 0),
+      assistant(
+        "a1",
+        "[file](https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx)",
+        4,
+      ),
+    ]);
+    expect(embedded[0]).toMatchObject({ kind: "steps", files: [] });
+  });
+
   it("streams: an open thinking section is the live step", () => {
     const segments = buildTurnSegments([
       assistant("a1", "<think>Checking the docs\nthen the **API**", 0, {
