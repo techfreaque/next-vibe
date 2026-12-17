@@ -108,6 +108,7 @@ import {
   settleLostRead,
 } from "./lost-read-report";
 import {
+  classifyRequestTrigger,
   createNetworkEventClock,
   describeNetworkEvents,
   trackNetworkEvents,
@@ -2172,24 +2173,42 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
       hasConcurrentTransportDrop(failedAt, ownRequestIds, isIdempotentRead);
-    const readStalledBeforeDispatch =
-      endpoint.method === Methods.GET &&
+    const stalledBeforeDispatch =
+      (isIdempotentRead ||
+        retryablePreRequestLoss ||
+        retryableTelemetryFailure) &&
       diag.phase === "fetch" &&
       interruptedResponse &&
       isNoRequestStartTiming(diag);
+    const requestTrigger = classifyRequestTrigger(
+      networkEventClock,
+      diag.fetchStartedAt ?? diag.startedAt,
+    );
+    const interruptedOnResume =
+      isIdempotentRead &&
+      diag.phase === "fetch" &&
+      (requestTrigger === "after-page-resume" ||
+        requestTrigger === "after-online-event");
     // A GET that stayed in the browser or received only part of its response
     // can hit the same interrupted connection if retried immediately.
     const startsTransportBackoff =
-      concurrentTransportDrop || readStalledBeforeDispatch || shortJsonRead;
+      concurrentTransportDrop ||
+      stalledBeforeDispatch ||
+      interruptedOnResume ||
+      shortJsonRead;
     const useTransportBackoff =
-      (isIdempotentRead || retryableTelemetryFailure) &&
+      (isIdempotentRead ||
+        retryablePreRequestLoss ||
+        retryableTelemetryFailure) &&
       interruptedResponse &&
       (transportBackoffActive || startsTransportBackoff);
-    const maxReadRetries = useTransportBackoff
-      ? Math.max(1, concurrentDropRetryDelaysMs.length)
-      : 1;
+    const maxTransportRetries =
+      useTransportBackoff &&
+      (endpoint.method === Methods.GET || retryableTelemetryFailure)
+        ? Math.max(1, concurrentDropRetryDelaysMs.length)
+        : 1;
     if (
-      retryCount < maxReadRetries &&
+      retryCount < maxTransportRetries &&
       canRetryTransport &&
       browserCanRetryRead()
     ) {
@@ -2206,10 +2225,26 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           ...networkFailureContext(diag, durationMs),
         };
       }
-      const backoff: RetryBackoffResult =
+      let backoff: RetryBackoffResult =
         backoffDelayMs > 0
           ? await waitForRetryBackoff(backoffDelayMs, diag.startedAt, signal)
           : { outcome: "retry", unloadedAt: null };
+      if (
+        backoff.outcome === "unavailable" &&
+        !signal?.aborted &&
+        !browserCanRetryRead() &&
+        (isIdempotentRead || retryablePreRequestLoss)
+      ) {
+        const readiness = await waitForRequestRetry(diag.startedAt, signal);
+        if (readiness.outcome === "retry") {
+          backoff = { outcome: "retry", unloadedAt: null };
+        } else if (readiness.outcome === "page-unloaded") {
+          backoff = {
+            outcome: "page-unloaded",
+            unloadedAt: lastPagehide?.at ?? null,
+          };
+        }
+      }
       if (backoff.outcome === "retry" && !signal?.aborted) {
         transportBackoffActive ||= startsTransportBackoff;
         retryCount += 1;
