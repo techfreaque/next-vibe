@@ -1167,6 +1167,28 @@ export class RemoteDispatch {
           logger,
           false,
         );
+        // A result received while the park was being written may have found
+        // only the inline anchor. Activate the park from that receipt.
+        const lateResult = (await PendingCalls.getReconciled(callId))?.result;
+        if (lateResult) {
+          void TaskCompletion.enableAndFireParkedResumeTask({
+            taskId: callId,
+            status: lateResult.status,
+            output:
+              lateResult.status === "completed"
+                ? PendingCalls.peelReceiverEnvelope(lateResult.output)
+                : lateResult.output,
+            locale,
+            logger,
+            abortSignal: new AbortController().signal,
+            expectedUserId: user.id,
+          }).catch((error: Error) => {
+            logger.error("[RouteExecute] Remote WAIT park revival failed", {
+              callId,
+              error: error.message,
+            });
+          });
+        }
       }
       // Keep the call alive — do NOT discard.
       return {

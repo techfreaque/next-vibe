@@ -87,6 +87,7 @@ function dispatch(
   callbackMode: CallbackModeValue,
   controller: AbortController,
   logger: ReturnType<typeof createEndpointLogger>,
+  toolMessageId?: string,
 ): ReturnType<typeof RemoteDispatch.dispatch> {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   return RemoteDispatch.dispatch({
@@ -96,11 +97,14 @@ function dispatch(
       locale: defaultLocale,
       logger,
       t,
-      toolExecutionContext: makeHeadlessContext(
-        controller.signal,
-        undefined,
-        "UTC",
-      ),
+      toolExecutionContext: {
+        ...makeHeadlessContext(
+          controller.signal,
+          toolMessageId ? "00000000-0000-4000-8000-000000000022" : undefined,
+          "UTC",
+        ),
+        currentToolMessageId: toolMessageId,
+      },
       resolvedModelId: null,
       platform: Platform.NEXT_API,
     },
@@ -247,11 +251,12 @@ describe("dispatch to a peer with no presence record", () => {
 
 describe("WAIT whose peer goes offline during the inline wait", () => {
   it.each([
-    ["the peer disconnected", offline],
-    ["the peer is still connected", live],
+    ["the peer disconnected", offline, false],
+    ["the peer is still connected", live, false],
+    ["the peer answers during park creation", live, true],
   ] as const)(
     "after the inline wait when %s",
-    async (_label, presenceAfterWait) => {
+    async (_label, presenceAfterWait, settlesDuringPark) => {
       reverseWsPeer();
       const presence = spyOn(PeerPresenceRepository, "resolve")
         .mockResolvedValueOnce(live)
@@ -280,11 +285,23 @@ describe("WAIT whose peer goes offline during the inline wait", () => {
         lost: Promise.withResolvers<never>().promise,
         cancel: () => undefined,
       });
+      const storeAnchor = spyOn(RemoteDispatch, "storePendingCallId").mockResolvedValue();
+      const fire = spyOn(TaskCompletion, "enableAndFireParkedResumeTask").mockResolvedValue(true);
+      const park = spyOn(TaskCompletion, "parkResumeStreamTask").mockImplementation(async ({ taskId }) => {
+        PendingCalls.complete(taskId, {
+          status: "completed",
+          output: { result: { recovered: true } },
+        });
+        return taskId;
+      });
       restorers.push(
         () => presence.mockRestore(),
         () => getEndpoint.mockRestore(),
         () => emit.mockRestore(),
         () => subscribe.mockRestore(),
+        () => storeAnchor.mockRestore(),
+        () => fire.mockRestore(),
+        () => park.mockRestore(),
       );
       const logger = createEndpointLogger(false, defaultLocale);
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -292,7 +309,12 @@ describe("WAIT whose peer goes offline during the inline wait", () => {
       const { t } = scopedTranslation.scopedT(defaultLocale);
       const controller = new AbortController();
 
-      const result = await dispatch(CallbackMode.WAIT, controller, logger);
+      const result = await dispatch(
+        CallbackMode.WAIT,
+        controller,
+        logger,
+        settlesDuringPark ? "00000000-0000-4000-8000-000000000033" : undefined,
+      );
       const callId = await emitted.promise;
 
       if (presenceAfterWait.state === "offline") {
@@ -331,6 +353,16 @@ describe("WAIT whose peer goes offline during the inline wait", () => {
         });
         expect(error).not.toHaveBeenCalled();
         expect(PendingCalls.get(callId)).not.toBeNull();
+        if (settlesDuringPark) {
+          expect(fire).toHaveBeenCalledWith(expect.objectContaining({
+            taskId: callId,
+            status: "completed",
+            output: { recovered: true },
+            expectedUserId: user.id,
+          }));
+        } else {
+          expect(fire).not.toHaveBeenCalled();
+        }
         PendingCalls.discard(callId);
       }
       warn.mockRestore();
