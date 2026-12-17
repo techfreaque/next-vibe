@@ -162,6 +162,7 @@ export const translations: typeof enTranslations = {
     refund: "रिफ़ंड देखें",
     refundNamed: "{{date}} के {{amount}} का रिफ़ंड देखें",
     openSubscriptions: "इस अकाउंट के सब्सक्रिप्शन खोलें",
+    churnExperienceTitle: "इस अकाउंट ने क्या अनुभव किया (सिर्फ़ मेटाडेटा)",
     startedOn: "{{date}} को शुरू",
     periodEndsOn: "अवधि {{date}} को ख़त्म",
     subscriptionsTitle: "सब्सक्रिप्शन हिस्ट्री",

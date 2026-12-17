@@ -161,6 +161,7 @@ export const translations = {
     refund: "Review refund",
     refundNamed: "Review refund for {{amount}} on {{date}}",
     openSubscriptions: "Open this account’s subscriptions",
+    churnExperienceTitle: "What this user experienced (metadata only)",
     startedOn: "Started {{date}}",
     periodEndsOn: "Period ends {{date}}",
     subscriptionsTitle: "Subscription history",

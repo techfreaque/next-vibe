@@ -163,6 +163,7 @@ export const translations: typeof enTranslations = {
     refund: "Sprawdź zwrot",
     refundNamed: "Sprawdź zwrot płatności na {{amount}} z {{date}}",
     openSubscriptions: "Otwórz subskrypcje tego konta",
+    churnExperienceTitle: "Co przeszło to konto (tylko metadane)",
     startedOn: "Początek okresu {{date}}",
     periodEndsOn: "Koniec okresu {{date}}",
     subscriptionsTitle: "Historia subskrypcji",

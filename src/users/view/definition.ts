@@ -222,6 +222,12 @@ export const { GET } = createEndpoint({
         ),
       }),
 
+      // Churn enrichment (metadata only), present while a subscription is ending or ended by the customer
+      churnExperience: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.array(z.string()).optional(),
+      }),
+
       // Newsletter Status
       newsletterInfo: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

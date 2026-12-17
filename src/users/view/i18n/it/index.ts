@@ -165,6 +165,7 @@ export const translations: typeof enTranslations = {
     refund: "Rimborso",
     refundNamed: "Rimborso recensione per {{amount}} su {{date}}",
     openSubscriptions: "Aprire gli abbonamenti di questo account",
+    churnExperienceTitle: "Cosa ha vissuto questo account (solo metadati)",
     startedOn: "Iniziato {{date}}",
     periodEndsOn: "Periodo di chiusura {{date}}",
     subscriptionsTitle: "Storia dell'abbonamento",

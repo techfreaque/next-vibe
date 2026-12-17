@@ -1295,7 +1295,8 @@ function BillingTab({
   t: ViewT;
   locale: CountryLanguage;
 }): React.JSX.Element {
-  const { basicInfo, paymentStats, payments, subscriptions } = data;
+  const { basicInfo, paymentStats, payments, subscriptions, churnExperience } =
+    data;
   const purchaseSignals = purchaseRiskLabels(data.purchaseRisk, locale);
   const { t: tRisk } = riskTranslation.scopedT(locale);
   const openRelated = useRelatedEntityNavigation();
@@ -1618,6 +1619,14 @@ function BillingTab({
                 />
               );
             })}
+          </Div>
+        )}
+        {churnExperience && churnExperience.length > 0 && (
+          <Div className="mt-3 flex flex-col gap-1">
+            <Span className="text-sm font-medium">
+              {t("billing.churnExperienceTitle")}
+            </Span>
+            <Pre>{churnExperience.join("\n")}</Pre>
           </Div>
         )}
       </SectionGroup>

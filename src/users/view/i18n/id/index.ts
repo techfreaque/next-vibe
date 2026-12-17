@@ -163,6 +163,7 @@ export const translations: typeof enTranslations = {
     refund: "Tinjau pengembalian dana",
     refundNamed: "Tinjau pengembalian dana senilai {{amount}} pada {{date}}",
     openSubscriptions: "Buka langganan akun ini",
+    churnExperienceTitle: "Yang dialami akun ini (hanya metadata)",
     startedOn: "Mulai pada {{date}}",
     periodEndsOn: "Periode berakhir pada {{date}}",
     subscriptionsTitle: "Riwayat langganan",

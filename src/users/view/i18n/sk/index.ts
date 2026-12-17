@@ -163,6 +163,7 @@ export const translations: typeof enTranslations = {
     refund: "Skontrolovať vrátenie platby",
     refundNamed: "Skontrolovať vrátenie platby {{amount}} z {{date}}",
     openSubscriptions: "Otvoriť predplatné tohto účtu",
+    churnExperienceTitle: "Čo tento účet zažil (iba metadáta)",
     startedOn: "Začiatok {{date}}",
     periodEndsOn: "Koniec obdobia {{date}}",
     subscriptionsTitle: "História predplatného",

@@ -10,7 +10,7 @@
  *   flow sends exactly one alert to the two ops inboxes; reactivation clears.
  */
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -26,6 +26,17 @@ import {
 import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
+import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { errorLogDaily, errorLogs } from "next-vibe/logger/error-monitor/db";
+
+import { contacts } from "../contact/db";
+import { ContactStatus, ContactSubject } from "../contact/enum";
+import { creditTransactions, creditWallets } from "../credits/db";
+import { CreditTransactionType } from "../credits/enum";
 import { EmailSendingRepository } from "../messenger/providers/email/smtp-client/email-sending/repository";
 import { paymentRefunds, paymentTransactions } from "../payment/db";
 import {
@@ -67,6 +78,10 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { SubscriptionRepository } from "./repository";
+import {
+  derivePainPoints,
+  renderChurnExperience,
+} from "./cancellation-experience";
 
 const logger = createEndpointLogger(false, "en-US");
 
@@ -939,4 +954,293 @@ it("computes per-currency gross, refunded and net revenue including refunded tra
         .where(eq(paymentTransactions.userId, userId));
     }
   });
+}, 30_000);
+
+describe("churn enrichment: what this user experienced", () => {
+  const MODEL = ChatModelId.KIMI_K3_1_PRO_UNCENSORED;
+  const PRIVATE_PROMPT = "my secret prompt about the divorce lawyer";
+  const PRIVATE_ANSWER = "private answer text that must never be mailed";
+
+  it("adds pain points from errors, failed media, failed tools and credits, and never reads chat content", async () => {
+    const mail = stubMail();
+    vi.spyOn(cancellationAlertConfig, "mailEnabled").mockReturnValue(true);
+    vi.spyOn(WhopProvider.prototype, "cancelSubscription").mockResolvedValue(
+      success(),
+    );
+    await withSubscriber(PaymentProvider.WHOP, async ({ userId }) => {
+      const fingerprint = `churn-enrich-${crypto.randomUUID()}`;
+      const fixedFingerprint = `${fingerprint}-fixed`;
+      let walletId: string | null = null;
+      let threadId: string | null = null;
+      try {
+        await db
+          .update(creditWallets)
+          .set({ balance: 0, freeCreditsRemaining: 0 })
+          .where(eq(creditWallets.userId, userId));
+        const [wallet] = await db
+          .select({ id: creditWallets.id })
+          .from(creditWallets)
+          .where(eq(creditWallets.userId, userId))
+          .limit(1);
+        walletId = wallet?.id ?? null;
+        if (!walletId) {
+          throw new Error("wallet missing");
+        }
+        await db.insert(creditTransactions).values([
+          {
+            walletId,
+            amount: -4,
+            balanceAfter: 0,
+            type: CreditTransactionType.USAGE,
+            feature: MODEL,
+            modelId: MODEL,
+          },
+          {
+            walletId,
+            amount: -2,
+            balanceAfter: 0,
+            type: CreditTransactionType.USAGE,
+            feature: "generate_image",
+          },
+        ]);
+        const [thread] = await db
+          .insert(chatThreads)
+          .values({
+            userId,
+            title: PRIVATE_PROMPT,
+            rootFolderId: DefaultFolderId.PRIVATE,
+          })
+          .returning({ id: chatThreads.id });
+        threadId = thread?.id ?? null;
+        if (!threadId) {
+          throw new Error("thread missing");
+        }
+        await db.insert(chatMessages).values([
+          {
+            threadId,
+            role: ChatMessageRole.USER,
+            content: PRIVATE_PROMPT,
+            authorId: userId,
+          },
+          {
+            threadId,
+            role: ChatMessageRole.ASSISTANT,
+            isAI: true,
+            model: MODEL,
+            content: PRIVATE_ANSWER,
+            metadata: { finishReason: "content-filter" },
+          },
+          {
+            threadId,
+            role: ChatMessageRole.ERROR,
+            errorType: "TIMEOUT_ERROR",
+            content: PRIVATE_ANSWER,
+          },
+          {
+            threadId,
+            role: ChatMessageRole.ERROR,
+            errorType: "TIMEOUT_ERROR",
+            content: PRIVATE_ANSWER,
+          },
+        ]);
+        await db.insert(studioGenerations).values([
+          {
+            userId,
+            kind: "video",
+            model: "m",
+            title: PRIVATE_PROMPT,
+            status: "failed",
+          },
+          {
+            userId,
+            kind: "video",
+            model: "m",
+            title: PRIVATE_PROMPT,
+            status: "failed",
+          },
+          {
+            userId,
+            kind: "image",
+            model: "m",
+            title: PRIVATE_PROMPT,
+            status: "completed",
+          },
+        ]);
+        await db.insert(errorLogs).values([
+          {
+            message: `Provider timeout for ${MODEL}`,
+            fingerprint,
+            resolved: false,
+          },
+          {
+            message: "Video route returned 500",
+            fingerprint: fixedFingerprint,
+            resolved: true,
+          },
+        ]);
+        const today = new Date(new Date().toISOString().slice(0, 10));
+        await db.insert(errorLogDaily).values([
+          { fingerprint, day: today, occurrences: 3, userIds: [userId] },
+          {
+            fingerprint: fixedFingerprint,
+            day: today,
+            occurrences: 1,
+            userIds: [userId],
+          },
+        ]);
+        await db.insert(contacts).values({
+          name: "Churner",
+          email: "churner@example.test",
+          subject: ContactSubject.TECHNICAL_SUPPORT,
+          message: PRIVATE_PROMPT,
+          status: ContactStatus.IN_PROGRESS,
+          userId,
+        });
+
+        const result = await SubscriptionRepository.cancelSubscription(
+          { cancelAtPeriodEnd: true },
+          userId,
+          logger,
+          "en-US",
+        );
+        expect(result.success).toBe(true);
+
+        const text =
+          mail.mock.calls.find(([sent]) =>
+            sent.subject.startsWith("[unbottled churn]"),
+          )?.[0].text ?? "";
+        expect(text).toContain("WHAT THIS USER EXPERIENCED");
+        expect(text).toContain("Likely pain points");
+        expect(text).toContain("2 failed video generation(s) (0 succeeded)");
+        expect(text).toContain("2 chat turns ended in TIMEOUT_ERROR");
+        expect(text).toContain("1 turn(s) stopped by a provider content filter");
+        expect(text).toContain("ran out of credits");
+        expect(text).toContain("support ticket T-");
+        expect(text).toContain(
+          `mostly used ${MODEL}, which appears in an error entry`,
+        );
+        expect(text).toContain("What we already fixed");
+        expect(text).toContain("Video route returned 500");
+        expect(text).toContain("error group now resolved");
+        expect(text).toContain(`${MODEL} 1`);
+        expect(text).toContain("generate_image");
+        expect(text).toContain("image 1 ok / 0 failed");
+        expect(text).toContain(`user-view --id=${userId}`);
+        // Sections of the existing alert stay.
+        expect(text).toContain("Net revenue:");
+        // Metadata only: no prompt, title, answer or ticket text.
+        expect(text).not.toContain(PRIVATE_PROMPT);
+        expect(text).not.toContain(PRIVATE_ANSWER);
+        expect(text).not.toContain("churner@example.test");
+        expect(text).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
+      } finally {
+        await db
+          .delete(errorLogs)
+          .where(inArray(errorLogs.fingerprint, [fingerprint, fixedFingerprint]));
+        await db.delete(contacts).where(eq(contacts.userId, userId));
+        await db
+          .delete(studioGenerations)
+          .where(eq(studioGenerations.userId, userId));
+        if (threadId) {
+          await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+        }
+        if (walletId) {
+          await db
+            .delete(creditTransactions)
+            .where(eq(creditTransactions.walletId, walletId));
+        }
+      }
+    });
+  }, 30_000);
+
+  it("still sends the base alert when the enrichment query fails", async () => {
+    const mail = stubMail();
+    vi.spyOn(cancellationAlertConfig, "mailEnabled").mockReturnValue(true);
+    vi.spyOn(WhopProvider.prototype, "cancelSubscription").mockResolvedValue(
+      success(),
+    );
+    const errorSpy = vi.spyOn(logger, "error");
+    await withSubscriber(PaymentProvider.WHOP, async ({ userId }) => {
+      const executeSpy = vi
+        .spyOn(db, "execute")
+        .mockRejectedValue(new Error("boom"));
+      const result = await SubscriptionRepository.cancelSubscription(
+        { cancelAtPeriodEnd: true },
+        userId,
+        logger,
+        "en-US",
+      );
+      expect(result.success).toBe(true);
+      executeSpy.mockRestore();
+      const alerts = mail.mock.calls.filter(([sent]) =>
+        sent.subject.startsWith("[unbottled churn]"),
+      );
+      expect(alerts).toHaveLength(CANCELLATION_ALERT_RECIPIENTS.length);
+      const text = alerts[0]?.[0].text ?? "";
+      expect(text).toContain("Net revenue:");
+      expect(text).toContain(
+        "Unavailable (query failed, see error log): credits, chat, errors",
+      );
+      expect(text).not.toContain("Turn errors:");
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Churn enrichment section failed",
+        expect.objectContaining({ section: "chat" }),
+      );
+    });
+  });
+});
+
+it("derives and renders pain points purely from signals", () => {
+  const friction = {
+    turnErrors: [{ key: "STREAM_ERROR", count: 3 }],
+    contentFilteredTurns: 0,
+    p95TtftSeconds: 31.2,
+    errorGroups: [],
+    errorGroupsTotal: 0,
+    errorGroupsUnresolved: 0,
+    tierLimitHits: 5,
+    failedPayments: 1,
+    highestRisk: null,
+    tickets: [],
+  };
+  const points = derivePainPoints({
+    tenureDays: 30,
+    credits: null,
+    usage: {
+      turnsSinceSignup: 4,
+      turnsSinceSubscribing: 2,
+      signedInTurns: 4,
+      incognitoTurns: 0,
+      threads: 1,
+      lastActiveAt: null,
+      topModelsByTurns: [],
+      skills: [],
+      tools: [],
+      failedTools: [{ key: "web-search", count: 2 }],
+    },
+    media: null,
+    friction,
+  });
+  expect(points).toEqual([
+    "3 chat turns ended in STREAM_ERROR",
+    "slow answers: p95 time to first token 31.2 s",
+    "hit the free-tier cap 5x as a guest or free user",
+    "1 failed payment(s)",
+    "2 failed web-search tool call(s)",
+    "barely used the plan: 2 turn(s) since subscribing",
+  ]);
+  const lines = renderChurnExperience({
+    userId: "u",
+    tenureDays: 30,
+    account: null,
+    credits: null,
+    usage: null,
+    media: null,
+    friction,
+    painPoints: points,
+    alreadyFixed: [],
+    unavailable: [],
+  });
+  expect(lines[0]).toBe("WHAT THIS USER EXPERIENCED");
+  expect(lines.join("\n")).toContain("no chat content was read");
 });

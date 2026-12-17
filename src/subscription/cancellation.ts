@@ -47,6 +47,11 @@ import {
   normalizeCancellation,
   type NormalizedCancellation,
 } from "./cancellation-details";
+import {
+  type ChurnExperience,
+  renderChurnExperience,
+  tryBuildChurnExperience,
+} from "./cancellation-experience";
 import { type Subscription, subscriptions } from "./db";
 import {
   CancellationSource,
@@ -402,6 +407,7 @@ export function composeCancellationAlert(
   now: Date,
   issuerRefund: IssuerAlertRefund | null = null,
   protectiveRefund: ProtectiveRefundCancellation | null = null,
+  experience: ChurnExperience | null = null,
 ): CancellationAlert {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const label = (value: SubscriptionTranslationKey | null): string =>
@@ -485,6 +491,7 @@ export function composeCancellationAlert(
           `Refund:        ${issuerRefund.amount} ${issuerRefund.currency} (${issuerRefund.providerRefundId}) on ${issuerRefund.refundedAt.toISOString()}, card issuer dispute alert`,
         ]
       : []),
+    ...(experience ? ["", ...renderChurnExperience(experience)] : []),
     "",
     `User id:         ${subscription.userId}`,
     `Subscription id: ${subscription.id}`,
@@ -567,12 +574,17 @@ export async function sendCancellationAlertOnce(
         .returning();
       claimed = marked ?? firstClaim;
     }
+    // Built after the claim: a failure logs and the base alert still goes out.
+    const experience = isNonChurnTrigger(claimed.cancellationTrigger)
+      ? null
+      : await tryBuildChurnExperience(claimed, logger, now);
     const alert = composeCancellationAlert(
       claimed,
       await revenueToDate(firstClaim.userId),
       now,
       protectiveRefund ? null : issuerRefund,
       protectiveRefund,
+      experience,
     );
     if (!cancellationAlertConfig.mailEnabled()) {
       logger.info("Cancellation alert (mail only on production)", {

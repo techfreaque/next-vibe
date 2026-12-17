@@ -5,7 +5,18 @@
 
 import "server-only";
 
-import { and, count, desc, eq, gt, inArray, or, sql, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole, ThreadStatusDB } from "next-vibe/agent/chat/enum";
 import { customSkills } from "next-vibe/agent/skills/db";
@@ -55,6 +66,11 @@ import {
 } from "@/payment/risk/repository";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
+import { isNonChurnTrigger } from "@/subscription/cancellation";
+import {
+  renderChurnExperience,
+  tryBuildChurnExperience,
+} from "@/subscription/cancellation-experience";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -139,6 +155,11 @@ export class UserViewRepository {
         UserViewRepository.getConnections(userId),
       ]);
 
+      const churnExperience = await UserViewRepository.getChurnExperience(
+        userId,
+        logger,
+      );
+
       logger.debug("User view data fetched successfully", { userId });
 
       return success({
@@ -164,6 +185,7 @@ export class UserViewRepository {
         payments,
         purchaseRisk,
         subscriptions: subscriptionRows,
+        churnExperience,
         newsletterInfo,
         referralStats,
         referredBy,
@@ -532,6 +554,37 @@ export class UserViewRepository {
       asOf: new Date(),
       upgradeAt: await loadLatestUpgradeAt(userId),
     });
+  }
+
+  /**
+   * The churn alert's "what this user experienced" block (one shared builder),
+   * for the newest subscription that is ending or ended by the customer.
+   * Metadata only; a failing section is logged and left out.
+   */
+  private static async getChurnExperience(
+    userId: string,
+    logger: EndpointLogger,
+  ): Promise<string[] | undefined> {
+    const [row] = await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.userId, userId),
+          or(
+            eq(subscriptions.cancelAtPeriodEnd, true),
+            isNotNull(subscriptions.cancelAt),
+            isNotNull(subscriptions.canceledAt),
+          ),
+        ),
+      )
+      .orderBy(desc(subscriptions.createdAt))
+      .limit(1);
+    if (!row || isNonChurnTrigger(row.cancellationTrigger)) {
+      return undefined;
+    }
+    const experience = await tryBuildChurnExperience(row, logger);
+    return experience ? renderChurnExperience(experience) : undefined;
   }
 
   private static async getSubscriptions(
