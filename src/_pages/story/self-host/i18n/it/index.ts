@@ -4,271 +4,78 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Chat IA sul tuo server con ChatGPT, Claude e Gemini",
     description:
-      "Usa il tuo account ChatGPT, Claude o Google nella tua chat IA, coi sottoagenti e le attività pianificate. Collega {{appName}} per i modelli senza censura.",
+      "Usa ChatGPT, Claude o Gemini nella tua chat IA, coi sottoagenti e le attività pianificate. Collega {{appName}} per i modelli senza censura.",
     category: "Self-hosting",
     imageAlt: "{{appName}} in self-hosting sulla tua macchina",
     keywords:
       "self-host, self-hosting, chat IA self-hosted, next-vibe, {{appName}}, open source, IA privata, IA locale, IA senza censura, contabilità self-hosted, ERP open source, CRM self-hosted",
   },
   hero: {
-    badge: "Open source dal {{sinceYear}}",
-    title: "La tua chat IA.",
-    titleHighlight: "Con il piano IA che paghi già.",
+    badge: "Gratis e open source",
+    title: "I tuoi abbonamenti.",
+    titleHighlight: "La tua chat.",
     subtitle:
-      "Chat, agenti e job programmati girano sul tuo piano ChatGPT, Claude o Google senza costi per token. Per i modelli senza censura basta un accesso.",
+      "Ospita la tua chat IA e collega un account {{appName}} per accedere ai modelli senza censura. Con Codex (ChatGPT), Claude Code (Claude) o Gemini (Google) sul tuo account puoi chattare, avviare sottoagenti e pianificare attività senza costi aggiuntivi per token sulle esecuzioni in abbonamento.",
     ctaStart: "Scarica l'installer",
     ctaGithub: "Vedi su GitHub",
-    copyLink: "Copia il link per il computer",
-    copied: "Copiato. Aprilo sul computer.",
-    ctaMeta:
-      "Gratis per Windows, macOS e Linux. Pronto in 5-15 minuti, circa 5 GB.",
-    noPlan:
-      "Niente piano IA? Usa un account {{appName}} con modelli senza censura, da {{subPrice}} al mese",
-    receipt: {
-      caption:
-        "La riga grigia è la ricevuta che vedi solo tu: 0 USD pagati con il tuo piano ChatGPT, {{value}} a prezzi API.",
-      question:
-        "Il mio container Postgres si riavvia ogni notte alle 3:00 e nel log c'è out of memory. La macchina ha 4 GB. Da dove comincio?",
-      answer:
-        "Se succede alle 3:00, il colpevole è un'attività pianificata, non il traffico normale. Controlla in quest'ordine:\n\n1. **Cosa parte alle 3:00.** `crontab -l` e `systemctl list-timers`. Di solito sono i backup o i job di `VACUUM`.\n2. **Le impostazioni di memoria di Postgres.** Con 4 GB tieni `shared_buffers` intorno a 1 GB e `maintenance_work_mem` a 256 MB al massimo.\n3. **Il limite del container.** Senza `mem_limit` è il kernel a scegliere chi sacrificare. Impostane uno, così a fallire è il job e non il database.\n\nMandami il crontab e ti trovo il job.",
-    },
   },
-  proof: {
-    same: "Lo stesso codice su cui gira {{appName}}",
-    license: "MIT + GPL-3.0 (core del framework)",
-  },
-  power: {
-    eyebrow: "Scegli la tua IA",
-    title: "Porta il piano che hai. Aggiungi quello che gli manca.",
+  subscriptions: {
+    heroCta: "Vedi i modelli per account",
+    title: "Parti dall’account che hai",
     intro:
-      "Ogni opzione funziona da sola. Combinale sulla stessa istanza e scegli il modello chat per chat.",
-    shot: {
-      alt: "La procedura guidata di {{appName}}, passo 3: collega un fornitore IA",
-      caption:
-        "Procedura guidata, passo 3 di 3. Ha trovato Claude Code su questa macchina, quindi la chiave API non serve.",
-    },
-    plans: {
-      title: "ChatGPT, Claude o Google",
-      body: "L'app avvia sulla tua macchina la CLI del fornitore. Accedi una volta, i modelli li porta la CLI.",
-      cli: "tramite {{cli}}",
+      "L’app avvia il client da terminale sulla tua macchina. Il fornitore a cui accedi mette a disposizione il modello e stabilisce la quota.",
+    table: {
+      account: "Account",
+      models: "Modello e CLI",
+      work: "Cosa puoi fare",
+      activities: "Chat, sottoagenti, sviluppo e attività pianificate",
       rows: {
-        chatgpt: { account: "Piano ChatGPT", cli: "Codex CLI" },
-        claude: { account: "Piano Claude", cli: "Claude Code" },
+        chatgpt: {
+          account: "Piano ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Piano Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
         google: {
           account: "Account Google",
+          model: "Gemini 4 Neon",
           cli: "Antigravity",
-          note: "più i modelli Claude sulla stessa quota",
-        },
-      },
-      cost: "Nessun costo per token su queste esecuzioni. Vale la quota del tuo piano.",
-      admin:
-        "Usa la CLI ufficiale del fornitore, con il tuo accesso. Solo il tuo accesso admin può usarla.",
-    },
-    account: {
-      badge: "Senza censura",
-      title: "Un account {{appName}}",
-      body: "Un solo accesso nella procedura guidata e la tua istanza riceve l'intero catalogo, modelli senza censura compresi. Ogni chiamata ai modelli scala i tuoi crediti.",
-      cta: "Modelli senza censura da {{subPrice}}",
-    },
-    keys: {
-      title: "Le tue chiavi API",
-      body: "Nessun account da noi. Incolla una chiave nella procedura guidata e paghi direttamente il fornitore.",
-      providers: {
-        openrouter: "OpenRouter",
-        venice: "Venice AI",
-        nanogpt: "NanoGPT",
-      },
-    },
-  },
-  control: {
-    eyebrow: "Il controllo resta a te",
-    title: "Imposta i limiti una volta. Vedi quanto costa ogni risposta.",
-    intro:
-      "Se gli agenti lavorano di notte, la quota settimanale di un piano finisce in fretta. Quattro controlli la tengono a bada.",
-    cards: {
-      receipt: {
-        title: "Ogni risposta mostra quanto costa",
-        body: "Sotto ogni risposta: quale piano o chiave ha pagato, il costo reale e il prezzo di listino.",
-      },
-      pace: {
-        title: "I job notturni non ti prosciugano la settimana",
-        body: "I job in background ricevono una quota giornaliera di ogni piano. Quello che non usano oggi resta per dopo.",
-      },
-      reserve: {
-        title: "Le tue chat hanno sempre spazio",
-        body: "Tieni per te una parte di ogni piano. I job in background si fermano prima di toccarla.",
-      },
-      override: {
-        title: "Ti serve di più oggi? Alza il limite.",
-        body: "Metti in pausa un piano, alza la sua quota giornaliera fino a mezzanotte o libera il resto prima del reset.",
-      },
-    },
-    data: {
-      title: "Dal tuo computer esce solo il prompt.",
-      body: "La tua istanza tiene i dati nel proprio database, sul tuo disco o sul tuo server.",
-      local: {
-        label: "Resta sulla tua macchina",
-        points: {
-          chats: "Chat, memorie e file caricati",
-          books: "Contabilità, clienti e fatture",
-          logs: "Log, job e impostazioni",
-        },
-      },
-      remote: {
-        label: "Esce",
-        points: {
-          calls:
-            "Il prompt di ogni chiamata al modello, verso il fornitore che hai scelto",
-          sync: "Gli elementi sincronizzati, se colleghi un account {{appName}}",
         },
       },
     },
-  },
-  suite: {
-    eyebrow: "Cosa installi",
-    title: "Chat, agente e gestionale in un'unica installazione.",
-    intro:
-      "Un codice, un database, un accesso admin. Tutto quello che vedi qui sotto è già nel download.",
-    link: "Scopri il gestionale",
-    modules: { title: "Incluso anche" },
-    chat: {
-      title: "Chat IA",
-      stat: "modelli con un account {{appName}}",
-      body: "Mainstream, aperti e senza censura. Cambi modello in ogni chat, la conversazione resta.",
-      rows: {
-        memory: {
-          label: "Memoria",
-          text: "Ricorda quello che gli dici, da una chat all'altra",
+    setup: {
+      title: "Collega l’account da terminale",
+      steps: {
+        login: {
+          title: "Accedi sulla macchina",
+          body: "Installa la CLI e accedi con l’utente di sistema che esegue l’app. Digita `codex login` per ChatGPT, accedi in Claude Code per Claude oppure esegui `agy acp --login` per Google.",
         },
-        search: { label: "Ricerca web", text: "Risponde con fonti aggiornate" },
-        media: {
-          label: "Media",
-          text: "Immagini, video e musica nella stessa chat",
+        wizard: {
+          title: "Completa la configurazione",
+          body: "La procedura guidata controlla se Claude Code è installato. Non verifica l’accesso ad alcuna CLI. Se usi solo questi modelli, salta il passaggio dell’account e delle chiavi API.",
+        },
+        pick: {
+          title: "Scegli il modello in chat",
+          body: "Apri una chat privata da amministratore e seleziona un modello Codex, Claude Code o Gemini in Antigravity.",
         },
       },
+      cta: "Scarica e configura l’app",
     },
-    agent: {
-      title: "Thea, l'agente integrato",
-      body: "Dai a Thea un compito e un orario. Thea lavora con SSH, un browser e la tua email, poi ti aggiorna in chat.",
-      jobs: {
-        inbox: {
-          when: "Ogni giorno 07:00",
-          task: "Riordinare la posta, preparare le risposte",
-        },
-        server: {
-          when: "Ogni notte 03:30",
-          task: "Controllare disco e backup via SSH",
-        },
-        prices: {
-          when: "Lun 09:00",
-          task: "Confrontare i prezzi dei concorrenti nel browser",
-        },
-      },
-      note: "Sono esempi. Scrivi il compito a parole tue e scegli l'orario.",
+    usage: {
+      title: "Vedi quanto costa ogni risposta",
+      body: "Sotto la risposta, il titolare vede la fonte, il costo dell’esecuzione (0 USD in abbonamento) e la variazione della quota settimanale, quando è possibile misurarla.",
+      alt: "Riepilogo dell’abbonamento Codex sotto una risposta. Il costo dell’esecuzione è zero dollari.",
+      caption:
+        "Schermata di Atlas con una risposta Codex registrata e riprodotta in chat.",
+      pacing:
+        "Imposta il ritmo di consumo e una riserva per te per ciascun abbonamento. La parte inutilizzata rimane disponibile fino al rinnovo della quota.",
     },
-    cards: {
-      books: {
-        title: "Contabilità ed ERP",
-        body: "Libro mastro, fatture attive e passive, magazzino e cassa.",
-      },
-      customers: {
-        title: "Clienti",
-        body: "CRM, newsletter, un'unica casella per email, SMS e WhatsApp.",
-      },
-      payments: {
-        title: "Pagamenti",
-        body: "Checkout con Stripe e cripto, rimborsi compresi.",
-      },
-      build: {
-        title: "Funzioni tue",
-        body: "Un solo file diventa pagina, comando CLI e strumento IA.",
-      },
-    },
-  },
-  downloadMobile:
-    "L'installer è un'app desktop. Apri questa pagina dal computer per installarlo.",
-  start: {
-    eyebrow: "Per sviluppatori",
-    title: "Tre comandi, poi il browser.",
-    intro:
-      "Clona, installa, avvia. La procedura guidata si apre da sola su {{url}}. Nessun file di configurazione da modificare.",
-    local: "Sul tuo portatile",
-    terminal: {
-      eyebrow: "Nel terminale",
-      title: "Avvia la tua istanza",
-      copyAll: "Copia tutto",
-      copy: "Copia",
-      copied: "Copiato",
-      rows: {
-        clone: "Scarica il codice",
-        install: "Apri la cartella next-vibe nel terminale, poi installa",
-        dev: "Avvia. Database e dati iniziali si configurano da soli.",
-      },
-    },
-    prereqs: {
-      summary: "Macchina nuova? Prima installa git e Bun",
-      body: "Una volta per macchina. Ti servono git e Bun 1.4. Scegli il tuo sistema.",
-      newTerminal:
-        "Poi apri un nuovo terminale, così git e bun sono nel tuo PATH.",
-    },
-  },
-  server: {
-    title: "Su un server",
-    terminalTitle: "Sul tuo server",
-    rows: {
-      start: "Primo avvio: build di produzione",
-      update: "Dopo aver scaricato modifiche: aggiornamento senza downtime",
-    },
-    points: {
-      proxy: "Punta Caddy o nginx sulla porta 3000 per l'HTTPS.",
-      env: "Alla prima visita la stessa procedura guidata. Preferisci le variabili d'ambiente? Impostale nel deploy e riavvia.",
-      connect:
-        "Colleghi il tuo account {{appName}} dal server esattamente come dal portatile.",
-      db: "Postgres integrato (PGlite) di default. In produzione punta DATABASE_URL sul tuo Postgres.",
-    },
-  },
-  faq: {
-    eyebrow: "Domande",
-    title: "Prima di installare",
-    items: {
-      tokens: {
-        q: "Se ho già un piano ChatGPT o Claude, pago di nuovo i token?",
-        a: "No. Un'esecuzione in abbonamento usa la quota del tuo piano e registra 0 USD di costo reale. La ricevuta sotto la risposta mostra quanta quota settimanale è andata, se la CLI lo comunica.",
-      },
-      terms: {
-        q: "Posso usare il mio piano ChatGPT o Claude in questo modo?",
-        a: "L'app avvia la CLI del fornitore (Codex, Claude Code o Antigravity) con il tuo account, come faresti da terminale. Valgono i termini del fornitore, come sempre. Per questo solo il tuo login admin può usare questi piani.",
-      },
-      gpu: {
-        q: "Mi serve una GPU?",
-        a: "No. I modelli girano sui server dei fornitori: OpenAI, Anthropic, Google o il catalogo {{appName}}. Basta un portatile normale.",
-      },
-      updates: {
-        q: "Come ricevo gli aggiornamenti?",
-        a: "Sul computer, il launcher ha un pulsante Aggiorna che scarica l'ultimo codice da GitHub. Su un server, esegui `git pull` e poi `vibe rebuild` per aggiornare senza downtime.",
-      },
-      team: {
-        q: "Gli altri utenti della mia istanza possono usare il mio piano?",
-        a: "In chat no. I modelli in abbonamento richiedono l'accesso da amministratore. Gli altri utenti chattano con i modelli {{appName}} o con le tue chiavi API e pagano in crediti sulla tua istanza.",
-      },
-      uncensored: {
-        q: "Come ottengo i modelli senza censura?",
-        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi abbonamento {{appName}} o pacchetto di crediti attiva sulla tua istanza l'intero catalogo di {{modelCount}} modelli.",
-      },
-      requirements: {
-        q: "Cosa serve per farlo girare?",
-        a: "Windows 10 o 11, macOS o Linux, con circa 5 GB di spazio su disco. L'installer scarica git, Bun e l'app. Postgres è già incluso.",
-      },
-    },
-  },
-  final: {
-    title: "La tua chat IA in 15 minuti.",
-    subtitle:
-      "Installala sul computer, collega la tua IA nella procedura guidata, fai la prima domanda.",
-  },
-  help: {
-    title: "Bloccato, o lo installi per un team?",
-    cta: "Scrivici",
+    limits:
+      "Per questi modelli serve un account amministratore. Valgono le condizioni e le quote del fornitore. Abbiamo provato dal vivo Claude Code, Codex e Gemini in Antigravity. Per OpenCode e Claude in Antigravity abbiamo usato le registrazioni.",
   },
   subscriptionGuide: {
     meta: {
@@ -286,15 +93,15 @@ export const translations: typeof enTranslations = {
     faq: {
       chatgpt: {
         q: "Posso usare il piano ChatGPT nella mia chat?",
-        a: "Sì. Installa Codex CLI sul computer che esegue l’app. Digita `codex login`, accedi a ChatGPT e scegli {{models}} in una chat privata da amministratore.",
+        a: "Sì. Installa Codex CLI sul computer che esegue l’app. Digita `codex login`, accedi a ChatGPT e scegli un modello Codex in una chat privata da amministratore.",
       },
       claude: {
         q: "Come uso il mio abbonamento Claude?",
-        a: "Installa Claude Code sulla macchina e accedi. La procedura guidata controlla se Claude Code è installato. Al termine scegli {{models}} nel selettore.",
+        a: "Installa Claude Code sulla macchina e accedi. La procedura guidata controlla se Claude Code è installato. Al termine scegli un modello Claude Code nel selettore.",
       },
-      google: {
-        q: "Come uso il mio account Google con Antigravity?",
-        a: "Installa la CLI di Antigravity sulla macchina ed esegui `agy acp --login`. Accedi con Google e scegli {{models}} nel selettore.",
+      gemini: {
+        q: "Come uso Gemini con il mio account Google?",
+        a: "Installa la CLI di Antigravity sulla macchina ed esegui `agy acp --login`. Accedi con Google e scegli Gemini in Antigravity nel selettore dei modelli.",
       },
       charges: {
         q: "Devo pagare di nuovo per i token?",
@@ -309,5 +116,201 @@ export const translations: typeof enTranslations = {
         a: "Sì. Collega un account {{appName}} e scegli un modello senza censura dal catalogo. Codex, Claude e Gemini mantengono il comportamento dei loro modelli e le condizioni dei rispettivi fornitori.",
       },
     },
+  },
+  diagram: {
+    link: "Un solo accesso",
+    instance: {
+      label: "Gira da te",
+      title: "La tua istanza",
+      points: {
+        chats: "Chat, contabilità e clienti nel tuo Postgres",
+        files: "File caricati e media generati sul tuo disco",
+        tools: "Thea, i cron job e ogni strumento IA",
+        admin: "Il tuo admin, le tue regole.",
+      },
+    },
+    account: {
+      label: "Gira su {{appName}}",
+      title: "Il tuo account",
+      points: {
+        models: "{{modelCount}} modelli, addebitati sui tuoi crediti",
+        keys: "Zero chiavi dei provider",
+      },
+    },
+  },
+  suite: {
+    eyebrow: "Cosa installi",
+    title: "Molto più di un'app di chat.",
+    intro:
+      "Un codice. Un database. Un pannello. Ogni modulo è nella stessa installazione.",
+    link: "Scopri tutto il gestionale",
+    cards: {
+      ai: {
+        title: "Chat AI",
+        body: "{{modelCount}} modelli, memoria, ricerca web e chat in incognito. Più immagini, video, musica e voce.",
+      },
+      agents: {
+        title: "Un agente che lavora",
+        body: "Thea, l'agente integrato, esegue attività programmate e usa SSH, un browser e la tua email come strumenti.",
+      },
+      books: {
+        title: "Contabilità ed ERP",
+        body: "Libro mastro in partita doppia, fatture attive e passive, acquisti, magazzino e cassa.",
+      },
+      customers: {
+        title: "Clienti",
+        body: "CRM con import CSV, newsletter con doppio opt-in, un'unica casella per email, SMS, Telegram e WhatsApp.",
+      },
+      payments: {
+        title: "Pagamenti",
+        body: "Checkout con Stripe e cripto per piani in abbonamento, con webhook e rimborsi.",
+      },
+      build: {
+        title: "Funzioni tue",
+        body: "Un file di definizione diventa pagina web, comando CLI, strumento MCP e strumento AI.",
+      },
+    },
+  },
+  start: {
+    eyebrow: "Per sviluppatori",
+    title: "Preferisci il terminale?",
+    intro:
+      "Clona, installa, avvia. Tre comandi, poi ci pensa il browser. Nessun file di configurazione da toccare.",
+    terminal: {
+      eyebrow: "Nel terminale",
+      title: "Avvia la tua istanza",
+      copyAll: "Copia tutto",
+      copy: "Copia",
+      copied: "Copiato",
+      rows: {
+        clone: "Scarica il codice",
+        install: "Apri la cartella next-vibe nel terminale, poi installa",
+        dev: "Avvia. Database e dati iniziali si configurano da soli.",
+      },
+      facts: {
+        docker: "Niente Docker",
+        postgres: "Niente installazione di Postgres",
+        config: "Niente .env da sistemare",
+      },
+    },
+    prereqs: {
+      summary: "Macchina nuova? Prima installa git e Bun",
+      body: "Una volta per macchina. Ti servono git e Bun 1.4. Scegli il tuo sistema.",
+      newTerminal:
+        "Poi apri un nuovo terminale, così git e bun sono nel tuo PATH.",
+    },
+    browser: {
+      eyebrow: "Nel browser",
+      title: "Il resto lo fa la procedura guidata",
+      recommended: "Consigliato",
+      steps: {
+        open: {
+          title: "Apri {{url}}",
+          body: "Un'istanza nuova apre da sola la configurazione guidata. Clicca su «Avvia la configurazione».",
+        },
+        admin: {
+          title: "Crea il tuo login admin",
+          body: "La tua email, la tua password. Sostituisce l'accesso predefinito. Le chiavi di sicurezza sono già generate.",
+        },
+        ai: {
+          title: "Usa l’account IA che hai già",
+          body: "Per un abbonamento tramite CLI, accedi sulla macchina e salta questo passaggio. Per usare il catalogo {{appName}}, accedi qui con il tuo account.",
+        },
+        extras: {
+          title: "Extra, quando servono",
+          body: "Email, pagamenti Stripe, storage S3. Tutto opzionale. Salta e torna dopo.",
+        },
+      },
+      done: "Chiudi la configurazione. Inizia a chattare.",
+    },
+  },
+  ai: {
+    eyebrow: "Collega l'IA",
+    title: "Collega altri fornitori di IA",
+    intro:
+      "Collega il tuo account {{appName}} per accedere al catalogo, compresi i modelli senza censura, oppure usa una tua chiave API.",
+    account: {
+      badge: "Consigliato",
+      title: "Il tuo account {{appName}}",
+      body: "Accedi una volta nella procedura guidata. Ogni chat gira sulla tua istanza, ogni chiamata ai modelli gira su {{appName}} e scala i tuoi crediti.",
+      points: {
+        models: {
+          title: "{{modelCount}} modelli",
+          body: "Mainstream, open e senza censura. Lo stesso catalogo di {{appName}}.",
+        },
+        local: {
+          title: "La cronologia resta da te",
+          body: "I thread stanno nel tuo database. Solo le chiamate ai modelli passano da {{appName}}. La sincronizzazione resta spenta finché non la attivi.",
+        },
+        sync: {
+          title: "Il tuo setup ti segue",
+          body: "Memorie, documenti, skill e preferiti si sincronizzano di default. Un interruttore ciascuno.",
+        },
+        paid: {
+          title: "Basta un acquisto qualsiasi",
+          body: "Un abbonamento o un pacchetto di crediti. Fino a tre istanze per account.",
+        },
+      },
+      cta: "Crea il tuo account {{appName}}",
+      pricing: "Vedi i piani",
+    },
+    keys: {
+      title: "Le tue chiavi dei provider",
+      body: "Senza account {{appName}}. Incolla una chiave nello stesso passaggio e paghi direttamente il provider.",
+      providers: {
+        openrouter: "OpenRouter",
+        venice: "Venice AI",
+        nanogpt: "NanoGPT",
+      },
+      cta: "Ottieni una chiave OpenRouter",
+    },
+  },
+  own: {
+    eyebrow: "Il tuo server, le tue regole",
+    title: "Il tuo stack. Il tuo filtro.",
+    subtitle:
+      "Il tuo Postgres, i tuoi file, i tuoi log. Scegli tu i modelli e quanto filtro c'è tra te e loro.",
+    cards: {
+      api: {
+        title: "Anche la tua API",
+        body: "Ogni modulo è un comando CLI e uno strumento MCP sulla tua istanza. Automatizzalo o collegaci il tuo agente.",
+      },
+      filter: {
+        title: "Il tuo livello di filtro",
+        body: "Modelli mainstream, open o senza censura. Decidi per skill e per thread. Nessun ufficio policy di mezzo.",
+      },
+      code: {
+        title: "Codice aperto, nessun vincolo",
+        body: "Lo stesso codice di {{appName}}, pubblico su GitHub. Leggilo, modificalo, fanne un fork.",
+      },
+    },
+  },
+  server: {
+    eyebrow: "In produzione",
+    title: "Portalo su un server.",
+    intro:
+      "Stesso clone, stessa installazione. Poi una build di produzione al posto del server di sviluppo.",
+    terminalTitle: "Sul tuo server",
+    rows: {
+      start: "Primo avvio: build di produzione",
+      update: "Dopo aver scaricato modifiche: aggiornamento senza downtime",
+    },
+    points: {
+      proxy: "Punta Caddy o nginx sulla porta 3000 per l'HTTPS.",
+      env: "Alla prima visita la stessa procedura guidata. Preferisci le variabili d'ambiente? Impostale nel deploy e riavvia.",
+      connect:
+        "Colleghi il tuo account {{appName}} dal server esattamente come dal portatile.",
+      db: "Postgres integrato (PGlite) di default. In produzione punta DATABASE_URL sul tuo Postgres.",
+    },
+  },
+  developers: {
+    title: "Vuoi costruirci sopra?",
+    body: "Ogni modulo è normale TypeScript nel repository. Fanne un fork, estendilo o scrivine uno tuo.",
+    cta: "Scopri come funziona next-vibe",
+  },
+  help: {
+    title: "Bloccato, o lo installi per un team?",
+    description:
+      "Aiuto con il setup, installazioni per team, integrazioni su misura. Ogni messaggio lo legge una persona.",
   },
 };

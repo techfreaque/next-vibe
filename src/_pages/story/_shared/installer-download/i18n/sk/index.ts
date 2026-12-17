@@ -4,20 +4,19 @@ export const translations: typeof enTranslations = {
   eyebrow: "Stiahnutie",
   title: "Inštaluje sa ako každá iná aplikácia.",
   intro:
-    "Jedno stiahnutie. Zvyškom ťa prevedie okno inštalátora. Žiadny Docker, žiadne konfiguračné súbory, žiadne systémové heslo.",
+    "Jedno stiahnutie. Zvyškom ťa prevedie okno inštalátora. Žiadny terminál, žiadne systémové heslo.",
   detected: "Tvoj systém",
   os: {
     windows: { name: "Windows", meta: "Windows 10 a 11, 64-bit" },
-    macos: { name: "macOS", meta: "Apple silicon" },
+    macos: { name: "macOS", meta: "Apple silicon a Intel" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "Stiahnuť pre {{os}}",
-  downloadButton: "Stiahnuť",
-  altBuild: "Verzia pre {{arch}}",
-  arch: { x64: "Intel", arm64: "ARM" },
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "Už čoskoro",
-  linuxHint: "Linux: povoľ spúšťanie ako program a potom dvakrát klikni.",
+  linuxHint: "Povoľ spúšťanie ako program a potom dvakrát klikni.",
   steps: {
     open: {
       title: "Otvor inštalátor",
@@ -29,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Prihlás sa a začni",
-      body: "Otvorí sa v prehliadači. Vytvoríš si prihlásenie správcu, pripojíš AI a hotovo.",
+      body: "Prihlásenie správcu, tvoj účet {{appName}} a hotovo. Otvorí sa v prehliadači.",
     },
   },
   footnote: "Približne 5 GB miesta na disku, 5 až 15 minút.",
