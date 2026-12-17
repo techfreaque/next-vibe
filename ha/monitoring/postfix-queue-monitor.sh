@@ -2,11 +2,6 @@
 set -euo pipefail
 
 cd "${MAILCOW_DIR:?}"
-if [[ -n "${QUOTA_EXPIRY_SENDER:-}" ]]; then
-  python3 /usr/local/lib/ha-monitoring/postfix-over-quota.py \
-    --sender "$QUOTA_EXPIRY_SENDER" --apply
-fi
-
 state_file="${STATE_DIRECTORY:?}/status"
 previous=healthy
 if [[ -f "$state_file" ]]; then
@@ -17,6 +12,15 @@ save_status() {
   printf '%s\n' "$1" > "$state_file.new"
   mv -f "$state_file.new" "$state_file"
 }
+
+if [[ -n "${QUOTA_EXPIRY_SENDER:-}" ]] && ! \
+  python3 /usr/local/lib/ha-monitoring/postfix-over-quota.py \
+    --sender "$QUOTA_EXPIRY_SENDER" --apply; then
+  if [[ "$previous" == pending ]]; then
+    save_status healthy
+  fi
+  exit 1
+fi
 
 if summary=$(python3 /usr/local/lib/ha-monitoring/postfix-queue.py -- \
   docker compose exec -T postfix-mailcow postqueue -j); then
