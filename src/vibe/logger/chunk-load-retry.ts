@@ -97,9 +97,11 @@ const browserEnvironment: ChunkRetryEnvironment = {
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
     const stopOnline = addWindowListener("online", onChange);
+    const stopPageShow = addWindowListener("pageshow", onChange);
     return (): void => {
       stopVisibility();
       stopOnline();
+      stopPageShow();
     };
   },
 };
