@@ -1608,7 +1608,10 @@ export function startWebSocketServer(
               const shouldRefreshPage =
                 shouldRefreshGuestIdentity || shouldRefreshSignedInPage;
               let refreshSendReadyState: number | undefined;
+              let refreshSendFinalReadyState: number | undefined;
               let refreshSendElapsedMs: number | undefined;
+              let refreshBufferedBytesBefore: number | undefined;
+              let refreshBufferedBytesAfter: number | undefined;
               let guestIdentityRefreshNotice = shouldRefreshPage
                 ? "already-sent"
                 : "not-applicable";
@@ -1621,7 +1624,10 @@ export function startWebSocketServer(
                 };
                 refreshSendReadyState = ws.readyState;
                 refreshSendElapsedMs = Date.now() - frameReceivedAt;
+                refreshBufferedBytesBefore = ws.getBufferedAmount();
                 const sent = ws.send(JSON.stringify(frame));
+                refreshSendFinalReadyState = ws.readyState;
+                refreshBufferedBytesAfter = ws.getBufferedAmount();
                 ws.data.guestIdentityRefreshSent = sent !== 0;
                 guestIdentityRefreshNotice =
                   sent === 0 ? "dropped" : sent < 0 ? "queued" : "sent";
@@ -1675,7 +1681,10 @@ export function startWebSocketServer(
                     authorizationMs,
                     readyStateAfterAuthorization,
                     refreshSendReadyState,
+                    refreshSendFinalReadyState,
                     refreshSendElapsedMs,
+                    refreshBufferedBytesBefore,
+                    refreshBufferedBytesAfter,
                     pongCount: ws.data.pongCount,
                     replayRequested: msg.replay === true,
                     resumeCursorProvided: msg.since !== undefined,
