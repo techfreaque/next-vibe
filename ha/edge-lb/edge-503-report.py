@@ -29,6 +29,7 @@ Config: /etc/ha-failover/ha.env (HA_NODE, HA_SELF_WG), overridable via env:
 Usage: edge-503-report.py [--dry-run]   (--dry-run prints the reports only)
 """
 import datetime
+import fcntl
 import http.client
 import json
 import os
@@ -40,6 +41,7 @@ import sys
 import urllib.error
 import urllib.request
 from collections import Counter
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 MESSAGE = "Edge answered 503 to user requests"
@@ -67,6 +69,7 @@ APP_COUNTED_READINESS = {"v1-anonymous-render-capacity"}
 # refused a real visitor and stays an error row.
 HOSTING_SHED_DETAIL = "renderer-capacity-network-hosting"
 MAX_PENDING = 200
+SQLITE_BUSY_SECONDS = 60
 FIRST_RUN_LOOKBACK = datetime.timedelta(minutes=2)
 SAMPLE_IDS = 5
 ARCHIVE_DAYS = 30
@@ -370,6 +373,19 @@ def spool(db):
     db.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
 
+@contextmanager
+def locked_spool(path):
+    """Serialize writers and queue consumers, including direct script invocations."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        # Keep rollback journaling so host-evidence's attached archive and
+        # the shared spool commit atomically even if the host loses power.
+        with closing(sqlite3.connect(path, timeout=SQLITE_BUSY_SECONDS)) as db:
+            spool(db)
+            yield db
+
+
 def load_setting(db, key, fallback):
     row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
     return json.loads(row[0]) if row else fallback
@@ -390,8 +406,11 @@ def drain(db, cfg):
     for rid, payload in db.execute("SELECT id,payload FROM reports ORDER BY id LIMIT ?", (MAX_PENDING,)).fetchall():
         if not deliver(cfg, json.loads(payload), cookies, unavailable):
             break
+        # The receiver has no idempotency key. A death between the POST and
+        # this commit leaves the report pending for at-least-once delivery.
         with db:
             db.execute("DELETE FROM reports WHERE id=?", (rid,))
+            save_setting(db, "cookies", cookies)
         sent += 1
     count, = db.execute("SELECT count(*) FROM reports").fetchone()
     warned = load_setting(db, "overflow_alerted", False)
@@ -407,20 +426,7 @@ def drain(db, cfg):
     return sent, count
 
 
-def main() -> None:
-    dry_run = "--dry-run" in sys.argv[1:]
-    cfg = settings(load_env())
-    state_path = Path(cfg["state"])
-    # Keep the previous JSON state until the SQLite import and cursor commit together.
-    path = state_path.with_suffix(".sqlite3")
-    os.umask(0o077)
-    if not dry_run:
-        path.parent.mkdir(parents=True, exist_ok=True)
-    if dry_run and path.exists():
-        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    else:
-        db = sqlite3.connect(":memory:" if dry_run else path, timeout=30)
-        spool(db)
+def report(db, cfg, state_path, dry_run):
     with db:
         initialized = load_setting(db, "initialized", False)
         legacy = json.loads(state_path.read_text()) if not initialized and state_path.is_file() else {}
@@ -438,12 +444,31 @@ def main() -> None:
             save_setting(db, "initialized", True)
         if failure_lines:
             archive(cfg, failure_lines)
+        # Commit the cursor with every queued group before making any POST.
         store_reports(db, reports)
         save_setting(db, "since", iso(newest + 0.000001) if newest is not None else since)
     sent, left = drain(db, cfg)
-    db.close()
     if sent or left or app_counted:
         print(f"edge report: {sent} groups sent, {left} pending, {app_counted} sheds counted by the app")
+
+
+def main() -> None:
+    cfg = settings(load_env())
+    state_path = Path(cfg["state"])
+    path = state_path.with_suffix(".sqlite3")
+    os.umask(0o077)
+    if "--dry-run" in sys.argv[1:]:
+        existing = path.exists()
+        with closing(sqlite3.connect(
+            path.resolve().as_uri() + "?mode=ro" if existing else ":memory:",
+            uri=existing, timeout=SQLITE_BUSY_SECONDS,
+        )) as db:
+            if not existing:
+                spool(db)
+            report(db, cfg, state_path, dry_run=True)
+        return
+    with locked_spool(path) as db:
+        report(db, cfg, state_path, dry_run=False)
 
 
 if __name__ == "__main__":

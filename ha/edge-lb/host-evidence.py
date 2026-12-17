@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Archive failure lines per UTC day and enqueue container and edge drift incidents."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import datetime
 import fcntl
 import gzip
@@ -1906,9 +1906,8 @@ def main():
             return 0
         receipt.seek(0)
         replacement = receipt.readline(256).split()
-        db = stack.enter_context(closing(sqlite3.connect(path, timeout=30)))
+        db = stack.enter_context(reporter.locked_spool(path))
         stack.enter_context(db)
-        reporter.spool(db)
         db.execute("ATTACH DATABASE ? AS archive", (str(evidence),))
         db.execute(
             "CREATE TABLE IF NOT EXISTS archive.lines(day TEXT,source TEXT,line TEXT)"

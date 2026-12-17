@@ -12,4 +12,5 @@ IOSchedulingPriority=7
 # Reads /etc/ha-failover/ha.env (HA_NODE, HA_SELF_WG). State, including the
 # reporter's guest lead cookie, stays in /var/lib/ha-edge-503-report (0600).
 ExecStart=/usr/bin/python3 -I @@HA_LIB_DIR@@/edge-503-report.py
-TimeoutStartSec=150
+# The reporter waits for the collector's lock before opening the spool.
+TimeoutStartSec=infinity

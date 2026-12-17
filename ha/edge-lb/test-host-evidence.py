@@ -5,6 +5,7 @@ import importlib.util
 import io
 import gzip
 import json
+import multiprocessing
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -127,6 +128,82 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(edge.drain(db, cfg), (200, 3))
                 self.assertEqual(edge.drain(db, cfg), (3, 0))
             self.assertEqual(sent, list(range(203)))
+
+    def test_collection_and_delivery_wait_for_the_shared_spool_writer(self):
+        context = multiprocessing.get_context("fork")
+        for hold_file_lock in (True, False):
+            with self.subTest(hold_file_lock=hold_file_lock), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp, "state.sqlite3")
+                attempt = context.Event()
+                started = context.Event()
+                committed = context.Event()
+
+                def write_report():
+                    attempt.wait()
+                    started.set()
+                    with host.reporter.locked_spool(path) as db, db:
+                        db.execute("BEGIN IMMEDIATE")
+                        self.assertEqual(edge.load_setting(db, "since", ""), "first")
+                        edge.save_setting(db, "since", "second")
+                    committed.set()
+
+                child = context.Process(target=write_report)
+                child.start()
+                try:
+                    holder = edge.locked_spool(path) if hold_file_lock else closing(
+                        sqlite3.connect(path)
+                    )
+                    with holder as db, db:
+                        edge.spool(db)
+                        edge.save_setting(db, "since", "first")
+                        attempt.set()
+                        self.assertTrue(started.wait(5))
+                        self.assertFalse(committed.wait(0.2))
+                    child.join(5)
+                    self.assertEqual(child.exitcode, 0)
+                    self.assertTrue(committed.is_set())
+                finally:
+                    if child.is_alive():
+                        child.kill()
+                        child.join()
+
+    def test_restart_after_first_delivery_keeps_cursor_and_remaining_group(self):
+        context = multiprocessing.get_context("fork")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "state.sqlite3")
+            state = path.with_suffix(".json")
+            cfg = {"node": "s1"}
+            first = {"group": "first"}
+            second = {"group": "second"}
+            timestamp = 1765639800
+            reached_second = context.Event()
+
+            def deliver(_cfg, report, *_):
+                if report == first:
+                    return True
+                reached_second.set()
+                context.Event().wait()
+
+            def run():
+                with edge.locked_spool(path) as db:
+                    edge.report(db, cfg, state, dry_run=False)
+
+            with patch.object(edge, "collect", return_value=([first, second], timestamp, [], 0)):
+                with patch.object(edge, "deliver", side_effect=deliver):
+                    child = context.Process(target=run)
+                    child.start()
+                    try:
+                        self.assertTrue(reached_second.wait(5))
+                    finally:
+                        child.kill()
+                        child.join()
+                with patch.object(edge, "collect", return_value=([], None, [], 0)) as collect:
+                    with patch.object(edge, "deliver", return_value=True) as deliver_again:
+                        run()
+                    collect.assert_called_once_with(cfg, edge.iso(timestamp + 0.000001))
+                    self.assertEqual([call.args[1] for call in deliver_again.call_args_list], [second])
+                with edge.locked_spool(path) as db:
+                    self.assertEqual(db.execute("SELECT count(*) FROM reports").fetchone(), (0,))
 
     def test_postgres_receipts_distinguish_operator_queries_from_backend_timeouts(self):
         domain = "example.test"
