@@ -840,13 +840,17 @@ export async function processStreamingResponseWithToolCalls(
             }
             if (jsonStr === "[DONE]") {
               sawDoneMarker = true;
-              if (
-                hasFinished &&
-                finishReason &&
-                !hasSentFinalChunks &&
-                !upstreamErrorReceived
-              ) {
-                sendFinalChunks(controller);
+              if (hasFinished && finishReason && !upstreamErrorReceived) {
+                if (!hasSentFinalChunks) {
+                  sendFinalChunks(controller);
+                }
+                // The completion has terminated. A gateway can leave its HTTP
+                // body open after DONE, so waiting for EOF stalls the SDK.
+                if (!done) {
+                  void reader.cancel().catch(() => undefined);
+                }
+                controller.close();
+                return;
               }
               continue;
             }

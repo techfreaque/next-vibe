@@ -65,6 +65,43 @@ it("cancels the upstream SSE read and skips the empty-stream retry when the cons
   expect(resend).not.toHaveBeenCalled();
 });
 
+it("completes at DONE even when the supplier leaves its response body open", async () => {
+  const cancel = mock(() => undefined);
+  const chunks = [
+    {
+      choices: [
+        { index: 0, delta: { content: "Answer" }, finish_reason: "stop" },
+      ],
+    },
+    {
+      choices: [],
+      usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(
+          new TextEncoder().encode(`${events.join("")}data: [DONE]\n\n`),
+        );
+      },
+      cancel,
+    }),
+  );
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "UncensoredAI",
+    true,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"content":"Answer"');
+  expect(result).toContain('"prompt_tokens":4');
+  expect(cancel).toHaveBeenCalledTimes(1);
+});
+
 /** Builds an upstream SSE body from content pieces + a finish reason. */
 function upstream(
   pieces: readonly string[],
