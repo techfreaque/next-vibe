@@ -87,6 +87,59 @@ async function insertAttempt(
 }
 
 describe("ProviderCostsRepository.settle", () => {
+  it("reclaims a prematurely failed NanoGPT lookup inside the receipt window", async () => {
+    const now = Date.now();
+    const hourMs = 60 * 60_000;
+    const generationId = `req_${stamp}-PrematureFailure`;
+    const recoverable = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
+    const expired = await insertAttempt(`req_${stamp}-ExpiredFailure`, null, 1, ApiProvider.NANO_GPT);
+    for (const [id, ageHours] of [[recoverable, 20], [expired, 25]] as const) {
+      await db
+        .update(providerGenerationAttempts)
+        .set({
+          startedAt: new Date(now - ageHours * hourMs),
+          endedAt: new Date(now - (ageHours - 1) * hourMs),
+          settledAt: new Date(now - 8 * hourMs),
+          lookupAttempts: 4,
+          lookupState: "failed",
+          lastLookupFailure: "HTTP 404",
+        })
+        .where(eq(providerGenerationAttempts.id, id));
+    }
+
+    const lookups: string[] = [];
+    ProviderCostsRepository.deps = {
+      ...originalDeps,
+      now: () => now,
+      lookupNanoGpt: (id) => {
+        lookups.push(id);
+        return Promise.resolve({
+          kind: "receipt",
+          usd: 0.02,
+          accountedAt: new Date(now - 19 * hourMs),
+        });
+      },
+    };
+    try {
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        logger,
+        defaultLocale,
+      );
+      expect(result.success && result.data.settled).toBe(1);
+      expect(lookups).toEqual([generationId]);
+      const [row] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, recoverable));
+      expect(row).toMatchObject({
+        lookupAttempts: 5,
+        lookupState: "settled",
+        providerCostUsd: 0.02,
+      });
+    } finally {
+      ProviderCostsRepository.deps = originalDeps;
+    }
+  });
+
   it("keeps a newer claim when an old receipt lookup returns after its lease", async () => {
     const generationId = `req_${stamp}-NewerClaim`;
     const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);

@@ -17,7 +17,19 @@
 
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -59,6 +71,8 @@ import type {
 import { scopedTranslation } from "./i18n";
 import {
   lookupNanoGptReceipt,
+  NANO_GPT_RECEIPT_LATE_BACKOFF_MS,
+  NANO_GPT_RECEIPT_WINDOW_MS,
   type NanoGptLookupReceipt,
   nanoGptReceiptExpired,
   nextNanoGptLookup,
@@ -543,9 +557,10 @@ export class ProviderCostsRepository {
       };
     }
     if (result.kind === "retry") {
+      const observedAt = new Date(deps.now());
       const next = nextNanoGptLookup(
         row.startedAt,
-        new Date(deps.now()),
+        observedAt,
         result.retryAt,
         lookupAttempts,
         deps.random,
@@ -557,6 +572,20 @@ export class ProviderCostsRepository {
             lookupAttempts,
             lastLookupFailure: result.reason,
           },
+        };
+      }
+      if (
+        result.retryAt >=
+        row.startedAt.getTime() + NANO_GPT_RECEIPT_WINDOW_MS
+      ) {
+        return {
+          update: {
+            lookupState: "failed",
+            lookupAttempts,
+            lastLookupFailure: `${result.reason}; supplier retry time exceeds receipt window`,
+            settledAt: observedAt,
+          },
+          finalLookupReceipt: result.lookupReceipt,
         };
       }
     }
@@ -584,9 +613,34 @@ export class ProviderCostsRepository {
     now: Date,
     leaseUntil: Date,
   ): Promise<ProviderGenerationAttemptRow[]> {
+    const attempts = providerGenerationAttempts;
+    // The old schedule stopped after four lookups because its next delay was
+    // a full day. Reclaim those rows while the supplier can still return their
+    // receipts, using the current backoff and the same lease as pending rows.
     const due = and(
-      eq(providerGenerationAttempts.lookupState, "pending"),
-      lte(providerGenerationAttempts.nextLookupAt, now),
+      lte(attempts.nextLookupAt, now),
+      or(
+        eq(attempts.lookupState, "pending"),
+        and(
+          eq(attempts.lookupState, "failed"),
+          eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
+          eq(attempts.lookupAttempts, PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length),
+          inArray(attempts.lastLookupFailure, [
+            "HTTP 404",
+            "receipt-transport-error",
+          ]),
+          isNull(attempts.providerCostUsd),
+          isNotNull(attempts.generationId),
+          gt(
+            attempts.startedAt,
+            new Date(now.getTime() - NANO_GPT_RECEIPT_WINDOW_MS),
+          ),
+          lte(
+            attempts.settledAt,
+            new Date(now.getTime() - NANO_GPT_RECEIPT_LATE_BACKOFF_MS),
+          ),
+        ),
+      ),
     );
     if (dryRun) {
       return db
@@ -607,7 +661,11 @@ export class ProviderCostsRepository {
       if (rows.length > 0) {
         await tx
           .update(providerGenerationAttempts)
-          .set({ nextLookupAt: leaseUntil })
+          .set({
+            nextLookupAt: leaseUntil,
+            lookupState: "pending",
+            settledAt: null,
+          })
           .where(
             inArray(
               providerGenerationAttempts.id,
@@ -615,7 +673,7 @@ export class ProviderCostsRepository {
             ),
           );
       }
-      return rows;
+      return rows.map((row) => ({ ...row, lookupState: "pending" }));
     });
   }
 
