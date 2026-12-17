@@ -49,12 +49,11 @@ export const translations: typeof enTranslations = {
         description: "Nie można połączyć się z serwerem",
       },
       unauthorized: {
-        title: "Nieautoryzowany",
+        title: "Brak autoryzacji",
       },
       forbidden: {
-        title: "Zabronione",
-        incognitoNotAllowed:
-          "Wątki incognito nie mogą być dostępne na serwerze",
+        title: "Brak dostępu",
+        incognitoNotAllowed: "Wątki incognito nie są zapisywane na serwerze",
       },
       notFound: {
         title: "Nie znaleziono",
@@ -72,12 +71,12 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflikt",
-        description: "Wystąpił konflikt głosowania",
+        description: "Głosy właśnie się zmieniły. Odśwież i spróbuj ponownie.",
       },
     },
     success: {
       title: "Głos zapisany",
-      description: "Twój głos został pomyślnie zapisany",
+      description: "Twój głos jest zapisany",
     },
   },
 };

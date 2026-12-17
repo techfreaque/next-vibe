@@ -133,7 +133,7 @@ export const translations: typeof enTranslations = {
         },
       },
       remote: {
-        label: "Sort",
+        label: "Quitte votre machine",
         points: {
           calls:
             "Instructions et pièces jointes envoyées au fournisseur de modèle de votre choix",

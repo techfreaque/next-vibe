@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   hero: {
     badge: "Open Source seit {{sinceYear}}",
     title: "Dein KI‑Chat.",
-    titleHighlight: "Auf dem Abo, das du schon zahlst.",
+    titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
     subtitle:
       "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token. Für unzensierte Modelle reicht ein Login.",
     ctaStart: "Herunterladen",
@@ -26,11 +26,11 @@ export const translations: typeof enTranslations = {
       "Kein KI-Abo? Nimm ein {{appName}}-Konto mit unzensierten Modellen, ab {{subPrice}} im Monat",
     receipt: {
       caption:
-        "Beispiel für deinen Abrechnungsbeleg: {{cost}} Zusatzkosten im ChatGPT-Abo, {{value}} zu API-Preisen.",
+        "Beispielbeleg: {{cost}} echte Kosten über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
       question:
         "Schau jeden Morgen um {{time}} Uhr ({{timezone}}) in meinen Posteingang. Sag mir, welche Mails eine Antwort brauchen, und entwirf die Antworten.",
       answer:
-        "Ich habe {{count}} Antworten im Entwurfsordner deines Postfachs gespeichert. Morgen um {{time}} {{timezone}} prüfe ich den Posteingang wieder.",
+        "Ich habe {{count}} Antworten im Entwurfsordner deines Postfachs gespeichert. Morgen um {{time}} Uhr ({{timezone}}) schaue ich wieder rein.",
       taskName: "Posteingangscheck am Morgen",
       taskPrompt:
         "Prüfe ungelesene Nachrichten aus den letzten 24 Stunden. Öffne Nachrichten, wenn du mehr Kontext brauchst. Speichere nötige Antworten als E-Mail-Entwürfe und nenne die Anzahl.",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "KI wählen",
     title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
-      "Jede Option funktioniert für sich. Kombinier sie auf einer Instanz und wähl das Modell pro Chat.",
+      "Jede Option funktioniert für sich. Kombiniere sie auf einer Instanz und wähle das Modell pro Chat.",
     shot: {
       alt: "Der Einrichtungsassistent von {{appName}}, Schritt 3: KI-Anbieter verbinden",
       caption:
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     },
     keys: {
       title: "Eigene API-Schlüssel",
-      body: "Kein Konto bei uns. Schlüssel im Assistenten einfügen und direkt beim Anbieter zahlen.",
+      body: "Kein Konto bei uns nötig. Schlüssel im Assistenten einfügen und direkt beim Anbieter zahlen.",
       providers: {
         openrouter: "OpenRouter",
         venice: "Venice AI",
@@ -102,14 +102,14 @@ export const translations: typeof enTranslations = {
     eyebrow: "Alles im Griff",
     title: "Grenzen einmal setzen. Die Kosten jeder Antwort sehen.",
     intro:
-      "Arbeiten Agenten nachts, ist das Wochenkontingent schnell weg. Vier Regler halten es im Griff.",
+      "Wenn Agenten nachts arbeiten, ist das Wochenkontingent schnell aufgebraucht. Vier Regler bremsen sie rechtzeitig.",
     cards: {
       receipt: {
         title: "Jede Antwort zeigt ihre Kosten",
         body: "Unter jeder Antwort: welches Abo oder welcher Schlüssel gezahlt hat, die echten Kosten und der Listenpreis.",
       },
       pace: {
-        title: "Nachtjobs leeren nicht deine Woche",
+        title: "Nachtjobs fressen nicht dein Wochenkontingent",
         body: "Hintergrundjobs bekommen pro Abo einen Tagesanteil. Was sie heute nicht brauchen, bleibt für später.",
       },
       reserve: {
@@ -133,7 +133,7 @@ export const translations: typeof enTranslations = {
         },
       },
       remote: {
-        label: "Geht raus",
+        label: "Verlässt deinen Rechner",
         points: {
           calls:
             "Prompts und Anhänge, die du an den gewählten Modellanbieter sendest",
@@ -146,13 +146,13 @@ export const translations: typeof enTranslations = {
     eyebrow: "Was du installierst",
     title: "Chat, Agent und Backoffice in einer Installation.",
     intro:
-      "Eine Codebasis, eine Datenbank, ein Admin-Login. Alles hier unten steckt schon im Download.",
+      "Eine Codebasis, eine Datenbank, ein Admin-Login. Alles Folgende steckt schon im Download.",
     link: "Die Unternehmenssoftware ansehen",
     modules: { title: "Ebenfalls enthalten" },
     chat: {
       title: "KI-Chat",
       stat: "Modelle mit einem {{appName}}-Konto",
-      body: "Mainstream, offen und unzensiert. Modell pro Chat wechseln, der Verlauf bleibt.",
+      body: "Mainstream, offen und unzensiert. Modell mitten im Chat wechseln, der Verlauf bleibt.",
       rows: {
         memory: {
           label: "Gedächtnis und Dateien",
@@ -212,7 +212,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Für Entwickler",
     title: "Drei Befehle, dann der Browser.",
     intro:
-      "Klonen, installieren, starten. Der Einrichtungsassistent öffnet sich von selbst unter {{url}}. Keine Konfigurationsdatei anfassen.",
+      "Klonen, installieren, starten. Der Einrichtungsassistent öffnet sich von selbst unter {{url}}. Du musst keine Konfigurationsdatei anfassen.",
     local: "Auf deinem Laptop",
     terminal: {
       eyebrow: "Im Terminal",
@@ -241,7 +241,7 @@ export const translations: typeof enTranslations = {
       update: "Nach git pull: Update ohne Ausfallzeit",
     },
     points: {
-      proxy: "Caddy oder nginx für HTTPS auf Port 3000 zeigen lassen.",
+      proxy: "Caddy oder nginx als HTTPS-Proxy vor Port 3000 setzen.",
       env: "Beim ersten Aufruf derselbe Einrichtungsassistent. Lieber Umgebungsvariablen? Im Deployment setzen und neu starten.",
       connect:
         "Dein {{appName}}-Konto verbindest du auf dem Server genau wie auf dem Laptop.",
@@ -288,14 +288,14 @@ export const translations: typeof enTranslations = {
       "Auf dem Computer installieren, im Einrichtungsassistenten deine KI verbinden, erste Frage stellen.",
   },
   help: {
-    title: "Festgefahren? Oder fürs ganze Team?",
+    title: "Kommst du nicht weiter? Oder brauchst du es fürs Team?",
     cta: "Schreib uns",
   },
   subscriptionGuide: {
     meta: {
       title: "ChatGPT, Claude oder Gemini im eigenen Chat nutzen",
       description:
-        "Nutze dein ChatGPT-, Claude- oder Google-Konto im eigenen KI-Chat. Hier stehen die CLI-Anmeldung, die Regeln fürs Kontingent und der Modellzugriff.",
+        "Nutze dein ChatGPT-, Claude- oder Google-Konto im eigenen KI-Chat. Mit CLI-Anmeldung, Kontingentregeln und Modellzugriff.",
     },
     title: "Dein KI-Abo im eigenen Chat",
     intro:
@@ -303,7 +303,7 @@ export const translations: typeof enTranslations = {
     link: "Anleitung fürs KI-Abo lesen",
     cta: "Konten vergleichen und einrichten",
     faqTitle: "So nutzt du dein Abo",
-    framework: "Agentenschleife ansehen",
+    framework: "So arbeitet die Agentenschleife",
     faq: {
       chatgpt: {
         q: "Kann ich mein ChatGPT-Abo im eigenen Chat nutzen?",
@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
       },
       charges: {
         q: "Zahle ich noch einmal für die Token?",
-        a: "Der Aufruf läuft über das Kontingent deines Anbieters. Vom lokalen Guthaben des Betreibers wird nichts abgezogen. Unter der Antwort stehen die Kosten von 0 Dollar und, sofern messbar, der Verbrauch beim Wochenkontingent.",
+        a: "Der Aufruf läuft über das Kontingent deines Anbieters. Vom lokalen Guthaben des Betreibers wird nichts abgezogen. Unter der Antwort stehen die Kosten von 0 $ und, sofern messbar, der Verbrauch beim Wochenkontingent.",
       },
       access: {
         q: "Können andere Nutzer diese Modelle verwenden?",

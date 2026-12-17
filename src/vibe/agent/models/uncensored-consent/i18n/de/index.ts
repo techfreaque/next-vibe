@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Bestätige dein Alter und stimme den Community-Regeln zu, um den Ordner zu öffnen.",
     title: "Community-Regeln",
-    age: "Ich bin mindestens {{age}} Jahre alt und akzeptiere die Ausgaben unzensierter Modelle.",
+    age: "Ich bin mindestens {{age}} Jahre alt und akzeptiere Antworten unzensierter Modelle.",
     enter: "Öffentlichen Ordner öffnen",
     back: "Zurück zum Chat",
     retry: "Auswahl erneut prüfen",

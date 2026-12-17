@@ -37,17 +37,15 @@ export const translations: typeof enTranslations = {
       drafts: {
         dentist: {
           subject: "Wizyta u dentysty",
-          snippet:
-            "Musimy przełożyć wizytę. Czy pasuje Pani/Panu przyszły wtorek?",
+          snippet: "Musimy przełożyć wizytę. Czy pasowałby przyszły wtorek?",
           reply:
             "Dziękuję za wiadomość. Jakie godziny są wolne w przyszły wtorek?",
         },
         school: {
           subject: "Opiekunowie na wycieczkę szkolną",
           snippet:
-            "Czy możesz pomóc przy wycieczce szkolnej? Daj nam znać do piątku.",
-          reply:
-            "Dziękuję za propozycję. W jakich godzinach potrzebujecie pomocy?",
+            "Szukamy opiekunów na wycieczkę szkolną. Prosimy o odpowiedź do piątku.",
+          reply: "Chętnie pomogę. W jakich godzinach potrzebujecie opiekunów?",
         },
       },
     },
@@ -58,13 +56,13 @@ export const translations: typeof enTranslations = {
   },
   power: {
     eyebrow: "Wybierz AI",
-    title: "Weź abonament, który masz. Dołóż to, czego mu brakuje.",
+    title: "Użyj abonamentu, który już masz. Dołóż to, czego mu brakuje.",
     intro:
       "Każda opcja działa samodzielnie. Połącz je na jednej instancji i wybieraj model w każdym czacie.",
     shot: {
       alt: "Kreator konfiguracji {{appName}}, krok 3: podłączenie dostawcy AI",
       caption:
-        "Kreator konfiguracji, krok 3 z 3. Znalazł Claude Code na tym komputerze, więc klucz API nie jest potrzebny.",
+        "Kreator konfiguracji, krok 3 z 3. Wykrył Claude Code na tym komputerze, więc klucz API nie jest potrzebny.",
     },
     plans: {
       title: "ChatGPT, Claude lub Google",
@@ -133,7 +131,7 @@ export const translations: typeof enTranslations = {
         },
       },
       remote: {
-        label: "Wychodzi na zewnątrz",
+        label: "Wychodzi poza twój komputer",
         points: {
           calls: "Polecenia i załączniki wysyłane do wybranego dostawcy modelu",
           sync: "Dane, które synchronizujesz z inną instancją {{appName}}",
@@ -145,13 +143,13 @@ export const translations: typeof enTranslations = {
     eyebrow: "Co instalujesz",
     title: "Czat, agent i zaplecze firmy w jednej instalacji.",
     intro:
-      "Jeden kod, jedna baza danych, jedno konto admina. Wszystko poniżej dostajesz w pobranym pakiecie.",
+      "Jedna baza kodu, jedna baza danych, jedno konto admina. Wszystko poniżej dostajesz w pobranym pakiecie.",
     link: "Zobacz pakiet dla firm",
     modules: { title: "W instalacji masz też" },
     chat: {
       title: "Czat AI",
       stat: "modeli z kontem {{appName}}",
-      body: "Popularne, otwarte i bez cenzury. Zmieniasz model w każdym czacie, rozmowa zostaje.",
+      body: "Popularne, otwarte i bez cenzury. Model zmienisz w trakcie rozmowy, a historia zostaje.",
       rows: {
         memory: {
           label: "Pamięć i pliki",
@@ -197,7 +195,7 @@ export const translations: typeof enTranslations = {
       },
       payments: {
         title: "Płatności",
-        body: "Płatności przez Stripe i kryptowaluty, razem ze zwrotami.",
+        body: "Opłaty przez Stripe i w kryptowalutach, razem ze zwrotami.",
       },
       build: {
         title: "Własne funkcje",
@@ -222,7 +220,7 @@ export const translations: typeof enTranslations = {
       rows: {
         clone: "Pobierz kod",
         install: "Otwórz folder next-vibe w terminalu i zainstaluj zależności",
-        dev: "Start. Baza danych i dane startowe ustawiają się same.",
+        dev: "Uruchom. Baza danych i dane startowe skonfigurują się same.",
       },
     },
     prereqs: {
@@ -239,8 +237,8 @@ export const translations: typeof enTranslations = {
       update: "Po pobraniu zmian: aktualizacja bez przestoju",
     },
     points: {
-      proxy: "Skieruj Caddy albo nginx na port 3000 dla HTTPS.",
-      env: "Przy pierwszej wizycie ten sam kreator. Wolisz zmienne środowiskowe? Ustaw je we wdrożeniu i zrestartuj.",
+      proxy: "Ustaw Caddy albo nginx jako proxy HTTPS przed portem 3000.",
+      env: "Przy pierwszym otwarciu ten sam kreator. Wolisz zmienne środowiskowe? Ustaw je we wdrożeniu i zrestartuj.",
       connect:
         "Konto {{appName}} łączysz na serwerze dokładnie tak jak na laptopie.",
       db: "Domyślnie wbudowany Postgres (PGlite). Na produkcji ustaw DATABASE_URL na własnego Postgresa.",
@@ -286,7 +284,7 @@ export const translations: typeof enTranslations = {
       "Zainstaluj na komputerze, podłącz swoją AI w kreatorze, zadaj pierwsze pytanie.",
   },
   help: {
-    title: "Utknąłeś albo stawiasz to dla zespołu?",
+    title: "Coś nie działa albo wdrażasz to w zespole?",
     cta: "Napisz do nas",
   },
   subscriptionGuide: {

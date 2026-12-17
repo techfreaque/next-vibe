@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   hero: {
     eyebrow: "next-vibe, open source od 2023 roku",
     title: "Jeden plik definition.ts.",
-    titleAccent: "Każda platforma.",
+    titleAccent: "Na każdą platformę.",
     subtitle:
       "Zwykle jedna funkcja to trasa API, formularz, flagi CLI, schemat MCP i specyfikacja narzędzia AI. W next-vibe to jeden typowany plik. Resztę buduje framework, a {{appName}} działa na nim na produkcji.",
     stats: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         "Narzędzia pod OpenAI używają pierwszego adresu. Claude Code i SDK Anthropic używają drugiego.",
       baseUrl: "Adres bazowy OpenAI",
       baseUrlNote:
-        "W ścieżce zadziała każdy locale. Zmienia tylko język komunikatów o błędach.",
+        "W ścieżce zadziała dowolny kod języka (pl-PL, en-US). Zmienia tylko język komunikatów o błędach.",
       anthropicBaseUrl: "Adres bazowy Anthropic",
       anthropicNote:
         "Bez `/v1` na końcu: narzędzia Anthropic same dopisują `/v1/messages`.",
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     step3: {
       title: "Wyślij zapytanie",
       description:
-        "Wstaw swój klucz i uruchom. `{{model}}` to jedno id modelu. `GET /v1/models` zwraca wszystkie id dostępne dla twojego klucza.",
+        "Wstaw swój klucz i uruchom. `{{model}}` to ID modelu. `GET /v1/models` zwraca wszystkie ID dostępne dla twojego klucza.",
     },
     agents: {
       title: "Agenci do kodowania działają od ręki",
@@ -88,9 +88,9 @@ export const translations: typeof enTranslations = {
     title: "Ile to kosztuje",
     unlockPlan: "Odblokowuje je każdy plan, od {{subPrice}} miesięcznie",
     unlockGrant:
-      "Albo kredyty, które dopiszemy do Twojego konta, np. jako testerowi",
+      "Albo kredyty, które dopiszemy do twojego konta, np. jako testerowi",
     never:
-      "Nie darmowy plan. Bez planu lub przyznanych kredytów `/v1` zwraca 402 `paid_plan_required`.",
+      "Darmowy plan go nie obejmuje. Bez planu lub przyznanych kredytów `/v1` zwraca 402 `paid_plan_required`.",
     bill: "Koszt dostawcy plus nasza marża, rozliczane w kredytach za każde wywołanie. `GET /v1/models` pokazuje cenę każdego modelu.",
     topup:
       "Potrzebujesz więcej? Subskrybenci doładowują pakietami kredytów od {{packPrice}}. Kredyty z pakietów nigdy nie wygasają.",
@@ -104,11 +104,11 @@ export const translations: typeof enTranslations = {
   uncensored: {
     title: "Dwa rodzaje modeli bez cenzury. Oba w API.",
     intro:
-      "Większość AI bez cenzury to mainstreamowy model z odmowami wyciętymi lub wytrenowanymi na zero. Mamy takie modele i jeden trenowany inaczej od samego początku. Model wybierasz w każdym zapytaniu przez jego id.",
+      "Większość AI bez cenzury to mainstreamowe modele, którym wycięto odmowy albo oduczono ich odmawiania. Mamy takie modele i jeden trenowany inaczej od samego początku. Model wybierasz w każdym zapytaniu przez jego ID.",
     abliterated: {
       label: "Abliteracja i fine-tuning",
       title: "Mainstreamowe modele, które przestają się wykręcać",
-      body: "Odmowy wycięte z wag albo wytrenowane na zero. Ta sama wiedza, odpowiedzi wprost.",
+      body: "Odmowy wycięte z wag albo oduczone treningiem. Ta sama wiedza, odpowiedzi wprost.",
     },
     worldview: {
       label: "Naprawdę bez cenzury",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     more: "+{{count}} kolejnych",
     consent:
-      "Potwierdź raz na stronie kluczy API, że masz 18 lat. Do tego czasu modele bez cenzury zwracają 403 `uncensored_consent_required` i nic nie jest pobierane.",
+      "Potwierdź raz na stronie kluczy API, że masz ukończone 18 lat. Do tego czasu modele bez cenzury zwracają 403 `uncensored_consent_required` i nic nie jest pobierane.",
     allModels: "Wszystkie modele bez cenzury",
     titleOne: "Modele bez cenzury na tym samym kluczu.",
     introOne:
@@ -126,11 +126,11 @@ export const translations: typeof enTranslations = {
   agentSubscriptions: {
     title: "Uruchamiaj agentów na swoim abonamencie",
     intro:
-      "Na własnej instancji pętla agentów next-vibe obsługuje Claude Code, Codex CLI i Gemini w Antigravity. Czat i podagenci działają na Twoich kontach.",
+      "Na własnej instancji pętla agentów next-vibe obsługuje Claude Code, Codex CLI i Gemini w Antigravity. Czat i podagenci działają na twoich kontach.",
     cta: "Skonfiguruj abonament na własnej instancji",
   },
   mcp: {
-    title: "Każdy endpoint to narzędzie dla Twojego agenta do kodowania.",
+    title: "Każdy endpoint to narzędzie dla twojego agenta do kodowania.",
     intro:
       "`bun i` zapisuje konfigurację MCP dla Claude Code, Cursor, VS Code, OpenCode i Codex. Otwórz repozytorium w swoim agencie, a narzędzia już tam są.",
     points: {
@@ -257,7 +257,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Czy mogę wywoływać modele bez cenzury przez API?",
-      a: "Tak. Potwierdź raz na stronie kluczy API, że masz 18 lat lub więcej, i wywołuj je jak każdy inny model. Modele abliterowane i UncensoredLM korzystają z tych samych endpointów.",
+      a: "Tak. Potwierdź raz na stronie kluczy API, że masz ukończone 18 lat, i wywołuj je jak każdy inny model. Modele abliterowane i UncensoredLM korzystają z tych samych endpointów.",
     },
     media: {
       q: "Obrazy, głos, wideo i muzyka też?",
@@ -283,6 +283,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "Zacznij od jednego endpointu.",
     subtitle:
-      "Sklonuj repo, dodaj folder, uruchom `vibe gen`. Albo pomiń konfigurację i wołaj hostowane API jednym kluczem.",
+      "Sklonuj repo, dodaj folder, uruchom `vibe gen`. Albo pomiń konfigurację i wywołuj hostowane API jednym kluczem.",
   },
 };

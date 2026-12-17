@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   hero: {
     eyebrow: "next-vibe, Open Source seit 2023",
     title: "Eine definition.ts.",
-    titleAccent: "Jede Oberfläche.",
+    titleAccent: "Für alle Oberflächen.",
     subtitle:
       "Ein Feature heißt sonst: API-Route, Formular, CLI-Flags, MCP-Schema und KI-Tool-Definition. In next-vibe ist es eine typisierte Datei. Den Rest baut das Framework, und {{appName}} läuft damit in Produktion.",
     stats: {
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Gehostete API",
-    title: "Nichts einzurichten. {{modelCount}} Modelle, ein Schlüssel.",
+    title: "Ohne Einrichtung. {{modelCount}} Modelle, ein Schlüssel.",
     intro:
       "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
     worldview: {
       label: "Wirklich unzensiert",
       title: "Ein Modell mit eigenem Weltbild",
-      body: "{{model}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis: ein Modell mit gegenläufigen politischen Ansichten.",
+      body: "{{model}} ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden. Das Ergebnis: ein Modell mit gegenläufigen politischen Ansichten.",
     },
     more: "+{{count}} weitere",
     consent:
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     allModels: "Alle unzensierten Modelle",
     titleOne: "Unzensierte Modelle mit demselben Schlüssel.",
     introOne:
-      "Gleicher Key, gleiche Endpoints. Das unzensierte Modell wählst du pro Request über die Modell-ID.",
+      "Gleicher Schlüssel, gleiche Endpoints. Das unzensierte Modell wählst du pro Anfrage über die Modell-ID.",
   },
   agentSubscriptions: {
     title: "Agenten mit deinem KI-Abo",
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     cta: "KI-Abo für deine Instanz einrichten",
   },
   mcp: {
-    title: "Jeder Endpoint ist ein Tool für deinen Coding-Agent.",
+    title: "Jeder Endpoint ist ein Tool für deinen Coding-Agenten.",
     intro:
       "`bun i` schreibt die MCP-Konfiguration für Claude Code, Cursor, VS Code, OpenCode und Codex. Öffne das Repo in deinem Agenten, und die Tools sind da.",
     points: {

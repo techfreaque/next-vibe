@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     vote: {
       label: "Bewertung",
       description:
-        "Ihre Bewertung: Hochbewerten, Runterbewerten oder Entfernen",
+        "Deine Bewertung: hochbewerten, runterbewerten oder entfernen",
       options: {
         upvote: "Hochbewerten",
         downvote: "Runterbewerten",
@@ -37,25 +37,24 @@ export const translations: typeof enTranslations = {
         content: "Runterbewertungen",
       },
       userVote: {
-        content: "Ihre Bewertung",
+        content: "Deine Bewertung",
       },
     },
     errors: {
       validation: {
         title: "Validierungsfehler",
-        description: "Ungültige Bewertungsdaten angegeben",
+        description: "Die Bewertung ist ungültig",
       },
       network: {
         title: "Netzwerkfehler",
         description: "Verbindung zum Server nicht möglich",
       },
       unauthorized: {
-        title: "Nicht autorisiert",
+        title: "Nicht angemeldet",
       },
       forbidden: {
-        title: "Verboten",
-        incognitoNotAllowed:
-          "Inkognito-Threads können nicht auf dem Server aufgerufen werden",
+        title: "Kein Zugriff",
+        incognitoNotAllowed: "Inkognito-Threads liegen nicht auf dem Server",
       },
       notFound: {
         title: "Nicht gefunden",
@@ -69,16 +68,17 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Sie haben nicht gespeicherte Änderungen",
+        description: "Du hast nicht gespeicherte Änderungen",
       },
       conflict: {
         title: "Konflikt",
-        description: "Bewertungskonflikt aufgetreten",
+        description:
+          "Die Bewertung hat sich gerade geändert. Lade neu und versuch es noch einmal.",
       },
     },
     success: {
       title: "Bewertung gespeichert",
-      description: "Ihre Bewertung wurde erfolgreich gespeichert",
+      description: "Deine Bewertung ist gespeichert",
     },
   },
 };

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   hero: {
     eyebrow: "next-vibe, open source depuis 2023",
     title: "Un seul definition.ts.",
-    titleAccent: "Toutes les surfaces.",
+    titleAccent: "Sur toutes les interfaces.",
     subtitle:
       "D'habitude, une fonctionnalité, c'est une route d'API, un formulaire, des flags CLI, un schéma MCP et la spec d'un outil IA. Avec next-vibe, c'est un seul fichier typé. Le framework génère le reste, et {{appName}} tourne dessus en production.",
     stats: {

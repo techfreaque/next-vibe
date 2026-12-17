@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
   },
   power: {
     eyebrow: "Elige tu IA",
-    title: "Trae el plan que ya tienes. Añade lo que le falta.",
+    title: "Usa el plan que ya tienes. Añade lo que le falta.",
     intro:
       "Cada opción funciona por sí sola. Combínalas en una instancia y elige el modelo en cada chat.",
     shot: {
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
         },
       },
       remote: {
-        label: "Sale",
+        label: "Sale de tu equipo",
         points: {
           calls:
             "Instrucciones y adjuntos que envías al proveedor del modelo que elijas",

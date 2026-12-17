@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Sie müssen angemeldet sein",
+        description: "Bitte melde dich an",
       },
       forbidden: {
         title: "Verboten",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
       conflict: {
         title: "Konflikt",
