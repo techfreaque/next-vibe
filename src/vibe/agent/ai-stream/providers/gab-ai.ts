@@ -212,53 +212,17 @@ export function createGabAI(
     signal: AbortSignal | null | undefined,
   ) => Promise<Response>;
 } {
-  const promptFetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const { init: cleanInit, replaceVisible } = stripReplaceHeader(init);
-      // A model's `refusal` field (dropped by the SDK) ends as the
-      // content-filter refusal it is (shared/refusal-field.ts).
-      const refusalField = { logger, provider: "GabAI", model: "arya" };
-      return withBufferedToolCalls(
-        await surfaceRefusalField(
-          await fetchImpl(input, cleanInit),
-          refusalField,
-        ),
-        {
-          provider: "GabAI",
-          providerModel: "arya",
-          logger,
-          retry: {
-            signal: cleanInit?.signal,
-            replaceVisible,
-            resend: () =>
-              fetchImpl(input, cleanInit).then((resent) =>
-                surfaceStreamRefusal(resent, refusalField),
-              ),
-          },
-        },
-      );
-    },
-    { preconnect: fetchImpl.preconnect },
-  );
-  const promptEngineered = createPromptEngineeredProvider(logger, promptFetch, {
-    label: "GabAI",
-    provider: ApiProvider.GAB_AI,
-    apiKey: agentEnv.GAB_AI_API_KEY,
-    logTag: "gab-ai",
-    url: ({ path }) => `${GAB_AI_BASE_URL}${path}`,
-    waitForUsage: false, // fixed-cost model
-  });
-
   const reservationRetryDelayMs =
     options?.reservationRetryDelayMs ?? GAB_RESERVATION_RETRY_DELAY_MS;
 
   const createFetch =
     (
       requestModel: string,
+      includeCompletionRefusals = false,
     ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) =>
     async (input, init) => {
       const { init: attemptInit, replaceVisible } = stripReplaceHeader(init);
-      if (typeof attemptInit?.body === "string") {
+      if (!includeCompletionRefusals && typeof attemptInit?.body === "string") {
         logProviderRequest("gab-ai", attemptInit.body);
       }
       const accountHold = activeProviderAccountHold(ApiProvider.GAB_AI);
@@ -286,54 +250,63 @@ export function createGabAI(
       // A model's `refusal` field (dropped by the SDK) ends as the
       // content-filter refusal it is (shared/refusal-field.ts).
       const refusalField = { logger, provider: "GabAI", model: requestModel };
-      const wrapStream = (
+      const wrapStream = async (
         okResponse: Response,
         resendInit: RequestInit | undefined,
-      ): Response =>
-        withBufferedToolCalls(surfaceStreamRefusal(okResponse, refusalField), {
-          provider: "GabAI",
-          providerModel: requestModel,
-          logger,
-          retry: {
-            signal: resendInit?.signal,
-            replaceVisible,
-            resend: () =>
-              fetchImpl(input, resendInit).then((resent) =>
-                surfaceStreamRefusal(resent, refusalField),
-              ),
-          },
-          onLowBalance: ({
-            neededCredits,
-            availableCredits,
-            providerRequestId,
-            errorMessage,
-          }) => {
-            recordGabLowBalanceHold({
-              logger,
-              model: requestModel,
-              status: 402,
-              statusText: "Payment Required",
-              body: JSON.stringify({ error: { message: errorMessage } }),
-              contentType: "application/json",
-              providerRequestId,
+      ): Promise<Response> =>
+        withBufferedToolCalls(
+          includeCompletionRefusals
+            ? await surfaceRefusalField(okResponse, refusalField)
+            : surfaceStreamRefusal(okResponse, refusalField),
+          {
+            provider: "GabAI",
+            providerModel: requestModel,
+            logger,
+            retry: {
+              signal: resendInit?.signal,
+              replaceVisible,
+              resend: () =>
+                fetchImpl(input, resendInit).then((resent) =>
+                  surfaceStreamRefusal(resent, refusalField),
+                ),
+            },
+            onLowBalance: ({
               neededCredits,
               availableCredits,
-            });
+              providerRequestId,
+              errorMessage,
+            }) => {
+              recordGabLowBalanceHold({
+                logger,
+                model: requestModel,
+                status: 402,
+                statusText: "Payment Required",
+                body: JSON.stringify({ error: { message: errorMessage } }),
+                contentType: "application/json",
+                providerRequestId,
+                neededCredits,
+                availableCredits,
+              });
+            },
+            // A stalled Gab route passes new turns to the model's next route.
+            onUpstreamStall: (evidence) => {
+              const record = recordRouteStall(
+                ApiProvider.GAB_AI,
+                requestModel,
+                {
+                  ...evidence,
+                  requester: routeStallRequester(logger),
+                },
+              );
+              logger.info("[GabAI] Upstream stall: route held for new turns", {
+                model: requestModel,
+                holdScope: record.scope,
+                ...evidence,
+                stallsInHold: record.stalls,
+              });
+            },
           },
-          // A stalled Gab route passes new turns to the model's next route.
-          onUpstreamStall: (evidence) => {
-            const record = recordRouteStall(ApiProvider.GAB_AI, requestModel, {
-              ...evidence,
-              requester: routeStallRequester(logger),
-            });
-            logger.info("[GabAI] Upstream stall: route held for new turns", {
-              model: requestModel,
-              holdScope: record.scope,
-              ...evidence,
-              stallsInHold: record.stalls,
-            });
-          },
-        });
+        );
       const fetchAttempt = async (): Promise<{
         response: Response;
         requestStartedAt: Date;
@@ -461,6 +434,21 @@ export function createGabAI(
       }
       return wrapStream(response, attemptInit);
     };
+
+  const promptEngineered = createPromptEngineeredProvider(
+    logger,
+    Object.assign(createFetch("arya", true), {
+      preconnect: fetchImpl.preconnect,
+    }),
+    {
+      label: "GabAI",
+      provider: ApiProvider.GAB_AI,
+      apiKey: agentEnv.GAB_AI_API_KEY,
+      logTag: "gab-ai",
+      url: ({ path }) => `${GAB_AI_BASE_URL}${path}`,
+      waitForUsage: false,
+    },
+  );
 
   return {
     chatCompletionRequest: (modelId, body, signal) =>

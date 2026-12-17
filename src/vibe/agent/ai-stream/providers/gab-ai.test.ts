@@ -220,7 +220,7 @@ it("passes max_tokens through unmodified on Gab frontier requests while strippin
   expect(seenBodies[1]?.["max_tokens"]).toBeUndefined();
 });
 
-it("surfaces Gab 402 low-balance authorization refusal as provider account hold + alert for normal failover without lowering max_tokens", async () => {
+it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal without lowering max_tokens", async (modelId) => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -241,7 +241,7 @@ it("surfaces Gab 402 low-balance authorization refusal as provider account hold 
       Object.assign(send, { preconnect: fetch.preconnect }),
     );
     const result = streamText({
-      model: provider.chat("claude-sonnet-5-5"),
+      model: provider.chat(modelId),
       prompt: "Fixture",
       maxOutputTokens: 128_000,
       onError: () => undefined,
@@ -265,7 +265,7 @@ it("surfaces Gab 402 low-balance authorization refusal as provider account hold 
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
-        providerModel: "claude-sonnet-5-5",
+        providerModel: modelId,
       }),
     ).toBe(true);
     expect(warn).toHaveBeenCalledWith(
@@ -274,7 +274,7 @@ it("surfaces Gab 402 low-balance authorization refusal as provider account hold 
         provider: "GabAI",
         status: 402,
         holdReason: "insufficient-balance",
-        model: "claude-sonnet-5-5",
+        model: modelId,
         providerRequestId: "gab-low-bal-1",
         accountEvidence: {
           availableCredits: 266,
@@ -303,7 +303,7 @@ it("surfaces Gab 402 low-balance authorization refusal as provider account hold 
   }
 });
 
-it("opens Gab provider account hold and alerts when low-balance arrives as an in-band SSE error", async () => {
+it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after an in-band balance refusal", async (modelId) => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -328,7 +328,7 @@ it("opens Gab provider account hold and alerts when low-balance arrives as an in
       Object.assign(send, { preconnect: fetch.preconnect }),
     );
     const result = streamText({
-      model: provider.chat("claude-sonnet-5-5"),
+      model: provider.chat(modelId),
       prompt: "Fixture",
       onError: () => undefined,
     });
@@ -341,7 +341,7 @@ it("opens Gab provider account hold and alerts when low-balance arrives as an in
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
-        providerModel: "claude-sonnet-5-5",
+        providerModel: modelId,
       }),
     ).toBe(true);
     expect(warn).toHaveBeenCalledWith(
