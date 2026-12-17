@@ -3613,6 +3613,104 @@ describe("request id propagation", () => {
     ).toHaveLength(1);
   });
 
+  it("recovers a GET that never dispatched and whose first retry lost its JSON body", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const pageEvents = new EventTarget();
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: new URL(coreClientEnv.NEXT_PUBLIC_APP_URL),
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    const { callApi, setConcurrentDropRetryDelaysForTests } =
+      await import("./call-api");
+    const before = sentHeaders.length;
+    const noTiming = resourceDiagnostics.resourceTiming(null);
+    const timing = spyOn(resourceDiagnostics, "resourceTiming").mockImplementation(() => {
+      if (sentHeaders.length === before + 1) {
+        return {
+          ...noTiming,
+          responseStatus: 0,
+          resourceTimingPhase: "no-request-start",
+        };
+      }
+      if (sentHeaders.length === before + 2) {
+        return {
+          ...noTiming,
+          responseStatus: 200,
+          fetchTimingCorrelation: "edge-request-id",
+          encodedBodySize: 8,
+          resourceTimingPhase: "response",
+        };
+      }
+      return noTiming;
+    });
+    setConcurrentDropRetryDelaysForTests([10, 15]);
+    try {
+      fetchFailures = 1;
+      queuedResponses.push(
+        new Response('{"succes', {
+          headers: {
+            "content-length": "226",
+            "content-type": "application/json",
+          },
+        }),
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const start = performance.now();
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger([]),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result.success).toBe(true);
+      expect(sentHeaders.length - before).toBe(3);
+      expect(performance.now() - start).toBeGreaterThanOrEqual(20);
+    } finally {
+      timing.mockRestore();
+      setConcurrentDropRetryDelaysForTests();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+    }
+  });
+
   it("backs off and grants a second retry for idempotent GET reads during a concurrent WebSocket transport drop", async () => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,

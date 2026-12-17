@@ -1738,7 +1738,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   let retryOf: string | undefined;
   let retryCount = 0;
   let leadLookupRejectionId: string | undefined;
-  let concurrentDropActive = false;
+  let transportBackoffActive = false;
   let hiddenRecoveryCount = 0;
   const ownRequestIds = new Set<string>();
   let pendingRetry:
@@ -1945,8 +1945,18 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.thrown?.name === "TypeError" &&
       diag.thrown.message ===
         "Content-Length header of network response exceeds response Body.";
+    const bodyEvidence = diag.bodyReadEvidence;
+    const shortJsonRead =
+      endpoint.method === Methods.GET &&
+      diag.phase === "response-body" &&
+      diag.thrown?.name === "SyntaxError" &&
+      bodyEvidence?.["timingCorrelation"] === "edge-request-id" &&
+      typeof bodyEvidence["declaredLengthBytes"] === "number" &&
+      typeof bodyEvidence["encodedBodySize"] === "number" &&
+      bodyEvidence["encodedBodySize"] < bodyEvidence["declaredLengthBytes"];
     const interruptedResponse =
       truncatedRead ||
+      shortJsonRead ||
       ((diag.phase === "fetch" || diag.phase === "response-body") &&
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
@@ -2160,11 +2170,20 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
       hasConcurrentTransportDrop(failedAt, ownRequestIds, isIdempotentRead);
-    const useConcurrentBackoff =
+    const readStalledBeforeDispatch =
+      endpoint.method === Methods.GET &&
+      diag.phase === "fetch" &&
+      interruptedResponse &&
+      isNoRequestStartTiming(diag);
+    // A GET that stayed in the browser or received only part of its response
+    // can hit the same interrupted connection if retried immediately.
+    const startsTransportBackoff =
+      concurrentTransportDrop || readStalledBeforeDispatch || shortJsonRead;
+    const useTransportBackoff =
       (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
-      (concurrentDropActive || concurrentTransportDrop);
-    const maxReadRetries = useConcurrentBackoff
+      (transportBackoffActive || startsTransportBackoff);
+    const maxReadRetries = useTransportBackoff
       ? Math.max(1, concurrentDropRetryDelaysMs.length)
       : 1;
     if (
@@ -2172,7 +2191,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       canRetryTransport &&
       browserCanRetryRead()
     ) {
-      const backoffDelayMs = useConcurrentBackoff
+      const backoffDelayMs = useTransportBackoff
         ? (concurrentDropRetryDelaysMs[
             Math.min(retryCount, concurrentDropRetryDelaysMs.length - 1)
           ] ?? 0)
@@ -2190,7 +2209,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           ? await waitForRetryBackoff(backoffDelayMs, diag.startedAt, signal)
           : { outcome: "retry", unloadedAt: null };
       if (backoff.outcome === "retry" && !signal?.aborted) {
-        concurrentDropActive ||= concurrentTransportDrop;
+        transportBackoffActive ||= startsTransportBackoff;
         retryCount += 1;
         removePageHide?.();
         removePageHide = undefined;
