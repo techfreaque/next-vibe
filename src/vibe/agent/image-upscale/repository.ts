@@ -328,7 +328,8 @@ export class ImageUpscaleRepository {
     if (!balance.success) {
       return balance;
     }
-    const { tCredits, holdId, releaseHold } = balance.data;
+    const { tCredits, holdId, releaseHold, publicCapReservationId } =
+      balance.data;
     let holdSettled = false;
     try {
       const upscaled = await upscaleWithVenice({
@@ -404,6 +405,7 @@ export class ImageUpscaleRepository {
         },
         undefined,
         holdId ? [holdId] : undefined,
+        publicCapReservationId,
         model.creditCostByFactor[factor],
       );
       if (!deducted.success) {

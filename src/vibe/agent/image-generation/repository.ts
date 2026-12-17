@@ -610,7 +610,8 @@ export class ImageGenerationRepository {
     if (!balanceCheck.success) {
       return balanceCheck;
     }
-    const { tCredits, holdId, releaseHold } = balanceCheck.data;
+    const { tCredits, holdId, releaseHold, publicCapReservationId } =
+      balanceCheck.data;
     let holdSettled = false;
     let referenceMs = 0;
     let deliveryMs = 0;
@@ -1186,6 +1187,7 @@ export class ImageGenerationRepository {
             },
             upstreamCostUsd,
             holdId ? [holdId] : undefined,
+            publicCapReservationId,
             undefined,
             true,
           );
@@ -1422,6 +1424,7 @@ export class ImageGenerationRepository {
         },
         generationResult.data.upstreamCostUsd,
         holdId ? [holdId] : undefined,
+        publicCapReservationId,
         imageRoute.apiProvider === ApiProvider.VENICE_AI
           ? routeCatalogCredits
           : undefined,

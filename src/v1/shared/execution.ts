@@ -31,6 +31,7 @@ import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/
 import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
+import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
 import {
@@ -61,7 +62,10 @@ import {
 } from "@/api-keys/unlock/status";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
 import { creditValidator } from "@/credits/validator";
 import { formatCreditAmount } from "@/products/credit-money";
@@ -239,6 +243,10 @@ export interface V1Call {
    * which a non-streaming call never sees: 0) at the route's price.
    */
   billCutOff: () => Promise<V1Totals>;
+  reserve?: () => Promise<
+    { maxOutputTokens: number | undefined } | { error: V1Error }
+  >;
+  release?: () => Promise<void>;
   /**
    * The HTTP caller's own signal. `inference.abortSignal` may also carry other
    * stops (an account ban); only this one means the caller hung up.
@@ -404,11 +412,6 @@ export async function prepareV1Call(
     (keyBudget === null || lockBudget <= keyBudget);
   const keyBound =
     !lockBound && keyBudget !== null && keyBudget < preflightResult.balance;
-  // The balance only gates the request (it must pay the input plus a minimal
-  // answer); it never caps the output (Max 2026-12-11). A reply that costs more
-  // than the balance is billed in full and takes the wallet to 0. Only an
-  // explicit spend limit (the key's monthly cap, the waiting-period
-  // allowance) bounds the output to what is left of it.
   const outputCap = computeOutputCap({
     model,
     modelCost: estimatedCost,
@@ -455,9 +458,7 @@ export async function prepareV1Call(
   }
   const maxOutputTokens = minDefined(
     requestedMaxOutputTokens ?? routeLimit,
-    outputCap.kind === "capped" && (lockBound || keyBound)
-      ? outputCap.maxOutputTokens
-      : undefined,
+    outputCap.kind === "capped" ? outputCap.maxOutputTokens : undefined,
   );
 
   let takeOpenUncensoredUsage:
@@ -480,6 +481,83 @@ export async function prepareV1Call(
       takeOpenUncensoredUsage = take;
     },
   };
+  const holdCost = requestHoldCredits({
+    model,
+    modelCost: estimatedCost,
+    inputTokens: input.estimatedInputTokens,
+    cap:
+      maxOutputTokens === undefined
+        ? { kind: "uncapped" }
+        : { kind: "capped", maxOutputTokens },
+  });
+  const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
+  let holdIds: readonly string[] | undefined;
+  let keepAlive: ReturnType<typeof setInterval> | undefined;
+  const release = async (): Promise<void> => {
+    clearInterval(keepAlive);
+    const ids = holdIds;
+    holdIds = undefined;
+    if (ids) {
+      await CreditRepository.releaseCreditHolds(ids, logger);
+    }
+  };
+  const reserve: NonNullable<V1Call["reserve"]> = async () => {
+    if (holdCost.desired <= 0) {
+      return { maxOutputTokens };
+    }
+    const result = await CreditRepository.reserveModelRequest(
+      { user: payer, model: model.id, ...holdCost },
+      logger,
+      creditsT,
+      locale,
+    );
+    if (!result.success) {
+      return {
+        error: v1Error(
+          503,
+          t("openai.balanceCheckFailed"),
+          "server_error",
+          "balance_unavailable",
+        ),
+      };
+    }
+    const { holdId, granted, available } = result.data;
+    const affordable =
+      granted >= holdCost.desired
+        ? outputCap
+        : computeOutputCap({
+            model,
+            modelCost: estimatedCost,
+            remainingCredits: granted,
+            inputTokens: input.estimatedInputTokens,
+          });
+    if (!holdId || affordable.kind === "unaffordable") {
+      if (holdId) {
+        await CreditRepository.releaseCreditHolds([holdId], logger);
+      }
+      return {
+        error: v1Error(
+          402,
+          t("openai.insufficientCredits", {
+            cost: formatCreditAmount(holdCost.minimum, locale),
+            balance: formatCreditAmount(available, locale),
+          }),
+          "insufficient_quota",
+          "insufficient_credits",
+        ),
+      };
+    }
+    holdIds = [holdId];
+    keepAlive = setInterval(() => {
+      void CreditRepository.extendCreditHolds([holdId], logger);
+    }, CREDIT_HOLD_KEEPALIVE_MS);
+    return {
+      maxOutputTokens: minDefined(
+        maxOutputTokens,
+        affordable.kind === "capped" ? affordable.maxOutputTokens : undefined,
+      ),
+    };
+  };
   const requestStartedAt = Date.now();
   const estimatedInputTokens = input.estimatedInputTokens;
   return {
@@ -490,6 +568,8 @@ export async function prepareV1Call(
       estimatedInputTokens,
       logger,
       logTag: input.logTag,
+      reserve,
+      release,
       outcome,
       requestSignal: input.request?.signal,
       nextRoute: allowFailover
@@ -534,6 +614,7 @@ export async function prepareV1Call(
                 providerMetadata: undefined,
                 estimatedInputTokens,
                 requestStartedAt,
+                holdIds,
                 outputChars: 0,
                 locale,
                 logger,
@@ -547,6 +628,7 @@ export async function prepareV1Call(
                 model,
                 estimatedInputTokens,
                 requestStartedAt,
+                holdIds,
                 locale,
                 logger,
                 logTag: input.logTag,
@@ -579,6 +661,7 @@ export async function prepareV1Call(
             providerJobId,
             estimatedInputTokens,
             requestStartedAt,
+            holdIds,
             outputChars,
             locale,
             logger,
@@ -713,6 +796,7 @@ export function v1CallDeliveredOutput(
 async function bill(params: {
   request: Request | undefined;
   requestStartedAt: number;
+  holdIds?: readonly string[] | undefined;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   usage: InferenceUsage | undefined;
@@ -824,6 +908,7 @@ async function bill(params: {
       (params.providerJobId
         ? { providerJobId: params.providerJobId }
         : undefined),
+    params.holdIds,
   );
   if (!deducted.success) {
     logger.error(
@@ -856,6 +941,7 @@ async function bill(params: {
 async function billCutOffEstimate(params: {
   request: Request | undefined;
   requestStartedAt: number;
+  holdIds?: readonly string[] | undefined;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   estimatedInputTokens: number;
@@ -913,6 +999,7 @@ async function billCutOffEstimate(params: {
     model.apiProvider,
     { cachedInputTokens: 0, cacheWriteTokens: 0 },
     undefined,
+    params.holdIds,
   );
   if (!deducted.success) {
     logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {
@@ -1083,7 +1170,10 @@ async function failoverCall(
   failureClass: string,
   phase: "completion" | "opening-stream",
 ): Promise<V1Call | undefined> {
-  const next = await call.nextRoute?.();
+  if (!call.nextRoute) {
+    return undefined;
+  }
+  const next = await call.nextRoute();
   if (!next) {
     return undefined;
   }
@@ -1118,6 +1208,10 @@ export async function runV1Generate(
   if (heldRefusal) {
     return { ok: false, error: heldRefusal };
   }
+  const reservation = await call.reserve?.();
+  if (reservation && "error" in reservation) {
+    return { ok: false, error: reservation.error };
+  }
   // The provider needs to know WHY the call stopped: a bare request signal
   // carries no reason, so a caller that hung up looked like a transport
   // failure of the provider (prod 1ab51364 2026-12-09 05:48, "[OpenUncensored]
@@ -1144,6 +1238,9 @@ export async function runV1Generate(
   try {
     const result = await runner.generate({
       ...call.inference,
+      maxOutputTokens: reservation
+        ? reservation.maxOutputTokens
+        : call.inference.maxOutputTokens,
       abortSignal: hangUp.signal,
     });
     let finishReason = result.finishReason;
@@ -1208,6 +1305,7 @@ export async function runV1Generate(
           "completion",
         );
         if (next) {
+          await call.release?.();
           return await runV1Generate(next, runner, t);
         }
       }
@@ -1240,6 +1338,7 @@ export async function runV1Generate(
       // What the failed route charged is billed above (OpenUncensored).
       const next = await failoverCall(call, failureClass, "completion");
       if (next) {
+        await call.release?.();
         return await runV1Generate(next, runner, t);
       }
     }
@@ -1283,6 +1382,7 @@ export async function runV1Generate(
     };
   } finally {
     requestSignal?.removeEventListener("abort", onRequestAbort);
+    await call.release?.();
   }
 }
 
@@ -1370,7 +1470,15 @@ export async function runV1Stream(
     return options.renderError(heldRefusal);
   }
 
-  const iterator = runner.stream(run)[Symbol.asyncIterator]();
+  const reservation = await call.reserve?.();
+  if (reservation && "error" in reservation) {
+    complete();
+    return options.renderError(reservation.error);
+  }
+  if (reservation) {
+    run.maxOutputTokens = reservation.maxOutputTokens;
+  }
+  let iterator: AsyncIterator<InferenceStreamEvent> | undefined;
   let firstEvent: InferenceStreamEvent | undefined;
   let firstDone = false;
   let initialFailure: string | undefined;
@@ -1380,6 +1488,7 @@ export async function runV1Stream(
     "first-stream-event";
 
   try {
+    iterator = runner.stream(run)[Symbol.asyncIterator]();
     const first = await iterator.next();
     if (first.done) {
       firstDone = true;
@@ -1393,7 +1502,8 @@ export async function runV1Stream(
       // The request that opened a provider account hold (402 balance).
       const openingHeldRefusal = providerAccountHoldRefusal(call, options.t);
       if (openingHeldRefusal) {
-        void iterator.return?.().catch(() => undefined);
+        void iterator?.return?.().catch(() => undefined);
+        await call.release?.();
         complete();
         return options.renderError(openingHeldRefusal);
       }
@@ -1413,6 +1523,7 @@ export async function runV1Stream(
         ? providerAccountHoldRefusal(call, options.t)
         : undefined;
     if (openingHeldRefusal) {
+      await call.release?.();
       complete();
       return options.renderError(openingHeldRefusal);
     }
@@ -1422,7 +1533,7 @@ export async function runV1Stream(
   }
 
   if (openingRateLimit) {
-    void iterator.return?.().catch(() => undefined);
+    void iterator?.return?.().catch(() => undefined);
     if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
       await call.bill(undefined, 0, undefined);
     }
@@ -1433,6 +1544,7 @@ export async function runV1Stream(
         "opening-stream",
       );
       if (next) {
+        await call.release?.();
         requestSignal?.removeEventListener("abort", onRequestAbort);
         return await runV1Stream(next, runner, encoder, options);
       }
@@ -1443,6 +1555,7 @@ export async function runV1Stream(
       openingRateLimit,
       rateLimitPhase,
     );
+    await call.release?.();
     complete();
     const rateLimitError = upstreamRateLimitError(
       openingRateLimit,
@@ -1477,10 +1590,11 @@ export async function runV1Stream(
       "opening-stream",
     );
     if (next) {
-      void iterator.return?.().catch(() => undefined);
+      void iterator?.return?.().catch(() => undefined);
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);
       }
+      await call.release?.();
       requestSignal?.removeEventListener("abort", onRequestAbort);
       return await runV1Stream(next, runner, encoder, options);
     }
@@ -1567,8 +1681,8 @@ export async function runV1Stream(
         if (!firstDone && failure.message === undefined) {
           try {
             while (true) {
-              const next = await iterator.next();
-              if (next.done) {
+              const next = await iterator?.next();
+              if (!next || next.done) {
                 break;
               }
               processEvent(next.value);
@@ -1596,8 +1710,8 @@ export async function runV1Stream(
           > => {
             try {
               while (!abort.signal.aborted) {
-                const next = await iterator.next();
-                if (next.done || abort.signal.aborted) {
+                const next = await iterator?.next();
+                if (!next || next.done || abort.signal.aborted) {
                   break;
                 }
                 if (next.value.type === "finish") {
@@ -1626,7 +1740,7 @@ export async function runV1Stream(
           }
         }
         if (failure.message !== undefined) {
-          void iterator.return?.().catch(() => undefined);
+          void iterator?.return?.().catch(() => undefined);
         }
         clearInterval(heartbeat);
         const { usage, providerMetadata, providerJobId } = terminal.finish ?? {
@@ -1718,6 +1832,7 @@ export async function runV1Stream(
         }
       } finally {
         clearInterval(heartbeat);
+        await call.release?.();
         complete();
         call.outcome?.finishStream(
           blockedByProvider

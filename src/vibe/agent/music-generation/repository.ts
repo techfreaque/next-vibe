@@ -217,7 +217,8 @@ export class MusicGenerationRepository {
     if (!balanceCheck.success) {
       return balanceCheck;
     }
-    const { tCredits, holdId, releaseHold } = balanceCheck.data;
+    const { tCredits, holdId, releaseHold, publicCapReservationId } =
+      balanceCheck.data;
     let holdSettled = false;
 
     try {
@@ -469,6 +470,7 @@ export class MusicGenerationRepository {
         },
         generationResult.data.upstreamCostUsd,
         holdId ? [holdId] : undefined,
+        publicCapReservationId,
       );
       if (!deductResult.success) {
         return deductResult;

@@ -17,6 +17,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import {
+  getOwnerNestedMeter,
+  settleOwnerNestedUsage,
+} from "next-vibe/agent/usage-meter/nested";
+import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
@@ -33,8 +37,15 @@ import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { PublicCapRepository } from "@/credits/public-cap/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
 import {
   RUN_CODE_COST_PER_CPU_SECOND,
+  RUN_CODE_COST_PER_RUN,
   RUN_CODE_INCLUDED_CPU_SECONDS,
 } from "@/products/repository-client";
 
@@ -59,16 +70,7 @@ export function runCodeOvertimeCredits(cpuSeconds: number): number {
 }
 
 export class RunCodeRepository {
-  static async run({
-    code,
-    files,
-    user,
-    locale,
-    logger,
-    t,
-    toolExecutionContext,
-    platform,
-  }: {
+  static async run(params: {
     code: string;
     files: readonly string[] | undefined;
     user: JwtPrivatePayloadType;
@@ -78,6 +80,99 @@ export class RunCodeRepository {
     toolExecutionContext: ToolExecutionContext;
     platform: Platform;
   }): Promise<ResponseType<RunCodeResponseOutput>> {
+    const { user, locale, logger, toolExecutionContext } = params;
+    const maxOvertime = runCodeOvertimeCredits(RUN_CODE_LIMITS.cpuSeconds);
+    const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
+    const ownerMeter = toolExecutionContext.ownerUsageRun
+      ? getOwnerNestedMeter(user, toolExecutionContext)
+      : null;
+    let overtimeHoldId: string | undefined;
+    let overtimeCapId: string | undefined;
+    let keepAlive: ReturnType<typeof setInterval> | undefined;
+    if (!ownerMeter && maxOvertime > 0) {
+      const cost = RUN_CODE_COST_PER_RUN + maxOvertime;
+      const reservation = await CreditRepository.reserveModelRequest(
+        { user, desired: maxOvertime, minimum: maxOvertime },
+        logger,
+        tCredits,
+        locale,
+      );
+      if (!reservation.success) {
+        return reservation;
+      }
+      const { holdId } = reservation.data;
+      if (!holdId) {
+        return fail({
+          message: tCredits("errors.insufficientCredits", { cost }),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        });
+      }
+      const cap = await CreditRepository.gateFreeTierCap(
+        user,
+        undefined,
+        maxOvertime,
+        RUN_CODE_ALIAS,
+        logger,
+        tCredits,
+        locale,
+        reservation.data.spendable,
+        true,
+      ).catch((error: Error) => {
+        logger.error(`${LOG_TAG} Failed to reserve CPU overtime allowance`, {
+          error: error.message,
+        });
+        return fail({
+          message: tCredits("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      });
+      if (!cap.success) {
+        await CreditRepository.releaseCreditHolds([holdId], logger);
+        return cap;
+      }
+      overtimeCapId = cap.data?.reservationId;
+      overtimeHoldId = holdId;
+      keepAlive = setInterval(() => {
+        void CreditRepository.extendCreditHolds([holdId], logger);
+        if (overtimeCapId) {
+          void PublicCapRepository.extendReservation(overtimeCapId, logger);
+        }
+      }, CREDIT_HOLD_KEEPALIVE_MS);
+    }
+    try {
+      return await RunCodeRepository.runReserved(
+        params,
+        overtimeHoldId,
+        overtimeCapId,
+      );
+    } finally {
+      clearInterval(keepAlive);
+      if (overtimeHoldId) {
+        await CreditRepository.releaseCreditHolds([overtimeHoldId], logger);
+      }
+      if (overtimeCapId) {
+        await PublicCapRepository.releaseUnusedReservation(
+          overtimeCapId,
+          logger,
+        );
+      }
+    }
+  }
+
+  private static async runReserved(
+    {
+      code,
+      files,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }: Parameters<typeof RunCodeRepository.run>[0],
+    overtimeHoldId: string | undefined,
+    overtimeCapId: string | undefined,
+  ): Promise<ResponseType<RunCodeResponseOutput>> {
     const incognito =
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
     const notes: string[] = [];
@@ -208,6 +303,8 @@ export class RunCodeRepository {
           locale,
           logger,
           toolExecutionContext,
+          overtimeHoldId,
+          overtimeCapId,
         });
       }
       // Like every failed tool call, a stopped run costs no base price.
@@ -284,6 +381,8 @@ export class RunCodeRepository {
       locale,
       logger,
       toolExecutionContext,
+      overtimeHoldId,
+      overtimeCapId,
     });
     const overtimeMs = Math.round(performance.now() - overtimeStartedAt);
 
@@ -351,8 +450,7 @@ export class RunCodeRepository {
   /**
    * CPU time past the included seconds, billed like the endpoint's base
    * price: same feature id, inside the request's usage channel. A local owner
-   * run is metered, never deducted. A refused charge (empty wallet) keeps the
-   * result: the run already happened.
+   * run is metered. Other runs settle the overtime hold at observed CPU use.
    */
   private static async chargeOvertime({
     cpuSeconds,
@@ -360,23 +458,23 @@ export class RunCodeRepository {
     locale,
     logger,
     toolExecutionContext,
+    overtimeHoldId,
+    overtimeCapId,
   }: {
     cpuSeconds: number;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     logger: EndpointLogger;
     toolExecutionContext: ToolExecutionContext;
+    overtimeHoldId: string | undefined;
+    overtimeCapId: string | undefined;
   }): Promise<void> {
     const credits = runCodeOvertimeCredits(cpuSeconds);
     if (credits <= 0) {
       return;
     }
-    const { scopedTranslation: creditsScopedTranslation } =
-      await import("@/credits/i18n");
     const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
     if (toolExecutionContext.ownerUsageRun) {
-      const { getOwnerNestedMeter, settleOwnerNestedUsage } =
-        await import("next-vibe/agent/usage-meter/nested");
       const meter = getOwnerNestedMeter(user, toolExecutionContext);
       if (meter) {
         const metered = await settleOwnerNestedUsage({
@@ -396,7 +494,6 @@ export class RunCodeRepository {
         return;
       }
     }
-    const { CreditRepository } = await import("@/credits/repository");
     const charged = await CreditRepository.deductCreditsForFeature(
       user,
       credits,
@@ -404,9 +501,13 @@ export class RunCodeRepository {
       logger,
       tCredits,
       locale,
+      undefined,
+      undefined,
+      overtimeHoldId ? [overtimeHoldId] : undefined,
+      overtimeCapId,
     );
     if (!charged.success) {
-      logger.info(`${LOG_TAG} CPU overtime not charged`, {
+      logger.error(`${LOG_TAG} CPU overtime not charged`, {
         credits,
         cpuSeconds,
         errorKey: charged.errorType.errorKey,

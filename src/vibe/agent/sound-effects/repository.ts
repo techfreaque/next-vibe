@@ -146,7 +146,8 @@ export class SoundEffectRepository {
     if (!balance.success) {
       return balance;
     }
-    const { tCredits, holdId, releaseHold } = balance.data;
+    const { tCredits, holdId, releaseHold, publicCapReservationId } =
+      balance.data;
     let holdSettled = false;
     try {
       const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -236,6 +237,7 @@ export class SoundEffectRepository {
         },
         undefined,
         holdId ? [holdId] : undefined,
+        publicCapReservationId,
       );
       if (!deducted.success) {
         return deducted;

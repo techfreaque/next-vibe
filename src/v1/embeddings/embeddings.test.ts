@@ -30,6 +30,8 @@ import { userApiKeys } from "@/api-keys/db";
 import apiKeysEndpoints from "@/api-keys/definition";
 import { generateApiKey } from "@/api-keys/keys";
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 
 import { scopedTranslation } from "../i18n";
 import { V1ModelsRepository } from "../models/repository";
@@ -326,6 +328,33 @@ describe("POST /v1/embeddings", () => {
       upstream.restore();
     }
     expect(await chargedSince(alice.user, since)).toEqual([]);
+  });
+
+  it("refuses a concurrent spend before calling OpenRouter", async () => {
+    const { t: tCredits } = creditsTranslation.scopedT(defaultLocale);
+    const reservation = await CreditRepository.reserveModelRequest(
+      { user: alice.user, desired: 10_000, minimum: 1 },
+      logger,
+      tCredits,
+      defaultLocale,
+    );
+    if (!reservation.success || !reservation.data.holdId) {
+      expect.unreachable("could not reserve the test wallet");
+    }
+    const since = new Date();
+    const upstream = stubUpstream((body) => vectorsFor(body.input));
+    try {
+      const response = await call(aliceKey, { model: "bge-m3", input: "x" });
+      expect(response.status).toBe(402);
+      expect(errorSchema.parse(await response.json()).error.code).toBe(
+        "insufficient_credits",
+      );
+      expect(upstream.calls()).toBe(0);
+      expect(await chargedSince(alice.user, since)).toEqual([]);
+    } finally {
+      upstream.restore();
+      await CreditRepository.releaseCreditHolds([reservation.data.holdId], logger);
+    }
   });
 
   it("embeds a batch in input order and bills the provider's real cost", async () => {

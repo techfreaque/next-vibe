@@ -6100,6 +6100,7 @@ export class CreditRepository {
       reason?: typeof MEDIA_PROVIDER_REFUSAL_REASON;
     },
     holdIds?: readonly string[],
+    publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
@@ -6153,6 +6154,8 @@ export class CreditRepository {
             }
           : undefined,
         holdIds,
+        undefined,
+        publicCapReservationId,
       );
 
       if (!result.success) {

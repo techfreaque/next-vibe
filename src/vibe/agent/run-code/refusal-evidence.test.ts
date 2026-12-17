@@ -3,12 +3,14 @@ import { createHash } from "node:crypto";
 import { expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource, setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
+
+import { CreditRepository } from "@/credits/repository";
 
 import { RUN_CODE_LIMITS } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -31,6 +33,15 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
   const currentToolMessageId = "fixture-python-tool";
   const request = new NextRequest("https://example.test/api/en-US/vibe/agent/run-code");
   setHttpSecurityContext(logger, request.headers, undefined, request);
+  const cap = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
+  const hold = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(success({
+    holdId: "test-overtime-hold",
+    granted: 2,
+    available: 2,
+    reserved: 0,
+    spendable: 2,
+  }));
+  const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   try {
     const result = await RunCodeRepository.run({
       code: "print(1)",
@@ -80,7 +91,53 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
       }),
     );
   } finally {
+    release.mockRestore();
+    hold.mockRestore();
+    cap.mockRestore();
     stopped.mockRestore();
     warn.mockRestore();
+  }
+});
+
+it("refuses unfunded overtime before starting the sandbox or debiting credits", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const cap = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
+  const hold = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(success({
+    holdId: null,
+    granted: 0,
+    available: 0,
+    reserved: 0.5,
+    spendable: 0.5,
+  }));
+  const run = spyOn(sandbox, "runInSandbox");
+  const debit = spyOn(CreditRepository, "deductCreditsForFeature");
+  try {
+    const result = await RunCodeRepository.run({
+      code: "print(1)",
+      files: [],
+      user: {
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        isPublic: false,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      locale: defaultLocale,
+      logger,
+      t: scopedTranslation.scopedT(defaultLocale).t,
+      platform: Platform.NEXT_API,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+    expect(debit).not.toHaveBeenCalled();
+  } finally {
+    debit.mockRestore();
+    run.mockRestore();
+    hold.mockRestore();
+    cap.mockRestore();
   }
 });

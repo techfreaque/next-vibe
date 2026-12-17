@@ -24,7 +24,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../i18n";
-import { extractUpstreamRateLimit } from "./errors";
+import { extractUpstreamRateLimit, v1Error } from "./errors";
 import type { V1Call, V1StreamEncoder } from "./execution";
 import type {
   InferenceResult,
@@ -506,4 +506,40 @@ it("keeps the overload Retry-After when no alternate stream route is available",
   expect(nextRoute).toHaveBeenCalledTimes(1);
   expect(failing.bill).not.toHaveBeenCalled();
   expect(onDone).toHaveBeenCalledTimes(1);
+});
+
+it("refuses a completion or stream before invoking inference or billing if the hold is denied", async () => {
+  const { runV1Generate, runV1Stream } = await import("./execution");
+  const model = chatModelOptionsPool[0];
+  if (!model) {
+    expect.unreachable("missing model fixture");
+  }
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const base = fixtureCall(model, logger, undefined);
+  const generate = mock<InferenceRunner["generate"]>();
+  const stream = mock<InferenceRunner["stream"]>();
+  const refusal = v1Error(
+    402,
+    t("openai.insufficientCredits", { cost: "1", balance: "0" }),
+    "insufficient_quota",
+    "insufficient_credits",
+  );
+  const call: V1Call = {
+    ...base,
+    reserve: async () => ({ error: refusal }),
+  };
+  expect(await runV1Generate(call, { generate, stream }, t)).toMatchObject({
+    ok: false,
+    error: { status: 402, code: "insufficient_credits" },
+  });
+  const result = await runV1Stream(call, { generate, stream }, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+  });
+  expect(result.response.status).toBe(402);
+  expect(generate).not.toHaveBeenCalled();
+  expect(stream).not.toHaveBeenCalled();
+  expect(base.bill).not.toHaveBeenCalled();
+  expect(base.billCutOff).not.toHaveBeenCalled();
 });

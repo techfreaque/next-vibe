@@ -80,11 +80,11 @@ afterEach(() => {
 function mockWallet(
   sufficientBalance: boolean,
   deductResponse: ResponseType<{ messageId?: string; deducted?: number }> = success({}),
-  capResponse: ResponseType<void> = success(),
+  capResponse: Awaited<ReturnType<typeof CreditRepository.gateFreeTierCap>> = success(null),
 ): void {
   const cap = spyOn(
     CreditRepository,
-    "checkFeatureFreeTierCap",
+    "gateFreeTierCap",
   ).mockImplementation(() => Promise.resolve(capResponse));
   const reserve = spyOn(
     CreditRepository,

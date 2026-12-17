@@ -23,7 +23,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import { PublicCapRepository } from "@/credits/public-cap/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
 import { resolveToolChargeCost } from "@/credits/tool-charge-attribution";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
@@ -379,6 +383,9 @@ export class WebSearchRepository {
       input;
     const extra = this.additionalCharge(config, includedCredits);
     let holdId: string | undefined;
+    let spendable: number | undefined;
+    let capReservationId: string | undefined;
+    let keepAlive: ReturnType<typeof setInterval> | undefined;
     if (extra > 0) {
       const { t } = creditsScopedTranslation.scopedT(locale);
       const reservation = await CreditRepository.reserveModelRequest(
@@ -408,23 +415,51 @@ export class WebSearchRepository {
         };
       }
       holdId = reservation.data.holdId;
+      spendable = reservation.data.spendable;
     }
 
     let served = false;
     try {
       if (holdId) {
         const { t } = creditsScopedTranslation.scopedT(locale);
-        const cap = await CreditRepository.checkFeatureFreeTierCap(
+        // The endpoint already holds the included price.
+        const cap = await CreditRepository.gateFreeTierCap(
           user,
-          FEATURE_COSTS.BRAVE_SEARCH + extra,
+          undefined,
+          extra,
           WEB_SEARCH_ALIAS,
           logger,
           t,
           locale,
-        );
+          spendable,
+          true,
+        ).catch((error: Error) => {
+          logger.error(
+            "Failed to reserve free-tier allowance for search provider",
+            {
+              provider: config.id,
+              error: error.message,
+            },
+          );
+          return fail({
+            message: t("errors.getBalanceFailed"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        });
         if (!cap.success) {
           return { config, response: cap, admissionFailed: true };
         }
+        capReservationId = cap.data?.reservationId;
+        const id = holdId;
+        keepAlive = setInterval(() => {
+          void CreditRepository.extendCreditHolds([id], logger);
+          if (capReservationId) {
+            void PublicCapRepository.extendReservation(
+              capReservationId,
+              logger,
+            );
+          }
+        }, CREDIT_HOLD_KEEPALIVE_MS);
       }
       const response = await config
         .search(query, options, logger, locale, user, toolExecutionContext)
@@ -445,10 +480,19 @@ export class WebSearchRepository {
         response.success &&
         (response.data.results.length > 0 ||
           (acceptAnswer && Boolean(response.data.output?.trim())));
-      return { config, response, holdId: served ? holdId : undefined };
+      return { config, response, holdId, capReservationId, keepAlive };
     } finally {
-      if (!served && holdId) {
-        await CreditRepository.releaseCreditHolds([holdId], logger);
+      if (!served) {
+        clearInterval(keepAlive);
+        if (holdId) {
+          await CreditRepository.releaseCreditHolds([holdId], logger);
+        }
+        if (capReservationId) {
+          await PublicCapRepository.releaseUnusedReservation(
+            capReservationId,
+            logger,
+          );
+        }
       }
     }
   }
@@ -477,38 +521,48 @@ export class WebSearchRepository {
     locale: CountryLanguage,
   ): Promise<void> {
     const tCredits = creditsScopedTranslation.scopedT(locale).t;
-    for (const [index, { config, holdId }] of served.entries()) {
-      const billedCredits = this.additionalCharge(
-        config,
-        index === 0 ? FEATURE_COSTS.BRAVE_SEARCH : 0,
-      );
-      const holdIds = holdId ? [holdId] : undefined;
-      if (billedCredits <= 0) {
-        if (holdIds) {
-          await CreditRepository.releaseCreditHolds(holdIds, logger);
+    for (const [
+      index,
+      { config, holdId, capReservationId, keepAlive },
+    ] of served.entries()) {
+      try {
+        const billedCredits = this.additionalCharge(
+          config,
+          index === 0 ? FEATURE_COSTS.BRAVE_SEARCH : 0,
+        );
+        if (billedCredits <= 0) {
+          continue;
         }
-        continue;
-      }
-      const result = await CreditRepository.deductCreditsForFeature(
-        user,
-        billedCredits,
-        WEB_SEARCH_ALIAS,
-        logger,
-        tCredits,
-        locale,
-        config.creditAttribution,
-        resolveToolChargeCost(config.creditAttribution, billedCredits),
-        holdIds,
-      );
-      if (!result.success) {
-        logger.warn("Web search settlement charge refused", {
-          provider: config.id,
-          owed: billedCredits,
-          reservationPresent: holdId !== undefined,
-          errorKey: result.errorType.errorKey,
-        });
-        if (holdIds) {
-          await CreditRepository.releaseCreditHolds(holdIds, logger);
+        const result = await CreditRepository.deductCreditsForFeature(
+          user,
+          billedCredits,
+          WEB_SEARCH_ALIAS,
+          logger,
+          tCredits,
+          locale,
+          config.creditAttribution,
+          resolveToolChargeCost(config.creditAttribution, billedCredits),
+          holdId ? [holdId] : undefined,
+          capReservationId,
+        );
+        if (!result.success) {
+          logger.warn("Web search settlement charge refused", {
+            provider: config.id,
+            owed: billedCredits,
+            reservationPresent: holdId !== undefined,
+            errorKey: result.errorType.errorKey,
+          });
+        }
+      } finally {
+        clearInterval(keepAlive);
+        if (holdId) {
+          await CreditRepository.releaseCreditHolds([holdId], logger);
+        }
+        if (capReservationId) {
+          await PublicCapRepository.releaseUnusedReservation(
+            capReservationId,
+            logger,
+          );
         }
       }
     }
@@ -519,7 +573,9 @@ interface SearchRun {
   config: SearchProviderConfig;
   response: ResponseType<WebSearchResponse>;
   admissionFailed?: boolean;
-  holdId?: string;
+  holdId?: string | undefined;
+  capReservationId?: string | undefined;
+  keepAlive?: ReturnType<typeof setInterval> | undefined;
 }
 
 interface SearchDispatchInput {

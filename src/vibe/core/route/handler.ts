@@ -625,11 +625,14 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           ).getOwnerNestedMeter(user, toolExecutionContext)
         : null;
     let endpointHoldId: string | undefined;
+    let endpointCapReservationId: string | undefined;
     let releaseEndpointHold: (settled?: boolean) => Promise<void> =
       noopReleaseHold;
     if (endpointCredits > 0 && !ownerMeter) {
       const { CREDIT_HOLD_KEEPALIVE_MS, CreditRepository } =
         await import("@/credits/repository");
+      const { PublicCapRepository } =
+        await import("@/credits/public-cap/repository");
       const { resolveToolChargeAttribution, toolChargeRequestSchema } =
         await import("@/credits/tool-charge-attribution");
       const chargeRequest = toolChargeRequestSchema.safeParse(
@@ -639,16 +642,18 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         feature,
         chargeRequest.data,
       );
-      const reservation = await CreditRepository.reserveModelRequest(
-        {
-          user,
-          model: attribution?.modelId,
-          desired: endpointCredits,
-          minimum: endpointCredits,
-        },
-        logger,
-        tCredits,
-        locale,
+      const reservation = await runWithCreditUsageChannel(usageChannel, () =>
+        CreditRepository.reserveModelRequest(
+          {
+            user,
+            model: attribution?.modelId,
+            desired: endpointCredits,
+            minimum: endpointCredits,
+          },
+          logger,
+          tCredits,
+          locale,
+        ),
       );
       if (!reservation.success) {
         return withHttpFailureSource(logger, reservation, "credit-precheck");
@@ -701,6 +706,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       endpointHoldId = holdId;
       const keepAliveTimer = setInterval(() => {
         void CreditRepository.extendCreditHolds([holdId], logger);
+        if (endpointCapReservationId) {
+          void PublicCapRepository.extendReservation(
+            endpointCapReservationId,
+            logger,
+          );
+        }
       }, CREDIT_HOLD_KEEPALIVE_MS);
       unrefTimer(keepAliveTimer);
       let holdReleased = false;
@@ -712,22 +723,35 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         clearInterval(keepAliveTimer);
         if (!settled) {
           await CreditRepository.releaseCreditHolds([holdId], logger);
+          if (endpointCapReservationId) {
+            await PublicCapRepository.releaseUnusedReservation(
+              endpointCapReservationId,
+              logger,
+            );
+          }
         }
       };
 
-      // The free-tier daily cap must refuse before the handler runs: checked
-      // only at charge time, the fetch or search was already done and its
-      // result thrown away (prod 2026-12-08 0rrZvB: fetch-url-content ran,
-      // then the newcomer reserve refused the 0.16 credit charge). The charge
-      // still gates again, so a race past this check stays a warning there.
-      const cap = await CreditRepository.checkFeatureFreeTierCap(
+      const cap = await CreditRepository.gateFreeTierCap(
         user,
+        undefined,
         endpointCredits,
         feature,
         logger,
         tCredits,
         locale,
-      );
+        reservation.data.spendable,
+        true,
+      ).catch((error: Error) => {
+        logger.error("Failed to reserve free-tier allowance for endpoint", {
+          feature,
+          error: error.message,
+        });
+        return fail({
+          message: tCredits("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      });
       if (!cap.success) {
         await releaseEndpointHold();
         const refusal = withHttpFailureSource(logger, cap, "credit-precheck");
@@ -744,6 +768,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         }
         return refusal;
       }
+      endpointCapReservationId = cap.data?.reservationId;
     }
 
     /** Bills the endpoint's credit price; called only on a successful result. */
@@ -795,6 +820,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           attribution,
           resolveToolChargeCost(attribution, endpointCredits),
           endpointHoldId ? [endpointHoldId] : undefined,
+          endpointCapReservationId,
         ),
       );
       if (!deductResult.success) {

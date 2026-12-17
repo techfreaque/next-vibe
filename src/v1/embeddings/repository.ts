@@ -1,7 +1,7 @@
 /**
  * POST /v1/embeddings - OpenAI embeddings shape over OpenRouter's embeddings
  * API. Gate (key, paid rule, rate limit) -> model + input checks -> credit
- * pre-check on the estimated cost -> one upstream call for all inputs ->
+ * hold for the input cost -> one upstream call for all inputs ->
  * bill the provider's real cost x markup (listed price when it reports none).
  * Nothing is billed for a failed call.
  */
@@ -21,18 +21,17 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import type {
-  JwtPayloadType,
-  JwtPrivatePayloadType,
-} from "next-vibe/identity/auth/types";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
 import { recordKeySpend } from "@/api-keys/spend";
-import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -42,7 +41,8 @@ import {
   V1_MAX_EMBEDDING_TOKENS_PER_CALL,
 } from "../shared/constants";
 import { type V1Error, v1Error } from "../shared/errors";
-import { gateApiKeyRequest } from "../shared/gate";
+import { gateApiKeyRequest, type GateResult } from "../shared/gate";
+import { v1ErrorFromToolFailure } from "../shared/media";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1EmbeddingsPostRequestOutput } from "./definition";
 import { resolveV1EmbeddingModel, type V1EmbeddingModel } from "./models";
@@ -215,22 +215,92 @@ export class V1EmbeddingsRepository {
     if ("error" in checked) {
       return openAiErrorResponse(checked.error);
     }
-    const estimatedCredits = listedCostToCredits(
-      (Math.max(1, checked.estimatedTokens) * model.usdPerMillionTokens) /
-        1_000_000,
+    // The validation heuristic can undercount unusual input. Budget one
+    // token per UTF-8 byte plus room for special tokens, up to the largest
+    // accepted input per item.
+    const reservedTokens = inputs.reduce(
+      (total, text) =>
+        total + Math.min(model.contextLength, Buffer.byteLength(text) + 2),
+      0,
+    );
+    const requiredCredits = listedCostToCredits(
+      (Math.max(1, reservedTokens) * model.usdPerMillionTokens) / 1_000_000,
       ApiProvider.OPENROUTER,
     );
-    const funds = await V1EmbeddingsRepository.checkFunds(
-      gate.user,
-      estimatedCredits,
+    const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
+    const reservation = await CreditRepository.reserveModelRequest(
+      {
+        user: gate.user,
+        model: model.id,
+        desired: requiredCredits,
+        minimum: requiredCredits,
+      },
+      logger,
+      creditsT,
+      locale,
+    );
+    if (!reservation.success) {
+      return openAiErrorResponse(v1ErrorFromToolFailure(reservation));
+    }
+    const { holdId, available } = reservation.data;
+    if (!holdId) {
+      return openAiErrorResponse(
+        v1Error(
+          402,
+          t("openai.insufficientCredits", {
+            cost: formatCreditAmount(requiredCredits, locale),
+            balance: formatCreditAmount(available, locale),
+          }),
+          "insufficient_quota",
+          "insufficient_credits",
+        ),
+      );
+    }
+    const holdIds = [holdId];
+    const keepAlive = setInterval(() => {
+      void CreditRepository.extendCreditHolds(holdIds, logger);
+    }, CREDIT_HOLD_KEEPALIVE_MS);
+    try {
+      return await V1EmbeddingsRepository.requestEmbeddings({
+        ...params,
+        gate,
+        model,
+        apiKey,
+        inputs,
+        estimatedTokens: checked.estimatedTokens,
+        holdIds,
+      });
+    } finally {
+      clearInterval(keepAlive);
+      await CreditRepository.releaseCreditHolds(holdIds, logger);
+    }
+  }
+
+  private static async requestEmbeddings(params: {
+    data: V1EmbeddingsPostRequestOutput;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    t: V1T;
+    toolExecutionContext: ToolExecutionContext;
+    gate: Extract<GateResult, { ok: true }>;
+    model: V1EmbeddingModel;
+    apiKey: string;
+    inputs: string[];
+    estimatedTokens: number;
+    holdIds: readonly string[];
+  }): Promise<StreamingResponse> {
+    const {
+      data,
       locale,
       logger,
       t,
-    );
-    if (funds) {
-      return openAiErrorResponse(funds);
-    }
-
+      gate,
+      model,
+      apiKey,
+      inputs,
+      estimatedTokens,
+      holdIds,
+    } = params;
     // Records the billed call with its generation id and reported cost.
     const fetchImpl = trackOpenRouterFetch(
       createFixtureFetch(params.toolExecutionContext, logger),
@@ -291,7 +361,7 @@ export class V1EmbeddingsRepository {
     const { costUsd, reported } = embeddingUpstreamCostUsd(
       body,
       model,
-      checked.estimatedTokens,
+      estimatedTokens,
     );
     const credits = listedCostToCredits(costUsd, ApiProvider.OPENROUTER);
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
@@ -315,12 +385,11 @@ export class V1EmbeddingsRepository {
           upstreamProvider: null,
           billingBasis: reported ? "upstream_cost" : "token_price",
         },
+        holdIds,
       ),
     );
     if (!charged.success) {
-      // The embedding ran and cost us money; the pre-check passed, so this is
-      // a concurrent spend or a ledger fault. Answer with the result and log
-      // the unbilled amount so it is visible, never silent.
+      // Preserve a completed response when settlement fails and log its cost.
       logger.error("[v1/embeddings] Charge failed after a successful call", {
         userId: gate.user.id,
         model: model.id,
@@ -331,7 +400,7 @@ export class V1EmbeddingsRepository {
       await recordKeySpend(gate.key.id, credits, logger);
     }
 
-    const promptTokens = body.usage?.prompt_tokens ?? checked.estimatedTokens;
+    const promptTokens = body.usage?.prompt_tokens ?? estimatedTokens;
     const encodeBase64 = data.encoding_format === "base64";
     return openAiJson(
       {
@@ -355,60 +424,6 @@ export class V1EmbeddingsRepository {
       200,
       { "X-Credits-Charged": String(charged.success ? credits : 0) },
     );
-  }
-
-  /** 402 when the spendable balance cannot cover the estimate, 503 when unreadable. */
-  private static async checkFunds(
-    user: JwtPrivatePayloadType,
-    estimatedCredits: number,
-    locale: CountryLanguage,
-    logger: EndpointLogger,
-    t: V1T,
-  ): Promise<V1Error | undefined> {
-    const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
-    const balance = await CreditRepository.getBalance(
-      user,
-      logger,
-      creditsT,
-      locale,
-    );
-    if (!balance.success) {
-      return v1Error(
-        503,
-        t("openai.balanceCheckFailed"),
-        "server_error",
-        "balance_unavailable",
-      );
-    }
-    const eligible = await protectedBalance(
-      user.id,
-      user.leadId,
-      undefined,
-      balance.data.total,
-      estimatedCredits,
-      creditsT,
-      locale,
-    );
-    if (!eligible.success) {
-      return v1Error(
-        402,
-        eligible.message,
-        "insufficient_quota",
-        "free_credit_policy",
-      );
-    }
-    if (eligible.data < estimatedCredits) {
-      return v1Error(
-        402,
-        t("openai.insufficientCredits", {
-          cost: formatCreditAmount(estimatedCredits, locale),
-          balance: formatCreditAmount(eligible.data, locale),
-        }),
-        "insufficient_quota",
-        "insufficient_credits",
-      );
-    }
-    return undefined;
   }
 
   /** The provider's failure as a /v1 error: its 4xx pass through, the rest is 502. */

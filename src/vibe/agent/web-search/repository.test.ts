@@ -53,8 +53,8 @@ beforeEach(() => {
         reserved: 0,
       }),
     );
-  const cap = spyOn(CreditRepository, "checkFeatureFreeTierCap")
-    .mockResolvedValue(success());
+  const cap = spyOn(CreditRepository, "gateFreeTierCap")
+    .mockResolvedValue(success(null));
   const release = spyOn(CreditRepository, "releaseCreditHolds")
     .mockResolvedValue(undefined);
   restores.push(

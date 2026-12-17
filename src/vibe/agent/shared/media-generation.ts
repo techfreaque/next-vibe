@@ -478,7 +478,10 @@ export async function checkMediaBalance(
     }
     const holdId = reservation.data.holdId;
     let publicCapReservationId: string | null | undefined;
-    if (options.speech) {
+    if (
+      options.speech ||
+      balanceResult.data.total === balanceResult.data.free
+    ) {
       const cap = await CreditRepository.gateFreeTierCap(
         user,
         undefined,
@@ -490,7 +493,7 @@ export async function checkMediaBalance(
         reservation.data.spendable,
         true,
       ).catch((error: Error) => {
-        logger.error("[Speech] Failed to reserve free-tier allowance", {
+        logger.error("[MediaGen] Failed to reserve free-tier allowance", {
           model,
           error: error.message,
         });
@@ -501,7 +504,7 @@ export async function checkMediaBalance(
       });
       if (!cap.success) {
         await CreditRepository.releaseCreditHolds([holdId], logger);
-        if (cap.allowance && options.speech.insufficientCredits) {
+        if (cap.allowance && options.speech?.insufficientCredits) {
           return {
             ...cap,
             message: options.speech.insufficientCredits(
@@ -650,6 +653,7 @@ export async function deductMediaCredits(
   attribution: UsageAttribution,
   upstreamCostUsd?: number,
   holdIds?: readonly string[],
+  publicCapReservationId?: string | null,
   catalogProviderCredits?: number,
   billedRefusal = false,
 ): Promise<ResponseType<void>> {
@@ -674,6 +678,7 @@ export async function deductMediaCredits(
         }
       : undefined,
     holdIds,
+    publicCapReservationId,
   );
 
   if (!deductResult.success) {
