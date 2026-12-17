@@ -1943,8 +1943,8 @@ export function isHiddenDecodedExternalImageFallback(params: {
   );
 }
 
-/** A public badge received edge headers but the browser could not load its body. */
-export function isRetryableEdgeBadgeBody(details: {
+/** A public badge or logo received edge headers but its image failed to load. */
+export function isRetryablePublicEdgeImageBody(details: {
   tag: string;
   resource: string | null;
   resourceOrigin: string | null;
@@ -1959,7 +1959,9 @@ export function isRetryableEdgeBadgeBody(details: {
 }): boolean {
   return (
     details.tag === "img" &&
-    details.resource?.startsWith("/images/badges/") === true &&
+    (details.resource?.startsWith("/images/badges/") === true ||
+      details.resource === "/images/unbottled-icon.png" ||
+      details.resource === "/images/unbottled-icon-white.png") &&
     details.resourceOrigin === "same-origin" &&
     details.responseSource === "edge" &&
     details.responseStatus === 200 &&
@@ -1982,13 +1984,13 @@ export function isRetryableEdgeBadgeBody(details: {
  */
 export function shouldLogResourceFailureAsInfo(params: {
   observedRecovery: boolean;
-  retryableBadgeBody: boolean;
+  retryablePublicImageBody: boolean;
   completed: boolean;
   hiddenAbortedEdgeImage: boolean;
 }): boolean {
   return (
     params.observedRecovery &&
-    (!params.retryableBadgeBody ||
+    (!params.retryablePublicImageBody ||
       params.hiddenAbortedEdgeImage ||
       !params.completed)
   );
@@ -2378,9 +2380,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseSource: details.responseSource,
         responseStatus: details.responseStatus,
       });
-      // Public badges can fail after edge headers even on a hidden document.
+      // Public badges and logos can fail after edge headers on a hidden document.
       // Wait for visibility before the single retry of that public read.
-      const retryableBadgeBody = isRetryableEdgeBadgeBody({
+      const retryablePublicImageBody = isRetryablePublicEdgeImageBody({
         ...details,
         visibilityAtFailure,
       });
@@ -2505,7 +2507,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           completed &&
           event.isTrusted &&
-          (retryableUnanswered || retryableBadgeBody) &&
+          (retryableUnanswered || retryablePublicImageBody) &&
           retryAfterFailure === null &&
           visibleRetryStartedAt === null &&
           retryTarget.isConnected &&
@@ -2704,7 +2706,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           // A matched HTTP error is still a failure when navigation cuts
           // the recheck short.
           observedRecovery: observedRecovery && (completed || !lateHttpError),
-          retryableBadgeBody,
+          retryablePublicImageBody,
           completed,
           hiddenAbortedEdgeImage,
         });

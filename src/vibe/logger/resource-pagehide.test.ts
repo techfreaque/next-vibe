@@ -43,7 +43,7 @@ import {
   isPagehideCancelledResource,
   isPagehideDuringWebpackChunkRetry,
   isRecoveredSameOriginEdgeImage,
-  isRetryableEdgeBadgeBody,
+  isRetryablePublicEdgeImageBody,
   isTranslatedPageHydrationMismatch,
   isTranslatorDisabledRejection,
   parseNextRedirectFlightError,
@@ -735,7 +735,7 @@ describe("isHiddenAbortedEdgeImage", () => {
   });
 });
 
-it("keeps recovery scoped to a badge with a unique edge-200 body receipt", () => {
+it("retries public badges and header logos with a unique edge-200 body receipt", () => {
   const badge = {
     tag: "img",
     resource: "/images/badges/devtoollab.svg",
@@ -750,29 +750,42 @@ it("keeps recovery scoped to a badge with a unique edge-200 body receipt", () =>
     visibilityAtFailure: "visible" as const,
   };
 
-  expect(isRetryableEdgeBadgeBody(badge)).toBe(true);
+  expect(isRetryablePublicEdgeImageBody(badge)).toBe(true);
+  for (const resource of [
+    "/images/unbottled-icon.png",
+    "/images/unbottled-icon-white.png",
+  ]) {
+    expect(
+      isRetryablePublicEdgeImageBody({
+        ...badge,
+        resource,
+        responseMediaType: "image",
+        responseReadMs: 25_273,
+      }),
+    ).toBe(true);
+  }
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, visibilityAtFailure: "hidden" }),
+    isRetryablePublicEdgeImageBody({ ...badge, visibilityAtFailure: "hidden" }),
   ).toBe(true);
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, visibilityAtFailure: null }),
+    isRetryablePublicEdgeImageBody({ ...badge, visibilityAtFailure: null }),
   ).toBe(false);
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, resource: "/images/badges/:id" }),
+    isRetryablePublicEdgeImageBody({ ...badge, resource: "/images/badges/:id" }),
   ).toBe(true);
-  expect(isRetryableEdgeBadgeBody({ ...badge, responseStatus: 503 })).toBe(
+  expect(isRetryablePublicEdgeImageBody({ ...badge, responseStatus: 503 })).toBe(
     false,
   );
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, responseMediaType: "html" }),
+    isRetryablePublicEdgeImageBody({ ...badge, responseMediaType: "html" }),
   ).toBe(false);
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, resourceTimingCandidateCount: 2 }),
+    isRetryablePublicEdgeImageBody({ ...badge, resourceTimingCandidateCount: 2 }),
   ).toBe(false);
   expect(
-    isRetryableEdgeBadgeBody({ ...badge, resource: "/api/attachment" }),
+    isRetryablePublicEdgeImageBody({ ...badge, resource: "/api/attachment" }),
   ).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, imageUsesSrcset: true })).toBe(
+  expect(isRetryablePublicEdgeImageBody({ ...badge, imageUsesSrcset: true })).toBe(
     false,
   );
 });
@@ -1125,7 +1138,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
-        retryableBadgeBody: true,
+        retryablePublicImageBody: true,
         completed: false,
         hiddenAbortedEdgeImage: true,
       }),
@@ -1133,7 +1146,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
-        retryableBadgeBody: true,
+        retryablePublicImageBody: true,
         completed: true,
         hiddenAbortedEdgeImage: false,
       }),
@@ -1141,7 +1154,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
-        retryableBadgeBody: true,
+        retryablePublicImageBody: true,
         completed: true,
         hiddenAbortedEdgeImage: true,
       }),
@@ -1149,7 +1162,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
-        retryableBadgeBody: false,
+        retryablePublicImageBody: false,
         completed: true,
         hiddenAbortedEdgeImage: false,
       }),
@@ -1157,7 +1170,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: false,
-        retryableBadgeBody: false,
+        retryablePublicImageBody: false,
         completed: false,
         hiddenAbortedEdgeImage: true,
       }),
@@ -1168,7 +1181,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
-        retryableBadgeBody: true,
+        retryablePublicImageBody: true,
         completed: false,
         hiddenAbortedEdgeImage: false,
       }),
@@ -1176,7 +1189,7 @@ describe("external image preview fallback attribution", () => {
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: false,
-        retryableBadgeBody: true,
+        retryablePublicImageBody: true,
         completed: false,
         hiddenAbortedEdgeImage: false,
       }),
