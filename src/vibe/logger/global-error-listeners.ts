@@ -3257,7 +3257,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       void locateHydrationMismatch(
         getCurrentUrl(),
         (evidence, htmlLang, receipt) => {
-          if (hasTranslatedScriptChanges(evidence)) {
+          const buildMismatch =
+            receipt.clientBuildId !== null &&
+            receipt.comparisonBuildId !== null &&
+            receipt.clientBuildId !== receipt.comparisonBuildId;
+          if (!buildMismatch && hasTranslatedScriptChanges(evidence)) {
             logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
               source: "hydration-locate",
               route,
@@ -3270,11 +3274,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.warn("[client] Hydration mismatch located", {
             route,
             errorMessage: error.message.slice(0, 40),
-            serverTextNodes: evidence.serverTextNodes,
-            clientTextNodes: evidence.clientTextNodes,
-            differenceCount: evidence.differenceCount,
-            changedCount: evidence.changedCount,
-            differences: JSON.stringify(evidence.differences),
+            // The comparison fetch may land on the other release in a
+            // rolling update. Its DOM changes cannot explain this hydration.
+            ...(buildMismatch
+              ? { hydrationComparisonSkipped: "different-build" }
+              : {
+                  serverTextNodes: evidence.serverTextNodes,
+                  clientTextNodes: evidence.clientTextNodes,
+                  differenceCount: evidence.differenceCount,
+                  changedCount: evidence.changedCount,
+                  differences: JSON.stringify(evidence.differences),
+                }),
             ...browserEnvironment,
             browserLanguage,
             browserTransportDetail: {
