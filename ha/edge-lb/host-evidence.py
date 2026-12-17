@@ -219,7 +219,11 @@ PG_LEVEL = re.compile(
     r"^(?:(?:\d{4}-\d\d-\d\d [^\[]+)?\[(?P<pid>\d{1,10})\]\s+"
     r"(?:sqlstate=(?P<sqlstate>[0-9A-Z]{5})\s+)?"
     r"(?:\S+@\S+ app=(?P<app>[^\r\n]*?) )?)?"
-    r"(ERROR|WARNING|FATAL|PANIC|LOG|DETAIL|HINT|STATEMENT|CONTEXT|NOTICE|INFO|DEBUG[1-5]?):\s*(.*)"
+    r"(?P<severity>ERROR|WARNING|FATAL|PANIC|LOG|DETAIL|HINT|STATEMENT|CONTEXT|NOTICE|INFO|DEBUG[1-5]?):\s*(?P<message>.*)"
+)
+PG_STATEMENT_KIND = re.compile(
+    r"^(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH|EXPLAIN|COPY|ALTER|CREATE|DROP|CALL|VACUUM|ANALYZE)\b",
+    re.I,
 )
 PG_SQLSTATE = re.compile(r"^([0-9A-Z]{5}):\s+")
 PG_APPLICATIONS = frozenset(
@@ -716,7 +720,7 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             app_class = app if app in PG_APPLICATIONS else ("other" if app else "unspecified")
             details = {"postgresApplication": app_class}
-            if pid and cause == "connection terminated":
+            if pid and cause in ("connection terminated", "statement canceled", "recovery conflict"):
                 details["postgresBackendPid"] = int(pid)
             if sqlstate:
                 details["postgresSqlstate"] = sqlstate
@@ -1216,6 +1220,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         reader.start()
     groups = {}
     postgres_samples = {}
+    postgres_statements = {}
     docker_errors = []
     completed = 0
     while completed < len(readers):
@@ -1241,6 +1246,16 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 if cfg and not archive_only
                 else None
             )
+            pg_line = PG_LEVEL.match(clean_content) if role == "postgres" else None
+            if pg_line and pg_line["pid"] and pg_line["severity"] == "STATEMENT":
+                # PostgreSQL prints STATEMENT as part of the same error with
+                # the same server timestamp, SQLSTATE, backend and app prefix.
+                # Neither the raw prefix nor statement text leaves this process.
+                pg_prefix = clean_content[:pg_line.start("severity")]
+                sample = postgres_statements.pop(pg_prefix, None)
+                if sample is not None:
+                    kind = PG_STATEMENT_KIND.match(pg_line["message"])
+                    sample["statementKind"] = kind[1].lower() if kind else "other"
             if receipt:
                 level, message, details, request_id = receipt
                 backend_pid = details.pop("postgresBackendPid", None)
@@ -1249,9 +1264,19 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     # Keep PID and timestamp together. A PID can be reused
                     # and must never split the aggregate PostgreSQL group.
                     samples = postgres_samples.setdefault(key, [])
-                    samples.append({"backendPid": backend_pid, "at": timestamp})
+                    sample = {"backendPid": backend_pid, "at": timestamp}
+                    samples.append(sample)
                     if len(samples) > reporter.SAMPLE_IDS:
                         samples.pop(0)
+                    if (
+                        pg_line
+                        and details.get("postgresDiagnostic")
+                        in ("statement-timeout", "lock-timeout", "user-request", "recovery-conflict")
+                    ):
+                        pg_prefix = clean_content[:pg_line.start("severity")]
+                        postgres_statements[pg_prefix] = sample
+                        if len(postgres_statements) > reporter.SAMPLE_IDS:
+                            del postgres_statements[next(iter(postgres_statements))]
                 count, first, last, sample_ids = groups.get(
                     key, (0, timestamp, timestamp, [])
                 )

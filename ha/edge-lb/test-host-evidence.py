@@ -236,6 +236,7 @@ class Evidence(unittest.TestCase):
                     "postgresApplication": "vibe-app-guest",
                     "postgresSqlstate": "57014",
                     "postgresDiagnostic": "statement-timeout",
+                    "postgresBackendPid": 416,
                 },
                 None,
             ),
@@ -307,6 +308,37 @@ class Evidence(unittest.TestCase):
         )
         self.assertNotIn("private_", json.dumps(report))
 
+    def test_postgres_timeout_samples_keep_only_exact_statement_kind(self):
+        at = "2026-12-17T04:19:16.617Z"
+        prefix = (
+            "2026-12-17 04:19:16.617 UTC [416] sqlstate=57014 "
+            "private_user@private_db app=vibe-app "
+        )
+        other_backend = prefix.replace("[416]", "[417]")
+        proc = MagicMock()
+        proc.stdout = io.StringIO()
+        proc.stderr = io.StringIO(
+            f"{at} {prefix}ERROR: canceling statement due to statement timeout\n"
+            f"{at} {other_backend}STATEMENT: DELETE FROM private_table\n"
+            f"{at} {prefix}STATEMENT: SELECT private_column FROM private_table\n"
+        )
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "db", 1, 2, "postgres", {"node": "s1", "domain": "example.test"})
+            reports = db.execute("SELECT payload FROM reports").fetchall()
+        self.assertEqual(len(reports), 1)
+        report = json.loads(reports[0][0])
+        self.assertEqual(report["metadata"][0]["occurrences"], 1)
+        self.assertEqual(
+            report["metadata"][0]["hostRuntimeReceipt"]["postgresBackendSamples"],
+            [{"backendPid": 416, "at": at, "statementKind": "select"}],
+        )
+        self.assertNotIn("private_", json.dumps(report))
+
     def test_postgres_connection_receipts_keep_bounded_failure_reasons(self):
         cases = (
             ("FATAL: the database system is in recovery mode", "FATAL: other diagnostic", "database-recovery"),
@@ -322,7 +354,11 @@ class Evidence(unittest.TestCase):
                     (
                         "error",
                         "PostgreSQL " + summary,
-                        {"postgresApplication": "unspecified", "postgresDiagnostic": diagnostic},
+                        {
+                            "postgresApplication": "unspecified",
+                            "postgresDiagnostic": diagnostic,
+                            **({"postgresBackendPid": 416} if diagnostic == "recovery-conflict" else {}),
+                        },
                         None,
                     ),
                 )
