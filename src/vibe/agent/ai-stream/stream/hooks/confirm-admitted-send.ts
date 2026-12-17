@@ -6,8 +6,8 @@
  * (prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, user message and reply
  * stored, client "Load failed" 41 s later, user sent the text again). The
  * thread's latest messages show whether the server holds this send's user
- * message id. For incognito, a server reply received on the thread socket
- * confirms the same parent locally.
+ * message id. A server reply received on the thread socket confirms the
+ * same parent locally, including for incognito and newly created threads.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -92,21 +92,25 @@ export function isResendableIncognitoSend(
   );
 }
 
-/** The optimistic reply has no sequence ID. A sequenced child was emitted
- * by an admitted run, even if its POST response never reached the browser. */
-function hasIncognitoReply(
+/** A sequenced child, including a terminal error, proves the server ran
+ * the turn even when its POST response never reached the browser. */
+function hasSequencedReply(
   data: AiStreamPostRequestOutput,
   logger: EndpointLogger,
 ): boolean {
   return (
-    isResendableIncognitoSend(data) &&
+    data.operation === "send" &&
     !!data.threadId &&
+    !!data.userMessageId &&
     getCachedMessages(data.threadId, data.rootFolderId, logger).some(
       (message) =>
         message.parentId === data.userMessageId &&
         !!message.sequenceId &&
+        !message.metadata?.isLocalOnly &&
+        !message.metadata?.isOptimistic &&
         (message.role === ChatMessageRole.ASSISTANT ||
-          message.role === ChatMessageRole.TOOL),
+          message.role === ChatMessageRole.TOOL ||
+          message.role === ChatMessageRole.ERROR),
     )
   );
 }
@@ -143,9 +147,15 @@ export async function sendWithOneResend<
     first.success ||
     !first.noHttpResponse ||
     attempt.lostResponseAdmitted !== false ||
-    signal.aborted ||
-    !canResendUnadmittedSend(data, isThreadPendingCreate)
+    signal.aborted
   ) {
+    return first;
+  }
+  if (hasSequencedReply(data, logger)) {
+    attempt.lostResponseAdmitted = true;
+    return first;
+  }
+  if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
     return first;
   }
   if (
@@ -156,10 +166,10 @@ export async function sendWithOneResend<
     if (retry.outcome !== "retry" || signal.aborted) {
       return first;
     }
-  }
-  if (hasIncognitoReply(data, logger)) {
-    attempt.lostResponseAdmitted = true;
-    return first;
+    if (hasSequencedReply(data, logger)) {
+      attempt.lostResponseAdmitted = true;
+      return first;
+    }
   }
   logger.info("Stream send lost on the wire, sending again once", {
     threadId: data.threadId,
@@ -182,8 +192,8 @@ export async function confirmSendAdmitted({
   locale: CountryLanguage;
 }): Promise<boolean> {
   const { threadId, userMessageId } = data;
-  if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
-    return hasIncognitoReply(data, logger);
+  if (hasSequencedReply(data, logger)) {
+    return true;
   }
   if (
     !threadId ||
