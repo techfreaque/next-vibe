@@ -23,6 +23,7 @@ import {
   calculateSttCreditCost,
   calculateTtsCreditCost,
   chargeForRouteCredits,
+  filterRoleModels,
   type ModelOptionBase,
 } from "next-vibe/agent/models/models";
 import {
@@ -39,9 +40,9 @@ import {
   type SttModelOption,
 } from "next-vibe/agent/speech-to-text/models";
 import {
-  filterTtsModels,
   TtsModelId,
   type TtsModelOption,
+  ttsModelOptions,
 } from "next-vibe/agent/text-to-speech/models";
 import {
   filterVideoGenModels,
@@ -182,6 +183,18 @@ export function resolveV1MusicModel(
 
 /** OpenAI speech model names; with a `voice` they map to our OpenAI voices. */
 const OPENAI_SPEECH_MODELS = ["tts-1", "tts-1-hd", "gpt-4o-mini-tts"];
+const speechIds = new Map<string, TtsModelId>(
+  Object.values(TtsModelId).map((id) => [id, id]),
+);
+const speechRoutes = new Map<TtsModelId, TtsModelOption[]>();
+for (const option of ttsModelOptions) {
+  const routes = speechRoutes.get(option.id);
+  if (routes) {
+    routes.push(option);
+  } else {
+    speechRoutes.set(option.id, [option]);
+  }
+}
 
 /**
  * The voice a /v1/audio/speech request runs: our voice id in `model`
@@ -196,7 +209,6 @@ export function resolveV1SpeechVoice(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): TtsModelOption | undefined {
-  const ids = Object.values(TtsModelId);
   const candidates: string[] = [model];
   if (voice) {
     candidates.push(voice);
@@ -206,12 +218,16 @@ export function resolveV1SpeechVoice(
     candidates.push(`${family}-${voice.trim().toLowerCase()}`);
   }
   for (const candidate of candidates) {
-    const id = enumValue(ids, candidate);
+    const id = speechIds.get(candidate.trim().toLowerCase());
     if (!id) {
       continue;
     }
-    const [route] = filterTtsModels(manual(id), user, availability);
-    return route?.id === id ? route : undefined;
+    const routes = speechRoutes.get(id);
+    // The API accepts only the requested voice. Passing its own route slice
+    // avoids a full catalog fallback for every unavailable voice in /v1/models.
+    return routes
+      ? filterRoleModels(routes, manual(id), user, availability)[0]
+      : undefined;
   }
   return undefined;
 }
