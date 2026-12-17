@@ -51,6 +51,7 @@ import { CallbackMode, type CallbackModeValue } from "../constants";
 import {
   endpoints as revivalEndpoints,
   REVIVAL_ALIAS as RESUME_STREAM_ALIAS,
+  type RevivalRequestOutput,
 } from "../revival/definition";
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
@@ -523,35 +524,14 @@ export class TaskCompletion {
             )
             .returning({ id: cronTasks.id });
           if (claimedRows.length > 0) {
-            const { t } = revivalScopedTranslation.scopedT(directResumeLocale);
-            // Always use ownerUser for the revival stream - correct credit validation.
-            // Await so callers that await TaskCompletion.handle (e.g. pulse) get a
-            // fully resolved revival.
-            const { RevivalRepository } = await import("../revival/repository");
-            await RevivalRepository.resume(
-              resumeInput,
+            await TaskCompletion.fireClaimedRevival({
+              taskId: resumeTaskId,
+              input: resumeInput,
               ownerUser,
-              directResumeLocale,
+              locale: directResumeLocale,
               logger,
-              t,
               abortSignal,
               subAgentDepth,
-            ).catch(async (fireErr) => {
-              logger.warn(
-                "[TaskCompletion] Direct resume-stream fire failed - re-enabling row for cron fallback",
-                {
-                  resumeTaskId,
-                  error:
-                    fireErr instanceof Error
-                      ? fireErr.message
-                      : String(fireErr),
-                },
-              );
-              // Hand the revival back to the pulse.
-              await db
-                .update(cronTasks)
-                .set({ enabled: true, updatedAt: new Date() })
-                .where(eq(cronTasks.id, resumeTaskId));
             });
             logger.debug("[TaskCompletion] Fired resume-stream directly", {
               resumeTaskId,
@@ -995,31 +975,63 @@ export class TaskCompletion {
       return true;
     }
 
+    await TaskCompletion.fireClaimedRevival({
+      taskId: parkedId,
+      input: parkedTask.taskInput,
+      ownerUser: ownerCtx.user,
+      locale,
+      logger,
+      abortSignal,
+      subAgentDepth: parkedTask.taskInput.subAgentDepth ?? 0,
+    });
+
+    return true;
+  }
+
+  private static async fireClaimedRevival(params: {
+    taskId: string;
+    input: RevivalRequestOutput;
+    ownerUser: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    abortSignal: AbortSignal;
+    subAgentDepth: number;
+  }): Promise<void> {
+    const {
+      taskId,
+      input,
+      ownerUser,
+      locale,
+      logger,
+      abortSignal,
+      subAgentDepth,
+    } = params;
     const { t } = revivalScopedTranslation.scopedT(locale);
     const { RevivalRepository } = await import("../revival/repository");
-    await RevivalRepository.resume(
-      parkedTask.taskInput,
-      ownerCtx.user,
+    const error = await RevivalRepository.resume(
+      input,
+      ownerUser,
       locale,
       logger,
       t,
       abortSignal,
-      parkedTask.taskInput.subAgentDepth ?? 0,
-    ).catch(async (fireErr) => {
+      subAgentDepth,
+    ).then(
+      (result) => (result.success ? null : result.message),
+      (failure: Error) =>
+        failure instanceof Error ? failure.message : String(failure),
+    );
+
+    if (error !== null) {
       logger.warn(
-        "[TaskCompletion] Direct parked-task fire failed - re-enabling for cron",
-        {
-          parkedId,
-          error: fireErr instanceof Error ? fireErr.message : String(fireErr),
-        },
+        "[TaskCompletion] Direct resume-stream fire failed - re-enabling row for cron fallback",
+        { resumeTaskId: taskId, error },
       );
       await db
         .update(cronTasks)
         .set({ enabled: true, updatedAt: new Date() })
-        .where(eq(cronTasks.id, parkedId));
-    });
-
-    return true;
+        .where(eq(cronTasks.id, taskId));
+    }
   }
 
   /**

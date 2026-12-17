@@ -16,6 +16,7 @@ import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { createEndpointLogger } from "../../logger/server";
@@ -29,6 +30,8 @@ import { cronTasks } from "../../tasks/cron/db";
 import { CronTaskStatus } from "../../tasks/enum";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import { CallbackMode } from "../constants";
+import { scopedTranslation as revivalTranslation } from "../revival/i18n";
+import { RevivalRepository } from "../revival/repository";
 import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
 import { pendingResultKey } from "./inbound-guards";
@@ -535,4 +538,40 @@ describe("parked remote-call reaper", () => {
       error.mockRestore();
     }
   });
+
+  it("hands a failed direct revival back to cron with the acknowledged result", async () => {
+    const callId = callIdFor(livePeer, "failed-direct-fire");
+    await park(callId, 2);
+    const { t } = revivalTranslation.scopedT(defaultLocale);
+    const resume = spyOn(RevivalRepository, "resume").mockResolvedValue(
+      fail({
+        message: t("errors.modelNotResolved"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+    );
+    try {
+      expect(await TaskCompletion.enableAndFireParkedResumeTask({
+        taskId: callId,
+        status: "completed",
+        output: { value: "acknowledged" },
+        locale: defaultLocale,
+        logger,
+        abortSignal: new AbortController().signal,
+        expectedUserId: admin.id,
+      })).toBe(true);
+      expect(resume).toHaveBeenCalledTimes(1);
+      const [row] = await db.select().from(cronTasks).where(eq(cronTasks.id, parkedId(callId)));
+      expect(row).toMatchObject({
+        enabled: true,
+        taskInput: {
+          wakeUpStatus: "completed",
+          wakeUpResult: { value: "acknowledged" },
+        },
+      });
+    } finally {
+      resume.mockRestore();
+      await db.delete(cronTasks).where(eq(cronTasks.id, parkedId(callId)));
+    }
+  });
+
 });
