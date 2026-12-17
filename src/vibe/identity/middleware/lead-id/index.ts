@@ -207,16 +207,20 @@ export async function redeemExchangeToken(
 /** Bound ancillary work that can wait for a cold geo cache or telemetry.
  * Provisioning uses a cancellable transaction with the same absolute deadline. */
 async function withinGuestBudget<T>(
-  work: Promise<T>,
+  startWork: () => Promise<T>,
   deadlineMs: number,
 ): Promise<T> {
+  const remainingMs = deadlineMs - performance.now();
+  if (remainingMs <= 0) {
+    return Promise.reject(new Error("Guest lead database deadline exceeded"));
+  }
   const timeout = Promise.withResolvers<never>();
   const timer = setTimeout(
     () => timeout.reject(new Error("Guest lead database deadline exceeded")),
-    Math.max(0, deadlineMs - performance.now()),
+    remainingMs,
   );
   try {
-    return await Promise.race([work, timeout.promise]);
+    return await Promise.race([startWork(), timeout.promise]);
   } finally {
     clearTimeout(timer);
   }
@@ -493,7 +497,7 @@ export async function createLeadId(
     // identity provisioning, even when the geo table is slow to load.
     const optionalGeoDeadlineMs = performance.now() + GUEST_GEO_BUDGET_MS;
     const geoCountry = await withinGuestBudget(
-      geoCountryForIp(ipAddress, logger, { allowStale: true }),
+      () => geoCountryForIp(ipAddress, logger, { allowStale: true }),
       Math.min(deadlineMs, optionalGeoDeadlineMs),
     ).catch((error: Error) => {
       if (

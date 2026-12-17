@@ -1597,6 +1597,24 @@ it("shares an ongoing lead lookup only with the same visitor", async () => {
   expect(lookup).toHaveBeenCalledTimes(3);
 });
 
+it("skips a cold geo lookup when the guest budget is already spent", async () => {
+  const report = captureErrors();
+  const lookup = spyOn(geo, "geoCountryForIp");
+  const create = spyOn(leadOps, "createAnonymousLead");
+  const response = await createLeadId(
+    request("/en-US/story"),
+    defaultLocale,
+    performance.now() - 1,
+  );
+  expect(response.status).toBe(200);
+  expect(lookup).not.toHaveBeenCalled();
+  expect(create).not.toHaveBeenCalled();
+  expect(report).toHaveBeenLastCalledWith(
+    "Anonymous lead creation failed in middleware",
+    expect.objectContaining({ stage: "geo", requestId }),
+  );
+});
+
 it("bounds a cold geo lookup before the insert starts", async () => {
   const report = captureErrors();
   spyOn(geo, "geoCountryForIp").mockReturnValue(
