@@ -11,6 +11,7 @@ import { z } from "zod";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
 import { observeNanoGptBodyEnd } from "../../provider-costs/nano-gpt-receipts";
+import { AbortReason, StreamAbortError } from "../../repository/core/constants";
 import { toolValidationReceipt } from "../../repository/core/tool-validation-delivery";
 import {
   type ToolValidationReport,
@@ -629,6 +630,50 @@ it("names transport failure details when a slow request fails before headers", a
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private diagnostic detail");
     expect(JSON.stringify(timing.snapshot())).not.toContain("ECONNRESET");
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps the typed cause of a slow request cancelled before headers", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const abort = new AbortController();
+    const reason = new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "cancel-request");
+    const fetcher = fixtureFetch(() => {
+      now = 23_353;
+      abort.abort(reason);
+      return Promise.reject(new DOMException("Aborted", "AbortError"));
+    });
+    const attempt = waitForProviderStream(fetcher, timing, ApiProvider.NANO_GPT);
+    await expect(
+      attempt(input, {
+        method: "POST",
+        body: '{"stream":true,"model":"fixture"}',
+        signal: abort.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    timing.sdkStepEnded(0, now, now, {});
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, ApiProvider.NANO_GPT, undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "provider-request-failed",
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [expect.objectContaining({
+            transportFailure: expect.objectContaining({
+              aborted: true,
+              abortReason: AbortReason.USER_CANCELLED,
+              cancelSource: "cancel-request",
+            }),
+          })],
+        }),
+      }),
+    );
   } finally {
     clock.mockRestore();
   }

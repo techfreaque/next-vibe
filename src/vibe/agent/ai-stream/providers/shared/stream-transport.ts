@@ -7,6 +7,7 @@ import {
   extractHeaderRequestId,
   readProviderResponseDate,
 } from "../../../shared/provider-job-id";
+import { isStreamAbort } from "../../repository/core/constants";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
 
@@ -346,9 +347,22 @@ export function waitForProviderStream(
           return observed;
         },
         (error: Error) => {
+          const reason = init.signal?.aborted
+            ? z.instanceof(Error).safeParse(init.signal.reason).data
+            : undefined;
+          const streamAbort =
+            reason instanceof Error && isStreamAbort(reason) ? reason : null;
           attempt.end("request-failed", {
             ...describeProviderTransportError(error),
             aborted: init.signal?.aborted ?? false,
+            ...(streamAbort && {
+              abortReason: streamAbort.reason,
+              cancelSource: streamAbort.cancelSource,
+            }),
+            ...(reason instanceof DOMException &&
+              reason.name === "TimeoutError" && {
+                abortReason: "signal_timeout",
+              }),
           });
           return Promise.reject(error);
         },

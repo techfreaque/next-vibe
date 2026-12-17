@@ -34,6 +34,7 @@ import type {
 import { AI_RUN_ALIAS } from "../../run/constants";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
+import type { AbortReason, StreamAbortError } from "./constants";
 import type {
   LedgerTurnTiming,
   TurnTimingMetadata,
@@ -50,6 +51,8 @@ type StreamOutputChars = {
 };
 type TransportFailure = ReturnType<typeof describeProviderTransportError> & {
   aborted: boolean;
+  abortReason?: AbortReason | "signal_timeout";
+  cancelSource?: StreamAbortError["cancelSource"];
 };
 type WireOutputTiming = {
   first: { receivedAtMs: number; kind: WireOutputKind };
