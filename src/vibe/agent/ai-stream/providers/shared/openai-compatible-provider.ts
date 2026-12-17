@@ -79,6 +79,8 @@ export interface PromptEngineeredProviderConfig {
   url: (params: { path: string }) => string;
   /** Whether the streaming processor should wait for usage data (token-billed). */
   waitForUsage: boolean;
+  /** Models whose chat template requires the last user turn after system context. */
+  placeTrailingSystemBeforeUser?: (modelId: string) => boolean;
   /**
    * Optional extra fields merged into the outgoing request body (after the base
    * `{ ...restBody, messages }`). Receives the parsed request for context.
@@ -370,6 +372,22 @@ export function createPromptEngineeredProvider(
     // when tool calls are allowed on this step (tool_choice !== "none").
     let modifiedMessages = convertDeveloperToSystemMessages(messages);
     modifiedMessages = convertToolMessagesToUserMessages(modifiedMessages);
+    if (config.placeTrailingSystemBeforeUser?.(parsedBody.model)) {
+      const lastConversationIndex = modifiedMessages.findLastIndex(
+        ({ role }) => role !== "system",
+      );
+      const lastConversationMessage = modifiedMessages[lastConversationIndex];
+      if (
+        lastConversationMessage?.role === "user" &&
+        lastConversationIndex < modifiedMessages.length - 1
+      ) {
+        modifiedMessages = [
+          ...modifiedMessages.slice(0, lastConversationIndex),
+          ...modifiedMessages.slice(lastConversationIndex + 1),
+          lastConversationMessage,
+        ];
+      }
+    }
     if (allowTools && tools) {
       modifiedMessages = injectToolInstructions(
         modifiedMessages,

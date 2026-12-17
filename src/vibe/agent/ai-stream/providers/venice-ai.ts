@@ -48,6 +48,10 @@ export function createVeniceAI(
     logTag: "venice-ai",
     url: ({ path }) => `https://api.venice.ai/api/v1${path}`,
     waitForUsage: true, // token-based model
+    // Reasoning-only stops on Obliteratus followed a user turn ending in
+    // system context. Keep that context while ending the prompt with the ask.
+    placeTrailingSystemBeforeUser: (modelId) =>
+      modelId === "obliteratus-kimi-k3-1-pro",
     // Venice reports each call's real cost (cost.usd): bill it x markup.
     upstreamCostProvider: ApiProvider.VENICE_AI,
     // A stream that ends without that cost (stopped, cut) is still billed.

@@ -117,12 +117,16 @@ it("counts a Venice 422 content-policy refusal as an operational outcome and ret
   );
 });
 
-it.each([false, true])("streams reasoning deltas and records trailing system messages (%s)", async (hasTrailingSystem) => {
+it.each([
+  { model: "qwen-3-6-plus", hasTrailingSystem: false, wireEndsWithSystem: false },
+  { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: true },
+  { model: "obliteratus-kimi-k3-1-pro", hasTrailingSystem: true, wireEndsWithSystem: false },
+])("streams reasoning and positions trailing system messages (%j)", async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
   const chunk = {
     id: "venice-reasoning-fixture",
     object: "chat.completion.chunk",
     created: 1,
-    model: "qwen-3-6-plus",
+    model,
   };
   const events = [
     {
@@ -159,7 +163,7 @@ it.each([false, true])("streams reasoning deltas and records trailing system mes
     Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
   );
   const result = streamText({
-    model: provider.chat("qwen-3-6-plus"),
+    model: provider.chat(model),
     messages: [
       { role: "user", content: "Think then answer" },
       {
@@ -200,9 +204,9 @@ it.each([false, true])("streams reasoning deltas and records trailing system mes
     requestToolResultCount: 1,
     requestUserMessageCount: 1,
     requestLastRole: hasTrailingSystem ? "system" : "tool",
-    wireLastRole: hasTrailingSystem ? "system" : "user",
+    wireLastRole: wireEndsWithSystem ? "system" : "user",
     wireLastConversationRole: "user",
-    wireTrailingSystemMessageCount: hasTrailingSystem ? 1 : 0,
+    wireTrailingSystemMessageCount: wireEndsWithSystem ? 1 : 0,
     requestToolsEnabled: false,
   });
 });
