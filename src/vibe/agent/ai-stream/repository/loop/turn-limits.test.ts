@@ -3240,6 +3240,35 @@ it.each([true, false])(
   },
 );
 
+it("keeps the first UncensoredLM request inside Parasail's CJK context budget", async () => {
+  const modelConfig = chatModelOptionsPool.find(
+    (route) =>
+      route.id === ChatModelId.UNCENSORED_LM_V1_2 &&
+      route.apiProvider === ApiProvider.UNCENSORED_AI,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing UncensoredLM route");
+  }
+  const { loop, requestBodies } = makeToolLoop({
+    modelConfig,
+    creditBalance: 100_000,
+    finalAnswerAfter: 1,
+  });
+  const text = "这是一段用于验证多语言上下文预算的文本".repeat(1_750);
+  loop.p.messages.splice(0, 1, {
+    role: "user",
+    content: text + "The quick brown fox jumps over the lazy dog. ".repeat(600),
+  });
+
+  await loop.run();
+
+  expect(requestBodies).toHaveLength(1);
+  const request = z
+    .object({ max_tokens: z.number().positive() })
+    .parse(JSON.parse(requestBodies[0] ?? "{}"));
+  expect(request.max_tokens + 49_158).toBeLessThan(65_536);
+});
+
 it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", async () => {
   const modelConfig = chatModelOptionsPool.find(
     (route) =>

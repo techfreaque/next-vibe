@@ -98,6 +98,7 @@ import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repet
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
+import { estimatePromptOverheadTokens } from "../context/token-budget";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   boundToolResultForModel,
@@ -123,7 +124,10 @@ import {
   type PendingToolData,
   QueueRegistry,
 } from "../core/stream";
-import { estimateInputTokens } from "../core/token-estimator";
+import {
+  estimateInputTokens,
+  estimateModelMessageTokens,
+} from "../core/token-estimator";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import {
   readOpenRouterGenerationId,
@@ -659,7 +663,22 @@ export class StreamLoop implements StreamLoopState {
 
   /** Estimated input of a step that sends `messages` (system + tools included). */
   private estimateStepInput(messages: ModelMessage[]): number {
-    return estimateInputTokens(messages, this.p.systemPrompt, this.p.tools);
+    const { modelConfig, systemPrompt, tools } = this.p;
+    const estimate = estimateInputTokens(messages, systemPrompt, tools);
+    if (
+      modelConfig.apiProvider !== ApiProvider.UNCENSORED_AI ||
+      modelConfig.providerModel !== "uncensored-lm"
+    ) {
+      return estimate;
+    }
+
+    // Parasail counted at least 49,158 tokens against our script-aware 42,533
+    // on a CJK-heavy request. Recent UncensoredLM samples ran up to 1.20x the
+    // estimate. Use that observed ratio before reserving output on this route.
+    const scriptAware =
+      estimateModelMessageTokens(messages) +
+      estimatePromptOverheadTokens(systemPrompt, tools);
+    return Math.max(estimate, Math.ceil(scriptAware * 1.2));
   }
 
   /** Ordinary wallet balances gate admission. A free-tier allowance also
