@@ -70,6 +70,7 @@ const QUOTA_ROUTE_STATE_CHANGED =
  * 25 min, peakMemoryMb 205-231). The stored sample keeps the measurements.
  */
 const RUN_CODE_STOPPED = "[RunCode] Run stopped";
+const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
 /**
@@ -1553,6 +1554,31 @@ export function fingerprintFromEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
 ): string | undefined {
+  if (message.startsWith(TASK_BUDGET_BREACH)) {
+    const fields = fingerprintFields(metadata);
+    const scope = fingerprintField(fields.get("scope"));
+    const capKey = fingerprintField(fields.get("capKey"));
+    const phase = fingerprintField(fields.get("enforcementPhase"));
+    const taskId = fingerprintField(fields.get("taskId"));
+    if (scope && capKey && phase && taskId) {
+      // The exact amount and ceiling stay on the incident. A changing
+      // final charge must not create another group for the same guard.
+      return createHash("sha256")
+        .update(
+          JSON.stringify([
+            "evidence",
+            "task-budget-breach",
+            level,
+            scope,
+            capKey,
+            phase,
+            taskId,
+          ]),
+        )
+        .digest("base64url")
+        .slice(0, 16);
+    }
+  }
   const storageEvidence = storageDisabledEvidence(message, metadata);
   if (storageEvidence) {
     return createHash("sha256")

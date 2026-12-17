@@ -2,6 +2,34 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups task budget breaches by the enforced cap and phase", () => {
+  const evidence = {
+    scope: "enums.budgetScope.task",
+    capKey: "*",
+    enforcementPhase: "after-billed-step",
+    taskId: "fixture-task",
+  };
+  const message =
+    '[TaskWatchdog] budget: task cap "*" reached: 105 of 100 credits';
+  const key = fingerprintFromEvidence("error", null, message, [evidence]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message.replace("105", "119.2"), [
+      { ...evidence, spent: 119.2, overCapCredits: 19.2 },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...evidence, enforcementPhase: "before-model-dispatch" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...evidence, taskId: "another-fixture-task" },
+    ]),
+  ).not.toBe(key);
+});
+
 it("groups speech provider incidents by provider and failure class while preserving severity", () => {
   const sample = { provider: "NanoGPT", providerFailureClass: "upstream-timeout" };
   const upstream = "[TTS] Gateway speech API error";
