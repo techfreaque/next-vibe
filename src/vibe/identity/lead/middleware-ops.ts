@@ -282,17 +282,14 @@ async function provisionAnonymousLead(
   // Credit wallet is created lazily on first balance check — no eager init needed here.
 
   // A bot lead never joins a guest pool, so linking it would only add edges.
-  if (clientInfo.ipAddress && !isBot) {
-    setStep?.("link-guest-pool");
-    if (isExpired?.()) {
-      return newLead.id;
-    }
+  if (clientInfo.ipAddress && !isBot && !isExpired?.()) {
     await linkLeadsByIp(
       connection,
       newLead.id,
       clientInfo.ipAddress,
       logger,
       transactional,
+      setStep,
       isExpired,
     );
   }
@@ -341,6 +338,7 @@ async function linkLeadsByIp(
   ipAddress: string,
   logger: EndpointLogger,
   transactional: boolean,
+  setStep?: (step: LeadProvisionStep) => void,
   isExpired?: () => boolean,
 ): Promise<void> {
   const startedAt = performance.now();
@@ -401,6 +399,7 @@ async function linkLeadsByIp(
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       if (transactional && attempt === 1) {
+        setStep?.("guest-pool-savepoint");
         await connection.execute(sql`SAVEPOINT lead_ip_link`);
         // The deadline timer may still be queued after a renderer stall.
         // The outer transaction will abandon the provision at its deadline.
@@ -408,6 +407,7 @@ async function linkLeadsByIp(
           return undefined;
         }
       }
+      setStep?.("link-guest-pool");
       const result = await connection
         .insert(leadLeadLinks)
         .select(eligible.getSQL())
@@ -430,6 +430,7 @@ async function linkLeadsByIp(
         diagnostics.databaseCode === "40P01" &&
         !isExpired?.()
       ) {
+        setStep?.("guest-pool-savepoint");
         await connection.execute(sql`ROLLBACK TO SAVEPOINT lead_ip_link`);
         if (isExpired?.()) {
           return Promise.reject(error);

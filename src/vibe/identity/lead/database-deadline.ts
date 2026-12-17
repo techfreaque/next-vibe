@@ -21,6 +21,7 @@ type LeadDatabasePhase =
 export type LeadProvisionStep =
   | "find-reusable-guest"
   | "insert-guest"
+  | "guest-pool-savepoint"
   | "link-guest-pool";
 
 type CompletedLeadDatabasePhase = {

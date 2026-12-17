@@ -33,6 +33,7 @@ const leadDatabasePhases = new Set([
   "provision",
   "find-reusable-guest",
   "insert-guest",
+  "guest-pool-savepoint",
   "link-guest-pool",
   "commit",
   "driver",

@@ -83,7 +83,7 @@ READINESS_DETAIL = re.compile(
 LEAD_FAILURE = re.compile(
     r"(?:lookup|create|crawler-policy|geo|provision):"
     r"(?:pool-unavailable|before-checkout|checkout|lookup|begin|provision"
-    r"|find-reusable-guest|insert-guest|link-guest-pool|commit|driver)"
+    r"|find-reusable-guest|insert-guest|guest-pool-savepoint|link-guest-pool|commit|driver)"
 )
 WARMUP_ROUTES = {
     "/en-GLOBAL/threads/incognito/new": "incognito-chat",

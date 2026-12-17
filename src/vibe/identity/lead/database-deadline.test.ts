@@ -5,7 +5,10 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
 import { Pool, type PoolClient } from "pg";
 
-import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
+import {
+  GUEST_LEAD_DB_BUDGET_MS,
+  readLeadDatabasePhaseHeader,
+} from "../../realtime/core/proxy-timing";
 
 import {
   getLeadDriverFailure,
@@ -83,7 +86,7 @@ describe("guest lead database deadline (local Postgres)", () => {
           pool,
           performance.now() + 1500,
           async (_db, setStep) => {
-            setStep("link-guest-pool");
+            setStep("guest-pool-savepoint");
             const client = await backend.promise;
             client.emit(
               "error",
@@ -97,7 +100,7 @@ describe("guest lead database deadline (local Postgres)", () => {
       ).rejects.toBe(error);
       const failure = getLeadDriverFailure(error);
       expect(failure).toMatchObject({
-        phase: "link-guest-pool",
+        phase: "guest-pool-savepoint",
         phaseElapsedMs: expect.any(Number),
         phaseStartBudgetMs: expect.any(Number),
         evidence: {
@@ -110,6 +113,9 @@ describe("guest lead database deadline (local Postgres)", () => {
         },
       });
       expect(JSON.stringify(failure)).not.toContain("private driver message");
+      expect(readLeadDatabasePhaseHeader(failure?.phase ?? null)).toMatchObject({
+        phase: "guest-pool-savepoint",
+      });
     } finally {
       await pool.end();
     }

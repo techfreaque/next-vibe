@@ -38,6 +38,7 @@ class Evidence(unittest.TestCase):
         events = [
             {**response, "edge_path": "/en-GLOBAL/help", "upstream_lead_failure": "lookup:checkout"},
             {**response, "edge_path": "/en-GLOBAL/threads/incognito/new", "upstream_lead_failure": "geo:driver"},
+            {**response, "edge_path": "/en-GLOBAL/help", "upstream_lead_failure": "provision:guest-pool-savepoint"},
             {**response, "edge_path": "/en-GLOBAL/threads/private-instance-data", "upstream_lead_failure": "private-data"},
         ]
         proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
@@ -49,11 +50,11 @@ class Evidence(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         self.assertEqual(reports[0]["level"], "error")
         metadata = reports[0]["metadata"][0]
-        self.assertEqual(metadata["occurrences"], 3)
+        self.assertEqual(metadata["occurrences"], 4)
         self.assertEqual(
             metadata["hostRuntimeReceipt"],
             {
-                "leadFailurePhases": ["geo:driver", "lookup:checkout"],
+                "leadFailurePhases": ["geo:driver", "lookup:checkout", "provision:guest-pool-savepoint"],
                 "handoffRoutes": ["help", "incognito-chat"],
             },
         )
