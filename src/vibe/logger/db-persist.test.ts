@@ -587,6 +587,9 @@ describe("persistErrorLog", () => {
       helpToolInstanceSelectorPresent: true,
       retryPendingProgress: { phase: "fetch", elapsedMs: 120 },
       retryFailureProgress: { phase: "response-body", elapsedMs: 310 },
+      edgeUploadReceipt: { serverReceipt: "found", serverReceiptReceivedBytes: 120 },
+      priorAttemptServerReceipt: { serverReceipt: "none-recorded" },
+      responseIngressIdMismatch: true,
     };
     const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
     persistErrorLog("error", message, undefined, [context], "en-US", options);
