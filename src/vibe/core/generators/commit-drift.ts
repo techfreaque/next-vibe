@@ -66,7 +66,8 @@ const VIBE_RUNTIME_REL = join(
 const MAX_ATTEMPTS = 5;
 const LOCK_POLL_MS = 2000;
 const LOCK_WAIT_MS = 30 * 60 * 1000;
-const MAX_CAPTURED_BYTES = 4 * 1024 * 1024;
+/** stderr only: stdout carries file contents (git show, merge-file) and is never cut. */
+const MAX_STDERR_CHARS = 4 * 1024 * 1024;
 
 /** Paths gen may touch in the export that are never commit material. */
 function isCommitCandidate(path: string): boolean {
@@ -105,7 +106,7 @@ interface CommandResult {
 async function runCommand(
   command: string,
   args: string[],
-  options: { cwd: string; env?: NodeJS.ProcessEnv; stdoutTo?: string },
+  options: { cwd: string; env?: NodeJS.ProcessEnv },
 ): Promise<CommandResult> {
   return await new Promise<CommandResult>((resolve) => {
     const child = spawn(command, args, {
@@ -114,16 +115,12 @@ async function runCommand(
       stdio: ["ignore", "pipe", "pipe"],
     });
     const chunks: Buffer[] = [];
-    let size = 0;
     let stderr = "";
     child.stdout.on("data", (chunk: Buffer) => {
-      if (size < MAX_CAPTURED_BYTES) {
-        chunks.push(chunk);
-        size += chunk.length;
-      }
+      chunks.push(chunk);
     });
     child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < MAX_CAPTURED_BYTES) {
+      if (stderr.length < MAX_STDERR_CHARS) {
         stderr += chunk.toString("utf-8");
       }
     });
@@ -241,6 +238,15 @@ function unlinkIfPresent(path: string): void {
   }
 }
 
+function parsesAsJson(content: Buffer): boolean {
+  try {
+    JSON.parse(content.toString("utf-8"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function sameBytes(a: Buffer | null, b: Buffer | null): boolean {
   if (a === null || b === null) {
     return a === b;
@@ -262,15 +268,24 @@ function writeTreeFile(
   writeFileSync(abs, content);
 }
 
-/** Parses `git status --porcelain=v1 -z` into worktree-changed paths. */
-function parseStatusZ(output: Buffer): { path: string; deleted: boolean }[] {
+/** Parses `git status --porcelain=v1 -z` into paths the export changed relative to the throwaway index. */
+export function parseStatusZ(
+  output: Buffer,
+): { path: string; deleted: boolean }[] {
   const entries: { path: string; deleted: boolean }[] = [];
   for (const record of output.toString("utf-8").split("\0")) {
     if (record.length < 4) {
       continue;
     }
-    const xy = record.slice(0, 2);
-    entries.push({ path: record.slice(3), deleted: xy.includes("D") });
+    // Only the worktree column (Y) is drift. The index column (X) compares the
+    // throwaway index (= sha) with the repo's current HEAD, which moves when
+    // other agents commit during generation.
+    const y = record[1];
+    if (record.startsWith("??")) {
+      entries.push({ path: record.slice(3), deleted: false });
+    } else if (y !== " ") {
+      entries.push({ path: record.slice(3), deleted: y === "D" });
+    }
   }
   return entries;
 }
@@ -580,7 +595,12 @@ async function commitDrift(
         tree !== null && next !== null
           ? await mergeOnto(scratchDir, repoRoot, tree, base, next)
           : null;
-      restores.push({ path, content: merged ?? tree });
+      // A line merge can still yield invalid JSON: keep the tree file then.
+      const usable =
+        merged !== null && (!path.endsWith(".json") || parsesAsJson(merged))
+          ? merged
+          : null;
+      restores.push({ path, content: usable ?? tree });
       treeState = "kept";
     }
     originals.push({ path, content: tree });
