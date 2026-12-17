@@ -566,4 +566,63 @@ describe("dev-hmr-stability", () => {
     expect(await waitRecover).toBe("entry-v2-fixed");
     reload2.resolve();
   });
+
+  it("collects each retired SSR module generation with one full GC per reload burst", () => {
+    const workerPath = join(
+      dirname(createRequire(import.meta.url).resolve("nitro/package.json")),
+      "dist/runtime/internal/vite/dev-worker.mjs",
+    );
+    const source = patchNitroWorkerStabilitySource(
+      readFileSync(workerPath, "utf8"),
+    );
+    // Every reload, failed or not, schedules the collection.
+    expect(source).toContain(
+      "        this.entryError = error;\n      }\n      collectRetiredGenerations();\n    });",
+    );
+    expect(source.split("function collectRetiredGenerations()").length).toBe(
+      2,
+    );
+    expect(patchNitroWorkerStabilitySource(source)).toBe(source);
+    // An install patched by an older helper revision is upgraded in place.
+    const olderRevision = source.replace('"ms rssMiB="', '"ms heapUsedMiB="');
+    expect(olderRevision).not.toBe(source);
+    expect(patchNitroWorkerStabilitySource(olderRevision)).toBe(source);
+
+    const helperStart = source.indexOf("var retiredGenerationGcTimer;");
+    expect(helperStart).toBeGreaterThan(-1);
+    const fixture = join(makeTempDir(), "worker.mjs");
+    writeFileSync(
+      fixture,
+      `
+      import assert from "node:assert/strict";
+      const messages = [];
+      globalThis.__vibeDevWorkerFileLog = (message) => messages.push(message);
+      let collections = 0;
+      const gc = Bun.gc;
+      Bun.gc = (force) => {
+        assert.equal(force, true);
+        collections++;
+        return gc(force);
+      };
+      ${source.slice(helperStart)}
+      for (let reload = 0; reload < 5; reload++) {
+        collectRetiredGenerations();
+        await Bun.sleep(20);
+      }
+      assert.equal(collections, 0);
+      await Bun.sleep(1_700);
+      assert.equal(collections, 1);
+      assert.equal(messages.length, 1);
+      assert.match(messages[0], /^\\[nitro-worker-gc\\] retired generation collected in \\d+ms rssMiB=\\d+$/);
+      `,
+    );
+    const result = Bun.spawnSync({
+      cmd: [process.execPath, fixture],
+      timeout: 10_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.stderr.toString()).toBe("");
+    expect(result.exitCode).toBe(0);
+  });
 });

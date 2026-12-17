@@ -456,6 +456,52 @@ if (typeof Bun !== "undefined" &&
 `;
 
 /**
+ * Every Nitro reload retires a generation of evaluated SSR modules. Most of a
+ * generation's weight lives outside the JS heap counters (bytecode, JIT code,
+ * module source text with its inline source map), so JSC's collection
+ * heuristics never see enough pressure to run a full collection: the retired
+ * generations pile up as old-space garbage and the Bun worker grows by the
+ * size of the re-evaluated graph on every HMR edit (18 GB after a day of agent
+ * edits). A full collection once the new generation is live frees them.
+ * Coalesced, so an edit burst costs a single collection, and delayed until
+ * requests still running on the previous generation have had time to finish.
+ */
+const RETIRED_GENERATION_GC_MARKER = "collectRetiredGenerations();";
+const RETIRED_GENERATION_GC_ANCHOR = `        this.entryError = error;
+      }
+    });`;
+const RETIRED_GENERATION_GC_REPLACEMENT = `        this.entryError = error;
+      }
+      collectRetiredGenerations();
+    });`;
+const RETIRED_GENERATION_GC_HEADER =
+  "\n\n// The reload above retired the previous module generation.";
+const RETIRED_GENERATION_GC = String.raw`
+
+// The reload above retired the previous module generation. See
+// dev-hmr-stability.ts (RETIRED_GENERATION_GC) for why it needs a full GC.
+var retiredGenerationGcTimer;
+function collectRetiredGenerations() {
+  if (typeof Bun === "undefined" || typeof Bun.gc !== "function") {
+    return;
+  }
+  clearTimeout(retiredGenerationGcTimer);
+  retiredGenerationGcTimer = setTimeout(() => {
+    retiredGenerationGcTimer = undefined;
+    const rssMiB = Math.round(process.memoryUsage().rss / 1048576);
+    const startedAt = performance.now();
+    Bun.gc(true);
+    // The allocator returns the freed pages shortly after; the next
+    // [nitro-worker-rss] line shows the drop.
+    const message = "[nitro-worker-gc] retired generation collected in " +
+      Math.round(performance.now() - startedAt) + "ms rssMiB=" + rssMiB;
+    globalThis.__vibeDevWorkerFileLog?.(message);
+  }, 1500);
+  retiredGenerationGcTimer.unref?.();
+}
+`;
+
+/**
  * Patch Nitro's dev worker source:
  * 1. `waitForEntry()` returns once the awaited reload produces a healthy entry,
  *    preventing starvation behind subsequent agent edits.
@@ -465,6 +511,7 @@ if (typeof Bun !== "undefined" &&
  *    reaction. A timed-out request removes its listener and can be collected,
  *    even if the promise it waited on never settles.
  * 4. The Bun process runner reports its memory and reload wait counts.
+ * 5. Each reload ends with a coalesced full GC of the retired generation.
  */
 export function patchNitroWorkerStabilitySource(source: string): string {
   let out = source;
@@ -497,6 +544,22 @@ export function patchNitroWorkerStabilitySource(source: string): string {
       TIMEOUT_WAIT_ANCHOR,
       () => TIMEOUT_WAIT_REPLACEMENT + WORKER_MEMORY_DIAGNOSTIC,
     );
+  }
+  if (
+    !out.includes(RETIRED_GENERATION_GC_MARKER) &&
+    out.includes(RETIRED_GENERATION_GC_ANCHOR)
+  ) {
+    out =
+      out.replace(
+        RETIRED_GENERATION_GC_ANCHOR,
+        RETIRED_GENERATION_GC_REPLACEMENT,
+      ) + RETIRED_GENERATION_GC;
+  } else {
+    // The helper is always the tail of the file: replace an older revision.
+    const helperStart = out.indexOf(RETIRED_GENERATION_GC_HEADER);
+    if (helperStart !== -1) {
+      out = out.slice(0, helperStart) + RETIRED_GENERATION_GC;
+    }
   }
   return out;
 }
