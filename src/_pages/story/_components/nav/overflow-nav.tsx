@@ -196,6 +196,7 @@ export function OverflowNav({
   const pathname = usePathname() ?? "";
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const resizeFrameRef = useRef<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(navigationItems.length);
 
   const recalculate = useCallback(() => {
@@ -254,7 +255,15 @@ export function OverflowNav({
     if (!container) {
       return undefined;
     }
-    const observer = new ResizeObserver(recalculate);
+    const observer = new ResizeObserver(() => {
+      // Changing the visible items can resize the observed flex container.
+      if (resizeFrameRef.current === null) {
+        resizeFrameRef.current = requestAnimationFrame(() => {
+          resizeFrameRef.current = null;
+          recalculate();
+        });
+      }
+    });
     observer.observe(container);
     // Items grow when the web font swaps in - the container doesn't, so watch them too
     for (const el of itemRefs.current) {
@@ -262,7 +271,13 @@ export function OverflowNav({
         observer.observe(el);
       }
     }
-    return (): void => observer.disconnect();
+    return (): void => {
+      observer.disconnect();
+      if (resizeFrameRef.current !== null) {
+        cancelAnimationFrame(resizeFrameRef.current);
+        resizeFrameRef.current = null;
+      }
+    };
   }, [recalculate]);
 
   const overflowItems = navigationItems.slice(visibleCount);
