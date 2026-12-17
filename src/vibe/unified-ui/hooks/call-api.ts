@@ -1982,17 +1982,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     const isTelemetryBeacon = isWebVitalsPost || isTrackingPost;
     const isIdempotentRead =
       endpoint.method === Methods.GET || retryIdempotentTransport;
-    // Firefox exposes a truncated response as a content-length TypeError
-    // after headers. Apply the existing transport recovery only to safe reads.
-    const truncatedRead =
-      isIdempotentRead &&
+    // Firefox reports this after headers on reads and writes. A write with
+    // a receipt check can prove admission, and only safe requests can replay.
+    const truncatedBody =
       diag.phase === "response-body" &&
       diag.thrown?.name === "TypeError" &&
       diag.thrown.message ===
         "Content-Length header of network response exceeds response Body.";
     const bodyEvidence = diag.bodyReadEvidence;
-    const shortJsonRead =
-      endpoint.method === Methods.GET &&
+    const shortJsonBody =
       diag.phase === "response-body" &&
       diag.thrown?.name === "SyntaxError" &&
       bodyEvidence?.["timingCorrelation"] === "edge-request-id" &&
@@ -2000,8 +1998,8 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       typeof bodyEvidence["encodedBodySize"] === "number" &&
       bodyEvidence["encodedBodySize"] < bodyEvidence["declaredLengthBytes"];
     const interruptedResponse =
-      truncatedRead ||
-      shortJsonRead ||
+      truncatedBody ||
+      shortJsonBody ||
       ((diag.phase === "fetch" || diag.phase === "response-body") &&
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
@@ -2236,7 +2234,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       concurrentTransportDrop ||
       stalledBeforeDispatch ||
       interruptedOnResume ||
-      shortJsonRead;
+      shortJsonBody;
     const useTransportBackoff =
       (isIdempotentRead ||
         retryablePreRequestLoss ||
@@ -2337,7 +2335,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // A write the server answered while the browser lost the response (iOS
     // app switch, prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, message and
     // reply stored, client "Load failed" 41 s later) is not a failed send.
-    if (confirmLostWrite && !isIdempotentRead && interruptedResponse) {
+    if (
+      confirmLostWrite &&
+      !isIdempotentRead &&
+      interruptedResponse &&
+      (diag.phase === "fetch" ||
+        (diag.status !== undefined && diag.status >= 200 && diag.status < 300))
+    ) {
       // The proof may fetch its own endpoint and finish after the page resumes.
       // Keep the original write's network and visibility evidence separate.
       diag.deferredFailureContext ??= {

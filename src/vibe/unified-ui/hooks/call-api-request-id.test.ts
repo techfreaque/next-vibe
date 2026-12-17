@@ -2042,18 +2042,22 @@ describe("request id propagation", () => {
   });
 
   it.each([
-    [200, false, true],
-    [200, true, undefined],
-    [403, false, undefined],
+    [200, false, true, "Failed to fetch"],
+    [200, true, undefined, "Failed to fetch"],
+    [403, true, undefined, "Failed to fetch"],
+    [200, false, true, "Content-Length header of network response exceeds response Body."],
+    [200, true, undefined, "Content-Length header of network response exceeds response Body."],
   ] as const)(
-    "marks a lost write body for caller recovery only when it is an unconfirmed success (%s, %s)",
-    async (status, admitted, recoverable) => {
+    "marks a lost write body for caller recovery only when it is an unconfirmed success (%s, %s, %s, %s)",
+    async (status, admitted, recoverable, message) => {
       const { callApi } = await import("./call-api");
+      const before = sentHeaders.length;
+      let confirmationCalls = 0;
       queuedResponses.push(
         new Response(
           new ReadableStream({
             start(controller): void {
-              controller.error(new TypeError("Failed to fetch"));
+              controller.error(new TypeError(message));
             },
           }),
           { status, headers: { "content-type": "application/json" } },
@@ -2071,8 +2075,15 @@ describe("request id propagation", () => {
         { metric: "shown", stage: "prompt", prompt: "signup" },
         undefined,
         undefined,
-        { confirmLostWrite: async () => admitted },
+        {
+          confirmLostWrite: async () => {
+            confirmationCalls += 1;
+            return admitted;
+          },
+        },
       );
+      expect(sentHeaders.length - before).toBe(1);
+      expect(confirmationCalls).toBe(status === 200 ? 1 : 0);
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.noHttpResponse).toBeUndefined();
