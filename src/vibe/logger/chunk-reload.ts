@@ -744,6 +744,10 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const docStartedAfterFailureMs = Math.round(
     performance.timeOrigin - previous.at,
   );
+  const documentMatchesFailurePath = matchesReloadPath(previous.path);
+  const referrerMatchesFailurePath =
+    previous.path !== null &&
+    sanitizeTelemetryUrl(getReferrer()) === previous.path;
   // A route transition whose chunk failed ends in Next's hard navigation to
   // the destination: a new document of ANOTHER path that the failed page
   // referred to, started right after the failure (prod mcX2W3v6NqI7ghpt /
@@ -752,10 +756,10 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     previous.outcome === null &&
     navigationType === "navigate" &&
     previous.path !== null &&
-    !matchesReloadPath(previous.path) &&
+    !documentMatchesFailurePath &&
     docStartedAfterFailureMs >= 0 &&
     docStartedAfterFailureMs <= CHUNK_HARD_NAVIGATION_FALLBACK_MS &&
-    sanitizeTelemetryUrl(getReferrer()) === previous.path;
+    referrerMatchesFailurePath;
   const observationReason =
     previous.outcome !== null
       ? "previously-settled"
@@ -764,7 +768,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         ? "window-expired"
         : hardNavigationFallback
           ? null
-          : !matchesReloadPath(previous.path)
+          : !documentMatchesFailurePath
             ? "route-changed"
             : navigationType === null
               ? "no-navigation-timing"
@@ -779,6 +783,11 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       outcomeDocumentEdgeRequestId: navigationEvidence.documentEdgeRequestId,
       outcomeDocumentEdgeTimingNode: navigationEvidence.documentEdgeTimingNode,
       outcomeDocumentStartedAfterFailureMs: docStartedAfterFailureMs,
+      outcomeDocumentReferrerMatchesFailurePath: referrerMatchesFailurePath,
+      outcomeDocumentStartedAfterReloadRequestMs:
+        previous.reloadRequestedAt === null
+          ? null
+          : Math.round(performance.timeOrigin - previous.reloadRequestedAt),
     };
     if (failedUnseen(previous)) {
       // Nobody saw the failed document: count it, with its evidence.

@@ -1073,6 +1073,8 @@ describe("handleChunkLoadFailure", () => {
             reloadObservationReason: "route-changed",
             documentEdgeRequestId: firstRequestId,
             outcomeDocumentEdgeRequestId: outcomeRequestId,
+            outcomeDocumentReferrerMatchesFailurePath: false,
+            outcomeDocumentStartedAfterReloadRequestMs: expect.any(Number),
             errorName: "ChunkLoadError",
             transport: { attempts: ["initial"] },
           },
