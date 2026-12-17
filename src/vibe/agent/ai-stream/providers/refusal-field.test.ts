@@ -84,6 +84,15 @@ function refusalCompletion(): Response {
 
 /** The next route: answers "ok" (stream and generate). */
 function nextRoute(): LanguageModelV4 & { calls: number } {
+  const usage = {
+    inputTokens: {
+      total: 1,
+      noCache: 1,
+      cacheRead: undefined,
+      cacheWrite: undefined,
+    },
+    outputTokens: { total: 1, text: 1, reasoning: undefined },
+  };
   const route = {
     calls: 0,
     specificationVersion: "v4" as const,
@@ -95,15 +104,7 @@ function nextRoute(): LanguageModelV4 & { calls: number } {
       return Promise.resolve({
         content: [{ type: "text", text: "ok" }],
         finishReason: { unified: "stop", raw: "stop" },
-        usage: {
-          inputTokens: {
-            total: 1,
-            noCache: 1,
-            cacheRead: undefined,
-            cacheWrite: undefined,
-          },
-          outputTokens: { total: 1, text: 1, reasoning: undefined },
-        },
+        usage,
         warnings: [],
       });
     },
@@ -115,6 +116,11 @@ function nextRoute(): LanguageModelV4 & { calls: number } {
             controller.enqueue({ type: "text-start", id: "n" });
             controller.enqueue({ type: "text-delta", id: "n", delta: "ok" });
             controller.enqueue({ type: "text-end", id: "n" });
+            controller.enqueue({
+              type: "finish",
+              finishReason: { unified: "stop", raw: "stop" },
+              usage,
+            });
             controller.close();
           },
         }),

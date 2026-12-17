@@ -542,6 +542,19 @@ describe("AI/ML API unavailability by status", () => {
           stream: new ReadableStream({
             start(controller): void {
               controller.enqueue({ type: "text-delta", id: "n", delta: "ok" });
+              controller.enqueue({
+                type: "finish",
+                finishReason: { unified: "stop", raw: "stop" },
+                usage: {
+                  inputTokens: {
+                    total: 1,
+                    noCache: 1,
+                    cacheRead: undefined,
+                    cacheWrite: undefined,
+                  },
+                  outputTokens: { total: 1, text: 1, reasoning: undefined },
+                },
+              });
               controller.close();
             },
           }),
@@ -567,6 +580,7 @@ describe("AI/ML API unavailability by status", () => {
     const { stream } = await wrapped.doStream(options);
     expect(await Array.fromAsync(stream)).toEqual([
       { type: "text-delta", id: "n", delta: "ok" },
+      expect.objectContaining({ type: "finish" }),
     ]);
     expect(kinds).toEqual(["provider-unreachable"]);
     expect(recovered).toEqual([true]);

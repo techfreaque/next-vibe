@@ -350,7 +350,7 @@ describe("in-stream route refusal failover", () => {
     const next = partsModel("aiml", [
       { type: "stream-start", warnings: [] },
       { type: "text-delta", id: "t", delta: "answer" },
-      finish,
+      { ...finish, finishReason: { unified: "stop", raw: "stop" } },
     ]);
     const outcomes: RouteRefusalOutcome[] = [];
     let failovers = 0;
@@ -440,17 +440,49 @@ describe("in-stream route refusal failover", () => {
     ]);
   });
 
+  it("records a replacement that cuts off after emitting text as failed", async () => {
+    const next = partsModel("alternate", [
+      { type: "response-metadata", id: "fixture-partial", timestamp: undefined, modelId: undefined },
+      { type: "text-delta", id: "answer", delta: "partial" },
+    ]);
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", inStreamRefusal),
+      async () => ({ model: next, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+
+    expect(await readParts(model)).toContainEqual(
+      { type: "text-delta", id: "answer", delta: "partial" },
+    );
+    expect(outcomes).toMatchObject([
+      {
+        ending: "next-route-failed",
+        recovered: false,
+        nextError: expect.any(Error),
+        replacementStream: { responseId: "fixture-partial", textChars: 7 },
+      },
+    ]);
+  });
+
   it("preserves a replacement stream error after an in-stream refusal", async () => {
     const replacementError = new Error("replacement unavailable");
     const nextFailure: LanguageModelV4StreamPart = {
       type: "error",
       error: replacementError,
     };
+    const partial: LanguageModelV4StreamPart = {
+      type: "text-delta",
+      id: "answer",
+      delta: "partial",
+    };
     const outcomes: RouteRefusalOutcome[] = [];
     const model = withContentRefusalFailover(
       partsModel("nano", inStreamRefusal),
       async () => ({
-        model: partsModel("aiml", [nextFailure, finish]),
+        model: partsModel("aiml", [partial, nextFailure, finish]),
         onFailover: () => undefined,
       }),
       (outcome) => outcomes.push(outcome),
@@ -458,7 +490,7 @@ describe("in-stream route refusal failover", () => {
       classifyRouteRefusalPart,
     );
 
-    expect(await readParts(model)).toEqual([nextFailure, finish]);
+    expect(await readParts(model)).toEqual([partial, nextFailure, finish]);
     expect(outcomes[0]?.nextError).toBe(replacementError);
     expect(outcomes.map(({ recovered, ending }) => ({ recovered, ending }))).toEqual([
       { recovered: false, ending: "next-route-failed" },

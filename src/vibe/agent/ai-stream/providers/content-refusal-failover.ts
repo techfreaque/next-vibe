@@ -330,7 +330,7 @@ export function isContentPolicyRefusal(error: Error | APICallError): boolean {
 /** What happened to one refused request. */
 export interface RouteRefusalOutcome {
   readonly kind: RouteRefusalKind;
-  /** For streams, true once the replacement produced text, media or a tool call. */
+  /** For streams, true when the replacement finishes with usable output. */
   readonly recovered: boolean;
   readonly ending:
     | "recovered"
@@ -377,6 +377,7 @@ function observeReplacementOutput(
   let finishReason: string | null = null;
   let reasoningChars = 0;
   let textChars = 0;
+  let hasOutput = false;
   const report = (
     ending: RouteRefusalOutcome["ending"],
     nextError: Error | null = null,
@@ -404,7 +405,14 @@ function observeReplacementOutput(
         return;
       }
       if (read.done) {
-        report("next-route-empty");
+        if (hasOutput) {
+          report(
+            "next-route-failed",
+            new Error("Replacement stream ended before the completion event"),
+          );
+        } else {
+          report("next-route-empty");
+        }
         controller.close();
         return;
       }
@@ -426,7 +434,7 @@ function observeReplacementOutput(
         value.type === "tool-result" ||
         value.type === "file"
       ) {
-        report("recovered");
+        hasOutput = true;
       } else if (value.type === "error") {
         report(
           "next-route-failed",
@@ -440,7 +448,9 @@ function observeReplacementOutput(
             reason === "content-filter" ||
             reason === "interrupted"
             ? "next-route-failed"
-            : "next-route-empty",
+            : hasOutput
+              ? "recovered"
+              : "next-route-empty",
         );
       }
     },
