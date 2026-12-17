@@ -177,13 +177,21 @@ export function classifyRouteRefusal(
   ) {
     return "provider-unreachable";
   }
-  if (error.statusCode === 503 && !error.isRetryable) {
+  if (error.statusCode === 503) {
     try {
-      return serviceUnavailableErrorSchema.safeParse(
+      const unavailable = serviceUnavailableErrorSchema.safeParse(
         JSON.parse(error.responseBody),
-      ).success
-        ? "upstream-overloaded"
-        : null;
+      );
+      // A route that cannot resume a partial stream may still serve an
+      // unopened request. If no alternate is eligible, the original error
+      // goes back to the SDK with its retry policy and Retry-After intact.
+      if (
+        unavailable.success &&
+        (!error.isRetryable ||
+          unavailable.data.error.code === "all_fallbacks_failed")
+      ) {
+        return "upstream-overloaded";
+      }
     } catch {
       return null;
     }

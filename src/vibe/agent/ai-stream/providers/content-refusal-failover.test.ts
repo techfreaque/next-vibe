@@ -123,6 +123,37 @@ describe("content-policy failover", () => {
     }
   });
 
+  it.each([false, true])(
+    "switches an exhausted opening route only if an alternate is available (%s)",
+    async (hasAlternate) => {
+      const unavailable = apiError(
+        503,
+        '{"error":{"code":"all_fallbacks_failed"}}',
+      );
+      expect(unavailable.isRetryable).toBe(true);
+      const primary = fakeModel("nano", [unavailable]);
+      const alternate = fakeModel("venice", []);
+      const model = withContentRefusalFailover(primary, async () =>
+        hasAlternate
+          ? { model: alternate, onFailover: () => undefined }
+          : undefined,
+      );
+
+      if (hasAlternate) {
+        expect(await readParts(model)).toEqual([
+          { type: "text-delta", id: "venice", delta: "venice" },
+        ]);
+      } else {
+        expect(await Promise.resolve(model.doStream(options)).catch(
+          (error: Error) => error,
+        )).toBe(unavailable);
+        await model.doStream(options);
+      }
+      expect(primary.calls).toBe(hasAlternate ? 1 : 2);
+      expect(alternate.calls).toBe(hasAlternate ? 1 : 0);
+    },
+  );
+
   it("uses the alternate's output limit after the route switches", async () => {
     const budgets: (number | undefined)[] = [];
     const primary = fakeModel("primary", [contentPolicy()]);
