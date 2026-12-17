@@ -30,6 +30,7 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { UserRepository } from "next-vibe/identity/user/repository";
 import { presentedLeadDiagnosticTag } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -1674,6 +1675,12 @@ export class MessagesRepository {
         data.threadId,
         user,
       );
+      const authorName =
+        !user.isPublic &&
+        (thread.rootFolderId === DefaultFolderId.PUBLIC ||
+          thread.rootFolderId === DefaultFolderId.SHARED)
+          ? await UserRepository.getUserPublicName(user.id, logger)
+          : null;
       const messageId = data.id ?? crypto.randomUUID();
       // Stamped here, not read back via RETURNING: the id and time are known.
       const createdAt = new Date();
@@ -1689,6 +1696,7 @@ export class MessagesRepository {
           content: data.content || "",
           parentId: data.parentId || null,
           authorId: userIdentifier,
+          authorName,
           isAI: safeRole === ChatMessageRole.ASSISTANT,
           model: user.isPublic ? null : data.model || null,
           skill: user.isPublic ? null : data.skill || null,

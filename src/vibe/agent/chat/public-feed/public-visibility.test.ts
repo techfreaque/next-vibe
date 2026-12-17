@@ -42,6 +42,7 @@ import { NO_SKILL_ID } from "../../skills/constants";
 import { chatFolders, chatMessages, chatThreads } from "../db";
 import { ChatMessageRole, ThreadStreamingState } from "../enum";
 import rootPermissionsEndpoints from "../folders/[rootFolderId]/root-permissions/definition";
+import messagesEndpoints from "../threads/[threadId]/messages/definition";
 import threadsEndpoints from "../threads/definition";
 import { ThreadsRepository } from "../threads/repository";
 import feedEndpoints, {
@@ -185,6 +186,39 @@ describe("public root visibility", () => {
     await db.delete(chatFolders).where(eq(chatFolders.id, announcementsId));
     for (const leadId of leadIds) {
       await db.delete(leads).where(eq(leads.id, leadId));
+    }
+  }, TEST_TIMEOUT);
+
+  it("shows a signed-in reply's public name to a guest", async () => {
+    const posted = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: messagesEndpoints.POST,
+      urlPathParams: { threadId: publicThreadId },
+      data: {
+        rootFolderId: DefaultFolderId.PUBLIC,
+        role: ChatMessageRole.USER,
+        content: "A public reply",
+      },
+      user: customer,
+    });
+    expect(posted.success, JSON.stringify(posted)).toBe(true);
+    if (!posted.success) {
+      return;
+    }
+
+    const read = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: messagesEndpoints.GET,
+      urlPathParams: { threadId: publicThreadId },
+      data: { rootFolderId: DefaultFolderId.PUBLIC },
+      user: guest,
+    });
+    expect(read.success, JSON.stringify(read)).toBe(true);
+    if (read.success) {
+      expect(
+        read.data.messages.find(({ id }) => id === posted.data.messageId)
+          ?.authorName,
+      ).toBe(`${stamp} customer`);
     }
   }, TEST_TIMEOUT);
 
