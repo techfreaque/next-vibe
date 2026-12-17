@@ -1326,8 +1326,11 @@ export async function dispatchCodingAgent(
     if (
       model &&
       (nativeSaved ||
-        nativeCodingWorkspace(nativeContext, resolve(data.cwd ?? process.cwd()))
-          .ok)
+        (process.env.PCV_SUBAGENTS_OFFLINE !== "1" &&
+          nativeCodingWorkspace(
+            nativeContext,
+            resolve(data.cwd ?? process.cwd()),
+          ).ok))
     ) {
       const name =
         data.name ??

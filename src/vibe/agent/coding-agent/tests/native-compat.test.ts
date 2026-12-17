@@ -40,6 +40,7 @@ const user = {
 } satisfies Parameters<typeof nativeCompat.nativeCodingContext>[0]["user"];
 const savedEnv = {
   PCV_SUBAGENTS_HOME: process.env.PCV_SUBAGENTS_HOME,
+  PCV_SUBAGENTS_OFFLINE: process.env.PCV_SUBAGENTS_OFFLINE,
   CODEX_MODEL: process.env.CODEX_MODEL,
   CODEX_EFFORT: process.env.CODEX_EFFORT,
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
@@ -86,6 +87,7 @@ const reply = (threadId: string, text: string) =>
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "coding-native-compat-"));
   process.env.PCV_SUBAGENTS_HOME = dir;
+  delete process.env.PCV_SUBAGENTS_OFFLINE;
   delete process.env.CODEX_MODEL;
   delete process.env.CODEX_EFFORT;
   delete process.env.ANTHROPIC_MODEL;
@@ -164,6 +166,25 @@ const submit = (data: typeof codingEndpoints.POST.types.RequestInput) =>
     data: codingEndpoints.POST.requestSchema.parse(data),
     t,
   });
+
+it("uses the standalone runtime for a new offline CLI session", async () => {
+  process.env.PCV_SUBAGENTS_OFFLINE = "1";
+  const aborted = AbortSignal.abort();
+  const result = await CodingAgentRouteRepository.run({
+    ...actor(),
+    toolExecutionContext: makeHeadlessContext(aborted, undefined, "UTC"),
+    data: codingEndpoints.POST.requestSchema.parse({
+      name: "offline-review",
+      provider: CodingAgentProvider.CODEX,
+      prompt: "Review the archived log",
+    }),
+    t,
+  });
+
+  expect(result.success).toBe(false);
+  expect(runAi).not.toHaveBeenCalled();
+  expect(serveControl.mock.calls.at(-1)?.[0]).toBe(dir);
+});
 
 for (const [provider, model] of [
   [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
