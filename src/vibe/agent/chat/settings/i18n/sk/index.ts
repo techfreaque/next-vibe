@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automaticky (otvorené, kým AI pracuje)",
-      compact: "Kompaktne (beta)",
+      compact: "Kompaktne",
       expanded: "Vždy rozbalené",
       collapsed: "Vždy zbalené",
       hidden: "Skryté (len otázky a odpovede)",
@@ -137,8 +137,6 @@ export const translations: typeof enTranslations = {
       label: "Uvažovanie a nástroje",
       description:
         "Ako sa v chate zobrazujú kroky uvažovania a volania nástrojov. Režim „Kompaktne“ zhrnie všetky kroky do jedného riadku nad odpoveďou.",
-      compactName: "Kompaktne",
-      beta: "Beta",
     },
     turnStepLimit: {
       save: "Uložiť",

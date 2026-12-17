@@ -112,11 +112,8 @@ import { turnStepLimitSchema } from "./constants";
 import type { ChatSettingsUpdateRequestOutput } from "./definition";
 import definition from "./definition";
 import {
-  DETAILS_DISPLAY_BETA,
-  DetailsDisplay,
   DetailsDisplaySelectableDB,
   DetailsDisplaySelectableOptions,
-  type DetailsDisplayValue,
   normalizeDetailsDisplay,
 } from "./enum";
 import { useChatSettings } from "./hooks";
@@ -1218,42 +1215,6 @@ interface ChatSettingsWidgetProps {
   field: (typeof definition.POST)["fields"] | (typeof definition.GET)["fields"];
 }
 
-/**
- * A "Thinking and tool calls" choice: its name, plus a small Beta badge for
- * options still in beta. Shared with the profile's chat section.
- */
-export function DetailsDisplayOptionLabel({
-  value,
-  locale,
-}: {
-  value: typeof DetailsDisplayValue;
-  locale: CountryLanguage;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const option = DetailsDisplaySelectableOptions.find(
-    (opt) => opt.value === value,
-  );
-  if (!DETAILS_DISPLAY_BETA.has(value)) {
-    return <Span>{option ? t(option.label) : value}</Span>;
-  }
-  return (
-    <Span className="inline-flex items-center gap-1.5">
-      <Span>
-        {value === DetailsDisplay.COMPACT
-          ? t("post.detailsDisplay.compactName")
-          : option
-            ? t(option.label)
-            : value}
-      </Span>
-      <Badge
-        variant="secondary"
-        className="px-1.5 py-0 text-[10px] font-semibold uppercase leading-4 tracking-wide"
-      >
-        {t("post.detailsDisplay.beta")}
-      </Badge>
-    </Span>
-  );
-}
 export function ChatSettingsWidget({
   field,
 }: ChatSettingsWidgetProps): JSX.Element {
@@ -1553,10 +1514,7 @@ export function ChatSettingsWidget({
             <SelectContent>
               {DetailsDisplaySelectableOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  <DetailsDisplayOptionLabel
-                    value={opt.value}
-                    locale={locale}
-                  />
+                  {t(opt.label)}
                 </SelectItem>
               ))}
             </SelectContent>

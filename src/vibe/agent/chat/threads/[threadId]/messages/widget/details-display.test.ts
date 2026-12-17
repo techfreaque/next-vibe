@@ -4,7 +4,6 @@ import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { MessageMetadata, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import {
-  DETAILS_DISPLAY_BETA,
   DetailsDisplay,
   DetailsDisplayDB,
   DetailsDisplaySelectableDB,
@@ -90,7 +89,7 @@ function stepsAt(
 const key = { messageId: "m1", sectionType: "tool" as const, sectionIndex: 0 };
 
 describe("modes", () => {
-  it("offers Automatic first (the default), Compact (beta), expanded and collapsed, not Hidden", () => {
+  it("offers Automatic, Compact, Expanded and Collapsed", () => {
     expect(DetailsDisplaySelectableOptions.map((opt) => opt.value)).toEqual([
       DetailsDisplay.AUTO,
       DetailsDisplay.COMPACT,
@@ -105,19 +104,16 @@ describe("modes", () => {
     const storable: string[] = [...DetailsDisplaySelectableDB];
     expect(storable).toEqual(offered);
   });
-  it("marks only Compact as beta", () => {
-    expect([...DETAILS_DISPLAY_BETA]).toEqual([DetailsDisplay.COMPACT]);
-  });
   it("keeps the legacy Hidden value parseable for stored rows", () => {
     expect(DetailsDisplayDB).toContain(DetailsDisplay.HIDDEN);
     expect(DetailsDisplayDB).toContain(DetailsDisplay.COMPACT);
   });
-  it("reads legacy Hidden and missing values as Automatic", () => {
+  it("uses Compact for missing values and preserves legacy Hidden as Automatic", () => {
     expect(normalizeDetailsDisplay(DetailsDisplay.HIDDEN)).toBe(
       DetailsDisplay.AUTO,
     );
-    expect(normalizeDetailsDisplay(null)).toBe(DetailsDisplay.AUTO);
-    expect(normalizeDetailsDisplay(undefined)).toBe(DetailsDisplay.AUTO);
+    expect(normalizeDetailsDisplay(null)).toBe(DetailsDisplay.COMPACT);
+    expect(normalizeDetailsDisplay(undefined)).toBe(DetailsDisplay.COMPACT);
     for (const value of [
       DetailsDisplay.AUTO,
       DetailsDisplay.COMPACT,

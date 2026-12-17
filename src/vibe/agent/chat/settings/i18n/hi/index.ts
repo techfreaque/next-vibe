@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "ऑटोमैटिक (AI काम करते समय खुला)",
-      compact: "कॉम्पैक्ट (बीटा)",
+      compact: "कॉम्पैक्ट",
       expanded: "हमेशा खुला",
       collapsed: "हमेशा बंद",
       hidden: "छिपाएं (सिर्फ़ सवाल और जवाब)",
@@ -137,8 +137,6 @@ export const translations: typeof enTranslations = {
       label: "सोचने के स्टेप और टूल कॉल",
       description:
         "चैट में AI के सोचने के स्टेप और टूल कॉल कैसे दिखें। “कॉम्पैक्ट” सारे स्टेप जवाब के ऊपर एक लाइन में समेट देता है।",
-      compactName: "कॉम्पैक्ट",
-      beta: "बीटा",
     },
     turnStepLimit: {
       save: "सेव करें",

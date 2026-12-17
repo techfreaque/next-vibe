@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automatycznie (rozwinięte, gdy AI pracuje)",
-      compact: "Kompaktowo (beta)",
+      compact: "Kompaktowo",
       expanded: "Zawsze rozwinięte",
       collapsed: "Zawsze zwinięte",
       hidden: "Ukryte (tylko pytania i odpowiedzi)",
@@ -138,8 +138,6 @@ export const translations: typeof enTranslations = {
       label: "Rozumowanie i narzędzia",
       description:
         "Jak w czacie pokazują się kroki rozumowania i wywołania narzędzi. Opcja „Kompaktowo” zbiera wszystkie kroki w jednej linijce nad odpowiedzią.",
-      compactName: "Kompaktowo",
-      beta: "Beta",
     },
     turnStepLimit: {
       save: "Zapisz",

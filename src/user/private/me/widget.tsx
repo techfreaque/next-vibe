@@ -9,7 +9,6 @@ import {
 } from "next-vibe/agent/chat/settings/enum";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
-import { DetailsDisplayOptionLabel } from "next-vibe/agent/chat/settings/widget";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
@@ -610,10 +609,7 @@ function ChatPrefsSection(): JSX.Element {
                 <SelectContent>
                   {DetailsDisplaySelectableOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
-                      <DetailsDisplayOptionLabel
-                        value={opt.value}
-                        locale={locale}
-                      />
+                      {tChat(opt.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>

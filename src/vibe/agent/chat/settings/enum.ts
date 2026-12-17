@@ -9,7 +9,7 @@ import { scopedTranslation } from "./i18n";
 /**
  * How thinking blocks and tool calls show in the linear chat view.
  * AUTO = open while the AI works, folded once the answer follows (the
- * behaviour before this setting existed, the default). COMPACT (beta) =
+ * behaviour before this setting existed). COMPACT =
  * every run of steps folds into one row above the answer, like ChatGPT and
  * Claude. EXPANDED / COLLAPSED force every section open or folded.
  * HIDDEN is a legacy value (12-04, rejected) that reads as AUTO; it stays in
@@ -27,9 +27,7 @@ export const {
   HIDDEN: "enums.detailsDisplay.hidden",
 });
 
-/** Options still in beta: the settings UI marks them with a badge. */
-export const DETAILS_DISPLAY_BETA: ReadonlySet<typeof DetailsDisplayValue> =
-  new Set([DetailsDisplay.COMPACT]);
+export const DEFAULT_DETAILS_DISPLAY = DetailsDisplay.COMPACT;
 
 /** The choices the settings UI offers (legacy HIDDEN is not one of them). */
 export const DetailsDisplaySelectableOptions = DetailsDisplayOptions.filter(
@@ -40,9 +38,9 @@ export const DetailsDisplaySelectableOptions = DetailsDisplayOptions.filter(
 export function normalizeDetailsDisplay(
   value: typeof DetailsDisplayValue | null | undefined,
 ): typeof DetailsDisplayValue {
-  return !value || value === DetailsDisplay.HIDDEN
+  return value === DetailsDisplay.HIDDEN
     ? DetailsDisplay.AUTO
-    : value;
+    : (value ?? DEFAULT_DETAILS_DISPLAY);
 }
 
 export const DetailsDisplayDB = [

@@ -37,7 +37,7 @@ import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,
 } from "./definition";
-import { DetailsDisplay, DetailsDisplayDB } from "./enum";
+import { DEFAULT_DETAILS_DISPLAY, DetailsDisplayDB } from "./enum";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   DREAM_DEFAULT_SCHEDULE,
@@ -114,7 +114,7 @@ export class ChatSettingsRepositoryClient {
       activeFavoriteId: null,
       ttsAutoplay: false,
       viewMode: ViewMode.LINEAR,
-      detailsDisplay: DetailsDisplay.AUTO,
+      detailsDisplay: DEFAULT_DETAILS_DISPLAY,
       searchProvider: null,
       codingAgent: null,
       turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
@@ -262,11 +262,14 @@ export class ChatSettingsRepositoryClient {
   }
 
   /**
-   * Save settings to localStorage - only stores values different from defaults
+   * Save settings to localStorage, keeping explicitly chosen display modes
    */
   private static async saveLocalSettings(
     settings: ChatSettingsGetResponseOutput,
     selectedModelOverride: ChatModelId | null | undefined,
+    detailsDisplayOverride:
+      | ChatSettingsGetResponseOutput["detailsDisplay"]
+      | undefined,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
     logger: EndpointLogger,
@@ -278,7 +281,6 @@ export class ChatSettingsRepositoryClient {
     const defaults = this.getDefaults(user, availability);
     const overrides: Partial<ChatSettingsGetResponseOutput> = {};
 
-    // Only store values that differ from defaults
     if (selectedModelOverride) {
       overrides.selectedModel = selectedModelOverride;
     }
@@ -300,8 +302,8 @@ export class ChatSettingsRepositoryClient {
     if (settings.viewMode !== defaults.viewMode) {
       overrides.viewMode = settings.viewMode;
     }
-    if (settings.detailsDisplay !== defaults.detailsDisplay) {
-      overrides.detailsDisplay = settings.detailsDisplay;
+    if (detailsDisplayOverride !== undefined) {
+      overrides.detailsDisplay = detailsDisplayOverride;
     }
     if (settings.searchProvider !== defaults.searchProvider) {
       overrides.searchProvider = settings.searchProvider;
@@ -354,7 +356,7 @@ export class ChatSettingsRepositoryClient {
   }
 
   /**
-   * Update settings in localStorage - merges updates with current and saves only non-defaults
+   * Update settings in localStorage by merging updates with current settings
    */
   static async updateLocalSettings(
     updates: Partial<ChatSettingsUpdateRequestOutput>,
@@ -449,6 +451,8 @@ export class ChatSettingsRepositoryClient {
     await this.saveLocalSettings(
       updated,
       updates.selectedModel ?? overrides?.selectedModel,
+      updates.detailsDisplay ??
+        detailsDisplaySchema.safeParse(overrides?.detailsDisplay).data,
       user,
       availability,
       logger,

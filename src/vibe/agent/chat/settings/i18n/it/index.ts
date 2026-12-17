@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automatico (aperto mentre l’IA lavora)",
-      compact: "Compatto (beta)",
+      compact: "Compatto",
       expanded: "Sempre espanso",
       collapsed: "Sempre compresso",
       hidden: "Nascosto (solo domande e risposte)",
@@ -138,8 +138,6 @@ export const translations: typeof enTranslations = {
       label: "Ragionamento e strumenti",
       description:
         "Come appaiono in chat il ragionamento e le chiamate agli strumenti. «Compatto» raccoglie tutti i passaggi in una sola riga sopra la risposta.",
-      compactName: "Compatto",
-      beta: "Beta",
     },
     turnStepLimit: {
       save: "Salva",

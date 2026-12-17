@@ -36,7 +36,7 @@ import {
   turnStepLimitSchema,
 } from "./constants";
 import {
-  DetailsDisplay,
+  DEFAULT_DETAILS_DISPLAY,
   DetailsDisplayDB,
   DetailsDisplaySelectableDB,
   DetailsDisplaySelectableOptions,
@@ -136,7 +136,7 @@ const { GET } = createEndpoint({
       detailsDisplay: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
-        schema: z.enum(DetailsDisplayDB).default(DetailsDisplay.AUTO),
+        schema: z.enum(DetailsDisplayDB).default(DEFAULT_DETAILS_DISPLAY),
       }),
 
       turnStepLimit: responseField(scopedTranslation, {
@@ -331,7 +331,7 @@ const { GET } = createEndpoint({
         activeFavoriteId: null,
         ttsAutoplay: false,
         viewMode: ViewMode.LINEAR,
-        detailsDisplay: DetailsDisplay.AUTO,
+        detailsDisplay: DEFAULT_DETAILS_DISPLAY,
         searchProvider: null,
         codingAgent: null,
         turnStepLimit: DEFAULT_TURN_STEP_LIMIT,

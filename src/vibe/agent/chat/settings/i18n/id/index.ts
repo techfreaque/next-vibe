@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Otomatis (terbuka selama AI bekerja)",
-      compact: "Ringkas (Beta)",
+      compact: "Ringkas",
       expanded: "Selalu terbuka",
       collapsed: "Selalu tertutup",
       hidden: "Disembunyikan (hanya tanya jawab)",
@@ -138,8 +138,6 @@ export const translations: typeof enTranslations = {
       label: "Penalaran dan alat",
       description:
         "Atur tampilan langkah penalaran dan pemanggilan alat di chat. Mode “Ringkas” merangkum semua langkah dalam satu baris di atas jawaban.",
-      compactName: "Ringkas",
-      beta: "Beta",
     },
     turnStepLimit: {
       save: "Simpan",

@@ -338,12 +338,7 @@ export class ChatSettingsRepository {
                 : data.viewMode === defaults.viewMode
                   ? null
                   : undefined,
-            detailsDisplay:
-              data.detailsDisplay === undefined
-                ? undefined
-                : data.detailsDisplay === defaults.detailsDisplay
-                  ? null
-                  : data.detailsDisplay,
+            detailsDisplay: data.detailsDisplay,
             searchProvider:
               data.searchProvider !== undefined
                 ? data.searchProvider
@@ -403,7 +398,6 @@ export class ChatSettingsRepository {
           .where(eq(chatSettings.userId, userId))
           .returning();
       } else {
-        // Create new - only store values that differ from defaults
         result = await db
           .insert(chatSettings)
           .values({
@@ -430,11 +424,7 @@ export class ChatSettingsRepository {
               data.viewMode && data.viewMode !== defaults.viewMode
                 ? data.viewMode
                 : null,
-            detailsDisplay:
-              data.detailsDisplay &&
-              data.detailsDisplay !== defaults.detailsDisplay
-                ? data.detailsDisplay
-                : null,
+            detailsDisplay: data.detailsDisplay,
             searchProvider:
               data.searchProvider !== undefined ? data.searchProvider : null,
             codingAgent:

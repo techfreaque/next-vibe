@@ -22,6 +22,7 @@ import { type Context, createContext, useContext } from "react";
 import type { ChatMessage, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import {
+  DEFAULT_DETAILS_DISPLAY,
   DetailsDisplay,
   type DetailsDisplayValue,
   normalizeDetailsDisplay,
@@ -45,7 +46,7 @@ declare global {
 export const DetailsDisplayContext: Context<typeof DetailsDisplayValue> =
   (globalThis.__vibeDetailsDisplayContext ??= createContext<
     typeof DetailsDisplayValue
-  >(DetailsDisplay.AUTO));
+  >(DEFAULT_DETAILS_DISPLAY));
 
 /** The current mode; legacy stored values (HIDDEN) read as AUTO. */
 export function useDetailsDisplay(): typeof DetailsDisplayValue {

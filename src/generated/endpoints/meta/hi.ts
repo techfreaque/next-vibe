@@ -50113,7 +50113,7 @@ const chunk5: EndpointMeta[] = [
           activeFavoriteId: null,
           ttsAutoplay: false,
           viewMode: "enums.viewMode.linear",
-          detailsDisplay: "enums.detailsDisplay.auto",
+          detailsDisplay: "enums.detailsDisplay.compact",
           searchProvider: null,
           codingAgent: null,
           turnStepLimit: 50,
