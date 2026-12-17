@@ -2472,8 +2472,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseStatus: details.responseStatus,
       });
       let visibleRetryStartedAt: number | null = null;
-      // The one retry of an unanswered file: waiting for a usable network, or sent.
-      let retryAfterFailure: "waiting" | "sent" | null = null;
+      let retryAfterFailure:
+        | "waiting"
+        | "sent"
+        | "recovered-before-retry"
+        | null = null;
       let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
@@ -2521,6 +2524,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 !retryTarget.isConnected ||
                 (image && !failedImageStillSelected())
               ) {
+                reportRecheck(true);
+                return;
+              }
+              if (image && resourceRecovered(image, src, failedAt)) {
+                retryAfterFailure = "recovered-before-retry";
                 reportRecheck(true);
                 return;
               }
