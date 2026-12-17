@@ -9,10 +9,7 @@ import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 
 import { LEAD_ID_COOKIE_NAME } from "./env/constants";
 import { type languageDefaults } from "./vibe/core/i18n";
-import {
-  availableCountries,
-  type CountryLanguage,
-} from "./vibe/core/i18n/core/config";
+import { availableCountries, type CountryLanguage } from "./vibe/core/i18n/core/config";
 import { guestLeadCheckoutDelayMs } from "./vibe/identity/lead/database-deadline";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
@@ -20,12 +17,14 @@ import {
 } from "./vibe/logger/document-lead-timing";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
-import { issueGuestDocumentProof } from "./vibe/platforms/web/middleware/guest-document-proof";
+import {
+  issueGuestDocumentProof,
+  permitsGuestDocumentProof,
+} from "./vibe/platforms/web/middleware/guest-document-proof";
 import {
   forwardDegradedPublicDocument,
   forwardVerifiedCrawlerDocument,
   isAnonymousDocumentRead,
-  isPublicDocumentPath,
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
@@ -38,9 +37,8 @@ const defaultLocale: `${typeof languageDefaults.language}-${typeof languageDefau
 // Routing accepts regional variants independently of the indexable locale set.
 // Uses `availableCountries` (the configured regional `countryInfo` subset), never
 // the full 250-country ISO list, so adding selectable countries never creates new routes.
-const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
-  ({ languages, code }) =>
-    languages.map((language): CountryLanguage => `${language}-${code}`),
+const supportedLocales: CountryLanguage[] = availableCountries.flatMap(({ languages, code }) =>
+  languages.map((language): CountryLanguage => `${language}-${code}`),
 );
 
 /**
@@ -59,15 +57,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (response.headers.get("x-middleware-next") === "1") {
     const requestHeaders = new Headers(request.headers);
     const degraded = forwardDegradedPublicDocument(requestHeaders, response);
-    const verifiedCrawler = forwardVerifiedCrawlerDocument(
-      requestHeaders,
-      response,
-    );
+    const verifiedCrawler = forwardVerifiedCrawlerDocument(requestHeaders, response);
     requestHeaders.set("x-pathname", request.nextUrl.pathname);
-    applyResponseIdentityCookies(
-      requestHeaders,
-      response.headers.getSetCookie(),
-    );
+    applyResponseIdentityCookies(requestHeaders, response.headers.getSetCookie());
     const withPathname = NextResponseClass.next({
       request: { headers: requestHeaders },
     });
@@ -94,10 +86,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
     if (!/^\/api(?:\/|$)/.test(request.nextUrl.pathname)) {
       // The Bun proxy sizes anonymous render admission from this and strips it.
-      withPathname.headers.set(
-        LEAD_CHECKOUT_DELAY_HEADER,
-        String(guestLeadCheckoutDelayMs()),
-      );
+      withPathname.headers.set(LEAD_CHECKOUT_DELAY_HEADER, String(guestLeadCheckoutDelayMs()));
     }
     if (verifiedCrawler) {
       markVerifiedCrawlerDocument(withPathname);
@@ -124,7 +113,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       if (
         (state === "cookie-set" || state === "cookie-present") &&
         isAnonymousDocumentRead(request) &&
-        isPublicDocumentPath(request.nextUrl.pathname)
+        permitsGuestDocumentProof(request.nextUrl.pathname)
       ) {
         const proof = issueGuestDocumentProof(request.nextUrl.pathname);
         withPathname.headers.append(
