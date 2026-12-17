@@ -1,4 +1,5 @@
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
+import { Briefcase } from "next-vibe/ui/components/icons/Briefcase";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { Code } from "next-vibe/ui/components/icons/Code";
 import { Info } from "next-vibe/ui/components/icons/Info";
@@ -25,6 +26,7 @@ export type NavPaths =
   | "/story/careers"
   | "/story/framework"
   | "/story/self-host"
+  | "/story/business"
   | "/story/earn"
   | "/story/invest"
   | "/create"
@@ -84,6 +86,11 @@ export const navItems: NavItemType[] = [
     icon: <Server className="h-4 w-4" />,
     title: "nav.selfHost",
     href: "/story/self-host",
+  },
+  {
+    icon: <Briefcase className="h-4 w-4" />,
+    title: "nav.business",
+    href: "/story/business",
   },
   {
     icon: <Code className="h-4 w-4" />,

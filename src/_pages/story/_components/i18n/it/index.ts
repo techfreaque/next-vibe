@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     home: "Home",
     pricing: "Prezzi",
     selfHost: "Self-hosting",
+    business: "Aziende",
     developers: "Sviluppatori",
     earn: "Guadagna",
     startChatting: "Inizia a chattare",

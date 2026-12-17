@@ -35,6 +35,7 @@ export const translations = {
     home: "Home",
     pricing: "Pricing",
     selfHost: "Self-host",
+    business: "Business",
     developers: "Developers",
     earn: "Earn",
     startChatting: "Start chatting",
