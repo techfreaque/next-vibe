@@ -515,8 +515,10 @@ export function withLeadDatabaseDeadline<T>(
         }
       }
       // Leave time for a specific server error to reach us before the client
-      // deadline. Only integers enter SQL. The idle limit also cleans up an
-      // open transaction if the server cannot see the client disconnect.
+      // deadline. Only integers enter SQL. The idle limit is a cleanup
+      // backstop if the server cannot see our disconnect. Start it with the
+      // full middleware budget: a late checkout must not turn it into a
+      // much shorter timer between two queries (PostgreSQL 25P03).
       // Anonymous guest-lead rows do not require synchronous disk fsync on
       // commit; SET LOCAL avoids 503s when host CPU steal stalls WAL fsync
       // while keeping the row immediately visible to all subsequent queries.
@@ -525,7 +527,7 @@ export function withLeadDatabaseDeadline<T>(
       const lockMs = Math.max(1, statementMs - 50);
       setPhase("begin");
       await client.query(
-        `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${remainingMs}`,
+        `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${GUEST_LEAD_DB_BUDGET_MS}`,
       );
       if (isExpired()) {
         return Promise.reject(deadlineFailure());

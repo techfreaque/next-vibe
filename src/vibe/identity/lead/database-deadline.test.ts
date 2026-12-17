@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
 import { Pool, type PoolClient } from "pg";
 
+import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
+
 import {
   getLeadDriverFailure,
   GuestLeadDatabaseDeadlineError,
@@ -166,6 +168,32 @@ describe("guest lead database deadline (local Postgres)", () => {
           ]),
         },
       });
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("uses the full idle cleanup budget and leaves the shorter query deadline in place", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const settings = await withLeadDatabaseDeadline(
+        pool,
+        performance.now() + GUEST_LEAD_DB_BUDGET_MS / 2,
+        async (db) =>
+          (
+            await db.execute<{
+              idleMs: number;
+              statementMs: number;
+            }>(sql`
+              SELECT EXTRACT(EPOCH FROM current_setting('idle_in_transaction_session_timeout')::interval)::float8 * 1000 AS "idleMs",
+                EXTRACT(EPOCH FROM current_setting('statement_timeout')::interval)::float8 * 1000 AS "statementMs"
+            `)
+          ).rows[0],
+      );
+      expect(settings?.idleMs).toBe(GUEST_LEAD_DB_BUDGET_MS);
+      expect(settings?.statementMs).toBeGreaterThan(0);
+      expect(settings?.statementMs).toBeLessThan(GUEST_LEAD_DB_BUDGET_MS / 2);
     } finally {
       await pool.end();
     }
