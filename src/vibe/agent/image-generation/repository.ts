@@ -76,6 +76,8 @@ import {
   type MediaDownload,
   readDeliveredMedia,
 } from "../shared/delivered-media";
+import { IMAGE_TOOL_MAX_PIXELS } from "../shared/image-format";
+import { canDecodeImage } from "../shared/image-ops";
 import {
   chargeMediaGeneration,
   checkMediaBalance,
@@ -124,6 +126,7 @@ import {
   getImageGenModelById,
   getImageGenRoutes,
   type ImageGenModelId,
+  type ImageGenModelOption,
   imageGenModelOptions,
   type ImageGenModelSelection,
 } from "./models";
@@ -152,6 +155,7 @@ import {
 import {
   findUnusableReference,
   prepareExternalReference,
+  sniffReferenceImageType,
 } from "./reference-probe";
 
 /** Plain-language size hint for token-based (headless) image models. */
@@ -633,7 +637,7 @@ export class ImageGenerationRepository {
           locale,
           t,
           fetchImpl,
-          imageModel.apiProvider,
+          imageModel,
         );
         referenceMs = Math.round(performance.now() - referenceStartedAt);
         if (!reference.success) {
@@ -1512,7 +1516,7 @@ export class ImageGenerationRepository {
     locale: CountryLanguage,
     t: ImageGenerationT,
     fetchImpl: typeof globalThis.fetch,
-    provider: string,
+    model: ImageGenModelOption,
   ): Promise<ResponseType<string>> {
     let referenceFailure = "unclassified";
     const resolved = await resolveMediaReference(
@@ -1537,10 +1541,37 @@ export class ImageGenerationRepository {
         fetchImpl,
         logger,
         logTag: "ImageGen",
-        model: data.model ?? "unresolved",
-        provider,
+        model: model.id,
+        provider: model.apiProvider,
       });
       if (prepared.usable) {
+        const inline = parseBase64DataUri(prepared.url);
+        if (inline) {
+          const bytes = Buffer.from(inline.base64, "base64");
+          const type = sniffReferenceImageType(bytes);
+          if (
+            type === "image/png" ||
+            type === "image/jpeg" ||
+            type === "image/webp"
+          ) {
+            const dimensions = readImageDimensions(bytes);
+            // Leave oversized files to the route's existing size checks.
+            if (
+              (!dimensions ||
+                dimensions.width * dimensions.height <=
+                  IMAGE_TOOL_MAX_PIXELS) &&
+              !(await canDecodeImage(bytes))
+            ) {
+              return fail({
+                message: t("post.errors.referenceUnreadable", {
+                  model: model.name,
+                }),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+                expected: true,
+              });
+            }
+          }
+        }
         return success(prepared.url);
       }
       const { failure } = prepared;
@@ -1617,7 +1648,7 @@ export class ImageGenerationRepository {
         locale,
         t,
         createFixtureFetch(toolExecutionContext, logger),
-        modelConfig.apiProvider,
+        modelConfig,
       );
       if (!reference.success) {
         return reference;

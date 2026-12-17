@@ -55,6 +55,23 @@ export async function openImage(bytes: Buffer): Promise<Sharp> {
   });
 }
 
+/** Decode the raster body without retaining a full-size output image. */
+export async function canDecodeImage(bytes: Buffer): Promise<boolean> {
+  const sharp = await loadSharp();
+  try {
+    await sharp(bytes, {
+      failOn: "warning",
+      limitInputPixels: IMAGE_TOOL_MAX_PIXELS,
+    })
+      .resize(1, 1, { fit: "fill", fastShrinkOnLoad: false })
+      .raw()
+      .toBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The upright image scaled to exactly width x height, as RGBA pixels. */
 export async function resizeToRaw(
   bytes: Buffer,

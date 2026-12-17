@@ -262,8 +262,10 @@ describe("image generation reference links", () => {
     const { calls, provider } = await setup(() => {
       throw new Error("own files are never fetched over HTTP");
     });
-    // PNG header of a 32×32 image (inside Seedream's reference limits).
-    const ownFile = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg";
+    const png = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: "#fff" },
+    }).png().toBuffer();
+    const ownFile = `data:image/png;base64,${png.toString("base64")}`;
     spyOn(media, "resolveMediaReference").mockResolvedValue(ownFile);
     const result = await run(
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-1111-4111-8111-111111111111/ref.png",
@@ -271,6 +273,25 @@ describe("image generation reference links", () => {
     expect(result.success, JSON.stringify(result)).toBe(true);
     expect(provider.mock.calls[0]?.[0].inputMediaUrl).toBe(ownFile);
     expect(calls.map((call) => call.url)).toEqual([PROVIDER_IMAGE]);
+  });
+
+  it("refuses a truncated raster after prefetch and releases the hold", async () => {
+    const jpeg = await sharp({
+      create: { width: 128, height: 128, channels: 3, background: "#fff" },
+    }).jpeg().toBuffer();
+    const { calls, provider, deduct, releaseCalls } = await setup(
+      () => new Response(new Uint8Array(jpeg.subarray(0, jpeg.length - 32)), {
+        headers: { "content-type": "image/jpeg" },
+      }),
+    );
+
+    const result = await run(SIGNED_CDN);
+    expect(result.success ? "" : result.message).toContain("could not read");
+    expect(result.success ? null : result.expected).toBe(true);
+    expect(calls.map((call) => call.url)).toEqual([SIGNED_CDN]);
+    expect(provider).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
+    expect(releaseCalls).toEqual([false]);
   });
 
   it("refuses private, metadata and redirect-to-metadata links before any fetch of them", async () => {
