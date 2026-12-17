@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
     maxIntelligence: {
       label: "Massima intelligenza",
       description:
-        "Massimo livello di intelligenza/capacitÃ consentito per il modello",
+        "Livello massimo di intelligenza e capacità consentito per il modello",
     },
     minPrice: {
       label: "Prezzo minimo",

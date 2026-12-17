@@ -364,7 +364,7 @@ export const translations = {
         placeholder: "You are a helpful assistant who specializes in...",
         validation: {
           minLength: "System prompt must be at least 10 characters",
-          maxLength: "System prompt must be less than 5000 skills",
+          maxLength: "System prompt must be less than 5000 characters",
         },
       },
       source: {
@@ -3155,8 +3155,8 @@ export const translations = {
         "Give your skill a memorable name. This is how you and others will identify them.",
       placeholder: "Enter skill name",
       validation: {
-        minLength: "Name must be at least 2 skills",
-        maxLength: "Name must be less than 100 skills",
+        minLength: "Name must be at least 2 characters",
+        maxLength: "Name must be less than 100 characters",
       },
     },
     tagline: {
@@ -3165,7 +3165,7 @@ export const translations = {
         "A catchy one-liner that captures the essence of your skill. Keep it short and descriptive.",
       placeholder: "Enter a short tagline",
       validation: {
-        minLength: "Tagline must be at least 2 skills",
+        minLength: "Tagline must be at least 2 characters",
         maxLength: "Tagline must be less than 500 characters",
       },
     },
@@ -3253,7 +3253,7 @@ export const translations = {
       placeholder: "You are a helpful assistant who specializes in...",
       validation: {
         minLength: "System prompt must be at least 10 characters",
-        maxLength: "System prompt must be less than 5000 skills",
+        maxLength: "System prompt must be less than 5000 characters",
       },
     },
     modelSelection: {

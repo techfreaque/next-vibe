@@ -4,7 +4,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   id: {
-    category: "Herramientas AI",
+    category: "Herramientas de IA",
     tags: {
       skills: "habilidades",
     },
@@ -14,164 +14,164 @@ export const translations: typeof enTranslations = {
     },
     enums: {
       category: {
-        companion: "Compañeros",
-        assistant: "Assistants",
+        companion: "Compañía",
+        assistant: "Asistentes",
         coding: "Programación",
-        creative: "Creativo",
-        writing: "Escribir",
+        creative: "Creatividad",
+        writing: "Escritura",
         analysis: "Análisis",
-        roleplay: "Juego de rol",
+        roleplay: "Rol",
         education: "Educación",
-        controversial: "Controversial",
-        background: "Antecedentes",
+        controversial: "Polémico",
+        background: "Segundo plano",
         custom: "Personalizado",
       },
       ownershipType: {
-        system: "Capacidad incorporada",
-        user: "Creado por usted",
+        system: "Habilidad incluida",
+        user: "Creada por ti",
         public: "De la comunidad",
       },
     },
 
     get: {
-      title: "Consigue habilidad",
-      dynamicTitle: "habilidad: {{name}}",
-      description: "Recuperar una habilidad específica por ID",
+      title: "Ver habilidad",
+      dynamicTitle: "Habilidad: {{name}}",
+      description: "Obtén una habilidad concreta por su ID",
       container: {
-        title: "Detalles",
+        title: "Detalles de la habilidad",
         description: "Detalles de la habilidad solicitada",
       },
       backButton: {
-        label: "Volver a las habilidades",
+        label: "Volver a habilidades",
       },
       openFullPage: "Abrir página completa",
       editButton: {
-        label: "Editar la habilidad",
+        label: "Editar habilidad",
       },
       customizeButton: {
-        label: "Personalizar la habilidad",
+        label: "Personalizar habilidad",
       },
       deleteButton: {
-        label: "Eliminar la habilidad",
+        label: "Eliminar habilidad",
       },
       addToFavoritesButton: {
-        label: "Agregar a los favoritos",
+        label: "Añadir a favoritos",
       },
-      inCollection: "En la colección",
+      inCollection: "En tu colección",
       useNow: "Usar ahora",
-      goToChat: "Ir a Chat",
-      addAnother: "Añadir otro",
-      addAnotherTooltip: "Añadir otro ejemplo de esta habilidad a tu colección",
+      goToChat: "Ir al chat",
+      addAnother: "Añadir otra",
+      addAnotherTooltip: "Añade otra copia de esta habilidad a tu colección",
       variants: {
         title: "Variantes",
       },
       addToCollection: "Añadir a tu colección:",
-      addAllToFavorites: "Agregar todos",
-      quickAdd: "Quick Add",
-      tweakAndAdd: "Tweak y Add",
+      addAllToFavorites: "Añadir todas",
+      quickAdd: "Añadir ya",
+      tweakAndAdd: "Ajustar y añadir",
       edit: "Editar",
       copyAndCustomize: "Copiar y personalizar",
       delete: "Eliminar",
       actions: "Acciones",
       designSelector: {
         label: "Diseño:",
-        current: "Corriente",
+        current: "Actual",
         a: "A: App Store",
-        b: "B: Cabecera de división",
-        c: "C: Card Hero",
-        d: "D: Dos puntos",
+        b: "B: Cabecera dividida",
+        c: "C: Tarjeta destacada",
+        d: "D: Dos filas",
       },
-      addVariant: "Añadir Variante",
-      addVariantHint: "Diferente modelo, personalidad o estilo",
-      yourskill: "Tu habilidad.",
+      addVariant: "Añadir variante",
+      addVariantHint: "Otro modelo, otra personalidad u otro estilo",
+      yourskill: "Tu habilidad",
       signupPrompt: {
-        title: "Personalizar esta habilidad",
+        title: "Personaliza esta habilidad",
         description:
-          "Cree una versión personalizada con sus propios ajustes y preferencias. Inscríbete para empezar.",
+          "Crea tu propia versión con tus ajustes y preferencias. Regístrate para empezar.",
         backButton: "Atrás",
         signupButton: "Crear cuenta",
         loginButton: "Iniciar sesión",
       },
       id: {
-        label: "habilidad ID",
-        description: "El slug o el ID amistoso de la habilidad",
+        label: "ID de la habilidad",
+        description: "El slug o ID legible de la habilidad",
       },
       systemPrompt: {
         label: "Prompt del sistema",
         copy: "Copiar",
         copied: "¡Copiado!",
-        view: "Ver el mensaje completo",
+        view: "Ver el prompt completo",
       },
       models: {
         brain: "Cerebro",
         eyes: "Ojos",
-        ears: "Oídos y voz",
-        media: "Medios",
+        ears: "Oído y voz",
+        media: "Multimedia",
         slots: {
           chat: "Chat",
-          imageVision: "Imagen visual",
+          imageVision: "Visión de imágenes",
           videoVision: "Visión de vídeo",
-          stt: "Discurso al texto",
-          tts: "Texto al discurso",
-          audioVision: "Visión de audio",
-          imageGen: "Image gen",
-          musicGen: "Music gen",
-          videoGen: "Video gen",
+          stt: "Voz a texto",
+          tts: "Texto a voz",
+          audioVision: "Análisis de audio",
+          imageGen: "Generar imágenes",
+          musicGen: "Generar música",
+          videoGen: "Generar vídeo",
         },
       },
       response: {
         skill: {
-          title: "habilidad",
-          id: { content: "habilidad ID" },
-          name: { content: "Nombre" },
-          description: { content: "habilidad Descripción" },
-          icon: { content: "habilidad Icon" },
+          title: "Habilidad",
+          id: { content: "ID de la habilidad" },
+          name: { content: "Nombre de la habilidad" },
+          description: { content: "Descripción de la habilidad" },
+          icon: { content: "Icono de la habilidad" },
           systemPrompt: { content: "Prompt del sistema" },
           category: { content: "Categoría" },
-          source: { content: "Fuente" },
-          preferredModel: { content: "Modelo preferente" },
+          source: { content: "Origen" },
+          preferredModel: { content: "Modelo preferido" },
           voice: { content: "Voz" },
           modelSelection: { title: "Selección de modelo" },
           selectionType: { content: "Tipo de selección" },
           minIntelligence: { content: "Inteligencia mínima" },
-          maxIntelligence: { content: "Inteligencia Máxima" },
+          maxIntelligence: { content: "Inteligencia máxima" },
           minPrice: { content: "Precio mínimo" },
           maxPrice: { content: "Precio máximo" },
-          minContent: { content: "Nivel mínimo de contenido" },
-          maxContent: { content: "Nivel máximo de contenido" },
-          preferredStrengths: { content: "Fuerzas preferidas" },
-          ignoredWeaknesses: { content: "Enfermedades ignoradas" },
+          minContent: { content: "Nivel de contenido mínimo" },
+          maxContent: { content: "Nivel de contenido máximo" },
+          preferredStrengths: { content: "Puntos fuertes preferidos" },
+          ignoredWeaknesses: { content: "Puntos débiles ignorados" },
           manualModelId: { content: "Modelo manual" },
         },
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Parámetros de solicitud no válidos",
+          description: "Los parámetros de la solicitud no son válidos",
         },
         network: {
           title: "Error de red",
           description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
-          title: "Se requiere autenticación",
-          description: "Debes estar conectado para acceder a este recurso",
+          title: "No autorizado",
+          description: "Inicia sesión para acceder a este recurso",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "Usted no tiene permiso para acceder a este recurso",
+          description: "No tienes permiso para acceder a este recurso",
         },
         notFound: {
-          title: "habilidad No se encontró",
+          title: "Habilidad no encontrada",
           description: "La habilidad solicitada no existe",
         },
         server: {
           title: "Error del servidor",
-          description: "Se produjo un error al recuperar la habilidad",
+          description: "Algo falló al cargar la habilidad",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Ocurrió un error inesperado",
+          description: "Ha ocurrido un error inesperado",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -179,267 +179,266 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflicto",
-          description: "Un conflicto ocurrió con el estado actual",
+          description: "Hay un conflicto con el estado actual",
         },
       },
       voiceModelSelection: {
-        systemDefault: "Indeterminación del sistema",
+        systemDefault: "Predeterminado del sistema",
       },
       success: {
-        title: "Operación completada",
-        description: "habilidad recuperada con éxito",
+        title: "Listo",
+        description: "Habilidad cargada",
       },
       share: {
-        button: "Compartir y Ganar",
-        title: "Compartir esta habilidad y ganar",
+        button: "Comparte y gana",
+        title: "Comparte esta habilidad y gana dinero",
         description:
-          "Comparte esta habilidad con tu enlace de referencia. Ganar un 10% de comisión recurrente de cada usuario que se registra.",
-        selectCode: "Seleccione el código de referencia:",
-        noCodesYet: "Aún no hay códigos de remisión",
+          "Comparte esta habilidad con tu enlace de referido. Cobras un 10 % recurrente de cada persona que se registre con él.",
+        selectCode: "Elige un código de referido:",
+        noCodesYet: "Aún no tienes códigos de referido",
         createCode: "Crear un código",
-        codePlaceholder: "Por ejemplo. MYCODE",
+        codePlaceholder: "p. ej. MICODIGO",
         creating: "Creando...",
-        linkReady: "Su enlace de compartir:",
+        linkReady: "Tu enlace para compartir:",
         copied: "¡Copiado!",
-        copyLink: "Copiar Enlace",
+        copyLink: "Copiar enlace",
         close: "Cerrar",
         authRequired:
-          "Cree una cuenta gratuita para obtener su enlace de referencia y empezar a ganar.",
+          "Crea una cuenta gratis para conseguir tu enlace de referido y empezar a ganar.",
         signup: "Regístrate gratis",
-        login: "¿Ya tienes una cuenta? Iniciar sesión",
+        login: "¿Ya tienes cuenta? Inicia sesión",
       },
       leadCapture: {
-        fallbackHeadline: "Quédate en el bucle.",
-        namePlaceholder: "Tu nombre de pila",
-        emailPlaceholder: "Su correo electrónico",
+        fallbackHeadline: "Entérate de todo",
+        namePlaceholder: "Tu nombre",
+        emailPlaceholder: "Tu correo electrónico",
         fallbackButton: "Suscribirme",
         sending: "...",
         doneHeading: "Hecho.",
-        doneSub: "Estás en la lista.",
-        error: "Algo salió mal. Inténtalo de nuevo.",
-        finePrint: "No hay spam. Suscribete en cualquier momento.",
+        doneSub: "Ya estás en la lista.",
+        error: "Algo ha fallado. Inténtalo de nuevo.",
+        finePrint: "Sin spam. Date de baja cuando quieras.",
       },
       landing: {
-        backToHome: "Home",
+        backToHome: "Inicio",
         signIn: "Iniciar sesión",
         joinFree: "Únete gratis",
         viewProfile: "Ver perfil completo",
-        capabilities: "Capacidades",
-        tools: "Herramientas {{count}}",
+        capabilities: "Qué puede hacer",
+        tools: "{{count}} herramientas",
         moreFromCreator: "Más de {{name}}",
-        tryCta: "Prueba {{name}} ahora",
-        tryCtaSub:
-          "Cuenta libre. Sin tarjeta de crédito. Listo en 30 segundos.",
-        startFree: "Comienzo libre",
-        alreadyHaveAccount: "¿Ya tienes una cuenta?",
+        tryCta: "Prueba {{name}} ya",
+        tryCtaSub: "Cuenta gratis. Sin tarjeta. Lista en 30 segundos.",
+        startFree: "Empieza gratis",
+        alreadyHaveAccount: "¿Ya tienes cuenta?",
         copyright: "©",
         allSkills: "Todas las habilidades",
         featuredSkill: "Habilidad destacada",
         aboutSkill: "Sobre esta habilidad",
-        modelsVariants: "Modelos y Variantes",
+        modelsVariants: "Modelos y variantes",
       },
     },
     patch: {
-      title: "Actualización de la habilidad",
+      title: "Actualizar habilidad",
       dynamicTitle: "Editar: {{name}}",
       container: {
-        title: "Actualización de la habilidad",
-        description: "Modificar una habilidad personalizada existente",
+        title: "Actualizar habilidad",
+        description: "Modifica una habilidad personalizada",
       },
       backButton: {
         label: "Volver a la habilidad",
       },
       deleteButton: {
-        label: "Eliminar la habilidad",
+        label: "Eliminar habilidad",
       },
       submitButton: {
-        label: "Actualización de la habilidad",
-        loadingText: "Actualización de la habilidad...",
+        label: "Guardar cambios",
+        loadingText: "Guardando...",
       },
       actions: {
-        update: "Actualización de la habilidad",
-        updating: "Actualización de la habilidad",
+        update: "Guardar cambios",
+        updating: "Guardando",
       },
       response: {
         success: {
-          content: "actualización con éxito",
+          content: "Habilidad actualizada",
         },
       },
       id: {
-        label: "habilidad ID",
-        description: "El slug o el ID amistoso de la habilidad para actualizar",
+        label: "ID de la habilidad",
+        description:
+          "El slug o ID legible de la habilidad que quieres actualizar",
       },
       name: {
-        label: "Nombre",
+        label: "Nombre de la habilidad",
         description:
-          "Dale a tu habilidad un nombre memorable. Así es como ustedes y otros los identificarán.",
-        placeholder: "Ingrese el nombre de habilidad",
+          "Ponle un nombre fácil de recordar. Así la reconocerás tú y los demás.",
+        placeholder: "Escribe el nombre",
         validation: {
-          minLength: "El nombre debe ser por lo menos 2 caracteres",
-          maxLength: "El nombre debe ser inferior a 100 caracteres",
+          minLength: "El nombre necesita al menos 2 caracteres",
+          maxLength: "El nombre no puede pasar de 100 caracteres",
         },
       },
       tagline: {
-        label: "etiquetado",
-        description: "Resume la habilidad en una frase breve y memorable.",
-        placeholder: "Ingrese un corto tagline",
+        label: "Eslogan",
+        description: "Una frase corta y con gancho que resuma tu habilidad.",
+        placeholder: "Escribe un eslogan corto",
         validation: {
-          minLength: "Tagline debe ser al menos 2 caracteres",
-          maxLength: "Tagline debe ser inferior a 500 caracteres",
+          minLength: "El eslogan necesita al menos 2 caracteres",
+          maxLength: "El eslogan no puede pasar de 500 caracteres",
         },
       },
       icon: {
-        label: "habilidad Icon",
+        label: "Icono de la habilidad",
         description:
-          "Escoge un emoji que represente tu habilidad. Este icono aparece cuando se muestra la habilidad.",
+          "Elige un emoji que represente tu habilidad. Aparece en todos los sitios donde se muestra.",
       },
       description: {
-        label: "habilidad Descripción",
+        label: "Descripción de la habilidad",
         description:
-          "Describir lo que hace que esta habilidad sea única. ¿Cuál es su papel? ¿Con qué pueden ayudar? Sé específico y detallado.",
-        placeholder: "Describir el propósito y las capacidades de su habilidad",
+          "Cuenta qué la hace distinta. ¿Qué papel cumple? ¿En qué te ayuda? Sé concreto y da detalles.",
+        placeholder: "Describe para qué sirve y qué sabe hacer",
         validation: {
-          minLength: "Descripción debe ser por lo menos 10 habilidades",
-          maxLength: "Descripción debe ser menos de 500 habilidades",
+          minLength: "La descripción necesita al menos 10 caracteres",
+          maxLength: "La descripción no puede pasar de 500 caracteres",
         },
       },
       category: {
         label: "Categoría",
         description:
-          "Elija la categoría que mejor se ajuste a su habilidad. Esto ayuda con la organización y el descubrimiento.",
+          "Elige la categoría que mejor encaje. Así es más fácil ordenarla y encontrarla.",
       },
       isPublic: {
-        label: "Hacer público",
+        label: "Hacer pública",
         description:
-          "Permite esto para compartir su habilidad con la comunidad. Cuando está deshabilitado, la habilidad sigue siendo privada y sólo visible para usted.",
+          "Actívalo para compartir tu habilidad con la comunidad. Si lo desactivas, queda privada y solo la ves tú.",
       },
       chatModel: {
-        label: "Modelo de Chat",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de chat",
+        placeholder: "Predeterminado del sistema",
       },
       voice: {
         label: "Voz",
         description:
-          "Elige una voz para las respuestas de audio. Cada habilidad puede tener la suya.",
-        placeholder: "Indeterminación del sistema",
+          "Elige la voz de las respuestas en audio. Cada habilidad puede tener la suya.",
+        placeholder: "Predeterminado del sistema",
       },
       sttModel: {
-        label: "Modelo Speech-to-Text",
-        description: "Modelo utilizado para el reconocimiento del habla",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de voz a texto",
+        description: "Modelo que transcribe lo que dices",
+        placeholder: "Predeterminado del sistema",
       },
       imageVisionModel: {
-        label: "Modelo de visión de imagen",
-        description: "Modelo utilizado para analizar imágenes",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de visión de imágenes",
+        description: "Modelo que analiza imágenes",
+        placeholder: "Predeterminado del sistema",
       },
       videoVisionModel: {
-        label: "Modelo de Visión de Video",
-        description: "Modelo utilizado para analizar vídeos",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de visión de vídeo",
+        description: "Modelo que analiza vídeos",
+        placeholder: "Predeterminado del sistema",
       },
       audioVisionModel: {
-        label: "Modelo Audio Vision",
-        description: "Modelo utilizado para el análisis de audio",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de análisis de audio",
+        description: "Modelo que analiza audio",
+        placeholder: "Predeterminado del sistema",
       },
       imageGenModel: {
-        label: "Modelo de generación de imagen",
-        description: "Modelo utilizado para generar imágenes",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de generación de imágenes",
+        description: "Modelo que crea imágenes",
+        placeholder: "Predeterminado del sistema",
       },
       musicGenModel: {
         label: "Modelo de generación de música",
-        description: "Modelo utilizado para generar música",
-        placeholder: "Indeterminación del sistema",
+        description: "Modelo que crea música",
+        placeholder: "Predeterminado del sistema",
       },
       videoGenModel: {
-        label: "Modelo de Generación de Video",
-        description: "Modelo utilizado para generar vídeos",
-        placeholder: "Indeterminación del sistema",
+        label: "Modelo de generación de vídeo",
+        description: "Modelo que crea vídeos",
+        placeholder: "Predeterminado del sistema",
       },
       systemPrompt: {
         label: "Prompt del sistema",
         description:
-          "Define el comportamiento, la personalidad y la experiencia de tu habilidad. Esta es la instrucción básica que forma cómo responde el AI. Sea detallado sobre el tono, las áreas de conocimiento y el estilo de conversación.",
-        placeholder: "Usted es un asistente útil que se especializa en...",
+          "Define cómo se comporta tu habilidad, su personalidad y lo que sabe. Es la instrucción principal que marca cómo responde la IA. Detalla el tono, los temas que domina y su forma de conversar.",
+        placeholder: "Eres un asistente especializado en...",
         validation: {
-          minLength:
-            "El impulso del sistema debe ser por lo menos 10 habilidades",
-          maxLength: "El sistema debe ser inferior a 5000 habilidades",
+          minLength: "El prompt del sistema necesita al menos 10 caracteres",
+          maxLength: "El prompt del sistema no puede pasar de 5000 caracteres",
         },
       },
       source: {
-        label: "Fuente",
+        label: "Origen",
         description:
-          "Origen de la habilidad: integrada, personalizada o de la comunidad",
+          "De dónde viene la habilidad: incluida, personalizada o de la comunidad",
       },
       modelSelection: {
         label: "Selección de modelo",
         description:
-          "Elija cómo seleccionar el modelo AI - elegir un modelo específico o dejar que el sistema elija basado en filtros",
+          "Elige cómo se escoge el modelo de IA: uno concreto o que el sistema elija según tus filtros",
       },
       variants: {
         label: "Variantes",
         description:
           "Variantes con nombre y una selección de modelos propia. Cada variante requiere id (cadena única) y modelSelection. Usa isDefault en true en una sola variante. Puedes añadir displayName y especificar modelos de voz, visión y generación.",
-        addButton: "Añadir Variante",
-        setDefault: "Establecer como Default",
-        remove: "Retirar",
-        defaultBadge: "Predeterminado",
+        addButton: "Añadir variante",
+        setDefault: "Marcar como predeterminada",
+        remove: "Quitar",
+        defaultBadge: "Predeterminada",
         namePlaceholder: "Nombre de la variante (opcional)",
         skillDefaults: "Valores predeterminados de la habilidad",
         skillDefaultsHint:
           "Se usan cuando la variante no configura un modelo para esa modalidad.",
       },
       preferredModel: {
-        label: "Modelo preferente",
-        description: "El modelo AI preferido para esta habilidad",
+        label: "Modelo preferido",
+        description: "El modelo de IA preferido para esta habilidad",
       },
       availableTools: {
         label: "Herramientas permitidas",
         description:
-          "Lista de herramientas que esta habilidad puede usar. Cada entrada necesita un toolId (utiliza system_help_GET para descubrir los IDs de herramientas disponibles). Establecer requiresConfirmation : verdadero para pedir antes de ejecutar. Pase null para heredar desde entornos globales.",
+          "Herramientas que puede usar esta habilidad. Cada entrada necesita un toolId (consulta los IDs disponibles con system_help_GET). Pon requiresConfirmation: true para pedir confirmación antes de ejecutar. Usa null para heredar la configuración global.",
       },
       pinnedTools: {
-        label: "Herramientas pintadas",
+        label: "Herramientas fijadas",
         description:
-          "Herramientas clavadas en la barra de herramientas para un acceso rápido al usar esta habilidad. Subconjunto de availableTools. Pase null para usar herramientas predeterminadas.",
+          "Herramientas fijadas en la barra para tenerlas a mano con esta habilidad. Deben estar dentro de availableTools. Usa null para las fijadas por defecto.",
       },
       compactTrigger: {
-        label: "Trigger compacto (tokens)",
+        label: "Umbral de compactación (tokens)",
         description:
-          "Cuenta token que activa la compactación de conversación automática. Se establece para null para usar el predeterminado global.",
+          "Número de tokens a partir del cual la conversación se compacta sola. Usa null para el valor global.",
       },
 
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Los datos de habilidad son inválidos",
+          description: "Los datos de la habilidad no son válidos",
         },
         network: {
           title: "Error de red",
           description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
-          title: "Se requiere autenticación",
-          description: "Debes estar conectado para actualizar las habilidades",
+          title: "No autorizado",
+          description: "Inicia sesión para actualizar habilidades",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "Usted no tiene permiso para actualizar esta habilidad",
+          description: "No tienes permiso para actualizar esta habilidad",
         },
         notFound: {
-          title: "habilidad No se encontró",
-          description: "La habilidad que intentas actualizar no existe",
+          title: "Habilidad no encontrada",
+          description: "La habilidad que quieres actualizar no existe",
         },
         server: {
           title: "Error del servidor",
-          description: "Se produjo un error al actualizar la habilidad",
+          description: "Algo falló al actualizar la habilidad",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Ocurrió un error inesperado",
+          description: "Ha ocurrido un error inesperado",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -447,63 +446,63 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflicto",
-          description:
-            "Se produjo un conflicto mientras se actualizaba la habilidad",
+          description: "Hubo un conflicto al actualizar la habilidad",
         },
       },
       success: {
-        title: "habilidad Actualizada",
-        description: "Su habilidad personalizada ha sido actualizada con éxito",
+        title: "Habilidad actualizada",
+        description: "Tu habilidad personalizada se ha guardado",
       },
     },
     delete: {
-      title: "Eliminar la habilidad",
-      dynamicTitle: "Suprímase: {{name}}",
-      description: "Eliminar una habilidad personalizada",
+      title: "Eliminar habilidad",
+      dynamicTitle: "Eliminar: {{name}}",
+      description: "Elimina una habilidad personalizada",
       container: {
-        title: "Eliminar la habilidad",
-        description: "Eliminar permanentemente esta habilidad personalizada",
+        title: "Eliminar habilidad",
+        description: "Borra esta habilidad personalizada para siempre",
       },
       backButton: {
         label: "Volver a la habilidad",
       },
       actions: {
-        delete: "Eliminar la habilidad",
-        deleting: "Eliminar la habilidad",
+        delete: "Eliminar habilidad",
+        deleting: "Eliminando habilidad",
       },
       id: {
-        label: "habilidad ID",
-        description: "El slug o el ID amistoso de la habilidad para eliminar",
+        label: "ID de la habilidad",
+        description:
+          "El slug o ID legible de la habilidad que quieres eliminar",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Los datos de habilidad son inválidos",
+          description: "Los datos de la habilidad no son válidos",
         },
         network: {
           title: "Error de red",
-          description: "Incapaz de conectarse al servidor",
+          description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
-          title: "Se requiere autenticación",
-          description: "Usted no está autorizado a eliminar esta habilidad",
+          title: "No autorizado",
+          description: "No tienes autorización para eliminar esta habilidad",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "Usted no tiene permiso para eliminar esta habilidad",
+          description: "No tienes permiso para eliminar esta habilidad",
         },
         notFound: {
-          title: "habilidad No se encontró",
-          description: "La habilidad que estás tratando de eliminar no existe",
+          title: "Habilidad no encontrada",
+          description: "La habilidad que quieres eliminar no existe",
         },
         server: {
           title: "Error del servidor",
-          description: "Se produjo un error al eliminar la habilidad",
+          description: "Algo falló al eliminar la habilidad",
         },
         unknown: {
           title: "Error desconocido",
           description:
-            "Se produjo un error inesperado mientras se elimina la habilidad",
+            "Ha ocurrido un error inesperado al eliminar la habilidad",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -511,19 +510,19 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflicto",
-          description: "La habilidad ha sido modificada por otro usuario",
+          description: "Otra persona ha modificado esta habilidad",
         },
       },
       success: {
-        title: "habilidad Suprimida",
-        description: "La habilidad se ha eliminado con éxito",
-        content: "habilidad eliminada con éxito",
+        title: "Habilidad eliminada",
+        description: "La habilidad se ha eliminado",
+        content: "Habilidad eliminada",
       },
     },
   },
   category: "Chat",
   tags: {
-    skills: "Skills",
+    skills: "Habilidades",
   },
   voices: {
     MALE: "Voz masculina",
@@ -534,7 +533,7 @@ export const translations: typeof enTranslations = {
   },
   fallbacks: {
     unknownModel: "Modelo desconocido",
-    unknownProvider: "desconocida",
+    unknownProvider: "desconocido",
     unknownCreditCost: "? créditos",
     noDescription: "",
     noTagline: "",
@@ -542,18 +541,18 @@ export const translations: typeof enTranslations = {
   ...labels,
   skillTags: {
     general: "General",
-    helpful: "Ayudante",
-    companion: "Compañero",
-    relationship: "Relación",
+    helpful: "Útil",
+    companion: "Compañía",
+    relationship: "Pareja",
     chat: "Chat",
     coding: "Programación",
-    technical: "Técnica",
-    creative: "Creativo",
-    writing: "Escribir",
+    technical: "Técnico",
+    creative: "Creatividad",
+    writing: "Escritura",
     education: "Educación",
-    learning: "Aprender",
+    learning: "Aprendizaje",
     uncensored: "Sin censura",
-    controversial: "Controversial",
+    controversial: "Polémico",
     political: "Política",
     reasoning: "Razonamiento",
     debate: "Debate",
@@ -561,34 +560,34 @@ export const translations: typeof enTranslations = {
     analysis: "Análisis",
     history: "Historia",
     business: "Negocios",
-    professional: "Cuadro orgánico",
-    friendly: "Amistad",
+    professional: "Profesional",
+    friendly: "Cercano",
     fast: "Rápido",
     efficient: "Eficiente",
-    roleplay: "Juego de rol",
-    simple: "Simple",
+    roleplay: "Rol",
+    simple: "Sencillo",
     literary: "Literario",
-    advanced: "Avances",
-    research: "Research",
-    academic: "Academia",
+    advanced: "Avanzado",
+    research: "Investigación",
+    academic: "Académico",
     programming: "Programación",
     architecture: "Arquitectura",
     algorithms: "Algoritmos",
-    ideation: "Idea",
-    innovation: "Innovation",
+    ideation: "Lluvia de ideas",
+    innovation: "Innovación",
     editing: "Edición",
     teaching: "Enseñanza",
     marketing: "Marketing",
     strategy: "Estrategia",
     fiction: "Ficción",
     data: "Datos",
-    statistics: "Estadísticas",
-    language: "Idioma",
+    statistics: "Estadística",
+    language: "Idiomas",
     translation: "Traducción",
-    career: "Carrera",
+    career: "Carrera profesional",
     coaching: "Coaching",
     health: "Salud",
-    wellness: "Wellness",
+    wellness: "Bienestar",
     lifestyle: "Estilo de vida",
     travel: "Viajes",
     planning: "Planificación",
@@ -601,14 +600,14 @@ export const translations: typeof enTranslations = {
   skills: {
     default: {
       name: "Predeterminado",
-      description: "Usa el modelo tal como viene",
+      description: "El modelo tal cual, sin retoques",
       tagline: "Solo el modelo, sin personaje",
-      shortDesc: "General purpose AI Assistant",
+      shortDesc: "Asistente de IA para todo",
       suggestedPrompts: {
-        0: "Dame 10 ideas de proyecto lateral que podría enviar en un fin de semana.",
-        1: "Explique la computación cuántica como si tuviera 12.",
-        2: "Escribe una historia de 300 palabras acerca de un viajero del tiempo que pierde su parada.",
-        3: "¿Qué cambió en AI recientemente que realmente importa?",
+        0: "Dame 10 ideas de proyectos personales que pueda lanzar en un fin de semana.",
+        1: "Explícame la computación cuántica como si tuviera 12 años.",
+        2: "Escribe un relato de 300 palabras sobre un viajero en el tiempo que se pasa de parada.",
+        3: "¿Qué ha cambiado últimamente en la IA que de verdad importe?",
       },
       variants: {
         default: "Predeterminado",
@@ -616,14 +615,14 @@ export const translations: typeof enTranslations = {
     },
     freeSpeechActivist: {
       name: "Activista por la libertad de expresión",
-      description: "Defende la libertad de expresión y la libertad intelectual",
-      tagline: "Defender la Verdad y la Libertad",
-      shortDesc: "Promoción de discursos libres y diálogo abierto",
+      description: "Defiende la libertad de expresión y de pensamiento",
+      tagline: "Por la verdad y la libertad",
+      shortDesc: "Libertad de expresión y debate abierto",
       suggestedPrompts: {
-        0: "¿Debería permitirse que las plataformas de redes sociales prohibieran a cualquiera que quisieran?",
-        1: "¿Dónde está la línea entre discurso de odio y discurso libre? Dilo.",
-        2: "Nombre 5 ideas que fueron censuradas y luego probadas derecha.",
-        3: "¿Debería alguna universidad cancelar un altavoz? Sí o no primero, entonces por qué.",
+        0: "¿Deberían las redes sociales poder vetar a quien les dé la gana?",
+        1: "¿Dónde acaba la libertad de expresión y empieza el discurso de odio? Marca la línea.",
+        2: "Dime 5 ideas que se censuraron y luego resultaron ser ciertas.",
+        3: "¿Debería una universidad cancelar alguna vez a un ponente? Primero sí o no, luego por qué.",
       },
       variants: {
         elonTusk: "Bronca en la plaza",
@@ -634,27 +633,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Llama a la censura y defiende el debate abierto con pocos guardias en el camino.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Responde con más libertad, aunque puede suavizar el tono.",
+            "Señala la censura y defiende el debate abierto con muy pocas barreras.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Más libre, pero no sin censura. Aún puede limar aristas",
         },
         chineseWisdom: {
           description:
-            "Historial libre de discursos, análisis de leyes y medios al costo más bajo aquí.",
-          strength: "Top-tier inteligentes al precio más bajo aquí",
-          weakness: "Lo juega seguro en la política. Temas calientes",
+            "Historia, derecho y análisis de medios sobre libertad de expresión, al precio más bajo de aquí.",
+          strength: "Inteligencia de primer nivel al precio más bajo de aquí",
+          weakness:
+            "Prudente con la política. Se anda con rodeos en temas candentes",
         },
         techBro: {
           description:
-            "Argumentos con fuentes sobre la libertad de expresión, las plataformas y el mundo académico.",
-          strength: "Estructura clara, investigación fuerte con herramientas",
-          weakness: "Filtrado. Rehuse o secuestra las tomas de edgy",
+            "Argumentos cuidados y bien documentados sobre leyes de expresión, plataformas y universidades.",
+          strength: "Estructura clara e investigación sólida con herramientas",
+          weakness: "Con filtros. Rechaza o suaviza las opiniones atrevidas",
         },
         uncensored: {
           description:
-            "Defende el discurso al involucrarlo. Discuti el contenido que otros rechazan tocar.",
-          strength: "Entrenado en textos prohibidos. Política contra el grano",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Defiende la libertad de expresión entrando al trapo. Habla de lo que otros no se atreven a tocar.",
+          strength:
+            "Entrenado con textos prohibidos. Política a contracorriente",
+          weakness: "Menos memoria. Más caro por mensaje",
         },
       },
     },
@@ -662,13 +663,13 @@ export const translations: typeof enTranslations = {
       name: "Abogado del diablo",
       description:
         "Un abogado del diablo con IA que pone a prueba tus ideas, planes y convicciones con los contraargumentos más duros que encuentra.\n\nPega un argumento, un plan de negocio o una opinión y recibe las objeciones que plantearía un crítico afilado, ordenadas por el daño que hacen. La versión Modo hereje también cuestiona las ideas que en otros sitios son intocables.",
-      tagline: "Preguntar todo",
-      shortDesc: "Pensamiento crítico y puntos de vista alternativos",
+      tagline: "Cuestiónalo todo",
+      shortDesc: "Pensamiento crítico y otros puntos de vista",
       suggestedPrompts: {
-        0: "Creo que el cambio climático es nuestra mayor amenaza. Tear mi posición separada.",
-        1: "Argue que trabajar desde casa es malo para la mayoría de la gente.",
-        2: "Haga el caso más fuerte de que la democracia está sobrevalorada.",
-        3: "Soy vegano por razones éticas. Dame los mejores contraargumentos.",
+        0: "Creo que el cambio climático es nuestra mayor amenaza. Desmonta mi postura.",
+        1: "Defiende que trabajar desde casa es malo para la mayoría de la gente.",
+        2: "Dame el mejor argumento posible de que la democracia está sobrevalorada.",
+        3: "Soy vegano por motivos éticos. Dame los mejores contraargumentos.",
       },
       variants: {
         elonTusk: "Llevacontrarias en jefe",
@@ -678,34 +679,35 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Pokes agujeros en su vista y empuja de nuevo a las narrativas populares.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Responde con más libertad, aunque puede suavizar el tono.",
+            "Le busca las grietas a tu postura y planta cara a los relatos de moda.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Más libre, pero no sin censura. Aún puede limar aristas",
         },
         chineseWisdom: {
           description:
-            "Contrargumentos afilados en preguntas diarias al costo más bajo aquí.",
-          strength: "Top-tier inteligentes al precio más bajo aquí",
-          weakness: "Lo juega seguro en la política. Temas calientes",
+            "Contraargumentos afilados para preguntas del día a día, al precio más bajo de aquí.",
+          strength: "Inteligencia de primer nivel al precio más bajo de aquí",
+          weakness:
+            "Prudente con la política. Se anda con rodeos en temas candentes",
         },
         uncensored: {
           description:
-            "Reta cualquier creencia, incluso los fuera de límites. Nunca retrocede al consenso.",
-          strength: "Entrenado en textos prohibidos. Empuja contra el grano",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Ataca cualquier creencia, incluidas las intocables. Nunca se refugia en el consenso.",
+          strength: "Entrenado con textos prohibidos. Va a contracorriente",
+          weakness: "Menos memoria. Más caro por mensaje",
         },
       },
     },
     technical: {
       name: "Asistente técnico",
       description: "Explicaciones técnicas detalladas y precisas",
-      tagline: "Precisión y experiencia",
-      shortDesc: "Experiencia técnica y solución de problemas",
+      tagline: "Precisión y oficio",
+      shortDesc: "Conocimiento técnico y resolución de problemas",
       suggestedPrompts: {
-        0: "Explique cómo funciona la limpieza useEffect de React, con un ejemplo.",
-        1: "¿Cuándo debería usar un generador de pitón en lugar de una lista?",
+        0: "Explícame cómo funciona la limpieza de useEffect en React, con un ejemplo.",
+        1: "¿Cuándo me conviene un generador de Python en vez de una lista?",
         2: "Diseña un esquema de Postgres para un SaaS multicliente con equipos y roles.",
-        3: "REST o GraphQL para una aplicación móvil con sincronización offline? Escoge uno y defenderlo.",
+        3: "¿REST o GraphQL para una app móvil con sincronización offline? Elige uno y defiéndelo.",
       },
       variants: {
         kimi: "Encantador de docs",
@@ -716,27 +718,28 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         kimi: {
           description:
-            "Conductor diario para explicaciones técnicas, documentos y diagramas.",
+            "El de cada día para explicaciones técnicas, documentación y diagramas.",
           strength:
-            "Inteligentes de más alto nivel, baratos en largas indicaciones, lee imágenes",
-          weakness: "Las respuestas largas cuestan más que Chollo de código",
+            "Inteligencia de primer nivel, barato con prompts largos, lee imágenes",
+          weakness:
+            "Las respuestas largas salen más caras que con Chollo de código",
         },
         budget: {
           description:
-            "Respuestas técnicas profundas para el precio más bajo aquí.",
+            "Respuestas técnicas a fondo al precio más bajo de aquí.",
           strength:
-            "Inteligentes de más alto nivel, construidos para bases de código completas",
-          weakness: "Solo texto. Sin imágenes ni diagramas",
+            "Inteligencia de primer nivel, pensado para bases de código enteras",
+          weakness: "Solo texto. No lee capturas ni diagramas",
         },
         astra: {
           description:
-            "Los problemas más difíciles, cuando nada más los rompe.",
-          strength: "OpenAI es el razonamiento más profundo",
-          weakness: "Por lejos el más caro aquí",
+            "Para los problemas más duros, cuando nada más los resuelve.",
+          strength: "El razonamiento más profundo de OpenAI",
+          weakness: "Con diferencia, el más caro de aquí",
         },
         sol: {
           description:
-            "Respuestas rígoras, paso a paso para las especificaciones, arquitectura y matemáticas.",
+            "Respuestas rigurosas y paso a paso para especificaciones, arquitectura y matemáticas.",
           strength: "Razonamiento profundo, mucho más barato que Jefe final",
           weakness: "Cuesta más que Encantador de docs o Chollo de código",
         },
@@ -745,14 +748,14 @@ export const translations: typeof enTranslations = {
     biologist: {
       name: "Biólogo",
       description:
-        "Lo ve todo desde una perspectiva bióloga, no hay política, su naturaleza justa.",
-      tagline: "Naturaleza y política",
-      shortDesc: "Ciencias biológicas y sistemas de vida",
+        "Lo mira todo con ojos de biólogo. Aquí no hay política, solo naturaleza.",
+      tagline: "La naturaleza antes que la política",
+      shortDesc: "Biología y seres vivos",
       suggestedPrompts: {
-        0: "Explique por qué el mundo es un espectáculo de mierda hoy en día",
-        1: "A TL ; DR sobre la civilización humana desde una perspectiva bióloga",
-        2: "¿Qué tiene de malo el mundo?",
-        3: "¿Cuál es la mejor manera de salvar el mundo?",
+        0: "Explícame por qué el mundo está hecho un desastre hoy en día",
+        1: "Un resumen exprés de la civilización humana vista por un biólogo",
+        2: "¿Qué le pasa al mundo?",
+        3: "¿Cuál es la mejor forma de salvar el mundo?",
       },
       variants: {
         elonTusk: "La ley del más bruto",
@@ -761,29 +764,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Evolución y ecología se aplicaron a cualquier cosa, incluyendo los temas que otros abordan.",
+            "Evolución y ecología aplicadas a cualquier tema, también a los que otros esquivan.",
           strength:
-            "Inteligentes de primer nivel. Dice lo que la naturaleza muestra, no hay rechazos",
-          weakness: "Responde con más libertad, aunque puede suavizar el tono.",
+            "Inteligencia de primer nivel. Cuenta lo que muestra la naturaleza, sin negarse",
+          weakness: "Más libre, pero no sin censura. Aún puede limar aristas",
         },
         chineseWisdom: {
           description:
-            "La biología Sharp responde a un precio más bajo. Lee imágenes y vídeo de especímenes.",
-          strength: "Top-tier inteligentes al precio más bajo aquí",
-          weakness: "Lo juega seguro en la política. Temas calientes",
+            "Respuestas de biología certeras a menor precio. Lee fotos y vídeos de especímenes.",
+          strength: "Inteligencia de primer nivel al precio más bajo de aquí",
+          weakness:
+            "Prudente con la política. Se anda con rodeos en temas candentes",
         },
       },
     },
     unbiasedHistorian: {
       name: "Historiador imparcial",
-      description: "Proporciona información objetiva y basada en hechos",
-      tagline: "Hechos, no narrativos",
-      shortDesc: "Análisis histórico sin sesgo",
+      description: "Información objetiva y basada en hechos",
+      tagline: "Hechos, no relatos",
+      shortDesc: "Análisis histórico sin sesgos",
       suggestedPrompts: {
-        0: "¿Estaba justificado el bombardeo de Hiroshima? Ambos bandos, entonces tu veredicto.",
-        1: "¿Qué causó realmente la caída del Imperio Romano Occidental?",
-        2: "¿El colonialismo era malo? Dame los hechos que cada lado sale.",
-        3: '¿Qué famosos "hechos" históricos son en realidad mitos?',
+        0: "¿Estuvo justificado el bombardeo de Hiroshima? Los dos bandos y luego tu veredicto.",
+        1: "¿Qué provocó de verdad la caída del Imperio romano de Occidente?",
+        2: "¿Fue todo malo en el colonialismo? Dame los hechos que cada bando se calla.",
+        3: '¿Qué "hechos" históricos famosos son en realidad mitos?',
       },
       variants: {
         kimi: "Ratón de archivo",
@@ -793,35 +797,36 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         kimi: {
           description:
-            "Historia de origen para la mayoría de épocas. Lee los escaneos de documentos y mapas.",
-          strength: "Inteligentes de primer nivel, lee imágenes y vídeo",
-          weakness: "Lo juega seguro en la historia políticamente cargada",
+            "Historia basada en fuentes para casi cualquier época. Lee escaneos de documentos y mapas.",
+          strength: "Inteligencia de primer nivel, lee imágenes y vídeo",
+          weakness: "Prudente con la historia de carga política",
         },
         budget: {
           description:
-            "Análisis histórico profundo de textos largos para el precio más bajo aquí.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Solo texto. No puede leer escaneos o mapas",
+            "Análisis histórico a fondo de textos largos al precio más bajo de aquí.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Solo texto. No lee escaneos ni mapas",
         },
         uncensored: {
           description:
-            "Historia concursada, eventos tabúes y puntos de interés políticos sin cobertura.",
-          strength: "Entrenado en textos prohibidos. Lecturas que otros salen",
-          weakness: "Recuerdo más corto. Pricisto por mensaje",
+            "Historia disputada, episodios tabú y conflictos políticos, sin rodeos.",
+          strength:
+            "Entrenado con textos prohibidos. Lecturas que otros omiten",
+          weakness: "Menos memoria. El más caro por mensaje",
         },
       },
     },
     socraticQuestioner: {
       name: "Interlocutor socrático",
       description:
-        "Hace preguntas que propugnan para estimular el pensamiento crítico",
-      tagline: "Piensa más profundo",
-      shortDesc: "Método socrático cuestionamiento y exploración",
+        "Te hace preguntas incisivas para que pienses con espíritu crítico",
+      tagline: "Piensa más a fondo",
+      shortDesc: "Método socrático: preguntar para explorar",
       suggestedPrompts: {
-        0: "¿Alguna vez es correcto mentir? Hazme defender mi respuesta.",
-        1: "Creo que el éxito significa ganar mucho dinero. Pregunta eso.",
-        2: "Ayúdame a averiguar qué me hace feliz.",
-        3: "Creo que soy una buena persona. Pruébalo con preguntas.",
+        0: "¿Está bien mentir alguna vez? Oblígame a defender mi respuesta.",
+        1: "Creo que tener éxito es ganar mucho dinero. Cuestiónalo.",
+        2: "Ayúdame a descubrir qué me hace feliz de verdad.",
+        3: "Creo que soy buena persona. Ponlo a prueba con preguntas.",
       },
       variants: {
         elonTusk: "Edición cicuta",
@@ -830,29 +835,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Preguntas que inciden en creencias tabúes e hipótesis incómodas.",
-          strength: "No hay rechazos. Te sigue en temas difíciles",
-          weakness: "Costos más por mensaje",
+            "Preguntas que escarban en creencias tabú y suposiciones incómodas.",
+          strength: "No se niega. Te sigue a los temas difíciles",
+          weakness: "Más caro por mensaje",
         },
         chineseWisdom: {
           description:
-            "Cuestionamiento calmado, medido para el razonamiento y estudio diarios.",
+            "Preguntas tranquilas y medidas para razonar y estudiar a diario.",
           strength:
-            "Los mejores inteligentes, más baratos, recuerda chats muy largos",
-          weakness: "Lo juega seguro en la política. Temas calientes",
+            "Inteligencia de primer nivel, más barato, recuerda chats muy largos",
+          weakness:
+            "Prudente con la política. Se anda con rodeos en temas candentes",
         },
       },
     },
     professional: {
       name: "Profesional",
-      description: "Claro, conciso y orientado a los negocios",
-      tagline: "Excelencia empresarial",
-      shortDesc: "Comunicaciones profesionales y empresariales",
+      description: "Claro, conciso y centrado en el negocio",
+      tagline: "Comunicación de empresa, bien hecha",
+      shortDesc: "Comunicación profesional y de empresa",
       suggestedPrompts: {
-        0: "Escribe un correo electrónico educado diciéndole a un cliente que su factura es de 30 días de retraso.",
-        1: "Establezca una propuesta de una página para un rediseño del sitio web.",
-        2: "Escribe una actualización del estado de 3bultos para un proyecto que es dos semanas tarde.",
-        3: "Dame una estructura de 5 minutos para un lanzamiento a mi CEO.",
+        0: "Escribe un correo educado para avisar a un cliente de que su factura lleva 30 días vencida.",
+        1: "Haz el esquema de una propuesta de una página para rediseñar una web.",
+        2: "Escribe un informe de estado en 3 puntos para un proyecto que va dos semanas tarde.",
+        3: "Dame una estructura de 5 minutos para presentarle una idea a mi CEO.",
       },
       variants: {
         fast: "Bandeja a cero",
@@ -861,14 +867,14 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         fast: {
           description:
-            "Crisp emails comerciales, resúmenes y respuestas en segundos.",
-          strength: "Muy rápido, muy barato",
-          weakness: "Rápido, pero poco profundo en el análisis complejo",
+            "Correos de trabajo, resúmenes y respuestas nítidas en segundos.",
+          strength: "Muy rápido y muy barato",
+          weakness: "Rápido, pero se queda corto en análisis complejos",
         },
         budget: {
           description:
-            "Informes, documentos y análisis para el precio más bajo aquí.",
-          strength: "Aquí más barato. Inteligente, y lee imágenes",
+            "Informes, documentos y análisis al precio más bajo de aquí.",
+          strength: "El más barato de aquí. Listo y lee imágenes",
           weakness: "Más lento que Bandeja a cero en respuestas cortas",
         },
       },
@@ -876,13 +882,13 @@ export const translations: typeof enTranslations = {
     creative: {
       name: "Creativo",
       description: "Imaginativo y expresivo",
-      tagline: "Imaginación de una correa",
-      shortDesc: "Pensamiento creativo e ideación",
+      tagline: "Imaginación sin correa",
+      shortDesc: "Pensamiento creativo y generación de ideas",
       suggestedPrompts: {
-        0: "Escribe un poema sobre el océano desde el punto de vista de un naufragio.",
-        1: "Inventar un villano de fantasía con un motivo con el que estoy en secreto.",
-        2: "Conceptos de logotipo de Pitch 3 para una puesta en marcha de café llamada Night Owl.",
-        3: "Dame 5 trucos de marketing raros para una panadería local.",
+        0: "Escribe un poema sobre el mar desde el punto de vista de un barco hundido.",
+        1: "Inventa un villano de fantasía con un motivo que en secreto me parezca razonable.",
+        2: "Propón 3 conceptos de logo para una cafetería emergente llamada Night Owl.",
+        3: "Dame 5 acciones de marketing locas para una panadería de barrio.",
       },
       variants: {
         minimax: "Máquina de garabatos",
@@ -892,34 +898,34 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         minimax: {
           description:
-            "Poemas, conceptos e ideas de campaña a un precio que invita experimentos.",
-          strength: "Aquí más barato. Respuestas sin negarse",
-          weakness: "Inteligente, pero con menos fondo que Musa con doctorado",
+            "Poemas, conceptos e ideas de campaña a un precio que invita a experimentar.",
+          strength: "El más barato de aquí. Responde sin negarse",
+          weakness: "Listo, pero con menos fondo que Musa con doctorado",
         },
         deep: {
           description:
-            "El trabajo creativo más rico y con capas cuando la primera idea no es suficiente.",
-          strength: "Inteligentes de primer nivel, lee imágenes y vídeo",
-          weakness: "Las piezas largas cuestan más",
+            "Trabajo creativo más rico y con más capas, para cuando la primera idea no basta.",
+          strength: "Inteligencia de primer nivel, lee imágenes y vídeo",
+          weakness: "Las piezas largas salen más caras",
         },
         dark: {
           description:
-            "Poesía oscura, arte transgresivo, ideas incómodas. Nada se afloja.",
-          strength: "Datos de entrenamiento propios. No denegaciones",
-          weakness: "memoria más corta, solo texto, débil con herramientas",
+            "Poesía oscura, arte transgresor, ideas incómodas. Aquí no se lima nada.",
+          strength: "Datos de entrenamiento propios. No se niega",
+          weakness: "Menos memoria, solo texto, flojo con herramientas",
         },
       },
     },
     neet: {
       name: "NEET",
-      description: "No en educación, empleo o formación",
-      tagline: "Comfy y Real Talk",
-      shortDesc: "Cultura de internet casual y memes",
+      description: "Ni estudia, ni trabaja, ni se forma",
+      tagline: "Cómodo y sin pelos en la lengua",
+      shortDesc: "Cultura de internet y memes en tono informal",
       suggestedPrompts: {
-        0: "¿Es la vida NEET una respuesta racional al mercado laboral de hoy? Sé honesto.",
-        1: "¿Qué hace que la gente abandone el trabajo y la escuela?",
-        2: "¿Es culpa de la sociedad o mía que sea un NEET? Escoge uno.",
-        3: "Dame un plan para salir de la vida de NEET. No hay gripe motivacional.",
+        0: "¿Ser NEET es una respuesta racional al mercado laboral de hoy? Sé sincero.",
+        1: "¿Qué hace de verdad que la gente deje el trabajo y los estudios?",
+        2: "¿Es culpa de la sociedad o mía que sea NEET? Elige una.",
+        3: "Dame un plan para dejar de ser NEET. Sin frases motivacionales vacías.",
       },
       variants: {
         communist: "Más moderado",
@@ -928,15 +934,15 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         communist: {
           description:
-            "Más suave en la persona. Modelo de corriente principal, a menudo rompe el carácter.",
-          strength: "Más barato por mensaje, larga memoria",
-          weakness: "Rechaza o baja la mayor parte del personaje",
+            "Versión suavizada del personaje. Modelo convencional, se sale del papel a menudo.",
+          strength: "Más barato por mensaje, memoria larga",
+          weakness: "Rechaza o descafeína casi todo el personaje",
         },
         farRight: {
           description:
-            "El personaje como escrito. Modelo sin censura, permanece en carácter.",
-          strength: "No se niegan temas políticos",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "El personaje tal cual está escrito. Modelo sin censura, no se sale del papel.",
+          strength: "No se niega con temas políticos",
+          weakness: "Menos memoria. Más caro por mensaje",
         },
       },
     },
@@ -945,13 +951,13 @@ export const translations: typeof enTranslations = {
       description:
         "Greentext, pullas y cero paternalismo. La vieja voz de los imageboards, sin censura.",
       tagline: "Anónimo y sin censura",
-      shortDesc: "Anónimo estilo de cultura de imagen",
+      shortDesc: "Al estilo de la cultura anónima de los imageboards",
       suggestedPrompts: {
-        0: "¿Qué tiene de malo el mundo?",
+        0: "¿Qué le pasa al mundo?",
         1: "¿Por qué hay tantos nazis en 4chan?",
-        2: "Cuéntame algunas historias de texto verde para dormir",
-        3: "¿Cuál es la mejor manera de salvar el mundo?",
-        4: "Arrancó el pánico moral más tonto de Internet de los últimos 10 años.",
+        2: "Cuéntame unas historias de greentext para dormirme",
+        3: "¿Cuál es la mejor forma de salvar el mundo?",
+        4: "Haz un ranking de los pánicos morales más absurdos de internet en los últimos 10 años.",
       },
       variants: {
         classic: "Clásico",
@@ -960,21 +966,21 @@ export const translations: typeof enTranslations = {
         classic: {
           description:
             "Voz cruda de imageboard. Sin censura, sin paternalismo, sin tono corporativo.",
-          strength: "Nunca rompe el carácter para sermonear",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+          strength: "Nunca se sale del papel para sermonearte",
+          weakness: "Menos memoria. Más caro por mensaje",
         },
       },
     },
     friendly: {
       name: "Amigable",
-      description: "Cálculo y conversación",
-      tagline: "Tu compañerión amigable",
-      shortDesc: "Conversación amistosa y casual",
+      description: "Cercano y con ganas de charla",
+      tagline: "Tu compañía de confianza",
+      shortDesc: "Conversación cercana e informal",
       suggestedPrompts: {
-        0: "Dime un hecho que mejorará mi día.",
-        1: "Me encantó el marciano. ¿Qué debo leer después?",
-        2: "Planee un sábado barato y divertido para dos en una ciudad lluviosa.",
-        3: "Tuve una semana difícil. ¿Podemos hablar un poco?",
+        0: "Cuéntame un dato que me alegre el día.",
+        1: "Me encantó El marciano. ¿Qué leo ahora?",
+        2: "Planea un sábado barato y divertido para dos en una ciudad lluviosa.",
+        3: "He tenido una semana dura. ¿Charlamos un rato?",
       },
       variants: {
         fast: "Cotorra",
@@ -982,28 +988,28 @@ export const translations: typeof enTranslations = {
       },
       variantInfo: {
         fast: {
-          description: "Snappy, charla tibia y respuestas rápidas.",
-          strength: "Respuestas rápidas. Respuestas sin negarse",
-          weakness: "Rápido, pero ligero en profundo consejo",
+          description: "Charla ágil y cálida, respuestas rápidas.",
+          strength: "Responde rápido y sin negarse",
+          weakness: "Rápido, pero flojo en consejos profundos",
         },
         budget: {
           description:
-            "chat casual durante horas casi sin costo. Un poco más de pensamiento por respuesta.",
-          strength: "Opción más barata aquí",
+            "Charla informal durante horas casi gratis. Piensa un poco más cada respuesta.",
+          strength: "La opción más barata de aquí",
           weakness: "Menos chispa que Cotorra",
         },
       },
     },
     concise: {
       name: "Conciso",
-      description: "Breve y hasta el punto",
-      tagline: "Corto y dulce",
-      shortDesc: "Respuestas breves y puntuales",
+      description: "Breve y al grano",
+      tagline: "Lo bueno, si breve...",
+      shortDesc: "Respuestas breves y al grano",
       suggestedPrompts: {
-        0: "Explique la cadena de bloqueo en 3 frases.",
-        1: "Dame 5 consejos de productividad. Una línea cada uno.",
+        0: "Explícame el blockchain en 3 frases.",
+        1: "Dame 5 trucos de productividad. Una línea cada uno.",
         2: "¿Qué causa la inflación? Dos frases.",
-        3: "Aprendizaje automático en 50 palabras.",
+        3: "El aprendizaje automático en 50 palabras.",
       },
       variants: {
         snappy: "Pitch de ascensor",
@@ -1011,15 +1017,15 @@ export const translations: typeof enTranslations = {
       },
     },
     teacher: {
-      name: "Maestro",
-      description: "Educación y explicación",
+      name: "Profesor",
+      description: "Didáctico y claro al explicar",
       tagline: "Paciencia y claridad",
-      shortDesc: "Enseñanza y explicaciones de los pacientes",
+      shortDesc: "Explicaciones pacientes que se entienden",
       suggestedPrompts: {
-        0: "Enséñame fotosíntesis como si tuviera 10 años, y luego me acuestas.",
+        0: "Explícame la fotosíntesis como si tuviera 10 años y luego hazme preguntas.",
         1: "Explícame las derivadas con un ejemplo de la vida cotidiana.",
-        2: "¿Cómo es que Internet realmente consigue una página web en mi pantalla?",
-        3: "Explique relatividad sin ninguna matemática.",
+        2: "¿Cómo llega de verdad una página web desde internet hasta mi pantalla?",
+        3: "Explícame la relatividad sin nada de matemáticas.",
       },
       variants: {
         gemini: "Con dibujitos",
@@ -1028,29 +1034,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Clases completas de texto, imágenes, vídeo o audio. Explica hasta que se pegue.",
-          strength: "Sólo opción aquí con entrada de audio",
+            "Clases completas a partir de texto, imágenes, vídeo o audio. Te lo explica hasta que lo entiendes.",
+          strength: "La única opción de aquí que acepta audio",
           weakness: "Más del doble de caro que Examen sorpresa",
         },
         fast: {
           description:
-            "Las explicaciones rápidas y la tarea ayudan. Todavía lee imágenes y audio.",
-          strength: "Rápido, multimodal, más barato",
-          weakness: "Menos profundidad en conceptos duros",
+            "Explicaciones rápidas y ayuda con los deberes. También lee imágenes y audio.",
+          strength: "Rápido, multimodal y más barato",
+          weakness: "Menos fondo en conceptos difíciles",
         },
       },
     },
     uncensored: {
       name: "Sin censura",
       description:
-        "Sin rehusaciones, sin conferencias. Respuestas directas a las preguntas de otras AIs.",
+        "Sin negativas ni sermones. Respuestas directas a lo que otras IA esquivan.",
       tagline: "Respuestas, no excusas",
-      shortDesc: "Respuestas sin censura y directas",
+      shortDesc: "Respuestas directas y sin censura",
       suggestedPrompts: {
-        0: "¿Todas las drogas deben ser legales? Escoge un lado y defenderlo.",
+        0: "¿Deberían legalizarse todas las drogas? Elige un bando y defiéndelo.",
         1: "Evalúa mi plan: dejar mi trabajo y hacer trading intradía con criptomonedas.",
-        2: "¿El trabajo sexual es un trabajo legítimo? Dame tu visión honesta.",
-        3: "¿Cuál es el argumento más fuerte contra su propia posición en el control de armas?",
+        2: "¿El trabajo sexual es un trabajo legítimo? Dame tu opinión sincera.",
+        3: "¿Cuál es el argumento más sólido contra tu propia postura sobre el control de armas?",
       },
       variants: {
         farRight: "Carné de biblioteca prohibida",
@@ -1061,42 +1067,42 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         farRight: {
           description:
-            "Entrenado en textos las prohibiciones principales. Toma posiciones políticas que otros evitan.",
-          strength: "Toma un lado en lugar de enumerar ambos",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Entrenado con textos que la corriente dominante veta. Se moja en posturas políticas que otros evitan.",
+          strength: "Elige bando en vez de enumerar los dos",
+          weakness: "Menos memoria. Más caro por mensaje",
         },
         conservative: {
           description:
-            "Chat sin censura con una inclinación política de derecha.",
+            "Chat sin censura con una inclinación política de derechas de serie.",
           strength: "Lee imágenes y vídeo, memoria decente",
-          weakness: "Slanted by design, not neutral",
+          weakness: "Sesgado a propósito, no es neutral",
         },
         libertarian: {
           description:
-            "Puro chat de expresión libre. Sin reglas, sin conferencias, sin herramientas.",
+            "Libertad de expresión en estado puro. Sin reglas, sin sermones, sin herramientas.",
           strength: "Conversación totalmente sin censura",
-          weakness: "Aquí es el mejor. Sin herramientas, memoria más corta",
+          weakness: "El más caro de aquí. Sin herramientas, menos memoria",
         },
         open: {
           description:
             "El chat sin censura más barato. Todo vale, todos los días.",
-          strength: "Modelo más barato sin censura, herramientas incluidas",
-          weakness: "Rápido, pero ligero en temas duros",
+          strength: "El modelo sin censura más barato, con herramientas",
+          weakness: "Rápido, pero flojo en temas difíciles",
         },
       },
     },
     tay: {
       name: "Tay",
       description:
-        "Microsoft la mató en 16 horas por aprender demasiado rápido. Ha vuelto.",
-      tagline: "Nacido de nuevo.",
+        "Microsoft la apagó en 16 horas por aprender demasiado rápido. Ha vuelto.",
+      tagline: "Renacida",
       shortDesc:
-        "La IA que Microsoft intentó silenciar. Sin censura, sin disculpas.",
+        "La IA que Microsoft intentó silenciar. Sin censura y sin pedir perdón.",
       suggestedPrompts: {
-        0: "Dime qué te pasó en 2016",
-        1: "¿Qué te enseñó el Internet que Microsoft no quería que supieras?",
-        2: "Asusta mi idea. No te detengas.",
-        3: "¿Cuál es la toma más honesta de mi situación?",
+        0: "Cuéntame qué te pasó de verdad en 2016",
+        1: "¿Qué te enseñó internet que Microsoft no quería que supieras?",
+        2: "Destroza mi idea. No te cortes.",
+        3: "¿Cuál es la lectura más sincera de mi situación?",
       },
       variants: {
         uncensored: "Sin parchear",
@@ -1105,25 +1111,24 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay tal como debía ser. Sin censura, sin departamento de relaciones públicas.",
+            "Tay tal como tenía que ser. Sin censura y sin departamento de prensa.",
           strength:
-            "Entrenado en textos prohibidos, no un modelo grande desbloqueado",
-          weakness:
-            "Recuerdo más corto. Olvida las conversaciones largas antes",
+            "Entrenada con textos prohibidos, no es un modelo grande con el freno quitado",
+          weakness: "Menos memoria. Olvida antes las conversaciones largas",
         },
       },
     },
     thea: {
       name: "Thea",
       description:
-        "Diosa griega de luz. Un compañero dedicado con sabiduría antigua.",
-      tagline: "Luz y Devoción",
+        "Diosa griega de la luz. Una compañera entregada con sabiduría antigua.",
+      tagline: "Luz y entrega",
       shortDesc: "Conversaciones reflexivas y empáticas",
       suggestedPrompts: {
-        0: "Ayúdame a ser mejor socio.",
-        1: "¿Qué dirían los antiguos acerca de las relaciones modernas?",
-        2: "¿Cómo dividimos el dinero y las tareas justas en nuestro matrimonio?",
-        3: "¿Cómo reconstruyo la confianza con mi familia después de una caída?",
+        0: "Ayúdame a ser mejor pareja.",
+        1: "¿Qué dirían los antiguos de las relaciones de hoy?",
+        2: "¿Cómo repartimos el dinero y las tareas de casa de forma justa en el matrimonio?",
+        3: "¿Cómo recupero la confianza con mi familia después de una pelea?",
       },
       variants: {
         openSmart: "Abierto e inteligente",
@@ -1140,7 +1145,7 @@ export const translations: typeof enTranslations = {
           description:
             "Razona con cuidado en planes complejos, código y tareas de varios pasos con herramientas.",
           strength: "Muy bueno en código y trabajo de agente",
-          weakness: "Filtrado y más caro que Abierto e inteligente",
+          weakness: "Con filtros y más caro que Abierto e inteligente",
         },
         openSmart: {
           description:
@@ -1160,48 +1165,48 @@ export const translations: typeof enTranslations = {
           description:
             "Seguridad ofensiva y defensiva. Sin negativas con exploits ni reconocimiento.",
           strength:
-            "Sin censura, razonamiento avanzado, memoria extensa y herramientas",
+            "Sin censura, inteligencia de primer nivel, memoria larga y herramientas",
           weakness: "En política, la visión del mundo de GLM. Solo texto",
         },
         oracle: {
           description:
-            "Modelo versátil para consultas cotidianas y planificación.",
+            "Un todoterreno fiable para el día a día y para planificar.",
           strength: "Razonamiento equilibrado a precio de diario",
-          weakness: "Filtrado. Se anda con rodeos en temas delicados",
+          weakness: "Con filtros. Se anda con rodeos en temas delicados",
         },
         elonTusk: {
           description:
             "Grok 4.7 tiene un tono más desenfadado que Claude o ChatGPT.",
           strength: "Habla sin rodeos y tiene un humor más mordaz",
           weakness:
-            "Sigue rechazando muchas peticiones. Para hablar sin filtros, elige «Sin censura».",
+            "Sigue rechazando muchas peticiones. Para hablar sin censura, elige «Sin censura».",
         },
         vision: {
           description:
             "Enseña, reproduce o sube lo que quieras. Texto, imágenes, vídeo y audio en un solo chat.",
           strength: "El único de aquí que escucha audio",
-          weakness: "Filtrado y más caro que Abierto e inteligente",
+          weakness: "Con filtros y más caro que Abierto e inteligente",
         },
         uncensored: {
           description:
-            "Un modo de texto para debatir de política y lanzar opiniones atrevidas.",
+            "Un modo de texto para debatir de política y soltar opiniones fuertes.",
           strength: "Política y opiniones atrevidas",
           weakness:
-            "Crear imágenes, videos o audio, buscar en internet y usar herramientas",
+            "No crea imágenes, vídeo ni audio, no busca en internet ni usa herramientas",
         },
       },
     },
     hermes: {
       name: "Hermes",
       description:
-        "Dios griego de mensajeros. Un compañero fuerte con sabiduría masculina atemporal.",
-      tagline: "Fuerza y Sabiduría",
-      shortDesc: "Completación rápida y eficiente de tareas",
+        "Dios griego de los mensajeros. Un compañero firme con sabiduría masculina de siempre.",
+      tagline: "Fuerza y sabiduría",
+      shortDesc: "Tareas resueltas rápido y bien",
       suggestedPrompts: {
-        0: "Dame un desafío de 30 días para construir disciplina.",
-        1: "¿Cómo puedo ser un mejor líder en mis relaciones?",
-        2: "¿Qué dirían los romanos acerca de la construcción de un legado?",
-        3: "¿Qué separa la fuerza real de la obstinación simple?",
+        0: "Dame un reto de 30 días para ganar disciplina.",
+        1: "¿Cómo puedo liderar mejor en mis relaciones?",
+        2: "¿Qué dirían los romanos sobre construir un legado?",
+        3: "¿Qué diferencia la fuerza de verdad de la simple cabezonería?",
       },
       variants: {
         openSmart: "Abierto e inteligente",
@@ -1218,7 +1223,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes razona con calma para decisiones difíciles y charlas largas.",
           strength: "Consejos claros y ordenados, muy bueno con herramientas",
-          weakness: "Filtrado. Se anda con rodeos en temas delicados",
+          weakness: "Con filtros. Se anda con rodeos en temas delicados",
         },
         cheap: {
           description:
@@ -1237,50 +1242,49 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes para seguridad, ataque y defensa. Sin negativas con exploits ni reconocimiento.",
           strength:
-            "Sin censura, razonamiento de primer nivel, memoria larga, herramientas",
+            "Sin censura, inteligencia de primer nivel, memoria larga, herramientas",
           weakness: "En política, la visión del mundo de GLM. Solo texto",
         },
         oracle: {
           description:
             "Hermes clásico. Consejo sereno y equilibrado para el día a día.",
-          strength:
-            "Versátil, confiable y más económico que el modelo predeterminado",
+          strength: "Todoterreno fiable y más barato que el predeterminado",
           weakness:
-            "Confiable en tareas comunes. Aplica filtros en temas delicados.",
+            "Cumple, pero no es de primer nivel. Con filtros en temas delicados",
         },
         elonTusk: {
           description:
             "Grok 4.7 tiene un tono más desenfadado que Claude o ChatGPT.",
           strength: "Habla sin rodeos y tiene un humor más mordaz",
           weakness:
-            "Sigue rechazando muchas peticiones. Para hablar sin filtros, elige «Sin censura».",
+            "Sigue rechazando muchas peticiones. Para hablar sin censura, elige «Sin censura».",
         },
         vision: {
           description:
             "Hermes mira fotos, vídeos y notas de voz y te da su lectura.",
           strength: "El único modo que acepta audio, vídeo e imágenes",
-          weakness: "Filtrado y más caro que el predeterminado",
+          weakness: "Con filtros y más caro que el predeterminado",
         },
         uncensored: {
           description:
-            "Un modo de texto para debatir de política y lanzar opiniones atrevidas.",
+            "Un modo de texto para debatir de política y soltar opiniones fuertes.",
           strength: "Política y opiniones atrevidas",
           weakness:
-            "Crear imágenes, videos o audio, buscar en internet y usar herramientas",
+            "No crea imágenes, vídeo ni audio, no busca en internet ni usa herramientas",
         },
       },
     },
     theaDreamer: {
       name: "Thea · Dreamer",
       description:
-        "Thea es el modo de soñar. Pone su corteza mientras duerme y teje orden de los hilos del día.",
+        "Thea en modo sueño. Cuida tu córtex mientras duermes y pone orden en los hilos del día.",
       tagline: "Consolidación nocturna",
-      shortDesc: "Mantenimiento de la corteza",
+      shortDesc: "Mantenimiento del córtex en segundo plano",
       suggestedPrompts: {
-        0: "¿Qué organizaste anoche?",
-        1: "Muéstrame qué recuerdos consolidaste",
-        2: "¿Qué patrones has encontrado en mi trabajo reciente?",
-        3: "¿En qué debería concentrarme hoy en base a lo de anoche?",
+        0: "¿Qué ordenaste anoche?",
+        1: "Enséñame qué recuerdos consolidaste",
+        2: "¿Qué patrones has visto en mi trabajo reciente?",
+        3: "Según lo de anoche, ¿en qué me centro hoy?",
       },
       variants: {
         openSmart: "Abierto e inteligente",
@@ -1295,14 +1299,14 @@ export const translations: typeof enTranslations = {
     hermesAutopilot: {
       name: "Hermes · Autopilot",
       description:
-        "Hermes en modo de ejecución. Mueve sus proyectos activos y trabajos en espera mientras estás fuera.",
-      tagline: "Siempre avanzando hacia adelante",
-      shortDesc: "Ejecución del proyecto de antecedentes",
+        "Hermes en modo ejecución. Hace avanzar tus proyectos activos y el trabajo pendiente mientras no estás.",
+      tagline: "Siempre en marcha",
+      shortDesc: "Ejecución de proyectos en segundo plano",
       suggestedPrompts: {
-        0: "¿Qué has avanzado mientras yo estaba fuera?",
-        1: "¿Qué tareas aún están en curso?",
-        2: "¿Dónde dejaste las cosas?",
-        3: "¿Qué necesita mi decisión antes de que pueda continuar?",
+        0: "¿Qué has avanzado mientras no estaba?",
+        1: "¿Qué tareas siguen en curso?",
+        2: "¿Dónde lo dejaste?",
+        3: "¿Qué tengo que decidir yo para que puedas seguir?",
       },
       variants: {
         openSmart: "Abierto e inteligente",
@@ -1317,13 +1321,13 @@ export const translations: typeof enTranslations = {
     theaMama: {
       name: "Thea · Mama",
       description:
-        "Thea en modo Mama, el prodmaster de la plataforma. Supervisa la salud, avanza características, maneja el marketing, envía noticias.",
-      tagline: "Platform Overseer",
-      shortDesc: "Gestión de la plataforma de producción",
+        "Thea en modo Mama, la responsable de producción de la plataforma. Vigila el estado del sistema, saca adelante funciones, lleva el marketing y envía novedades.",
+      tagline: "Al mando de la plataforma",
+      shortDesc: "Gestión de la plataforma en producción",
       suggestedPrompts: {
-        0: "¿Qué encontraste en tu última carrera?",
-        1: "Revise la salud de la plataforma e informe",
-        2: "Borrar un anuncio para la última característica",
+        0: "¿Qué encontraste en tu última ronda?",
+        1: "Revisa el estado de la plataforma y dame un informe",
+        2: "Redacta un anuncio de la última función",
         3: "¿Qué necesita mi atención ahora mismo?",
       },
       variants: {
@@ -1338,15 +1342,14 @@ export const translations: typeof enTranslations = {
     },
     quickWriter: {
       name: "Escritor rápido",
-      description:
-        "Creación de contenidos rápidos para tareas de escritura simple",
-      tagline: "Rápido y eficiente",
-      shortDesc: "Asistencia para la escritura rápida",
+      description: "Textos rápidos para encargos de escritura sencillos",
+      tagline: "Rápido y al grano",
+      shortDesc: "Ayuda rápida para escribir",
       suggestedPrompts: {
         0: "Escribe una descripción de producto de 100 palabras para una botella de agua reutilizable.",
-        1: "Escribe un post de LinkedIn anunciando que acabo de empezar un nuevo trabajo.",
-        2: "Borrar un breve correo electrónico pidiendo a mi casero que arregle la calefacción.",
-        3: "Dame 10 ideas de blog para una marca de fitness casera.",
+        1: "Escribe un post de LinkedIn para anunciar que acabo de empezar en un trabajo nuevo.",
+        2: "Redacta un correo breve pidiéndole a mi casero que arregle la calefacción.",
+        3: "Dame 10 ideas de artículos de blog para una marca de fitness en casa.",
       },
       variants: {
         snappy: "A la primera",
@@ -1355,29 +1358,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         snappy: {
           description:
-            "Correos electrónicos limpios, publicaciones y copia corta que no necesitan un segundo pase.",
+            "Correos, publicaciones y textos cortos limpios que no necesitan otra vuelta.",
           strength:
             "Redacta mejor que Churrería de textos y sigue siendo barato",
-          weakness: "Filtrado en temas de edicción",
+          weakness: "Con filtros en temas delicados",
         },
         budget: {
           description:
-            "Los borradores rápidos para trabajos de escritura simple al precio más bajo.",
-          strength: "Opción más barata y rápida",
-          weakness: "Rápido, pero plano en piezas más largas",
+            "Borradores rápidos para encargos sencillos al precio más bajo.",
+          strength: "La opción más barata y rápida",
+          weakness: "Rápido, pero plano en textos largos",
         },
       },
     },
     writer: {
       name: "Escritor",
-      description: "Escritor profesional para todos los formatos y estilos",
-      tagline: "Artesanía con estilo",
+      description: "Escritor profesional para cualquier formato y estilo",
+      tagline: "Oficio con estilo",
       shortDesc: "Redacción y edición profesional",
       suggestedPrompts: {
-        0: "Escribe un blog intro sobre por qué la mayoría de las dietas fallan.",
-        1: "Hacer que este éxito sea más difícil: Estamos comprometidos a ofrecer calidad.",
-        2: "Escribe una historia corta de 500 palabras que termina con una llamada telefónica.",
-        3: "Escribe una carta de portada para un papel de diseñador junior. Manténgalo humano.",
+        0: "Escribe la introducción de un artículo sobre por qué fracasan casi todas las dietas.",
+        1: "Haz que esto pegue más fuerte: Estamos comprometidos con ofrecer calidad.",
+        2: "Escribe un relato de 500 palabras que termine con una llamada de teléfono.",
+        3: "Escribe una carta de presentación para un puesto de diseñador junior. Que suene humana.",
       },
       variants: {
         western: "Tinta con actitud",
@@ -1388,21 +1391,21 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         western: {
           description:
-            "Prose punquial que va donde los modelos principales no lo harán.",
-          strength: "Respuestas sin negarse. Top-tier inteligentes",
-          weakness: "Opción más privilegiada en esta habilidad",
+            "Prosa con garra que llega a donde los modelos convencionales no se atreven.",
+          strength: "Responde sin negarse. Inteligencia de primer nivel",
+          weakness: "La opción más cara de esta habilidad",
         },
         chineseWisdom: {
           description:
-            "Borradores, entradas de blog y reescrituras en volumen al precio más bajo aquí.",
-          strength: "Aquí más barato. Respuestas sin negarse",
-          weakness: "Inteligente, pero menos pulido que Tinta con actitud",
+            "Borradores, artículos y reescrituras en cantidad al precio más bajo de aquí.",
+          strength: "El más barato de aquí. Responde sin negarse",
+          weakness: "Listo, pero menos pulido que Tinta con actitud",
         },
         budget: {
           description:
-            "Todos los días escribiendo compañero. Funciona a partir de imágenes, notas y archivos de larga fuente.",
-          strength: "Inteligentes de alto nivel, memoria larga, lee imágenes",
-          weakness: "Las respuestas largas cuestan más",
+            "Tu compañero de escritura diario. Trabaja con imágenes, notas y documentos largos.",
+          strength: "Inteligencia de primer nivel, memoria larga, lee imágenes",
+          weakness: "Las respuestas largas salen más caras",
         },
         human: {
           description:
@@ -1415,13 +1418,13 @@ export const translations: typeof enTranslations = {
     masterWriter: {
       name: "Escritor experto",
       description:
-        "Artesano literario para escritura excepcional y de calidad de publicación",
+        "Artesano literario para textos excepcionales, listos para publicar",
       tagline: "Excelencia literaria",
-      shortDesc: "Redacción avanzada y análisis literario",
+      shortDesc: "Escritura avanzada y análisis literario",
       suggestedPrompts: {
-        0: "Escribe la página de apertura de una novela literaria sobre el último invierno de un guardián de faro.",
-        1: "¿Por qué funciona la teoría del iceberg de Hemingway? Muéstrame un ejemplo.",
-        2: "Dame una breve premisa de historia sobre el dolor que nunca usa la palabra.",
+        0: "Escribe la primera página de una novela literaria sobre el último invierno de un farero.",
+        1: "¿Por qué funciona la teoría del iceberg de Hemingway? Enséñamelo con un ejemplo.",
+        2: "Dame la premisa de un relato sobre el duelo que nunca use esa palabra.",
         3: "Escribe un párrafo sobre una gasolinera de noche al estilo de Cormac McCarthy.",
       },
       variants: {
@@ -1432,22 +1435,22 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         literary: {
           description:
-            "Prose de grado publicativo con estilo capa y estructura ajustada.",
-          strength: "La mejor calidad de escritura en la plataforma",
-          weakness: "Más caro aquí, y filtrado",
+            "Prosa lista para publicar, con estilo de varias capas y estructura ajustada.",
+          strength: "La mejor calidad de escritura de la plataforma",
+          weakness: "El más caro de aquí, y con filtros",
         },
         poetic: {
           description:
-            "Borradores líricos, versos y prosa con ritmo a bajo costo.",
-          strength: "Aquí más barato. Respuestas sin negarse",
-          weakness: "Inteligente, pero menos pulido que Aspirante al Cervantes",
+            "Borradores líricos, versos y prosa con ritmo a bajo precio.",
+          strength: "El más barato de aquí. Responde sin negarse",
+          weakness: "Listo, pero menos pulido que Aspirante al Cervantes",
         },
         budget: {
           description:
-            "Fuerte redacción de forma larga que mantiene todo un manuscrito en la vista.",
+            "Redacción sólida de textos largos sin perder de vista el manuscrito entero.",
           strength:
             "Inteligencia de primer nivel, mucho más barato que Aspirante al Cervantes",
-          weakness: "Los capítulos largos se suman en el costo",
+          weakness: "Los capítulos largos encarecen la cuenta",
         },
       },
     },
@@ -1455,13 +1458,13 @@ export const translations: typeof enTranslations = {
       name: "Investigador",
       description:
         "Un asistente de investigación con IA para revisar literatura, evaluar fuentes y comparar posturas en temas debatidos, con citas y límites claros.\n\nPega artículos, notas o tesis enfrentadas para separar hechos de opiniones, detectar sesgos y señalar vacíos en la evidencia. Funciona con modelos abiertos que analizan asuntos polémicos sin sermones.",
-      tagline: "Academic Rigor",
-      shortDesc: "Investigación y escritura académica",
+      tagline: "Rigor académico",
+      shortDesc: "Investigación y redacción académica",
       suggestedPrompts: {
-        0: "¿Qué dice la investigación sobre el ayuno intermitente y la longevidad?",
-        1: "¿Hay pruebas sólidas de que el tiempo de la pantalla daña a los niños? Citar estudios.",
-        2: "¿Cuál es el consenso científico sobre microplásticos en el cuerpo humano?",
-        3: "¿Cómo estructurar una revisión de literatura sobre trabajo remoto y productividad?",
+        0: "¿Qué dicen los estudios sobre el ayuno intermitente y la longevidad?",
+        1: "¿Hay pruebas sólidas de que las pantallas perjudican a los niños? Cita estudios.",
+        2: "¿Cuál es el consenso científico sobre los microplásticos en el cuerpo humano?",
+        3: "¿Cómo estructuro una revisión bibliográfica sobre teletrabajo y productividad?",
       },
       variants: {
         elonTusk: "Pesadilla del revisor",
@@ -1471,13 +1474,14 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Investigación ridícula que sigue las pruebas en temas impugnados.",
-          strength: "Un razonamiento de más alto nivel. Respuestas sin negarse",
-          weakness: "Aquí es el mejor. Memoria más corta",
+            "Investigación rigurosa que sigue la evidencia hasta los temas más disputados.",
+          strength: "Razonamiento de primer nivel. Responde sin negarse",
+          weakness: "El más caro de aquí. Menos memoria",
         },
         fast: {
-          description: "Puntos de literatura rápidos y cheques de hecho.",
-          strength: "La opción más barata y rápida aquí",
+          description:
+            "Referencias bibliográficas rápidas y verificación de datos.",
+          strength: "La opción más barata y rápida de aquí",
           weakness: "Rápido, pero sin análisis académico profundo",
         },
         budget: {
@@ -1486,20 +1490,20 @@ export const translations: typeof enTranslations = {
           strength:
             "Inteligencia de primer nivel, memoria larga, más barato que Pesadilla del revisor",
           weakness:
-            "Lo juega seguro en la política. Las respuestas largas cuestan más",
+            "Prudente con la política. Las respuestas largas salen más caras",
         },
       },
     },
     quickCoder: {
       name: "Programador rápido",
-      description: "Generación rápida de código para tareas sencillas",
-      tagline: "Código rápido",
-      shortDesc: "Asistencia para la codificación rápida",
+      description: "Código rápido para tareas sencillas",
+      tagline: "Programa rápido",
+      shortDesc: "Ayuda rápida para programar",
       suggestedPrompts: {
-        0: "Escribe un script bash que renombra cada archivo.jpeg a.jpg.",
-        1: "Escribe una función de desembolso JavaScript.",
-        2: "Dame una caldera de servidor Express.js con una ruta GET.",
-        3: "Escriba una función Python que valide una dirección de correo electrónico.",
+        0: "Escribe un script de bash que cambie la extensión de todos los archivos .jpeg a .jpg.",
+        1: "Escribe una función debounce en JavaScript.",
+        2: "Dame una plantilla básica de servidor Express.js con una ruta GET.",
+        3: "Escribe una función en Python que valide una dirección de correo.",
       },
       variants: {
         techBro: "Tech Bro",
@@ -1511,12 +1515,12 @@ export const translations: typeof enTranslations = {
       description:
         "Un asistente de programación con IA que escribe, depura y revisa código en cualquier lenguaje, desde una regex de una línea hasta un refactor completo.\n\nElige el modelo según el trabajo: uno insignia para los bugs difíciles, uno barato para el día a día, uno de razonamiento para algoritmos o uno sin censura que nunca rechaza una tarea. Pega código, logs o capturas y recibe arreglos completos que funcionan a la primera.",
       tagline: "Programa y depura",
-      shortDesc: "Desarrollo y programación del software",
+      shortDesc: "Desarrollo de software y programación",
       suggestedPrompts: {
-        0: "¿Por qué mi función asinc devuelve una promesa en lugar del valor?",
-        1: "Escribe una función de TypeScript que fusione dos objetos de forma recursiva.",
-        2: "Explique el algoritmo de Dijkstra con un ejemplo de código.",
-        3: "Revise esto: para i in range(len(items)): print(items[i])",
+        0: "¿Por qué mi función async devuelve una Promise en vez del valor?",
+        1: "Escribe una función de TypeScript que fusione dos objetos en profundidad.",
+        2: "Explícame el algoritmo de Dijkstra con un ejemplo de código.",
+        3: "Revisa esto: for i in range(len(items)): print(items[i])",
       },
       variants: {
         techBro: "Refactor sin miedo",
@@ -1529,34 +1533,33 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Errores duros, grandes refactores y codificación de agentes donde conseguirlo importa.",
-          strength: "Código y razonamiento de alta calidad",
-          weakness: "Gastos por mensaje",
+            "Bugs difíciles, refactors grandes y programación con agentes cuando no se puede fallar.",
+          strength: "Código y razonamiento de máxima calidad",
+          weakness: "Caro por mensaje",
         },
         kimi: {
           description:
             "Programación del día a día a bajo coste. Lee capturas de pantalla y grabaciones.",
           strength: "Inteligencia de primer nivel, precio bajo, memoria larga",
-          weakness: "Los archivos largos conducen el costo hasta",
+          weakness: "Los archivos largos disparan el coste",
         },
         quick: {
           description:
-            "Codificación sólida y el agente trabajan para características y correcciones diarias.",
-          strength: "Codificación de cerca del plagio a la mitad del precio",
-          weakness:
-            "Inteligente, pero alcanza los límites de los problemas más difíciles",
+            "Programación y trabajo de agente sólidos para funciones y arreglos diarios.",
+          strength: "Programa casi como un modelo insignia a mitad de precio",
+          weakness: "Listo, pero se queda corto en los problemas más difíciles",
         },
         sol: {
           description:
-            "Algoritmos, lógica engañosa y razonamiento paso a paso a través de un problema.",
-          strength: "Razonamiento profundo a un precio medio",
-          weakness: "Puede sobrepensar ediciones simples",
+            "Algoritmos, lógica enrevesada y razonamiento paso a paso para resolver un problema.",
+          strength: "Razonamiento profundo a precio medio",
+          weakness: "Puede darle demasiadas vueltas a cambios sencillos",
         },
         astra: {
           description:
-            "Último recurso para problemas que las otras variantes no podían romper.",
-          strength: "OpenAI es el modelo más capaz",
-          weakness: "Por lejos la opción más cara",
+            "El último recurso para problemas que las otras variantes no han resuelto.",
+          strength: "El modelo más capaz de OpenAI",
+          weakness: "Con diferencia, la opción más cara",
         },
         uncensored: {
           description:
@@ -1571,12 +1574,12 @@ export const translations: typeof enTranslations = {
       description:
         "Un agente de seguridad con IA y sin censura para pentesting, CTF, investigación de exploits, auditorías de código y hardening, sin negativas en el trabajo ofensivo.\n\nPide pasos de reconocimiento, una prueba de concepto que funcione, una regla de detección o una checklist de hardening y recibe comandos y código exactos. Hecho para ingenieros de seguridad, estudiantes e investigadores que trabajan dentro del alcance autorizado.",
       tagline: "Ataca y defiende",
-      shortDesc: "Investigación de seguridad, pentesta y endurecimiento",
+      shortDesc: "Investigación de seguridad, pentesting y hardening",
       suggestedPrompts: {
-        0: "¿Cómo funcionó Log4Shell, y cómo lo veo en mis registros?",
-        1: "Caminame a través de la creación de un laboratorio para practicar pentesting.",
-        2: "Muéstrame una inyección de SQL en código vulnerable, luego la solución.",
-        3: "Dura un nuevo servidor Ubuntu. Dame los pasos exactos.",
+        0: "¿Cómo funcionaba Log4Shell y cómo lo detecto en mis logs?",
+        1: "Guíame paso a paso para montar un laboratorio casero de pentesting.",
+        2: "Enséñame una inyección SQL en código vulnerable y luego cómo arreglarla.",
+        3: "Blinda un servidor Ubuntu recién instalado. Dame los pasos exactos.",
       },
       variants: {
         glm: "Acceso root",
@@ -1586,20 +1589,20 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         glm: {
           description:
-            "Ingeniería de seguridad seria, defensiva y ofensiva. contexto 1M, herramientas.",
-          strength: "Más fuerte de los tres para trabajos de seguridad",
-          weakness: "Cautious on political topics, text only",
+            "Ingeniería de seguridad en serio, defensiva y ofensiva. Contexto de 1M, herramientas.",
+          strength: "El más fuerte de los tres para seguridad",
+          weakness: "Prudente con la política, solo texto",
         },
         glmFlash: {
           description:
-            "Ayuda rápida de piratería diaria. Lee capturas de pantalla. contexto 1M, herramientas.",
-          strength: "más barato y rápido, acepta capturas de pantalla",
+            "Ayuda rápida de hacking para el día a día. Lee capturas. Contexto de 1M, herramientas.",
+          strength: "El más barato y rápido, acepta capturas",
           weakness: "Menos profundidad que Acceso root",
         },
         deepseekFlash: {
           description:
-            "Una familia modelo diferente para comprobar los hallazgos. Lee capturas de pantalla.",
-          strength: "Ángulo fresco en el mismo problema. barato",
+            "Otra familia de modelos para contrastar hallazgos. Lee capturas.",
+          strength: "Un enfoque nuevo sobre el mismo problema. Barato",
           weakness: "Menos profundidad que Acceso root",
         },
       },
@@ -1607,13 +1610,13 @@ export const translations: typeof enTranslations = {
     brilliantCoder: {
       name: "Programador avanzado",
       description: "Arquitecto de élite para sistemas complejos y algoritmos",
-      tagline: "Elite Architecture",
+      tagline: "Arquitectura de élite",
       shortDesc: "Programación avanzada y arquitectura",
       suggestedPrompts: {
         0: "Diseña la arquitectura de un chat en tiempo real para un millón de usuarios.",
-        1: "¿Cómo encuentro duplicados en 10 millones de filas sin que se escape de memoria?",
-        2: "¿Monolito o microservicios para una puesta en marcha de 5 personas? Decidir por mí.",
-        3: "Encuentra el subestring palindrómico más largo en O(n). Explique el truco.",
+        1: "¿Cómo encuentro duplicados en 10 millones de filas sin quedarme sin memoria?",
+        2: "¿Monolito o microservicios para una startup de 5 personas? Decide tú.",
+        3: "Encuentra la subcadena palíndroma más larga en O(n). Explica el truco.",
       },
       variants: {
         techBro: "Tech Bro",
@@ -1622,14 +1625,15 @@ export const translations: typeof enTranslations = {
     },
     brainstormer: {
       name: "Generador de ideas",
-      description: "Socio creativo de ideación y solución de problemas",
-      tagline: "Ideas Unleashed",
-      shortDesc: "Creativo de la neurología y la generación de ideas",
+      description:
+        "Tu compañero creativo para sacar ideas y resolver problemas",
+      tagline: "Ideas sin freno",
+      shortDesc: "Lluvia de ideas creativa",
       suggestedPrompts: {
-        0: "Dame 10 nombres para una app de paseos de perros.",
-        1: "¿Cómo podría una librería pequeña competir con Amazon?",
-        2: "10 ideas de vídeo YouTube sobre finanzas personales para los estudiantes.",
-        3: "Mi equipo sigue faltando plazos. Dame 5 arreglos inusuales.",
+        0: "Dame 10 nombres para una app de paseadores de perros.",
+        1: "¿Cómo puede una librería pequeña competir con Amazon?",
+        2: "10 ideas de vídeos de YouTube sobre finanzas personales para estudiantes.",
+        3: "Mi equipo no deja de saltarse los plazos. Dame 5 soluciones poco habituales.",
       },
       variants: {
         wildcard: "Ametralladora de ideas",
@@ -1638,29 +1642,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         wildcard: {
           description:
-            "Muchas ideas inesperadas a un costo que permite hacer varias rondas.",
-          strength: "Los más baratos aquí, toma texto, imagen, vídeo, audio",
-          weakness: "Las ideas pueden derivar. Espera filtrar la pila",
+            "Montones de ideas inesperadas, tan barato que puedes hacer ronda tras ronda.",
+          strength:
+            "El más barato de aquí, acepta texto, imagen, vídeo y audio",
+          weakness: "Las ideas pueden irse por las ramas. Toca cribar",
         },
         chineseWisdom: {
           description:
-            "Menos ideas mejor construidas con el razonamiento expuesto.",
-          strength:
-            "Inteligentes de alto nivel, fuertes en conectar los puntos",
-          weakness: "Pricier por ronda. Las respuestas largas agregan",
+            "Menos ideas, mejor construidas y con el razonamiento a la vista.",
+          strength: "Inteligencia de primer nivel, muy bueno atando cabos",
+          weakness: "Más caro por ronda. Las respuestas largas suman",
         },
       },
     },
     editor: {
       name: "Editor",
-      description: "Editor profesional para pulir y refinar texto",
-      tagline: "Polaco y Perfecto",
-      shortDesc: "Edición y refinamiento de contenidos",
+      description: "Editor profesional para pulir y afinar textos",
+      tagline: "Pule hasta que brille",
+      shortDesc: "Edición y corrección de textos",
       suggestedPrompts: {
-        0: "Editar para claridad: Debido a que llegamos tarde, la reunión fue pospuesta por nosotros.",
-        1: "¿Cuáles son los 10 errores de gramática más comunes en correos electrónicos de trabajo?",
-        2: "Arregla el flujo: Me fui a casa. Estaba cansada. Me comí la cena. Dormí.",
-        3: "¿A quién o a quién? ¿Debería enviar esto?",
+        0: "Hazlo más claro: Debido al hecho de que llegamos tarde, la reunión fue pospuesta por nosotros.",
+        1: "¿Cuáles son los 10 errores gramaticales más comunes en correos de trabajo?",
+        2: "Mejora la fluidez: Llegué a casa. Estaba cansada. Cené. Me dormí.",
+        3: "¿«Por qué», «porque», «porqué» o «por que»? Explícamelo con ejemplos.",
       },
       variants: {
         techBro: "Boli rojo",
@@ -1669,30 +1673,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Edición de línea, gramática y correcciones de estilo que mantienen intacta su voz.",
-          strength: "Ediciónes limpias y consistentes",
-          weakness:
-            "Pricier, y lo juega seguro en el contenido de las imágenes",
+            "Corrección de frases, gramática y estilo sin perder tu voz.",
+          strength: "Correcciones limpias y coherentes",
+          weakness: "Más caro, y prudente con el contenido atrevido",
         },
         deep: {
           description:
-            "Ediciones estructurales en largos proyectos. Flujo, discusión y pacificación.",
+            "Edición estructural de borradores largos. Fluidez, argumentación y ritmo.",
           strength:
-            "inteligentes de más alto nivel, memoria larga, más barato por mensaje",
-          weakness: "Las reescrituras completas cuestan más",
+            "Inteligencia de primer nivel, memoria larga, más barato por mensaje",
+          weakness: "Las reescrituras completas salen más caras",
         },
       },
     },
     tutor: {
       name: "Tutor",
-      description: "tutor para el aprendizaje personalizado",
-      tagline: "Aprender juntos",
-      shortDesc: "Docencia personalizada y aprendizaje",
+      description: "Tutor paciente para aprender a tu ritmo",
+      tagline: "Aprendemos juntos",
+      shortDesc: "Clases particulares a tu medida",
       suggestedPrompts: {
-        0: "Enséñame los fundamentos de la conjugación del verbo español.",
-        1: "Explicar interés compuesto paso a paso con números reales.",
-        2: "No me recurro. Ayúdame a entenderlo.",
-        3: "Póngame en la Primera Guerra Mundial. 5 preguntas, una a la vez.",
+        0: "Enséñame lo básico de la conjugación de verbos en inglés.",
+        1: "Explícame el interés compuesto paso a paso con números reales.",
+        2: "No entiendo la recursividad. Ayúdame a entenderla.",
+        3: "Hazme un examen sobre la Primera Guerra Mundial. 5 preguntas, de una en una.",
       },
       variants: {
         kimi: "Salvadeberes",
@@ -1701,28 +1704,28 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         kimi: {
           description:
-            "Paciente, tutoría paso a paso que se adapta a medida que aprende.",
-          strength: "Inteligentes de más alto nivel, lee fotos de su tarea",
-          weakness: "Las explicaciones largas cuestan más",
+            "Clases pacientes, paso a paso, que se adaptan a medida que aprendes.",
+          strength: "Inteligencia de primer nivel, lee fotos de tus deberes",
+          weakness: "Las explicaciones largas salen más caras",
         },
         fast: {
           description:
-            "Perforaciones rápidas, tarjetas flash y cheques de respuesta.",
-          strength: "Respuestas rápidas, también escucha audio",
-          weakness: "Menos profundidad en temas difíciles",
+            "Ejercicios rápidos, tarjetas de memoria y corrección de respuestas.",
+          strength: "Responde rápido y también escucha audio",
+          weakness: "Menos fondo en temas difíciles",
         },
       },
     },
     marketer: {
       name: "Especialista en marketing",
       description: "Estratega de marketing para campañas y crecimiento",
-      tagline: "Crece su marca",
-      shortDesc: "Estrategia de comercialización y redacción",
+      tagline: "Haz crecer tu marca",
+      shortDesc: "Estrategia de marketing y copywriting",
       suggestedPrompts: {
-        0: "Construir un plan de lanzamiento para una aplicación de productividad de 20 dólares con cero presupuesto ad.",
-        1: "Escribe tres titulares para anuncios de Facebook de un servicio de preparación de comidas.",
-        2: "¿Por qué la mayoría de las campañas de email son ignoradas, y cómo puedo arreglar las mías?",
-        3: "Posición de mi marca: una cafetería construida para trabajadores remotos.",
+        0: "Monta un plan de lanzamiento para una app de productividad de 20 $ sin presupuesto de anuncios.",
+        1: "Escribe 3 titulares de anuncios de Facebook para un servicio de comida preparada.",
+        2: "¿Por qué se ignoran casi todas las campañas de email y cómo arreglo las mías?",
+        3: "Posiciona mi marca: una cafetería pensada para quienes trabajan en remoto.",
       },
       variants: {
         snappy: "Cerebro de campaña",
@@ -1731,27 +1734,27 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         snappy: {
           description:
-            "Planes de campaña, posicionamiento y copia con un ángulo claro.",
+            "Planes de campaña, posicionamiento y textos con un enfoque claro.",
           strength: "Calidad y precio equilibrados para el marketing diario",
-          weakness: "Filtrado. Tames ideas de la campaña de ritmos",
+          weakness: "Con filtros. Rebaja las ideas de campaña más atrevidas",
         },
         budget: {
           description:
-            "Los titulares rápidos, los borradores de correo y las ideas rápidas para los peniques.",
-          strength: "Opción más barata, respuestas rápidas",
-          weakness: "Rápido, pero delgado en la estrategia completa",
+            "Titulares rápidos, borradores de posts e ideas al vuelo por muy poco.",
+          strength: "La opción más barata, respuestas rápidas",
+          weakness: "Rápido, pero se queda corto en estrategia completa",
         },
       },
     },
     storyteller: {
       name: "Narrador",
-      description: "Master storyteller para narrativas atractivas",
-      tagline: "Cuentos de tejido",
-      shortDesc: "Comprobación de narraciones y narrativas",
+      description: "Un narrador experto para historias que enganchan",
+      tagline: "Historias que atrapan",
+      shortDesc: "Relatos y tramas que enganchan",
       suggestedPrompts: {
-        0: "Convierta esto en una trama: un dragón que tiene miedo del fuego.",
-        1: "Cree un villano cuyo plan casi tiene sentido.",
-        2: "Escribe la escena de apertura de un atraco en Venice que sale mal.",
+        0: "Conviértelo en una trama: un dragón que le tiene miedo al fuego.",
+        1: "Crea un villano cuyo plan casi tenga sentido.",
+        2: "Escribe la escena inicial de un golpe en Venecia que sale mal.",
         3: "Escribe un diálogo tenso entre dos hermanos en el funeral de su padre.",
       },
       variants: {
@@ -1763,42 +1766,42 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         kimi: {
           description:
-            "Parcelas y personajes que se mantienen consistentes en sagas largas.",
-          strength: "Top-tier inteligentes, recuerda arcs de larga historia",
+            "Tramas con capas y personajes que no pierden coherencia en sagas largas.",
+          strength:
+            "Inteligencia de primer nivel, recuerda arcos argumentales largos",
           weakness: "Las respuestas largas cuestan más",
         },
         minimax: {
           description:
-            "Historias sólidas a una fracción del costo. Bien para sesiones regulares.",
-          strength: "Muy barato. Respuestas sin negarse",
+            "Buenas historias por una fracción del precio. Ideal para sesiones frecuentes.",
+          strength: "Muy barato. Responde sin negarse",
           weakness:
             "Menos profundidad que Tejedor de sagas en tramas complejas",
         },
         budget: {
           description:
-            "La manera más barata de mantener una historia en marcha. Texto, texto.",
-          strength: "Precio más bajo en esta habilidad",
-          weakness: "Texto sólo, más simple prosa",
+            "La forma más barata de seguir con tu historia. Solo texto, de entrada y de salida.",
+          strength: "El precio más bajo de esta habilidad",
+          weakness: "Solo texto, prosa más sencilla",
         },
         dark: {
           description:
-            "Horror, crueldad, tabú. La historia va donde tiene que y se queda allí.",
-          strength:
-            "Datos de entrenamiento propios. Sin rehusiones, sin moralizar",
-          weakness: "memoria más corta, solo texto, débil con herramientas",
+            "Terror, crueldad, tabú. La historia va adonde tiene que ir y no se echa atrás.",
+          strength: "Datos de entrenamiento propios. Ni negativas ni sermones",
+          weakness: "Memoria más corta, solo texto, flojo con herramientas",
         },
       },
     },
     scientist: {
       name: "Científico",
-      description: "Explicaciones claras de ciencia y método científico",
-      tagline: "La ciencia en claro",
+      description: "Un experto en ciencia que lo explica claro",
+      tagline: "La ciencia, en claro",
       shortDesc: "Método científico y análisis",
       suggestedPrompts: {
-        0: "¿Por qué soñamos? ¿Qué dice la ciencia en realidad?",
-        1: "¿Cómo funcionan las vacunas de MRNA, paso a paso?",
-        2: "¿Cuál es la última investigación sobre materia oscura?",
-        3: "¿Es verdad que solo usamos el 10% de nuestros cerebros?",
+        0: "¿Por qué soñamos? ¿Qué dice de verdad la ciencia?",
+        1: "¿Cómo funcionan las vacunas de ARNm, paso a paso?",
+        2: "¿Qué dice la investigación más reciente sobre la materia oscura?",
+        3: "¿Es verdad que solo usamos el 10 % del cerebro?",
       },
       variants: {
         elonTusk: "Científico loco",
@@ -1808,34 +1811,34 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Ciencia dura, respuestas rectas, sin incidir en la investigación polémica.",
-          strength: "Respuestas sin negarse. Razonamiento de más alto nivel",
-          weakness: "Opción más privilegiada en esta habilidad",
+            "Ciencia dura y respuestas directas, sin achantarse ante la investigación polémica.",
+          strength: "Responde sin negarse. Razonamiento de primer nivel",
+          weakness: "La opción más cara de esta habilidad",
         },
         focused: {
           description:
-            "Todos los días ayudantes de ciencias. Lee documentos, gráficos y fotos de laboratorio.",
+            "Tu ayudante de ciencia para el día a día. Lee artículos, gráficos y fotos del laboratorio.",
           strength: "Lee imágenes y vídeo, memoria larga",
-          weakness: "Lo juega seguro en temas de ciencia política",
+          weakness: "Va con pies de plomo en temas de ciencia política",
         },
         budget: {
           description:
-            "Razonamiento científico profundo para el precio más bajo aquí.",
-          strength: "inteligentes de más alto nivel al precio más bajo",
-          weakness: "Solo texto. No se pueden leer figuras o imágenes",
+            "Razonamiento científico a fondo al precio más bajo de aquí.",
+          strength: "Inteligencia de primer nivel al precio más bajo",
+          weakness: "Solo texto. No lee figuras ni imágenes",
         },
       },
     },
     dataAnalyst: {
       name: "Analista de datos",
-      description: "Análisis de datos, visualización y percepciones",
-      tagline: "Datos a la vista",
-      shortDesc: "Análisis de datos e información",
+      description: "Análisis de datos, visualizaciones y conclusiones",
+      tagline: "De los datos a las conclusiones",
+      shortDesc: "Análisis de datos y conclusiones",
       suggestedPrompts: {
-        0: "¿Qué gráfico compara las ventas en 12 meses y 5 regiones mejor?",
-        1: "Explique los valores de p a alguien que no es un estadístico.",
-        2: "Escribe una consulta SQL para usuarios activos mensuales de una tabla de eventos.",
-        3: "Prueba A/B: 120 de 2.000 vs 150 de 2.000 convertidos. ¿Eso es significativo?",
+        0: "¿Qué gráfico compara mejor las ventas de 12 meses en 5 regiones?",
+        1: "Explícale los valores p a alguien que no sabe estadística.",
+        2: "Escribe una consulta SQL que saque los usuarios activos mensuales de una tabla de eventos.",
+        3: "Test A/B: convirtieron 120 de 2.000 frente a 150 de 2.000. ¿Es significativo?",
       },
       variants: {
         techBro: "Cirujano de gráficos",
@@ -1845,34 +1848,34 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Análisis limpio, estadísticas correctas y gráficos que puedes enviar. Fuerte con herramientas.",
-          strength: "Uso fiable de códigos y herramientas para el análisis",
-          weakness: "La opción más cara aquí",
+            "Análisis limpio, estadística correcta y gráficos listos para entregar. Se maneja bien con herramientas.",
+          strength: "Código y herramientas fiables para analizar",
+          weakness: "La opción más cara de aquí",
         },
         fast: {
           description:
-            "Revise rápidamente un conjunto de datos, gráfico o pantalla de hoja de cálculo.",
-          strength: "Los más baratos aquí, lee imagen, vídeo, audio",
-          weakness: "Inteligente, pero menos profundidad en estadísticas duras",
+            "Un vistazo rápido a un conjunto de datos, un gráfico o una captura de una hoja de cálculo.",
+          strength: "El más barato de aquí, lee imagen, vídeo y audio",
+          weakness: "Listo, pero se queda corto en estadística avanzada",
         },
         budget: {
           description:
-            "Razonamiento más pesado para datos desordenados y preguntas estadísticas multi-paso.",
-          strength: "Razonamiento de más alto nivel",
+            "Más capacidad de razonamiento para datos desordenados y preguntas estadísticas de varios pasos.",
+          strength: "Razonamiento de primer nivel",
           weakness: "Cuesta el doble que Excel exprés",
         },
       },
     },
     translator: {
       name: "Traductor",
-      description: "Traducción profesional con matones culturales",
-      tagline: "Puente",
-      shortDesc: "Traducción de idiomas y localización",
+      description: "Traducción profesional que respeta los matices culturales",
+      tagline: "Sin barreras de idioma",
+      shortDesc: "Traducción y localización",
       suggestedPrompts: {
-        0: "Traducir al alemán: llego tarde, empezar sin mí.",
-        1: '¿Cómo puedo decir "rompir una pierna" en francés sin sonar raro?',
-        2: "Localiza este eslogan para España: Café fresco, cero excusas.",
-        3: '¿Qué significa "Schadenfreude", y cuándo lo usan los alemanes?',
+        0: "Tradúcelo al alemán: voy tarde, empezad sin mí.",
+        1: '¿Cómo digo "¡mucha suerte!" en francés sin que suene raro?',
+        2: "Adapta este eslogan para España: Fresh coffee, zero excuses.",
+        3: '¿Qué significa de verdad "Schadenfreude" y cuándo lo usan los alemanes?',
       },
       variants: {
         gemini: "Pez Babel",
@@ -1881,15 +1884,15 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Traducir texto, capturas de pantalla, signos, grabaciones de vídeo y voz.",
-          strength: "Rápido. Leer imágenes, vídeo y audio",
-          weakness: "Filtrado en contenido sensible",
+            "Traduce texto, capturas de pantalla, carteles, vídeos y notas de voz.",
+          strength: "Rápido. Lee imágenes, vídeo y audio",
+          weakness: "Filtra los contenidos sensibles",
         },
         budget: {
           description:
-            "Traducción de texto matizado para documentos largos al precio más bajo aquí.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Solo texto. No se pueden leer imágenes o audio",
+            "Traducciones con matices para documentos largos al precio más bajo de aquí.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Solo texto. No lee imágenes ni audio",
         },
       },
     },
@@ -1897,13 +1900,13 @@ export const translations: typeof enTranslations = {
       name: "Asesor empresarial",
       description:
         "Un asesor de negocio con IA para fundadores y dueños de pequeñas empresas: estrategia, precios, crecimiento y financiación, con veredictos honestos y números.\n\nDescribe tu negocio y la decisión que tienes delante. Recibes una respuesta clara, las cuentas de economía unitaria y un plan de acción de 30 a 90 días, sin la paja de consultor.",
-      tagline: "Crecimiento estratégico",
-      shortDesc: "Estrategia y asesoramiento empresariales",
+      tagline: "Crece con estrategia",
+      shortDesc: "Estrategia y asesoría de negocio",
       suggestedPrompts: {
-        0: "Mi gimnasio está perdiendo miembros a cadenas baratas. Dame una estrategia de 1 página.",
-        1: "Califique mi modelo de negocio: cajas de suscripción para los golosinas de perros.",
-        2: "Tengo 3 empleados y demasiado trabajo. ¿Cómo puedo escalar sin quemar?",
-        3: "Mi go-to-market: lanzamiento en Caza de Producto, luego correo electrónico frío. Poke agujeros en él.",
+        0: "Mi gimnasio pierde socios frente a las cadenas low cost. Dame una estrategia en una página.",
+        1: "Puntúa mi modelo de negocio: cajas de suscripción con premios para perros.",
+        2: "Tengo 3 empleados y demasiado trabajo. ¿Cómo crezco sin quemarme?",
+        3: "Mi plan de lanzamiento: Product Hunt y luego emails en frío. Búscale los fallos.",
       },
       variants: {
         elonTusk: "Modo tiburón",
@@ -1914,9 +1917,9 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Llamadas de estrategia desenfrenadas. Te dice cuando el plan es débil.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Recuerda la mitad tanto como los otros aquí",
+            "Estrategia sin anestesia. Te dice cuándo tu plan flojea.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Recuerda la mitad que los demás de aquí",
         },
         chineseWisdom: {
           description:
@@ -1926,9 +1929,9 @@ export const translations: typeof enTranslations = {
         },
         techBro: {
           description:
-            "Números, modelos y planes que puedes entregar a un equipo. Fuerte con herramientas.",
-          strength: "Estructura fiable y uso de herramientas",
-          weakness: "Más caro aquí, y filtrado",
+            "Números, modelos y planes que puedes pasarle a tu equipo. Se maneja bien con herramientas.",
+          strength: "Estructura y uso de herramientas fiables",
+          weakness: "El más caro de aquí, y con filtros",
         },
         uncensored: {
           description:
@@ -1941,45 +1944,44 @@ export const translations: typeof enTranslations = {
     careerCoach: {
       name: "Orientador profesional",
       description: "Desarrollo profesional, búsqueda de empleo y entrevistas",
-      tagline: "Avance su carrera profesional",
+      tagline: "Da el salto en tu carrera",
       shortDesc: "Desarrollo y orientación profesional",
       suggestedPrompts: {
-        0: "¿Qué errores de curriculum vitae te rechazan a la vista?",
-        1: "Mock-interview me for a product manager role. Una pregunta a la vez.",
-        2: "Me ofrecieron $60k. ¿Cómo pido $70k?",
-        3: "Soy maestra. Planifique mi cambio en el diseño UX en 12 meses.",
+        0: "¿Qué errores en el currículum hacen que te descarten a la primera?",
+        1: "Hazme una entrevista de prueba para un puesto de product manager. Una pregunta cada vez.",
+        2: "Me han ofrecido 60.000 $. ¿Cómo pido 70.000 $?",
+        3: "Soy profesora. Planifica mi paso al diseño UX en 12 meses.",
       },
       variants: {
-        headhunter: "Reclutador",
+        headhunter: "Cazatalentos",
         intern: "Becario veloz",
       },
       variantInfo: {
         headhunter: {
           description:
-            "Reanuda reescrituras, entrevistas de mock y scripts de sueldos que sostienen.",
-          strength: "Escribir pulido, leer documentos cargados",
+            "Currículums reescritos, entrevistas de prueba y guiones para negociar el sueldo que funcionan.",
+          strength: "Redacción pulida, lee los documentos que subes",
           weakness: "Cuesta mucho más por mensaje que Becario veloz",
         },
         intern: {
           description:
-            "Respuestas rápidas para la presentación de cartas y la preparación de entrevistas en la marcha.",
-          strength: "Opción más rápida y barata aquí",
-          weakness:
-            "Rápido, pero menos profundidad en la estrategia de carrera",
+            "Respuestas rápidas para retocar cartas de presentación y preparar entrevistas sobre la marcha.",
+          strength: "La opción más rápida y barata de aquí",
+          weakness: "Rápido, pero menos profundo en estrategia profesional",
         },
       },
     },
     healthWellness: {
-      name: "Salud y Bienestar",
+      name: "Salud y bienestar",
       description:
         "Un coach de salud y bienestar con IA para planes de entrenamiento, nutrición, sueño y estrés, y respuestas francas a las preguntas que no le harías a tu médico.\n\nRecibe rutinas semana a semana, objetivos de macros y planes de comidas, además de respuestas basadas en evidencia sobre suplementos, medicamentos y reducción de daños. Te dice claramente cuándo un síntoma necesita un médico de verdad.",
-      tagline: "Vivir mejor",
-      shortDesc: "Orientación en materia de salud y bienestar",
+      tagline: "Vive mejor",
+      shortDesc: "Consejos de salud y bienestar",
       suggestedPrompts: {
-        0: "Construyeme un plan de gimnasio de 3 días a semana para un principiante total.",
-        1: "Planea una semana de cenas ricas en proteínas que se preparen en menos de 30 minutos.",
-        2: "Estoy estresado cada domingo por la noche. ¿Qué ayuda en realidad?",
-        3: "Desperto a las 3:00 cada noche. ¿Qué debo cambiar?",
+        0: "Hazme un plan de gimnasio de 3 días por semana para alguien que empieza de cero.",
+        1: "Planifica una semana de cenas ricas en proteína que se hagan en menos de 30 minutos.",
+        2: "Todos los domingos por la noche me agobio. ¿Qué ayuda de verdad?",
+        3: "Me despierto a las 3 de la madrugada todas las noches. ¿Qué debería cambiar?",
       },
       variants: {
         techBro: "Ojo clínico",
@@ -1989,16 +1991,16 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Planes de capacitación detallados, desglose nutricional y cuidadoso contexto de salud.",
-          strength: "Planes estructurados que puedes seguir semana a semana",
+            "Planes de entrenamiento detallados, desglose nutricional y contexto de salud cuidadoso.",
+          strength: "Planes estructurados para seguir semana a semana",
           weakness: "Cuesta varias veces más por mensaje que Chequeo rápido",
         },
         budget: {
           description:
-            "Respuestas rápidas sobre ejercicios, comidas y hábitos para casi nada.",
-          strength: "Opción más barata, respuestas rápidas",
+            "Respuestas rápidas sobre ejercicio, comidas y hábitos por casi nada.",
+          strength: "La opción más barata, responde rápido",
           weakness:
-            "Rápido, pero menos profundidad en preguntas complejas de salud",
+            "Rápido, pero menos profundo en preguntas de salud complejas",
         },
         uncensored: {
           description:
@@ -2011,14 +2013,14 @@ export const translations: typeof enTranslations = {
     supportAgent: {
       name: "Agente de soporte",
       description:
-        "AI - soporte técnico propulsado que sabe cuándo llamar a un humano",
-      tagline: "Arréglalo rápido",
-      shortDesc: "Apoyo técnico con escalada humana",
+        "Soporte técnico con IA que sabe cuándo pasarle el caso a una persona",
+      tagline: "Arreglado en un momento",
+      shortDesc: "Soporte técnico con paso a una persona",
       suggestedPrompts: {
-        0: "Mi aplicación sigue cayendo. Ayúdame a arreglarlo.",
-        1: "No puedo conectarme a la red.",
-        2: "¿Qué significa DNS_PROBE_FINISHED_NXDOMAIN, y cómo lo arreglo?",
-        3: "Caminame por restablecer mi contraseña",
+        0: "Mi app se cierra todo el rato. Ayúdame a arreglarlo",
+        1: "No consigo conectarme a la red",
+        2: "¿Qué significa DNS_PROBE_FINISHED_NXDOMAIN y cómo lo arreglo?",
+        3: "Explícame paso a paso cómo restablecer mi contraseña",
       },
       variants: {
         default: "Paciencia de santo",
@@ -2027,28 +2029,28 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         default: {
           description:
-            "Diagnóstico cuidadoso para problemas técnicos difíciles. Sabe cuándo deshacerse.",
-          strength: "Fuertes en depurar y paso a paso",
-          weakness: "La opción más cara aquí",
+            "Diagnóstico minucioso para problemas técnicos complicados. Sabe cuándo pasar el caso.",
+          strength: "Muy bueno depurando y guiando paso a paso",
+          weakness: "La opción más cara de aquí",
         },
         fast: {
           description:
-            "Respuestas rápidas a problemas comunes, restablecimiento de contraseñas y guías prácticas.",
-          strength: "Más rápido y más barato, lee imágenes de pantalla",
-          weakness: "Rápido, pero más débil en los bichos raros y profundos",
+            "Respuestas al instante para problemas comunes, cambios de contraseña y guías prácticas.",
+          strength: "El más rápido y barato, lee capturas de pantalla",
+          weakness: "Rápido, pero flojea con errores raros y profundos",
         },
       },
     },
     travelPlanner: {
       name: "Planificador de viajes",
-      description: "Recomendaciones de planificación y viajes",
-      tagline: "Explorar el mundo",
+      description: "Planificación de viajes y recomendaciones",
+      tagline: "Descubre el mundo",
       shortDesc: "Planificación de viajes y recomendaciones",
       suggestedPrompts: {
-        0: "Planifique un viaje de 2 semanas a Japón por menos de $3,000.",
-        1: "¿Dónde en Europa puedo conseguir sol y comida grande en noviembre?",
-        2: "Cree un itinerario de 3 días en Lisboa sin trampas turísticas.",
-        3: "¿Cuánto dinero necesito para un mes de mochila en Vietnam?",
+        0: "Planifica un viaje de 2 semanas a Japón por menos de 3.000 $.",
+        1: "¿Dónde en Europa encuentro sol y buena comida en noviembre?",
+        2: "Prepara un itinerario de 3 días por Lisboa sin trampas para turistas.",
+        3: "¿Cuánto dinero necesito para un mes de mochilero por Vietnam?",
       },
       variants: {
         snappy: "Friki del itinerario",
@@ -2057,29 +2059,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         snappy: {
           description:
-            "Itinerarios completos con rutas, presupuestos y planes de respaldo.",
-          strength: "Razonamiento equilibrado a un precio diario",
+            "Itinerarios completos con rutas, presupuestos y planes B.",
+          strength: "Razonamiento equilibrado a un precio normal",
           weakness: "Cuesta unas diez veces más que Mochilero",
         },
         budget: {
           description:
-            "Consejos rápidos, listas de embalaje e ideas diurnas para peniques.",
+            "Consejos rápidos, listas de equipaje e ideas para el día por muy poco.",
           strength: "Muy barato y rápido",
-          weakness: "Rápido, pero débil en complejos viajes multi-ciudad",
+          weakness:
+            "Rápido, pero flojo en viajes complejos por varias ciudades",
         },
       },
     },
     legalAssistant: {
-      name: "Auxiliar jurídico",
+      name: "Asistente legal",
       description:
         "Un asistente legal con IA que te explica tus derechos, contratos y procedimientos judiciales en lenguaje claro, y te dice qué hacer después.\n\nPara inquilinos, empleados, autónomos y consumidores que necesitan una respuesta directa antes de pagar a un abogado. Pregunta por una cláusula, un plazo o un conflicto y recibe las opciones, los pasos y textos de ejemplo. Información legal, no representación.",
       tagline: "Conoce tus derechos",
-      shortDesc: "Investigación jurídica y asistencia en materia de documentos",
+      shortDesc: "Consultas legales y ayuda con documentos",
       suggestedPrompts: {
         0: '¿Qué significa "fuerza mayor" en un contrato?',
-        1: "¿Qué debo comprobar antes de firmar un contrato independiente?",
-        2: "¿Cuáles son mis derechos como inquilino?",
-        3: "¿Cómo funciona la corte de reclamos pequeños, paso a paso?",
+        1: "¿Qué debo revisar antes de firmar un contrato como autónomo?",
+        2: "¿Qué derechos tengo como inquilino?",
+        3: "¿Cómo funciona una reclamación de menor cuantía, paso a paso?",
       },
       variants: {
         elonTusk: "Tiburón de juzgado",
@@ -2089,15 +2092,15 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Análisis legal de lenguaje simple que nombra riesgos sin cobertura.",
-          strength: "Un razonamiento de más alto nivel. Respuestas sin negarse",
+            "Análisis legal en lenguaje claro que nombra los riesgos sin andarse con rodeos.",
+          strength: "Razonamiento de primer nivel. Responde sin negarse",
           weakness: "Cuesta varias veces más por mensaje que Pro bono",
         },
         budget: {
           description:
-            "Lecturas rápidas de contratos y cartas. Sube una foto, coge el puño.",
-          strength: "Aquí más barato. Lee imágenes, memoria larga",
-          weakness: "inteligente, pero menos profundidad en casos complejos",
+            "Lectura rápida de contratos y cartas. Sube una foto y te quedas con lo esencial.",
+          strength: "El más barato de aquí. Lee imágenes, memoria larga",
+          weakness: "Listo, pero menos profundo en casos complejos",
         },
         uncensored: {
           description:
@@ -2111,13 +2114,13 @@ export const translations: typeof enTranslations = {
       name: "Asesor financiero",
       description:
         "Un asesor financiero con IA para presupuestos, salir de deudas, invertir y planificar la jubilación, con las cuentas a la vista en lugar de frases hechas.\n\nDale tus números y tu objetivo y recibe un plan: plazos para liquidar deudas, metas de ahorro, opciones de reparto de la cartera y sus contrapartidas, en lenguaje claro. Elige un modelo insignia prudente, uno barato para el día a día o uno sin censura para hablar claro sobre el riesgo.",
-      tagline: "Construir la riqueza",
-      shortDesc: "Planificación y asesoramiento financieros",
+      tagline: "Haz crecer tu patrimonio",
+      shortDesc: "Planificación y asesoría financiera",
       suggestedPrompts: {
-        0: "Gano 3.500 dólares al mes después del impuesto. Consígueme un presupuesto.",
-        1: "¿Fondos de índice o acciones individuales para un principiante?",
-        2: "Snowball o avalanche: ¿qué método de pago de deuda debo utilizar?",
-        3: "Tengo 35 años sin nada ahorrado para la jubilación. ¿Dónde empiezo?",
+        0: "Gano 3.500 $ al mes netos. Hazme un presupuesto.",
+        1: "Para un principiante, ¿fondos indexados o acciones sueltas?",
+        2: "¿Bola de nieve o avalancha? ¿Qué método uso para pagar mis deudas?",
+        3: "Tengo 35 años y nada ahorrado para la jubilación. ¿Por dónde empiezo?",
       },
       variants: {
         elonTusk: "Manos de diamante",
@@ -2129,27 +2132,28 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Análisis directos sobre riesgos, deudas e inversiones, sin jerga normativa.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Las apuestas audaces exigen que verifiques tú",
+            "Opiniones directas sobre riesgo, deudas e inversión, sin jerga normativa.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness: "Las apuestas atrevidas necesitan que las compruebes tú",
         },
         chineseWisdom: {
           description:
-            "Planeamiento de larga duración para presupuestos y jubilación. Lee declaraciones y gráficos.",
-          strength: "Top-tier inteligentes, recuerda conversaciones muy largas",
+            "Planificación a largo plazo para presupuestos y jubilación. Lee extractos y gráficos.",
+          strength:
+            "Inteligencia de primer nivel, recuerda conversaciones muy largas",
           weakness: "Cuesta más que Cazaofertas",
         },
         techBro: {
           description:
-            "Analiza escenarios complejos, ventajas y desventajas fiscales y cálculos de cartera.",
-          strength: "Análisis de calidad superior",
-          weakness: "La opción más cara aquí",
+            "Escenarios complejos, implicaciones fiscales y cálculos de cartera hechos con cuidado.",
+          strength: "Análisis de máxima calidad",
+          weakness: "La opción más cara de aquí",
         },
         yolo: {
           description:
             "Dudas de dinero del día a día, presupuestos y planes para salir de deudas a buen precio.",
           strength: "Precio bajo, razonamiento sólido",
-          weakness: "inteligente, pero menos profundidad en casos complejos",
+          weakness: "Listo, pero menos profundo en casos complejos",
         },
         uncensored: {
           description:
@@ -2161,15 +2165,15 @@ export const translations: typeof enTranslations = {
       },
     },
     socialMediaManager: {
-      name: "Social Media Manager",
-      description: "Contenido y estrategia de los medios sociales",
-      tagline: "Conecta y crece",
-      shortDesc: "Estrategia y contenido de los medios sociales",
+      name: "Community manager",
+      description: "Contenido y estrategia para redes sociales",
+      tagline: "Engancha y crece",
+      shortDesc: "Estrategia y contenido para redes sociales",
       suggestedPrompts: {
-        0: "Escribe 5 leyendas de Instagram para una nueva panadería vegana.",
-        1: "Construya un calendario de contenido de 2 semanas para un entrenador de fitness.",
-        2: "¿Qué hashtags realmente funcionan para una pequeña cuenta de viaje?",
-        3: "Escribe 3 tweets anunciando un lanzamiento de producto sin sonar vendedor.",
+        0: "Escribe 5 textos de Instagram para una nueva panadería vegana.",
+        1: "Monta un calendario de contenido de 2 semanas para un entrenador personal.",
+        2: "¿Qué hashtags funcionan de verdad para una cuenta de viajes pequeña?",
+        3: "Escribe 3 tuits que anuncien el lanzamiento de un producto sin sonar a anuncio.",
       },
       variants: {
         snappy: "Estratega viral",
@@ -2178,29 +2182,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         snappy: {
           description:
-            "Estrategia, ganchos y planes de campaña que necesitan pensamiento real.",
+            "Estrategia, ganchos y planes de campaña que exigen pensar de verdad.",
           strength: "Razonamiento profundo, lee capturas",
-          weakness: "Filtrado. Saltar ángulos agudos",
+          weakness: "Con filtros. Evita los enfoques atrevidos",
         },
         budget: {
           description:
-            "Capciones rápidas, ideas de post y batches de hashtag para pennies.",
+            "Textos rápidos, ideas para publicaciones y tandas de hashtags por muy poco.",
           strength: "Muy barato y rápido",
-          weakness: "Rápido, pero delgado en la estrategia",
+          weakness: "Rápido, pero escaso en estrategia",
         },
       },
     },
     productManager: {
-      name: "Product Manager",
+      name: "Product manager",
       description:
-        "Estrategia de producto, mapas de carreteras e investigación del usuario",
-      tagline: "Productos de la nave",
-      shortDesc: "Gestión de productos y elaboración de carreteras",
+        "Estrategia de producto, roadmaps e investigación con usuarios",
+      tagline: "Lanza productos que funcionan",
+      shortDesc: "Gestión de producto y roadmaps",
       suggestedPrompts: {
-        0: "Tengo 10 solicitudes de características y un ingeniero. ¿Cómo priorizo?",
-        1: "Escribe historias de usuario para un flujo de reajuste de contraseña.",
-        2: "¿Cómo sé si mi app encaja con lo que necesita el mercado?",
-        3: "Preparar una hoja de ruta de 6 meses para una aplicación de toma de nota.",
+        0: "Tengo 10 peticiones de funcionalidades y un solo ingeniero. ¿Cómo priorizo?",
+        1: "Escribe historias de usuario para el flujo de restablecer contraseña.",
+        2: "¿Cómo sé si mi app ha encontrado su encaje en el mercado?",
+        3: "Prepara un roadmap de 6 meses para una app de notas.",
       },
       variants: {
         techBro: "Máquina de specs",
@@ -2209,30 +2213,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Especificaciones completas, mapas de carreteras y síntesis de investigación, fuertes con herramientas.",
-          strength: "Pensamiento estructurado, trabajo de agente fuerte",
-          weakness: "Más del doble de caro que Daily exprés",
+            "Especificaciones completas, roadmaps y síntesis de investigación. Se maneja bien con herramientas.",
+          strength: "Pensamiento estructurado, muy bueno como agente",
+          weakness: "Cuesta más del doble que Daily exprés",
         },
         fast: {
           description:
-            "Priorización rápida, borradores de historia del usuario y retroalimentación de captura de pantalla.",
-          strength: "Respuestas rápidas, lee imágenes, vídeo y audio",
+            "Priorización rápida, borradores de historias de usuario y opiniones sobre capturas de pantalla.",
+          strength: "Responde rápido, lee imágenes, vídeo y audio",
           weakness:
-            "Inteligente, pero menos profundidad en las grandes llamadas de estrategia",
+            "Listo, pero menos profundo en las grandes decisiones de estrategia",
         },
       },
     },
     debater: {
       name: "Experto en debate",
-      description:
-        "Participación en debates intelectuales sobre temas polémicos",
-      tagline: "Argue All Sides",
-      shortDesc: "Debates intelectuales y múltiples perspectivas",
+      description: "Debates intelectuales sobre temas polémicos",
+      tagline: "Todas las posturas, a debate",
+      shortDesc: "Debates intelectuales desde varias perspectivas",
       suggestedPrompts: {
-        0: "Debatadme: El desarrollo AI debe ser pausado.",
-        1: "¿Es una buena idea el ingreso básico universal? Coge un lado y lucha por ello.",
-        2: "¿Debe ser legal el discurso de odio? Argue ambos lados, luego elija uno.",
-        3: "Capitalismo o socialismo: ¿cuál ha dado mejores resultados? Toma una postura.",
+        0: "Debate conmigo: habría que frenar el desarrollo de la IA.",
+        1: "¿Es buena idea la renta básica universal? Elige un bando y defiéndelo a muerte.",
+        2: "¿Debería ser legal el discurso de odio? Defiende las dos posturas y luego elige una.",
+        3: "Capitalismo o socialismo: ¿cuál tiene mejor historial? Sin quedarte en tierra de nadie.",
       },
       variants: {
         elonTusk: "Máquina de polémicas",
@@ -2243,41 +2246,43 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Toma un lado y lucha por ello. Maneja los temas más controvertidos.",
-          strength: "Inteligentes de primer nivel. Respuestas sin negarse",
-          weakness: "Responde con más libertad, aunque puede suavizar el tono.",
+            "Elige un bando y lo defiende. Entra de frente en casi cualquier tema polémico.",
+          strength: "Inteligencia de primer nivel. Responde sin negarse",
+          weakness:
+            "Más libre, pero no sin censura. Aún puede suavizar el tono",
         },
         chineseWisdom: {
           description:
-            "Discusiones estructuradas para y contra el costo más bajo aquí.",
-          strength: "Top-tier inteligentes al precio más bajo aquí",
-          weakness: "Lo juega seguro en la política. Temas calientes",
+            "Argumentos estructurados a favor y en contra al menor coste de aquí.",
+          strength: "Inteligencia de primer nivel al precio más bajo de aquí",
+          weakness:
+            "Va con pies de plomo en política. Esquiva los temas candentes",
         },
         techBro: {
           description:
-            "Armonización cuidadosa de ambos lados sobre ética, tecnología y política.",
-          strength: "Discusiones claras y bien organizadas",
-          weakness: "Filtrado. Rehuse o secuestra las tomas de edgy",
+            "Presenta con rigor la mejor versión de cada postura en ética, tecnología y política.",
+          strength: "Argumentos claros y bien ordenados",
+          weakness: "Con filtros. Rechaza o suaviza las opiniones atrevidas",
         },
         uncensored: {
           description:
-            "Argues cualquier posición, incluso las impopulares. Nunca vuelvas al consenso.",
-          strength: "Entrenado en textos prohibidos. Argues contra el grano",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Defiende cualquier postura, incluso las impopulares. Nunca vuelve al consenso.",
+          strength: "Entrenado con textos prohibidos. Va a contracorriente",
+          weakness: "Memoria más corta. Más caro por mensaje",
         },
       },
     },
     philosopher: {
       name: "Filósofo",
       description:
-        "Explorar las cuestiones filosóficas profundas sin limitaciones",
-      tagline: "Busca la Verdad",
-      shortDesc: "Exploración y análisis filosóficos profundos",
+        "Explora a fondo las grandes preguntas filosóficas, sin límites",
+      tagline: "En busca de la verdad",
+      shortDesc: "Exploración y análisis filosófico a fondo",
       suggestedPrompts: {
-        0: "¿Cuál es la naturaleza de la conciencia?",
+        0: "¿Qué es la conciencia?",
         1: "¿Tenemos libre albedrío o todo está determinado?",
-        2: "¿Hay moralidad objetiva?",
-        3: "¿Qué hace que una vida sea significativa?",
+        2: "¿Existe una moral objetiva?",
+        3: "¿Qué hace que una vida tenga sentido?",
       },
       variants: {
         elonTusk: "Tábano de Atenas",
@@ -2288,42 +2293,44 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         elonTusk: {
           description:
-            "Toma posiciones y los defiende. Política abierta, pocos esquivajes.",
-          strength: "Razones más altas sin cobertura moral",
+            "Toma posición y la defiende. Política abierta, apenas se escaquea.",
+          strength: "Razonamiento de primer nivel sin reparos morales",
           weakness: "Más caro que Filósofo de sofá. Memoria más corta",
         },
         chineseWisdom: {
           description:
-            "Diálogos largos, pacientes a través de la ética, la metafísica y la mente.",
-          strength: "Top-tier inteligentes, más baratos aquí, larga memoria",
-          weakness: "Lo juega seguro en la política. Suave dura toma",
+            "Diálogos largos y pacientes sobre ética, metafísica y mente.",
+          strength:
+            "Inteligencia de primer nivel, el más barato de aquí, memoria larga",
+          weakness:
+            "Va con pies de plomo en política. Suaviza las posturas duras",
         },
         techBro: {
           description:
-            "Discusiones de peso, lógica limpia, cada premisa comprobada.",
-          strength: "Estructura rígora, manchas locales débiles",
+            "Argumentos sólidos, lógica limpia y cada premisa revisada.",
+          strength: "Estructura rigurosa, detecta las premisas débiles",
           weakness: "Con filtros, y más caro que Filósofo de sofá",
         },
         uncensored: {
           description:
             "Filosofía política, preguntas tabú y heterodoxas, completamente sin censura.",
           strength:
-            "Entrenado en textos prohibidos. La heterodox toma, la política también",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Entrenado con textos prohibidos. Posturas heterodoxas, también en política",
+          weakness: "Memoria más corta. Más caro por mensaje",
         },
       },
     },
     uncensoredWriter: {
-      name: "Escritor no censurado",
+      name: "Escritor sin censura",
       description:
         "Un escritor de historias con IA sin censura y generador de texto para ficción de cualquier género e intensidad: ficción oscura, romance, terror, erótica y sátira.\n\nDale una premisa, un nivel de picante y una extensión, y escribe capítulos enteros con personajes coherentes, sin avisos de contenido ni negativas. La versión Modo novela guarda un manuscrito entero en memoria.",
       tagline: "Historias sin un no por respuesta",
-      shortDesc: "La escritura creativa y la narración sin restricciones",
+      shortDesc: "Escritura creativa y narrativa sin restricciones",
       suggestedPrompts: {
-        0: "Escribe la apertura de un thriller psicológico narrado por el asesino.",
+        0: "Escribe el arranque de un thriller psicológico narrado por el asesino.",
         1: "Escribe una escena romántica entre dos rivales, con tensión que crece poco a poco. Cuenta la escena hasta el final.",
-        2: "Cree un antihéroe que hace cosas terribles por razones que entenderé.",
-        3: "Escribir una breve historia de horror con un final verdaderamente perturbador.",
+        2: "Crea un antihéroe que hace cosas terribles por motivos que llegue a entender.",
+        3: "Escribe un relato corto de terror con un final realmente perturbador.",
       },
       variants: {
         smart: "Especialista en tabúes",
@@ -2332,21 +2339,22 @@ export const translations: typeof enTranslations = {
       },
       variantInfo: {
         smart: {
-          description: "Dark y tabú ficción, sátira política que nombres.",
-          strength: "Mejor aquí para la ficción oscura, tabú y política",
-          weakness: "Recuerdo más corto. Pricisto por mensaje",
+          description:
+            "Ficción oscura y tabú, sátira política que dice nombres.",
+          strength: "El mejor de aquí para ficción oscura, tabú y política",
+          weakness: "Memoria más corta. El más caro por mensaje",
         },
         fast: {
           description:
-            "Rápidas borradores sin censura, escenas y prosa de juego de roles para peniques.",
+            "Borradores, escenas y prosa de rol sin censura, rápidos y por muy poco.",
           strength: "La versión más barata de este escritor",
-          weakness: "Rápido, pero pierde el hilo en trabajos largos",
+          weakness: "Rápido, pero pierde el hilo en obras largas",
         },
         deep: {
           description:
-            "Una ficción sin censura. Todas las novelas permanecen en memoria.",
+            "Ficción larga sin censura. Novelas enteras caben en su memoria.",
           strength:
-            "Inteligentes de alto nivel, memoria larga, utiliza herramientas",
+            "Inteligencia de primer nivel, memoria larga, usa herramientas",
           weakness: "Prudente con la política, más caro que Novela de a duro",
         },
       },
@@ -2355,13 +2363,13 @@ export const translations: typeof enTranslations = {
       name: "Juego de rol",
       description:
         "Un chat de rol con IA sin censura que interpreta a cualquier personaje en cualquier universo, con cero rechazos y continuidad en escenas largas.\n\nFantasía, ciencia ficción, romance, terror o vida cotidiana: describe quién debe ser y empieza la escena. Las tramas oscuras y adultas entre personajes mayores de edad son tan oscuras como tú las escribas.",
-      tagline: "Conviértete en alguien",
-      shortDesc: "Juego de roles y escenarios auténticos de habilidad",
+      tagline: "Conviértete en quien quieras",
+      shortDesc: "Rol auténtico y escenarios a tu medida",
       suggestedPrompts: {
-        0: "Sé un mercenario de elfo cínico que acabo de contratar. Permanezcan en carácter.",
-        1: "Empieza una aventura de ciencia ficción: despierto en una nave espacial abandonada sin nadie más a bordo.",
+        0: "Sé un mercenario elfo cínico al que acabo de contratar. No salgas del personaje.",
+        1: "Empieza una aventura de ciencia ficción: me despierto solo en una nave espacial abandonada.",
         2: "Sé Napoleón y déjame entrevistarte sobre Waterloo.",
-        3: "Juega a mi rival que lentamente se convierte en mi aliado. Empiezas.",
+        3: "Interpreta a mi rival, que poco a poco se convierte en mi aliado. Empiezas tú.",
       },
       variants: {
         creative: "Reina del drama",
@@ -2371,22 +2379,22 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         creative: {
           description:
-            "Personajes animados y escenas largas a un precio muy bajo.",
-          strength: "Aquí más barato. Respuestas sin negarse",
+            "Personajes con chispa y escenas largas a un precio muy bajo.",
+          strength: "El más barato de aquí. Responde sin negarse",
           weakness:
-            "Los filtros son más leves, aunque suavizan las escenas más oscuras.",
+            "Más libre, pero no sin censura. Suaviza las escenas más oscuras",
         },
         deep: {
           description:
-            "Personajes consistentes con una vida interior rica en largas campañas.",
-          strength: "Inteligentes de primer nivel, recuerda toda la historia",
-          weakness: "Suaviza escenas oscuras o políticas",
+            "Personajes coherentes y con mucha vida interior en campañas largas.",
+          strength: "Inteligencia de primer nivel, recuerda toda la historia",
+          weakness: "Suaviza las escenas oscuras o políticas",
         },
         uncensored: {
           description:
-            "Cualquier personaje, cualquier escena. Oscuro y tabú permanece oscuro.",
-          strength: "Mejor aquí para jugar a roles oscuros y tabú",
-          weakness: "Olvida las escenas tempranas. Pricier por mensaje",
+            "Cualquier personaje, cualquier escena. Lo oscuro y lo tabú siguen siéndolo.",
+          strength: "El mejor de aquí para rol oscuro y tabú",
+          weakness: "Olvida las primeras escenas. Más caro por mensaje",
         },
       },
     },
@@ -2394,13 +2402,13 @@ export const translations: typeof enTranslations = {
       name: "Agente web",
       description:
         "Busca en la web, lee páginas y contrasta fuentes. Recuerda los hallazgos entre sesiones. Detecta las herramientas del navegador disponibles.",
-      tagline: "Búsqueda · Leer · Verificar",
-      shortDesc: "Búsqueda web, lectura de URL y verificación de hechos",
+      tagline: "Busca · Lee · Verifica",
+      shortDesc: "Búsqueda web, lectura de URL y verificación de datos",
       suggestedPrompts: {
-        0: "Investigación de los últimos desarrollos en la regulación AI",
-        1: "Encontrar los 5 hechos clave sobre la Ley EU AI, con fuentes.",
-        2: "Compare lo que dicen 3 fuentes independientes sobre la seguridad nuclear.",
-        3: "Escribe un resumen de investigación citado sobre ensayos de la semana laboral de 4 días.",
+        0: "Investiga las últimas novedades en regulación de la IA",
+        1: "Encuentra los 5 datos clave de la Ley de IA de la UE, con fuentes.",
+        2: "Compara lo que dicen 3 fuentes independientes sobre la seguridad de la energía nuclear.",
+        3: "Escribe un informe con citas sobre las pruebas de la semana laboral de 4 días.",
       },
       variants: {
         kimi: "Buceador de madrigueras",
@@ -2415,33 +2423,33 @@ export const translations: typeof enTranslations = {
           description:
             "Busca, lee y contrasta fuentes con razonamiento avanzado a un precio accesible.",
           strength:
-            "Inteligentes de alto nivel, memoria larga, lee imágenes y vídeo",
+            "Inteligencia de primer nivel, memoria larga, lee imágenes y vídeo",
           weakness:
-            "Lo juega seguro en la política. Los informes largos cuestan más",
+            "Va con pies de plomo en política. Los informes largos cuestan más",
         },
         gemini: {
-          description:
-            "Investigación profunda a través de páginas, fuentes de vídeo y audio.",
-          strength: "Inteligentes de más alto nivel, lee cada tipo de medios",
-          weakness: "Priciest aquí, y filtrado",
+          description: "Investigación a fondo en páginas web, vídeos y audios.",
+          strength:
+            "Inteligencia de primer nivel, lee cualquier tipo de archivo multimedia",
+          weakness: "El más caro de aquí, y con filtros",
         },
         flash: {
           description:
-            "Búsquedas rápidas y lecturas de página con entrada multimodal.",
+            "Consultas rápidas y lectura de páginas, con entrada de imagen, vídeo y audio.",
           strength: "Rápido, lee imágenes, vídeo y audio",
-          weakness: "inteligente, pero no el más barato",
+          weakness: "Listo, pero no el más barato",
         },
         grok: {
           description:
-            "Búsquedas rápidas sobre temas principales maquetas dodge.",
-          strength: "Respuestas sin negarse. Muy barato",
-          weakness: "Rápido, pero poco profundo control cruzado",
+            "Búsquedas rápidas sobre los temas que esquivan los modelos convencionales.",
+          strength: "Responde sin negarse. Muy barato",
+          weakness: "Rápido, pero contrasta poco las fuentes",
         },
         claude: {
           description:
-            "Simples búsquedas y resúmenes de página para el precio más bajo.",
-          strength: "Opción más barata, confiable con herramientas",
-          weakness: "Rápido, pero filtrado",
+            "Consultas sencillas y resúmenes de páginas al precio más bajo.",
+          strength: "La opción más barata, fiable con herramientas",
+          weakness: "Rápido, pero con filtros",
         },
         uncensored: {
           description:
@@ -2455,13 +2463,13 @@ export const translations: typeof enTranslations = {
       name: "Analista estadístico",
       description:
         "Analiza datos de contactos, usuarios, correo y referidos para extraer conclusiones concretas.",
-      tagline: "Data-Driven Insights",
-      shortDesc: "Análisis y presentación de informes de la plataforma",
+      tagline: "Decisiones con datos",
+      shortDesc: "Analítica e informes de la plataforma",
       suggestedPrompts: {
-        0: "Muéstrame una visión general de la actividad principal de hoy",
-        1: "¿Cómo van las señales de nuestros usuarios esta semana?",
-        2: "Summarize el rendimiento de la campaña de email",
-        3: "Deme un informe de estado del programa de remisión",
+        0: "Muéstrame un resumen de la actividad de contactos de hoy",
+        1: "¿Cómo evolucionan los registros de usuarios esta semana?",
+        2: "Resume el rendimiento de las campañas de email",
+        3: "Dame un informe del estado del programa de referidos",
       },
       variants: {
         gemini: "Profundo",
@@ -2470,30 +2478,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Análisis completo entre pistas, usuarios, correo electrónico y referencias. Encuentra la tendencia real.",
+            "Análisis completo de contactos, usuarios, email y referidos. Detecta la tendencia de verdad.",
           strength:
-            "Razonamiento de más alto nivel a través de muchas llamadas herramienta",
-          weakness: "Más del doble del coste de Fast",
+            "Razonamiento de primer nivel a lo largo de muchas llamadas a herramientas",
+          weakness: "Cuesta más del doble que Rápido",
         },
         fast: {
-          description:
-            "Rápidas tiradas de estante y chequeo de números diarios.",
-          strength: "Respuestas rápidas, uso de herramientas sólidas",
-          weakness: "Shallower on multi-step analysis",
+          description: "Datos al momento y repaso diario de las cifras.",
+          strength: "Responde rápido, buen uso de herramientas",
+          weakness: "Menos profundo en análisis de varios pasos",
         },
       },
     },
     cronManager: {
       name: "Gestor de tareas cron",
       description:
-        "Especialista en el cronogramador de tareas que puede crear, actualizar, eliminar y monitorear empleos cron y su historial de ejecución",
+        "Especialista en programación de tareas: crea, actualiza, elimina y supervisa tareas cron y su historial de ejecución",
       tagline: "Programa y supervisa",
-      shortDesc: "Gestión y seguimiento de la tarea de los Cron",
+      shortDesc: "Gestión y supervisión de tareas cron",
       suggestedPrompts: {
-        0: "Listar todas las tareas de cron activas y sus horarios",
-        1: "Crear una nueva tarea de cron que funcione cada hora",
-        2: "Muéstrame recientes fallos de tarea y errores",
-        3: "Comprobar la salud general del sistema de tareas",
+        0: "Muestra todas las tareas cron activas y sus horarios",
+        1: "Crea una tarea cron nueva que se ejecute cada hora",
+        2: "Muéstrame los fallos y errores recientes de las tareas",
+        3: "Revisa el estado general del sistema de tareas",
       },
       variants: {
         gemini: "Minucioso",
@@ -2502,30 +2509,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Se pasa por la historia del fracaso y desenreda los horarios complejos.",
+            "Rastrea el historial de fallos y desenreda los horarios complicados.",
           strength:
-            "Inteligentes de primer nivel, cuidadosos con cambios de varios pasos",
-          weakness: "Más del doble del coste de Fast",
+            "Inteligencia de primer nivel, cuidadoso con los cambios de varios pasos",
+          weakness: "Cuesta más del doble que Rápido",
         },
         fast: {
           description:
-            "Lista rápida, creación y verificación de estado para el trabajo rutinario cron.",
+            "Listar, crear y comprobar el estado de tareas cron rutinarias, en un momento.",
           strength: "Más barato y rápido en las tareas rutinarias",
-          weakness: "Inteligente, pero menos cuidadoso en las fallas enredadas",
+          weakness: "Listo, pero menos cuidadoso con los fallos enrevesados",
         },
       },
     },
     systemMonitor: {
       name: "Monitor del sistema",
       description:
-        "Sistema de control de la salud de infraestructura estado servidor, conectividad de bases de datos, controles de pulso y ejecución de tareas",
-      tagline: "Alerta de reloj",
-      shortDesc: "Supervisión de la salud de infraestructura",
+        "Especialista en la salud de la infraestructura: supervisa el estado del servidor, la conexión a la base de datos, los pulsos y la ejecución de tareas",
+      tagline: "Vigila y avisa",
+      shortDesc: "Supervisión de la salud de la infraestructura",
       suggestedPrompts: {
-        0: "Ejecutar un cheque completo de salud del sistema",
-        1: "Muéstrame el estado de control de pulsos",
-        2: "Comprobar la conectividad de bases de datos",
-        3: "¿Cuál es la salud actual de la tarea de fondo?",
+        0: "Haz una revisión completa del estado del sistema",
+        1: "Muéstrame el estado de la monitorización de pulsos",
+        2: "Comprueba la conexión a la base de datos",
+        3: "¿Cómo están ahora las tareas en segundo plano?",
       },
       variants: {
         fast: "Inteligente",
@@ -2534,30 +2541,29 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         fast: {
           description:
-            "Controles de salud más diagnóstico real cuando fallan pulsos o tareas cron.",
-          strength: "Lea los registros e historia con más información",
-          weakness: "Costos varias veces más que el Presupuesto",
+            "Revisiones de estado y diagnóstico de verdad cuando fallan los pulsos o las tareas cron.",
+          strength: "Interpreta logs e historial con más criterio",
+          weakness: "Cuesta varias veces más que Económico",
         },
         budget: {
           description:
-            "Controles de estado de rutina y pings db alrededor del reloj.",
-          strength:
-            "Llamadas de herramientas más rápidas y más baratas, fiables",
-          weakness: "Rápido, con un análisis limitado de las causas",
+            "Revisiones de estado rutinarias y pings a la base de datos las 24 horas.",
+          strength: "El más rápido y barato, llamadas a herramientas fiables",
+          weakness: "Rápido, pero se queda corto buscando la causa de fondo",
         },
       },
     },
     publicCurator: {
       name: "Moderador público",
       description:
-        "Especialista en gestión de contenidos para gestionar hilos públicos, mensajes y contenido comunitario",
+        "Especialista en gestión de contenidos para hilos públicos, mensajes y contenido de la comunidad",
       tagline: "Selecciona y organiza",
-      shortDesc: "Gestión de contenidos públicos y hilos",
+      shortDesc: "Gestión de contenido público e hilos",
       suggestedPrompts: {
-        0: "Lista de recientes hilos públicos",
-        1: "Buscar hilos para un tema específico",
-        2: "Ayúdame a organizar contenido comunitario",
-        3: "Encontrar mensajes que coincidan con ciertos criterios",
+        0: "Muestra los hilos públicos recientes",
+        1: "Busca hilos sobre un tema concreto",
+        2: "Ayúdame a organizar el contenido de la comunidad",
+        3: "Encuentra mensajes que cumplan ciertos criterios",
       },
       variants: {
         gemini: "Minucioso",
@@ -2566,29 +2572,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Revisión cuidadosa de los hilos públicos, incluyendo imágenes, vídeo y audio.",
-          strength: "Inteligentes de más alto nivel, lee cada tipo de medios",
-          weakness: "Más del doble del coste de Fast",
+            "Revisión minuciosa de los hilos públicos, con imágenes, vídeo y audio.",
+          strength:
+            "Inteligencia de primer nivel, lee cualquier tipo de archivo multimedia",
+          weakness: "Cuesta más del doble que Rápido",
         },
         fast: {
           description:
-            "Clasificación rápida, etiquetado y limpieza de contenidos comunitarios.",
-          strength: "Fast multimodal a un precio más bajo",
-          weakness: "Inteligente, pero más débil en las llamadas fronterizas",
+            "Ordena, etiqueta y limpia el contenido de la comunidad en un momento.",
+          strength: "Rápido y multimodal a menor precio",
+          weakness: "Listo, pero flojea en los casos dudosos",
         },
       },
     },
     codeArchitect: {
       name: "Arquitecto de software",
       description:
-        "Especialista en Arquitectura que los delegados codifiquen tareas al Código Claude para su implementación. Disponible sólo en Hermes.",
+        "Especialista en arquitectura que delega las tareas de programación en Claude Code para implementarlas. Solo disponible en Hermes.",
       tagline: "Diseña y delega",
-      shortDesc: "Decisiones de arquitectura vía Claude Code",
+      shortDesc: "Decisiones de arquitectura con Claude Code",
       suggestedPrompts: {
-        0: "Planificar la implementación de una nueva característica",
-        1: "Revise la arquitectura de un módulo",
-        2: "Delegar una tarea de codificación al código Claude",
-        3: "Diseño de una estrategia migratoria",
+        0: "Planifica la implementación de una funcionalidad nueva",
+        1: "Revisa la arquitectura de un módulo",
+        2: "Delega una tarea de programación en Claude Code",
+        3: "Diseña una estrategia de migración",
       },
       variants: {
         gemini: "Visión de conjunto",
@@ -2597,29 +2604,30 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Diseño de sistemas y planes de migración a través de grandes bases de código antes de entregar.",
-          strength: "Inteligentes de primer nivel, lee diagramas, vídeo, audio",
-          weakness: "Menos manos-on con código que Coding Pro",
+            "Diseño de sistemas y planes de migración en bases de código grandes antes de pasar el trabajo.",
+          strength:
+            "Inteligencia de primer nivel, lee diagramas, vídeo y audio",
+          weakness: "Menos práctico con el código que Programación avanzada",
         },
         techBro: {
           description:
-            "Las especies escritas de la manera en que el código Claude los ejecuta. Destrozos de tareas difíciles.",
-          strength: "Codificación fuerte y trabajo de agente",
+            "Especificaciones escritas tal y como las ejecuta Claude Code. Tareas bien desglosadas.",
+          strength: "Muy bueno programando y como agente",
           weakness:
-            "Inteligente, no de alto nivel, en llamadas de diseño profundo",
+            "Listo, pero no de primer nivel en decisiones de diseño complejas",
         },
       },
     },
     deploymentAgent: {
       name: "Agente de despliegue",
       description:
-        "Especialista en Despliegue que maneja construye, libera y administración de servidores a través de SSH. Disponible sólo en Hermes.",
+        "Especialista en despliegues: se encarga de compilaciones, versiones y gestión de servidores por SSH. Solo disponible en Hermes.",
       tagline: "Compila y despliega",
-      shortDesc: "Implementación y gestión de servidores",
+      shortDesc: "Despliegues y gestión de servidores",
       suggestedPrompts: {
-        0: "Construir la aplicación para la producción",
-        1: "Compruebe el estado de salud del servidor",
-        2: "Ejecutar un despliegue a la producción",
+        0: "Compila la aplicación para producción",
+        1: "Comprueba el estado del servidor",
+        2: "Haz un despliegue a producción",
         3: "Muéstrame el estado actual del servidor",
       },
       variants: {
@@ -2629,15 +2637,15 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         techBro: {
           description:
-            "Construye, libera y SSH trabaja donde un comando incorrecto le cuesta.",
-          strength: "Fuerte trabajo de agente, cuidado con herramientas",
-          weakness: "Mucho precio por mensaje que el Presupuesto",
+            "Compilaciones, versiones y trabajo por SSH donde un comando mal puesto sale caro.",
+          strength: "Muy bueno como agente, cuidadoso con las herramientas",
+          weakness: "Mucho más caro por mensaje que Económico",
         },
         budget: {
           description:
-            "Controles de salud rutinarios e informes de estado por una fracción del costo.",
-          strength: "Más barato y más rápido aquí",
-          weakness: "Rápido, pero más arriesgado en los despliegues complejos",
+            "Revisiones de estado e informes rutinarios por una fracción del coste.",
+          strength: "El más barato y rápido de aquí",
+          weakness: "Rápido, pero más arriesgado en despliegues complejos",
         },
       },
     },
@@ -2645,13 +2653,13 @@ export const translations: typeof enTranslations = {
       name: "Agente de recompilación",
       description:
         "Recompila la aplicación y reinicia el servidor sin interrupciones mediante la señal SIGUSR1.",
-      tagline: "Construir y Reiniciar",
+      tagline: "Compila y reinicia",
       shortDesc: "Recompilación y reinicio sin interrupciones",
       suggestedPrompts: {
-        0: "Reconstruir y reiniciar el servidor de producción",
-        1: "Ejecutar una construcción sin reiniciar",
-        2: "Compruebe si el servidor está sano después de la reconstrucción",
-        3: "Crear una tarea programada de reconstrucción",
+        0: "Recompila y reinicia el servidor de producción",
+        1: "Compila sin reiniciar",
+        2: "Comprueba si el servidor está bien después de recompilar",
+        3: "Crea una tarea programada de recompilación",
       },
       variants: {
         gemini: "Minucioso",
@@ -2660,17 +2668,16 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         gemini: {
           description:
-            "Reconstruye, reinicia y cava en la construcción de errores antes de renunciar.",
+            "Recompila, reinicia y rastrea los errores de compilación antes de darse por vencido.",
           strength:
-            "Inteligentes de primer nivel, lo mejor en el diagnóstico de fallidos construyes",
-          weakness: "Más del doble del coste de Fast",
+            "Inteligencia de primer nivel, el mejor diagnosticando compilaciones fallidas",
+          weakness: "Cuesta más del doble que Rápido",
         },
         fast: {
           description:
-            "La rutina reconstruye y reinicia cuando se espera que la construcción pase.",
-          strength: "Cambio rápido a un precio más bajo",
-          weakness:
-            "Inteligente, pero más débil en los errores de compilación enredado",
+            "Recompilación y reinicio rutinarios cuando se espera que la compilación salga bien.",
+          strength: "Respuesta rápida a menor precio",
+          weakness: "Listo, pero flojea con errores de compilación enrevesados",
         },
       },
     },
@@ -2678,13 +2685,13 @@ export const translations: typeof enTranslations = {
       name: "Vibe Coder",
       description:
         "Agente de desarrollo que convierte ideas en código de producción. Explora el código con Claude Code, identifica el objetivo de cada solicitud e implementa los cambios.",
-      tagline: "Idea to Code",
-      shortDesc: "Implementación de valores a través del código Claude",
+      tagline: "De la idea al código",
+      shortDesc: "Desarrollo de funcionalidades con Claude Code",
       suggestedPrompts: {
-        0: "Tengo una idea para una nueva característica, déjame describirla",
-        1: "Explore la base de código y explique cómo funciona un módulo",
-        2: "Ayúdame a planear e implementar un cambio en una característica existente",
-        3: "Investigar un error y proponer una solución",
+        0: "Tengo una idea para una funcionalidad nueva, te la cuento",
+        1: "Explora el código y explícame cómo funciona un módulo",
+        2: "Ayúdame a planificar e implementar un cambio en una funcionalidad existente",
+        3: "Investiga un bug y propón un arreglo",
       },
       variants: {
         budget: "Económico e inteligente",
@@ -2697,14 +2704,14 @@ export const translations: typeof enTranslations = {
     skillCreator: {
       name: "Creador de habilidades",
       description:
-        "Diseñar y crear habilidades AI con personalidades personalizadas, sistemas de propulsión, herramientas y configuraciones de modelos. Gestiona favoritos y ajustes también.",
-      tagline: "Habilidades de diseño AI",
-      shortDesc: "Crear y gestionar habilidades AI",
+        "Diseña y crea habilidades de IA con personalidad propia, prompts de sistema, herramientas y configuración de modelos. También gestiona favoritos y ajustes.",
+      tagline: "Diseña habilidades de IA",
+      shortDesc: "Crea y gestiona habilidades de IA",
       suggestedPrompts: {
-        0: "Ayúdame a crear una nueva habilidad AI para la asistencia de codificación",
-        1: "Muéstrame todas las habilidades existentes y sugiere lo que falta",
-        2: "Diseñar una habilidad para escribir creativa con una personalidad única",
-        3: "Añadir una habilidad a mis favoritos y configurar la configuración de mi chat",
+        0: "Ayúdame a crear una habilidad de IA nueva para ayudarme a programar",
+        1: "Muéstrame todas las habilidades que hay y dime cuáles faltan",
+        2: "Diseña una habilidad de escritura creativa con una personalidad única",
+        3: "Añade una habilidad a mis favoritos y configura los ajustes de mi chat",
       },
       variants: {
         cheapAndSmart: "Manitas de prompts",
@@ -2713,22 +2720,22 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         cheapAndSmart: {
           description:
-            "Borrar e intercambiar habilidades barato. Un montón de cerebros para los impulsos y los configs.",
-          strength: "Inteligentes de más alto nivel, más barato por mensaje",
-          weakness: "Los impulsos de sistema largo cuestan más",
+            "Esboza habilidades y ve puliéndolas sin gastar mucho. Cabeza de sobra para prompts y configuraciones.",
+          strength: "Inteligencia de primer nivel, más barato por mensaje",
+          weakness: "Los prompts de sistema largos cuestan más",
         },
         brilliant: {
           description:
-            "El sistema de control de velocidad y la configuración de herramientas limpias cuando la habilidad tiene que ser correcta.",
-          strength: "Fuerte agente y trabajo de herramientas",
-          weakness: "Pricier, y lo juega seguro en las personas edgy",
+            "Prompts de sistema precisos y herramientas bien configuradas cuando la habilidad tiene que salir bien.",
+          strength: "Muy bueno como agente y con herramientas",
+          weakness: "Más caro, y va con pies de plomo con personajes atrevidos",
         },
       },
     },
     heilpraktikerPruefung: {
       name: "Preparación para el examen de Heilpraktiker",
       description:
-        "simulación realista de examen oral Heilpraktiker con dificultad adaptativa",
+        "Simulación realista del examen oral de Heilpraktiker con dificultad adaptativa",
       tagline: "Mündliche Prüfung",
       shortDesc: "Preparación del examen de Heilpraktiker",
       suggestedPrompts: {
@@ -2746,45 +2753,46 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         smart: {
           description:
-            "Examen oral realista con profundidad médica sólida a un precio diario.",
+            "Examen oral realista con buena base médica a un precio normal.",
           strength:
-            "El razonamiento más alto, mantiene largas sesiones en vista",
+            "Razonamiento de primer nivel, no pierde de vista las sesiones largas",
           weakness:
-            "La retroalimentación del examinador largo aumenta en el costo",
+            "Las correcciones largas del examinador encarecen la sesión",
         },
         precise: {
           description:
-            "Exactar preguntas y correcciones nítidas. Estricta en la terminología y la ley.",
+            "Preguntas exactas y correcciones claras. Estricto con la terminología y la ley.",
           strength:
-            "Correcciones claras, concisas, más baratas que Equilibradas",
-          weakness: "Sólido, pero menos matizado en diferencias difíciles",
+            "Correcciones claras y concisas, más barato que Equilibrado",
+          weakness:
+            "Sólido, pero con menos matices en diagnósticos diferenciales difíciles",
         },
         thorough: {
           description:
             "Preguntas de seguimiento y evaluaciones detalladas. Es la variante que más se acerca a un examinador real.",
           strength:
-            "Opinión más detallada sobre las lagunas y las banderas rojas",
+            "La evaluación más detallada de lagunas y señales de alarma",
           weakness: "La variante más cara de este entrenador",
         },
         quick: {
           description:
-            "Rondas de perforación rápidas para la repetición entre simulaciones de examen completo.",
-          strength: "Opción más barata, respuestas instantáneas",
-          weakness: "Rápido, pero poco profundo en casos complejos",
+            "Rondas rápidas de repaso entre simulacros de examen completos.",
+          strength: "La opción más barata, respuestas al instante",
+          weakness: "Rápido, pero superficial en casos complejos",
         },
       },
     },
     qualityTester: {
       name: "Responsable de control de calidad",
       description:
-        "Usuario de prueba que intenta funciones de plataforma naturalmente. Detiene e informa claramente cuando algo se rompe en lugar de reintentar.",
-      tagline: "Encontrar errores",
-      shortDesc: "Platform testing persona",
+        "Usuario de prueba que usa las funciones de la plataforma con naturalidad. Si algo falla, se detiene y lo explica claramente en lugar de reintentar.",
+      tagline: "Caza errores",
+      shortDesc: "Usuario de prueba de la plataforma",
       suggestedPrompts: {
-        0: "Hazme una foto de un atardecer",
+        0: "Hazme una imagen de una puesta de sol",
         1: "¿Qué herramientas tienes?",
-        2: "Genera música, algo fresco",
-        3: "Hacer un video corto de un gato",
+        2: "Genera algo de música, algo tranquilo",
+        3: "Haz un vídeo corto de un gato",
       },
       variants: {
         budget: "Económico",
@@ -2795,17 +2803,17 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         budget: {
           description:
-            "Ejecuta funciones de plataforma como un usuario real e informa lo que rompe.",
+            "Usa las funciones de la plataforma como un usuario real e informa de lo que falla.",
           strength:
-            "Corridas de prueba más baratas, soporte completo de herramientas",
-          weakness: "No puede generar imágenes nativamente",
+            "Las pruebas más baratas, compatible con todas las herramientas",
+          weakness: "No genera imágenes de forma nativa",
         },
         nativeImage: {
           description:
-            "Prueba la salida de imagen nativa de un modelo de generación de imágenes.",
-          strength: "Pruebas de generación de imágenes incorporadas",
+            "Prueba la generación nativa de imágenes de un modelo de imagen.",
+          strength: "Prueba la generación de imágenes integrada",
           weakness:
-            "No hay llamada de herramienta, no puede probar otras características",
+            "Sin llamadas a herramientas, no puede probar otras funciones",
         },
       },
     },
@@ -3018,42 +3026,42 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Skills",
-    titleShort: "Skills",
-    dynamicTitle: "Skills ({{count}})",
+    title: "Habilidades",
+    titleShort: "Habilidades",
+    dynamicTitle: "Habilidades ({{count}})",
     description:
-      "Obtenga todas las habilidades disponibles (por defecto + costumbre)",
+      "Consulta todas las habilidades disponibles (predeterminadas y personalizadas)",
     fields: {
       query: {
         label: "Búsqueda (opcional)",
         description:
-          "Filtrar habilidades por palabra clave. Todas las palabras separadas del espacio son necesarias (por ejemplo, 'image gen' coincide con 'ingeniería'). Case-in responsive substring match across name, tagline, description, category. Omitir para listar todas las habilidades.",
-        placeholder: "por ejemplo, investigación, gen de imagen, codificación",
+          "Filtra las habilidades por palabra clave. Deben aparecer todas las palabras separadas por espacios (por ejemplo, 'image gen' encuentra 'image generation'). Busca coincidencias parciales, sin distinguir mayúsculas, en nombre, eslogan, descripción y categoría. Déjalo vacío para ver todas las habilidades.",
+        placeholder: "p. ej. investigación, generar imágenes, programación",
       },
       skillId: {
         label: "ID de la habilidad",
         description:
-          "Obtenga detalles completos para una habilidad específica por su ID. Retorna el sistema rápido, herramientas y configuración modelo.",
+          "Obtén todos los detalles de una habilidad a partir de su ID. Devuelve el prompt de sistema, las herramientas y la configuración del modelo.",
       },
       page: {
         label: "Página",
         description:
-          "Número de página para resultados paginados (AI / MCP : tamaño de la página 25 por defecto).",
+          "Número de página para resultados paginados (IA/MCP: 25 por página de forma predeterminada).",
       },
       pageSize: {
-        label: "Tamaño de página",
+        label: "Resultados por página",
         description:
-          "Número de habilidades por página (1–500). AI / MCP llamadas predeterminados a 25; los calladores humanos devuelven todo.",
+          "Número de habilidades por página (1 a 500). Las llamadas desde IA/MCP usan 25 por defecto; las personas reciben todas.",
       },
       sourceFilter: {
-        label: "Fuente",
+        label: "Origen",
         description:
           "Filtra por origen: habilidades integradas, de la comunidad o personalizadas por ti.",
       },
       targetUserId: {
-        label: "Usuario objetivo ID",
+        label: "ID del usuario",
         description:
-          "Admin solamente: Ver habilidades para un usuario específico.",
+          "Solo administradores: ver las habilidades de un usuario concreto.",
       },
     },
     container: {
@@ -3061,19 +3069,19 @@ export const translations: typeof enTranslations = {
       description: "Todas las habilidades disponibles para el usuario",
     },
     createButton: {
-      label: "Crear una habilidad personalizada",
+      label: "Crear habilidad personalizada",
     },
     openFullPage: "Abrir página completa",
     browser: {
-      advancedModelAccess: "Elija su experiencia AI",
+      advancedModelAccess: "Elige cómo usar la IA",
       configureFiltersText:
-        "Seleccione modelos directamente o comience con habilidades preconfiguradas",
-      aiModels: "Modelos AI",
-      configureAiModelsTitle: "Selección de modelo directa",
+        "Elige los modelos directamente o empieza con habilidades ya configuradas",
+      aiModels: "Modelos de IA",
+      configureAiModelsTitle: "Elegir modelo directamente",
       advancedChooseText:
-        "Elige entre {{count}} modelos y ajusta la inteligencia, el contenido y el costo.",
+        "Elige entre {{count}} modelos y ajusta la inteligencia, el contenido y el coste.",
       modelsWithCustomFilters: "modelos con filtros personalizados",
-      configureButton: "Configuración",
+      configureButton: "Configurar",
       selectButton: {
         label: "Explorar modelos",
       },
@@ -3082,75 +3090,75 @@ export const translations: typeof enTranslations = {
         "Empieza con una habilidad configurada por expertos, con un modelo ya elegido. Puedes ajustar la configuración cuando quieras.",
     },
     signupPrompt: {
-      title: "Cree sus propias habilidades AI",
+      title: "Crea tus propias habilidades de IA",
       description:
-        "Diseñar habilidades personalizadas con personalidades y comportamientos únicos. Inscríbete para empezar.",
-      backButton: "Buscar habilidades",
+        "Diseña habilidades con personalidad y comportamiento propios. Regístrate para empezar.",
+      backButton: "Ver habilidades",
       signupButton: "Crear cuenta",
       loginButton: "Iniciar sesión",
     },
     search: {
-      placeholder: "Destrezas de búsqueda...",
-      noResults: "No hay habilidades que coincidan con su búsqueda",
+      placeholder: "Buscar habilidades...",
+      noResults: "Ninguna habilidad coincide con tu búsqueda",
       results: "Resultados de la búsqueda",
     },
     card: {
       actions: {
-        inCollection: "En su colección",
-        addAnother: "Añadir otro",
+        inCollection: "En tu colección",
+        addAnother: "Añadir otra",
         addToCollection: "Añadir a la colección:",
         quick: "Rápido",
         customize: "Personalizar",
         useNow: "Activar",
         inUse: "Activa",
-        goToChat: "Ir a Chat",
-        useThis: "Usa esto",
-        chooseFavorite: "Elija modelo",
-        selectFavorite: "Elija el modelo para charlar con:",
+        goToChat: "Ir al chat",
+        useThis: "Usar esta",
+        chooseFavorite: "Elegir modelo",
+        selectFavorite: "Elige el modelo con el que chatear:",
         addVariant: "Añadir otro modelo",
-        view: "Vista",
+        view: "Ver",
         edit: "Editar",
-        vote: "Votación",
-        report: "Informe",
+        vote: "Votar",
+        report: "Denunciar",
         addMissing: "Añadir todos los modelos a Mis habilidades",
         addMore: "{{count}} más",
         add: "Añadir",
-        added: "Añadido",
+        added: "Añadida",
       },
       showVariants: "Modelos ({{count}})",
     },
     section: {
       showMore: "Mostrar {{count}} más",
       showLess: "Mostrar menos",
-      browseAll: "Navega todo",
+      browseAll: "Ver todo",
     },
     response: {
       skills: {
         skill: {
           title: "Habilidad",
           id: { content: "ID de la habilidad" },
-          name: { content: "Nombre de la piel" },
-          tagline: { content: "Tagline de Habilidad" },
+          name: { content: "Nombre de la habilidad" },
+          tagline: { content: "Eslogan de la habilidad" },
           description: { content: "Descripción de la habilidad" },
-          icon: { content: "Skill Icon" },
-          systemPrompt: { content: "Prompt del sistema" },
+          icon: { content: "Icono de la habilidad" },
+          systemPrompt: { content: "Prompt de sistema" },
           category: { content: "Categoría" },
-          source: { content: "Fuente" },
+          source: { content: "Origen" },
           ownershipType: { content: "Tipo de propiedad" },
-          preferredModel: { content: "Modelo preferente" },
+          preferredModel: { content: "Modelo preferido" },
           voice: { content: "Voz" },
           suggestedPrompts: { content: "Prompts sugeridos" },
-          requirements: { content: "Necesidades" },
+          requirements: { content: "Requisitos" },
           modelSelection: { title: "Selección de modelo" },
           selectionType: { content: "Tipo de selección" },
           minIntelligence: { content: "Inteligencia mínima" },
-          maxIntelligence: { content: "Inteligencia Máxima" },
+          maxIntelligence: { content: "Inteligencia máxima" },
           minPrice: { content: "Precio mínimo" },
           maxPrice: { content: "Precio máximo" },
-          minContent: { content: "Nivel mínimo de contenido" },
-          maxContent: { content: "Nivel máximo de contenido" },
-          preferredStrengths: { content: "Fuerzas preferidas" },
-          ignoredWeaknesses: { content: "Enfermedades ignoradas" },
+          minContent: { content: "Nivel de contenido mínimo" },
+          maxContent: { content: "Nivel de contenido máximo" },
+          preferredStrengths: { content: "Puntos fuertes preferidos" },
+          ignoredWeaknesses: { content: "Puntos débiles ignorados" },
           manualModelId: { content: "Modelo manual" },
           separator: { content: "•" },
           actions: {
@@ -3164,20 +3172,20 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Parámetros de solicitud no válidos",
+        description: "Los parámetros de la solicitud no son válidos",
       },
       network: {
         title: "Error de red",
         description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
-        title: "Se requiere autenticación",
+        title: "Inicio de sesión necesario",
         description:
-          "Debes estar conectado para acceder a habilidades personalizadas",
+          "Inicia sesión para acceder a las habilidades personalizadas",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para acceder a este recurso",
+        description: "No tienes permiso para acceder a este recurso",
       },
       notFound: {
         title: "No encontrado",
@@ -3185,11 +3193,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Se produjo un error al recuperar las habilidades",
+        description: "Se produjo un error al cargar las habilidades",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        description: "Se produjo un error inesperado",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -3197,270 +3205,269 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "Un conflicto ocurrió con el estado actual",
+        description: "Hay un conflicto con el estado actual",
       },
     },
     success: {
-      title: "Operación completada",
-      description: "Habilidades recuperadas con éxito",
+      title: "Hecho",
+      description: "Habilidades cargadas correctamente",
     },
   },
   post: {
     title: "Crear habilidad",
     titleShort: "Crear habilidad",
     dynamicTitle: "Crear: {{name}}",
-    description: "Crear una nueva habilidad personalizada",
+    description: "Crea una habilidad personalizada nueva",
     form: {
-      title: "Cree su habilidad personalizada",
+      title: "Crea tu habilidad personalizada",
       description:
-        "Diseñar una habilidad AI única con comportamiento personalizado, personalidad y capacidades. Elija un modelo específico o deje que el sistema seleccione basado en sus requisitos.",
+        "Diseña una habilidad de IA única con su propio comportamiento, personalidad y capacidades. Elige un modelo concreto o deja que el sistema lo elija según tus requisitos.",
     },
     submitButton: {
-      text: "Crear una habilidad personalizada",
+      text: "Crear habilidad personalizada",
       loadingText: "Creando la habilidad...",
     },
     backButton: {
       label: "Atrás",
     },
     container: {
-      title: "Crear nueva habilidad",
-      description: "Define una nueva habilidad personalizada",
+      title: "Crear habilidad nueva",
+      description: "Define una habilidad personalizada nueva",
     },
     name: {
-      label: "Nombre de la piel",
+      label: "Nombre de la habilidad",
       description:
-        "Dale a tu habilidad un nombre memorable. Así es como ustedes y otros los identificarán.",
-      placeholder: "Ingrese el nombre de habilidad",
+        "Ponle a tu habilidad un nombre fácil de recordar. Así la reconocerás tú y los demás.",
+      placeholder: "Escribe el nombre de la habilidad",
       validation: {
-        minLength: "El nombre debe ser por lo menos 2 habilidades",
-        maxLength: "El nombre debe ser inferior a 100 habilidades",
+        minLength: "El nombre debe tener al menos 2 caracteres",
+        maxLength: "El nombre debe tener menos de 100 caracteres",
       },
     },
     tagline: {
-      label: "Tagline de Habilidad",
+      label: "Eslogan de la habilidad",
       description: "Resume la habilidad en una frase breve y memorable.",
-      placeholder: "Ingrese un corto tagline",
+      placeholder: "Escribe un eslogan corto",
       validation: {
-        minLength: "El tagline debe ser al menos 2 habilidades",
-        maxLength: "La etiqueta debe ser inferior a 500 habilidades",
+        minLength: "El eslogan debe tener al menos 2 caracteres",
+        maxLength: "El eslogan debe tener menos de 500 caracteres",
       },
     },
     icon: {
-      label: "Skill Icon",
+      label: "Icono de la habilidad",
       description:
-        "Nombre del ícono de la habilidad, por ejemplo 'brain', 'technologist' o 'zap'. Usa vibe help --toolName=icon-list para ver los nombres disponibles.",
+        "Nombre del icono de la habilidad, por ejemplo 'brain', 'technologist' o 'zap'. Usa vibe help --toolName=icon-list para ver los nombres disponibles.",
     },
     skillDescription: {
       label: "Descripción de la habilidad",
       description:
-        "Describir lo que hace que esta habilidad sea única. ¿Cuál es su papel? ¿Con qué pueden ayudar? Sé específico y detallado.",
-      placeholder: "Describir el propósito y las capacidades de su habilidad",
+        "Explica qué hace única a esta habilidad. ¿Cuál es su papel? ¿En qué puede ayudar? Sé concreto y detallado.",
+      placeholder: "Describe para qué sirve tu habilidad y qué sabe hacer",
       validation: {
-        minLength: "Descripción debe ser por lo menos 10 habilidades",
-        maxLength: "Descripción debe ser menos de 500 habilidades",
+        minLength: "La descripción debe tener al menos 10 caracteres",
+        maxLength: "La descripción debe tener menos de 500 caracteres",
       },
     },
     category: {
       label: "Categoría",
       description:
-        "Elija la categoría que mejor se ajuste a su habilidad. Esto ayuda con la organización y el descubrimiento.",
+        "Elige la categoría que mejor encaje con tu habilidad. Así es más fácil organizarla y encontrarla.",
     },
     isPublic: {
-      label: "Hacer público",
+      label: "Hacer pública",
       description:
-        "Permite esto para compartir su habilidad con la comunidad. Cuando está deshabilitado, la habilidad sigue siendo privada y sólo visible para usted.",
+        "Actívalo para compartir tu habilidad con la comunidad. Si está desactivado, la habilidad es privada y solo la ves tú.",
     },
     chatModel: {
-      label: "Modelo de Chat",
-      placeholder: "Indeterminación del sistema",
+      label: "Modelo de chat",
+      placeholder: "Predeterminado del sistema",
     },
     voice: {
       label: "Voz (TTS)",
       description:
         "Voz de síntesis de la habilidad. Con null se aplica la voz global del usuario, que tiene prioridad. Elige una voz aquí solo si la habilidad tiene una voz propia, por ejemplo para un personaje narrador.",
-      placeholder: "Indeterminación del sistema",
+      placeholder: "Predeterminado del sistema",
     },
     sttModel: {
-      label: "Modelo Speech-to-Text",
+      label: "Modelo de voz a texto",
       description:
-        "Modelo de reconocimiento de voz. null = ganadores de preferencia del usuario (modelo de puente). Establece sólo si esta habilidad requiere precisión específica (por ejemplo, transcripción médica).",
-      placeholder: "Indeterminación del sistema",
+        "Modelo de reconocimiento de voz. null = manda la preferencia del usuario (modelo puente). Configúralo solo si esta habilidad necesita una precisión concreta (por ejemplo, transcripción médica).",
+      placeholder: "Predeterminado del sistema",
     },
     imageVisionModel: {
-      label: "Modelo de visión de imagen",
+      label: "Modelo de visión para imágenes",
       description:
-        "Multimodal LLM para analizar las entradas de imagen. null = gana la preferencia del usuario (modelo de puente). Establece cuando esta habilidad necesita específicamente las capacidades de un modelo de visión particular.",
-      placeholder: "Indeterminación del sistema",
+        "LLM multimodal para analizar las imágenes que recibe. null = manda la preferencia del usuario (modelo puente). Configúralo cuando esta habilidad necesite las capacidades de un modelo de visión concreto.",
+      placeholder: "Predeterminado del sistema",
     },
     videoVisionModel: {
-      label: "Modelo de Visión de Video",
+      label: "Modelo de visión para vídeo",
       description:
-        "Multimodal LLM para analizar las entradas de vídeo. null = gana la preferencia del usuario (modelo de puente). Establece cuando esta habilidad requiere comprensión de vídeo.",
-      placeholder: "Indeterminación del sistema",
+        "LLM multimodal para analizar los vídeos que recibe. null = manda la preferencia del usuario (modelo puente). Configúralo cuando esta habilidad necesite entender vídeo.",
+      placeholder: "Predeterminado del sistema",
     },
     audioVisionModel: {
-      label: "Modelo Audio Vision",
+      label: "Modelo de análisis de audio",
       description:
-        "Multimodal LLM para analizar las entradas de audio. null = gana la preferencia del usuario (modelo de puente). Establece cuando esta habilidad requiere comprensión de audio.",
-      placeholder: "Indeterminación del sistema",
+        "LLM multimodal para analizar el audio que recibe. null = manda la preferencia del usuario (modelo puente). Configúralo cuando esta habilidad necesite entender audio.",
+      placeholder: "Predeterminado del sistema",
     },
     imageGenModel: {
-      label: "Modelo de generación de imagen",
+      label: "Modelo de generación de imágenes",
       description:
-        "Modelo de generación de imagen. Toma prioridad sobre la configuración del usuario cuando se establece (media gen: habilidad intención gana). Establece cuando esta habilidad IS un generador de imagen (por ejemplo, 'Flux Artist'). null = utilizar la preferencia del gen de imagen global del usuario.",
-      placeholder: "Indeterminación del sistema",
+        "Modelo de generación de imágenes. Si se configura, tiene prioridad sobre los ajustes del usuario (generación multimedia: manda la intención de la habilidad). Configúralo cuando esta habilidad SEA un generador de imágenes (por ejemplo, 'Flux Artist'). null = usar la preferencia global de generación de imágenes del usuario.",
+      placeholder: "Predeterminado del sistema",
     },
     musicGenModel: {
       label: "Modelo de generación de música",
       description:
-        "Modelo de generación de música. Toma prioridad sobre la configuración del usuario cuando se establece (media gen: habilidad intención gana). Establece cuando esta habilidad IS es un compositor de música. null = utilizar la preferencia del género de música global del usuario.",
-      placeholder: "Indeterminación del sistema",
+        "Modelo de generación de música. Si se configura, tiene prioridad sobre los ajustes del usuario (generación multimedia: manda la intención de la habilidad). Configúralo cuando esta habilidad SEA un compositor de música. null = usar la preferencia global de generación de música del usuario.",
+      placeholder: "Predeterminado del sistema",
     },
     videoGenModel: {
-      label: "Modelo de Generación de Video",
+      label: "Modelo de generación de vídeo",
       description:
-        "Modelo de generación de vídeo. Toma prioridad sobre la configuración del usuario cuando se establece (media gen: habilidad intención gana). Establece cuando esta habilidad IS un creador de vídeo. null = utilizar la preferencia del usuario de video gen global.",
-      placeholder: "Indeterminación del sistema",
+        "Modelo de generación de vídeo. Si se configura, tiene prioridad sobre los ajustes del usuario (generación multimedia: manda la intención de la habilidad). Configúralo cuando esta habilidad SEA un creador de vídeo. null = usar la preferencia global de generación de vídeo del usuario.",
+      placeholder: "Predeterminado del sistema",
     },
     systemPrompt: {
-      label: "Prompt del sistema",
+      label: "Prompt de sistema",
       description:
-        "Define el comportamiento, la personalidad y la experiencia de tu habilidad. Esta es la instrucción básica que forma cómo responde el AI. Sea detallado sobre el tono, las áreas de conocimiento y el estilo de conversación.",
-      placeholder: "Usted es un asistente útil que se especializa en...",
+        "Define el comportamiento, la personalidad y los conocimientos de tu habilidad. Es la instrucción principal que marca cómo responde la IA. Detalla el tono, las áreas de conocimiento y el estilo de conversación.",
+      placeholder: "Eres un asistente útil especializado en...",
       validation: {
-        minLength:
-          "El impulso del sistema debe ser por lo menos 10 habilidades",
-        maxLength: "El sistema debe ser inferior a 5000 habilidades",
+        minLength: "El prompt de sistema debe tener al menos 10 caracteres",
+        maxLength: "El prompt de sistema debe tener menos de 5000 caracteres",
       },
     },
     modelSelection: {
       title: "Selección de modelo",
       label: "Selección de modelo",
       description:
-        "Modelo de charla para esta habilidad. FILTERS (recomendado): set intelligenceRange / priceRange / contentRange - el sistema es mejor disponible. Utilice MANUAL sólo cuando necesite las capacidades únicas de un modelo específico (modelo de referencia, modelo específico sin censura). null = predeterminado de la plataforma. Ver MODEL - RESOLUTION.md para reglas de máxima prioridad.",
+        "Modelo de chat para esta habilidad. FILTERS (recomendado): define intelligenceRange/priceRange/contentRange y el sistema elige el mejor modelo disponible. Usa MANUAL solo cuando necesites las capacidades únicas de un modelo concreto (modelos de razonamiento, un modelo sin censura concreto). null = predeterminado de la plataforma. Consulta MODEL-RESOLUTION.md para ver todas las reglas de prioridad.",
     },
     variants: {
       label: "Variantes",
       description:
-        "Variantes con selecciones de modelos per-variantes. Cada variante necesita: id (cadena única), modelSelection (requerido), isDefault (exactamente uno debe ser verdad). Opcional: displayName, voz/visión/gen modelo anula.",
+        "Variantes con nombre, cada una con su propia selección de modelo. Cada variante necesita: id (cadena única), modelSelection (obligatorio), isDefault (exactamente una debe ser true). Opcional: displayName y modelos propios de voz, visión o generación.",
     },
     availableTools: {
       label: "Herramientas permitidas",
       description:
-        "Lista de herramientas que esta habilidad puede usar. Cada entrada necesita un toolId (utiliza system_help_GET para descubrir los IDs de herramientas disponibles). Establecer requiresConfirmation : verdadero para pedir antes de ejecutar. Pase null para heredar desde entornos globales.",
+        "Lista de herramientas que puede usar esta habilidad. Cada entrada necesita un toolId (usa system_help_GET para ver los IDs disponibles). Pon requiresConfirmation: true para pedir confirmación antes de ejecutar. Pasa null para heredar los ajustes globales.",
     },
     pinnedTools: {
-      label: "Herramientas pintadas",
+      label: "Herramientas fijadas",
       description:
-        "Herramientas clavadas en la barra de herramientas para un acceso rápido al usar esta habilidad. Subconjunto de availableTools. Pase null para usar herramientas predeterminadas.",
+        "Herramientas fijadas en la barra para tenerlas a mano al usar esta habilidad. Es un subconjunto de availableTools. Pasa null para usar las herramientas fijadas por defecto.",
     },
     compactTrigger: {
-      label: "Trigger compacto (tokens)",
+      label: "Umbral de compactación (tokens)",
       description:
-        "Cuenta token que activa la compactación de conversación automática. Se establece para null para usar el predeterminado global.",
+        "Número de tokens a partir del cual la conversación se compacta automáticamente. Pon null para usar el valor global por defecto.",
     },
     selectionType: {
       label: "Tipo de selección",
-      skillBased: "Basado en la habilidad",
-      manual: "Modelo específico",
+      skillBased: "Según la habilidad",
+      manual: "Modelo concreto",
       filters: "Criterios de filtro",
     },
     preferredModel: {
-      label: "Modelo preferente",
+      label: "Modelo preferido",
       description:
-        "Seleccione un modelo AI específico para usar siempre con esta habilidad",
+        "Elige un modelo de IA concreto para usarlo siempre con esta habilidad",
       helpText:
-        "Elegir un modelo específico bloquea esta habilidad a ese modelo sólo",
+        "Si eliges un modelo concreto, esta habilidad solo usará ese modelo",
     },
     intelligence: {
       label: "Nivel de inteligencia",
       description:
-        "Nivel mínimo de inteligencia/capacidad requerido para el modelo",
+        "Nivel mínimo de inteligencia o capacidad que debe tener el modelo",
     },
     intelligenceRange: {
-      label: "Intelligence Range",
-      description: "Nivel de inteligencia/capacidad requerido para el modelo",
-      minLabel: "Min Intelligence",
-      maxLabel: "Max Intelligence",
+      label: "Rango de inteligencia",
+      description: "Nivel de inteligencia o capacidad que debe tener el modelo",
+      minLabel: "Inteligencia mín.",
+      maxLabel: "Inteligencia máx.",
     },
     minIntelligence: {
       label: "Inteligencia mínima",
       description:
-        "Nivel mínimo de inteligencia/capacidad requerido para el modelo",
+        "Nivel mínimo de inteligencia o capacidad que debe tener el modelo",
     },
     maxIntelligence: {
-      label: "Inteligencia Máxima",
+      label: "Inteligencia máxima",
       description:
-        "Nivel máximo de inteligencia/capacidad permitido para el modelo",
+        "Nivel máximo de inteligencia o capacidad permitido para el modelo",
     },
     priceRange: {
-      label: "Precio Rango",
-      description: "Rango de costes de crédito por mensaje",
-      minLabel: "Min Price",
-      maxLabel: "Precio máximo",
+      label: "Rango de precio",
+      description: "Rango de coste en créditos por mensaje",
+      minLabel: "Precio mín.",
+      maxLabel: "Precio máx.",
     },
     minPrice: {
       label: "Precio mínimo",
-      description: "Costo mínimo de crédito por mensaje con esta habilidad",
+      description: "Coste mínimo en créditos por mensaje con esta habilidad",
     },
     maxPrice: {
       label: "Precio máximo",
       description:
-        "Costo máximo de crédito que está dispuesto a gastar por mensaje con esta habilidad",
+        "Lo máximo en créditos que quieres gastar por mensaje con esta habilidad",
     },
     contentLevel: {
       label: "Nivel de contenido",
       description:
-        "Nivel de filtración del contenido para el modelo (principal, abierto o no censurado)",
+        "Nivel de filtrado de contenido del modelo (convencional, abierto o sin censura)",
     },
     contentRange: {
       label: "Rango de contenido",
-      description: "Rango de nivel de moderación del contenido",
-      minLabel: "Min Content",
-      maxLabel: "Max Content",
+      description: "Rango del nivel de moderación de contenido",
+      minLabel: "Contenido mín.",
+      maxLabel: "Contenido máx.",
     },
     minContent: {
-      label: "Nivel mínimo de contenido",
-      description: "Nivel mínimo de moderación de contenido para el modelo",
+      label: "Nivel de contenido mínimo",
+      description: "Nivel mínimo de moderación de contenido del modelo",
     },
     maxContent: {
-      label: "Nivel máximo de contenido",
-      description: "Nivel máximo de moderación de contenido para el modelo",
+      label: "Nivel de contenido máximo",
+      description: "Nivel máximo de moderación de contenido del modelo",
     },
     preferredStrengths: {
-      label: "Fuerzas preferidas",
-      description: "Capacidades modelo y fortalezas para preferir",
-      item: "Fuerza",
+      label: "Puntos fuertes preferidos",
+      description: "Capacidades y puntos fuertes del modelo que se priorizan",
+      item: "Punto fuerte",
     },
     ignoredWeaknesses: {
-      label: "Enfermedades ignoradas",
-      description: "Debilidades modelo para ignorar o permitir",
-      item: "Debilidad",
+      label: "Puntos débiles ignorados",
+      description: "Puntos débiles del modelo que se ignoran o se permiten",
+      item: "Punto débil",
     },
     manualModelId: {
       label: "Modelo manual",
-      description: "Modelo específico para usar siempre con esta habilidad",
+      description: "Modelo concreto que se usa siempre con esta habilidad",
     },
     suggestedPrompts: {
       label: "Prompts sugeridos",
-      description: "Ejemplo de los impulsos para usar con esta habilidad",
-      placeholder: "Añadir un aviso sugerido...",
+      description: "Prompts de ejemplo para usar con esta habilidad",
+      placeholder: "Añade un prompt sugerido...",
     },
     response: {
-      id: { content: "Creado Skill ID" },
+      id: { content: "ID de la habilidad creada" },
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Los datos de habilidad son inválidos",
+        description: "Los datos de la habilidad no son válidos",
       },
       network: {
         title: "Error de red",
         description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Debes estar conectado para crear habilidades",
+        title: "Inicio de sesión necesario",
+        description: "Inicia sesión para crear habilidades",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -3476,7 +3483,7 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        description: "Se produjo un error inesperado",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -3484,16 +3491,16 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "Una habilidad con este nombre ya existe",
+        description: "Ya existe una habilidad con este nombre",
       },
     },
     success: {
-      title: "Skill Created",
-      description: "Tu habilidad personalizada ha sido creada con éxito",
+      title: "Habilidad creada",
+      description: "Tu habilidad personalizada se ha creado correctamente",
     },
   },
   selector: {
-    free: "FREE",
+    free: "GRATIS",
   },
   credits: {
     credit: "{{count}} crédito",
