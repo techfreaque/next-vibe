@@ -133,7 +133,9 @@ describe("dev transform recovery", () => {
     const target = recovery.take(env.name, brokenFile, (file) =>
       env.moduleGraph.getModulesByFile(file),
     );
-    expect(target).toEqual({ importerFiles: [importerFile], reloadPage: true });
+    expect(target?.importerFiles).toEqual([importerFile]);
+    expect(target?.reloadPage).toBe(true);
+    expect(target?.modulePaths).toEqual(["/selections.ts"]);
     invalidateFiles(workerRunner, [brokenFile, ...(target?.importerFiles ?? [])]);
     expect(await readLabel(workerRunner, importerFile)).toBe("fixed");
 
@@ -153,6 +155,7 @@ describe("dev transform recovery", () => {
     expect(recovery.take("client", "/app/src/a.ts", noModules)).toEqual({
       importerFiles: [],
       reloadPage: false,
+      modulePaths: [],
     });
 
     recovery.recordFailure("client", "/app/src/b.ts", "/src/b.ts");

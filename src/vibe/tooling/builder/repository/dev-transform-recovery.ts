@@ -13,13 +13,28 @@
  * The host module graph still has the edge (import analysis of the importer
  * recorded it), so the fix names those importer files in the reload. In the
  * browser the same failure on a first load leaves the importer unregistered,
- * so its HMR update is dropped: that case reloads the page instead.
+ * so its HMR update is dropped: the server announces the fixed module and only
+ * the tabs whose page load failed on it reload (dev-failed-module-reload.ts).
  */
 
 import type { DevEnvironment, EnvironmentModuleNode } from "vite";
 
 /** Matches the `t=<timestamp>` query Vite adds to HMR re-imports. */
-const HMR_TIMESTAMP_QUERY = /[?&]t=\d+/;
+export const HMR_TIMESTAMP_QUERY = /[?&]t=\d+/;
+
+/** HMR event announcing that a module which failed to compile compiles again. */
+export const FAILED_MODULE_FIXED_EVENT = "vibe:failed-module-fixed";
+
+export interface FailedModuleFixedPayload {
+  /** Module URL paths without query, as the browser requested them. */
+  paths: string[];
+}
+
+declare module "vite/types/customEvent.d.ts" {
+  interface CustomEventMap {
+    [FAILED_MODULE_FIXED_EVENT]: FailedModuleFixedPayload;
+  }
+}
 
 interface FailedTransform {
   /** The failure happened outside an HMR re-import (page load, navigation). */
@@ -31,6 +46,8 @@ export interface TransformRecoveryTarget {
   importerFiles: string[];
   /** A browser page imported it outside HMR: its update would be dropped. */
   reloadPage: boolean;
+  /** URL paths (no query) of the file's modules, as a browser requests them. */
+  modulePaths: string[];
 }
 
 export interface DevTransformRecovery {
@@ -101,7 +118,9 @@ export function createDevTransformRecovery(): DevTransformRecovery {
       }
       envFailures.delete(file);
       const importerFiles = new Set<string>();
+      const modulePaths = new Set<string>();
       for (const mod of getModulesByFile(file) ?? []) {
+        modulePaths.add(mod.url.split("?", 1)[0]);
         for (const importer of mod.importers) {
           const importerFile = importer.file?.replaceAll("\\", "/");
           if (importerFile && importerFile !== file) {
@@ -112,6 +131,7 @@ export function createDevTransformRecovery(): DevTransformRecovery {
       return {
         importerFiles: [...importerFiles],
         reloadPage: failure.firstLoad,
+        modulePaths: [...modulePaths],
       };
     },
   };

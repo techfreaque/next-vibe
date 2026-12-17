@@ -63,7 +63,11 @@ import {
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
-import { createDevTransformRecovery } from "./dev-transform-recovery";
+import {
+  createDevTransformRecovery,
+  FAILED_MODULE_FIXED_EVENT,
+  type FailedModuleFixedPayload,
+} from "./dev-transform-recovery";
 import {
   applyEnvFileChanges,
   hasEnvFileChanges,
@@ -1756,9 +1760,15 @@ class ViteCompiler {
                   return undefined;
                 }
                 const recoveredCode = withDevClientEntryRecovery(code);
-                return recoveredCode === undefined
-                  ? undefined
-                  : { code: recoveredCode, map: null };
+                if (recoveredCode === undefined) {
+                  return undefined;
+                }
+                // Starts watching module loads before the app imports any,
+                // so a fixed module reloads only the tabs it broke.
+                return {
+                  code: `import "next-vibe/tooling/builder/repository/dev-failed-module-reload";\n${recoveredCode}`,
+                  map: null,
+                };
               },
             },
           } satisfies PluginOption,
@@ -2186,19 +2196,22 @@ class ViteCompiler {
                 );
                 if (env.config.consumer === "client") {
                   // A page that hit the failure outside HMR never registered
-                  // the importer, so the browser would drop this update.
+                  // the importer, so the browser would drop this update. Only
+                  // the tabs whose own page load failed on it reload.
                   if (recovered?.reloadPage) {
-                    const reloadMsg = fmtVite(
-                      `full-reload: ${displayFile} compiles again after a failed page load`,
+                    const fixedMsg = fmtVite(
+                      `${displayFile} compiles again: tabs whose page load failed on it reload`,
                     );
-                    process.stdout.write(`${reloadMsg}\n`);
-                    serverFileLog(reloadMsg);
+                    process.stdout.write(`${fixedMsg}\n`);
+                    serverFileLog(fixedMsg);
+                    const payload: FailedModuleFixedPayload = {
+                      paths: recovered.modulePaths,
+                    };
                     env.hot.send({
-                      type: "full-reload",
-                      path: "*",
-                      triggeredBy: sourceFile,
+                      type: "custom",
+                      event: FAILED_MODULE_FIXED_EVENT,
+                      data: payload,
                     });
-                    return;
                   }
                   const changedFiles = modules
                     .flatMap((mod) =>
