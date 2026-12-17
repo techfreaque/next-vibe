@@ -334,6 +334,12 @@ async function retryConcurrencyRefusals<T>(
     );
   }
   await waitMs(delay, context.abortSignal);
+  if (context.abortSignal?.aborted) {
+    const reason = z.instanceof(Error).safeParse(context.abortSignal.reason);
+    return Promise.reject(
+      reason.data ?? new DOMException("Request aborted", "AbortError"),
+    );
+  }
   return retryConcurrencyRefusals(call, context, {
     attempt: state.attempt + 1,
     waitedMs: state.waitedMs + delay,

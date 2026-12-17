@@ -112,6 +112,25 @@ it("retries a rejected pre-stream concurrency limit and logs the recovery once",
   );
 });
 
+it("does not dispatch another concurrency attempt after the user stops", async () => {
+  const refusal = concurrencyRefusal();
+  refusal.headers.set("retry-after-ms", "1000");
+  const { model, send, error } = modelWith(refusal);
+  const abort = new AbortController();
+  const result = model.doStream({
+    prompt: [{ role: "user", content: [{ type: "text", text: "offline fixture" }] }],
+    abortSignal: abort.signal,
+  });
+  const stop = setTimeout(() => abort.abort(), 50);
+  try {
+    await expect(result).rejects.toHaveProperty("name", "AbortError");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    clearTimeout(stop);
+  }
+});
+
 // Prod 2026-12-15 (UncensoredLM turns): a wrapped concurrency 400 or a 546
 // worker-limit answer, each re-sent by our retry, left no absorbed row.
 it.each([
