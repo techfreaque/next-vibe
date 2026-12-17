@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Archive failure lines per UTC day and enqueue container and edge drift incidents."""
-from contextlib import ExitStack
+from contextlib import closing, ExitStack
 import datetime
 import fcntl
 import gzip
@@ -562,6 +562,35 @@ def request_uuid(value):
     return value if isinstance(value, str) and UUID_RE.fullmatch(value) else None
 
 
+DISCONNECT_QUERY_LIMIT = 200
+DISCONNECT_QUERY_BYTES = DISCONNECT_QUERY_LIMIT * 37
+
+
+def export_public_disconnect_ids(path, supplied):
+    """Return only exact UUID matches, from the committed public-hop receipts."""
+    ids = supplied.splitlines()
+    if (
+        len(supplied) > DISCONNECT_QUERY_BYTES
+        or len(ids) > DISCONNECT_QUERY_LIMIT
+        or any(not request_uuid(value) or value != value.lower() for value in ids)
+    ):
+        return 2
+    if not ids or not path.is_file():
+        return 0
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if not db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='public_response_disconnects'"
+        ).fetchone():
+            return 0
+        for request_id, in db.execute(
+            "SELECT request_id FROM public_response_disconnects WHERE request_id IN ("
+            + ",".join("?" for _ in ids) + ")",
+            ids,
+        ):
+            print(request_id)
+    return 0
+
+
 def incomplete_response_request_id(event):
     request = event.get("request")
     headers = request.get("headers") if isinstance(request, dict) else None
@@ -573,7 +602,8 @@ def incomplete_response_request_id(event):
             and isinstance(values, list)
             and len(values) == 1
         ):
-            return request_uuid(values[0])
+            request_id = request_uuid(values[0])
+            return request_id.lower() if request_id else None
     return None
 
 
@@ -2022,6 +2052,10 @@ def main():
         print(problem or "Running configuration matches disk")
         return int(bool(problem))
     path = Path(cfg["state"]).with_suffix(".sqlite3")
+    if sys.argv[1:] == ["--public-disconnect-ids"]:
+        return export_public_disconnect_ids(
+            path, sys.stdin.read(DISCONNECT_QUERY_BYTES + 1),
+        )
     directory = Path(cfg["archive"])
     directory.mkdir(parents=True, exist_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True)

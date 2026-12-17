@@ -27,6 +27,25 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def test_peer_export_returns_only_requested_committed_disconnect_ids(self):
+        known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        absent = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "host.sqlite3"
+            with closing(sqlite3.connect(path)) as db:
+                db.execute(
+                    "CREATE TABLE public_response_disconnects(request_id TEXT PRIMARY KEY, day TEXT)"
+                )
+                db.execute("INSERT INTO public_response_disconnects VALUES (?,?)", (known, "2026-12-17"))
+                with patch("builtins.print") as output:
+                    self.assertEqual(host.export_public_disconnect_ids(path, known), 0)
+                    output.assert_not_called()
+                    db.commit()
+                    self.assertEqual(host.export_public_disconnect_ids(path, f"{known}\n{absent}\n"), 0)
+                    output.assert_called_once_with(known)
+                self.assertEqual(host.export_public_disconnect_ids(path, f"{known}\ninvalid"), 2)
+                self.assertEqual(host.export_public_disconnect_ids(path, (known + "\n") * 201), 2)
+
     def test_rollout_503_reports_capture_bounded_lead_failures_without_new_groups(self):
         response = {
             "logger": edge.FAILURE_LOGGER,

@@ -10,6 +10,7 @@
 #
 # Verbs:
 #   state   print "node=<n> role=<role> pg=<primary|standby|down> ts=<epoch>"
+#   public-disconnect-ids   print the requested UUIDs seen closing at this public edge
 #   fence   (only where HA_ALLOW_REMOTE_FENCE=1, i.e. Server 1) stop this box's
 #           unbottled app + primary Postgres and mark the box fenced, so a
 #           returning old primary can never take writes after Server 2 was
@@ -85,6 +86,9 @@ fence)
   echo "node=$NODE role=$(role) pg=$(pg_state) ts=$(date -u +%s)"
   ;;
 fence-proof) fence_proof ;;
+public-disconnect-ids)
+  exec /usr/bin/python3 -I "${HA_LIB_DIR:-/usr/local/lib/next-vibe-ha}/host-evidence.py" --public-disconnect-ids
+  ;;
 fence-local)
   # Same as fence, for the local watchdog / an operator on this box.
   [ -z "${SSH_ORIGINAL_COMMAND:-}" ] || { echo refused; exit 3; }
