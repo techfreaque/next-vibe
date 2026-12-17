@@ -2,16 +2,19 @@ import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { VibeMode } from "next-vibe/env/env-util";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { VibeMode } from "next-vibe/env/env-util";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { getStorageAdapter } from "../chat/storage";
+import { buildStorageFilePath } from "../chat/storage/storage-url";
+import { cortexDownloadUrl } from "../cortex/_shared/document-download";
 import { agentEnv } from "../env";
 import { selectFetchUrlContent } from "./content-preview";
 import { scopedTranslation } from "./i18n";
+import { publicFetchUrlSchema } from "./public-url";
 import { FetchUrlContentRepository } from "./repository";
-
 
 const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
 const originalPrimary = agentEnv.SCRAPPEY_API_KEY;
@@ -31,8 +34,14 @@ afterEach(() => {
 });
 
 it("keeps private chat links off the scraper and points to the authenticated reader", async () => {
-  const service = spyOn(FetchUrlContentRepository.getFetchUrlService(), "fetchUrl");
-  const target = new URL(`/en-GLOBAL/threads/private/${crypto.randomUUID()}`, coreEnv.NEXT_PUBLIC_APP_URL);
+  const service = spyOn(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "fetchUrl",
+  );
+  const target = new URL(
+    `/en-GLOBAL/threads/private/${crypto.randomUUID()}`,
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
@@ -43,9 +52,73 @@ it("keeps private chat links off the scraper and points to the authenticated rea
       t,
       rootlessToolExecutionContext(),
     );
-    expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
     if (!result.success) {
       expect(result.message).toContain("thread-messages");
+    }
+    expect(service).not.toHaveBeenCalled();
+  } finally {
+    service.mockRestore();
+  }
+});
+
+it("directs Cortex and attachment links to account-scoped tools before fetching", async () => {
+  const service = spyOn(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "fetchUrl",
+  );
+  const path = "/documents/environment manifest.md";
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const toolExecutionContext = rootlessToolExecutionContext();
+  const user = {
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  } satisfies Parameters<
+    typeof FetchUrlContentRepository.saveToFile
+  >[0]["user"];
+  try {
+    for (const [url, guidance] of [
+      [
+        cortexDownloadUrl(coreEnv.NEXT_PUBLIC_APP_URL, defaultLocale, path),
+        path,
+      ],
+      [cortexDownloadUrl("", defaultLocale, path), path],
+      [buildStorageFilePath("fixture", "manifest.txt"), "run_code"],
+    ]) {
+      expect(publicFetchUrlSchema.safeParse(url).success).toBe(true);
+      for (const result of [
+        await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          toolExecutionContext,
+        ),
+        await FetchUrlContentRepository.saveToFile({
+          url,
+          saveTo: "/documents/copy.txt",
+          logger,
+          t,
+          toolExecutionContext,
+          user,
+          locale: defaultLocale,
+        }),
+      ]) {
+        expect(result).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+        if (!result.success) {
+          expect(result.message).toContain("cortex-read");
+          expect(result.message).toContain(guidance);
+        }
+      }
     }
     expect(service).not.toHaveBeenCalled();
   } finally {
@@ -81,7 +154,11 @@ it("separates the scraper HTTP failure from its reported target status", async (
         Response.json(
           {
             status: "success",
-            solution: { statusCode: 429, verified: false, response: "fixture body" },
+            solution: {
+              statusCode: 429,
+              verified: false,
+              response: "fixture body",
+            },
           },
           { status: 500 },
         ),
@@ -89,10 +166,11 @@ it("separates the scraper HTTP failure from its reported target status", async (
     ),
   );
   try {
-    const result = await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
-      "https://example.test/item",
-      globalThis.fetch,
-    );
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+        "https://example.test/item",
+        globalThis.fetch,
+      );
     expect(result).toMatchObject({
       ok: false,
       failureStage: "proxy-status",
@@ -113,9 +191,10 @@ it("continues to Scrappey when an optional cache lookup does not finish", async 
     getStorageAdapter(),
     "listFilesByThread",
   ).mockImplementation(
-    () => new Promise<never>(() => {
-      // The fixture lookup stays open until the scrape bypasses it.
-    }),
+    () =>
+      new Promise<never>(() => {
+        // The fixture lookup stays open until the scrape bypasses it.
+      }),
   );
   const scraper = spyOn(globalThis, "fetch").mockResolvedValue(
     Response.json({
@@ -123,23 +202,26 @@ it("continues to Scrappey when an optional cache lookup does not finish", async 
     }),
   );
   try {
-    const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-      "https://example.test/item",
-      globalThis.fetch,
-    );
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        "https://example.test/item",
+        globalThis.fetch,
+      );
     expect(result).toMatchObject({
       ok: false,
       targetStatusCode: 405,
       cacheLookup: {
         outcome: "deadline",
-        elapsedMs: expect.any(Number),
         source: "storage",
         phase: "prefix-list",
       },
       scraperAttempts: [{ mode: "browser", failureStage: "target-status" }],
     });
+    expect(typeof result.cacheLookup?.elapsedMs).toBe("number");
     expect(listCacheFiles.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
-    expect(listCacheFiles.mock.calls[0]?.[1]?.uploadedAfter).toBeInstanceOf(Date);
+    expect(listCacheFiles.mock.calls[0]?.[1]?.uploadedAfter).toBeInstanceOf(
+      Date,
+    );
     expect(scraper).toHaveBeenCalledTimes(1);
   } finally {
     listCacheFiles.mockRestore();
@@ -156,10 +238,11 @@ it("distinguishes a cache read failure from an ordinary miss", async () => {
     Response.json({ solution: { statusCode: 404, verified: true } }),
   );
   try {
-    const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
-      "https://example.test/item",
-      globalThis.fetch,
-    );
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        "https://example.test/item",
+        globalThis.fetch,
+      );
     expect(result).toMatchObject({
       ok: false,
       targetStatusCode: 404,
@@ -176,7 +259,7 @@ it("sends the request lane through a proxy in the host's country", async () => {
   const bodies: string[] = [];
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
-      async (_input: RequestInfo | URL, init?: RequestInit) => {
+      async (...[, init]: Parameters<typeof globalThis.fetch>) => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         return Response.json(
           { status: "error", error: "fixture supplier failure" },

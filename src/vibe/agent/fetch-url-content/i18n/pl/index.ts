@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Plik został pobrany, ale nie udało się go zapisać. Spróbuj ponownie.",
       },
+      privateCortexFile:
+        "Ten link prowadzi do prywatnego pliku w Cortex. Aby go odczytać, użyj {{tool}} ze ścieżką {{path}}.",
+      privateStorageFile:
+        "Ten link wymaga dostępu do pliku na koncie. Aby odczytać dokument z Cortex, podaj jego ścieżkę w {{reader}}. Aby przetworzyć załącznik, dodaj link do listy plików w {{processor}}.",
       privateThread:
         "Ten link otwiera prywatny czat. Podaj identyfikator czatu w {{tool}}, aby przeczytać wiadomości, do których ma dostęp Twoje konto.",
       validation: {

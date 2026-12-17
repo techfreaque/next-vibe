@@ -1,4 +1,5 @@
 import { expect, it, spyOn } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -11,6 +12,7 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { cortexDownloadUrl } from "../_shared/document-download";
 import { CortexNodeType } from "../enum";
 import * as cortexRepository from "../repository";
 import definition from "./definition";
@@ -95,7 +97,7 @@ it("reports the rejected path class or directory lookup without storing the path
   }
 });
 
-it("accepts underscores in read paths without logging a path validation warning", async () => {
+it("reads an underscored path or its download URL under the caller's account", async () => {
   const path = "/documents/private_fixture.md";
   const content = "Underscore path content";
   const timestamp = new Date();
@@ -123,23 +125,31 @@ it("accepts underscores in read paths without logging a path validation warning"
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
-    expect(
-      await CortexReadRepository.readFile({
-        user,
-        userId: user.id,
-        path,
-        locale: defaultLocale,
-        logger,
-        t,
-      }),
-    ).toMatchObject({
-      success: true,
-      data: {
-        content,
-        size: Buffer.byteLength(content, "utf8"),
-      },
-    });
+    for (const input of [
+      path,
+      cortexDownloadUrl(coreEnv.NEXT_PUBLIC_APP_URL, defaultLocale, path),
+      cortexDownloadUrl("", defaultLocale, path),
+    ]) {
+      expect(
+        await CortexReadRepository.readOrDownload({
+          user,
+          userId: user.id,
+          path: input,
+          locale: defaultLocale,
+          logger,
+          t,
+        }),
+      ).toMatchObject({
+        success: true,
+        data: {
+          responsePath: path,
+          content,
+          size: Buffer.byteLength(content, "utf8"),
+        },
+      });
+    }
     expect(getNode).toHaveBeenCalledWith(user.id, path);
+    expect(getNode).toHaveBeenCalledTimes(3);
     expect(warn).not.toHaveBeenCalled();
   } finally {
     getNode.mockRestore();
@@ -206,7 +216,7 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
   const request = new NextRequest("https://example.test/fixture");
   setHttpSecurityContext(logger, request.headers, undefined, request);
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const read = () =>
+  const read = (): ReturnType<typeof CortexReadRepository.readFile> =>
     CortexReadRepository.readFile({
       userId: user.id,
       user,
@@ -216,8 +226,10 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
       t,
     });
   const node = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
-  const removed = spyOn(cortexRepository, "getRemovedTemplatePaths")
-    .mockResolvedValue(new Set());
+  const removed = spyOn(
+    cortexRepository,
+    "getRemovedTemplatePaths",
+  ).mockResolvedValue(new Set());
   const lookup = spyOn(cortexRepository, "findFilesByName")
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("private diagnostic"));

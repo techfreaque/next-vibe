@@ -33,6 +33,7 @@ import {
   cortexDocumentFilename,
   cortexDocumentMimeType,
   cortexDownloadUrl,
+  cortexReadUrlPath,
 } from "../_shared/document-download";
 import {
   loadWorkspaceFileBytes,
@@ -242,7 +243,11 @@ export class CortexReadRepository {
     /** Look a missing path up by its filename (off for the resolved retry). */
     resolveByName?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
-    const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    const filePath = cortexReadUrlPath(rawPath, coreEnv.NEXT_PUBLIC_APP_URL);
+    const path = normalizeToCanonicalPath(
+      normalizePath(filePath ?? rawPath),
+      locale,
+    );
     const range = { startLine, maxLines, maxChars };
 
     const pathError = getPathValidationError(path);

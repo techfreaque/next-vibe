@@ -99,6 +99,10 @@ export const translations = {
         storeFailed:
           "The file was downloaded but could not be stored. Try again.",
       },
+      privateCortexFile:
+        "This link opens a private Cortex file. Use {{tool}} with path {{path}} to read it.",
+      privateStorageFile:
+        "This file link requires account access. For a Cortex document, give {{reader}} its Cortex path. To process an attachment, pass the link in the files list for {{processor}}.",
       privateThread:
         "This link opens a private chat. Use {{tool}} with its thread ID to read the messages your account can access.",
       validation: {

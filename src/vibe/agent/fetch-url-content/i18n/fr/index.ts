@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Le fichier a été téléchargé mais n'a pas pu être enregistré. Réessayez.",
       },
+      privateCortexFile:
+        "Ce lien ouvre un fichier privé de Cortex. Pour le lire, utilise {{tool}} avec le chemin {{path}}.",
+      privateStorageFile:
+        "Ce lien exige un compte autorisé. Pour lire un document Cortex, indique son chemin dans {{reader}}. Pour traiter une pièce jointe, ajoute le lien à la liste de fichiers de {{processor}}.",
       privateThread:
         "Ce lien ouvre une conversation privée. Utilise {{tool}} avec son identifiant pour lire les messages auxquels ton compte a accès.",
       validation: {

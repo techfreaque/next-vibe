@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
         failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
         storeFailed: "File berhasil diunduh tetapi gagal disimpan. Coba lagi.",
       },
+      privateCortexFile:
+        "Tautan ini membuka berkas pribadi di Cortex. Untuk membacanya, gunakan {{tool}} dengan jalur {{path}}.",
+      privateStorageFile:
+        "Tautan berkas ini memerlukan akses akun. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk memproses lampiran, masukkan tautannya ke daftar berkas di {{processor}}.",
       privateThread:
         "Tautan ini membuka chat pribadi. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
       validation: {

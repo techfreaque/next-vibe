@@ -100,6 +100,10 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Súbor sa stiahol, ale nepodarilo sa ho uložiť. Skús to znova.",
       },
+      privateCortexFile:
+        "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
+      privateStorageFile:
+        "Na otvorenie tohto odkazu treba účet s prístupom k súboru. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Ak chceš spracovať prílohu, pridaj odkaz do zoznamu súborov v {{processor}}.",
       privateThread:
         "Tento odkaz otvára súkromný chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
       validation: {

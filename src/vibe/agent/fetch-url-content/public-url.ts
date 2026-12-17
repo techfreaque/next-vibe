@@ -1,4 +1,9 @@
+import { coreEnv } from "next-vibe/core/env";
+import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { z } from "zod";
+
+import { isStorageUrl } from "../chat/storage/storage-url";
+import { cortexReadUrlPath } from "../cortex/_shared/document-download";
 
 export const PUBLIC_FETCH_URL_HINT =
   "Use a public HTTP or HTTPS page URL reachable from the internet. Private and local addresses are unavailable.";
@@ -73,9 +78,24 @@ export function fetchUrlRejection(
   return isPrivateHost(url.hostname) ? "private-target" : null;
 }
 
+export function isLocalStorageUrl(value: string): boolean {
+  const app = parseUrl(coreEnv.NEXT_PUBLIC_APP_URL);
+  return (
+    app !== null &&
+    isStorageUrl(value) &&
+    parseUrl(value, app.href)?.origin === app.origin
+  );
+}
+
 export const publicFetchUrlSchema = z
   .string()
-  .refine((value) => fetchUrlRejection(value) === null, {
-    message: PUBLIC_FETCH_URL_HINT,
-  })
+  .refine(
+    (value) =>
+      fetchUrlRejection(value) === null ||
+      cortexReadUrlPath(value, coreEnv.NEXT_PUBLIC_APP_URL) !== null ||
+      isLocalStorageUrl(value),
+    {
+      message: PUBLIC_FETCH_URL_HINT,
+    },
+  )
   .describe(PUBLIC_FETCH_URL_HINT);

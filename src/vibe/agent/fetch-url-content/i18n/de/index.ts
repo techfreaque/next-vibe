@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Die Datei wurde heruntergeladen, konnte aber nicht gespeichert werden. Versuch es noch einmal.",
       },
+      privateCortexFile:
+        "Dieser Link öffnet eine private Cortex-Datei. Lies sie mit {{tool}} und dem Pfad {{path}}.",
+      privateStorageFile:
+        "Für diesen Dateilink ist ein Konto mit Zugriff nötig. Gib für ein Cortex-Dokument seinen Cortex-Pfad in {{reader}} ein. Wenn du einen Anhang verarbeiten willst, füge den Link in {{processor}} zur Dateiliste hinzu.",
       privateThread:
         "Dieser Link führt zu einem privaten Chat. Nutze {{tool}} mit der Chat-ID. So kannst du die Nachrichten lesen, auf die dein Konto Zugriff hat.",
       validation: {

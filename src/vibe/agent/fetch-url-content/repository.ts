@@ -18,6 +18,7 @@ import {
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -39,7 +40,10 @@ import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { THREAD_MESSAGES_ALIAS } from "../chat/threads/[threadId]/messages/constants";
+import { cortexReadUrlPath } from "../cortex/_shared/document-download";
+import { CORTEX_READ_ALIAS } from "../cortex/constants";
 import { agentEnv } from "../env";
+import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
@@ -71,7 +75,11 @@ import {
   withFetchProviderReceipts,
 } from "./provider-receipts";
 import { proxyCountryForHost } from "./proxy-country";
-import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
+import {
+  fetchUrlRejection,
+  isLocalStorageUrl,
+  PUBLIC_FETCH_URL_HINT,
+} from "./public-url";
 import type { FetchUrlSaveParams } from "./save-file";
 import { fetchFromScrapingBee } from "./scrapingbee";
 import {
@@ -2457,8 +2465,38 @@ export class FetchUrlContentRepository {
   static async saveToFile(
     params: FetchUrlSaveParams,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const refusal = this.refusePrivateFileUrl(params.url, params.t);
+    if (refusal) {
+      return refusal;
+    }
     const { FetchUrlSaveRepository } = await import("./save-file");
     return FetchUrlSaveRepository.saveToFile(params);
+  }
+
+  private static refusePrivateFileUrl(
+    url: string,
+    t: FetchUrlContentT,
+  ): ErrorResponseType | null {
+    const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+    if (path) {
+      return fail({
+        message: t("get.errors.privateCortexFile", {
+          tool: CORTEX_READ_ALIAS,
+          path,
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (isLocalStorageUrl(url)) {
+      return fail({
+        message: t("get.errors.privateStorageFile", {
+          reader: CORTEX_READ_ALIAS,
+          processor: RUN_CODE_ALIAS,
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    return null;
   }
 
   static async fetchUrl(
@@ -2470,6 +2508,10 @@ export class FetchUrlContentRepository {
     user?: JwtPayloadType,
     locale?: CountryLanguage,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const refusal = this.refusePrivateFileUrl(url, t);
+    if (refusal) {
+      return refusal;
+    }
     if (
       user &&
       locale &&
