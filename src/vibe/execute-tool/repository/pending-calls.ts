@@ -401,9 +401,9 @@ export class PendingCalls {
           .where(eq(pendingCallResults.callId, resultKey))
           .limit(1);
         if (row) {
-          // A parked thread may still need the receipt to recover revival
-          // after a restart. Only standalone reads consume the handoff.
-          if (entry.threadId === null) {
+          // An inline WAIT starts without a thread on the registry entry,
+          // but its tool message can still become a parked continuation.
+          if (entry.threadId === null && entry.toolMessageId === null) {
             await db
               .delete(pendingCallResults)
               .where(eq(pendingCallResults.callId, resultKey))
