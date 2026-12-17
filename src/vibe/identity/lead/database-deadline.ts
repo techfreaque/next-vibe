@@ -299,6 +299,7 @@ async function withBoundedCheckout<T>(
     setPhase: (phase: LeadDatabasePhase) => void,
     deadline: number,
     isExpired: () => boolean,
+    deadlineFailure: () => GuestLeadDatabaseDeadlineError,
   ) => Promise<T>,
 ): Promise<T> {
   const now = performance.now();
@@ -443,7 +444,13 @@ async function withBoundedCheckout<T>(
     client.on("error", recordClientError);
     let reusable = false;
     try {
-      const result = await work(client, setPhase, deadline, isExpired);
+      const result = await work(
+        client,
+        setPhase,
+        deadline,
+        isExpired,
+        deadlineFailure,
+      );
       reusable = true;
       return result;
     } catch (error) {
@@ -495,15 +502,13 @@ export function withLeadDatabaseDeadline<T>(
   return withBoundedCheckout(
     pool,
     deadlineMs,
-    async (client, setPhase, deadline, isExpired) => {
+    async (client, setPhase, deadline, isExpired, deadlineFailure) => {
       const connection = drizzle(client, { logger: pgDispatchLogger });
       if (findReusable) {
         setPhase("find-reusable-guest");
         const reusable = await findReusable(connection);
         if (isExpired()) {
-          return Promise.reject(
-            new GuestLeadDatabaseDeadlineError("find-reusable-guest", pool),
-          );
+          return Promise.reject(deadlineFailure());
         }
         if (reusable !== undefined) {
           return reusable;
@@ -522,17 +527,13 @@ export function withLeadDatabaseDeadline<T>(
       await client.query(
         `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${remainingMs}`,
       );
-      let activeStep: LeadDatabasePhase = "provision";
-      const setStep = (step: LeadProvisionStep): void => {
-        activeStep = step;
-        setPhase(step);
-      };
-      setPhase("provision");
-      const result = await work(connection, setStep, isExpired);
       if (isExpired()) {
-        return Promise.reject(
-          new GuestLeadDatabaseDeadlineError(activeStep, pool),
-        );
+        return Promise.reject(deadlineFailure());
+      }
+      setPhase("provision");
+      const result = await work(connection, setPhase, isExpired);
+      if (isExpired()) {
+        return Promise.reject(deadlineFailure());
       }
       setPhase("commit");
       await client.query("COMMIT");

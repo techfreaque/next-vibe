@@ -144,6 +144,33 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("keeps the active phase evidence when provision work overruns the timer", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const deadline = performance.now() + 500;
+      await expect(
+        withLeadDatabaseDeadline(pool, deadline, async (_db, setStep) => {
+          setStep("insert-guest");
+          Bun.sleepSync(Math.max(0, deadline - performance.now()) + 5);
+          return true;
+        }),
+      ).rejects.toMatchObject({
+        phase: "insert-guest",
+        phaseStartBudgetMs: expect.any(Number),
+        evidence: {
+          backendProcessId: expect.any(Number),
+          commitAcknowledgement: "not-started",
+          completedPhases: expect.arrayContaining([
+            { phase: "begin", elapsedMs: expect.any(Number) },
+          ]),
+        },
+      });
+    } finally {
+      await pool.end();
+    }
+  });
+
   it("reports the queued checkout delay, then the recent wait, then nothing", async () => {
     // The Bun proxy sizes anonymous render admission from this delay.
     const pool = new Pool({ connectionString, max: 1 });
