@@ -45,6 +45,13 @@ type LeadDatabaseDeadlineEvidence = {
   timerOverrunMs: number;
   commitAcknowledgement: "pending" | "not-started";
   checkoutStartedWith: { total: number; idle: number; waiting: number };
+  poolAtFailure: {
+    total: number;
+    idle: number;
+    waiting: number;
+    leadWaiting: number;
+    oldestCheckouts: ReturnType<typeof describePgPoolCheckouts>;
+  };
   checkoutAtFailure?: {
     pending: number;
     reservedSlots: number;
@@ -301,7 +308,11 @@ export class GuestLeadDatabaseDeadlineError extends Error {
     this.leadCheckoutWaiting = pool
       ? globalThis.__vibeGuestLeadCheckoutQueues?.get(pool)?.waiters.size
       : undefined;
-    this.oldestPoolCheckouts = pool ? describePgPoolCheckouts(pool) : undefined;
+    this.oldestPoolCheckouts = evidence
+      ? evidence.poolAtFailure.oldestCheckouts
+      : pool
+        ? describePgPoolCheckouts(pool)
+        : undefined;
   }
 }
 
@@ -385,6 +396,13 @@ async function withBoundedCheckout<T>(
       timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
       commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
       checkoutStartedWith,
+      poolAtFailure: {
+        total: pool.totalCount,
+        idle: pool.idleCount,
+        waiting: pool.waitingCount,
+        leadWaiting: queue?.waiters.size ?? 0,
+        oldestCheckouts: describePgPoolCheckouts(pool),
+      },
       ...(queue && {
         checkoutAtFailure: {
           pending: queue.pending,
