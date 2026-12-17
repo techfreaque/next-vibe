@@ -14,17 +14,10 @@
  * (ws-keepalive), plus one tick of write lag; a row a crashed node left behind
  * goes stale the same way.
  *
- * Only POSITIVE evidence makes a peer "offline": a row for this peer that was
- * closed or went stale, with no live row for it. No row at all is "unknown"
- * and the dispatch goes out as before: during a rolling deploy the peer may be
- * connected to a node that does not record presence yet, and refusing it there
- * would refuse a working peer on every deploy.
- *
- * Which peer a socket serves: the connector sends its own user id on its
- * instance (= remote_user_id of our row for it). Connectors that predate that
- * parameter cannot be told apart, so while one is connected for the account
- * the answer is "unknown" and the dispatch goes out as before. Only a proven
- * absence ("offline") refuses a dispatch.
+ * A new dispatch can require a socket for an identified peer. An empty
+ * registry then means there is no socket to receive the request. An
+ * unidentified live connector may still take it. Checks after dispatch keep
+ * an empty registry unknown because a result may already be on its way.
  */
 
 import "server-only";
@@ -59,6 +52,7 @@ export type PeerPresence = {
     | "peer-socket-closed"
     | "peer-socket-stale"
     | "no-presence-record"
+    | "no-peer-socket"
     | "unidentified-connector"
     | "not-reverse-ws"
     | "connection-inactive"
@@ -91,6 +85,7 @@ export function classifyPeerPresence(
   sockets: readonly PeerSocketRow[],
   remoteUserId: string | null,
   now: number,
+  requireSocket = false,
 ): PeerPresence {
   const isLive = (socket: PeerSocketRow): boolean =>
     socket.closedAt === null &&
@@ -132,8 +127,8 @@ export function classifyPeerPresence(
   }
   if (matching.length === 0) {
     return {
-      state: "unknown",
-      reason: "no-presence-record",
+      state: requireSocket ? "offline" : "unknown",
+      reason: requireSocket ? "no-peer-socket" : "no-presence-record",
       liveSockets: live.length,
       lastSeenAgeMs: null,
       ...unknownEvidence,
@@ -155,17 +150,18 @@ export function classifyPeerPresence(
 
 export class PeerPresenceRepository {
   /**
-   * Presence of the peer behind one of `userId`'s connections. Never
-   * "offline" on doubt: a failed lookup or a socket-free transport answers
-   * "unknown".
+   * Presence of the peer behind one of `userId`'s connections. A failed
+   * lookup or a socket-free transport answers "unknown".
    */
   static async resolve(params: {
     userId: string;
     transportMode: TransportMode;
     remoteUserId: string | null;
+    requireSocket?: true;
     logger: EndpointLogger;
   }): Promise<PeerPresence> {
-    const { userId, transportMode, remoteUserId, logger } = params;
+    const { userId, transportMode, remoteUserId, requireSocket, logger } =
+      params;
     if (transportMode !== "reverse-ws") {
       return {
         state: "unknown",
@@ -183,7 +179,12 @@ export class PeerPresenceRepository {
         })
         .from(remotePeerSockets)
         .where(eq(remotePeerSockets.userId, userId));
-      return classifyPeerPresence(sockets, remoteUserId, Date.now());
+      return classifyPeerPresence(
+        sockets,
+        remoteUserId,
+        Date.now(),
+        requireSocket,
+      );
     } catch (error) {
       logger.warn("[PeerPresence] Connector socket lookup failed", {
         error: error instanceof Error ? error.message : String(error),

@@ -673,6 +673,7 @@ export class RemoteDispatch {
       userId: user.id,
       transportMode: connInfo.transportMode,
       remoteUserId: connInfo.remoteUserId,
+      requireSocket: true,
       logger,
     });
     if (presence.state === "offline") {

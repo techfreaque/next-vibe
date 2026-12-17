@@ -26,12 +26,14 @@ describe("classifyPeerPresence", () => {
     });
   });
 
-  it("is unknown, never offline, without a presence record for this peer", () => {
-    // Rolling deploy: the peer may be connected to a node that records no
-    // presence yet; refusing it there would refuse a working peer.
+  it("is offline when the registry has no socket for the identified peer", () => {
     expect(classifyPeerPresence([], PEER, NOW)).toMatchObject({
       state: "unknown",
       reason: "no-presence-record",
+    });
+    expect(classifyPeerPresence([], PEER, NOW, true)).toMatchObject({
+      state: "offline",
+      reason: "no-peer-socket",
       recordedSockets: 0,
       matchingSockets: 0,
       unidentifiedLiveSockets: 0,
@@ -41,17 +43,18 @@ describe("classifyPeerPresence", () => {
         [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000), closedAt: null }],
         PEER,
         NOW,
+        true,
       ),
     ).toMatchObject({
-      state: "unknown",
-      reason: "no-presence-record",
+      state: "offline",
+      reason: "no-peer-socket",
       recordedSockets: 1,
       matchingSockets: 0,
       unidentifiedLiveSockets: 0,
     });
   });
 
-  it("is offline only on positive evidence: this peer's socket closed or went silent", () => {
+  it("distinguishes sockets that closed or went silent", () => {
     expect(
       classifyPeerPresence(
         [{ peerUserId: PEER, lastSeenAt: seen(5_000), closedAt: seen(4_000) }],
@@ -106,6 +109,10 @@ describe("classifyPeerPresence", () => {
       unidentifiedLiveSockets: 1,
     });
     // A connection row that never learned the peer's user id likewise.
+    expect(classifyPeerPresence([], null, NOW, true)).toMatchObject({
+      state: "unknown",
+      reason: "no-presence-record",
+    });
     expect(
       classifyPeerPresence(
         [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000), closedAt: null }],

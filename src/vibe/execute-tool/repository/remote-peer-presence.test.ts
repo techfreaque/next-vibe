@@ -15,6 +15,7 @@ import * as endpoints from "@/generated/endpoints/endpoint";
 
 import { makeHeadlessContext } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { ErrorResponseTypes } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
@@ -64,7 +65,7 @@ afterEach(() => {
   }
 });
 
-function reverseWsPeer(): void {
+function reverseWsPeer(remoteUserId: string | null = "00000000-0000-4000-8000-0000000000a1"): void {
   const lookup = spyOn(
     RemoteConnectionRepository,
     "getConnectionTransportForInstance",
@@ -77,7 +78,7 @@ function reverseWsPeer(): void {
     token: null,
     leadId: user.leadId,
     isReverseEntry: true,
-    remoteUserId: "00000000-0000-4000-8000-0000000000a1",
+    remoteUserId,
   });
   restorers.push(() => lookup.mockRestore());
 }
@@ -191,10 +192,27 @@ describe("dispatch to an offline reverse-ws peer", () => {
 });
 
 describe("dispatch to a peer with no presence record", () => {
-  it("sends the call: a peer on a node that records no presence (rolling deploy) is never refused", async () => {
+  it("refuses an identified peer without publishing or parking a request", async () => {
     reverseWsPeer();
-    // The real lookup (spied, not mocked) finds no row for this account:
-    // "unknown", never "offline".
+    const emit = spyOn(remoteEvents, "emitToolRequest").mockResolvedValue();
+    const park = spyOn(TaskCompletion, "parkResumeStreamTask");
+    restorers.push(() => emit.mockRestore(), () => park.mockRestore());
+    const result = await dispatch(
+      CallbackMode.WAKE_UP,
+      new AbortController(),
+      createEndpointLogger(false, defaultLocale),
+    );
+    expect(result).toMatchObject({
+      kind: "return",
+      value: { success: false, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR },
+    });
+    expect(emit).not.toHaveBeenCalled();
+    expect(park).not.toHaveBeenCalled();
+  });
+
+  it("sends the call when an older peer has no configured identity", async () => {
+    reverseWsPeer(null);
+    // The real lookup (spied, not mocked) finds no row for this account.
     const presence = spyOn(PeerPresenceRepository, "resolve");
     const controller = new AbortController();
     const emit = spyOn(remoteEvents, "emitToolRequest").mockImplementation(
