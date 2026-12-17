@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { parseJsonData, type WidgetData } from "../../../core/utils/json";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
@@ -87,6 +88,7 @@ export async function appResponseReceipt(
 function resourceTimingId(
   value: NonNullable<ClientLogRequestOutput["metadata"]>[number] | undefined,
   tag: "img" | "script",
+  allowPreload = true,
 ): string | null {
   if (
     !value ||
@@ -95,11 +97,32 @@ function resourceTimingId(
     value instanceof Date ||
     value["resourceTimingCandidateCount"] !== 1 ||
     (value["resourceTimingInitiator"] !== tag &&
-      value["resourceTimingInitiator"] !== "link")
+      !(allowPreload && value["resourceTimingInitiator"] === "link"))
   ) {
     return null;
   }
   return readReceiptId(value["edgeRequestId"]);
+}
+
+function timingRecord(value: WidgetData): Record<string, WidgetData> | null {
+  return value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+    ? value
+    : null;
+}
+
+function resourceContext(value: WidgetData): Record<string, WidgetData> | null {
+  if (typeof value !== "string") {
+    return timingRecord(value);
+  }
+  // Older documents serialize the context as a JSON string.
+  try {
+    return timingRecord(parseJsonData(value));
+  } catch {
+    return null;
+  }
 }
 
 /** Match the failed element's response, including timing published after the event. */
@@ -124,22 +147,12 @@ export async function resourceResponseReceiptEvidence(
       typeof age === "number" && age >= 0 && age <= 1_000
         ? resourceTimingId(entry, tag)
         : null;
-    const context = entry["resourceLoadContext"];
-    const lateTransfer =
-      context &&
-      typeof context === "object" &&
-      !Array.isArray(context) &&
-      !(context instanceof Date)
-        ? context["failedTransferAtRecheck"]
-        : undefined;
+    const context = resourceContext(entry["resourceLoadContext"]);
+    const lateTransfer = timingRecord(context?.["failedTransferAtRecheck"]);
     // A second candidate can appear after the error event. An early unique
     // entry no longer identifies the transfer if the recheck found ambiguity.
     if (
-      lateTransfer &&
-      typeof lateTransfer === "object" &&
-      !Array.isArray(lateTransfer) &&
-      !(lateTransfer instanceof Date) &&
-      typeof lateTransfer["resourceTimingCandidateCount"] === "number" &&
+      typeof lateTransfer?.["resourceTimingCandidateCount"] === "number" &&
       lateTransfer["resourceTimingCandidateCount"] > 1
     ) {
       return null;
@@ -149,9 +162,21 @@ export async function resourceResponseReceiptEvidence(
       return null;
     }
     const id = late ?? original;
-    return id
-      ? { edgeRequestId: id, ...(await appResponseReceipt(id, store)) }
-      : null;
+    const retry = tag === "img" ? timingRecord(context?.["imageRetry"]) : null;
+    const retryId = resourceTimingId(retry?.["transfer"], "img", false);
+    const [originalReceipt, retryReceipt] = await Promise.all([
+      id ? appResponseReceipt(id, store) : null,
+      retryId && retryId !== id ? appResponseReceipt(retryId, store) : null,
+    ]);
+    if (!originalReceipt && !retryReceipt) {
+      return null;
+    }
+    return {
+      ...(originalReceipt && { edgeRequestId: id, ...originalReceipt }),
+      ...(retryReceipt && {
+        retryResponseReceipt: { edgeRequestId: retryId, ...retryReceipt },
+      }),
+    };
   }
   return null;
 }

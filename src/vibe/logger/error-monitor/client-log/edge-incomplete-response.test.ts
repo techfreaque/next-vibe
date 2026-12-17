@@ -194,6 +194,42 @@ describe("image response receipt", () => {
       },
     }], "img", store)).toBeNull();
   });
+
+  it("joins an older page's distinct retry without treating a preload as that retry", async () => {
+    const retryId = "77777777-7777-4777-8777-777777777777";
+    const store = memoryStore();
+    await recordRequestReceipt(retryId, {
+      outcome: "upstream-response-interrupted",
+      receivedBytes: null,
+      contentLength: null,
+      responseStatus: 200,
+      responseBytes: 96,
+      elapsedMs: 42,
+      at: Date.now(),
+    }, store);
+    const report = (resourceTimingInitiator: string) => [{
+      ...image,
+      resourceLoadContext: JSON.stringify({
+        failedTransferAtRecheck,
+        imageRetry: {
+          transfer: {
+            ...failedTransferAtRecheck,
+            edgeRequestId: retryId,
+            resourceTimingInitiator,
+          },
+        },
+      }),
+    }];
+    expect(await resourceResponseReceiptEvidence(report("img"), "img", store)).toMatchObject({
+      edgeRequestId: ID,
+      appReceipt: "none-recorded",
+      retryResponseReceipt: { edgeRequestId: retryId, appResponseBytes: 96 },
+    });
+    expect(await resourceResponseReceiptEvidence(report("link"), "img", store)).toMatchObject({
+      edgeRequestId: ID,
+    });
+    expect(await resourceResponseReceiptEvidence(report("link"), "img", store)).not.toHaveProperty("retryResponseReceipt");
+  });
 });
 
 it("joins only the script transfer receipt for a script element", async () => {
