@@ -1326,6 +1326,9 @@ async function prepareAiStream(
   // so its createdAt must be < user message's createdAt to preserve chain order)
   const userMessageCreatedAt = new Date();
 
+  // Embedding starts before system prompt timing. Save its stages for the
+  // prompt warning even when one completed during message intake.
+  const userEmbedStages = new Map<string, number>();
   // Create user message with attachments (if applicable)
   const userMessageResult = await createUserMessageWithAttachments({
     userMessageId,
@@ -1345,6 +1348,9 @@ async function prepareAiStream(
     t: aiStreamT,
     // Embed the user message at write time (row lands with its search vector).
     toolExecutionContext: threadFixtureContext,
+    reportPromptStage: (stage, elapsedMs): void => {
+      userEmbedStages.set(stage, elapsedMs);
+    },
   });
 
   endThreadAndUserMessage();
@@ -1509,6 +1515,9 @@ async function prepareAiStream(
     logger,
     aiStreamT,
   });
+  for (const [stage, elapsedMs] of userEmbedStages) {
+    timing.recordSystemPromptStage(stage, elapsedMs);
+  }
   endSystemPrompt();
   if (!remotePromptResult.success) {
     return remotePromptResult;

@@ -309,6 +309,7 @@ export async function createUserMessageWithAttachments(params: {
   t: AiStreamT;
   /** Fixture chain — used to embed the user message at write time. */
   toolExecutionContext?: ToolExecutionContext;
+  reportPromptStage?: (stage: string, elapsedMs: number) => void;
 }): Promise<
   ResponseType<{
     userMessageId: string | null;
@@ -490,6 +491,7 @@ export async function createUserMessageWithAttachments(params: {
       authorName,
       logger,
       toolExecutionContext: params.toolExecutionContext,
+      reportPromptStage: params.reportPromptStage,
       attachments:
         attachmentMetadata.length > 0
           ? toStoredAttachments(attachmentMetadata)

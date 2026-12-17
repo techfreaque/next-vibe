@@ -500,6 +500,7 @@ export class MessagesRepository {
      * callers (rare) can skip embedding; those messages simply carry no vector.
      */
     toolExecutionContext: ToolExecutionContext | undefined;
+    reportPromptStage?: (stage: string, elapsedMs: number) => void;
   }): Promise<{
     resolvedParentId: string | null;
     /**
@@ -633,14 +634,28 @@ export class MessagesRepository {
     const toolExecutionContext = params.toolExecutionContext;
     const embedPromise: Promise<void> = toolExecutionContext
       ? (async (): Promise<void> => {
+          let stage = "import";
+          let stageStartedAt = performance.now();
+          const reportStage = (): void => {
+            params.reportPromptStage?.(
+              `cortex:user-message-embed:${stage}`,
+              performance.now() - stageStartedAt,
+            );
+          };
           try {
             const { embedMessageContent } =
               await import("../../../../cortex/embeddings/message-embed");
+            reportStage();
+            stage = "generate";
+            stageStartedAt = performance.now();
             const fields = await embedMessageContent(
               { role: params.role, content: params.content, metadata: null },
               toolExecutionContext,
             );
             if (fields) {
+              reportStage();
+              stage = "persist";
+              stageStartedAt = performance.now();
               await db
                 .update(chatMessages)
                 .set(fields)
@@ -652,6 +667,8 @@ export class MessagesRepository {
               error:
                 embedErr instanceof Error ? embedErr.message : String(embedErr),
             });
+          } finally {
+            reportStage();
           }
         })()
       : Promise.resolve();

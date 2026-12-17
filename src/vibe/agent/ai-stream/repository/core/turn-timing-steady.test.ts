@@ -243,6 +243,9 @@ it("counts a system prompt build that waited on the embedding API, with its stag
     timing.recordSystemPromptStage("cortex:vector-search", 34_100);
     timing.recordSystemPromptStage("cortex:memory-context", 40);
     timing.recordSystemPromptStage("fragments", 34_900);
+    timing.recordSystemPromptStage("cortex:user-message-embed:import", 46);
+    timing.recordSystemPromptStage("cortex:user-message-embed:generate", 33_900);
+    timing.recordSystemPromptStage("cortex:user-message-embed:persist", 55);
     now = 35_007;
     end();
     const warn = mock<typeof logger.warn>(() => undefined);
@@ -270,6 +273,9 @@ it("counts a system prompt build that waited on the embedding API, with its stag
             fragments: 34_900,
             "cortex:vector-search": 34_100,
             "cortex:message-embed-wait": 33_950,
+            "cortex:user-message-embed:generate": 33_900,
+            "cortex:user-message-embed:persist": 55,
+            "cortex:user-message-embed:import": 46,
             "cortex:memory-context": 40,
             "agent-context": 12,
           },
