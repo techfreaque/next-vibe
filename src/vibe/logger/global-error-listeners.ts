@@ -136,6 +136,7 @@ export interface NonErrorRejectionDetails {
   reasonCode: string | number | null;
   reasonKeys: string | null;
   reasonStack: string | null;
+  reasonSourceUrl?: string;
   capturedBy: "Coupert" | null;
 }
 
@@ -235,6 +236,7 @@ export function describeNonErrorRejection(
   const reasonEventType = readOwnStringProp(reason, "type");
   const reasonCode = readOwnCodeProp(reason);
   const reasonStack = readOwnStringProp(reason, "stack");
+  const reasonSourceUrl = readOwnStringProp(reason, "sourceURL");
 
   let reasonKeys: string | null = null;
   let capturedBy: NonErrorRejectionDetails["capturedBy"] = null;
@@ -301,6 +303,7 @@ export function describeNonErrorRejection(
     reasonCode,
     reasonKeys,
     reasonStack,
+    ...(reasonSourceUrl ? { reasonSourceUrl } : {}),
     capturedBy,
   };
 }
@@ -324,7 +327,11 @@ let chromeIosTranslateFrameSeen = false;
 function chromeIosGoogleTranslateFrame(
   message: string,
 ): ErrorSourceInput["chromeIosGoogleTranslateFrame"] {
-  if (!isChromeIosTranslationMessage(message)) {
+  if (
+    !isChromeIosTranslationMessage(message) &&
+    message !== "Ma" &&
+    message !== "Error: Ma"
+  ) {
     return undefined;
   }
   if (
@@ -4148,6 +4155,48 @@ function fetchRejectionContext(
   };
 }
 
+export function translateRejectionSource(
+  reasonSourceUrl: string | undefined,
+  pageUrl: string,
+): "unavailable" | "document" | "same-origin" | "other" {
+  if (
+    !reasonSourceUrl ||
+    !URL.canParse(reasonSourceUrl) ||
+    !URL.canParse(pageUrl)
+  ) {
+    return "unavailable";
+  }
+  const source = new URL(reasonSourceUrl);
+  const page = new URL(pageUrl);
+  source.hash = "";
+  page.hash = "";
+  if (source.href === page.href) {
+    return "document";
+  }
+  return source.origin === page.origin ? "same-origin" : "other";
+}
+
+function chromeIosTranslateRequestEvidence(
+  source: ErrorSourceResult,
+  reasonSourceUrl?: string,
+): Record<string, LoggerMetadata> {
+  if (!source.chromeIosTranslateHtmlRejected) {
+    return {};
+  }
+  return {
+    translateHtmlRequest: {
+      frame: source.chromeIosGoogleTranslateFrame ?? "unobserved",
+      rejectionSource: translateRejectionSource(
+        reasonSourceUrl,
+        getCurrentUrl(),
+      ),
+      online: isOnline() ?? null,
+      visibility: getVisibilityState(),
+      documentReadyState: getReadyState(),
+    },
+  };
+}
+
 function handleUnhandledRejection(
   logger: EndpointLogger,
   event: { readonly reason?: Error | NonErrorRejectionReason },
@@ -4233,6 +4282,7 @@ function handleUnhandledRejection(
         exceptionStackShape: stackShape,
         ...inlineMediaPlaybackRejectionEvidence(reason.name, reason.stack),
         ...fetchRejectionContext(reason.message),
+        ...chromeIosTranslateRequestEvidence(attributed),
         ...(browserMasked
           ? {
               maskedRejection: {
@@ -4316,6 +4366,10 @@ function handleUnhandledRejection(
         exceptionStackShape: readExceptionStackShape(details.reasonStack),
         rejectionCapturedBy: details.capturedBy,
         ...fetchRejectionContext(details.summary),
+        ...chromeIosTranslateRequestEvidence(
+          attributed,
+          details.reasonSourceUrl,
+        ),
         ...inlineMediaPlaybackRejectionEvidence(
           details.reasonName,
           details.reasonStack,

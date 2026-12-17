@@ -4,9 +4,21 @@ import {
   describeNonErrorRejection,
   isWebExtensionApiRejection,
   readHonorAdEmptyResponseRequestId,
+  translateRejectionSource,
 } from "./global-error-listeners";
 
 describe("describeNonErrorRejection", () => {
+  it("uses the cross-realm WebKit source URL for categorical translation evidence", () => {
+    const page = "https://app.example.test/en-US/story?value=private";
+    const rejection: Record<string, string> = {};
+    Object.defineProperty(rejection, "sourceURL", { value: `${page}#fragment` });
+    const details = describeNonErrorRejection(rejection);
+    expect(translateRejectionSource(details.reasonSourceUrl, page)).toBe("document");
+    expect(translateRejectionSource("https://app.example.test/en-US/chat", page)).toBe("same-origin");
+    expect(translateRejectionSource("https://foreign.example.test/private", page)).toBe("other");
+    expect(translateRejectionSource("/private", page)).toBe("unavailable");
+  });
+
   it("extracts non-enumerable name, message, code and stack from DOMException-like objects", () => {
     const domLike: Record<string, string | number> = {};
     Object.defineProperty(domLike, "name", {

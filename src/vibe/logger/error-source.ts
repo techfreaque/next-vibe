@@ -348,6 +348,7 @@ export function classifyErrorSource(
         ...base,
         errorSource: "third-party-script",
         chromeIosTranslateHtmlRejected: true,
+        chromeIosGoogleTranslateFrame: input.chromeIosGoogleTranslateFrame,
       };
     }
   }

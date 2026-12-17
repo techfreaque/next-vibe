@@ -70,6 +70,10 @@ describe("classifyErrorSource", () => {
     expect(report.chromeIosTranslateHtmlRejected).toBe(true);
     expect(report.chromeIosTranslationFailure).toBeUndefined();
     expect(classify("Ma", props).chromeIosTranslateHtmlRejected).toBe(true);
+    expect(
+      classify("Ma", { ...props, chromeIosGoogleTranslateFrame: "seen-on-document" })
+        .chromeIosGoogleTranslateFrame,
+    ).toBe("seen-on-document");
     expect(errorSourceTag(report)).toContain("Google Translate for Chrome iOS");
     expect(classify("Error: Ma", { stack }).errorSource).toBe("inline-or-unknown");
     expect(classify("Error: Na", props).errorSource).toBe("inline-or-unknown");
