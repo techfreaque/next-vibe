@@ -408,8 +408,9 @@ https://:{h2_ingress} {{
             # A drained or unready peer cannot take the request: the stalled
             # origin admits it instead of answering 503. The peer's own check
             # never asks back.
-            response, _ = request("/_ha/admit", port=origin, headers={"X-HA-Steal-Check": "1"})
+            response, body = request("/_ha/admit", port=origin, headers={"X-HA-Steal-Check": "1"})
             assert response.status == 503 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal"
+            assert body == b""
             # A user request the peer edge relayed here is admitted, not bounced.
             response, _ = request("/_ha/admit", port=origin, headers={"X-HA-Relayed-Data": "1"})
             assert response.status == 200 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal-relayed"
@@ -506,9 +507,10 @@ https://:{h2_ingress} {{
             assert refused.getheader("X-HA-Readiness") == "v1-db-unavailable"
             assert refused.getheader("X-HA-Readiness-Detail") == "db-connect-ETIMEDOUT"
             assert own.probes and peer.probes and all(
-                method == "GET" and length in (None, "0") and cookie is None and auth is None
+                method in ("HEAD", "GET") and length in (None, "0") and cookie is None and auth is None
                 for method, length, cookie, auth in own.probes + peer.probes
             )
+            assert any(method == "HEAD" for method, *_ in own.probes)
             own.page_status = 200
             preference.rename(work / "disabled-prefer-peer.s1")
             peer.ready = True
@@ -797,8 +799,8 @@ https://:{h2_ingress} {{
             assert response.status == 503
             assert response.getheader("X-HA-Readiness") == "v1-db-unavailable"
             warm.ready = True
-            response, _ = request("/_ha/admit?fixture=readiness-recovered", port=peer_ingress, headers=tagged_relay)
-            assert response.status == 200
+            response, body = request("/_ha/admit?fixture=readiness-recovered", port=peer_ingress, headers=tagged_relay)
+            assert response.status == 200 and body == b""
             def h2_connect():
                 ctx = ssl.create_default_context()
                 ctx.check_hostname = False

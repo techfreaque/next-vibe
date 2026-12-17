@@ -29,7 +29,7 @@ handle_errors {
 	header @readiness_transport X-HA-Readiness v1-readiness-companion-unreachable
 	handle /_ha/admit {
 		# Connection refused, timeout or missing readiness listener.
-		respond "admit" 200
+		respond 200
 	}
 	handle {
 		import /data/ha-routing/unavailable.caddy

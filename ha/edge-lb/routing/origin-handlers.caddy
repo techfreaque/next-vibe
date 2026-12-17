@@ -12,9 +12,11 @@ handle /_ha/ready {
 }
 # Internal selection and data admission share one interpretation of the probe.
 # DNS and rollout canaries still read the strict response at /_ha/ready.
+# Selectors use headers and status. A readiness body adds a copy through every
+# relay and can outlive a selector that has already consumed its result.
 handle /_ha/admit {
 	reverse_proxy {args[2]} {
-		method GET
+		method HEAD
 		rewrite /_ha/ready?
 		header_up -*
 		transport http {
@@ -26,14 +28,20 @@ handle /_ha/admit {
 			header X-HA-Readiness v1-db-unavailable
 		}
 		handle_response @database_down {
-			copy_response
+			copy_response_headers {
+				include Cache-Control Retry-After X-HA-DB-Path X-HA-Readiness X-HA-Readiness-Detail
+			}
+			respond 503
 		}
 		@renderer_starting {
 			status 503
 			header X-HA-Readiness v1-renderer-not-listening
 		}
 		handle_response @renderer_starting {
-			copy_response
+			copy_response_headers {
+				include Cache-Control Retry-After X-HA-DB-Path X-HA-Readiness X-HA-Readiness-Detail
+			}
+			respond 503
 		}
 		@renderer_cpu_steal {
 			status 503
@@ -52,11 +60,14 @@ handle /_ha/admit {
 				@relayed_data header X-HA-Relayed-Data 1
 				handle @relayed_data {
 					header X-HA-Readiness v1-renderer-cpu-steal-relayed
-					respond "admit" 200
+					respond 200
 				}
 				@steal_check header X-HA-Steal-Check 1
 				handle @steal_check {
-					copy_response
+					copy_response_headers {
+						include Cache-Control Retry-After X-HA-DB-Path X-HA-Readiness X-HA-Readiness-Detail
+					}
+					respond 503
 				}
 				handle {
 					reverse_proxy 127.0.0.1:19382 {
@@ -75,11 +86,11 @@ handle /_ha/admit {
 							header X-HA-Readiness-Detail {http.vars.origin_cpu_steal_detail}
 							header Retry-After 1
 							header Cache-Control no-store
-							respond "unavailable" 503
+							respond 503
 						}
 						handle_response {
 							header X-HA-Readiness v1-renderer-cpu-steal-peer-closed
-							respond "admit" 200
+							respond 200
 						}
 					}
 				}
@@ -87,10 +98,13 @@ handle /_ha/admit {
 		}
 		@ready status 200
 		handle_response @ready {
-			copy_response
+			copy_response_headers {
+				include Cache-Control Retry-After X-HA-DB-Path X-HA-Readiness X-HA-Readiness-Detail
+			}
+			respond 200
 		}
 		handle_response {
-			respond "admit" 200
+			respond 200
 		}
 	}
 }
