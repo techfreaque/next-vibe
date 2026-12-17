@@ -512,6 +512,19 @@ export class StreamLoop implements StreamLoopState {
    *  prepareStep result) - sized in the log on a context-length overflow. */
   private lastPromptMessages: readonly ModelMessage[] = [];
   private lastPromptStep = 0;
+  private repetitionRequestSettings: {
+    temperature: number | null;
+    topP: number | null;
+    topK: number | null;
+    presencePenalty: number | null;
+    frequencyPenalty: number | null;
+    maxOutputTokens: number | null;
+    reasoning: string | null;
+    stopSequenceCount: number;
+    messageCount: number;
+    lastMessageRole: ModelMessage["role"] | null;
+    toolCount: number;
+  } | null = null;
   private lastProviderHttpError: APICallError | RetryError | null = null;
 
   /** Credits left for the next step: turn-start balance minus what this turn
@@ -1485,11 +1498,40 @@ export class StreamLoop implements StreamLoopState {
       model: languageModel,
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
+        this.repetitionRequestSettings = null;
         this.finishedModelCall = null;
         this.failoversAtStepStart = nanoGptRouteFailoversStarted(
           this.failoverBillingModel,
         );
         this.p.timing?.startStep(stepNumber);
+      },
+      onLanguageModelCallStart: ({
+        temperature,
+        topP,
+        topK,
+        presencePenalty,
+        frequencyPenalty,
+        maxOutputTokens,
+        reasoning,
+        stopSequences,
+        messages: callMessages,
+        tools: callTools,
+      }): void => {
+        // Keep only settings and structural counts. Stop strings and prompt
+        // messages can contain private text.
+        this.repetitionRequestSettings = {
+          temperature: temperature ?? null,
+          topP: topP ?? null,
+          topK: topK ?? null,
+          presencePenalty: presencePenalty ?? null,
+          frequencyPenalty: frequencyPenalty ?? null,
+          maxOutputTokens: maxOutputTokens ?? null,
+          reasoning: reasoning ?? null,
+          stopSequenceCount: stopSequences?.length ?? 0,
+          messageCount: callMessages.length,
+          lastMessageRole: callMessages.at(-1)?.role ?? null,
+          toolCount: callTools?.length ?? 0,
+        };
       },
       onLanguageModelCallEnd: ({
         content,
@@ -2802,6 +2844,8 @@ export class StreamLoop implements StreamLoopState {
         stepIndex: ctx.sdkStepCount,
         providerAttempt: ctx.dbWriter.stepAttempt,
         stepOutputChars: ctx.stepStreamedOutputChars,
+        sdkRequestSettings: this.repetitionRequestSettings,
+        outputBudget: ctx.outputBudgetSource ?? null,
       },
     });
     if (!streamAbortController.signal.aborted) {

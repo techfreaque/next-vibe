@@ -281,7 +281,22 @@ it("aborts the provider request when the answer loops and bills only what stream
   expect(warnings).toHaveBeenCalledWith(
     "[AI Stream] Model output looped - repeated text cut",
     expect.objectContaining({
-      streamFailureEvidence: expect.objectContaining({ stepIndex: 0 }),
+      streamFailureEvidence: expect.objectContaining({
+        stepIndex: 0,
+        sdkRequestSettings: {
+          temperature: 0.7,
+          topP: null,
+          topK: null,
+          presencePenalty: null,
+          frequencyPenalty: null,
+          maxOutputTokens: expect.any(Number),
+          reasoning: null,
+          stopSequenceCount: 0,
+          messageCount: 1,
+          lastMessageRole: "user",
+          toolCount: 0,
+        },
+      }),
     }),
   );
   expect(
