@@ -209,6 +209,12 @@ it.each(["robots-disallowed", "robots-unavailable", "deadline"] as const)(
 
 it.each([
   {
+    mode: VibeMode.CLOUD,
+    robotsStatus: 404,
+    failureKind: "unsupported-content-type",
+    messageKey: "get.errors.directUnsupportedContent" as const,
+  },
+  {
     mode: VibeMode.AGENT,
     robotsStatus: 200,
     failureKind: "robots-disallowed",
@@ -260,11 +266,15 @@ it.each([
   messageKey,
 }) => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
-  agentEnv.SCRAPPEY_API_KEY = undefined;
+  const directFirst = mode === VibeMode.CLOUD && failureKind === "unsupported-content-type";
+  if (!directFirst) {
+    agentEnv.SCRAPPEY_API_KEY = undefined;
+  }
   const service = FetchUrlContentRepository.getFetchUrlService();
   const fetchUrl = service.fetchUrl.bind(service);
   const calls: string[] = [];
-  const url = `https://example.test/${crypto.randomUUID()}`;
+  const origin = directFirst ? "https://raw.githubusercontent.com" : "https://example.test";
+  const url = `${origin}/${crypto.randomUUID()}`;
   const fixture = Object.assign(
     async (input: RequestInfo | URL) => {
       calls.push(String(input));
@@ -279,7 +289,7 @@ it.each([
       }
       return new Response(null, {
         headers: {
-          "content-type": "application/zip",
+          "content-type": directFirst ? "image/png" : "application/zip",
           ...(contentLength === undefined
             ? {}
             : { "content-length": String(contentLength) }),
@@ -318,13 +328,17 @@ it.each([
     });
     expect(calls).toEqual(
       robotsStatus !== 404
-        ? ["https://example.test/robots.txt"]
-        : ["https://example.test/robots.txt", url],
+        ? [`${origin}/robots.txt`]
+        : [`${origin}/robots.txt`, url],
     );
     const receipt = expect.objectContaining({
         provider: "direct",
         directOnlyReason:
-          mode === VibeMode.AGENT ? "instance-mode" : "no-render-provider",
+          directFirst
+            ? "unsupported-content-type"
+            : mode === VibeMode.AGENT
+              ? "instance-mode"
+              : "no-render-provider",
         directLane: expect.objectContaining({
           ...(robotsStatus === undefined ? { phase: "robots-request", robotsHeadersReceived: 0 } : { robotsStatus }),
           ...(contentLength === undefined ? {} : { bodyDeclaredBytes: contentLength }),

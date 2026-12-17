@@ -414,7 +414,11 @@ type RequestModePreferenceEvidence = {
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
-  directOnlyReason?: "instance-mode" | "no-render-provider" | "robots-policy";
+  directOnlyReason?:
+    | "instance-mode"
+    | "no-render-provider"
+    | "robots-policy"
+    | "unsupported-content-type";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
@@ -1187,11 +1191,15 @@ class FetchUrlService {
           status: directFirstResult.evidence.status ?? null,
           blocked,
         };
-        if (
+        const robotsPolicyFailed =
           directFirstResult.evidence.outcome === "robots-disallowed" ||
           directFirstResult.evidence.outcome === "robots-unavailable" ||
-          robotsPolicyTimedOut(directFirstResult.evidence)
-        ) {
+          robotsPolicyTimedOut(directFirstResult.evidence);
+        const unsupportedFile =
+          directFirstResult.evidence.outcome === "unsupported-content-type";
+        if (robotsPolicyFailed || unsupportedFile) {
+          // A direct 2xx already identified a file the page reader cannot
+          // open. Hand the caller the download guidance without rendering it.
           return {
             ok: false,
             error: "Direct fetch could not read the page",
@@ -1201,7 +1209,9 @@ class FetchUrlService {
             cacheLookup,
             requestModePreference,
             directLane: directFirstResult.evidence,
-            directOnlyReason: "robots-policy",
+            directOnlyReason: unsupportedFile
+              ? "unsupported-content-type"
+              : "robots-policy",
           };
         }
       }
