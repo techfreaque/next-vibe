@@ -312,6 +312,8 @@ export type NanoGptLookupReceipt = {
   elapsedMs: number;
   status: number;
   requestId?: string;
+  lookupStartedAt?: string;
+  retryAfterAt?: string;
   providerResponseDate?: string;
   edgeRequestId?: string;
 };
@@ -344,6 +346,7 @@ export async function lookupNanoGptReceipt(
   // oxlint-disable-next-line restricted/restricted-syntax -- external NanoGPT billing API
   const fetchImpl = options?.fetchImpl ?? fetch;
   const startedAt = performance.now();
+  const lookupStartedAt = new Date();
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external NanoGPT billing API
     const response = await fetchImpl(
@@ -360,13 +363,15 @@ export async function lookupNanoGptReceipt(
           }
         : { kind: "failed", reason: "invalid-or-non-USD-receipt" };
     }
-    const lookupReceipt = {
+    const lookupReceipt: NanoGptLookupReceipt = {
       status: response.status,
+      lookupStartedAt: lookupStartedAt.toISOString(),
       elapsedMs: Math.round(performance.now() - startedAt),
       requestId: readNanoGptRequestId(response.headers.get("x-request-id")),
       ...mediaResponseReceipt(Object.fromEntries(response.headers)),
     };
-    await response.body?.cancel();
+    // Headers already establish the HTTP result, even if the body is reset.
+    await response.body?.cancel().catch(() => undefined);
     const reason = `HTTP ${response.status}`;
     if ([404, 429, 503].includes(response.status)) {
       const retryAfter = response.headers.get("retry-after") ?? "";
@@ -374,6 +379,10 @@ export async function lookupNanoGptReceipt(
       const retryAt = /^\d+$/.test(retryAfter)
         ? Date.now() + seconds * 1000
         : Date.parse(retryAfter);
+      const retryDate = new Date(retryAt);
+      if (Number.isFinite(retryDate.getTime())) {
+        lookupReceipt.retryAfterAt = retryDate.toISOString();
+      }
       return { kind: "retry", reason, retryAt, lookupReceipt };
     }
     return { kind: "failed", reason, lookupReceipt };

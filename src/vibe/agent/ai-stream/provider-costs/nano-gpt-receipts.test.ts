@@ -58,8 +58,10 @@ describe("NanoGPT receipt lookup", () => {
     if (result.kind !== "retry") {
       return;
     }
-    expect(result.lookupReceipt).toEqual({
+    expect(result.lookupReceipt?.lookupStartedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(result.lookupReceipt).toMatchObject({
       elapsedMs: expect.any(Number),
+      retryAfterAt: new Date(result.retryAt).toISOString(),
       status: 404,
       requestId: "fixture-lookup-receipt",
       edgeRequestId: "fixture-edge",
@@ -68,6 +70,24 @@ describe("NanoGPT receipt lookup", () => {
     expect(nextNanoGptLookup(now, now, result.retryAt, 1, () => 0)?.getTime()).toBe(result.retryAt);
     const old = new Date(now.getTime() - 23 * 60 * 60_000);
     expect(nextNanoGptLookup(old, now, result.retryAt, 1, () => 0)).toBeNull();
+  });
+
+  it("keeps the HTTP lookup receipt when discarding the error body fails", async () => {
+    const body = new ReadableStream({
+      cancel: (): Promise<void> => Promise.reject(new Error("Fixture transport reset")),
+    });
+    const result = await lookupNanoGptReceipt(requestId, {
+      apiKey: "test-key",
+      fetchImpl: fakeFetch(new Response(body, {
+        status: 404,
+        headers: { "X-Request-Id": "fixture-interrupted-lookup" },
+      })),
+    });
+    expect(result).toMatchObject({
+      kind: "retry",
+      reason: "HTTP 404",
+      lookupReceipt: { status: 404, requestId: "fixture-interrupted-lookup" },
+    });
   });
 
   it.each([
