@@ -628,6 +628,35 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
   ).toBe(7);
 });
 
+it("limits signup code sends across leads and Gmail spellings until delivery feedback can arrive", async () => {
+  const { issueSignupChallenge } = await import("./pending");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const deliver = mock(async () => "fixture");
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  await pg.query(
+    `INSERT INTO signup_mail_attempts (scope, sent_at) VALUES
+      ('email:windowtest@gmail.com', now() - interval '3 hours'),
+      ('email:windowtest@gmail.com', now() - interval '2 hours')`,
+  );
+  const result = await issueSignupChallenge(
+    {
+      email: "window.test+alias@gmail.com",
+      leadId,
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    null, null, logger, t, deliver,
+  );
+  expect(result).toMatchObject({ success: false, message: t("confirmation.cooldown") });
+  expect(deliver).not.toHaveBeenCalled();
+  await pg.query("DELETE FROM signup_mail_attempts WHERE scope = 'email:windowtest@gmail.com'");
+});
+
 it("counts a browser resend inside the cooldown after an accepted mail", async () => {
   // Prod 2026-12-08 i_KEJX + 5LWqJ6: the code mail was accepted, the person
   // asked for another one 56 s later and got "wait before asking for another
@@ -1028,6 +1057,20 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
     "INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at) VALUES ($1, $2, $3, $4, $5)",
     [delayedAddress.toUpperCase(), mailbox.toUpperCase(), delayedId, MessageChannel.EMAIL, sentAt],
   );
+
+  for (const email of [delayedAddress, unreachableAddress]) {
+    const leadId = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    const issued = await issueSignupChallenge(
+      { leadId, email: email.toUpperCase(), passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
+      null, null, logger, t, sendCode,
+    );
+    expect(issued.success).toBe(true);
+    if (!issued.success) {
+      return;
+    }
+    await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [sentAt, issued.data.id]);
+  }
   expect(await recordOutgoingDeliveryFailures(
     {
       envelopeMessageId: delayedId,
@@ -1047,19 +1090,6 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
     { email: delayedAddress },
   ]);
 
-  for (const email of [delayedAddress, unreachableAddress]) {
-    const leadId = randomUUID();
-    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
-    const issued = await issueSignupChallenge(
-      { leadId, email: email.toUpperCase(), passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
-      null, null, logger, t, sendCode,
-    );
-    expect(issued.success).toBe(true);
-    if (!issued.success) {
-      return;
-    }
-    await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [sentAt, issued.data.id]);
-  }
   expect(sendCode).toHaveBeenCalledTimes(2);
   sendSignupReminder.mockClear();
   const checkDomain = mock(async (): Promise<"unreachable"> => "unreachable");
@@ -1081,6 +1111,7 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
     ["RCPT TO", 452, "452 4.2.2 Mailbox full", true],
     ["RCPT TO", 550, "550 5.1.1 Mailbox missing", true],
     ["RCPT TO", 450, "450 4.7.1 Sender temporarily blocked", false],
+    ["RCPT TO", 451, "451 4.3.0 Try again later", false],
     ["AUTH", 454, "454 Temporary authentication failure", false],
   ] as const) {
     expect(isSmtpRecipientFailure(Object.assign(new Error(response), { command, responseCode, response }))).toBe(expected);
@@ -1237,8 +1268,29 @@ it("learns a still-retrying signup delivery from its delay report without an out
     "SELECT bounced, delivery_failed FROM pending_signups WHERE id = $1",
     [issued.data.id],
   )).rows).toEqual([{ bounced: false, delivery_failed: false }]);
-  expect((await issueSignupChallenge(input, null, null, logger, t, sendCode)).success)
-    .toBe(true);
+  const denied = await issueSignupChallenge(input, null, null, logger, t, sendCode);
+  expect(denied).toMatchObject({
+    success: false,
+    message: t("confirmation.bounce", { email }),
+  });
+  expect(sendCode).toHaveBeenCalledTimes(1);
+
+  const { resolveSignupWelcomeEmail } = await import("./email");
+  expect(await resolveSignupWelcomeEmail(
+    { address: email, redirectTo: `/${defaultLocale}` },
+    defaultLocale,
+    logger,
+  )).toMatchObject({ success: true, data: { skip: true } });
+
+  const corrected = await issueSignupChallenge(
+    { ...input, email: "corrected@example.com" },
+    issued.data,
+    null,
+    logger,
+    t,
+    sendCode,
+  );
+  expect(corrected.success).toBe(true);
   expect(sendCode).toHaveBeenCalledTimes(2);
   await pg.query("DELETE FROM pending_signups WHERE lead_id = $1", [leadId]);
 });

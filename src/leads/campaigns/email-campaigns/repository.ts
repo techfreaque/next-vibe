@@ -46,6 +46,7 @@ import { configScopedTranslation } from "@/env/i18n";
 import { messengerAccounts } from "@/messenger/accounts/db";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 
@@ -76,6 +77,14 @@ const ENABLED_STAGES = [
   EmailCampaignStageEnum.FOLLOWUP_3,
   EmailCampaignStageEnum.NURTURE,
   EmailCampaignStageEnum.REACTIVATION,
+];
+
+const MARKETING_CAMPAIGN_TYPES = [
+  CampaignType.LEAD_CAMPAIGN,
+  CampaignType.NEWSLETTER,
+  CampaignType.SIGNUP_NURTURE,
+  CampaignType.RETENTION,
+  CampaignType.WINBACK,
 ];
 
 /**
@@ -493,6 +502,23 @@ export class EmailCampaignsRepository {
               stage: campaign.stage,
               error: "Lead has no email",
             });
+            continue;
+          }
+
+          if (
+            MARKETING_CAMPAIGN_TYPES.some(
+              (type) => type === campaign.campaignType,
+            ) &&
+            (await hasRecipientDeliveryFailure(resolvedEmail))
+          ) {
+            await campaignSchedulerService.haltCampaign(
+              campaign.leadId,
+              logger,
+              {
+                campaignType: campaign.campaignType,
+                reason: "recipient_delivery_failed",
+              },
+            );
             continue;
           }
 

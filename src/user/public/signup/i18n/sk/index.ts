@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     bounceMailboxMissing:
       "Podľa poskytovateľa adresa {{email}} neexistuje. Skontroluj, či v nej nie je preklep, alebo použi inú adresu.",
     bounceMailboxFull:
-      "Schránka {{email}} je plná. Uvoľni miesto a vyžiadaj si nový kód alebo zadaj inú adresu.",
+      "Schránka {{email}} je plná. Ak chceš dostať nový kód, použi inú adresu.",
     invalid:
       "Kód alebo odkaz je neplatný alebo mu vypršala platnosť. Vyžiadaj si nový kód.",
     cooldown: "Príliš veľa požiadaviek. Počkaj, kým si vyžiadaš ďalší kód.",

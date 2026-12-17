@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     bounceMailboxMissing:
       "Penyedia email melaporkan bahwa {{email}} tidak ditemukan. Periksa ejaannya atau pakai alamat lain.",
     bounceMailboxFull:
-      "Kotak masuk {{email}} penuh. Kosongkan ruang lalu kirim ulang kode, atau pakai alamat lain.",
+      "Kotak masuk {{email}} sudah penuh. Gunakan alamat lain untuk menerima kode baru.",
     invalid:
       "Kode atau tautan ini tidak valid atau sudah kedaluwarsa. Minta kode baru.",
     cooldown:

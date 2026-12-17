@@ -56,7 +56,7 @@ export const translations = {
     bounceMailboxMissing:
       "Your email provider says {{email}} doesn’t exist. Check the spelling or use a different address.",
     bounceMailboxFull:
-      "The mailbox for {{email}} is full. Free up space and resend the code, or use a different address.",
+      "The mailbox for {{email}} is full. Use a different address to get a new code.",
     invalid: "This code or link is invalid or has expired. Request a new code.",
     cooldown: "Too many requests. Wait before asking for another code.",
     domain: "This domain cannot receive email. Check the address.",

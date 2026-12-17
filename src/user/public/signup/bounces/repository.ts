@@ -65,7 +65,10 @@ import { SignupEventType } from "../event-type";
 import { bounceDedupeKey, recordExpiredSignups } from "../events";
 import { scopedTranslation, type SignupT } from "../i18n";
 import type { SignupBounceSyncResponse } from "./definition";
-import type { DeliveryReport } from "./delivery-report";
+import {
+  type DeliveryReport,
+  isRecipientDeliveryFailure,
+} from "./delivery-report";
 import { DeliveryReportParser } from "./delivery-report-parser";
 import { signupMailboxConfigs } from "./mailbox";
 import { alertOnDeliveryBlock, deliveryPolicy } from "./provider-block";
@@ -284,6 +287,7 @@ export async function recordSignupDeliveryReport(
   report: DeliveryReport,
   receivedAt: Date,
   mailboxAddress: string,
+  logger?: EndpointLogger,
 ): Promise<number> {
   let marked = 0;
   const { sentAt, sender, subject } = report;
@@ -304,6 +308,7 @@ export async function recordSignupDeliveryReport(
     if (delayed) {
       continue;
     }
+    const suppress = isRecipientDeliveryFailure(failure);
     const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
     const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
     const accountAddress = eq(
@@ -367,8 +372,13 @@ export async function recordSignupDeliveryReport(
           ),
         )
         .returning(BOUNCED_ROW);
-      if (matched.length || bounced.length) {
-        await recordRecipientDeliveryFailure(recipient, receivedAt);
+      if (suppress && (matched.length || bounced.length)) {
+        await recordRecipientDeliveryFailure(
+          recipient,
+          receivedAt,
+          undefined,
+          logger,
+        );
       }
       await recordBounces(matched, receivedAt);
       marked += matched.length;
@@ -403,8 +413,13 @@ export async function recordSignupDeliveryReport(
           ),
         )
         .returning({ id: accountEmailChallenges.userId });
-      if (bounced.length) {
-        await recordRecipientDeliveryFailure(recipient, receivedAt);
+      if (suppress && bounced.length) {
+        await recordRecipientDeliveryFailure(
+          recipient,
+          receivedAt,
+          undefined,
+          logger,
+        );
       }
       marked += bounced.length;
     }
@@ -444,8 +459,13 @@ export async function recordSignupDeliveryReport(
         ),
       )
       .returning(BOUNCED_ROW);
-    if (updated.length) {
-      await recordRecipientDeliveryFailure(recipient, receivedAt);
+    if (suppress && updated.length) {
+      await recordRecipientDeliveryFailure(
+        recipient,
+        receivedAt,
+        undefined,
+        logger,
+      );
     }
     await recordBounces(updated, receivedAt);
     marked += updated.length;
@@ -509,7 +529,11 @@ export async function recordOutgoingDeliveryFailures(
       continue;
     }
     if (!outbound) {
-      if (!failure.delayed || !ids.length || policy?.block) {
+      if (
+        !failure.delayed ||
+        !ids.length ||
+        !isRecipientDeliveryFailure(failure)
+      ) {
         continue;
       }
       // The challenge can retain the SMTP Message-ID even when the outbound
@@ -540,15 +564,25 @@ export async function recordOutgoingDeliveryFailures(
           .limit(1),
       ]);
       if (signup.length || accountChallenge.length) {
-        await recordRecipientDeliveryFailure(recipient, receivedAt);
+        await recordRecipientDeliveryFailure(
+          recipient,
+          receivedAt,
+          undefined,
+          logger,
+        );
         marked++;
       }
       continue;
     }
     // Keep an explicit sender block on the failed message and its provider
     // alert. It does not establish an address-level delivery failure.
-    if (!policy?.block) {
-      await recordRecipientDeliveryFailure(recipient, receivedAt);
+    if (isRecipientDeliveryFailure(failure)) {
+      await recordRecipientDeliveryFailure(
+        recipient,
+        receivedAt,
+        undefined,
+        logger,
+      );
     }
     if (
       failure.temporary ||
@@ -649,6 +683,7 @@ export async function syncSignupBounces(
               report,
               receivedAt,
               mailbox.address,
+              logger,
             );
             const messages = await recordOutgoingDeliveryFailures(
               report,

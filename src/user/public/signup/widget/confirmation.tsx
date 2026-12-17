@@ -525,7 +525,7 @@ export function SignupConfirmationStep({
                           : "confirmation.change",
                     )}
                   </Button>
-                  {!editing && (
+                  {!editing && !bounced && (
                     <Button
                       type="button"
                       variant="ghost"

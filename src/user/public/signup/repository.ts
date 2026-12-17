@@ -49,6 +49,7 @@ import { recordAntiFarmingEvent } from "@/credits/anti-farming/events";
 import { ipSubnetKey } from "@/credits/anti-farming/ip";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
 import { safeCallbackPath } from "../login/callback-url";
 import { sendSignupChallenge } from "./confirmation-mail";
@@ -330,7 +331,12 @@ export class SignupRepository {
         });
         return success({
           pendingId: resumed.id,
-          message: pendingStatus(resumed, t).message,
+          message: pendingStatus(
+            resumed,
+            t,
+            "code",
+            await hasRecipientDeliveryFailure(resumed.email),
+          ).message,
         });
       }
       stage = "issueChallenge";
@@ -743,8 +749,11 @@ export class SignupRepository {
           t,
         );
       }
-      if (!data.newEmail && !data.resend) {
-        return success(pendingStatus(row, t));
+      if (!data.newEmail || data.newEmail === row.email) {
+        const suppressed = await hasRecipientDeliveryFailure(row.email);
+        if (suppressed || !data.resend) {
+          return success(pendingStatus(row, t, "code", suppressed));
+        }
       }
       if (data.newEmail && data.newEmail !== row.email) {
         const checked = await SignupRepository.validateAddress(

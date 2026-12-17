@@ -1285,17 +1285,28 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
         </Button>
       )}
 
-      {/* ── VERIFY NUDGE (never blocks anything, just asks) ── */}
-      {profile && !profile.emailVerified && (
-        <Div className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      {profile && (profile.emailDeliveryFailed || !profile.emailVerified) && (
+        <Div
+          role={profile.emailDeliveryFailed ? "alert" : undefined}
+          className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
           <Div className="flex min-w-0 items-start gap-2.5">
             <Mail className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <Div className="flex min-w-0 flex-col gap-0.5">
               <Span className="text-sm font-medium text-foreground">
-                {t("widget.verifyNudge.title")}
+                {t(
+                  profile.emailDeliveryFailed
+                    ? "widget.emailDeliveryFailed.title"
+                    : "widget.verifyNudge.title",
+                )}
               </Span>
               <Span className="text-xs leading-relaxed text-foreground/80">
-                {t("widget.verifyNudge.description", { email: profile.email })}
+                {t(
+                  profile.emailDeliveryFailed
+                    ? "widget.emailDeliveryFailed.description"
+                    : "widget.verifyNudge.description",
+                  { email: profile.email },
+                )}
               </Span>
             </Div>
           </Div>
@@ -1304,11 +1315,19 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             variant="outline"
             size="sm"
             className="h-9 shrink-0"
-            onClick={(): void => {
-              navigate(verifyEmailDef.POST, {});
-            }}
+            onClick={
+              profile.emailDeliveryFailed
+                ? handleStartEdit
+                : (): void => {
+                    navigate(verifyEmailDef.POST, {});
+                  }
+            }
           >
-            {t("widget.verifyNudge.action")}
+            {t(
+              profile.emailDeliveryFailed
+                ? "widget.editProfile"
+                : "widget.verifyNudge.action",
+            )}
           </Button>
         </Div>
       )}

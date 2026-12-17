@@ -11,7 +11,10 @@ import {
   recordRecipientDeliveryFailure,
 } from "@/messenger/messages/recipient-delivery";
 import { SignupBounceReason } from "@/user/public/signup/bounce-reason";
-import type { DeliveryReport } from "@/user/public/signup/bounces/delivery-report";
+import {
+  type DeliveryReport,
+  isRecipientDeliveryFailure,
+} from "@/user/public/signup/bounces/delivery-report";
 import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
 
 import { lifecycleSends } from "./db";
@@ -34,7 +37,7 @@ export async function recordLifecycleDeliveryReport(
   for (const failure of report.failures) {
     // The outbound ledger records sender blocks against the dispatched
     // message. A lifecycle failure marks the address for suppression.
-    if (failure.policy?.block) {
+    if (!isRecipientDeliveryFailure(failure)) {
       continue;
     }
     const recipient = normalizeRecipientAddress(failure.recipient);
@@ -118,7 +121,7 @@ export async function recordLifecycleDeliveryReport(
           step: lifecycleSends.step,
         });
       if (sends.length > 0) {
-        await recordRecipientDeliveryFailure(recipient, receivedAt, tx);
+        await recordRecipientDeliveryFailure(recipient, receivedAt, tx, logger);
       }
       return sends;
     });

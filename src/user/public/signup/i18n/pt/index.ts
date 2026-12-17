@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     bounceMailboxMissing:
       "Seu provedor informou que {{email}} não existe. Confira a digitação ou use outro endereço.",
     bounceMailboxFull:
-      "A caixa de entrada de {{email}} está cheia. Libere espaço e reenvie o código, ou use outro endereço.",
+      "A caixa de entrada de {{email}} está cheia. Use outro endereço para receber um novo código.",
     invalid: "Este código ou link é inválido ou expirou. Peça um novo código.",
     cooldown: "Muitas tentativas. Aguarde antes de pedir outro código.",
     domain: "Este domínio não pode receber e-mails. Confira o endereço.",

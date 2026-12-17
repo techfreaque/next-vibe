@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
@@ -41,6 +42,9 @@ export async function sendNewsletterWelcomeMail(
   logger: EndpointLogger,
 ): Promise<boolean> {
   try {
+    if (await hasRecipientDeliveryFailure(email)) {
+      return false;
+    }
     const confirmationToken =
       await NewsletterSubscribeRepository.getPendingConfirmationToken(
         subscriptionId,

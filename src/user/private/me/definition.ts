@@ -131,6 +131,11 @@ const { GET } = createEndpoint({
         text: "get.response.emailVerified" as const,
         schema: z.boolean().nullable(),
       }),
+      emailDeliveryFailed: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "widget.emailDeliveryFailed.title",
+        schema: z.boolean().optional(),
+      }),
       pendingEmail: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.pendingEmail" as const,

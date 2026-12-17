@@ -443,13 +443,11 @@ export const signupWelcomeEmailTemplate: EmailTemplateDefinition<
     resolveSignupWelcomeEmail(responseData, locale, logger),
 };
 
-export function resolveSignupWelcomeEmail(
+export async function resolveSignupWelcomeEmail(
   responseData: Pick<SignupPostResponseOutput, "address" | "redirectTo">,
   locale: CountryLanguage,
   logger: EndpointLogger,
-):
-  | Promise<ResponseType<EmailResolvedData | EmailRenderSkip>>
-  | ResponseType<EmailRenderSkip> {
+): Promise<ResponseType<EmailResolvedData | EmailRenderSkip>> {
   if (!responseData.redirectTo || !responseData.address) {
     return success({ skip: true as const, reason: "Pending signup" });
   }
@@ -457,6 +455,14 @@ export function resolveSignupWelcomeEmail(
     return success({
       skip: true as const,
       reason: "Signup email delivery deferred for domain",
+    });
+  }
+  const { hasRecipientDeliveryFailure } =
+    await import("@/messenger/messages/recipient-delivery");
+  if (await hasRecipientDeliveryFailure(responseData.address)) {
+    return success({
+      skip: true as const,
+      reason: "Recipient email delivery failed",
     });
   }
   return renderWelcomeEmailByEmail(responseData.address, locale, logger, false);

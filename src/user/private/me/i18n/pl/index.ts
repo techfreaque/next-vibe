@@ -495,6 +495,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Nie dodano jeszcze żadnych linków społecznościowych",
     viewPublicProfile: "Zobacz publiczny profil",
     profileUrl: "Twój link",
+    emailDeliveryFailed: {
+      title: "Nie udało się dostarczyć wiadomości",
+      description:
+        "Skrzynka {{email}} odrzuciła naszą wiadomość. Zmień adres e-mail, aby otrzymywać od nas wiadomości.",
+    },
     verifyNudge: {
       title: "Potwierdź e-mail",
       description:

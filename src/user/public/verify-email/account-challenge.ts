@@ -17,6 +17,8 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
+
 import { sendAccountChallenge } from "../signup/confirmation-mail";
 import { accountEmailChallenges as challenges } from "./db";
 import { scopedTranslation } from "./i18n";
@@ -60,6 +62,9 @@ export async function requestAccountChallenge(
     });
   if (!z.email().safeParse(user.email).success) {
     logger.warn("Invalid account verification address", { userId: user.id });
+    return deliveryFailure();
+  }
+  if (await hasRecipientDeliveryFailure(user.email)) {
     return deliveryFailure();
   }
   const now = new Date(Date.now());
@@ -141,7 +146,8 @@ export async function requestAccountChallenge(
       return deliveryFailure();
     }
     if (mode === "resend") {
-      const remainingMs = previous.sentAt.getTime() + resendAfter - now.getTime();
+      const remainingMs =
+        previous.sentAt.getTime() + resendAfter - now.getTime();
       logger.warn("Account verification resend rejected during cooldown", {
         refusalDetail: {
           remainingSeconds: Math.max(0, Math.ceil(remainingMs / 1_000)),

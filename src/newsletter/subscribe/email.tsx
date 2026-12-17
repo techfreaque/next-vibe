@@ -290,7 +290,12 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
     try {
       const { isSignupVerificationDeferred } =
         await import("@/user/public/signup/verification-deferred");
-      if (isSignupVerificationDeferred(requestData.email)) {
+      const { hasRecipientDeliveryFailure } =
+        await import("@/messenger/messages/recipient-delivery");
+      if (
+        isSignupVerificationDeferred(requestData.email) ||
+        (await hasRecipientDeliveryFailure(requestData.email))
+      ) {
         return success<EmailRenderSkip>({
           skip: true,
           reason: "Mail delivery deferred",

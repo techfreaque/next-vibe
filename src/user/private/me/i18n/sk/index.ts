@@ -496,6 +496,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Zatiaľ bez odkazov na sociálne siete",
     viewPublicProfile: "Zobraziť verejný profil",
     profileUrl: "Tvoj odkaz",
+    emailDeliveryFailed: {
+      title: "E-mail sa nepodarilo doručiť",
+      description:
+        "Tvoja schránka odmietla správu odoslanú na {{email}}. Zmeň e-mailovú adresu, aby ti naše správy mohli chodiť.",
+    },
     verifyNudge: {
       title: "Potvrď e-mail",
       description:

@@ -488,6 +488,11 @@ export const translations = {
     noSocials: "No social links added yet",
     viewPublicProfile: "View public profile",
     profileUrl: "Your link",
+    emailDeliveryFailed: {
+      title: "Email delivery failed",
+      description:
+        "Your inbox rejected mail sent to {{email}}. Update your email address to receive messages from us.",
+    },
     verifyNudge: {
       title: "Confirm your email",
       description:

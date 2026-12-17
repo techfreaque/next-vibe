@@ -23,6 +23,9 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { describe, expect } from "vitest";
 
+import { recipientDeliveryFailures } from "@/messenger/messages/db";
+import { recordRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
+
 import meEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -95,6 +98,28 @@ async function openEditor(
 describe("E2E: profile settings", () => {
   const e2e = useE2E("user/private/me");
 
+  e2e.it("opens the address editor from the delivery failure warning", async (fixtures) => {
+    const account = await signedInAccount(fixtures, "me-delivery-failed");
+    fixtures.cleanup(async () => {
+      await db.delete(recipientDeliveryFailures)
+        .where(eq(recipientDeliveryFailures.email, account.email));
+    });
+    await recordRecipientDeliveryFailure(account.email, new Date());
+    const { page } = fixtures;
+    const warning = page.getByRole("alert").filter({
+      hasText: t("widget.emailDeliveryFailed.description", { email: account.email }),
+    });
+    await fixtures.gotoReady(SETTINGS_PAGE, () =>
+      warning.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+    );
+    await warning.getByRole("button", { name: t("widget.editProfile") }).click();
+    const form = new EndpointForm(page, endpoint);
+    await form.attach();
+    const email = form.field("basicInfo.email").locator("input");
+    await email.waitFor();
+    expect(await email.inputValue()).toBe(account.email);
+  }, SLOW_PAGE_TIMEOUT_MS);
+
   e2e.it("saves a full creator profile edited through every widget", async (fixtures) => {
     const account = await signedInAccount(fixtures, "me-update");
     const form = await openEditor(fixtures, account);
@@ -111,13 +136,13 @@ describe("E2E: profile settings", () => {
       },
       privacySettings: { marketingConsent: true },
     });
-    await form.fill({
-      profileInfo: {
-        creatorHeaderImageUrl: new File([PNG_BYTES], "header.png", {
-          type: "image/png",
-        }),
-      },
-    });
+    await form.field("profileInfo.creatorHeaderImageUrl")
+      .locator('input[type="file"]')
+      .setInputFiles({
+        name: "header.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(PNG_BYTES),
+      });
 
     const result = await form.submit();
     expect(result.sent, JSON.stringify(result)).toBe(true);

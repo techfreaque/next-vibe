@@ -40,6 +40,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { growthJourneys } from "@/leads/growth/db";
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
 import { SignupBounceReason } from "./bounce-reason";
 import { sendSignupChallenge } from "./confirmation-mail";
@@ -63,6 +64,8 @@ export const CONFIRMATION_TTL = 30 * MINUTE;
 /** A reminder link stays valid longer: it is read later, from the inbox. */
 export const REMINDER_CONFIRMATION_TTL = 24 * HOUR;
 const MAX_SENDS = 5;
+const ADDRESS_SEND_WINDOW = 4 * HOUR;
+const MAX_ADDRESS_SENDS = 2;
 
 /** Accounts this lead confirmed since `since` (signup links only). */
 async function confirmedSignupsSince(
@@ -97,18 +100,20 @@ export function pendingStatus(
   row: PendingSignup,
   t: SignupT,
   sentAction: "code" | "link" = "code",
+  suppressed = false,
 ): SignupPatchResponseOutput & { message: ReturnType<SignupT> } {
   return {
     address: row.email,
-    bounced: row.bounced,
+    bounced: row.bounced || suppressed,
     resendAt: row.sentAt.getTime() + MINUTE,
-    message: row.bounced
-      ? t(row.bounceReason ?? SignupBounceReason.OTHER, { email: row.email })
-      : row.deliveryFailed
-        ? t("confirmation.sendFailed", { email: row.email })
-        : sentAction === "link"
-          ? t("confirmation.linkSent")
-          : t("confirmation.sent", { email: row.email }),
+    message:
+      row.bounced || suppressed
+        ? t(row.bounceReason ?? SignupBounceReason.OTHER, { email: row.email })
+        : row.deliveryFailed
+          ? t("confirmation.sendFailed", { email: row.email })
+          : sentAction === "link"
+            ? t("confirmation.linkSent")
+            : t("confirmation.sent", { email: row.email }),
   };
 }
 
@@ -192,11 +197,27 @@ export async function issueSignupChallenge(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:${key}`}, 0))`,
       );
     }
+    if (
+      !deferDelivery &&
+      (await hasRecipientDeliveryFailure(input.email, tx))
+    ) {
+      const refusal = fail({
+        message: t(
+          (previous?.email === input.email && previous.bounceReason) ||
+            SignupBounceReason.OTHER,
+          { email: input.email },
+        ),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
+      });
+      markHttpRefusalReported(refusal);
+      return refusal;
+    }
     const now = new Date();
     const cutoff = new Date(now.getTime() - HOUR);
+    const addressCutoff = new Date(now.getTime() - ADDRESS_SEND_WINDOW);
     await tx
       .delete(signupMailAttempts)
-      .where(lt(signupMailAttempts.sentAt, cutoff));
+      .where(lt(signupMailAttempts.sentAt, addressCutoff));
     await tx
       .delete(pendingSignups)
       .where(
@@ -205,34 +226,38 @@ export async function issueSignupChallenge(
     // Reserve all three budgets together. On the shared PGlite session this
     // single statement also serializes simultaneous requests for the last send.
     const scopes = sql.join(
-      keys.map((key) => sql`${key}::text`),
+      keys.map((key) => {
+        const address = key === addressKey;
+        return sql`(${key}::text, ${address ? MAX_ADDRESS_SENDS : MAX_SENDS}::int,
+          ${address ? ADDRESS_SEND_WINDOW : HOUR}::int)`;
+      }),
       sql`, `,
     );
-    // The fifth newest send sets the hourly boundary even when a scope
-    // already has more than five sends.
+    // The oldest attempt within the current budget defines the retry time.
     const reservation = await tx.execute<{
       reserved: boolean;
       limits: string[];
       retry_after_ms: number | null;
     }>(sql`
-      WITH scopes(scope) AS (SELECT unnest(ARRAY[${scopes}])),
+      WITH scopes(scope, budget, window_ms) AS (VALUES ${scopes}),
       attempts_by_scope AS (
-        SELECT scope, max(sent_at) AS latest_send,
-          (array_agg(sent_at ORDER BY sent_at DESC))[${MAX_SENDS}] AS hourly_threshold_send
+        SELECT scope, window_ms, max(sent_at) AS latest_send,
+          (array_agg(sent_at ORDER BY sent_at DESC))[budget] AS budget_threshold_send
         FROM ${signupMailAttempts} JOIN scopes USING (scope)
-        WHERE sent_at >= ${cutoff.toISOString()}::timestamp
-        GROUP BY scope
+        WHERE sent_at >= ${now.toISOString()}::timestamp - window_ms * interval '1 millisecond'
+        GROUP BY scope, budget, window_ms
       ), limited AS (
         SELECT CASE
-          WHEN hourly_threshold_send IS NOT NULL THEN split_part(scope, ':', 1) || '-hourly'
+          WHEN budget_threshold_send IS NOT NULL AND scope = ${addressKey} THEN 'email-window'
+          WHEN budget_threshold_send IS NOT NULL THEN split_part(scope, ':', 1) || '-hourly'
           ELSE 'email-cooldown'
         END AS reason,
         greatest(
-          hourly_threshold_send + ${HOUR} * interval '1 millisecond',
+          budget_threshold_send + window_ms * interval '1 millisecond',
           CASE WHEN scope = ${addressKey} THEN latest_send + ${MINUTE} * interval '1 millisecond' END
         ) AS retry_at
         FROM attempts_by_scope
-        WHERE hourly_threshold_send IS NOT NULL
+        WHERE budget_threshold_send IS NOT NULL
           OR (scope = ${addressKey} AND latest_send >= ${new Date(now.getTime() - MINUTE).toISOString()}::timestamp)
       ), reserved AS (
         INSERT INTO ${signupMailAttempts} (scope, sent_at)

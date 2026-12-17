@@ -501,6 +501,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Aún no se han añadido vínculos sociales",
     viewPublicProfile: "Ver perfil público",
     profileUrl: "Tu enlace",
+    emailDeliveryFailed: {
+      title: "No se pudo entregar el correo",
+      description:
+        "Tu buzón rechazó el correo que enviamos a {{email}}. Actualiza tu dirección para recibir nuestros mensajes.",
+    },
     verifyNudge: {
       title: "Confirma tu correo",
       description:

@@ -226,6 +226,11 @@ export class NewsletterCreditBonusRepository {
     logger: EndpointLogger,
   ): Promise<void> {
     try {
+      const { hasRecipientDeliveryFailure } =
+        await import("@/messenger/messages/recipient-delivery");
+      if (await hasRecipientDeliveryFailure(account.email)) {
+        return;
+      }
       const confirmationToken =
         await NewsletterSubscribeRepository.getPendingConfirmationToken(
           subscribed.subscriptionId,

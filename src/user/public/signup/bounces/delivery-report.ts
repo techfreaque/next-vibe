@@ -25,6 +25,14 @@ export interface DeliveryReport {
   subject?: string;
 }
 
+export function isRecipientDeliveryFailure(failure: FailedRecipient): boolean {
+  return (
+    !failure.policy?.block &&
+    (failure.reason === SignupBounceReason.MAILBOX_FULL ||
+      (!failure.temporary && !failure.delayed))
+  );
+}
+
 function readHeaders(block: string): Map<string, string> {
   const headers = new Map<string, string>();
   const unfolded = block.replace(/\r?\n[ \t]+/g, " ");
@@ -106,7 +114,9 @@ function structuredFailures(status: string): FailedRecipient[] {
         recipient,
         reason: classify(diagnostic),
         ...(policy && { policy }),
-        ...((delayed || code.startsWith("4.")) && { temporary: true as const }),
+        ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
+          temporary: true as const,
+        }),
         ...(delayed && { delayed: true as const }),
       });
     }

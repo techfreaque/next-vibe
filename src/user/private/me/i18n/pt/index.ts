@@ -501,6 +501,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Você ainda não adicionou links de redes sociais",
     viewPublicProfile: "Ver perfil público",
     profileUrl: "Seu link",
+    emailDeliveryFailed: {
+      title: "Falha na entrega do e-mail",
+      description:
+        "Sua caixa de entrada recusou a mensagem enviada para {{email}}. Atualize seu endereço para receber nossos e-mails.",
+    },
     verifyNudge: {
       title: "Confirme seu e-mail",
       description:

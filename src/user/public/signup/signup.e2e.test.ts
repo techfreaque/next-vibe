@@ -113,6 +113,7 @@ describe("E2E: signup page", () => {
     await page.clock.fastForward(15_000);
     const alert = page.getByRole("alert").filter({ hasText: t("confirmation.bouncePolicy") });
     await alert.waitFor();
+    expect(await page.getByRole("button", { name: t("confirmation.resend") }).count()).toBe(0);
     const changeAddress = page.getByRole("button", { name: t("confirmation.changeAddress") });
     await changeAddress.and(page.locator(":focus")).waitFor();
     await changeAddress.click();

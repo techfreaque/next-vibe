@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     bounceMailboxMissing:
       "Votre messagerie indique que l’adresse {{email}} n’existe pas. Vérifiez la saisie ou utilisez une autre adresse.",
     bounceMailboxFull:
-      "La boîte de réception de {{email}} est pleine. Libérez de l’espace et demandez un nouveau code, ou utilisez une autre adresse.",
+      "La boîte mail de {{email}} est pleine. Utilise une autre adresse pour recevoir un nouveau code.",
     sendFailed:
       "L’envoi à {{email}} a échoué. Vérifiez votre adresse ou réessayez.",
     doneDeferred:

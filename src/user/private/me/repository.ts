@@ -38,6 +38,8 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { pseudonymiseUserInErrorLogs } from "next-vibe/logger/error-monitor/pseudonymise";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
+
 import { contacts } from "../../../contact/db";
 import { recordAntiFarmingEvent } from "../../../credits/anti-farming/events";
 import { growthJourneys } from "../../../leads/growth/db";
@@ -245,6 +247,9 @@ export class UserProfileRepository {
         ...userResponse.data,
         isPublic: false as const,
         pendingEmail: await getPendingEmail(userId),
+        emailDeliveryFailed: userResponse.data.email
+          ? await hasRecipientDeliveryFailure(userResponse.data.email)
+          : false,
         skills,
       } as MeGetResponseOutput);
     } catch (error) {

@@ -1158,14 +1158,17 @@ export class SmtpRepository {
         error instanceof Error &&
         isSmtpRecipientFailure(error)
       ) {
-        await recordRecipientDeliveryFailure(params.to, new Date()).catch(
-          (failure: Error) => {
-            logger.error(
-              "Could not record SMTP recipient failure",
-              parseError(failure),
-            );
-          },
-        );
+        await recordRecipientDeliveryFailure(
+          params.to,
+          new Date(),
+          undefined,
+          logger,
+        ).catch((failure: Error) => {
+          logger.error(
+            "Could not record SMTP recipient failure",
+            parseError(failure),
+          );
+        });
       }
       if (
         error instanceof Error &&

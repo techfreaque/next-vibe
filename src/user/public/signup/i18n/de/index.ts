@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     bounceMailboxMissing:
       "Laut deinem E-Mail-Anbieter gibt es {{email}} nicht. Prüfe die Schreibweise oder verwende eine andere Adresse.",
     bounceMailboxFull:
-      "Das Postfach für {{email}} ist voll. Schaffe Platz und fordere einen neuen Code an oder verwende eine andere Adresse.",
+      "Das Postfach für {{email}} ist voll. Verwende eine andere Adresse, um einen neuen Code zu erhalten.",
     sendFailed:
       "Wir konnten die E-Mail an {{email}} nicht senden. Prüfe die Adresse oder versuche es erneut.",
     doneDeferred:

@@ -500,6 +500,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Noch keine Social Links hinzugefügt",
     viewPublicProfile: "Öffentliches Profil ansehen",
     profileUrl: "Dein Link",
+    emailDeliveryFailed: {
+      title: "E-Mail konnte nicht zugestellt werden",
+      description:
+        "Dein Postfach hat unsere E-Mail an {{email}} abgewiesen. Hinterlege eine andere E-Mail-Adresse, damit wir dich erreichen können.",
+    },
     verifyNudge: {
       title: "E-Mail bestätigen",
       description:

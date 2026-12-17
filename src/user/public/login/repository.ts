@@ -48,6 +48,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
+import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
 import { scopedTranslation as creditsScopedTranslation } from "../../../credits/i18n";
 import { SignupBounceReason } from "../signup/bounce-reason";
@@ -246,20 +247,25 @@ export class LoginRepository {
           request?.headers.get("sec-fetch-site") === "same-origin";
         const signupT = signupTranslation.scopedT(locale).t;
         const expired = pending.expiresAt.getTime() <= Date.now();
+        const suppressed = await hasRecipientDeliveryFailure(pending.email);
         const originalMailAccepted =
-          !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+          !!pending.messageId &&
+          !pending.bounced &&
+          !pending.deliveryFailed &&
+          !suppressed;
         // When a browser user returns with the right password after their
         // original accepted confirmation link expired, issue a fresh link
         // immediately instead of pointing them at a dead email.
         const autoResendExpired =
           !data.resendPending && browser && expired && originalMailAccepted;
-        if (!data.resendPending && !autoResendExpired) {
+        if (suppressed || (!data.resendPending && !autoResendExpired)) {
           // The confirmation mail never arrived: the recipient's provider
           // bounced it or our send failed. "Confirm your email" points at a
           // mail that does not exist (prod ziNLKxzWuIyAuJzL 2026-12-07: an
           // expired, bounced signup kept getting it). Name the undeliverable
           // address so the user can fix it or sign up with another one.
-          const undeliverable = pending.bounced || pending.deliveryFailed;
+          const undeliverable =
+            pending.bounced || pending.deliveryFailed || suppressed;
           const policyReceipt =
             pending.bounced &&
             pending.bounceReason === SignupBounceReason.POLICY &&
@@ -273,7 +279,7 @@ export class LoginRepository {
             logger,
             fail({
               message: undeliverable
-                ? pendingStatus(pending, signupT).message
+                ? pendingStatus(pending, signupT, "code", suppressed).message
                 : t("errors.pendingEmail"),
               errorType: ErrorResponseTypes.CONFLICT,
             }),
@@ -289,7 +295,9 @@ export class LoginRepository {
               ...(policyReceipt ? { policyReceipt } : {}),
             },
           );
-          if (browser && !expired && originalMailAccepted) {
+          if (suppressed) {
+            markHttpRefusalReported(response);
+          } else if (browser && !expired && originalMailAccepted) {
             logger.info("Login awaiting signup confirmation", {
               expired,
               mailAccepted: originalMailAccepted,

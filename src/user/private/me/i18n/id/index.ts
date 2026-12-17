@@ -498,6 +498,11 @@ export const translations: typeof enTranslations = {
     noSocials: "Belum ada tautan media sosial",
     viewPublicProfile: "Lihat profil publik",
     profileUrl: "Tautan Anda",
+    emailDeliveryFailed: {
+      title: "Email gagal dikirim",
+      description:
+        "Kotak masuk {{email}} menolak email kami. Ubah alamat email agar kamu bisa menerima pesan dari kami.",
+    },
     verifyNudge: {
       title: "Konfirmasi email Anda",
       description:

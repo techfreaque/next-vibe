@@ -327264,6 +327264,26 @@
           },
           "schemaType": "primitive"
         },
+        "emailDeliveryFailed": {
+          "type": "badge",
+          "text": "widget.emailDeliveryFailed.title",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "pendingEmail": {
           "type": "text",
           "label": "E-mail en attente",

@@ -1,7 +1,9 @@
 import "server-only";
 
+import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recipientDeliveryFailures } from "./db";
 
@@ -9,19 +11,41 @@ export function normalizeRecipientAddress(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export async function hasRecipientDeliveryFailure(
+  email: string,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  const [failure] = await reader
+    .select({ firstFailedAt: recipientDeliveryFailures.firstFailedAt })
+    .from(recipientDeliveryFailures)
+    .where(
+      eq(recipientDeliveryFailures.email, normalizeRecipientAddress(email)),
+    )
+    .limit(1);
+  return failure !== undefined;
+}
+
 /** The first matched failure suppresses subsequent automated mail for the address. */
 export async function recordRecipientDeliveryFailure(
   email: string,
   receivedAt: Date,
   tx?: DbTransaction,
+  logger?: EndpointLogger,
 ): Promise<void> {
-  await (tx ?? db)
+  const normalized = normalizeRecipientAddress(email);
+  const [inserted] = await (tx ?? db)
     .insert(recipientDeliveryFailures)
     .values({
-      email: normalizeRecipientAddress(email),
+      email: normalized,
       firstFailedAt: receivedAt,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ firstFailedAt: recipientDeliveryFailures.firstFailedAt });
+  if (inserted) {
+    logger?.warn("Recipient email delivery suppressed", {
+      domain: /@([a-z0-9][a-z0-9.-]*)$/i.exec(normalized)?.[1] ?? null,
+    });
+  }
 }
 
 /** Limit synchronous suppression to recipient replies, excluding sender-policy failures. */
@@ -41,6 +65,8 @@ export function isSmtpRecipientFailure(error: Error): boolean {
       : "";
   return (
     /\b[45]\.2\.2\b/.test(response) ||
-    (error.command === "RCPT TO" && !/\b[45]\.7\.\d+\b/.test(response))
+    (error.responseCode >= 500 &&
+      error.command === "RCPT TO" &&
+      !/\b(?:[45]\.7\.\d+|S3150)\b/i.test(response))
   );
 }

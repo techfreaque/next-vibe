@@ -489,6 +489,11 @@ export const translations: typeof enTranslations = {
     noSocials: "अभी तक कोई सोशल लिंक नहीं जोड़ा",
     viewPublicProfile: "पब्लिक प्रोफ़ाइल देखें",
     profileUrl: "आपका लिंक",
+    emailDeliveryFailed: {
+      title: "ईमेल नहीं पहुँच सका",
+      description:
+        "{{email}} के इनबॉक्स ने हमारा ईमेल अस्वीकार कर दिया। हमारे संदेश पाने के लिए अपना ईमेल पता बदलें।",
+    },
     verifyNudge: {
       title: "अपना ईमेल कन्फ़र्म करें",
       description:
