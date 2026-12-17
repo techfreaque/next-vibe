@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Récupérer le contenu d'une URL",
     titleShort: "Récupérer une URL",
     description:
-      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code.",
+      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     form: {
       title: "Paramètres de récupération",
       description: "Configurer l'URL dont récupérer le contenu",
@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Le fichier a été téléchargé mais n'a pas pu être enregistré. Réessayez.",
       },
+      ownInstanceUrl:
+        "Ce lien pointe vers l'application elle-même et exige le compte connecté : impossible de le récupérer comme une page web. Utilise l'outil adapté (cortex-read pour les fichiers).",
       privateCortexFile:
         "Ce lien ouvre un fichier privé de Cortex. Pour le lire, utilise {{tool}} avec le chemin {{path}}.",
       privateStorageFile:

@@ -7,6 +7,19 @@ import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
 import { Markdown } from "./markdown";
 
 describe("Markdown media", () => {
+  it("renders a URL written in inline code as a clickable link", () => {
+    const url =
+      "https://unbottled.ai/api/en-US/vibe/agent/cortex/read?download=true&path=%2Fdocuments%2Fa.ino";
+    const html = renderToStaticMarkup(
+      <Markdown content={`Download: \`${url}\` ok`} />,
+    );
+    expect(html).toContain("<a ");
+    expect(html).toContain("download=true&amp;path=%2Fdocuments%2Fa.ino");
+    expect(html).toContain("<code");
+    const plain = renderToStaticMarkup(<Markdown content="Use `#define X`." />);
+    expect(plain).not.toContain("<a ");
+  });
+
   it("renders a video link written as an image as playable video", () => {
     const html = renderToStaticMarkup(
       <Markdown content="![Recorded clip](/api/chat/files/example/clip.mp4?download=0)" />,

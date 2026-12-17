@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Pobierz Zawartość URL",
     titleShort: "Pobierz URL",
     description:
-      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code.",
+      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     form: {
       title: "Parametry Pobierania URL",
       description:
@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Plik został pobrany, ale nie udało się go zapisać. Spróbuj ponownie.",
       },
+      ownInstanceUrl:
+        "Ten link prowadzi do samej aplikacji i wymaga zalogowanego konta, więc nie da się go pobrać jak strony internetowej. Użyj odpowiedniego narzędzia (cortex-read dla plików).",
       privateCortexFile:
         "Ten link prowadzi do prywatnego pliku w Cortex. Aby go odczytać, użyj {{tool}} ze ścieżką {{path}}.",
       privateStorageFile:

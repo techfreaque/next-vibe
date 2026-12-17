@@ -70,6 +70,7 @@ import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
+import { isOwnInstanceUrl } from "./own-instance-url";
 import {
   recordScrappeySessionReceipt,
   SCRAPPEY_API_URL,
@@ -2516,6 +2517,43 @@ export class FetchUrlContentRepository {
     return null;
   }
 
+  /**
+   * An own Cortex download link read in-process as the calling user (their
+   * own files only, normal permissions). Never goes to the external scraper.
+   */
+  private static async readOwnCortexFile(
+    url: string,
+    user: JwtPayloadType | undefined,
+    locale: CountryLanguage | undefined,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<FetchUrlContentGetResponseOutput> | null> {
+    const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+    if (!path || !user || user.isPublic || !locale) {
+      return null;
+    }
+    const { CortexReadRepository } = await import("../cortex/read/repository");
+    const { scopedTranslation: cortexReadTranslation } =
+      await import("../cortex/read/i18n");
+    const read = await CortexReadRepository.readFile({
+      userId: user.id,
+      user,
+      locale,
+      path,
+      logger,
+      t: cortexReadTranslation.scopedT(locale).t,
+    });
+    if (!read.success) {
+      return read;
+    }
+    return success({
+      success: true,
+      message: read.data.responsePath,
+      content: read.data.content,
+      fetchedUrl: url,
+      truncated: read.data.truncated,
+    });
+  }
+
   static async fetchUrl(
     url: string,
     query: string | undefined,
@@ -2525,6 +2563,10 @@ export class FetchUrlContentRepository {
     user?: JwtPayloadType,
     locale?: CountryLanguage,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const ownFile = await this.readOwnCortexFile(url, user, locale, logger);
+    if (ownFile) {
+      return ownFile;
+    }
     const refusal = this.refusePrivateFileUrl(url, t);
     if (refusal) {
       return refusal;
@@ -2549,6 +2591,12 @@ export class FetchUrlContentRepository {
     ) {
       return fail({
         message: t("get.errors.privateThread", { tool: THREAD_MESSAGES_ALIAS }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+      return fail({
+        message: t("get.errors.ownInstanceUrl"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }

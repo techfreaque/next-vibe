@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Datei lesen",
     titleShort: "Datei lesen",
     description:
-      "Beliebige Datei öffnen - Notizen, Threads, Erinnerungen, Skills oder Aufgaben.",
+      "Beliebige Datei öffnen - Notizen, Threads, Erinnerungen, Skills oder Aufgaben. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     dynamicTitle: "Gelesen: {{path}}",
     status: {
       loading: "Lesen...",

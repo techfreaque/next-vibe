@@ -2,7 +2,11 @@ import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { VibeMode } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -122,6 +126,95 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
     }
     expect(service).not.toHaveBeenCalled();
   } finally {
+    service.mockRestore();
+  }
+});
+
+it("reads an own Cortex download link in-process for its owner and never calls the scraper", async () => {
+  const service = spyOn(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "fetchUrl",
+  );
+  const { CortexReadRepository } = await import("../cortex/read/repository");
+  const read = spyOn(CortexReadRepository, "readFile");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const owner = {
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  } satisfies Parameters<
+    typeof FetchUrlContentRepository.saveToFile
+  >[0]["user"];
+  const url = cortexDownloadUrl(
+    coreEnv.NEXT_PUBLIC_APP_URL,
+    defaultLocale,
+    "/documents/mine.txt",
+  );
+  try {
+    read.mockResolvedValueOnce(
+      success({
+        responsePath: "/documents/mine.txt",
+        content: "owner file body",
+        size: 15,
+        truncated: false,
+        readonly: false,
+        nodeType: "file",
+        updatedAt: new Date(),
+      }),
+    );
+    const ok = await FetchUrlContentRepository.fetchUrl(
+      url,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      owner,
+      defaultLocale,
+    );
+    expect(ok).toMatchObject({
+      success: true,
+      data: { content: "owner file body", fetchedUrl: url },
+    });
+    expect(read.mock.calls[0]?.[0]).toMatchObject({
+      userId: owner.id,
+      path: "/documents/mine.txt",
+    });
+
+    read.mockResolvedValueOnce(
+      fail({
+        message: t("get.errors.ownInstanceUrl"),
+        errorType: ErrorResponseTypes.FORBIDDEN }),
+    );
+    const other = await FetchUrlContentRepository.fetchUrl(
+      url,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      { ...owner, id: crypto.randomUUID() },
+      defaultLocale,
+    );
+    expect(other).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+
+    const own = await FetchUrlContentRepository.fetchUrl(
+      new URL("/api/en-US/vibe/agent/user/me", coreEnv.NEXT_PUBLIC_APP_URL).href,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(own).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(service).not.toHaveBeenCalled();
+  } finally {
+    read.mockRestore();
     service.mockRestore();
   }
 });

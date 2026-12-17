@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Ambil konten URL",
     titleShort: "Ambil URL",
     description:
-      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code.",
+      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     form: {
       title: "Parameter pengambilan URL",
       description: "Tentukan URL sumber konten",
@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
         failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
         storeFailed: "File berhasil diunduh tetapi gagal disimpan. Coba lagi.",
       },
+      ownInstanceUrl:
+        "Tautan ini menunjuk ke aplikasi itu sendiri dan butuh akun yang sudah masuk, jadi tidak bisa diambil seperti halaman web. Pakai alat yang sesuai (cortex-read untuk file).",
       privateCortexFile:
         "Tautan ini membuka berkas pribadi di Cortex. Untuk membacanya, gunakan {{tool}} dengan jalur {{path}}.",
       privateStorageFile:

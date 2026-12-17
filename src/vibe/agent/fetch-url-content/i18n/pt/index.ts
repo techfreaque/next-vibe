@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Extrair conteúdo de uma URL",
     titleShort: "Ler URL",
     description:
-      "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações, pronto para o run_code.",
+      "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações, pronto para o run_code. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
     form: {
       title: "Parâmetros de consulta da URL",
       description: "Informe a URL da qual você quer extrair o conteúdo",
@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "O arquivo foi baixado, mas não pôde ser salvo. Tente de novo.",
       },
+      ownInstanceUrl:
+        "Este link aponta para o próprio app e exige a conta com sessão iniciada, então não dá para buscá-lo como uma página web. Use a ferramenta adequada (cortex-read para arquivos).",
       privateCortexFile:
         "Este link abre um arquivo privado do Cortex. Para ler o arquivo, use {{tool}} com o caminho {{path}}.",
       privateStorageFile:

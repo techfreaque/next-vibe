@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "URL-Inhalt Abrufen",
     titleShort: "URL abrufen",
     description:
-      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert und ist direkt bereit für run_code.",
+      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert und ist direkt bereit für run_code. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     form: {
       title: "URL-Abruf-Parameter",
       description:
@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Die Datei wurde heruntergeladen, konnte aber nicht gespeichert werden. Versuch es noch einmal.",
       },
+      ownInstanceUrl:
+        "Dieser Link zeigt auf die App selbst und braucht das angemeldete Konto. Er lässt sich nicht wie eine Webseite abrufen. Nimm das passende Tool (cortex-read für Dateien).",
       privateCortexFile:
         "Dieser Link öffnet eine private Cortex-Datei. Lies sie mit {{tool}} und dem Pfad {{path}}.",
       privateStorageFile:

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Ler arquivo",
     titleShort: "Ler arquivo",
     description:
-      "Abra qualquer arquivo: suas notas, conversas, memórias, skills ou tarefas.",
+      "Abra qualquer arquivo: suas notas, conversas, memórias, skills ou tarefas. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
     dynamicTitle: "Ler {{path}}",
     status: {
       loading: "Lendo...",

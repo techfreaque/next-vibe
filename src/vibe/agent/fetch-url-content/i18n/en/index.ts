@@ -4,7 +4,7 @@ export const translations = {
     title: "Fetch URL Content",
     titleShort: "Fetch URL",
     description:
-      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code.",
+      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     form: {
       title: "URL Fetch Parameters",
       description: "Configure the URL to fetch content from",
@@ -99,6 +99,8 @@ export const translations = {
         storeFailed:
           "The file was downloaded but could not be stored. Try again.",
       },
+      ownInstanceUrl:
+        "This link points to this app itself and needs the signed-in account, so it cannot be fetched like a web page. Use the matching tool instead (cortex-read for files).",
       privateCortexFile:
         "This link opens a private Cortex file. Use {{tool}} with path {{path}} to read it.",
       privateStorageFile:

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien a je pripravený pre run_code.",
+      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien a je pripravený pre run_code. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     form: {
       title: "Parametre načítania adresy URL",
       description: "Zadaj adresu URL, z ktorej sa má načítať obsah",
@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Súbor sa stiahol, ale nepodarilo sa ho uložiť. Skús to znova.",
       },
+      ownInstanceUrl:
+        "Tento odkaz vedie na samotnú aplikáciu a vyžaduje prihlásený účet, preto sa nedá načítať ako webová stránka. Použi vhodný nástroj (cortex-read pre súbory).",
       privateCortexFile:
         "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
       privateStorageFile:

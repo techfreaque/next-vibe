@@ -37,6 +37,7 @@ import { cn } from "../../../unified-ui/_shared/cn";
 import { useLogger } from "../hooks/use-logger";
 import { scopedTranslation } from "../i18n";
 import { copyToClipboard } from "../lib/clipboard";
+import { inlineCodeLinkUrl } from "../lib/inline-code-url";
 import {
   isIncompleteMarkdownUploadPath,
   isRenderableMarkdownMediaSrc,
@@ -419,13 +420,28 @@ export const Markdown = memo(function Markdown({
           }
 
           // Inline code
-          return (
+          const inlineCode = (
             <code
               className="bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium"
               {...props}
             >
               {children}
             </code>
+          );
+          // A lone URL in backticks (models do this with download links) stays
+          // code-styled but is clickable.
+          const codeUrl = inlineCodeLinkUrl(codeString);
+          return codeUrl ? (
+            <ExternalLinkComponent
+              href={codeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all underline-offset-2 hover:underline"
+            >
+              {inlineCode}
+            </ExternalLinkComponent>
+          ) : (
+            inlineCode
           );
         },
       ),

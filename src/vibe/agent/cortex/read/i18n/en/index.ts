@@ -3,7 +3,7 @@ export const translations = {
     title: "Read File",
     titleShort: "Read File",
     description:
-      "Open any file - your notes, threads, memories, skills, or tasks.",
+      "Open any file - your notes, threads, memories, skills, or tasks. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     dynamicTitle: "Read {{path}}",
     status: {
       loading: "Reading...",

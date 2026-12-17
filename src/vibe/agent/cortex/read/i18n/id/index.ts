@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Baca file",
     titleShort: "Baca file",
     description:
-      "Buka file apa saja, mulai dari catatan, utas, memori, skill, hingga tugas Anda.",
+      "Buka file apa saja, mulai dari catatan, utas, memori, skill, hingga tugas Anda. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     dynamicTitle: "Baca {{path}}",
     status: {
       loading: "Membaca...",

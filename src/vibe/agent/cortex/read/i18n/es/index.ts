@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Leer archivo",
     titleShort: "Leer archivo",
     description:
-      "Abra cualquier archivo - sus notas, hilos, recuerdos, habilidades o tareas.",
+      "Abra cualquier archivo - sus notas, hilos, recuerdos, habilidades o tareas. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
     dynamicTitle: "Lea {{path}}",
     status: {
       loading: "Lectura...",

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Lire un fichier",
     titleShort: "Lire le fichier",
     description:
-      "Ouvre n'importe quel fichier : vos notes, fils, mémoires, compétences ou tâches.",
+      "Ouvre n'importe quel fichier : vos notes, fils, mémoires, compétences ou tâches. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     dynamicTitle: "Lecture de {{path}}",
     status: {
       loading: "Lecture...",
