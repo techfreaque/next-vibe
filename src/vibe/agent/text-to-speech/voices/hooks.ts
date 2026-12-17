@@ -8,7 +8,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 
 import { estimateReadAloudCredits, type TtsModelId } from "../models";
@@ -67,19 +67,20 @@ export async function fetchReadAloudVoiceId(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  signal?: AbortSignal,
 ): Promise<string | undefined> {
   if (user.isPublic) {
     return undefined;
   }
-  const result = await apiClient.fetch(
-    voicesEndpoints.GET,
+  const result = await executeQuery({
+    endpoint: voicesEndpoints.GET,
     logger,
     user,
-    undefined,
-    undefined,
+    requestData: undefined,
+    pathParams: undefined,
     locale,
-    { staleTime: VOICES_STALE_MS },
-  );
+    signal,
+  });
   return result.success
     ? (result.data.readAloudVoiceId ?? undefined)
     : undefined;
