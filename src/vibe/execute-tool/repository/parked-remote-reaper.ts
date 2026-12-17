@@ -31,7 +31,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, isNotNull, like, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, like, lt, sql } from "drizzle-orm";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -136,39 +136,36 @@ export class ParkedRemoteCallReaper {
         callbackMode: sql<
           string | null
         >`${cronTasks.taskInput}->>'callbackMode'`,
+        receivedStatus: pendingCallResults.status,
+        receivedOutput: pendingCallResults.output,
       })
       .from(cronTasks)
+      .leftJoin(
+        pendingCallResults,
+        eq(
+          pendingCallResults.callId,
+          sql`${cronTasks.userId}::text || ':' || (${cronTasks.taskInput}->>'wakeUpTaskId')`,
+        ),
+      )
       .where(
         and(
           like(cronTasks.id, `${PARKED_REMOTE_PREFIX}%`),
           eq(cronTasks.enabled, false),
           sql`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
           isNotNull(cronTasks.userId),
+          sql`${cronTasks.taskInput}->>'wakeUpTaskId' IS NOT NULL`,
         ),
       )
-      .orderBy(asc(cronTasks.createdAt))
+      // A receipt can already revive a run. With a full batch, older calls
+      // still waiting on live peers must not keep it out of the sweep.
+      .orderBy(
+        asc(sql`${pendingCallResults.callId} IS NULL`),
+        asc(cronTasks.createdAt),
+        asc(cronTasks.id),
+      )
       .limit(batchSize);
     result.examined = parked.length;
 
-    const resultKeys = parked.flatMap(({ userId, callId }) =>
-      userId && callId ? [pendingResultKey(userId, callId)] : [],
-    );
-    const receivedResults = resultKeys.length
-      ? await db
-          .select({
-            key: pendingCallResults.callId,
-            status: pendingCallResults.status,
-            output: pendingCallResults.output,
-          })
-          .from(pendingCallResults)
-          .where(inArray(pendingCallResults.callId, resultKeys))
-      : [];
-    const receivedByKey = new Map(
-      receivedResults.map(({ key, status, output }) => [
-        key,
-        { status, output },
-      ]),
-    );
     const connectionsByUser = new Map<string, PeerConnection[]>();
     for (const row of parked) {
       const userId = row.userId;
@@ -232,7 +229,9 @@ export class ParkedRemoteCallReaper {
       const peerLost = presence.state === "offline";
       const expired = waitedMs > deadlineMs;
       const resultKey = pendingResultKey(userId, callId);
-      let received = receivedByKey.get(resultKey);
+      let received = row.receivedStatus
+        ? { status: row.receivedStatus, output: row.receivedOutput }
+        : undefined;
       if (!received && !peerLost && !expired) {
         continue;
       }

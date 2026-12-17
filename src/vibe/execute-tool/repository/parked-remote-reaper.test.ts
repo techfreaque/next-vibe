@@ -275,6 +275,25 @@ describe("parked remote-call reaper", () => {
     }
   });
 
+  it("examines received results ahead of older parks when the sweep batch fills", async () => {
+    const presence = spyOn(PeerPresenceRepository, "resolve").mockResolvedValue(offline);
+    try {
+      const result = await ParkedRemoteCallReaper.sweep({
+        batchSize: 2,
+        timelyWindowMs: 5 * MIN,
+        dryRun: true,
+        logger,
+        locale: defaultLocale,
+      });
+      // Both selected rows have receipts. The older parks without receipts
+      // would count as peer losses if they occupied either slot.
+      expect(result.examined).toBe(2);
+      expect(result.peerLost).toBe(0);
+    } finally {
+      presence.mockRestore();
+    }
+  });
+
   it("fails lost and expired parked calls, revives only timely ones, never fires twice", async () => {
     let peerSettledBacklog = false;
     const presence = spyOn(
