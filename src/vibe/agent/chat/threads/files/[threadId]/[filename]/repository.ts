@@ -575,6 +575,27 @@ export class ChatFileRepository {
               : undefined;
             const referencedByStoredRecord =
               namespaceReferences?.has(data.threadId.toLowerCase()) ?? null;
+            // Tells a mistyped filename in a real namespace (the caller's own
+            // files sit there) from a namespace that holds nothing at all
+            // (a mutated or foreign thread id). Prod 4gkKsh5b / eQntbCax:
+            // describe_image asked for a .jpg under a thread id with no row,
+            // no tombstone and no stored reference.
+            const namespaceFiles = await getStorageAdapter()
+              .listFilesByThread(data.threadId)
+              .catch(() => null);
+            const namespaceEvidence = namespaceFiles && {
+              fileCount: namespaceFiles.length,
+              callerOwnsAFile: namespaceFiles.some(
+                (file) =>
+                  (!user.isPublic && file.uploadedBy === user.id) ||
+                  (!!user.leadId && file.leadId === user.leadId),
+              ),
+              sameExtensionFiles: namespaceFiles.filter(
+                (file) =>
+                  path.extname(file.filename).toLowerCase() ===
+                  path.extname(data.filename).toLowerCase(),
+              ).length,
+            };
             logger.error(
               "Chat file not found: no thread row and no file metadata",
               {
@@ -583,6 +604,10 @@ export class ChatFileRepository {
                 isSkillAvatarNamespace:
                   data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
                 referencedByStoredRecord,
+                namespaceListing: namespaceEvidence ?? "failed",
+                namespaceIsCallerLead:
+                  !!user.leadId &&
+                  data.threadId.toLowerCase() === user.leadId.toLowerCase(),
                 refusalDetail: {
                   ...describeAttachmentRequest(request),
                   attachmentTargetTag: await attachmentTargetTag(

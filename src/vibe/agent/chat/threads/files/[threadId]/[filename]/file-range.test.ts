@@ -517,6 +517,9 @@ test.each([
       "Chat file not found: no thread row and no file metadata",
     ]);
     expect(error.mock.calls[0]?.[1]).toMatchObject({
+      // The fixture namespace holds the stored attachment of this lead.
+      namespaceListing: { fileCount: expect.any(Number), callerOwnsAFile: expect.any(Boolean) },
+      namespaceIsCallerLead: false,
       refusalDetail: {
         transport: "in-process",
         inProcessCaller: "resolve-media-reference",
