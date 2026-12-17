@@ -92,6 +92,21 @@ describe("robotsAllows", () => {
 });
 
 describe("fetchDirect SSRF guard", () => {
+  it.each([404, 410])("reuses explicitly fresh HTTP %s robots absence", async (status) => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    const fetchImpl = recordingFetch(calls, (url) =>
+      url.endsWith("/robots.txt")
+        ? new Response(null, { status, headers: { "cache-control": "max-age=60" } })
+        : new Response("readable page"),
+    );
+    expect((await fetchDirect("https://public.example.com/one", fetchImpl, 5000)).ok).toBe(true);
+    expect(await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000))
+      .toMatchObject({ ok: true, evidence: { robotsStatus: status, robotsRequestsStarted: 0 } });
+    expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(1);
+  });
+
   it("uses an explicitly fresh robots policy when repeat requests would stall", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };

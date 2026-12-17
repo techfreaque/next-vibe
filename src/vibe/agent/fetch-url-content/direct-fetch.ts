@@ -75,11 +75,9 @@ const ROBOTS_MAX_BYTES = 500 * 1024;
 const ROBOTS_MAX_AGE_SECONDS = 24 * 60 * 60;
 const ROBOTS_CACHE_MAX_ORIGINS = 32;
 
-interface CachedRobotsPolicy {
+type CachedRobotsPolicy = {
   expiresAt: number;
-  policy: string;
-  tag: string;
-}
+} & ({ status: 200; policy: string; tag: string } | { status: 404 | 410 });
 
 const robotsPolicyCaches = new WeakMap<
   typeof globalThis.fetch,
@@ -591,15 +589,15 @@ async function checkRobots(
   evidence.phase = "robots-request";
   evidence.robotsRequestsStarted = 0;
   evidence.robotsHeadersReceived = 0;
-  let policies = robotsPolicyCaches.get(fetchImpl);
-  if (!policies) {
-    policies = new Map();
-    robotsPolicyCaches.set(fetchImpl, policies);
-  }
+  const policies =
+    robotsPolicyCaches.get(fetchImpl) ?? new Map<string, CachedRobotsPolicy>();
+  robotsPolicyCaches.set(fetchImpl, policies);
   const cached = policies.get(target.origin);
   if (cached && cached.expiresAt > Date.now()) {
-    evidence.robotsStatus = 200;
-    return applyRobotsPolicy(target, cached.policy, evidence, cached.tag);
+    evidence.robotsStatus = cached.status;
+    return cached.status === 200
+      ? applyRobotsPolicy(target, cached.policy, evidence, cached.tag)
+      : null;
   }
   policies.delete(target.origin);
   const robotsStartedAt = Date.now();
@@ -642,6 +640,29 @@ async function checkRobots(
   evidence.robotsStatus = robots.status;
   evidence.phase = "robots-body";
   const receivedAt = Date.now();
+  const expiresAt = robotsFreshUntil(
+    robots.headers,
+    robotsStartedAt,
+    receivedAt,
+  );
+  const cachePolicy = (policy: CachedRobotsPolicy): void => {
+    // Keep an explicit, fresh answer from the origin only. An older
+    // request can finish after a fresher answer has already landed.
+    if (
+      evidence.robotsRedirectHops !== 0 ||
+      policy.expiresAt <= Date.now() ||
+      policies.has(target.origin)
+    ) {
+      return;
+    }
+    if (policies.size >= ROBOTS_CACHE_MAX_ORIGINS) {
+      const oldest = policies.keys().next().value;
+      if (oldest !== undefined) {
+        policies.delete(oldest);
+      }
+    }
+    policies.set(target.origin, policy);
+  };
   if (robots.status >= 500) {
     // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
     evidence.robotsUnavailableReason = "server-error";
@@ -670,38 +691,22 @@ async function checkRobots(
       evidence.robotsChallengeMarker = challenge;
       return "robots-unavailable";
     }
-    const expiresAt = robotsFreshUntil(
-      robots.headers,
-      robotsStartedAt,
-      receivedAt,
-    );
     const tag = createHash("sha256")
       .update(body.data)
       .digest("hex")
       .slice(0, 24);
     if (
       robots.status === 200 &&
-      evidence.robotsRedirectHops === 0 &&
-      /^text\/plain(?:;|$)/i.test(robots.headers.get("content-type") ?? "") &&
-      expiresAt > Date.now()
+      /^text\/plain(?:;|$)/i.test(robots.headers.get("content-type") ?? "")
     ) {
-      // An older request may finish after a fresher policy has already landed.
-      if (
-        !policies.has(target.origin) &&
-        policies.size >= ROBOTS_CACHE_MAX_ORIGINS
-      ) {
-        const oldest = policies.keys().next().value;
-        if (oldest !== undefined) {
-          policies.delete(oldest);
-        }
-      }
-      if (!policies.has(target.origin)) {
-        policies.set(target.origin, { expiresAt, policy, tag });
-      }
+      cachePolicy({ status: 200, expiresAt, policy, tag });
     }
     return applyRobotsPolicy(target, policy, evidence, tag);
   }
   // 4xx (and a 3xx without a location): RFC 9309 2.3.1.3 allows all.
+  if (robots.status === 404 || robots.status === 410) {
+    cachePolicy({ status: robots.status, expiresAt });
+  }
   await robots.body?.cancel().catch(() => undefined);
   return null;
 }
