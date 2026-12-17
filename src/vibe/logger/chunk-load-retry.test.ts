@@ -363,6 +363,31 @@ describe("chunk load retry", () => {
     }
   });
 
+  it("retries a partially received edge script that missed registration during suspension", async () => {
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "missing",
+      responseStatus: 200,
+      responseSource: "edge",
+      resourceTimingCandidateCount: 1,
+      encodedBodySize: 4096,
+      decodedBodySize: 512,
+    });
+    try {
+      const environment = hiddenEnvironment();
+      const flaky = flakyEnsureChunk([chunkError("missing")]);
+      const ensure = withChunkLoadRetry(flaky.ensureChunk, environment);
+      const waiting = ensure(111787);
+      await Promise.resolve();
+      expect(flaky.calls()).toBe(1);
+      environment.show();
+      await expect(waiting).resolves.toBeUndefined();
+      expect(flaky.calls()).toBe(2);
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
   it("preserves the rejected timeout's original loader interval without a resource entry", async () => {
     const timeout = chunkError("timeout");
     const flaky = flakyEnsureChunk([timeout]);

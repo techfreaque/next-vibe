@@ -196,7 +196,19 @@ function pathForRetry(
     diagnostics.responseMediaType === "javascript" &&
     diagnostics.encodedBodySize === 0 &&
     diagnostics.decodedBodySize === 0;
-  if (diagnostics.chunkFailKind === "missing" && emptyEdgeScript) {
+  // A suspended browser can also discard a partly transferred HTTP 200
+  // script. The load callback can run without the chunk having registered.
+  // Only retry this ambiguous "missing" signal after a browser interruption
+  // and a uniquely correlated edge response.
+  const interruptedEdgeScript =
+    !readyAtFailure &&
+    uniqueTransfer &&
+    status === 200 &&
+    diagnostics.responseSource === "edge";
+  if (
+    diagnostics.chunkFailKind === "missing" &&
+    (emptyEdgeScript || interruptedEdgeScript)
+  ) {
     return diagnostics.chunkUrl;
   }
   // Mobile browsers suspend background network transfers until webpack's 120 s
