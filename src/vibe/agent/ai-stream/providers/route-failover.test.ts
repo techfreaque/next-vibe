@@ -18,6 +18,7 @@ import { z } from "zod";
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
+import { TurnTiming } from "../repository/core/turn-timing";
 import { AIML_API_BASE_URL, createAimlApi } from "./aiml-api";
 import {
   createNanoGPT,
@@ -33,6 +34,10 @@ import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { RouteFailoverAttempts } from "./route-failover";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
+import {
+  reportWireOutput,
+  waitForProviderStream,
+} from "./shared/stream-transport";
 import { createVeniceAI } from "./venice-ai";
 
 const OU_ROUTE = chatModelOptionsPool.find(
@@ -1003,6 +1008,44 @@ describe("NanoGPT failover to Venice Claude 5.5", () => {
 });
 
 describe("RouteFailoverAttempts receipts", () => {
+  it("keeps the transport output clock through the failover billing observer", async () => {
+    if (!OU_ROUTE) {
+      expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    const transport = waitForProviderStream(
+      Object.assign(async () => new Response("fixture"), {
+        preconnect: fetch.preconnect,
+      }),
+      timing,
+      ApiProvider.OPENUNCENSORED,
+    );
+    const attempts = new RouteFailoverAttempts(
+      OU_ROUTE,
+      (_model, body) =>
+        transport("https://fixture.invalid/chat/completions", {
+          method: "POST",
+          body,
+        }),
+      logger,
+    );
+    const response = await attempts.start(
+      JSON.stringify({ model: "fixture", stream: true, messages: [] }),
+      undefined,
+    );
+    if (!response.body) {
+      expect.unreachable("expected replacement response body");
+    }
+    reportWireOutput(response.body, "text");
+    expect(await response.text()).toBe("fixture");
+    expect(timing.snapshot().steps[0]?.attempts[0]).toMatchObject({
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      firstOutputAtMs: expect.any(Number),
+    });
+  });
+
   it("sums every upstream receipt of one failover request", async () => {
     if (!NANO_ROUTE) {
       expect.unreachable("GLM 5.3 Uncensored needs a NanoGPT route");

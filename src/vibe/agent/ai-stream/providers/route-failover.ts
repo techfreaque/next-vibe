@@ -46,6 +46,7 @@ import {
   parseJsonValue,
 } from "./openrouter/routing";
 import { sseEventData, SseEventDecoder } from "./shared/sse-events";
+import { forwardWireObserver } from "./shared/stream-transport";
 import {
   readAimlApiCostUsd,
   readNanoGptCostUsd,
@@ -396,14 +397,19 @@ export class RouteFailoverAttempts {
       attempt.endedAt = Date.now();
       return response;
     }
-    return new Response(
-      observeBody(response.body, attempt, this.route.apiProvider),
-      {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      },
+    const observedBody = observeBody(
+      response.body,
+      attempt,
+      this.route.apiProvider,
     );
+    // The outer provider decoder reads this wrapper after switching routes.
+    // Its output markers belong to the replacement transport attempt.
+    forwardWireObserver(response.body, observedBody);
+    return new Response(observedBody, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
 
   /** One charge row per failover request with charge evidence; clears them. */
