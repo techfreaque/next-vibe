@@ -199,6 +199,11 @@ function nanoGptErrorStructure(
     errorSchema: nanoGptErrorSchema,
     errorToMessage: ({ error }): string => error.message,
     isRetryable: (response, error): boolean =>
+      !(
+        preferAlternateOnOverload &&
+        response.status === 503 &&
+        error?.error.code === "all_fallbacks_failed"
+      ) &&
       nanoGptRetriesStatus(
         response.status,
         response.headers,
@@ -675,7 +680,7 @@ export function createNanoGPT(
    * survived the retry continues there (tool-call-delta-buffer.ts).
    */
   failoverRoute?: NanoGptFailoverRoute,
-  /** The media bridge already has a different provider available. */
+  /** The caller can switch to a different provider on overload. */
   preferAlternateOnOverload = false,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
@@ -949,14 +954,19 @@ export function createNanoGPT(
               })
             : undefined;
         if (modelUnavailable?.success) {
-          const unavailableWillRetry = nanoGptRetriesStatus(
-            response.status,
-            response.headers,
-            upstreamError.isHtmlPage,
-          );
+          const supplierExhaustedRoutes =
+            preferAlternateOnOverload &&
+            modelUnavailable.value.error.code === "all_fallbacks_failed";
+          const unavailableWillRetry =
+            !supplierExhaustedRoutes &&
+            nanoGptRetriesStatus(
+              response.status,
+              response.headers,
+              upstreamError.isHtmlPage,
+            );
           const unavailableRetryDelayMs = nanoGptRetryDelayMs(response.headers);
           if (
-            !unavailableWillRetry ||
+            (!unavailableWillRetry && !supplierExhaustedRoutes) ||
             heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST
           ) {
             const holdMs =

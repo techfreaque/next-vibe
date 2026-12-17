@@ -508,7 +508,7 @@ describe("NanoGPT paused model family", () => {
     );
   });
 
-  it("holds NanoGPT and fails over on non-retryable 503 all_fallbacks_failed with Retry-After >= 60s", async () => {
+  it.each([false, true])("fails over when NanoGPT exhausts its routes (prefer alternate: %s)", async (preferAlternate) => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const nanoRoute = route(ApiProvider.NANO_GPT);
@@ -518,7 +518,7 @@ describe("NanoGPT paused model family", () => {
     );
     providerFactory.mockReturnValue(next);
     const served: ApiProvider[] = [];
-    const unavailable = (): Response =>
+    const unavailable = mock((): Response =>
       new Response(
         JSON.stringify({
           error: {
@@ -532,13 +532,16 @@ describe("NanoGPT paused model family", () => {
           status: 503,
           headers: {
             "content-type": "application/json",
-            "retry-after": "60",
+            "retry-after": preferAlternate ? "1" : "60",
           },
         },
-      );
+      ),
+    );
 
     const model = withRouteRefusalFailover(
-      createNanoGPT(logger, fetchOf(unavailable)).chat(nanoRoute.providerModel),
+      createNanoGPT(
+        logger, fetchOf(unavailable), undefined, undefined, undefined, preferAlternate,
+      ).chat(nanoRoute.providerModel),
       nanoRoute,
       {
         user,
@@ -554,7 +557,8 @@ describe("NanoGPT paused model family", () => {
     const result = streamText({ model, prompt: "Offline fixture" });
     expect(await result.text).toBe("Answer after 503 failover.");
     expect(served).toEqual([ApiProvider.GAB_AI]);
-    expect(isRouteStalled(nanoRoute)).toBe(true);
+    expect(unavailable).toHaveBeenCalledTimes(1);
+    expect(isRouteStalled(nanoRoute)).toBe(!preferAlternate);
     expect(error).toHaveBeenCalledWith(
       "[Route failover] Provider overloaded on route",
       expect.objectContaining({

@@ -237,6 +237,7 @@ export class ProviderFactory {
                 recordAbsorbedCharge,
               }
             : undefined,
+          mode === "chat-stream" && failoverRoute !== undefined,
         );
       }
 
