@@ -38,6 +38,7 @@ interface UseUserReturn {
 export function useUser(
   user: JwtPayloadType,
   logger: EndpointLogger,
+  enabled = true,
 ): UseUserReturn {
   const {
     data: userResponse,
@@ -50,7 +51,7 @@ export function useUser(
     logger,
     user,
     options: {
-      enabled: !user.isPublic,
+      enabled: enabled && !user.isPublic,
     },
   });
 

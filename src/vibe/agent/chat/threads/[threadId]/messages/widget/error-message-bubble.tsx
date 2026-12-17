@@ -188,7 +188,11 @@ export function ErrorMessageBubble({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const platform = useWidgetPlatform();
-  const { user: profileData } = useUser(user, logger);
+  const { user: cachedProfile, refetch: refetchProfile } = useUser(
+    user,
+    logger,
+    false,
+  );
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,
@@ -540,12 +544,18 @@ export function ErrorMessageBubble({
 
   const handleReport = (): void => {
     void (async (): Promise<void> => {
-      const [contactDefs, { ContactSubject, ContactPriority }, supportThread] =
-        await Promise.all([
-          import("@/contact/definition"),
-          import("@/contact/enum"),
-          import("../../export/support-attachment"),
-        ]);
+      const [
+        contactDefs,
+        { ContactSubject, ContactPriority },
+        supportThread,
+        profile,
+      ] = await Promise.all([
+        import("@/contact/definition"),
+        import("@/contact/enum"),
+        import("../../export/support-attachment"),
+        !user.isPublic && !cachedProfile ? refetchProfile() : undefined,
+      ]);
+      const profileData = profile?.success ? profile.data : cachedProfile;
       // "Share this thread with support" starts checked; the form lets the
       // user uncheck it before sending.
       const threadFields = await supportThread.buildSupportThreadFields({
