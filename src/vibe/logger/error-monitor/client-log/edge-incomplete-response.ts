@@ -151,22 +151,21 @@ export async function resourceResponseReceiptEvidence(
     const lateTransfer = timingRecord(context?.["failedTransferAtRecheck"]);
     // A second candidate can appear after the error event. An early unique
     // entry no longer identifies the transfer if the recheck found ambiguity.
-    if (
+    const originalAmbiguous =
       typeof lateTransfer?.["resourceTimingCandidateCount"] === "number" &&
-      lateTransfer["resourceTimingCandidateCount"] > 1
-    ) {
-      return null;
-    }
+      lateTransfer["resourceTimingCandidateCount"] > 1;
     const late = resourceTimingId(lateTransfer, tag);
-    if (original && late && original !== late) {
-      return null;
-    }
-    const id = late ?? original;
+    const id =
+      originalAmbiguous || (original && late && original !== late)
+        ? null
+        : (late ?? original);
     const retry = tag === "img" ? timingRecord(context?.["imageRetry"]) : null;
     const retryId = resourceTimingId(retry?.["transfer"], "img", false);
     const [originalReceipt, retryReceipt] = await Promise.all([
       id ? appResponseReceipt(id, store) : null,
-      retryId && retryId !== id ? appResponseReceipt(retryId, store) : null,
+      retryId && retryId !== original && retryId !== late
+        ? appResponseReceipt(retryId, store)
+        : null,
     ]);
     if (!originalReceipt && !retryReceipt) {
       return null;

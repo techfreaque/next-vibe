@@ -207,10 +207,12 @@ describe("image response receipt", () => {
       elapsedMs: 42,
       at: Date.now(),
     }, store);
-    const report = (resourceTimingInitiator: string) => [{
+    const report = (resourceTimingInitiator: string, originalAmbiguous = false) => [{
       ...image,
       resourceLoadContext: JSON.stringify({
-        failedTransferAtRecheck,
+        failedTransferAtRecheck: originalAmbiguous
+          ? { ...failedTransferAtRecheck, resourceTimingCandidateCount: 2 }
+          : failedTransferAtRecheck,
         imageRetry: {
           transfer: {
             ...failedTransferAtRecheck,
@@ -229,6 +231,9 @@ describe("image response receipt", () => {
       edgeRequestId: ID,
     });
     expect(await resourceResponseReceiptEvidence(report("link"), "img", store)).not.toHaveProperty("retryResponseReceipt");
+    expect(await resourceResponseReceiptEvidence(report("img", true), "img", store)).toEqual({
+      retryResponseReceipt: expect.objectContaining({ edgeRequestId: retryId, appResponseBytes: 96 }),
+    });
   });
 });
 
