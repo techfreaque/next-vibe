@@ -145,6 +145,28 @@ it("resolves an owned inline WebP from its virtual path and serves only its user
   expect(await response?.text()).toBe("WEBP");
 });
 
+it("reports an unresolved upload using the owner-scoped attachment lookup", async () => {
+  const { resolveUploadAttachmentUrl } = await import("./uploads");
+  const failure = mock(() => undefined);
+  const directory = `/uploads/documents/sample-thread-${threadId}`;
+
+  expect(
+    await resolveUploadAttachmentUrl(owner, `${directory}/legacy-pdf.md`, failure),
+  ).toBeNull();
+  expect(failure).toHaveBeenLastCalledWith("attachment-without-url");
+  expect(queries.at(-1)).not.toContain('"chat_messages"."content"');
+
+  expect(
+    await resolveUploadAttachmentUrl(otherUser, `${directory}/hosted-pdf.md`, failure),
+  ).toBeNull();
+  expect(failure).toHaveBeenLastCalledWith("no-owned-match");
+
+  expect(
+    await resolveUploadAttachmentUrl(owner, "/uploads/documents/no-id/hosted-pdf.md", failure),
+  ).toBeNull();
+  expect(failure).toHaveBeenLastCalledWith("invalid-virtual-path");
+});
+
 it("serves the listed Cortex image when its inline filename contains a browser copy suffix", async () => {
   const { listUploadPath, resolveUploadAttachmentUrl } =
     await import("./uploads");

@@ -42,6 +42,7 @@ import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vis
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
 import { mimeFromUrl } from "../chat/storage/url-utils";
+import type { UploadLookupFailure } from "../cortex/mounts/uploads";
 import { getEnvAvailability } from "../env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { ApiProvider } from "../models/models";
@@ -102,7 +103,10 @@ export class DescribeImageRepository {
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
-    const referenceEvidence: { failure?: string } = {};
+    const referenceEvidence: {
+      failure?: string;
+      uploadLookupFailure?: UploadLookupFailure;
+    } = {};
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
@@ -113,6 +117,9 @@ export class DescribeImageRepository {
         onFailure: (failure) => {
           referenceEvidence.failure = failure;
         },
+        onUploadLookupFailure: (failure) => {
+          referenceEvidence.uploadLookupFailure = failure;
+        },
       },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
@@ -121,6 +128,9 @@ export class DescribeImageRepository {
       if (referenceEvidence.failure === "unresolved-cortex-upload") {
         logger.warn("[DescribeImage] Remote media could not be loaded", {
           ownPathKind: "cortex-upload",
+          uploadLookupFailure: user.isPublic
+            ? "public-session"
+            : referenceEvidence.uploadLookupFailure,
           mediaDownload: {
             disposition: "policy-refusal",
             policyReason: referenceEvidence.failure,

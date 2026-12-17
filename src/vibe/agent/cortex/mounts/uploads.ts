@@ -97,6 +97,11 @@ interface AttachmentSummary {
   hasData: boolean;
 }
 
+export type UploadLookupFailure =
+  | "invalid-virtual-path"
+  | "no-owned-match"
+  | "attachment-without-url";
+
 const MESSAGE_CONTEXT_LIMIT = 1000;
 
 /**
@@ -191,7 +196,7 @@ export async function readUploadPath(
   userId: string,
   path: string,
 ): Promise<VirtualReadResult | null> {
-  const attachment = await findUploadAttachment(userId, path);
+  const attachment = await findUploadAttachment(userId, path, true);
   if (!attachment) {
     return null;
   }
@@ -209,9 +214,17 @@ export async function readUploadPath(
 export async function resolveUploadAttachmentUrl(
   userId: string,
   path: string,
+  onFailure?: (reason: UploadLookupFailure) => void,
 ): Promise<string | null> {
-  const attachment = await findUploadAttachment(userId, path);
-  return attachment?.url || null;
+  const attachment = await findUploadAttachment(userId, path, false, onFailure);
+  if (!attachment) {
+    return null;
+  }
+  if (!attachment.url) {
+    onFailure?.("attachment-without-url");
+    return null;
+  }
+  return attachment.url;
 }
 
 /**
@@ -231,21 +244,26 @@ export async function resolveUploadAttachment(
 async function findUploadAttachment(
   userId: string,
   path: string,
+  includeMessageContext = false,
+  onFailure?: (reason: UploadLookupFailure) => void,
 ): Promise<AttachmentRow | null> {
   const segments = path.split("/").filter(Boolean);
   // uploads / type / threadSlug / filename.md
   if (segments.length < 4) {
+    onFailure?.("invalid-virtual-path");
     return null;
   }
 
   const typeFolder = segments[1];
   if (!isTypeFolder(typeFolder)) {
+    onFailure?.("invalid-virtual-path");
     return null;
   }
 
   const threadSlugSegment = segments[2];
   const filenameSegment = segments[3];
   if (!threadSlugSegment || !filenameSegment) {
+    onFailure?.("invalid-virtual-path");
     return null;
   }
 
@@ -254,12 +272,17 @@ async function findUploadAttachment(
     /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
   );
   if (!threadIdMatch) {
+    onFailure?.("invalid-virtual-path");
     return null;
   }
   const threadId = threadIdMatch[1];
 
   // Load attachments for this thread
-  const allAttachments = await loadUserAttachments(userId, true, threadId);
+  const allAttachments = await loadUserAttachments(
+    userId,
+    includeMessageContext,
+    threadId,
+  );
   const threadAttachments = allAttachments.filter(
     (a) =>
       a.threadId === threadId && getMimeTypeFolder(a.mimeType) === typeFolder,
@@ -272,7 +295,11 @@ async function findUploadAttachment(
       slugify(a.filename) === targetFilename || a.filename === targetFilename,
   );
 
-  return matches.find((attachment) => attachment.url) ?? matches[0] ?? null;
+  const match = matches.find((attachment) => attachment.url) ?? matches[0];
+  if (!match) {
+    onFailure?.("no-owned-match");
+  }
+  return match ?? null;
 }
 
 async function renderUploadAttachment(

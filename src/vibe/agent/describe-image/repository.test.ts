@@ -266,6 +266,7 @@ it("returns re-upload guidance for an unresolved Cortex upload without HTTP or v
     "[DescribeImage] Remote media could not be loaded",
     {
       ownPathKind: "cortex-upload",
+      uploadLookupFailure: "public-session",
       mediaDownload: {
         disposition: "policy-refusal",
         policyReason: "unresolved-cortex-upload",

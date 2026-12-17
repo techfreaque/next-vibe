@@ -46,6 +46,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import type { UploadLookupFailure } from "../cortex/mounts/uploads";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../models/media-refusal";
 import {
@@ -85,7 +86,11 @@ export async function resolveMediaReference(
   logger: EndpointLogger,
   locale: CountryLanguage,
   options?:
-    | { caller: string; onFailure?: (reason: string) => void }
+    | {
+        caller: string;
+        onFailure?: (reason: string) => void;
+        onUploadLookupFailure?: (reason: UploadLookupFailure) => void;
+      }
     | ((reason: string) => void),
 ): Promise<string | null> {
   const caller =
@@ -108,7 +113,11 @@ export async function resolveMediaReference(
   if (uploadPath && !user.isPublic) {
     const { resolveUploadAttachmentUrl } =
       await import("../cortex/mounts/uploads");
-    const attachmentUrl = await resolveUploadAttachmentUrl(user.id, uploadPath);
+    const attachmentUrl = await resolveUploadAttachmentUrl(
+      user.id,
+      uploadPath,
+      typeof options === "object" ? options.onUploadLookupFailure : undefined,
+    );
     if (attachmentUrl && attachmentUrl !== trimmed) {
       logger.info("[Media] Resolved Cortex upload path to its stored file", {
         uploadPath,
