@@ -43,6 +43,27 @@ it("reports our exhausted provider budget as 503 without leaking it", () => {
   expect(error.message).not.toContain("budget");
 });
 
+it("reports an overloaded Venice model as service capacity with Retry-After", () => {
+  const limit = extractUpstreamRateLimit(new APICallError({
+    message: "The model is currently overloaded. Please try again later.",
+    url: "https://upstream.invalid/v1/chat/completions",
+    requestBodyValues: {},
+    statusCode: 429,
+    responseHeaders: { "retry-after": "120" },
+    responseBody: '{"error":"The model is currently overloaded. Please try again later."}',
+    data: {
+      error: { code: "model_overloaded" },
+      venice_request_id: "00000000-0000-4000-8000-000000000001",
+    },
+  }));
+  expect(limit?.modelOverloaded).toBe(true);
+  expect(upstreamRateLimitError(limit!, t)).toMatchObject({
+    status: 503,
+    code: "model_overloaded",
+    headers: { "Retry-After": "120" },
+  });
+});
+
 it("classifies an upstream busy stream even when the vendor omits its status", () => {
   const message = "The requested service is temporarily unavailable. Please try again later.";
   expect(upstreamErrorClass(new StreamProviderError({ message }))).toBe(

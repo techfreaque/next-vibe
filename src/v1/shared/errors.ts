@@ -18,6 +18,7 @@ import {
   HANDLED_OUTCOME_HEADER,
   HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
 } from "next-vibe/realtime/core/proxy-timing";
+import { z } from "zod";
 
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
 
@@ -66,11 +67,14 @@ export interface UpstreamRateLimit {
    */
   providerBudgetExhausted?: boolean;
   modelOverloaded?: boolean;
+  /** Venice identifies this as model capacity, independent of caller quota. */
+  veniceModelOverloaded?: boolean;
 }
 
 const PROVIDER_BUDGET_CODE = "api_key_usd_limit";
 /** Neutral text for callers; the provider's budget details stay in our logs. */
 const PROVIDER_CAPACITY_MESSAGE = "model capacity is exhausted for now";
+const veniceReceiptSchema = z.object({ venice_request_id: z.string().uuid() });
 
 function findApiCallError(error: Error | undefined): APICallError | undefined {
   if (!error) {
@@ -143,12 +147,15 @@ export function extractUpstreamRateLimit(
   }
   const providerBudgetExhausted =
     apiError.responseBody?.includes(PROVIDER_BUDGET_CODE) === true;
+  const modelOverloaded =
+    upstreamHttpAttempt(apiError).code === "model_overloaded";
   return {
     retryAfter: extractRetryAfterHeader(apiError.responseHeaders),
     message: apiError.message,
     ...(providerBudgetExhausted ? { providerBudgetExhausted } : {}),
-    ...(upstreamHttpAttempt(apiError).code === "model_overloaded"
-      ? { modelOverloaded: true }
+    ...(modelOverloaded ? { modelOverloaded: true } : {}),
+    ...(modelOverloaded && veniceReceiptSchema.safeParse(apiError.data).success
+      ? { veniceModelOverloaded: true }
       : {}),
   };
 }
@@ -227,6 +234,16 @@ export function upstreamRateLimitError(
             }
           : {}),
       },
+    );
+  }
+  if (rateLimit.veniceModelOverloaded) {
+    return v1Error(
+      503,
+      t("openai.upstreamRateLimited", { error: PROVIDER_CAPACITY_MESSAGE }),
+      "server_error",
+      "model_overloaded",
+      null,
+      { "Retry-After": rateLimit.retryAfter },
     );
   }
   return v1Error(
