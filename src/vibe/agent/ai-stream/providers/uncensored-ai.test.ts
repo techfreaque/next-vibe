@@ -1099,26 +1099,41 @@ describe("Uncensored.ai billing and usage accounting", () => {
     expect(upstream.edgeRayId).toBe("1234567890abcdef-AMS");
   });
 
-  it.each([false, true])("absorbs a Parasail context rejection before a successful re-send with shared retry %s", async (sharedRetry) => {
+  it.each([
+    { sharedRetry: false, promptTokens: 49_158, recovers: true },
+    { sharedRetry: true, promptTokens: 49_158, recovers: true },
+    { sharedRetry: true, promptTokens: 60_000, recovers: false },
+  ])("absorbs Parasail context rejections with shared retry $sharedRetry and recovery $recovers", async ({
+    sharedRetry,
+    promptTokens,
+    recovers,
+  }) => {
     const logger = createEndpointLogger(false, "en-US");
-    const seenMaxTokens: Array<number | undefined> = [];
+    const seenMaxTokens: number[] = [];
+    const contextLimit = 65_536;
     const fetchMock = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const match =
         typeof init?.body === "string"
           ? /"max_tokens"\s*:\s*(\d+)/.exec(init.body)
           : null;
-      seenMaxTokens.push(match ? Number(match[1]) : undefined);
-      if (seenMaxTokens.length === 1) {
+      const outputTokens = Number(match?.[1]);
+      seenMaxTokens.push(outputTokens);
+      if (promptTokens + outputTokens > contextLimit) {
+        const lowerBound = contextLimit - outputTokens + 1;
+        const upstream = {
+          error: {
+            message: `This model's maximum context length is ${contextLimit} tokens. However, you requested ${outputTokens} output tokens and your prompt contains at least ${lowerBound} input tokens, for a total of at least ${contextLimit + 1} tokens.`,
+          },
+        };
         return Response.json(
           {
             error: {
-              message:
-                "Parasail API error: 400 - {\"error\":{\"message\":\"This model's maximum context length is 65536 tokens. However, you requested 16384 output tokens and your prompt contains at least 49153 input tokens, for a total of at least 65537 tokens.\"}}",
+              message: `Parasail API error: 400 - ${JSON.stringify(upstream)}`,
               type: "invalid_request_error",
               code: "api_error",
             },
           },
-          { status: 400, headers: { "sb-request-id": "fixture-context-reject" } },
+          { status: 400, headers: { "sb-request-id": `fixture-context-reject-${seenMaxTokens.length}` } },
         );
       }
       return Response.json({
@@ -1130,7 +1145,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
             finish_reason: "stop",
           },
         ],
-        usage: { prompt_tokens: 49153, completion_tokens: 12, cost: 0.05 },
+        usage: { prompt_tokens: promptTokens, completion_tokens: 12, cost: 0.05 },
       });
     });
     const absorbed = mock(() => Promise.resolve());
@@ -1148,24 +1163,30 @@ describe("Uncensored.ai billing and usage accounting", () => {
       flatModel,
       absorbed,
     );
-    const result = await generateText({
+    const result = generateText({
       model: provider.chat("uncensored-lm"),
       prompt: "Long prompt fixture",
-      maxOutputTokens: 16384,
+      maxOutputTokens: 16_381,
     });
-    expect(result.text).toBe("Fitted reply");
-    expect(seenMaxTokens).toEqual([16384, sharedRetry ? 16382 : 16383]);
-    // The rejected first request was billed; the fitted one is wallet-charged.
-    expect(absorbed).toHaveBeenCalledTimes(1);
-    expect(absorbed).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiProvider: ApiProvider.UNCENSORED_AI,
-        modelId: ChatModelId.UNCENSORED_LM_V1_2,
-        providerJobId: "fixture-context-reject",
-        httpStatus: 400,
-        costUsd: 0.05,
-      }),
-    );
+    if (recovers) {
+      expect((await result).text).toBe("Fitted reply");
+    } else {
+      await expect(result).rejects.toMatchObject({ statusCode: 400 });
+    }
+    expect(seenMaxTokens).toEqual([16_381, 10_440]);
+    // The failed requests carry distinct receipts, with no wallet charge.
+    expect(absorbed).toHaveBeenCalledTimes(recovers ? 1 : 2);
+    for (let attempt = 1; attempt <= (recovers ? 1 : 2); attempt++) {
+      expect(absorbed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiProvider: ApiProvider.UNCENSORED_AI,
+          modelId: ChatModelId.UNCENSORED_LM_V1_2,
+          providerJobId: `fixture-context-reject-${attempt}`,
+          httpStatus: 400,
+          costUsd: 0.05,
+        }),
+      );
+    }
   });
 
   it("does not retry when the prompt alone exceeds the model context window", async () => {

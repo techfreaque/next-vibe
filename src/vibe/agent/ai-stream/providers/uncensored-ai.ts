@@ -36,6 +36,11 @@ import {
   providerAccountHoldRetryAfterSeconds,
   recordProviderAccountHold,
 } from "./route-stall-breaker";
+import {
+  didRetryContextOverflow,
+  fitOutputTokensToProviderRoom,
+  parseProviderContextOverflow,
+} from "./shared/context-overflow-retry";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import {
@@ -390,35 +395,6 @@ export function createUncensoredAiRejectionRecorder(
       startedAt,
     });
   };
-}
-
-/**
- * Parse Parasail's explicit context-fit 400:
- * "This model's maximum context length is 65536 tokens. However, you requested
- * 16384 output tokens and your prompt contains at least 49153 input tokens..."
- * Returns the remaining output token room when the prompt itself fits inside
- * the context window (never an arbitrary cap — uses 100% of remaining room).
- */
-function parseContextOutputRoom(body: string): number | null {
-  const match =
-    /maximum context length is (\d+) tokens\.\s*However,\s*you requested (\d+) output tokens and your prompt contains at least (\d+) input tokens/i.exec(
-      body,
-    );
-  if (!match) {
-    return null;
-  }
-  const maxContext = Number(match[1]);
-  const requestedOutput = Number(match[2]);
-  const inputTokens = Number(match[3]);
-  if (
-    !Number.isFinite(maxContext) ||
-    !Number.isFinite(requestedOutput) ||
-    !Number.isFinite(inputTokens)
-  ) {
-    return null;
-  }
-  const remaining = maxContext - inputTokens;
-  return remaining >= 1 && remaining < requestedOutput ? remaining : null;
 }
 
 /**
@@ -1064,9 +1040,14 @@ export function createUncensoredAI(
         recordBilledWithoutCharge(response);
         responseRecorded = true;
       }
-      const fittedMaxTokens =
-        response.status === 400 ? parseContextOutputRoom(errorText) : null;
+      const contextOverflow =
+        response.status === 400 && !didRetryContextOverflow(response)
+          ? parseProviderContextOverflow(errorText)
+          : null;
       const currentMaxTokens = parsedBody.max_tokens;
+      const fittedMaxTokens = contextOverflow?.promptTokensAreLowerBound
+        ? fitOutputTokensToProviderRoom(contextOverflow, currentMaxTokens)
+        : null;
       if (
         fittedMaxTokens !== null &&
         (currentMaxTokens === undefined || fittedMaxTokens < currentMaxTokens)

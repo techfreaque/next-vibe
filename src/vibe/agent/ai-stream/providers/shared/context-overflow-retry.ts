@@ -23,6 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { minimumOutputTokens } from "../../repository/context/token-budget";
+import { estimatedContextOutputRoom } from "../../repository/core/output-token-limit";
 import { estimateTextTokens } from "../../repository/core/token-estimator";
 import { isContextOverflowText } from "../../repository/loop/prompt-size";
 
@@ -157,6 +158,34 @@ export interface ShortenedChatBody {
   targetEstimate: number;
 }
 
+const retriedResponses = new WeakSet<Response>();
+
+/** Prevent provider-specific adapters from retrying a failed shared retry. */
+export function didRetryContextOverflow(response: Response): boolean {
+  return retriedResponses.has(response);
+}
+
+/** Fit one re-send while keeping the route's normal minimum output room. */
+export function fitOutputTokensToProviderRoom(
+  overflow: ProviderContextOverflow,
+  outputLimit: number | undefined,
+): number | null {
+  const requestedOutput = overflow.outputTokens ?? outputLimit;
+  if (requestedOutput === undefined || requestedOutput <= 0) {
+    return null;
+  }
+  // vLLM stops counting once prompt + output exceeds the window. In the
+  // 12-17 UncensoredLM reply, retrying with identical messages and two fewer
+  // output tokens increased the reported prompt lower bound by two. A
+  // lower bound needs the same headroom as an estimated prompt.
+  const room = overflow.promptTokensAreLowerBound
+    ? estimatedContextOutputRoom(overflow.contextLimit, overflow.promptTokens)
+    : overflow.contextLimit - overflow.promptTokens;
+  return room < requestedOutput && room >= minimumOutputTokens(requestedOutput)
+    ? room
+    : null;
+}
+
 /**
  * The prompt the provider counted fits its window, only prompt + requested
  * output does not (vLLM/Parasail: "you requested 16384 output tokens and your
@@ -171,15 +200,8 @@ export function fitOutputToProviderRoom(
 ): { body: ChatBody; requestedOutput: number; fittedOutput: number } | null {
   const requestedOutput =
     overflow.outputTokens ?? body.max_completion_tokens ?? body.max_tokens;
-  if (requestedOutput === undefined || requestedOutput <= 0) {
-    return null;
-  }
-  // vLLM reported one more prompt token on a re-send with identical messages.
-  // Reserve that token when the provider gives only a lower bound.
-  const promptTokens =
-    overflow.promptTokens + (overflow.promptTokensAreLowerBound ? 1 : 0);
-  const room = overflow.contextLimit - promptTokens;
-  if (room >= requestedOutput || room < minimumOutputTokens(requestedOutput)) {
+  const room = fitOutputTokensToProviderRoom(overflow, requestedOutput);
+  if (requestedOutput === undefined || room === null) {
     return null;
   }
   return {
@@ -334,11 +356,16 @@ export function withContextOverflowRetry<
       return response;
     }
     const fitted = fitOutputToProviderRoom(parsedBody, overflow);
-    const resend = (body: ChatBody): Promise<Response> => {
+    const resend = async (body: ChatBody): Promise<Response> => {
       if (startedAt) {
         recordReplacedAttempt?.(response, startedAt);
       }
-      return fetchImpl(input, { ...init, body: JSON.stringify(body) });
+      const replacement = await fetchImpl(input, {
+        ...init,
+        body: JSON.stringify(body),
+      });
+      retriedResponses.add(replacement);
+      return replacement;
     };
     if (fitted) {
       let resendStatus: number | null = null;

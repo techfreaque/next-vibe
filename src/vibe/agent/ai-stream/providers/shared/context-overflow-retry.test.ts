@@ -246,18 +246,14 @@ describe("withContextOverflowRetry", () => {
     expect(response.status).toBe(400);
   });
 
-  it("leaves room for a vLLM lower-bound count to rise on the re-send", async () => {
-    const parasail = JSON.stringify({
-      error: {
-        message:
-          "This model's maximum context length is 65536 tokens. However, you requested 16382 output tokens and your prompt contains at least 49155 input tokens, for a total of at least 65537 tokens.",
-      },
-    });
+  it("recovers when vLLM counts above the reported lower bound", async () => {
     const sent: string[] = [];
     const requestBody = z.object({
       max_tokens: z.number(),
       messages: z.array(z.object({ role: z.string(), content: z.string() })),
     });
+    const contextLimit = 65_536;
+    const promptTokens = 49_158;
     const fetchImpl = (
       _input: RequestInfo | URL,
       init?: RequestInit,
@@ -265,26 +261,27 @@ describe("withContextOverflowRetry", () => {
       const body = typeof init?.body === "string" ? init.body : "{}";
       sent.push(body);
       const { max_tokens: outputTokens } = requestBody.parse(JSON.parse(body));
-      // The first refusal reports 49,155 as a lower bound. On the second
-      // request, counting the same messages uses 49,156 prompt tokens.
-      const promptTokens = sent.length === 1 ? 49_155 : 49_156;
-      return Promise.resolve(
-        promptTokens + outputTokens <= 65_536
-          ? okResponse()
-          : new Response(parasail, { status: 400 }),
-      );
+      if (promptTokens + outputTokens <= contextLimit) {
+        return Promise.resolve(okResponse());
+      }
+      // vLLM stops counting as soon as the total is known to exceed the limit.
+      const lowerBound = contextLimit - outputTokens + 1;
+      return Promise.resolve(Response.json({
+        error: {
+          message: `This model's maximum context length is ${contextLimit} tokens. However, you requested ${outputTokens} output tokens and your prompt contains at least ${lowerBound} input tokens, for a total of at least ${contextLimit + 1} tokens.`,
+        },
+      }, { status: 400 }));
     };
     const wrapped = withContextOverflowRetry(fetchImpl, logger, "UncensoredAI");
     const response = await wrapped(
       "https://example.com/v1/chat/completions",
-      post({ ...chatBody(3, 900), max_tokens: 16_382 }),
+      post({ ...chatBody(3, 900), model: "uncensored-lm", max_tokens: 16_381 }),
     );
     expect(response.status).toBe(200);
     expect(sent).toHaveLength(2);
     const resent = requestBody.parse(JSON.parse(sent[1] ?? "{}"));
-    expect(resent.max_tokens).toBe(16_380);
-    // Nothing of the history is dropped when lowering the output is enough.
-    expect(resent.messages).toHaveLength(chatBody(3, 900).messages.length);
+    expect(resent.max_tokens).toBe(10_440);
+    expect(resent.messages).toEqual(chatBody(3, 900).messages);
   });
 });
 
