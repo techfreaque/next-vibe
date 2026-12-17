@@ -1408,10 +1408,11 @@ class FetchUrlService {
     }
 
     const conversionStartedAt = performance.now();
-    // JSON is already text. HTML conversion can remove tags and change
-    // whitespace inside string values, corrupting structured data.
+    // JSON and CSS are already text. HTML conversion can strip markup-like
+    // literals and alter whitespace inside their values.
     const markdownResult =
-      directLane?.contentType === "application/json"
+      directLane?.contentType === "application/json" ||
+      directLane?.contentType === "text/css"
         ? null
         : await convertHtmlInWorker(
             scrappeyResponse.solution.response,

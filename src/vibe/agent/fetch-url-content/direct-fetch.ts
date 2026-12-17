@@ -133,6 +133,7 @@ const READABLE_CONTENT_TYPES = new Set([
   "application/json",
   "text/plain",
   "text/markdown",
+  "text/css",
   "text/xml",
   "application/xml",
 ]);
@@ -469,7 +470,7 @@ export async function fetchDirect(
     headers: {
       "User-Agent": DIRECT_FETCH_USER_AGENT,
       Accept:
-        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/xml;q=0.8",
+        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/xml;q=0.8,text/css;q=0.8",
     },
   };
   const recordRefusal = ({ refusal }: { refusal: string | null }): void => {

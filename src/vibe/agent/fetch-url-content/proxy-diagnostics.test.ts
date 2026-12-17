@@ -104,6 +104,28 @@ it.each([
   }
 });
 
+it("returns CSS without interpreting stylesheet strings as HTML", async () => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+  const css = 'div::before { content: "<label>  A </label>"; }';
+  const url = `https://example.test/${crypto.randomUUID()}.css`;
+  const fixture = Object.assign(
+    async (input: RequestInfo | URL) =>
+      String(input).endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response(css, {
+            headers: { "content-type": "text/css; charset=utf-8" },
+          }),
+    { preconnect: fetch.preconnect },
+  );
+  expect(
+    await FetchUrlContentRepository.getFetchUrlService().fetchUrl(url, fixture),
+  ).toMatchObject({
+    ok: true,
+    data: { content: css, statusCode: 200 },
+    directLane: { outcome: "recovered", contentType: "text/css" },
+  });
+});
+
 it("keeps a direct-first robots refusal out of the render providers", async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
   const service = FetchUrlContentRepository.getFetchUrlService();
