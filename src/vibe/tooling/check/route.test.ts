@@ -16,20 +16,57 @@
  *
  * Rules:
  * - fix=false forced — corpus files must never be mutated by tests
+ * - Every run works on a private copy of test-project in the OS temp dir
+ *   (config-create rewrites package.json and .vscode/settings.json, the CLI
+ *   opens a local database, the checkers write caches). Files another run or
+ *   agent leaves in the source corpus never reach the counts below.
  * - Config is created fresh, then patched to useLspDaemon: true before Mode B
  */
 
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
 import type { LspIssue } from "./repository/typecheck/lsp-daemon";
 import { TsrsDaemon } from "./repository/typecheck/lsp-daemon";
 
-const TEST_PROJECT_PATH = resolve(__dirname, "./test-project");
+const SOURCE_PROJECT_PATH = resolve(__dirname, "./test-project");
 const ROOT_PATH = resolve(__dirname, "../../../..");
+/**
+ * Private working copy, outside the repo: oxlint honours the repo's .gitignore,
+ * which ignores .tmp/. A node_modules link next to the copy keeps module
+ * resolution identical to the source corpus (it walks up to the root one).
+ */
+const RUN_DIR = join(tmpdir(), `vibe-check-route-test-${process.pid}`);
+const TEST_PROJECT_PATH = join(RUN_DIR, "test-project");
+/** Only the tracked corpus is copied: never configs, caches or databases. */
+const COPY_SKIP = new Set([
+  "check.config.ts",
+  ".mcp.json",
+  ".tmp",
+  "node_modules",
+  "data.db",
+  "data.db.pg",
+]);
+rmSync(RUN_DIR, { recursive: true, force: true });
+mkdirSync(RUN_DIR, { recursive: true });
+cpSync(SOURCE_PROJECT_PATH, TEST_PROJECT_PATH, {
+  recursive: true,
+  filter: (src) => src === SOURCE_PROJECT_PATH || !COPY_SKIP.has(basename(src)),
+});
+symlinkSync(join(ROOT_PATH, "node_modules"), join(RUN_DIR, "node_modules"));
 const TEST_PROJECT_CONFIG = resolve(TEST_PROJECT_PATH, "check.config.ts");
 const TEST_PROJECT_MCP_CONFIG = resolve(TEST_PROJECT_PATH, ".mcp.json");
 const TEST_PROJECT_CURSOR_MCP_CONFIG = resolve(
@@ -299,6 +336,30 @@ function ensureConfig(): void {
       /* ignore */
     }
   }
+  pinCorpusConfig();
+}
+
+/**
+ * config-create copies the repo's own check.config.ts, so the generated
+ * config follows whatever the repo enables (type-aware oxlint since
+ * 2026-12-13). The ground truth above is the corpus under the plain rule
+ * set: pin the settings it depends on so repo config changes cannot move
+ * the counts. Type-aware rules also flag the generated check.config.ts
+ * itself (its @next-vibe/checker import does not resolve in the corpus).
+ */
+function pinCorpusConfig(): void {
+  if (!existsSync(TEST_PROJECT_CONFIG)) {
+    return;
+  }
+  const src = readFileSync(TEST_PROJECT_CONFIG, "utf-8");
+  // Only the oxlint block's own flag; the editor's oxc.typeAware stays as is.
+  const pinned = src.replace(
+    /(const oxlint: CheckConfig\["oxlint"\] = \{[^]*?\btypeAware:\s*)true/,
+    "$1false",
+  );
+  if (pinned !== src) {
+    writeFileSync(TEST_PROJECT_CONFIG, pinned, "utf-8");
+  }
 }
 
 function runVibeCheck(...paths: string[]): string {
@@ -390,19 +451,13 @@ function assertTypescriptMessages(out: string): void {
   expect(out).toContain("This condition will always return true");
 }
 
-// The run rewrites tracked fixture files (.vscode/settings.json) and creates an
-// untracked check.config.ts. Put the fixture back the way the repo has it.
-const ORIGINAL_VSCODE_SETTINGS = existsSync(TEST_PROJECT_VSCODE_SETTINGS)
-  ? readFileSync(TEST_PROJECT_VSCODE_SETTINGS, "utf-8")
-  : undefined;
-
+// The run rewrites package.json and .vscode/settings.json, creates
+// check.config.ts and a local database: all of it in the private copy.
 afterAll(() => {
-  if (ORIGINAL_VSCODE_SETTINGS !== undefined) {
-    writeFileSync(TEST_PROJECT_VSCODE_SETTINGS, ORIGINAL_VSCODE_SETTINGS);
-  }
-  if (existsSync(TEST_PROJECT_CONFIG)) {
-    unlinkSync(TEST_PROJECT_CONFIG);
-  }
+  // Both LSP bridges are rooted in the copy: stop them before it goes away.
+  TsrsDaemon.kill(LSP_PID_PATH);
+  TsrsDaemon.kill(join(TEST_PROJECT_PATH, ".tmp/tsrs-lsp.pid"));
+  rmSync(RUN_DIR, { recursive: true, force: true });
 });
 
 // ============================================================
@@ -491,6 +546,14 @@ describe("Config Creation Flow", () => {
   it("Step 6: config has useLspDaemon: false (cold-start default)", () => {
     const content = readFileSync(TEST_PROJECT_CONFIG, "utf-8");
     expect(content).toMatch(/useLspDaemon:\s*false/);
+  });
+
+  it("Step 7: corpus config pins oxlint typeAware: false", () => {
+    pinCorpusConfig();
+    const content = readFileSync(TEST_PROJECT_CONFIG, "utf-8");
+    expect(content).toMatch(
+      /const oxlint: CheckConfig\["oxlint"\] = \{[^}]*?\btypeAware:\s*false/,
+    );
   });
 });
 
@@ -876,6 +939,8 @@ function findInFile(
   return issues.find((i) => i.file.includes(file) && i.rule === code);
 }
 
+// A bridge left by an earlier run is rooted in that run's copy: start fresh.
+TsrsDaemon.kill(LSP_PID_PATH);
 const daemon = TsrsDaemon.get(LSP_PID_PATH, TSRS_PATH, TEST_PROJECT_PATH);
 
 describe("LSP Daemon API: single file — cold start", () => {
