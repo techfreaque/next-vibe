@@ -17,7 +17,10 @@ import "server-only";
 
 import { isIP } from "node:net";
 
-import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
+import {
+  fetchPublicUrl,
+  type PublicUrlCheckProgress,
+} from "next-vibe/core/utils/ssrf-guard";
 
 import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
 import { hostedFetchBlock } from "./hosted-policy";
@@ -124,6 +127,16 @@ export function isTlsCertificateFailure(
 }
 
 /** Log evidence of the direct lane. Never carries the URL or the page. */
+interface DirectUrlChecks {
+  started: number;
+  completed: number;
+  lastMs?: number;
+  lastDnsOutcome?: Extract<
+    PublicUrlCheckProgress,
+    { stage: "complete" }
+  >["dnsOutcome"];
+}
+
 export interface DirectLaneEvidence {
   outcome: DirectLaneOutcome;
   deadlineMs: number;
@@ -135,6 +148,7 @@ export interface DirectLaneEvidence {
   robotsHeadersReceived?: number;
   robotsLastRequestMs?: number;
   robotsBodyBytesRead?: number;
+  robotsUrlChecks?: DirectUrlChecks;
   robotsPolicy?: {
     scope: "product" | "wildcard" | "none";
     decision: "allowed" | "no-match" | "disallow-all" | "disallow-pattern";
@@ -142,6 +156,7 @@ export interface DirectLaneEvidence {
   targetRequestsStarted?: number;
   targetHeadersReceived?: number;
   targetLastRequestMs?: number;
+  targetUrlChecks?: DirectUrlChecks;
   status?: number;
   redirectHops?: number;
   bodyBytes?: number;
@@ -387,6 +402,7 @@ export async function fetchDirect(
         recordRefusal(outcome);
       },
       (hop) => !(restricted = hostedFetchBlock(hop) !== null),
+      trackUrlChecks(evidence, "targetUrlChecks"),
     );
     evidence.redirectHops = hops;
     if (!response) {
@@ -511,6 +527,7 @@ async function checkRobots(
       evidence.refusal = refusal ?? undefined;
     },
     (hop) => hostedFetchBlock(hop) === null,
+    trackUrlChecks(evidence, "robotsUrlChecks"),
   );
   if (!robots) {
     return "ssrf-refused";
@@ -551,6 +568,23 @@ async function checkRobots(
   // 4xx (and a 3xx without a location): RFC 9309 2.3.1.3 allows all.
   await robots.body?.cancel().catch(() => undefined);
   return null;
+}
+
+function trackUrlChecks(
+  evidence: DirectLaneEvidence,
+  key: "robotsUrlChecks" | "targetUrlChecks",
+): (progress: PublicUrlCheckProgress) => void {
+  const checks: DirectUrlChecks = { started: 0, completed: 0 };
+  evidence[key] = checks;
+  return (progress) => {
+    if (progress.stage === "start") {
+      checks.started += 1;
+    } else {
+      checks.completed += 1;
+      checks.lastMs = progress.elapsedMs;
+      checks.lastDnsOutcome = progress.dnsOutcome;
+    }
+  };
 }
 
 function withTargetRequestEvidence(
@@ -672,6 +706,7 @@ export async function fetchDirectFile(
         evidence.refusal = outcome.refusal ?? undefined;
       },
       (hop) => !(restricted = hostedFetchBlock(hop) !== null),
+      trackUrlChecks(evidence, "targetUrlChecks"),
     );
     evidence.redirectHops = hops;
     if (!response) {

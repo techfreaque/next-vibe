@@ -73,7 +73,16 @@ export const UNKNOWN_HOST_REFUSAL = "URL host does not exist";
 interface PublicTargetCheck {
   refusal: string | null;
   pinnedAddress: string | null;
+  dnsOutcome?: "resolved" | "not-found" | "temporary" | "no-address" | "error";
 }
+
+export type PublicUrlCheckProgress =
+  | { stage: "start" }
+  | {
+      stage: "complete";
+      elapsedMs: number;
+      dnsOutcome: PublicTargetCheck["dnsOutcome"];
+    };
 
 async function inspectPublicHttpUrl(
   rawUrl: string,
@@ -118,15 +127,28 @@ async function inspectPublicHttpUrl(
           ? UNKNOWN_HOST_REFUSAL
           : "URL host does not resolve",
       pinnedAddress: null,
+      dnsOutcome:
+        lookupErrorCode === "ENOTFOUND"
+          ? "not-found"
+          : lookupErrorCode === "EAI_AGAIN"
+            ? "temporary"
+            : addresses
+              ? "no-address"
+              : "error",
     };
   }
   if (addresses.some((entry) => isPrivateAddress(entry.address))) {
     return {
       refusal: "URL must not point to a private or loopback address",
       pinnedAddress: null,
+      dnsOutcome: "resolved",
     };
   }
-  return { refusal: null, pinnedAddress: first.address };
+  return {
+    refusal: null,
+    pinnedAddress: first.address,
+    dnsOutcome: "resolved",
+  };
 }
 
 /**
@@ -179,6 +201,7 @@ export async function fetchPublicUrl(
     finalUrl?: string;
   }) => void,
   authorizeUrl?: (url: string) => boolean,
+  onCheckProgress?: (progress: PublicUrlCheckProgress) => void,
 ): Promise<Response | null> {
   let current = url;
   // Next.js patches globalThis.fetch with createDedupeFetch, which tees every
@@ -196,7 +219,17 @@ export async function fetchPublicUrl(
       });
       return null;
     }
-    const { refusal, pinnedAddress } = await inspectPublicHttpUrl(current);
+    const checkStartedAt = onCheckProgress && performance.now();
+    onCheckProgress?.({ stage: "start" });
+    const { refusal, pinnedAddress, dnsOutcome } =
+      await inspectPublicHttpUrl(current);
+    if (checkStartedAt !== undefined) {
+      onCheckProgress?.({
+        stage: "complete",
+        elapsedMs: Math.round(performance.now() - checkStartedAt),
+        dnsOutcome,
+      });
+    }
     if (refusal !== null) {
       onOutcome?.({ redirectHops: hop, refusal });
       return null;

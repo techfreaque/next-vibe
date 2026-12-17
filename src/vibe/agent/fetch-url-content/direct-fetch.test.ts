@@ -8,11 +8,19 @@ import { describe, expect, it, mock } from "bun:test";
 import { Environment } from "../../env/env-util";
 
 let answers: Record<string, string[]> = {};
+const lookupFailures = new Map<string, string>();
 mock.module("node:dns/promises", () => ({
-  lookup: (host: string): Promise<{ address: string; family: number }[]> =>
-    Promise.resolve(
+  lookup: (host: string): Promise<{ address: string; family: number }[]> => {
+    const code = lookupFailures.get(host);
+    if (code) {
+      return Promise.reject(
+        Object.assign(new Error("DNS lookup failed"), { code }),
+      );
+    }
+    return Promise.resolve(
       (answers[host] ?? []).map((address) => ({ address, family: 4 })),
-    ),
+    );
+  },
 }));
 mock.module("../../core/env", () => ({
   coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false },
@@ -196,6 +204,39 @@ describe("fetchDirect SSRF guard", () => {
 });
 
 describe("direct fetch deadline evidence", () => {
+  it("distinguishes unresolved names from transient resolver failures before any request", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    const calls: string[] = [];
+    lookupFailures.set("missing.example.test", "ENOTFOUND");
+    lookupFailures.set("temporary.example.test", "EAI_AGAIN");
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      for (const fixture of [
+        { host: "missing.example.test", outcome: "not-found" },
+        { host: "temporary.example.test", outcome: "temporary" },
+      ]) {
+        expect(
+          await fetchResource(
+            `https://${fixture.host}/page`,
+            recordingFetch(calls, () => new Response("unused")),
+            5_000,
+          ),
+        ).toMatchObject({
+          ok: false,
+          evidence: {
+            outcome: "ssrf-refused",
+            robotsRequestsStarted: 0,
+            robotsUrlChecks: {
+              started: 1,
+              completed: 1,
+              lastDnsOutcome: fixture.outcome,
+            },
+          },
+        });
+      }
+    }
+    expect(calls).toEqual([]);
+  });
+
   it("counts completed target hops before a connection reset", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };
