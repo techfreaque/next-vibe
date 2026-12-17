@@ -3556,8 +3556,38 @@ describe("request id propagation", () => {
         ).length,
       ).toBeGreaterThanOrEqual(1);
 
-      // 3. Pagehide during backoff aborts immediately without sending retry 2.
+      // 3. A caller cancellation or pagehide ends an in-progress backoff.
       setConcurrentDropRetryDelaysForTests([5_000, 5_000]);
+      const cancellation = new AbortController();
+      const cancelledRows: LogRow[] = [];
+      const beforeCancellation = sentHeaders.length;
+      recordBrowserTransportFailure("websocket", "ws-cancelled-backoff", Date.now());
+      fetchFailures = 1;
+      const cancelledRequest = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(cancelledRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+        undefined,
+        { signal: cancellation.signal },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      cancellation.abort();
+      expect((await cancelledRequest).success).toBe(false);
+      expect(sentHeaders.length - beforeCancellation).toBe(1);
+      expect(cancelledRows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint transport failed: GET request",
+        }),
+      );
+
       const unloadRows: LogRow[] = [];
       const beforeUnload = sentHeaders.length;
       recordBrowserTransportFailure(

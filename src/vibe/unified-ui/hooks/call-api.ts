@@ -2145,23 +2145,27 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             Math.min(retryCount, concurrentDropRetryDelaysMs.length - 1)
           ] ?? 0)
         : 0;
+      // Capture the failed attempt before a backoff or caller cancellation
+      // changes document visibility or network state.
+      if (!previous && interruptedResponse) {
+        diag.deferredFailureContext ??= {
+          ...requestProgress(diag),
+          ...networkFailureContext(diag, durationMs),
+        };
+      }
       const backoff: ReadRetryBackoffResult =
         backoffDelayMs > 0
-          ? await waitForReadRetryBackoff(backoffDelayMs, diag.startedAt)
+          ? await waitForReadRetryBackoff(
+              backoffDelayMs,
+              diag.startedAt,
+              signal,
+            )
           : { outcome: "retry", unloadedAt: null };
-      if (backoff.outcome === "retry") {
+      if (backoff.outcome === "retry" && !signal?.aborted) {
         concurrentDropActive ||= concurrentTransportDrop;
         retryCount += 1;
         removePageHide?.();
         removePageHide = undefined;
-        if (!previous) {
-          diag.deferredFailureContext = {
-            ...requestProgress(diag),
-            ...(interruptedResponse
-              ? networkFailureContext(diag, durationMs)
-              : {}),
-          };
-        }
         pendingRetry = previous ?? {
           result,
           diag,
