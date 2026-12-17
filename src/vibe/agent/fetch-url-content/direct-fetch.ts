@@ -136,12 +136,17 @@ const READABLE_CONTENT_TYPES = new Set([
   "text/html",
   "application/xhtml+xml",
   "application/json",
+  "application/x-ndjson",
   "text/plain",
   "text/markdown",
   "text/css",
   "text/xml",
   "application/xml",
 ]);
+
+export function isJsonContentType(mime: string | undefined): boolean {
+  return mime === "application/json" || mime === "application/x-ndjson";
+}
 
 export type DirectLaneOutcome =
   | "recovered"
@@ -475,7 +480,7 @@ export async function fetchDirect(
     headers: {
       "User-Agent": DIRECT_FETCH_USER_AGENT,
       Accept:
-        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/xml;q=0.8,text/css;q=0.8",
+        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/x-ndjson;q=0.9,application/xml;q=0.8,text/css;q=0.8",
     },
   };
   const recordRefusal = ({ refusal }: { refusal: string | null }): void => {
@@ -546,7 +551,7 @@ export async function fetchDirect(
       return finish("empty");
     }
     const challengeMarker =
-      mime === "application/json" && !html.trimStart().startsWith("<")
+      isJsonContentType(mime) && !html.trimStart().startsWith("<")
         ? null
         : botChallengeMarker(html);
     if (challengeMarker) {

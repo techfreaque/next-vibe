@@ -51,35 +51,40 @@ function routedFetch(
 const RAW_URL = "https://raw.githubusercontent.com/example/repo/main/README.md";
 
 describe("direct-first lane", () => {
-  it("returns a direct JSON body without treating its strings as HTML", async () => {
+  it.each(["application/json", "application/x-ndjson"])(
+    "returns a direct %s body without treating its strings as HTML",
+    async (contentType) => {
     const { service, storage } = await loadModules();
     const cache = spyOn(
       storage.getStorageAdapter(),
       "listFilesByThread",
     ).mockResolvedValue([]);
     const calls: string[] = [];
-    const body = JSON.stringify({ label: "<html>captcha</html>  example" });
+    const record = JSON.stringify({ label: "<html>captcha</html>  example" });
+    const body =
+      contentType === "application/x-ndjson" ? `${record}\n${record}\n` : record;
     try {
       const result = await service.fetchUrl(
-        `${RAW_URL}?case=structured-json`,
+        `${RAW_URL}?case=${contentType}`,
         routedFetch(calls, (url) =>
           url.endsWith("/robots.txt")
             ? new Response(null, { status: 404 })
             : new Response(body, {
-                headers: { "content-type": "application/json; charset=utf-8" },
+                headers: { "content-type": `${contentType}; charset=utf-8` },
               }),
         ),
       );
       expect(result).toMatchObject({
         ok: true,
         data: { content: body, statusCode: 200 },
-        directLane: { outcome: "recovered", contentType: "application/json" },
+        directLane: { outcome: "recovered", contentType },
       });
       expect(calls).toHaveLength(2);
     } finally {
       cache.mockRestore();
     }
-  });
+    },
+  );
 
   it("delivers a seed host from our own fetch without calling the scraper", async () => {
     const { looksLikeBotChallenge } = await import("./direct-first");

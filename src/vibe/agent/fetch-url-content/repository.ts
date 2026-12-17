@@ -52,6 +52,7 @@ import {
   type DirectLaneResult,
   fetchDirect,
   hostedRenderRedirectBlocked,
+  isJsonContentType,
   isTlsCertificateFailure,
 } from "./direct-fetch";
 import {
@@ -1426,7 +1427,7 @@ class FetchUrlService {
     // JSON and CSS are already text. HTML conversion can strip markup-like
     // literals and alter whitespace inside their values.
     const markdownResult =
-      directLane?.contentType === "application/json" ||
+      isJsonContentType(directLane?.contentType) ||
       directLane?.contentType === "text/css"
         ? null
         : await convertHtmlInWorker(
