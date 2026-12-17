@@ -597,10 +597,9 @@ def response_writer_peer_closed(logger, details, error):
 
 
 def response_read_canceled(logger, details, error):
-    # The standard HTTP proxy reads with the incoming request's context.
-    # A browser closing its stream cancels that context at ingress, then
-    # each relay cancels the next hop's request. A peer reset, deadline, or
-    # incomplete upstream body returns a different transport error.
+    # The HTTP proxy reads with the incoming request's context. A canceled
+    # context at ingress identifies the client side; at an inner hop the
+    # caller is another proxy, whose own cancellation needs corroboration.
     return (
         logger == "http.handlers.reverse_proxy"
         and error == "reading: context canceled"
@@ -1191,7 +1190,10 @@ def runtime_diagnostic_receipt(role, line, domain):
                 else:
                     details["downstreamWriterClosed"] = True
             elif response_read_canceled(logger, details, error):
-                level = "info"
+                if details.get("edgeHop") == "public-edge":
+                    level = "info"
+                else:
+                    details["incomingRequestCanceled"] = True
             request_id = incomplete_response_request_id(event)
             if request_id:
                 # One report per aborted request: the app joins its own receipt
@@ -1435,15 +1437,17 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             )
         db.execute("DELETE FROM pending_relay_disconnects")
     # A single close can yield warnings at the inner hops on either side of
-    # a collection boundary. Only a public close with the exact ingress ID
-    # explains a relay writer failure. An unmatched relay failure or upstream
-    # EOF still reaches the error monitor.
+    # a collection boundary. The exact public receipt connects a relay's
+    # writer failure or canceled caller to the original client disconnect.
     for (level, message, detail_items), (count, first, last, sample_ids) in sorted(
         groups.items(), key=lambda item: item[1][2]
     ):
         details = dict(detail_items)
         request_id = details.get("edgeRequestId")
-        if details.get("downstreamWriterClosed") and request_id:
+        relay_disconnect = details.get("downstreamWriterClosed") or details.get(
+            "incomingRequestCanceled"
+        )
+        if relay_disconnect and request_id:
             if db.execute(
                 "SELECT 1 FROM public_response_disconnects WHERE request_id=?",
                 (request_id,),
@@ -1464,7 +1468,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         if sample_ids:
             metadata["edgeRequestIds"] = ",".join(sample_ids)
         report = {"level": level, "message": message, "metadata": [metadata]}
-        if level != "info" and details.get("downstreamWriterClosed") and request_id:
+        if level != "info" and relay_disconnect and request_id:
             db.execute(
                 "INSERT INTO pending_relay_disconnects VALUES (?,?)",
                 (request_id, json.dumps(report)),

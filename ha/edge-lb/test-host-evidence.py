@@ -567,6 +567,26 @@ class Evidence(unittest.TestCase):
     def test_relay_close_can_arrive_before_the_public_receipt(self):
         self.assert_archived_navigation_hops("writing: stream closed", "writing", split=True, relay_first=True)
 
+    def test_unmatched_relay_read_cancellation_remains_reportable(self):
+        event = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "remote_ip": "127.0.0.1",
+                "proto": "HTTP/1.1",
+                "host": "example.test",
+                "uri": "/en-US/story",
+            },
+        }
+        level, _, evidence, _ = host.runtime_diagnostic_receipt(
+            "caddy", json.dumps(event), "example.test",
+        )
+        self.assertEqual(level, "warn")
+        self.assertTrue(evidence["incomingRequestCanceled"])
+
     def assert_archived_navigation_hops(self, public_error, public_phase, *, split=False, relay_first=False):
         edge_id = "11111111-1111-4111-8111-111111111111"
         timestamp = "2026-12-16T07:44:16Z"
