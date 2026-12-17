@@ -211,6 +211,11 @@ export const translations: typeof enTranslations = {
       },
       title: "Mana yang stabil, mana yang belum",
     },
+    widget: {
+      preview: "Pratinjau widget",
+      description:
+        "Widget yang sama dirender di web, di aplikasi native, serta di antarmuka CLI, MCP, dan AI.",
+    },
     steps: {
       define: {
         title: "Definisikan sekali",

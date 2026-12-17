@@ -89,6 +89,7 @@ interface GroupedAssistantMessageProps {
   logger: EndpointLogger;
   /** Hide action buttons (copy, TTS, delete). Used for read-only demos. */
   readOnly: boolean;
+  hideActions?: boolean;
   /** Override the platform used for tool definition loading */
   platformOverride: Platform | null;
   /** Collapse state management callbacks */
@@ -1247,6 +1248,7 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
   showAuthor,
   logger,
   readOnly,
+  hideActions = false,
   collapseState,
   platformOverride,
   rootFolderId,
@@ -1365,34 +1367,35 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         {!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN) && (
           <OwnerUsageFooter messages={allMessages} locale={locale} />
         )}
-        {/* Actions - Fixed height container to maintain consistent spacing */}
-        <Div className="h-10 sm:h-8 flex items-center">
-          <MessageActionsWrapper
-            primaryId={primary.id}
-            primaryThreadId={primary.threadId}
-            allMessages={allMessages}
-            isGroupStreaming={isGroupStreaming}
-            locale={locale}
-            onAnswerAsModel={onAnswerAsModel}
-            rootFolderId={rootFolderId}
-            logger={logger}
-            model={primary.model}
-            promptTokens={groupTotals.promptTokens}
-            completionTokens={groupTotals.completionTokens}
-            cachedInputTokens={groupTotals.cachedInputTokens}
-            cacheWriteTokens={groupTotals.cacheWriteTokens}
-            timeToFirstToken={groupTotals.timeToFirstToken}
-            streamingTime={groupTotals.streamingTime}
-            serverCreditCost={groupTotals.creditCost}
-            readOnly={readOnly}
-            user={user}
-            ttsAutoplay={ttsAutoplay}
-            voiceId={voiceId}
-            onVote={onVote}
-            userVote={userVote}
-            voteScore={voteScore}
-          />
-        </Div>
+        {!hideActions && (
+          <Div className="h-10 sm:h-8 flex items-center">
+            <MessageActionsWrapper
+              primaryId={primary.id}
+              primaryThreadId={primary.threadId}
+              allMessages={allMessages}
+              isGroupStreaming={isGroupStreaming}
+              locale={locale}
+              onAnswerAsModel={onAnswerAsModel}
+              rootFolderId={rootFolderId}
+              logger={logger}
+              model={primary.model}
+              promptTokens={groupTotals.promptTokens}
+              completionTokens={groupTotals.completionTokens}
+              cachedInputTokens={groupTotals.cachedInputTokens}
+              cacheWriteTokens={groupTotals.cacheWriteTokens}
+              timeToFirstToken={groupTotals.timeToFirstToken}
+              streamingTime={groupTotals.streamingTime}
+              serverCreditCost={groupTotals.creditCost}
+              readOnly={readOnly}
+              user={user}
+              ttsAutoplay={ttsAutoplay}
+              voiceId={voiceId}
+              onVote={onVote}
+              userVote={userVote}
+              voteScore={voteScore}
+            />
+          </Div>
+        )}
         {/* Variant toggle - shows "Show transcript" / "Show description" for gap-fill messages */}
         <VariantToggle
           variants={primary.metadata?.variants}

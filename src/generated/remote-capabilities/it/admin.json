@@ -436461,6 +436461,150 @@
     "credits": 0
   },
   {
+    "toolName": "mail-reply-draft",
+    "title": "Salva bozza di risposta",
+    "titleShort": "Salva bozza di risposta",
+    "description": "Salva una risposta nella cartella Bozze della posta per poterla rivedere.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "uidValidity": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Validità UID della posta in arrivo",
+          "description": "Copia il valore dall’elenco dei messaggi.",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "UID",
+          "description": "Messaggio UID dall'elenco delle caselle di posta",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Messaggio in Markdown",
+          "description": "Puoi usare titoli, elenchi e tabelle. L’email include anche una versione in testo semplice.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "folder": {
+          "type": "text",
+          "label": "Cartella Bozze",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "text",
+          "label": "Oggetto",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Mailbox della piattaforma"],
+    "aliases": ["mail-reply-draft"],
+    "credits": 0
+  },
+  {
     "toolName": "system-mail-report",
     "title": "Rapporto sullo stato giornaliero",
     "titleShort": "Rapporto giornaliero",

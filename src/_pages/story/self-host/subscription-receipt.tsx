@@ -6,8 +6,6 @@ import type aiRunDefinitions from "next-vibe/agent/ai-stream/run/definition";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
-import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
-import type cortexWriteDefinitions from "next-vibe/agent/cortex/write/definition";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -30,6 +28,8 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 
 import type inboxDefinitions from "@/messenger/system-mailbox/inbox/definition";
+import { MAIL_REPLY_DRAFT_ALIAS } from "@/messenger/system-mailbox/reply-draft/constants";
+import type replyDraftDefinitions from "@/messenger/system-mailbox/reply-draft/definition";
 
 import {
   mkAssistantMsg,
@@ -44,7 +44,8 @@ const THREAD_ID = "demo-self-host-receipt";
 const DEMO_OWNER_ID = "00000000-0000-0000-0000-000000000000";
 const SEQUENCE_ID = "receipt";
 const TASK_ID = "morning-inbox";
-const DRAFTS_PATH = "/documents/reply-drafts.md";
+const DRAFTS_FOLDER = "Drafts";
+const UID_VALIDITY = 1;
 const INBOX_TOOL = "system-mail-inbox";
 const READ_MAIL_TOOL = "system-mail-read";
 const SCHEDULE = "0 7 * * *";
@@ -60,7 +61,7 @@ const NEXT_RUN = CronExpressionParser.parse(SCHEDULE, {
 
 type CronCreate = typeof cronTaskDefinitions.POST;
 type Inbox = typeof inboxDefinitions.GET;
-type CortexWrite = typeof cortexWriteDefinitions.POST;
+type ReplyDraft = typeof replyDraftDefinitions.POST;
 
 /** The question bubble's author: a guest, so its hooks never call private APIs. */
 const DEMO_VISITOR: JWTPublicPayloadType = {
@@ -98,7 +99,7 @@ export function SubscriptionReceipt({
     ),
   });
   const displayName = t("hero.receipt.taskName");
-  const prompt = t("hero.receipt.taskPrompt", { path: DRAFTS_PATH });
+  const prompt = t("hero.receipt.taskPrompt");
   const userMsg = useMemo(
     () =>
       mkUserMsg({ id: "receipt-user", threadId: THREAD_ID, content: question }),
@@ -124,39 +125,39 @@ export function SubscriptionReceipt({
       args: inboxInput,
       result: {
         address: "owner@example.com",
-        uidValidity: 1,
+        uidValidity: UID_VALIDITY,
         unreadCount: messages.length,
         matchingCount: messages.length,
         messages,
       },
       executionTime: 32,
     });
-    const content = DRAFT_KEYS.map(
-      (key) =>
-        `## ${translate(`hero.receipt.drafts.${key}.subject`)}\n\n${translate(`hero.receipt.drafts.${key}.reply`)}`,
-    ).join("\n\n");
-    const saveDrafts = mkDemoToolMsg<CortexWrite>({
-      id: "receipt-drafts",
-      threadId: THREAD_ID,
-      sequenceId: SEQUENCE_ID,
-      toolCallId: "receipt-drafts",
-      toolName: CORTEX_WRITE_ALIAS,
-      args: { path: DRAFTS_PATH, content, createParents: true },
-      result: {
-        responsePath: DRAFTS_PATH,
-        size: new TextEncoder().encode(content).length,
-        created: true,
-        updatedAt: DEMO_DATE,
-      },
-      executionTime: 18,
-    });
+    const drafts = DRAFT_KEYS.map((key, index) =>
+      mkDemoToolMsg<ReplyDraft>({
+        id: `receipt-draft-${key}`,
+        threadId: THREAD_ID,
+        sequenceId: SEQUENCE_ID,
+        toolCallId: `receipt-draft-${key}`,
+        toolName: MAIL_REPLY_DRAFT_ALIAS,
+        args: {
+          messageUid: index + 1,
+          uidValidity: UID_VALIDITY,
+          body: translate(`hero.receipt.drafts.${key}.reply`),
+        },
+        result: {
+          folder: DRAFTS_FOLDER,
+          subject: `Re: ${translate(`hero.receipt.drafts.${key}.subject`)}`,
+        },
+        executionTime: 18,
+      }),
+    );
     const taskInput = {
       model: RECEIPT_MODEL_ID,
       prompt,
       preCalls: [{ routeId: INBOX_TOOL, args: inboxInput }],
       availableTools: [
         { toolId: READ_MAIL_TOOL, requiresConfirmation: false },
-        { toolId: CORTEX_WRITE_ALIAS, requiresConfirmation: false },
+        { toolId: MAIL_REPLY_DRAFT_ALIAS, requiresConfirmation: false },
       ],
     } satisfies typeof aiRunDefinitions.POST.types.RequestInput;
     const input = {
@@ -171,7 +172,7 @@ export function SubscriptionReceipt({
       hidden: false,
       outputMode: TaskOutputMode.STORE_ONLY,
       timeout: 300000,
-      retries: 3,
+      retries: 0,
       retryDelay: 5000,
       runOnce: false,
     } satisfies CronCreate["types"]["RequestOutput"];
@@ -244,7 +245,7 @@ export function SubscriptionReceipt({
       primary: mkAssistantMsg("receipt-start", THREAD_ID, SEQUENCE_ID, "", {
         model: RECEIPT_MODEL_ID,
       }),
-      continuations: [inbox, saveDrafts, createTask, response],
+      continuations: [createTask, inbox, ...drafts, response],
       sequenceId: SEQUENCE_ID,
     };
   }, [answer, displayName, listValueUsd, locale, prompt]);
@@ -264,6 +265,7 @@ export function SubscriptionReceipt({
           locale={locale}
           logger={logger}
           readOnly
+          hideActions
           showAuthor
           platformOverride={Platform.CLI}
           onAnswerAsModel={null}

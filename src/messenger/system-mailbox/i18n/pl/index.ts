@@ -202,6 +202,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Zapisz szkic odpowiedzi",
+      description:
+        "Zapisuje odpowiedź do sprawdzenia w folderze szkiców poczty.",
+      folder: "Folder szkiców",
+      done: "Szkic zapisany",
+      submit: "Zapisz szkic",
+      submitting: "Zapisywanie szkicu…",
+    },
     unreadCount: "Nieprzeczytane",
     matchingCount: "Pasujące wiadomości",
     uidValidity: {

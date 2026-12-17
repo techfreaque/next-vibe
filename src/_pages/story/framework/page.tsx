@@ -7,6 +7,9 @@
  * Fully server-rendered.
  */
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -121,6 +124,7 @@ import {
 import { TOPIC_HUB_PATHS } from "../blog/topics";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
 import { EndpointFanout } from "./_components/endpoint-fanout";
+import { ContactWidgetPreview } from "./contact-widget-preview";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -140,6 +144,7 @@ export interface FrameworkPageData {
   /** Typed endpoints in the repo, from the generated endpoint index. */
   endpointCount: number;
   apiBaseUrl: string;
+  contactWidgetSource: string;
   /** API-callable abliterated / fine-tuned uncensored models, featured first. */
   abliterated: UncensoredModelChip[];
   /** The model trained on its own (banned-texts) corpus, when live. */
@@ -260,9 +265,10 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<FrameworkPageData> {
   const { locale } = await params;
-  const [availability, endpointStats] = await Promise.all([
+  const [availability, endpointStats, contactWidgetSource] = await Promise.all([
     getEnvAvailability(),
     getEndpointStats(),
+    readFile(join(process.cwd(), CONTACT_SOURCE_PATH, "widget.tsx"), "utf8"),
   ]);
   const uncensored = listModelFacts(availability)
     .filter((model) => isApiCallable(model))
@@ -281,6 +287,7 @@ export async function tanstackLoader({
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
     endpointCount: endpointStats.endpointCount,
+    contactWidgetSource,
     apiBaseUrl: buildPublicApiBaseUrl(HOSTED_API_ORIGIN, locale),
     abliterated: uncensored
       .filter(({ kind }) => kind !== "ownWorldview")
@@ -575,6 +582,7 @@ export function TanstackPage({
   modelCount,
   endpointCount,
   apiBaseUrl,
+  contactWidgetSource,
   abliterated,
   worldview,
   moduleCounts,
@@ -794,11 +802,31 @@ export function TanstackPage({
             n={2}
             title={t("framework.steps.implement.title")}
             body={renderRich(t("framework.steps.implement.body"))}
-            points={IMPLEMENT_POINTS.map((key) => (
-              <IconRow key={key} icon={Check}>
-                {renderRich(t(`framework.steps.implement.points.${key}`))}
-              </IconRow>
-            ))}
+            points={
+              <>
+                {IMPLEMENT_POINTS.map((key) => (
+                  <IconRow key={key} icon={Check}>
+                    {renderRich(t(`framework.steps.implement.points.${key}`))}
+                  </IconRow>
+                ))}
+                <Div
+                  id="contact-widget-preview"
+                  className="mt-2 overflow-hidden rounded-xl border border-border bg-card"
+                >
+                  <Div className="border-b border-border bg-muted/50 px-4 py-3">
+                    <CardLabel>{t("framework.widget.preview")}</CardLabel>
+                    <P className="mt-1 text-sm text-muted-foreground">
+                      {t("framework.widget.description")}
+                    </P>
+                  </Div>
+                  <ContactWidgetPreview
+                    locale={locale}
+                    user={publicUser}
+                    platform={platform}
+                  />
+                </Div>
+              </>
+            }
           >
             <MobileReveal label={t("code.show", { name: "repository.ts" })}>
               <CodeTabs
@@ -814,6 +842,11 @@ export function TanstackPage({
                     label: "route.ts",
                     language: "typescript",
                     code: CONTACT_ROUTE,
+                  },
+                  {
+                    label: "widget.tsx",
+                    language: "typescript",
+                    code: contactWidgetSource,
                   },
                 ]}
               />

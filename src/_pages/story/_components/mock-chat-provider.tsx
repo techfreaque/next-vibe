@@ -9,7 +9,9 @@
 import { ChatNavigationProvider } from "next-vibe/agent/chat/hooks/chat-navigation-provider";
 import type { ChatBootValue } from "next-vibe/agent/chat/hooks/context";
 import { ChatBootContext } from "next-vibe/agent/chat/hooks/context";
+import { DetailsDisplay } from "next-vibe/agent/chat/settings/enum";
 import messagesDefinitions from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
+import { DetailsDisplayContext } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/details-display";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -124,7 +126,9 @@ export function MockChatProvider({
             leafMessageId={null}
             isEmbedded={false}
           >
-            {children}
+            <DetailsDisplayContext.Provider value={DetailsDisplay.COMPACT}>
+              {children}
+            </DetailsDisplayContext.Provider>
           </ChatNavigationProvider>
         </NavigationStackProvider>
       </ChatBootContext.Provider>

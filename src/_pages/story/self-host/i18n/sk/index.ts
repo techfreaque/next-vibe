@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Každé ráno o {{time}} {{timezone}} prejdi moju schránku. Povedz mi, na ktoré e-maily treba odpovedať, a priprav mi návrhy odpovedí.",
       answer:
-        "Na {{count}} e-maily treba odpovedať. Návrhy máš v poznámkach, schránku znova skontrolujem zajtra o {{time}} {{timezone}}.",
+        "Do konceptov v tvojej pošte som uložil {{count}} odpovede. Doručenú poštu skontrolujem znova zajtra o {{time}} {{timezone}}.",
       taskName: "Ranná kontrola pošty",
       taskPrompt:
-        "Prejdi neprečítané správy, ktoré vrátil nástroj. Ak potrebuješ viac kontextu, prečítaj si celú správu. Vypíš správy, na ktoré treba odpovedať, a ulož návrhy na kontrolu do {{path}}. Správy nechaj neprečítané a odpovede neposielaj.",
+        "Skontroluj neprečítané správy z posledných 24 hodín. Otvor tie, pri ktorých potrebuješ viac kontextu. Potrebné odpovede ulož ako koncepty v pošte a uveď ich počet.",
       drafts: {
         dentist: {
           subject: "Termín u zubára",

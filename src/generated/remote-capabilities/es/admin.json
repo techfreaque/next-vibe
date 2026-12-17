@@ -436481,6 +436481,150 @@
     "credits": 0
   },
   {
+    "toolName": "mail-reply-draft",
+    "title": "Guardar borrador de respuesta",
+    "titleShort": "Guardar borrador de respuesta",
+    "description": "Guarda una respuesta en la carpeta de borradores del correo para revisarla.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "uidValidity": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Validez de UID de la bandeja",
+          "description": "Copia el valor de la lista de mensajes.",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "UID",
+          "description": "Mensaje UID desde la lista de la caja",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Mensaje en Markdown",
+          "description": "Puedes usar encabezados, listas y tablas. El correo también incluye una versión de texto plano.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "folder": {
+          "type": "text",
+          "label": "Carpeta de borradores",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "text",
+          "label": "Asunto",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Plataforma Mailbox"],
+    "aliases": ["mail-reply-draft"],
+    "credits": 0
+  },
+  {
     "toolName": "system-mail-report",
     "title": "Informe diario de estado",
     "titleShort": "Informe diario",

@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Confira minha caixa de entrada toda manhã às {{time}} {{timezone}}. Me diga quais e-mails precisam de resposta e prepare os rascunhos.",
       answer:
-        "{{count}} e-mails precisam de resposta e os rascunhos estão nas suas notas. Amanhã confiro de novo às {{time}} {{timezone}}.",
+        "Salvei {{count}} respostas na pasta Rascunhos do seu e-mail. Amanhã, às {{time}} {{timezone}}, vou conferir a caixa de entrada de novo.",
       taskName: "Revisão matinal da caixa de entrada",
       taskPrompt:
-        "Revise os e-mails não lidos retornados pela ferramenta. Leia a mensagem completa se precisar de mais contexto. Liste os e-mails que precisam de resposta e salve os rascunhos para revisão em {{path}}. Mantenha os e-mails como não lidos e não envie respostas.",
+        "Confira as mensagens não lidas das últimas 24 horas. Abra as que precisarem de mais contexto. Salve as respostas necessárias na pasta Rascunhos do e-mail e informe quantas foram salvas.",
       drafts: {
         dentist: {
           subject: "Consulta com o dentista",

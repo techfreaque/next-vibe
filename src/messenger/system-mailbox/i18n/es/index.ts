@@ -201,6 +201,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Guardar borrador de respuesta",
+      description:
+        "Guarda una respuesta en la carpeta de borradores del correo para revisarla.",
+      folder: "Carpeta de borradores",
+      done: "Borrador guardado",
+      submit: "Guardar borrador",
+      submitting: "Guardando borrador…",
+    },
     unreadCount: "Sin leer",
     matchingCount: "Mensajes encontrados",
     uidValidity: {

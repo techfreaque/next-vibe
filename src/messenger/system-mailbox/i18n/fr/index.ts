@@ -204,6 +204,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Enregistrer un brouillon de réponse",
+      description:
+        "Enregistre une réponse dans les brouillons de la messagerie pour relecture.",
+      folder: "Dossier Brouillons",
+      done: "Brouillon enregistré",
+      submit: "Enregistrer le brouillon",
+      submitting: "Enregistrement du brouillon…",
+    },
     unreadCount: "Non lus",
     matchingCount: "Messages correspondants",
     uidValidity: {

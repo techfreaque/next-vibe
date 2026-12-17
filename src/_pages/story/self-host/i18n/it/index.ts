@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Controlla la mia posta ogni mattina alle {{time}} {{timezone}}. Dimmi a quali email devo rispondere e prepara le bozze.",
       answer:
-        "Ci sono {{count}} email a cui rispondere e ho lasciato le bozze nei tuoi appunti. Ricontrollerò domani alle {{time}} {{timezone}}.",
+        "Ho salvato {{count}} risposte nella cartella Bozze della tua posta. Ricontrollerò la posta in arrivo domani alle {{time}} {{timezone}}.",
       taskName: "Controllo mattutino della posta",
       taskPrompt:
-        "Esamina i messaggi non letti restituiti dallo strumento. Leggi il messaggio intero se ti serve più contesto. Elenca quelli che richiedono una risposta e salva le bozze da rivedere in {{path}}. Lascia i messaggi come non letti e non inviare risposte.",
+        "Controlla i messaggi non letti delle ultime 24 ore. Apri quelli che richiedono più contesto. Salva le risposte necessarie nelle bozze della posta e indica quante ne hai salvate.",
       drafts: {
         dentist: {
           subject: "Appuntamento dal dentista",

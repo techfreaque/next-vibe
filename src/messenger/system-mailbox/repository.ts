@@ -74,6 +74,7 @@ import type {
   InboxMessageFull,
 } from "./imap-ops";
 import {
+  appendToDrafts,
   appendToSent,
   describeInboxFailure,
   describeSentFailure,
@@ -683,8 +684,91 @@ export class SystemMailboxRepository {
     if (!configResult.success) {
       return configResult;
     }
-    const parent = await SystemMailboxRepository.readFromInbox(
+    const envelope = await SystemMailboxRepository.resolveReplyEnvelope(
       configResult.data,
+      input,
+      logger,
+      t,
+    );
+    if (!envelope.success) {
+      return envelope;
+    }
+    const sent = await SystemMailboxRepository.sendCorrespondence(
+      configResult.data,
+      input,
+      envelope.data,
+      userId,
+      logger,
+      t,
+    );
+    return sent.success
+      ? success({
+          ...sent.data,
+          subject: envelope.data.subject,
+          parentMessageId: envelope.data.reply.messageId,
+        })
+      : sent;
+  }
+
+  static async saveReplyDraft(
+    input: { messageUid: number; uidValidity: number; body: string },
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<{ folder: string; subject: string }>> {
+    const configResult = await SystemMailboxRepository.getConfig(logger, t);
+    if (!configResult.success) {
+      return configResult;
+    }
+    const config = configResult.data;
+    const envelope = await SystemMailboxRepository.resolveReplyEnvelope(
+      config,
+      input,
+      logger,
+      t,
+    );
+    if (!envelope.success) {
+      return envelope;
+    }
+
+    try {
+      const content = await renderMailContent(
+        { body: input.body, tagLinks: false },
+        envelope.data.to,
+        "reply",
+        SystemMailboxRepository.deps.now(),
+      );
+      const draft = await composeMessage(config, {
+        ...envelope.data,
+        ...content,
+      });
+      const folder = await appendToDrafts(config.imap, draft.raw);
+      return success({ folder, subject: draft.subject });
+    } catch (error) {
+      logger.error(
+        "System mailbox Drafts append failed",
+        describeSentFailure(config.imap, parseError(error)),
+      );
+      return fail({
+        message: t("errors.mailConnectionFailed"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+  }
+
+  private static async resolveReplyEnvelope(
+    config: SystemMailboxConfig,
+    input: { messageUid: number; uidValidity: number },
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<
+    ResponseType<{
+      to: string;
+      subject: string;
+      reply: NonNullable<ComposeInput["reply"]>;
+    }>
+  > {
+    const parent = await SystemMailboxRepository.readFromInbox(
+      config,
       input.messageUid,
       input.uidValidity,
       logger,
@@ -702,7 +786,7 @@ export class SystemMailboxRepository {
     if (forwarded && forwardedFrom && !messageId) {
       const mailbox = resolveSupportMailbox(
         ticketMailSyncEnv,
-        configResult.data.imap.host,
+        config.imap.host,
       );
       if (mailbox) {
         try {
@@ -729,7 +813,7 @@ export class SystemMailboxRepository {
       ? undefined
       : buildReplyHeaders(messageId, references);
     const repliesToSelf =
-      replyAddress?.toLowerCase() === configResult.data.address.toLowerCase();
+      replyAddress?.toLowerCase() === config.address.toLowerCase();
     if (!reply || !replyAddress || repliesToSelf) {
       return withHttpFailureSource(
         logger,
@@ -746,22 +830,11 @@ export class SystemMailboxRepository {
       );
     }
 
-    const replySubject = /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`;
-    const sent = await SystemMailboxRepository.sendCorrespondence(
-      configResult.data,
-      input,
-      { to: replyAddress, subject: replySubject, reply },
-      userId,
-      logger,
-      t,
-    );
-    return sent.success
-      ? success({
-          ...sent.data,
-          subject: replySubject,
-          parentMessageId: messageId,
-        })
-      : sent;
+    return success({
+      to: replyAddress,
+      subject: /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`,
+      reply,
+    });
   }
 
   private static async sendCorrespondence(

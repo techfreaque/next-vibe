@@ -304,8 +304,7 @@ function Hero({
                 {LOCAL_URL}
               </Span>
             </Div>
-            {/* Read-only demo: the message action rows are hidden. */}
-            <Div className="pb-4 [&_div:has(>div>button)]:hidden">
+            <Div className="pb-4">
               <SubscriptionReceipt
                 locale={locale}
                 listValueUsd={receiptValueUsd}

@@ -209,6 +209,11 @@ export const translations = {
       },
       title: "What is stable, what is not",
     },
+    widget: {
+      preview: "Widget preview",
+      description:
+        "One widget renders on the web, in the native app, and on CLI, MCP and AI surfaces.",
+    },
     steps: {
       define: {
         title: "Define it once",

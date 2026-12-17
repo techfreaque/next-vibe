@@ -198,6 +198,14 @@ export const translations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Save reply draft",
+      description: "Save a reply in the mailbox Drafts folder for review.",
+      folder: "Drafts folder",
+      done: "Draft saved",
+      submit: "Save draft",
+      submitting: "Saving draft…",
+    },
     unreadCount: "Unread",
     matchingCount: "Matching messages",
     uidValidity: {

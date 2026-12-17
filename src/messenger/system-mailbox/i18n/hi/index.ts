@@ -197,6 +197,14 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "जवाब का ड्राफ़्ट सहेजें",
+      description: "जवाब को समीक्षा के लिए मेल के ड्राफ़्ट फ़ोल्डर में सहेजता है।",
+      folder: "ड्राफ़्ट फ़ोल्डर",
+      done: "ड्राफ़्ट सहेजा गया",
+      submit: "ड्राफ़्ट सहेजें",
+      submitting: "ड्राफ़्ट सहेजा जा रहा है…",
+    },
     unreadCount: "अपठित",
     matchingCount: "मिले संदेश",
     uidValidity: {

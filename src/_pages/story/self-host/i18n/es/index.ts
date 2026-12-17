@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Revisa mi bandeja de entrada cada mañana a las {{time}} {{timezone}}. Dime qué correos necesitan respuesta y prepárame los borradores.",
       answer:
-        "Hay {{count}} correos por responder y dejé los borradores en tus notas. Volveré a revisar la bandeja mañana a las {{time}} {{timezone}}.",
+        "Guardé {{count}} respuestas en la carpeta de borradores de tu correo. Volveré a revisar la bandeja mañana a las {{time}} {{timezone}}.",
       taskName: "Revisión matinal del correo",
       taskPrompt:
-        "Revisa los correos sin leer que devuelve la herramienta. Lee el mensaje completo si te falta contexto. Enumera los correos que necesitan respuesta y guarda los borradores para revisión en {{path}}. Deja los mensajes sin leer y no envíes respuestas.",
+        "Revisa los mensajes sin leer de las últimas 24 horas. Abre los que requieran más contexto. Guarda como borrador las respuestas necesarias e indica cuántas guardaste.",
       drafts: {
         dentist: {
           subject: "Cita con el dentista",

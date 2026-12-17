@@ -204,6 +204,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Salvar rascunho de resposta",
+      description:
+        "Salva uma resposta na pasta Rascunhos do e-mail para revisão.",
+      folder: "Pasta Rascunhos",
+      done: "Rascunho salvo",
+      submit: "Salvar rascunho",
+      submitting: "Salvando rascunho…",
+    },
     unreadCount: "Não lida",
     matchingCount: "Mensagens encontradas",
     uidValidity: {

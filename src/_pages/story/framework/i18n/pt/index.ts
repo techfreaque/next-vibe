@@ -211,6 +211,11 @@ export const translations: typeof enTranslations = {
       },
       title: "O que já é estável e o que ainda não é",
     },
+    widget: {
+      preview: "Prévia do widget",
+      description:
+        "O mesmo widget é renderizado na web, no app nativo e nas interfaces de CLI, MCP e IA.",
+    },
     steps: {
       define: {
         title: "Defina uma vez",

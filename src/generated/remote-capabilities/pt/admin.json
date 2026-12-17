@@ -436456,6 +436456,150 @@
     "credits": 0
   },
   {
+    "toolName": "mail-reply-draft",
+    "title": "Salvar rascunho de resposta",
+    "titleShort": "Salvar rascunho de resposta",
+    "description": "Salva uma resposta na pasta Rascunhos do e-mail para revisão.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "uidValidity": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Validade dos UIDs da caixa de entrada",
+          "description": "Copie o valor de validade dos UIDs na lista da caixa de entrada.",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "UID",
+          "description": "UID da mensagem na lista da caixa de entrada",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Mensagem em Markdown",
+          "description": "Use títulos, listas e tabelas. O e-mail também inclui uma versão em texto simples.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "folder": {
+          "type": "text",
+          "label": "Pasta Rascunhos",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "text",
+          "label": "Assunto",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Caixa de e-mail da plataforma"],
+    "aliases": ["mail-reply-draft"],
+    "credits": 0
+  },
+  {
     "toolName": "system-mail-report",
     "title": "Relatório diário da plataforma",
     "titleShort": "Relatório diário",

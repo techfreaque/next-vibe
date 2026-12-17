@@ -212,6 +212,11 @@ export const translations: typeof enTranslations = {
       },
       title: "Čo je stabilné a čo ešte nie",
     },
+    widget: {
+      preview: "Ukážka widgetu",
+      description:
+        "Ten istý widget sa vykreslí na webe, v natívnej aplikácii aj v rozhraniach CLI, MCP a AI.",
+    },
     steps: {
       define: {
         title: "Definuj raz",

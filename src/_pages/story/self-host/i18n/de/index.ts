@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Schau jeden Morgen um {{time}} Uhr ({{timezone}}) in meinen Posteingang. Sag mir, welche Mails eine Antwort brauchen, und entwirf die Antworten.",
       answer:
-        "{{count}} Mails brauchen eine Antwort. Die Entwürfe liegen in deinen Notizen, morgen um {{time}} Uhr ({{timezone}}) prüfe ich den Posteingang wieder.",
+        "Ich habe {{count}} Antworten im Entwurfsordner deines Postfachs gespeichert. Morgen um {{time}} {{timezone}} prüfe ich den Posteingang wieder.",
       taskName: "Posteingangscheck am Morgen",
       taskPrompt:
-        "Sichte die ungelesenen Mails aus dem Werkzeugergebnis. Lies bei Bedarf die vollständige Nachricht. Liste die Mails auf, die eine Antwort brauchen, und speichere Antwortentwürfe zur Durchsicht unter {{path}}. Lass die Mails ungelesen und verschicke keine Antworten.",
+        "Prüfe ungelesene Nachrichten aus den letzten 24 Stunden. Öffne Nachrichten, wenn du mehr Kontext brauchst. Speichere nötige Antworten als E-Mail-Entwürfe und nenne die Anzahl.",
       drafts: {
         dentist: {
           subject: "Zahnarzttermin",

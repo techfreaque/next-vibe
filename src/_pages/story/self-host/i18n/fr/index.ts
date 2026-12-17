@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Fais le tri dans ma boîte mail chaque matin à {{time}} {{timezone}}. Dis-moi à quels messages je dois répondre et prépare les réponses.",
       answer:
-        "{{count}} messages attendent une réponse, et les brouillons sont dans tes notes. Je referai le point demain à {{time}} {{timezone}}.",
+        "J’ai enregistré {{count}} réponses dans les brouillons de ta messagerie. Je vérifierai à nouveau ta boîte de réception demain à {{time}} {{timezone}}.",
       taskName: "Revue matinale de la boîte mail",
       taskPrompt:
-        "Passe en revue les messages non lus renvoyés par l’outil. Lis le message entier si tu as besoin de contexte. Liste les messages appelant une réponse et enregistre les brouillons à relire dans {{path}}. Laisse les messages non lus et n’envoie rien.",
+        "Parcours les messages non lus reçus au cours des 24 dernières heures. Ouvre ceux qui demandent plus de contexte. Enregistre les réponses nécessaires dans les brouillons et indique combien tu en as enregistrées.",
       drafts: {
         dentist: {
           subject: "Rendez-vous chez le dentiste",

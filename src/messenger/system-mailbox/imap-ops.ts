@@ -94,7 +94,7 @@ export interface InboxListing {
 }
 
 type InboxPhase = "connect" | "open" | "search" | "fetch" | "parse";
-type SentPhase = "connect" | "list" | "append";
+type AppendPhase = "connect" | "list" | "append";
 
 class InboxOperationError extends Error {
   constructor(
@@ -105,12 +105,12 @@ class InboxOperationError extends Error {
   }
 }
 
-class SentOperationError extends Error {
+class AppendOperationError extends Error {
   constructor(
-    readonly phase: SentPhase,
+    readonly phase: AppendPhase,
     cause: Error,
   ) {
-    super("IMAP Sent operation failed", { cause });
+    super("IMAP append operation failed", { cause });
   }
 }
 
@@ -225,13 +225,13 @@ export function describeImapFailure(
 export function describeSentFailure(
   config: SystemMailboxConfig["imap"],
   error: Error,
-): ReturnType<typeof describeImapFailure> & { phase: SentPhase | "unknown" } {
+): ReturnType<typeof describeImapFailure> & { phase: AppendPhase | "unknown" } {
   const cause =
-    error instanceof SentOperationError && error.cause instanceof Error
+    error instanceof AppendOperationError && error.cause instanceof Error
       ? error.cause
       : error;
   return {
-    phase: error instanceof SentOperationError ? error.phase : "unknown",
+    phase: error instanceof AppendOperationError ? error.phase : "unknown",
     ...describeImapFailure(config, cause),
   };
 }
@@ -309,8 +309,9 @@ async function withConnectedImap<T>(
   }
 }
 
-function findSentFolder(
+function findSpecialUseFolder(
   boxes: Imap.MailBoxes | null | undefined,
+  specialUse: "sent" | "drafts",
   parent?: string,
 ): string | undefined {
   for (const [name, box] of Object.entries(boxes ?? {})) {
@@ -319,10 +320,10 @@ function findSentFolder(
     const attributes = box.attribs?.map((attribute) =>
       attribute.replace(/^\\/, "").toLowerCase(),
     );
-    if (attributes?.includes("sent") && !attributes.includes("noselect")) {
+    if (attributes?.includes(specialUse) && !attributes.includes("noselect")) {
       return path;
     }
-    const child = findSentFolder(box.children, path);
+    const child = findSpecialUseFolder(box.children, specialUse, path);
     if (child) {
       return child;
     }
@@ -330,14 +331,20 @@ function findSentFolder(
   return undefined;
 }
 
-function getSentFolderName(imap: Imap): Promise<string> {
+function getSpecialUseFolder(
+  imap: Imap,
+  folder: "Sent" | "Drafts",
+): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     imap.getBoxes((err, boxes) => {
       if (err) {
         reject(err);
         return;
       }
-      resolve(findSentFolder(boxes) ?? "Sent");
+      resolve(
+        findSpecialUseFolder(boxes, folder === "Sent" ? "sent" : "drafts") ??
+          folder,
+      );
     });
   });
 }
@@ -347,15 +354,31 @@ export function appendToSent(
   config: SystemMailboxConfig["imap"],
   raw: Buffer,
 ): Promise<string> {
-  let phase: SentPhase = "connect";
+  return appendToFolder(config, raw, "Sent", ["\\Seen"]);
+}
+
+export function appendToDrafts(
+  config: SystemMailboxConfig["imap"],
+  raw: Buffer,
+): Promise<string> {
+  return appendToFolder(config, raw, "Drafts", ["\\Draft"]);
+}
+
+function appendToFolder(
+  config: SystemMailboxConfig["imap"],
+  raw: Buffer,
+  specialUse: "Sent" | "Drafts",
+  flags: string[],
+): Promise<string> {
+  let phase: AppendPhase = "connect";
   return withImap(
     config,
     async (imap) => {
       phase = "list";
-      const folder = await getSentFolderName(imap);
+      const folder = await getSpecialUseFolder(imap, specialUse);
       phase = "append";
       await new Promise<void>((resolve, reject) => {
-        imap.append(raw, { mailbox: folder, flags: ["\\Seen"] }, (err) => {
+        imap.append(raw, { mailbox: folder, flags }, (err) => {
           if (err) {
             reject(err);
             return;
@@ -367,7 +390,7 @@ export function appendToSent(
     },
     true,
   ).catch((error: Error) =>
-    Promise.reject(new SentOperationError(phase, error)),
+    Promise.reject(new AppendOperationError(phase, error)),
   );
 }
 
@@ -1130,7 +1153,9 @@ export function visitMailSince(
     async (imap) => {
       phase = "open";
       const folder =
-        options.folder === "sent" ? await getSentFolderName(imap) : "INBOX";
+        options.folder === "sent"
+          ? await getSpecialUseFolder(imap, "Sent")
+          : "INBOX";
       await new Promise<void>((resolve, reject) => {
         imap.openBox(folder, true, (err) => (err ? reject(err) : resolve()));
       });

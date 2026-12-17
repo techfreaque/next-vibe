@@ -436461,6 +436461,150 @@
     "credits": 0
   },
   {
+    "toolName": "mail-reply-draft",
+    "title": "Zapisz szkic odpowiedzi",
+    "titleShort": "Zapisz szkic odpowiedzi",
+    "description": "Zapisuje odpowiedź do sprawdzenia w folderze szkiców poczty.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "uidValidity": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Ważność UID skrzynki",
+          "description": "Skopiuj wartość z listy wiadomości.",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "UID",
+          "description": "UID wiadomości z listy skrzynki",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Wiadomość w Markdownie",
+          "description": "Możesz użyć nagłówków, list i tabel. E-mail zawiera także wersję tekstową.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "folder": {
+          "type": "text",
+          "label": "Folder szkiców",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "text",
+          "label": "Temat",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Skrzynka platformy"],
+    "aliases": ["mail-reply-draft"],
+    "credits": 0
+  },
+  {
     "toolName": "system-mail-report",
     "title": "Dzienny raport statusu",
     "titleShort": "Dzienny raport",

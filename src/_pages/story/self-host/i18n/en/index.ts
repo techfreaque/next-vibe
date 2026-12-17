@@ -28,10 +28,10 @@ export const translations = {
       question:
         "Check my inbox every morning at {{time}} {{timezone}}. Flag what needs a reply and draft the answers for me.",
       answer:
-        "{{count}} emails need a reply, and I saved drafts for both in your notes. I’ll check again tomorrow at {{time}} {{timezone}}.",
+        "I saved {{count}} replies in your mail Drafts folder. I’ll check again tomorrow at {{time}} {{timezone}}.",
       taskName: "Morning inbox review",
       taskPrompt:
-        "Review the unread inbox messages from the tool result. Read the full message when you need more context. List the messages that need a reply and save reply drafts for review in {{path}}. Leave the originals unread and do not send replies.",
+        "Review unread mail received in the past 24 hours. Open messages when you need more context. Use the reply draft tool for messages that need an answer, and report how many drafts you saved.",
       drafts: {
         dentist: {
           subject: "Dentist appointment",

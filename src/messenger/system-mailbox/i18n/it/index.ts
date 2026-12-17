@@ -206,6 +206,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Salva bozza di risposta",
+      description:
+        "Salva una risposta nella cartella Bozze della posta per poterla rivedere.",
+      folder: "Cartella Bozze",
+      done: "Bozza salvata",
+      submit: "Salva bozza",
+      submitting: "Salvataggio della bozza…",
+    },
     unreadCount: "Da leggere",
     matchingCount: "Messaggi corrispondenti",
     uidValidity: {

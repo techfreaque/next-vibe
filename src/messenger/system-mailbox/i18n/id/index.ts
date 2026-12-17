@@ -204,6 +204,14 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Simpan draf balasan",
+      description: "Menyimpan balasan di folder Draf email untuk ditinjau.",
+      folder: "Folder Draf",
+      done: "Draf tersimpan",
+      submit: "Simpan draf",
+      submitting: "Menyimpan draf…",
+    },
     unreadCount: "Belum dibaca",
     matchingCount: "Pesan yang cocok",
     uidValidity: {

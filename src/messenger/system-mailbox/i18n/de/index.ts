@@ -202,6 +202,15 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Antwortentwurf speichern",
+      description:
+        "Speichert einen Antwortentwurf zur Prüfung im Entwurfsordner des Postfachs.",
+      folder: "Entwurfsordner",
+      done: "Entwurf gespeichert",
+      submit: "Entwurf speichern",
+      submitting: "Entwurf wird gespeichert…",
+    },
     unreadCount: "Ungelesen",
     matchingCount: "Passende Nachrichten",
     uidValidity: {

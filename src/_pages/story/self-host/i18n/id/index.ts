@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
       question:
         "Cek kotak masuk saya setiap pagi pukul {{time}} {{timezone}}. Beri tahu email mana yang perlu dibalas dan siapkan drafnya.",
       answer:
-        "Ada {{count}} email yang perlu dibalas dan drafnya sudah saya simpan di catatan Anda. Besok saya cek lagi pukul {{time}} {{timezone}}.",
+        "Saya menyimpan {{count}} balasan di folder Draf emailmu. Besok pukul {{time}} {{timezone}}, saya akan memeriksa kotak masuk lagi.",
       taskName: "Cek email setiap pagi",
       taskPrompt:
-        "Tinjau email belum dibaca dari hasil alat. Baca pesan lengkap jika perlu konteks tambahan. Daftar email yang perlu dibalas dan simpan drafnya di {{path}} untuk ditinjau. Biarkan pesan asli berstatus belum dibaca dan jangan kirim balasan.",
+        "Periksa email yang belum dibaca dari 24 jam terakhir. Buka pesan jika perlu konteks tambahan. Simpan balasan yang diperlukan di folder Draf dan laporkan jumlahnya.",
       drafts: {
         dentist: {
           subject: "Janji temu dokter gigi",

@@ -142,6 +142,29 @@ it("appends the original message with Seen to the selectable special-use Sent pa
   expect(appends).toEqual([{ raw, mailbox: "Mail/Envoyés", flags: ["\\Seen"] }]);
 });
 
+it("appends an editable reply to the selectable special-use Drafts path", async () => {
+  const { appendToDrafts } = await import("./imap-ops");
+  folders = {
+    Mail: {
+      attribs: ["\\Noselect"],
+      delimiter: "/",
+      children: {
+        Brouillons: {
+          attribs: ["\\Drafts"],
+          delimiter: "/",
+          children: {},
+        },
+      },
+    },
+  };
+  const raw = Buffer.from(
+    "Subject: Re: Fixture\r\nIn-Reply-To: <parent@example.com>\r\n\r\nDraft reply",
+  );
+  expect(await appendToDrafts(connection, raw)).toBe("Mail/Brouillons");
+  expect(appends).toEqual([{ raw, mailbox: "Mail/Brouillons", flags: ["\\Draft"] }]);
+  expect(writes).toEqual([]);
+});
+
 it("reports the server APPEND rejection and redacts mailbox credentials", async () => {
   const { appendToSent, describeSentFailure } = await import("./imap-ops");
   const raw = Buffer.from("Subject: Fixture\r\n\r\nSent copy");

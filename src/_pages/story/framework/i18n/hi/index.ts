@@ -210,6 +210,10 @@ export const translations: typeof enTranslations = {
       },
       title: "क्या पक्का है, क्या अभी नहीं",
     },
+    widget: {
+      preview: "विजेट की झलक",
+      description: "एक ही विजेट वेब, नेटिव ऐप, CLI, MCP और AI में रेंडर होता है।",
+    },
     steps: {
       define: {
         title: "एक बार define करें",

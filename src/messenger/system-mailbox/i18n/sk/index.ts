@@ -206,6 +206,14 @@ export const translations: typeof enTranslations = {
   },
 
   ops: {
+    replyDraft: {
+      title: "Uložiť koncept odpovede",
+      description: "Uloží odpoveď do priečinka s konceptmi na kontrolu.",
+      folder: "Priečinok s konceptmi",
+      done: "Koncept uložený",
+      submit: "Uložiť koncept",
+      submitting: "Ukladá sa koncept…",
+    },
     unreadCount: "Neprečítané",
     matchingCount: "Zodpovedajúce správy",
     uidValidity: {
