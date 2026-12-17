@@ -110,6 +110,31 @@ afterAll(async () => {
 });
 
 describe("task watchdog sweep", () => {
+  it("opens one timeout alert across concurrent checks of the same run", async () => {
+    const taskId = await insertRunningTask("concurrent-duration", {
+      startedMinutesAgo: TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS + 5,
+    });
+    const alerts: string[] = [];
+    const capture = { ...logger, error: (message: string): void => { alerts.push(message); } };
+    const [before, after] = await Promise.all([
+      TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1 }, capture),
+      TaskGuard.afterBilledStep({ taskId, threadId: null, kind: SpendKind.MODEL, amount: 1 }, capture),
+    ]);
+    expect(before).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
+    expect(after).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
+    expect(await incidentsFor(taskId)).toHaveLength(1);
+    expect(alerts).toEqual([expect.stringContaining("[TaskWatchdog] timeout")]);
+    await db
+      .update(cronTasks)
+      .set({
+        runStartedAt: new Date(Date.now() - TASK_WATCHDOG_CONFIG.maxDurationMs.default - MINUTE_MS),
+      })
+      .where(eq(cronTasks.id, taskId));
+    await TaskGuard.check(taskId, capture);
+    expect(await incidentsFor(taskId)).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
+  });
+
   it("stops a task past its duration cap with a TIMEOUT incident", async () => {
     const limitMin = TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS;
     const taskId = await insertRunningTask("duration", {

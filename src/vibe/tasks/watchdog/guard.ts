@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import { and, eq, gte, inArray, isNull, max, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, max, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   failInline,
@@ -106,9 +106,8 @@ export class TaskGuard {
   // ─── Incidents ────────────────────────────────────────────────────────────
 
   /**
-   * Open an incident and log it at error level (alerting path). An unresolved
-   * incident of the same task + type is not duplicated - it gets a fresh log
-   * line only, so a sweep that sees the same stuck task twice stays quiet.
+   * Open an incident and log it at error level (alerting path). Several
+   * enforcement checks can observe the same run crossing its limit.
    */
   static async recordIncident(
     params: {
@@ -117,51 +116,80 @@ export class TaskGuard {
       type: typeof TaskIncidentTypeValue;
       reason: string;
       metadata?: IncidentMetadata;
+      runStartedAt?: Date | null;
     },
     logger: EndpointLogger,
   ): Promise<ResponseType<TaskIncidentRow | null>> {
-    const metadata = params.metadata ?? {};
-    logger.error(
-      `[TaskWatchdog] ${params.type.split(".").pop() ?? params.type}: ${params.reason}`,
-      {
-        taskId: params.taskId,
-        taskName: params.taskName,
-        incidentType: params.type,
-        ...metadata,
-      },
-    );
+    const runStartedAt = params.runStartedAt?.toISOString();
+    const metadata = {
+      ...params.metadata,
+      ...(runStartedAt && { runStartedAt }),
+    };
     try {
-      const [open] = await db
-        .select({ id: taskIncidents.id })
-        .from(taskIncidents)
-        .where(
-          and(
-            eq(taskIncidents.taskId, params.taskId),
-            eq(taskIncidents.type, params.type),
-            isNull(taskIncidents.resolvedAt),
-            gte(taskIncidents.createdAt, new Date(Date.now() - 60 * 60 * 1000)),
-          ),
-        )
-        .limit(1);
-      if (open) {
-        return success(null);
+      const row = await db.transaction(async (tx) => {
+        const key = JSON.stringify([params.taskId, params.type]);
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
+        );
+        const [open] = await tx
+          .select({ id: taskIncidents.id })
+          .from(taskIncidents)
+          .where(
+            and(
+              eq(taskIncidents.taskId, params.taskId),
+              eq(taskIncidents.type, params.type),
+              params.runStartedAt
+                ? or(
+                    sql`${taskIncidents.metadata}->>'runStartedAt' = ${runStartedAt}`,
+                    and(
+                      sql`${taskIncidents.metadata}->>'runStartedAt' is null`,
+                      gte(taskIncidents.createdAt, params.runStartedAt),
+                    ),
+                  )
+                : and(
+                    isNull(taskIncidents.resolvedAt),
+                    gte(
+                      taskIncidents.createdAt,
+                      new Date(Date.now() - 60 * 60 * 1000),
+                    ),
+                  ),
+            ),
+          )
+          .limit(1);
+        if (open) {
+          return null;
+        }
+        const [incident] = await tx
+          .insert(taskIncidents)
+          .values({
+            taskId: params.taskId,
+            taskName: params.taskName,
+            type: params.type,
+            reason: params.reason,
+            metadata,
+          })
+          .returning();
+        return incident ?? null;
+      });
+      if (row || !params.runStartedAt) {
+        logger.error(
+          `[TaskWatchdog] ${params.type.split(".").pop() ?? params.type}: ${params.reason}`,
+          {
+            taskId: params.taskId,
+            taskName: params.taskName,
+            incidentType: params.type,
+            ...metadata,
+          },
+        );
       }
-      const [row] = await db
-        .insert(taskIncidents)
-        .values({
-          taskId: params.taskId,
-          taskName: params.taskName,
-          type: params.type,
-          reason: params.reason,
-          metadata,
-        })
-        .returning();
       return success(row);
     } catch (error) {
-      logger.error(
-        "[TaskWatchdog] Failed to persist incident",
-        parseError(error),
-      );
+      logger.error("[TaskWatchdog] Failed to persist incident", {
+        error: parseError(error).message,
+        taskId: params.taskId,
+        incidentType: params.type,
+        reason: params.reason,
+      });
       return failInline({
         message: "Failed to persist task incident",
         errorType: ErrorResponseTypes.DATABASE_ERROR,
@@ -418,6 +446,7 @@ export class TaskGuard {
             taskName,
             type,
             reason: limits.reason,
+            runStartedAt: task?.runStartedAt,
             metadata: {
               limit: limits.kind,
               ...(limits.kind === "duration" && {
