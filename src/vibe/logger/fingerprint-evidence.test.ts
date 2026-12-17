@@ -930,6 +930,27 @@ it("keeps high-volume tool fingerprints stable across samples", () => {
   ).not.toBe(outage);
 });
 
+it("keeps direct robots waits and binary file refusals attributable", () => {
+  const fingerprint = (
+    failureKind: string,
+    directLane: { phase?: string; contentType?: string },
+  ): ReturnType<typeof fingerprintFromEvidence> =>
+    fingerprintFromEvidence("error", null, "Fetch URL error", [
+      { failureStage: "direct-fetch", failureKind, directLane },
+    ]);
+
+  const robotsWait = fingerprint("deadline", { phase: "robots-request" });
+  expect(robotsWait).toBeDefined();
+  expect(fingerprint("deadline", { phase: "robots-body" })).not.toBe(robotsWait);
+  expect(fingerprint("deadline", { phase: "target-request" })).not.toBe(robotsWait);
+  const image = fingerprint("unsupported-content-type", { contentType: "image/png" });
+  expect(image).toBeDefined();
+  expect(fingerprint("unsupported-content-type", { contentType: "image/jpeg" }))
+    .toBe(image);
+  expect(fingerprint("unsupported-content-type", { contentType: "application/zip" }))
+    .not.toBe(image);
+});
+
 it("groups tool-call JSON parse failures by parser stage, not by offset or markup", () => {
   const message = "Failed to parse tool calls JSON";
   const failure = {

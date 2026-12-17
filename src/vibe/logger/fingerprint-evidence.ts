@@ -1079,6 +1079,28 @@ function getEvidence(
     const stage = field("failureStage");
     const kind = field("failureKind");
     if (typeof stage === "string" && typeof kind === "string") {
+      const lane = fields.get("directLane");
+      if (stage === "direct-fetch" && isEvidenceRecord(lane)) {
+        const phase = "phase" in lane ? lane.phase : undefined;
+        if (
+          kind === "deadline" &&
+          (phase === "robots-request" ||
+            phase === "robots-body" ||
+            phase === "target-request" ||
+            phase === "target-body")
+        ) {
+          return [stage, kind, phase];
+        }
+        if (kind === "unsupported-content-type" && "contentType" in lane) {
+          const mime = lane.contentType;
+          if (typeof mime === "string") {
+            const family = /^(image|audio|video)\//.exec(mime)?.[1];
+            if (family) {
+              return [stage, kind, family];
+            }
+          }
+        }
+      }
       return [stage, kind];
     }
   }
