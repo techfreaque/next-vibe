@@ -998,6 +998,31 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("lets an alternate answer when NanoGPT reports unavailable before output", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const original = sse([
+      data({ error: { message: "Service temporarily unavailable. Please try again later." } }),
+    ]);
+
+    const body = await withBufferedToolCalls(original, {
+      provider: "NanoGPT",
+      providerModel: "google/gemini-4-neon",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "aimlapi:google/gemini-4-neon", start },
+    }).text();
+
+    expect(body).toContain("Replacement.");
+    expect(resend).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported busy mid-stream",
+      expect.objectContaining({ recovered: true, retrying: false }),
+    );
+  });
+
   it("reports a v1-style busy failure after reasoning and preserves terminal usage", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));

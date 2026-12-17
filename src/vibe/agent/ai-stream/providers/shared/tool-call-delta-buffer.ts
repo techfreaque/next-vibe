@@ -964,6 +964,7 @@ async function* transformEvents(
       | "eof-before-finish"
       | "malformed-tool-call"
       | "upstream-timeout"
+      | "busy-before-output"
       | "busy-on-retry"
       | "empty-after-retries"
       | "empty-final-step",
@@ -992,9 +993,11 @@ async function* transformEvents(
             ? `[${opts.provider}] Final step after tool results returned no answer: failing over to the next route`
             : kind === "busy-on-retry"
               ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
-              : kind === "upstream-timeout"
-                ? `[${opts.provider}] Upstream timed out: failing over to the next route`
-                : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+              : kind === "busy-before-output"
+                ? `[${opts.provider}] Upstream unavailable before the answer: failing over to the next route`
+                : kind === "upstream-timeout"
+                  ? `[${opts.provider}] Upstream timed out: failing over to the next route`
+                  : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1813,6 +1816,13 @@ async function* transformEvents(
         // consecutive requests while the model had four more routes). One
         // busy answer stays a retry, never a hold.
         const busyOnRetry = busy && !upstreamTimedOut && retried;
+        const busyBeforeOutput =
+          opts.provider === "NanoGPT" &&
+          busy &&
+          !retried &&
+          !answerForwarded &&
+          (code === undefined || code === null) &&
+          /\bservice temporarily unavailable\b/i.test(errorMessage);
         // A second malformed reply or NanoGPT's explicit assembly failure
         // can take the alternate, including after a transport retry.
         const malformedOnRetry =
@@ -1862,7 +1872,11 @@ async function* transformEvents(
         // replaced the first attempt's.
         const malformedFailover = malformedBeforeOutput || malformedOnRetry;
         const failoverEligible =
-          interrupted || malformedFailover || busyOnRetry || timeoutFailover;
+          interrupted ||
+          malformedFailover ||
+          busyOnRetry ||
+          busyBeforeOutput ||
+          timeoutFailover;
         const failoverBlocked = failoverEligible
           ? failoverBlockedBy(
               malformedFailover || busyOnRetry || timeoutFailover,
@@ -1958,11 +1972,17 @@ async function* transformEvents(
               ? "malformed-tool-call"
               : busyOnRetry
                 ? "busy-on-retry"
-                : timeoutFailover
-                  ? "upstream-timeout"
-                  : "interrupted",
+                : busyBeforeOutput
+                  ? "busy-before-output"
+                  : timeoutFailover
+                    ? "upstream-timeout"
+                    : "interrupted",
             performance.now(),
-            (malformedFailover || busyOnRetry || timeoutFailover) && hasReceipt
+            (malformedFailover ||
+              busyOnRetry ||
+              busyBeforeOutput ||
+              timeoutFailover) &&
+              hasReceipt
               ? chunk
               : undefined,
           );
