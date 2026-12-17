@@ -1013,6 +1013,9 @@ export class LocalExecutionAsync {
         priority: CronTaskPriority.HIGH,
         enabled: false,
         runOnce: true,
+        // This goroutine uses the task watchdog. It never goes through the
+        // cron executor that enforces the cron row's per-attempt timeout.
+        timeout: null,
         lastExecutionStatus: CronTaskStatus.RUNNING,
         runStartedAt: new Date(),
         taskInput: input ?? {},
@@ -1028,6 +1031,7 @@ export class LocalExecutionAsync {
           lastExecutionStatus: CronTaskStatus.RUNNING,
           runStartedAt: new Date(),
           enabled: false,
+          timeout: null,
           taskInput: input ?? {},
           userId,
           updatedAt: new Date(),

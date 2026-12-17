@@ -106,14 +106,17 @@ it("settles a deadline once and keeps its result after a late report", async () 
     expect(lateReport.success).toBe(true);
 
     const [task] = await db
-      .select({ status: cronTasks.lastExecutionStatus })
+      .select({
+        status: cronTasks.lastExecutionStatus,
+        timeout: cronTasks.timeout,
+      })
       .from(cronTasks)
       .where(eq(cronTasks.id, taskId));
     const history = await db
       .select({ status: cronTaskExecutions.status })
       .from(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId));
-    expect(task?.status).toBe(CronTaskStatus.FAILED);
+    expect(task).toEqual({ status: CronTaskStatus.FAILED, timeout: null });
     expect(history).toEqual([{ status: CronTaskStatus.FAILED }]);
     expect(parked).toHaveBeenCalledTimes(1);
     expect(parked.mock.calls[0]?.[0].abortSignal.aborted).toBe(false);
