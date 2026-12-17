@@ -421,6 +421,11 @@ class Evidence(unittest.TestCase):
             {"api_request_id": "not-a-uuid"},
             {"request_content_length": "0"},
             {"logger": "http.log.access.unbottled_failures"},
+            {"upstream_error_class": "upstream-body-write"},
+            {"edge_error_class": "client-body-read"},
+            {"edge_error_class": "client-body-aborted", "upstream_error_class": "upstream-dial"},
+            {"bytes_read": -1},
+            {"duration": float("inf")},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(

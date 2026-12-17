@@ -639,6 +639,10 @@ def client_transport_archive(line, timestamp):
         return None
     if not isinstance(event, dict):
         return None
+    return client_transport_record(event, timestamp)
+
+
+def client_transport_record(event, timestamp):
     logger = event.get("logger")
     if logger not in CLIENT_TRANSPORT_LOGGERS:
         return None
@@ -699,8 +703,8 @@ def client_transport_archive(line, timestamp):
             receipt[key] = value
     if (
         logger == API_WRITE_LOGGER
-        and "edge_error_class" not in receipt
-        and "upstream_error_class" not in receipt
+        and not event.get("edge_error_class")
+        and not event.get("upstream_error_class")
         and receipt.get("status") in (0, 499)
         and "bytes_read" in receipt
         and "request_content_length" in receipt
@@ -721,32 +725,31 @@ def edge_upload_receipt(event):
     failure report says where the upload died, even when no app node ever saw
     the request.
     """
-    if event.get("logger") != API_WRITE_LOGGER or event.get("status") not in (0, 499):
+    if event.get("logger") != API_WRITE_LOGGER:
         return None
-    request_id = request_uuid(event.get("api_request_id"))
-    try:
-        announced = int(event.get("request_content_length") or 0)
-    except (TypeError, ValueError):
+    receipt = client_transport_record(event, None)
+    if not receipt or receipt["status"] not in (0, 499):
         return None
-    read = event.get("bytes_read")
-    duration = event.get("duration")
+    read = receipt.get("bytes_read")
+    announced = receipt.get("request_content_length")
+    elapsed = receipt.get("elapsed_ms")
     if (
-        not request_id
-        or type(read) is not int
-        or announced <= 0
+        receipt.get("edge_error_class") != "client-body-aborted"
+        or event.get("upstream_error_class") not in (None, "", "client-body-aborted")
+        or read is None
+        or announced is None
         or read >= announced
-        or not isinstance(duration, (int, float))
-        or isinstance(duration, bool)
+        or elapsed is None
     ):
         return None
     return (
         "warn",
         EDGE_UPLOAD_RECEIPT_MESSAGE,
         {
-            "edgeReceiptRequestId": request_id,
+            "edgeReceiptRequestId": receipt["api_request_id"],
             "bytesRead": read,
             "contentLength": announced,
-            "elapsedMs": int(duration * 1000),
+            "elapsedMs": elapsed,
         },
         None,
     )
