@@ -20,6 +20,7 @@ import { appResponseReceipt } from "./edge-incomplete-response";
 
 function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
   original: string | null;
+  prior: string | null;
   retry: string | null;
   edge: string | null;
   retryEdge: string | null;
@@ -38,13 +39,20 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
     if (typeof original === "string" && original.length > 0) {
       return {
         original,
+        prior: receiptId(entry["retryOfRequestId"]),
         retry: typeof retry === "string" && retry !== original ? retry : null,
         edge: receiptId(entry["edgeRequestId"]),
         retryEdge: receiptId(entry["retryEdgeRequestId"]),
       };
     }
   }
-  return { original: null, retry: null, edge: null, retryEdge: null };
+  return {
+    original: null,
+    prior: null,
+    retry: null,
+    edge: null,
+    retryEdge: null,
+  };
 }
 
 async function attemptReceipt(
@@ -117,20 +125,27 @@ export async function requestReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata> | null> {
-  const { original, retry, edge, retryEdge } = requestAttempts(metadata);
+  const { original, prior, retry, edge, retryEdge } = requestAttempts(metadata);
   if (original === null) {
     return null;
   }
-  if (!retry) {
-    return await httpAttemptReceipt(original, edge, store);
-  }
-  const [originalReceipt, retryReceipt] = await Promise.all([
+  const parent = prior !== original && prior !== retry ? prior : null;
+  const [originalReceipt, priorReceipt, retryReceipt] = await Promise.all([
     httpAttemptReceipt(original, edge, store),
-    httpAttemptReceipt(retry, retryEdge, store),
+    parent ? httpAttemptReceipt(parent, null, store) : null,
+    retry ? httpAttemptReceipt(retry, retryEdge, store) : null,
   ]);
   return {
     ...originalReceipt,
-    retryServerReceipt: { ...retryReceipt, serverReceiptRequestId: retry },
+    ...(priorReceipt && {
+      priorAttemptServerReceipt: {
+        ...priorReceipt,
+        serverReceiptRequestId: parent,
+      },
+    }),
+    ...(retryReceipt && {
+      retryServerReceipt: { ...retryReceipt, serverReceiptRequestId: retry },
+    }),
   };
 }
 

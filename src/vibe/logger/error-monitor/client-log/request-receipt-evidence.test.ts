@@ -111,6 +111,38 @@ describe("requestReceiptEvidence", () => {
     });
   });
 
+  test("finds the initiating request receipt on a terminal retry report", async () => {
+    const evidence = await requestReceiptEvidence(
+      [{ requestId: RETRY_ID, retryOfRequestId: ID }],
+      storeWith({
+        [ID]: JSON.stringify({
+          outcome: "client-left-before-response",
+          ingressRequestId: INGRESS_ID,
+          elapsedMs: 200,
+          at: Date.now(),
+        }),
+        [INGRESS_ID]: JSON.stringify({
+          outcome: "upstream-response-interrupted",
+          responseStatus: 200,
+          responseBytes: 512,
+          elapsedMs: 250,
+          at: Date.now(),
+        }),
+      }),
+    );
+    expect(evidence).toMatchObject({
+      serverReceipt: "none-recorded",
+      priorAttemptServerReceipt: {
+        serverReceiptRequestId: ID,
+        serverReceiptOutcome: "client-left-before-response",
+        responseServerReceipt: {
+          edgeRequestId: INGRESS_ID,
+          appResponseBytes: 512,
+        },
+      },
+    });
+  });
+
   test.each([true, false])(
     "keeps the original and retry outcomes distinct (original recorded=%s)",
     async (originalRecorded) => {
