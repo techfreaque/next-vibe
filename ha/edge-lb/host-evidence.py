@@ -1288,7 +1288,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     for reader in readers:
         reader.start()
     groups = {}
-    public_disconnect_ids = set()
+    public_disconnects = {}
     postgres_samples = {}
     postgres_statements = {}
     docker_errors = []
@@ -1336,7 +1336,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 ):
                     # The public hop independently proved either a closed response
                     # writer or a canceled incoming request during an upstream read.
-                    public_disconnect_ids.add(request_id)
+                    public_disconnects[request_id] = timestamp[:10]
                 backend_pid = details.pop("postgresBackendPid", None)
                 key = (level, message, tuple(sorted(details.items())))
                 if backend_pid is not None:
@@ -1395,18 +1395,30 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 f"docker logs failed for {name} (exit {code}): {error or 'no Docker stderr'}"
             )
         record_log_gap(db, name, start, end, reason)
-    # A single downstream close can yield one warning on each inner hop.
-    # Require the verified public close in this batch under the same ingress
-    # ID. A standalone relay failure remains actionable, as does any read EOF.
+    if role == "caddy" and cfg and not archive_only:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS public_response_disconnects"
+            "(request_id TEXT PRIMARY KEY, day TEXT NOT NULL)"
+        )
+        db.executemany(
+            "INSERT OR IGNORE INTO public_response_disconnects VALUES (?,?)",
+            public_disconnects.items(),
+        )
+    # A single close can yield warnings at the inner hops on either side of
+    # a collection boundary. Only a public close with the exact ingress ID
+    # explains a relay writer failure. An unmatched relay failure or upstream
+    # EOF still reaches the error monitor.
     for (level, message, detail_items), (count, first, last, sample_ids) in sorted(
         groups.items(), key=lambda item: item[1][2]
     ):
         details = dict(detail_items)
-        if (
-            details.get("downstreamWriterClosed")
-            and details.get("edgeRequestId") in public_disconnect_ids
-        ):
-            level = "info"
+        request_id = details.get("edgeRequestId")
+        if details.get("downstreamWriterClosed") and request_id:
+            if db.execute(
+                "SELECT 1 FROM public_response_disconnects WHERE request_id=?",
+                (request_id,),
+            ).fetchone():
+                level = "info"
         metadata = {
             "reportedBy": cfg["node"],
             "container": name,
@@ -2060,6 +2072,10 @@ def main():
             datetime.datetime.now(datetime.UTC).date() - datetime.timedelta(days=30)
         ).isoformat()
         db.execute("DELETE FROM archive.lines WHERE day<?", (cutoff,))
+        if db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='public_response_disconnects'"
+        ).fetchone():
+            db.execute("DELETE FROM public_response_disconnects WHERE day<?", (cutoff,))
     return 0
 
 
