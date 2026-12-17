@@ -5,8 +5,10 @@
  * stays with the route; a refusal by the next route stands.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { APICallError } from "@ai-sdk/provider";
+import { streamText } from "ai";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
@@ -21,6 +23,8 @@ import {
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "./content-refusal-failover";
+import { createNanoGPT } from "./nano-gpt";
+import { clearRouteStalls } from "./route-stall-breaker";
 
 const options: LanguageModelV4CallOptions = { prompt: [] };
 
@@ -81,6 +85,44 @@ function fakeModel(
 }
 
 describe("content-policy failover", () => {
+  it("uses an alternate after NanoGPT exhausts its bare gateway retry", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const send = mock(async () =>
+      new Response("", {
+        status: 502,
+        headers: { server: "Caddy", "retry-after-ms": "1" },
+      }),
+    );
+    const primary = createNanoGPT(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    ).chat("fixture-bare-502-failover");
+    const alternate = partsModel("alternate", [
+      { type: "stream-start", warnings: [] },
+      { type: "text-start", id: "answer" },
+      { type: "text-delta", id: "answer", delta: "alternate" },
+      { type: "text-end", id: "answer" },
+      { ...finish, finishReason: { unified: "stop", raw: "stop" } },
+    ]);
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      primary,
+      async () => ({ model: alternate, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+    );
+
+    try {
+      expect(await streamText({ model, prompt: "Offline fixture" }).text).toBe("alternate");
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(alternate.calls).toBe(1);
+      expect(outcomes).toMatchObject([
+        { kind: "provider-unreachable", recovered: true },
+      ]);
+    } finally {
+      clearRouteStalls();
+    }
+  });
+
   it("uses the alternate's output limit after the route switches", async () => {
     const budgets: (number | undefined)[] = [];
     const primary = fakeModel("primary", [contentPolicy()]);
@@ -223,7 +265,7 @@ async function readParts(
   return parts;
 }
 
-const finish: LanguageModelV4StreamPart = {
+const finish: Extract<LanguageModelV4StreamPart, { type: "finish" }> = {
   type: "finish",
   finishReason: { unified: "error", raw: undefined },
   usage: {

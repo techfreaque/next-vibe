@@ -167,6 +167,16 @@ export function classifyRouteRefusal(
       return null;
     }
   }
+  // The NanoGPT adapter makes its second bare gateway 502 non-retryable.
+  // No completion started, so an eligible alternate can take the request.
+  if (
+    error.statusCode === 502 &&
+    !error.isRetryable &&
+    error.responseBody === "" &&
+    error.responseHeaders?.server?.toLowerCase() === "caddy"
+  ) {
+    return "provider-unreachable";
+  }
   if (error.statusCode === 503 && !error.isRetryable) {
     try {
       return serviceUnavailableErrorSchema.safeParse(
