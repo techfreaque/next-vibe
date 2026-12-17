@@ -275,6 +275,16 @@ export class MidStreamCompactingHandler {
       ctx,
       logger,
       toolExecutionContext: params.toolExecutionContext,
+      midStreamPartition: {
+        triggerTokens: params.threshold,
+        fixedContextTokens: estimateModelMessageTokens([
+          ...systemMessages,
+          ...head,
+        ]),
+        priorSummaryTokens: estimateModelMessageTokens(priorSummaries),
+        middleTokens,
+        recentTokens: estimateModelMessageTokens(recentTurns),
+      },
     });
 
     if (outcome.status === "route-paused") {

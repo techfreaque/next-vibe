@@ -335,6 +335,7 @@ export async function runCompactingLLM(params: {
   abortSignal: AbortSignal;
   ctx: ToolExecutionContextImpl;
   logger: EndpointLogger;
+  midStreamPartition?: CompactionProviderTiming["midStreamPartition"];
   /**
    * The execution chain's context: a NanoGPT refusal before any output
    * (paused model family, content policy) moves the summary to the model's
@@ -647,6 +648,7 @@ export async function runCompactingLLM(params: {
     elapsedMs: 0,
     preparationMs: Math.round(monotonicStartedAt - preparationStartedAt),
     summaryChars: 0,
+    midStreamPartition: params.midStreamPartition,
   };
   const elapsedMs = (): number =>
     Math.round(performance.now() - monotonicStartedAt);

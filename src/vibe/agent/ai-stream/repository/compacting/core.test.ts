@@ -300,6 +300,13 @@ it.each([
         abortSignal: outer.signal,
         ctx,
         logger,
+        midStreamPartition: {
+          triggerTokens: 32_000,
+          fixedContextTokens: 2_500,
+          priorSummaryTokens: 1_500,
+          middleTokens: 22_000,
+          recentTokens: 8_000,
+        },
       });
 
       if (outcome === "input-context-exceeded") {
@@ -412,6 +419,13 @@ it.each([
             providerModel: ChatModelId.GLM_5_3_UNCENSORED,
             requestedReasoningEffort: "high",
             firstSummaryMs: expect.any(Number),
+            midStreamPartition: {
+              triggerTokens: 32_000,
+              fixedContextTokens: 2_500,
+              priorSummaryTokens: 1_500,
+              middleTokens: 22_000,
+              recentTokens: 8_000,
+            },
             summaryDeltaCount: 2,
             preparationMs: expect.any(Number),
             settlementMs: expect.any(Number),

@@ -291,6 +291,69 @@ it("counts a system prompt build that waited on the embedding API, with its stag
   }
 });
 
+it("keeps receipts for repeated compactions on the same slow turn", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const partition = {
+      triggerTokens: 32_000,
+      fixedContextTokens: 4_000,
+      priorSummaryTokens: 2_000,
+      middleTokens: 24_000,
+      recentTokens: 9_000,
+    };
+    for (const { stepIndex, elapsedMs } of [
+      { stepIndex: 1, elapsedMs: 21_000 },
+      { stepIndex: 2, elapsedMs: 73_000 },
+    ]) {
+      const prepared = timing.stepPreparation(stepIndex, "prepareMs");
+      const compacted = timing.stepPreparationPhase(stepIndex, "compaction");
+      now += elapsedMs;
+      timing.recordCompactionProvider({
+        apiProvider: "nano-gpt",
+        providerModel: "fixture-model",
+        providerRequestId: `fixture-compaction-${stepIndex}`,
+        estimatedInputTokens: 30_000,
+        inputMessageCount: 10,
+        requestedReasoningEffort: null,
+        elapsedMs,
+        sdkProviderMs: elapsedMs,
+        summaryChars: 4_000,
+        midStreamPartition: partition,
+      });
+      compacted?.();
+      prepared?.();
+      timing.startStep(stepIndex);
+    }
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "nano-gpt",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      expect.objectContaining({
+        slowPhase: "step-compaction",
+        slowTurnTiming: expect.objectContaining({
+          stepCompactions: {
+            total: 2,
+            samples: [
+              expect.objectContaining({ stepIndex: 2, midStreamPartition: partition }),
+              expect.objectContaining({ stepIndex: 1, providerRequestId: "fixture-compaction-1" }),
+            ],
+          },
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it.each([undefined, "eden-ai-tts"])("attributes endLoop speech inside a slow step finalization (%s)", (vendor) => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

@@ -431,6 +431,13 @@ export type CompactionProviderTiming = {
   lastSummaryMs?: number;
   summaryDeltaCount?: number;
   longestSummaryGapMs?: number;
+  midStreamPartition?: {
+    triggerTokens: number;
+    fixedContextTokens: number;
+    priorSummaryTokens: number;
+    middleTokens: number;
+    recentTokens: number;
+  };
   inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
@@ -1954,6 +1961,23 @@ export class TurnTiming {
             : slowPhase === "step-compaction" && slowStepIndex !== undefined
               ? this.stepCompactionProvider.get(slowStepIndex)
               : undefined,
+        stepCompactions:
+          slowPhase === "step-compaction" &&
+          this.stepCompactionProvider.size > 1
+            ? {
+                total: this.stepCompactionProvider.size,
+                samples: [...this.stepCompactionProvider.entries()]
+                  .toSorted(([, a], [, b]) => b.elapsedMs - a.elapsedMs)
+                  .slice(0, 5)
+                  .map(([stepIndex, sample]) => ({
+                    stepIndex,
+                    apiProvider: sample.apiProvider,
+                    providerRequestId: sample.providerRequestId,
+                    elapsedMs: sample.elapsedMs,
+                    midStreamPartition: sample.midStreamPartition,
+                  })),
+              }
+            : undefined,
         systemPromptStages:
           slowPhase === "systemPrompt" && this.systemPromptStages.size > 0
             ? Object.fromEntries(
