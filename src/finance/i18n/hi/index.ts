@@ -401,6 +401,16 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "{{rate}} प्रति घंटे की मौजूदा खर्च दर पर {{provider}} का {{balance}} बैलेंस करीब {{hours}} घंटे चलेगा।",
+      assigned:
+        "{{rate}} प्रति घंटे की मौजूदा खर्च दर पर {{provider}} की सक्रिय API कुंजियों का {{balance}} बैलेंस करीब {{hours}} घंटे चलेगा।",
+      unverified:
+        "मौजूदा बैलेंस की पुष्टि नहीं हो सकी। सेवा प्रदाता के पास बैलेंस और हाल का उपयोग देखें।",
+      assign: "खाते के वॉलेट में मौजूद {{amount}} सक्रिय API कुंजी को आवंटित करें।",
+      topUp: "बैलेंस रिचार्ज करें या पता लगाएँ कि किन अनुरोधों पर खर्च हो रहा है।",
+    },
     title: "फ़ाइनेंस इन्जेस्ट",
     titleShort: "इन्जेस्ट",
     description:

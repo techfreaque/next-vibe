@@ -435,6 +435,17 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Dengan pengeluaran {{rate}} per jam, saldo {{provider}} sebesar {{balance}} akan bertahan sekitar {{hours}} jam.",
+      assigned:
+        "Dengan pengeluaran {{rate}} per jam, saldo {{balance}} pada kunci API aktif {{provider}} akan bertahan sekitar {{hours}} jam.",
+      unverified:
+        "Saldo terbaru tidak dapat diverifikasi. Periksa saldo dan pemakaian terakhir di penyedia.",
+      assign: "Alokasikan {{amount}} dari dompet akun ke kunci API aktif.",
+      topUp:
+        "Isi ulang saldo atau cari tahu permintaan mana yang menghabiskan saldo.",
+    },
     title: "Sinkronisasi data keuangan",
     titleShort: "Sinkronisasi",
     description:

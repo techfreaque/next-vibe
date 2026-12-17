@@ -483,6 +483,7 @@ export interface BalanceRunwayInput {
  */
 export function detectBalanceRunway(
   input: BalanceRunwayInput,
+  t: FinanceT,
 ): AlertCandidate | null {
   const { balanceUsd, spendUsd, elapsedHours } = input;
   if (
@@ -499,19 +500,28 @@ export function detectBalanceRunway(
     return null;
   }
   const { unassignedUsd } = input;
-  const balanceLabel =
-    unassignedUsd === undefined ? "balance" : "active API key balance";
+  const runway = t(
+    unassignedUsd === undefined
+      ? "ingest.runway.balance"
+      : "ingest.runway.assigned",
+    {
+      provider: input.providerLabel,
+      balance: money(balanceUsd),
+      rate: money(perHour),
+      hours: round2(runwayHours),
+    },
+  );
   const action = input.liveBalanceUnavailable
-    ? "The latest balance could not be verified. Check the provider balance and recent usage."
+    ? t("ingest.runway.unverified")
     : unassignedUsd !== undefined && unassignedUsd > 0
-      ? `Assign the ${money(unassignedUsd)} in the account wallet to the active API key.`
-      : "Top up or find the traffic driving it before it runs out.";
+      ? t("ingest.runway.assign", { amount: money(unassignedUsd) })
+      : t("ingest.runway.topUp");
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: AlertSeverity.WARNING,
     subject: input.provider,
     dedupKey: `low-balance:${input.provider}:runway`,
-    message: `${input.providerLabel} ${balanceLabel} ${money(balanceUsd)} lasts about ${round2(runwayHours)}h at the current burn of ${money(perHour)}/h. ${action}`,
+    message: `${runway} ${action}`,
     metadata: {
       balanceUsd: round2(balanceUsd),
       perHourUsd: round2(perHour),

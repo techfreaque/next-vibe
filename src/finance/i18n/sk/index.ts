@@ -440,6 +440,16 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Pri výdavkoch {{rate}} za hodinu vydrží zostatok {{balance}} u poskytovateľa {{provider}} ešte približne {{hours}} h.",
+      assigned:
+        "Pri výdavkoch {{rate}} za hodinu vydrží kredit {{balance}} na aktívnych kľúčoch API u poskytovateľa {{provider}} ešte približne {{hours}} h.",
+      unverified:
+        "Aktuálny zostatok sa nepodarilo overiť. Skontrolujte zostatok a nedávne čerpanie u poskytovateľa.",
+      assign: "Priraďte {{amount}} z peňaženky účtu k aktívnemu kľúču API.",
+      topUp: "Dobite kredit alebo zistite, ktoré požiadavky spôsobujú výdavky.",
+    },
     title: "Import finančných údajov",
     titleShort: "Importovať",
     description:

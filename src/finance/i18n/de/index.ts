@@ -440,6 +440,18 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Bei Ausgaben von {{rate}} pro Stunde reicht das Guthaben von {{balance}} bei {{provider}} noch rund {{hours}} Stunden.",
+      assigned:
+        "Bei Ausgaben von {{rate}} pro Stunde reicht das Guthaben von {{balance}} auf den aktiven API-Schlüsseln bei {{provider}} noch rund {{hours}} Stunden.",
+      unverified:
+        "Das aktuelle Guthaben ließ sich nicht bestätigen. Prüfen Sie beim Anbieter das Guthaben und die letzten Abbuchungen.",
+      assign:
+        "Weisen Sie dem aktiven API-Schlüssel die {{amount}} aus dem Kontoguthaben zu.",
+      topUp:
+        "Laden Sie Guthaben auf oder prüfen Sie, welche Anfragen die Kosten verursachen.",
+    },
     title: "Finanz-Abruf",
     titleShort: "Abruf",
     description:

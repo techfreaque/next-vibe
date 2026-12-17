@@ -437,6 +437,18 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Au rythme actuel de {{rate}} par heure, le solde de {{balance}} chez {{provider}} couvrira environ {{hours}} heures.",
+      assigned:
+        "Au rythme actuel de {{rate}} par heure, le solde de {{balance}} affecté aux clés API actives chez {{provider}} couvrira environ {{hours}} heures.",
+      unverified:
+        "Le solde actuel n’a pas pu être vérifié. Consultez le solde et l’utilisation récente chez le fournisseur.",
+      assign:
+        "Affectez les {{amount}} du portefeuille du compte à la clé API active.",
+      topUp:
+        "Rechargez le solde ou identifiez les requêtes à l’origine de ces dépenses.",
+    },
     title: "Collecte financière",
     titleShort: "Collecte",
     description:

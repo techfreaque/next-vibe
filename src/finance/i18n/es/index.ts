@@ -438,6 +438,18 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Al ritmo actual de {{rate}} por hora, el saldo de {{balance}} en {{provider}} durará unas {{hours}} horas.",
+      assigned:
+        "Al ritmo actual de {{rate}} por hora, el saldo de {{balance}} asignado a las claves API activas de {{provider}} durará unas {{hours}} horas.",
+      unverified:
+        "No se pudo verificar el saldo actual. Consulta el saldo y el consumo reciente en el proveedor.",
+      assign:
+        "Asigna los {{amount}} del monedero de la cuenta a la clave API activa.",
+      topUp:
+        "Recarga el saldo o identifica las solicitudes que están generando el gasto.",
+    },
     title: "Ingesto financiero",
     titleShort: "Ingesto",
     description:

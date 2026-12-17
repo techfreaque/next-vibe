@@ -414,6 +414,17 @@ export const translations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "At the current rate of {{rate}} per hour, the {{provider}} balance of {{balance}} will last about {{hours}} hours.",
+      assigned:
+        "At the current rate of {{rate}} per hour, the {{provider}} balance of {{balance}} on active API keys will last about {{hours}} hours.",
+      unverified:
+        "The latest balance could not be verified. Check the provider balance and recent usage.",
+      assign:
+        "Assign the {{amount}} in the account wallet to the active API key.",
+      topUp: "Top up or identify the traffic that is using the balance.",
+    },
     title: "Finance Ingest",
     titleShort: "Ingest",
     description:

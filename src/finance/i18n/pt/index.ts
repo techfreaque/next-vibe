@@ -439,6 +439,18 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Com o gasto atual de {{rate}} por hora, o saldo de {{balance}} na {{provider}} deve durar cerca de {{hours}} horas.",
+      assigned:
+        "Com o gasto atual de {{rate}} por hora, o saldo de {{balance}} nas chaves de API ativas da {{provider}} deve durar cerca de {{hours}} horas.",
+      unverified:
+        "Não foi possível verificar o saldo atual. Confira o saldo e o uso recente no provedor.",
+      assign:
+        "Atribua os {{amount}} da carteira da conta à chave de API ativa.",
+      topUp:
+        "Recarregue o saldo ou identifique as solicitações que estão gerando os gastos.",
+    },
     title: "Coleta de dados financeiros",
     titleShort: "Coleta de dados",
     description:

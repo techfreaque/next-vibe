@@ -427,6 +427,16 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Przy wydatkach rzędu {{rate}} na godzinę saldo {{provider}} wynoszące {{balance}} wystarczy na około {{hours}} godz.",
+      assigned:
+        "Przy wydatkach rzędu {{rate}} na godzinę środki przypisane do aktywnych kluczy API {{provider}}, w wysokości {{balance}}, wystarczą na około {{hours}} godz.",
+      unverified:
+        "Nie udało się potwierdzić aktualnego salda. Sprawdź saldo i najnowsze zużycie u dostawcy.",
+      assign: "Przypisz {{amount}} z portfela konta do aktywnego klucza API.",
+      topUp: "Doładuj saldo lub sprawdź, które zapytania generują koszty.",
+    },
     title: "Pobranie danych finansowych",
     titleShort: "Pobranie",
     description:

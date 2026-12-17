@@ -1983,7 +1983,7 @@ describe("finance ingest (mocked externals)", () => {
     {
       wallet: 1000,
       refreshed: 237,
-      message: "active API key balance $11.85 lasts about 3.12h",
+      message: "balance of $11.85 on active API keys will last about 3.12 hours",
     },
   ])("rechecks uncensored.ai runway with $wallet wallet credits", async ({
     wallet,
@@ -4006,23 +4006,24 @@ describe("detectBalanceRunway", () => {
     minSpikeUsd: 2,
   };
   it("warns when the balance covers under six hours at the current burn", () => {
-    const alert = detectBalanceRunway({
-      ...input,
-      balanceUsd: 35.3,
-      spendUsd: 9.35,
-      elapsedHours: 1,
-    });
+    const alert = detectBalanceRunway(
+      { ...input, balanceUsd: 35.3, spendUsd: 9.35, elapsedHours: 1 },
+      t,
+    );
     expect(alert?.type).toBe(FinanceAlertType.LOW_BALANCE);
     expect(alert?.dedupKey).toBe(`low-balance:${FinanceSource.UNCENSORED_AI}:runway`);
   });
   it("reports the observed runway when the live balance is unavailable", () => {
-    const alert = detectBalanceRunway({
-      ...input,
-      balanceUsd: 11.85,
-      spendUsd: 3.8,
-      elapsedHours: 1,
-      liveBalanceUnavailable: true,
-    });
+    const alert = detectBalanceRunway(
+      {
+        ...input,
+        balanceUsd: 11.85,
+        spendUsd: 3.8,
+        elapsedHours: 1,
+        liveBalanceUnavailable: true,
+      },
+      t,
+    );
     expect(alert?.metadata).toMatchObject({
       balanceUsd: 11.85,
       liveBalanceUnavailable: true,
@@ -4031,13 +4032,13 @@ describe("detectBalanceRunway", () => {
   });
   it("stays quiet with a long runway, tiny spend or empty wallet", () => {
     expect(
-      detectBalanceRunway({ ...input, balanceUsd: 100, spendUsd: 9, elapsedHours: 1 }),
+      detectBalanceRunway({ ...input, balanceUsd: 100, spendUsd: 9, elapsedHours: 1 }, t),
     ).toBeNull();
     expect(
-      detectBalanceRunway({ ...input, balanceUsd: 3, spendUsd: 1, elapsedHours: 1 }),
+      detectBalanceRunway({ ...input, balanceUsd: 3, spendUsd: 1, elapsedHours: 1 }, t),
     ).toBeNull();
     expect(
-      detectBalanceRunway({ ...input, balanceUsd: 0, spendUsd: 9, elapsedHours: 1 }),
+      detectBalanceRunway({ ...input, balanceUsd: 0, spendUsd: 9, elapsedHours: 1 }, t),
     ).toBeNull();
   });
 });

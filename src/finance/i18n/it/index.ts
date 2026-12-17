@@ -437,6 +437,18 @@ export const translations: typeof enTranslations = {
     },
   },
   ingest: {
+    runway: {
+      balance:
+        "Con una spesa di {{rate}} all’ora, il saldo di {{balance}} su {{provider}} durerà circa {{hours}} ore.",
+      assigned:
+        "Con una spesa di {{rate}} all’ora, il saldo di {{balance}} assegnato alle chiavi API attive su {{provider}} durerà circa {{hours}} ore.",
+      unverified:
+        "Non è stato possibile verificare il saldo attuale. Controlla il saldo e l’utilizzo recente presso il fornitore.",
+      assign:
+        "Assegna alla chiave API attiva i {{amount}} disponibili nel portafoglio dell’account.",
+      topUp:
+        "Ricarica il saldo o individua le richieste che generano la spesa.",
+    },
     title: "Ingestione finanziaria",
     titleShort: "Ingest",
     description:

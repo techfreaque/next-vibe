@@ -751,6 +751,7 @@ export class FinanceRepository {
           balance && balance.balanceUsd !== null
             ? { ...runway, ...balance }
             : { ...runway, liveBalanceUnavailable: true },
+          t,
         );
         if (candidate) {
           candidates.push(candidate);
@@ -1163,7 +1164,7 @@ export class FinanceRepository {
             elapsedHours: delta.elapsedHours,
             minSpikeUsd: thresholds.minSpikeUsd,
           };
-          if (detectBalanceRunway(runway)) {
+          if (detectBalanceRunway(runway, t)) {
             runways.push(runway);
           }
         }
