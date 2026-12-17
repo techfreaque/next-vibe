@@ -526,6 +526,7 @@ export async function generateWithAimlapi(params: {
   aspectRatio?: string;
   /** Reference image (data URI or URL) for Seedream, Gemini and GPT Image. */
   inputMediaUrl?: string;
+  nextRouteAvailable?: boolean;
   onProviderJobId?: (providerJobId: string) => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -552,6 +553,7 @@ export async function generateWithAimlapi(params: {
     safetyIdentifier,
     aspectRatio,
     inputMediaUrl,
+    nextRouteAvailable,
     onProviderJobId,
     logger,
     locale,
@@ -766,6 +768,7 @@ export async function generateWithAimlapi(params: {
         }
         if (
           !modelUnderMaintenance &&
+          !(nextRouteAvailable && transientHttp5xx) &&
           (transientHttp5xx ||
             transientProxyTimeout ||
             transientStagingDnsFailure) &&

@@ -790,6 +790,29 @@ describe("generateWithAimlapi", () => {
     expect(calls).toHaveLength(1);
   });
 
+  test("lets a configured alternate take over after a Nano Banana job returned no image", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ error: { message: "The provider completed without returning any image output." } }, 500),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel: "google/gemini-nano-banana-3",
+      prompt: "edit lighting",
+      inputMediaUrl: "data:image/png;base64,AAAA",
+      nextRouteAvailable: true,
+      safetyIdentifier,
+      logger,
+      locale: "en-GLOBAL",
+      fetchImpl,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      message: expect.stringContaining("HTTP 500"),
+    });
+    expect(calls).toHaveLength(1);
+  });
+
   test("logs both attempts when HTTP 5xx persists on retry", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {

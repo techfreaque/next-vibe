@@ -826,6 +826,7 @@ export class ImageGenerationRepository {
               safetyIdentifier: aimlapiSafetyIdentifier(user),
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
+              nextRouteAvailable,
               onProviderJobId: recordProviderJobId,
               logger,
               locale,
