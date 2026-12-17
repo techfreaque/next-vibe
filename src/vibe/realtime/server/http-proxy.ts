@@ -99,6 +99,8 @@ interface RecentRequest {
   nativeFetchPhase?: "response-headers" | "response-body";
   /** Start of an outstanding read from Bun's native response stream. */
   nativeReadStartedAt?: number;
+  /** Receipt clocks and byte offset for the outstanding native read. */
+  nativeHeadersAt?: number;
   /**
    * Body handed to the client as the native upstream stream: `bytes` is the
    * declared length, not a count (the proxy never touches the chunks).
@@ -134,6 +136,8 @@ const recentNativeReads: {
   startedAt: number;
   endedAt: number;
   bytesRead: number;
+  byteOffset: number;
+  outcome: "chunk" | "eof" | "failed" | "cancelled";
 }[] = [];
 
 /** Route without ids or opaque tokens (the query is never stored). */
@@ -198,7 +202,7 @@ export function summarizeNativeBodyReads(
     if (overlapMs > 0) {
       reads.push({
         overlapMs,
-        detail: `${read.method} ${read.path} ${String(read.endedAt - read.startedAt)}ms read (${String(read.bytesRead)} bytes)`,
+        detail: `${read.method} ${read.path} ${String(read.endedAt - read.startedAt)}ms read (${String(read.bytesRead)} bytes), ${read.outcome} at byte ${String(read.byteOffset)}, ${String(Math.round(overlapMs))}ms overlap`,
       });
     }
   }
@@ -211,7 +215,7 @@ export function summarizeNativeBodyReads(
     if (startedAt !== undefined && overlapMs > 0) {
       reads.push({
         overlapMs,
-        detail: `${entry.method} ${routeClass(entry.path)} ${String(to - startedAt)}ms pending read`,
+        detail: `${entry.method} ${routeClass(entry.path)} ${String(to - startedAt)}ms pending read at byte ${String(entry.bytes ?? 0)}, ${String(Math.round(overlapMs))}ms overlap${entry.nativeHeadersAt === undefined ? "" : `, read started ${String(startedAt - entry.nativeHeadersAt)}ms after headers`}`,
       });
     }
   }
@@ -1050,6 +1054,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   }
   const previousUpstreamResponseAt = lastUpstreamOkAt;
   lastUpstreamOkAt = Date.now();
+  if (tracked) {
+    tracked.nativeHeadersAt = lastUpstreamOkAt;
+  }
   const resHeaders = new Headers();
   const hop = hopByHopHeaders(upstream.headers.get("connection"));
   upstream.headers.forEach((value, key) => {
@@ -1155,7 +1162,10 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
         if (tracked) {
           tracked.nativeReadStartedAt = startedAt;
         }
+        const byteOffset = responseBytes;
         let bytesRead = 0;
+        let outcome: (typeof recentNativeReads)[number]["outcome"] =
+          "cancelled";
         try {
           const { done, value } = await reader.read();
           // cancel() can run while this pull awaits the upstream.
@@ -1163,6 +1173,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             return;
           }
           if (done) {
+            outcome = "eof";
             streamController.close();
             finished = true;
             endTracking(inFlight);
@@ -1173,11 +1184,13 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             tracked.bytes = responseBytes;
           }
           bytesRead = value.byteLength;
+          outcome = "chunk";
           streamController.enqueue(value);
         } catch (error) {
           if (finished) {
             return;
           }
+          outcome = "failed";
           finished = true;
           endTracking(inFlight);
           // Upstream died mid-body: the browser gets a truncated response
@@ -1225,6 +1238,8 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
                 startedAt,
                 endedAt,
                 bytesRead,
+                byteOffset,
+                outcome,
               });
               if (recentNativeReads.length > MAX_RECENT_NATIVE_READS) {
                 recentNativeReads.shift();

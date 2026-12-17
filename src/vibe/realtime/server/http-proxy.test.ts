@@ -1200,6 +1200,7 @@ it("lets an open page response continue streaming past the header deadline", asy
     const windowEnd = Date.now();
     const bodyReads = summarizeNativeBodyReads(startedAt, windowEnd);
     expect(bodyReads).toMatch(/GET \/en-US\/story \d+ms read \(4 bytes\)/);
+    expect(bodyReads).toMatch(/chunk at byte 6, \d+ms overlap/);
     expect(bodyReads).not.toContain("fixture-private");
     expect(
       summarizeNativeBodyReads(windowEnd + 1, windowEnd + 5),
@@ -1250,7 +1251,8 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
     finish.resolve();
     expect(await reading).toBe("first last");
     expect(pending).not.toBeNull();
-    expect(sample).toContain("GET /en-US/story 10ms pending read");
+    expect(sample).toContain("GET /en-US/story 10ms pending read at byte 6, 5ms overlap");
+    expect(sample).toMatch(/read started \d+ms after headers/);
     expect(sample).not.toContain("fixture-private");
   } finally {
     finish.resolve();
