@@ -5,6 +5,7 @@ import { scopedTranslation } from "./i18n";
 import {
   buildDeletedAttachmentNotFoundResponse,
   isDeletedThreadImageLoad,
+  isExternalMissingAttachmentNavigation,
   isMissingAttachmentNavigation,
   isStaleDeletedAttachmentNavigation,
   isForeignAnonymousCaller,
@@ -135,6 +136,18 @@ describe("deleted thread attachment document navigation", () => {
 });
 
 describe("missing and deleted attachment classes", () => {
+  it("recognizes an external document link to a missing file without an activation header", () => {
+    const request = navRequest({
+      headers: { "sec-fetch-site": "cross-site", "sec-fetch-user": null },
+    });
+    expect(isExternalMissingAttachmentNavigation("attachment-thread-has-no-matching-file", request)).toBe(true);
+    expect(isExternalMissingAttachmentNavigation("attachment-thread-access-denied", request)).toBe(false);
+    const embedded = navRequest({
+      headers: { "sec-fetch-site": "cross-site", "sec-fetch-dest": "image" },
+    });
+    expect(isExternalMissingAttachmentNavigation("attachment-thread-has-no-matching-file", embedded)).toBe(false);
+  });
+
   it("gives a user-opened tab for a file its thread lacks the 404 page", () => {
     expect(
       isMissingAttachmentNavigation(

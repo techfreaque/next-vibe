@@ -210,6 +210,23 @@ export function isMissingAttachmentNavigation(
   );
 }
 
+export function isExternalMissingAttachmentNavigation(
+  denialCode: string,
+  request: Request,
+): boolean {
+  return (
+    (denialCode === "attachment-thread-has-no-matching-file" ||
+      denialCode === "attachment-content-unavailable") &&
+    request.method === "GET" &&
+    request.headers.get("sec-fetch-site") === "cross-site" &&
+    request.headers.get("sec-fetch-mode") === "navigate" &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    request.headers.get("referer") === null &&
+    !request.headers.has("range") &&
+    !new URL(request.url).searchParams.has(DOWNLOAD_NAME_PARAM)
+  );
+}
+
 /**
  * An image element on one of our pages loading a file of a deleted thread
  * (prod 2026-12-04..11 XBMooYoZ: a page still holding the old thread's
@@ -858,6 +875,18 @@ export class ChatFileRepository {
         request,
       );
       if (lookup.source === null) {
+        if (isExternalMissingAttachmentNavigation(lookup.denialCode, request)) {
+          logger.warn("External attachment link opened a missing file", {
+            storage: agentEnv.CHAT_STORAGE_TYPE,
+            attachmentTargetTag: await attachmentTargetTag(
+              request.url,
+              request.url,
+            ),
+          });
+          return createStreamingResponse(
+            buildDeletedAttachmentNotFoundResponse(locale, t),
+          );
+        }
         const missingNavigation = isMissingAttachmentNavigation(
           lookup.denialCode,
           request,
@@ -938,6 +967,9 @@ export class ChatFileRepository {
         pcmPreview,
       );
       if (!response) {
+        const denialCode = pcmPreview
+          ? "attachment-pcm-preview-failed"
+          : "attachment-content-unavailable";
         logger.error(
           pcmPreview
             ? "PCM speech preview could not be served"
@@ -950,13 +982,16 @@ export class ChatFileRepository {
             fileMimeType: source.contentType,
           },
         );
+        if (isExternalMissingAttachmentNavigation(denialCode, request)) {
+          return createStreamingResponse(
+            buildDeletedAttachmentNotFoundResponse(locale, t),
+          );
+        }
         return withHttpFailureSource(
           logger,
           notFound(),
           "handler-result",
-          pcmPreview
-            ? "attachment-pcm-preview-failed"
-            : "attachment-content-unavailable",
+          denialCode,
           {
             attachmentTargetTag: await attachmentTargetTag(
               request.url,
