@@ -2073,6 +2073,7 @@ function whenResourceRetryReady(run: () => void): () => void {
   };
   cleanups.push(addDocumentListener("visibilitychange", check));
   cleanups.push(addWindowListener("online", check));
+  cleanups.push(addWindowListener("pageshow", check));
   check();
   return (): void => {
     done = true;
@@ -2980,41 +2981,39 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })();
       };
       if (hiddenAbortedEdgeImage || hiddenUnansweredImage) {
-        removeVisibilityRecheck = addDocumentListener(
-          "visibilitychange",
-          () => {
-            if (getVisibilityState() === "visible" && timer === null) {
-              removeVisibilityRecheck?.();
-              removeVisibilityRecheck = null;
-              const retrySrc = image?.getAttribute("src");
-              // Mobile browsers also cut answered bodies of hidden tabs
-              // (prod Rce7NTJ4 12-10: a footer badge, 200 after 4.3 s, 0
-              // body bytes): nothing else loads it again either.
-              if (
-                (hiddenUnansweredImage || hiddenAbortedEdgeImage) &&
-                image?.isConnected &&
-                retrySrc &&
-                failedImageStillSelected() &&
-                imagePolicyBlockAt(src, failedAt) === null &&
-                !resourceRecovered(target, src, failedAt)
-              ) {
-                visibleRetryStartedAt = performance.now();
-                retryResource(image);
-              } else {
-                timer = setTimeout(
-                  () => reportRecheck(true),
-                  RESOURCE_RECHECK_MS,
-                );
-              }
-            }
-          },
-        );
+        removeVisibilityRecheck = whenResourceRetryReady(() => {
+          // A restored document can already be visible but still offline.
+          // Keep the preview pending until the browser can issue the read.
+          if (
+            image?.isConnected &&
+            image.getAttribute("src") &&
+            failedImageStillSelected() &&
+            imagePolicyBlockAt(src, failedAt) === null &&
+            !resourceRecovered(target, src, failedAt)
+          ) {
+            visibleRetryStartedAt = performance.now();
+            retryResource(image);
+          } else {
+            timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+          }
+        });
       } else {
         timer = setTimeout(recheckAfterChunkRetry, RESOURCE_RECHECK_MS);
       }
-      const removePageHide = addWindowListener("pagehide", (transition) =>
-        reportRecheck(false, transition.persisted),
-      );
+      const removePageHide = addWindowListener("pagehide", (transition) => {
+        // BFCache retains this element and its recovery listeners. A
+        // navigation that destroys the document still closes the report.
+        if (
+          transition.persisted &&
+          image?.isConnected &&
+          (hiddenAbortedEdgeImage ||
+            hiddenUnansweredImage ||
+            retryAfterFailure === "waiting")
+        ) {
+          return;
+        }
+        reportRecheck(false, transition.persisted);
+      });
     }
     return;
   }
