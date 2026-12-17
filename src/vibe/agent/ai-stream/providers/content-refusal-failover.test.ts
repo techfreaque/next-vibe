@@ -81,6 +81,27 @@ function fakeModel(
 }
 
 describe("content-policy failover", () => {
+  it("uses the alternate's output limit after the route switches", async () => {
+    const budgets: (number | undefined)[] = [];
+    const primary = fakeModel("primary", [contentPolicy()]);
+    const alternate = {
+      ...fakeModel("alternate", []),
+      doStream: (call: LanguageModelV4CallOptions) => {
+        budgets.push(call.maxOutputTokens);
+        return Promise.resolve(streamResult("alternate"));
+      },
+    };
+    const model = withContentRefusalFailover(primary, async () => ({
+      model: alternate,
+      onFailover: () => undefined,
+      maxOutputTokens: 16_384,
+    }));
+    for (const requested of [70_000, 256, undefined]) {
+      await model.doStream({ ...options, maxOutputTokens: requested });
+    }
+    expect(budgets).toEqual([16_384, 256, 16_384]);
+  });
+
   it("recognises only NanoGPT's content_policy_violation 400", async () => {
     expect(await isContentPolicyRefusal(contentPolicy())).toBe(true);
     expect(

@@ -144,6 +144,7 @@ export async function resolveRouteRefusalFailover(
   }
   return {
     model: nextModel,
+    maxOutputTokens: next.maxOutputTokens,
     onFailover: (): void => {
       logger.info("[AI Stream] Route refusal: request sent to the next route", {
         kind,

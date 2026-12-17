@@ -322,6 +322,7 @@ export interface RouteRefusalOutcome {
 /** The route a refused request continues on, resolved on first refusal. */
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
+  readonly maxOutputTokens?: number;
   /** Runs once, before the next route's first request. */
   readonly onFailover: () => void;
 }
@@ -444,11 +445,28 @@ export function withContentRefusalFailover(
   classifyPart?: (part: LanguageModelV4StreamPart) => RouteRefusalKind | null,
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
+  let servingOutputLimit: number | undefined;
   let failedOver = false;
+
+  const servingOptions = (
+    options: LanguageModelV4CallOptions,
+  ): LanguageModelV4CallOptions =>
+    servingOutputLimit === undefined
+      ? options
+      : {
+          ...options,
+          maxOutputTokens: Math.min(
+            options.maxOutputTokens ?? servingOutputLimit,
+            servingOutputLimit,
+          ),
+        };
 
   const run = async <T>(
     options: LanguageModelV4CallOptions,
-    call: (model: LanguageModelV4) => PromiseLike<T>,
+    call: (
+      model: LanguageModelV4,
+      options: LanguageModelV4CallOptions,
+    ) => PromiseLike<T>,
     /** A resolved answer that is itself a refusal (generate only). */
     classifyValue?: (value: T) => RouteRefusalKind | null,
     observeAlternate?: (
@@ -457,7 +475,9 @@ export function withContentRefusalFailover(
     ) => T,
   ): Promise<T> => {
     const model = serving;
-    const first = await Promise.resolve(call(model)).then(
+    const first = await Promise.resolve(
+      call(model, servingOptions(options)),
+    ).then(
       (value) => ({ ok: true as const, value }),
       (error: Error) => ({ ok: false as const, error }),
     );
@@ -498,7 +518,10 @@ export function withContentRefusalFailover(
     }
     next.onFailover();
     serving = next.model;
-    const nextOutcome = await Promise.resolve(call(next.model)).then(
+    servingOutputLimit = next.maxOutputTokens;
+    const nextOutcome = await Promise.resolve(
+      call(next.model, servingOptions(options)),
+    ).then(
       (value) => ({ ok: true as const, value }),
       (error: Error) => ({ ok: false as const, error }),
     );
@@ -552,14 +575,14 @@ export function withContentRefusalFailover(
     doGenerate: (options: LanguageModelV4CallOptions) =>
       run(
         options,
-        (model) => model.doGenerate(options),
+        (model, callOptions) => model.doGenerate(callOptions),
         // Where first-event refusals fail over, a refused answer does too.
         classifyPart ? classifyRouteRefusalResult : undefined,
       ),
     doStream: async (options: LanguageModelV4CallOptions) => {
       const result = await run(
         options,
-        (model) => model.doStream(options),
+        (model, callOptions) => model.doStream(callOptions),
         undefined,
         (value, refusal) => ({
           ...value,
@@ -645,8 +668,9 @@ export function withContentRefusalFailover(
           }
           next.onFailover();
           serving = next.model;
+          servingOutputLimit = next.maxOutputTokens;
           const started = await Promise.resolve(
-            next.model.doStream(options),
+            next.model.doStream(servingOptions(options)),
           ).then(
             (value) => ({ ok: true as const, value }),
             (nextError: Error) => ({ ok: false as const, error: nextError }),
