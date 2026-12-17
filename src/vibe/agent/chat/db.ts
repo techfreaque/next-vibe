@@ -31,11 +31,13 @@ import { getTableColumns, relations, type SQL, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  check,
   customType,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -669,6 +671,26 @@ export const chatThreads = pgTable(
       table.rolesAdmin,
     ),
   }),
+);
+
+export const chatThreadVotes = pgTable(
+  "chat_thread_votes",
+  {
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => chatThreads.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vote: text("vote", { enum: ["up", "down"] }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.threadId, table.userId] }),
+    index("chat_thread_votes_user_id_idx").on(table.userId),
+    check("chat_thread_votes_direction", sql`${table.vote} in ('up', 'down')`),
+  ],
 );
 
 /**

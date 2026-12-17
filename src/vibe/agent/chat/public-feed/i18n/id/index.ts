@@ -39,7 +39,6 @@ export const translations: typeof enTranslations = {
       daysAgo: "{{count}} hari lalu",
       messages: "{{count}} pesan",
       participants: "{{count}} peserta",
-      score: "Skor",
     },
     response: {
       title: "Respons linimasa",
@@ -56,7 +55,6 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Penulis" },
           messageCount: { content: "Pesan" },
           authorCount: { content: "Peserta" },
-          openingMessageId: { content: "ID pesan pertama pengguna" },
           userVote: { content: "Suara Anda" },
           upvotes: { content: "Suara setuju" },
           downvotes: { content: "Suara tidak setuju" },

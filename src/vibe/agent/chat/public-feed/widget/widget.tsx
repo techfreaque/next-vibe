@@ -42,7 +42,7 @@ import {
   PublicFolderRulesLink,
 } from "../../../models/uncensored-consent/widget/public-folder-gate";
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
-import { PublicMessageVoteButtons } from "../../threads/[threadId]/messages/[messageId]/vote/buttons";
+import { ThreadVoteButtons } from "../../threads/[threadId]/vote/widget";
 import type { PublicFeedItem } from "../definition";
 import definition from "../definition";
 import { FeedSortMode } from "../definition";
@@ -108,12 +108,9 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
         "flex gap-3 p-3 hover:shadow-md",
       )}
     >
-      <PublicMessageVoteButtons
-        key={item.openingMessageId}
+      <ThreadVoteButtons
         threadId={item.id}
-        messageId={item.openingMessageId}
-        upvotes={item.upvotes}
-        downvotes={item.downvotes}
+        score={item.score}
         userVote={item.userVote}
         vertical
       />

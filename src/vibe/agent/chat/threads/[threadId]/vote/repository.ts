@@ -1,0 +1,128 @@
+import "server-only";
+
+import { and, eq, sql } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { chatThreads, chatThreadVotes } from "../../../db";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
+import { canReadThread } from "../read-access";
+import type { ThreadVote, ThreadVoteDirection } from "./definition";
+import type { ThreadVoteT } from "./i18n";
+
+export class ThreadVoteRepository {
+  static async accessVote(
+    threadId: string,
+    user: JwtPayloadType,
+    t: ThreadVoteT,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    direction?: ThreadVoteDirection,
+  ): Promise<ResponseType<ThreadVote>> {
+    const notFound = fail({
+      message: t("threadVote.notFound"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    try {
+      const [thread] = await db
+        .select()
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId))
+        .limit(1);
+      if (!thread) {
+        return notFound;
+      }
+      const consent = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!consent.success) {
+        return consent;
+      }
+      if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
+        return fail({
+          message: t("post.errors.forbidden.incognitoNotAllowed"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      if (!(await canReadThread(thread, user, logger, locale))) {
+        return notFound;
+      }
+
+      const userId = user.isPublic ? null : user.id;
+      const summary = {
+        upvotes: sql<number>`count(*) filter (where ${chatThreadVotes.vote} = 'up')::int`,
+        downvotes: sql<number>`count(*) filter (where ${chatThreadVotes.vote} = 'down')::int`,
+        userVote: sql<
+          ThreadVote["userVote"]
+        >`coalesce(max(${chatThreadVotes.vote}) filter (where ${chatThreadVotes.userId} = ${userId}), 'none')`,
+      };
+      const threadScope = eq(chatThreadVotes.threadId, threadId);
+
+      if (direction === undefined) {
+        const [status] = await db
+          .select(summary)
+          .from(chatThreadVotes)
+          .where(threadScope);
+        return success(status);
+      }
+      if (!userId) {
+        return fail({
+          message: t("threadVote.signIn"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        });
+      }
+
+      return await db.transaction(async (tx) => {
+        // Serialize votes on the same thread so the returned counts include this write.
+        const [locked] = await tx
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, threadId))
+          .for("update");
+        if (!locked) {
+          return notFound;
+        }
+        if (direction === "remove") {
+          await tx
+            .delete(chatThreadVotes)
+            .where(and(threadScope, eq(chatThreadVotes.userId, userId)));
+        } else {
+          await tx
+            .insert(chatThreadVotes)
+            .values({ threadId, userId, vote: direction })
+            .onConflictDoUpdate({
+              target: [chatThreadVotes.threadId, chatThreadVotes.userId],
+              set: { vote: direction, updatedAt: new Date() },
+            });
+        }
+        const [status] = await tx
+          .select(summary)
+          .from(chatThreadVotes)
+          .where(threadScope);
+        return success(status);
+      });
+    } catch (error) {
+      logger.error("Failed to access thread votes", {
+        threadId,
+        error: parseError(error),
+      });
+      return fail({
+        message: t("post.errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}

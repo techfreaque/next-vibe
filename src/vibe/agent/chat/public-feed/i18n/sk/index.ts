@@ -39,7 +39,6 @@ export const translations: typeof enTranslations = {
       daysAgo: "pred {{count}} d",
       messages: "Počet správ: {{count}}",
       participants: "Počet účastníkov: {{count}}",
-      score: "Skóre",
     },
     response: {
       title: "Výsledok načítania príspevkov",
@@ -56,7 +55,6 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Správy" },
           authorCount: { content: "Účastníci" },
-          openingMessageId: { content: "ID prvej správy používateľa" },
           userVote: { content: "Tvoj hlas" },
           upvotes: { content: "Kladné hlasy" },
           downvotes: { content: "Záporné hlasy" },

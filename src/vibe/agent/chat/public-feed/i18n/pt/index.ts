@@ -39,7 +39,6 @@ export const translations: typeof enTranslations = {
       daysAgo: "há {{count}} d",
       messages: "{{count}} mensagens",
       participants: "{{count}} participantes",
-      score: "Pontuação",
     },
     response: {
       title: "Resposta do feed",
@@ -56,7 +55,6 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Mensagens" },
           authorCount: { content: "Participantes" },
-          openingMessageId: { content: "ID da primeira mensagem do usuário" },
           userVote: { content: "Seu voto" },
           upvotes: { content: "Votos a favor" },
           downvotes: { content: "Votos contra" },

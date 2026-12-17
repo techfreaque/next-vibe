@@ -33,7 +33,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
-import { chatFolders, chatMessages, chatThreads } from "../db";
+import { chatFolders, chatMessages, chatThreads, chatThreadVotes } from "../db";
 import { ChatMessageRole, ThreadModerationStatus, ThreadStatus } from "../enum";
 import {
   canViewThread,
@@ -161,60 +161,20 @@ export class PublicFeedRepository {
           asc(chatMessages.id),
         )
         .as("first_post");
-      const openingMessage = db
-        .selectDistinctOn([chatMessages.threadId], {
-          threadId: chatMessages.threadId,
-          id: sql<string>`${chatMessages.id}`.as("opening_message_id"),
-          upvotes: chatMessages.upvotes,
-          downvotes: chatMessages.downvotes,
-          metadata: chatMessages.metadata,
-        })
-        .from(chatMessages)
-        .where(and(inPublicThread, eq(chatMessages.role, ChatMessageRole.USER)))
-        .orderBy(
-          chatMessages.threadId,
-          asc(chatMessages.createdAt),
-          asc(chatMessages.id),
-        )
-        .as("opening_message");
-      const openingScore = sql<number>`coalesce(${openingMessage.upvotes}, 0) - coalesce(${openingMessage.downvotes}, 0)`;
-
       // needsReply: something was posted since the caller's last AI post -
       // the newest post is not an AI post the caller published. Keeps
       // automated posters from answering themselves in a loop.
       const callerId = user.isPublic ? null : user.id;
-      const openingVote = callerId
-        ? sql<string | null>`jsonb_path_query_first(
-            ${openingMessage.metadata} -> 'voteDetails',
-            '$[*] ? (@.userId == $viewer).vote',
-            jsonb_build_object('viewer', ${callerId}::text)
-          ) #>> '{}'`
-        : sql<null>`null`;
-      const needsReplyCondition =
-        needsReply && callerId
-          ? sql`${lastPostSubquery.lastMessageId} is not null and not (${lastPostSubquery.lastMessageIsAI} and ${lastPostSubquery.lastMessageAuthorId} is not distinct from ${callerId})`
-          : undefined;
-      const listCondition = and(baseCondition, needsReplyCondition);
-
-      // Get total count
-      const [{ total }] = needsReply
-        ? await db
-            .select({ total: count() })
-            .from(chatThreads)
-            .innerJoin(
-              lastPostSubquery,
-              eq(chatThreads.id, lastPostSubquery.threadId),
-            )
-            .where(listCondition)
-        : await db
-            .select({ total: count() })
-            .from(chatThreads)
-            .where(baseCondition);
-
       // Aggregated message stats subquery
       const statsSubquery = db
         .select({
           threadId: chatMessages.threadId,
+          messageUpvotes: sql<number>`sum(${chatMessages.upvotes})::int`.as(
+            "message_upvotes",
+          ),
+          messageDownvotes: sql<number>`sum(${chatMessages.downvotes})::int`.as(
+            "message_downvotes",
+          ),
           messageCount: sql<number>`count(*)::int`.as("message_count"),
           authorCount:
             sql<number>`count(distinct ${chatMessages.authorId})::int`.as(
@@ -233,6 +193,59 @@ export class PublicFeedRepository {
         .groupBy(chatMessages.threadId)
         .as("stats");
 
+      const threadVotes = db
+        .select({
+          threadId: chatThreadVotes.threadId,
+          upvotes:
+            sql<number>`count(*) filter (where ${chatThreadVotes.vote} = 'up')::int`.as(
+              "thread_upvotes",
+            ),
+          downvotes:
+            sql<number>`count(*) filter (where ${chatThreadVotes.vote} = 'down')::int`.as(
+              "thread_downvotes",
+            ),
+          userVote: sql<
+            "up" | "down" | null
+          >`max(${chatThreadVotes.vote}) filter (where ${chatThreadVotes.userId} = ${callerId})`.as(
+            "thread_user_vote",
+          ),
+        })
+        .from(chatThreadVotes)
+        .where(inArray(chatThreadVotes.threadId, publicThreadIds))
+        .groupBy(chatThreadVotes.threadId)
+        .as("thread_votes");
+
+      const upvotes = sql<number>`coalesce(${statsSubquery.messageUpvotes}, 0) + coalesce(${threadVotes.upvotes}, 0)`;
+      const downvotes = sql<number>`coalesce(${statsSubquery.messageDownvotes}, 0) + coalesce(${threadVotes.downvotes}, 0)`;
+      const score = sql<number>`(${upvotes}) - (${downvotes})`;
+      const listCondition = and(
+        baseCondition,
+        needsReply && callerId
+          ? sql`${lastPostSubquery.lastMessageId} is not null and not (${lastPostSubquery.lastMessageIsAI} and ${lastPostSubquery.lastMessageAuthorId} is not distinct from ${callerId})`
+          : undefined,
+        sortMode === FeedSortMode.RISING ? sql`(${score}) >= 0` : undefined,
+      );
+
+      const [{ total }] =
+        needsReply || sortMode === FeedSortMode.RISING
+          ? await db
+              .select({ total: count() })
+              .from(chatThreads)
+              .leftJoin(
+                lastPostSubquery,
+                eq(chatThreads.id, lastPostSubquery.threadId),
+              )
+              .leftJoin(
+                statsSubquery,
+                eq(chatThreads.id, statsSubquery.threadId),
+              )
+              .leftJoin(threadVotes, eq(chatThreads.id, threadVotes.threadId))
+              .where(listCondition)
+          : await db
+              .select({ total: count() })
+              .from(chatThreads)
+              .where(baseCondition);
+
       // Fetch threads with joins
       const dbThreads = await db
         .select({
@@ -240,10 +253,9 @@ export class PublicFeedRepository {
           folderName: chatFolders.name,
           authorName: users.publicName,
           messageCount: statsSubquery.messageCount,
-          openingMessageId: openingMessage.id,
-          openingUpvotes: openingMessage.upvotes,
-          openingDownvotes: openingMessage.downvotes,
-          openingVote,
+          upvotes,
+          downvotes,
+          userVote: threadVotes.userVote,
           authorCount: statsSubquery.authorCount,
           modelNames: statsSubquery.modelNames,
           lastMessageId: lastPostSubquery.lastMessageId,
@@ -264,14 +276,14 @@ export class PublicFeedRepository {
           firstPostSubquery,
           eq(chatThreads.id, firstPostSubquery.threadId),
         )
-        .leftJoin(openingMessage, eq(chatThreads.id, openingMessage.threadId))
+        .leftJoin(threadVotes, eq(chatThreads.id, threadVotes.threadId))
         .where(listCondition)
         .orderBy(
           // A synced thread can have a later timestamp than this instance's clock.
           sortMode === FeedSortMode.HOT
-            ? sql`(${openingScore}) / power(greatest(extract(epoch from (now() - ${chatThreads.createdAt})) / 3600, 0) + 2, 1.5) desc`
-            : sortMode === FeedSortMode.TOP
-              ? desc(sql`(${openingScore})`)
+            ? sql`(${score}) / power(greatest(extract(epoch from (now() - ${chatThreads.createdAt})) / 3600, 0) + 2, 1.5) desc`
+            : sortMode === FeedSortMode.TOP || sortMode === FeedSortMode.RISING
+              ? desc(sql`(${score})`)
               : desc(chatThreads.createdAt),
           desc(chatThreads.createdAt),
           asc(chatThreads.id),
@@ -303,17 +315,7 @@ export class PublicFeedRepository {
         }
       }
 
-      const filteredThreads =
-        sortMode === FeedSortMode.RISING
-          ? visibleThreads.filter(
-              (row) =>
-                (row.openingUpvotes ?? 0) - (row.openingDownvotes ?? 0) >= 0,
-            )
-          : visibleThreads;
-
-      const items = filteredThreads.map((row) => {
-        const upvotes = row.openingUpvotes ?? 0;
-        const downvotes = row.openingDownvotes ?? 0;
+      const items = visibleThreads.map((row) => {
         return {
           id: row.thread.id,
           title: row.thread.title,
@@ -324,14 +326,10 @@ export class PublicFeedRepository {
           authorName: row.authorName ?? null,
           messageCount: row.messageCount ?? 0,
           authorCount: row.authorCount ?? 0,
-          openingMessageId: row.openingMessageId ?? null,
-          userVote:
-            row.openingVote === "up" || row.openingVote === "down"
-              ? row.openingVote
-              : null,
-          upvotes,
-          downvotes,
-          score: upvotes - downvotes,
+          userVote: row.userVote ?? null,
+          upvotes: row.upvotes,
+          downvotes: row.downvotes,
+          score: row.upvotes - row.downvotes,
           modelNames: (row.modelNames ?? []).map(modelDisplayName),
           startedByAI: row.firstMessageIsAI ?? false,
           lastMessageId: row.lastMessageId ?? null,

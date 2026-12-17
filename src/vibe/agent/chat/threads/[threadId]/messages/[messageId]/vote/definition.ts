@@ -235,26 +235,6 @@ const { POST } = createEndpoint({
           },
         );
 
-        apiClient.updateEndpointData(feed.GET, logger, (cached) => {
-          if (!cached?.success) {
-            return cached;
-          }
-          return success({
-            ...cached.data,
-            items: cached.data.items.map((item) =>
-              item.openingMessageId === messageId
-                ? {
-                    ...item,
-                    upvotes,
-                    downvotes,
-                    score: upvotes - downvotes,
-                    userVote: vote,
-                  }
-                : item,
-            ),
-          });
-        });
-        // Refresh the server-ranked pages after updating the visible score.
         void apiClient.refetchEndpointVariants(feed.GET, logger);
       },
     },

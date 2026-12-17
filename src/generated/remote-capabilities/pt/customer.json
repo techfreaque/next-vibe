@@ -348921,30 +348921,6 @@
                 },
                 "schemaType": "primitive"
               },
-              "openingMessageId": {
-                "type": "text",
-                "label": "ID da primeira mensagem do usuário",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
               "userVote": {
                 "type": "text",
                 "label": "Seu voto",
@@ -366414,6 +366390,295 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["Compartilhamento"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_GET",
+    "title": "Consultar os votos do tópico",
+    "titleShort": "Votos no tópico",
+    "description": "Consultar os votos do tópico",
+    "fields": {
+      "type": "container",
+      "title": "Votos no tópico",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID da conversa",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Votos a favor",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Votos contra",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Seu voto",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Mensagens"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_POST",
+    "title": "Votar no tópico",
+    "titleShort": "Votar no tópico",
+    "description": "Votar no tópico",
+    "fields": {
+      "type": "container",
+      "title": "Votar no tópico",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID da conversa",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Votos a favor",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Votos contra",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Seu voto",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vote": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Voto",
+          "description": "Vote a favor, contra ou remova seu voto",
+          "options": [
+            {
+              "label": "post.vote.options.upvote",
+              "value": "up"
+            },
+            {
+              "label": "post.vote.options.downvote",
+              "value": "down"
+            },
+            {
+              "label": "post.vote.options.remove",
+              "value": "remove"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "remove": "remove"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "remove": "remove"
+            },
+            "options": ["up", "down", "remove"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Mensagens"],
     "credits": 0
   },
   {

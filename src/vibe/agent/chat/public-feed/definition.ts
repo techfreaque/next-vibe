@@ -181,12 +181,6 @@ const { GET } = createEndpoint({
               label: "get.response.items.item.authorCount.content" as const,
               schema: z.number().int().min(0),
             }),
-            openingMessageId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label:
-                "get.response.items.item.openingMessageId.content" as const,
-              schema: z.uuid().nullable(),
-            }),
             userVote: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.items.item.userVote.content" as const,

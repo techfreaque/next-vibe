@@ -699599,30 +699599,6 @@
                 },
                 "schemaType": "primitive"
               },
-              "openingMessageId": {
-                "type": "text",
-                "label": "यूज़र के पहले संदेश की आईडी",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
               "userVote": {
                 "type": "text",
                 "label": "आपका वोट",
@@ -717903,6 +717879,295 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["शेयरिंग"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_GET",
+    "title": "थ्रेड के वोट देखें",
+    "titleShort": "थ्रेड के वोट",
+    "description": "थ्रेड के वोट देखें",
+    "fields": {
+      "type": "container",
+      "title": "थ्रेड के वोट",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "थ्रेड ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "अपवोट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "डाउनवोट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "आपका वोट",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["मैसेज"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_POST",
+    "title": "थ्रेड पर वोट दें",
+    "titleShort": "थ्रेड पर वोट दें",
+    "description": "थ्रेड पर वोट दें",
+    "fields": {
+      "type": "container",
+      "title": "थ्रेड पर वोट दें",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "थ्रेड ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "अपवोट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "डाउनवोट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "आपका वोट",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vote": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "वोट",
+          "description": "आपका वोट: अपवोट, डाउनवोट या हटाएँ",
+          "options": [
+            {
+              "label": "post.vote.options.upvote",
+              "value": "up"
+            },
+            {
+              "label": "post.vote.options.downvote",
+              "value": "down"
+            },
+            {
+              "label": "post.vote.options.remove",
+              "value": "remove"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "remove": "remove"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "remove": "remove"
+            },
+            "options": ["up", "down", "remove"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["मैसेज"],
     "credits": 0
   },
   {

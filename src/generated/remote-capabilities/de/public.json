@@ -29367,30 +29367,6 @@
                 },
                 "schemaType": "primitive"
               },
-              "openingMessageId": {
-                "type": "text",
-                "label": "ID der ersten Nutzernachricht",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
               "userVote": {
                 "type": "text",
                 "label": "Deine Stimme",
@@ -38645,6 +38621,130 @@
     "category": "ai",
     "tags": ["Moderation"],
     "aliases": ["thread-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_GET",
+    "title": "Thread-Stimmen anzeigen",
+    "titleShort": "Thread-Stimmen",
+    "description": "Thread-Stimmen anzeigen",
+    "fields": {
+      "type": "container",
+      "title": "Thread-Stimmen",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Thread-ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Hochbewertungen",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Runterbewertungen",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Ihre Bewertung",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Nachrichten"],
     "credits": 0
   },
   {

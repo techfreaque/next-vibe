@@ -37,7 +37,6 @@ export const translations = {
       daysAgo: "{{count}}d ago",
       messages: "{{count}} messages",
       participants: "{{count}} participants",
-      score: "Score",
     },
     response: {
       title: "Feed Response",
@@ -54,7 +53,6 @@ export const translations = {
           authorName: { content: "Author" },
           messageCount: { content: "Messages" },
           authorCount: { content: "Participants" },
-          openingMessageId: { content: "Opening message ID" },
           userVote: { content: "Your vote" },
           upvotes: { content: "Upvotes" },
           downvotes: { content: "Downvotes" },

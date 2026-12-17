@@ -40,7 +40,6 @@ export const translations: typeof enTranslations = {
       daysAgo: "{{count}} d fa",
       messages: "Messaggi {{count}}",
       participants: "Partecipanti {{count}}",
-      score: "Punteggio",
     },
     response: {
       title: "Risposta del mangime",
@@ -57,7 +56,6 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autore" },
           messageCount: { content: "Messaggi" },
           authorCount: { content: "Partecipanti" },
-          openingMessageId: { content: "ID del primo messaggio utente" },
           userVote: { content: "Il tuo voto" },
           upvotes: { content: "Votazioni" },
           downvotes: { content: "Giù" },

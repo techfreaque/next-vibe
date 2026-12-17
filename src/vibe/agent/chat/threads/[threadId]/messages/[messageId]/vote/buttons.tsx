@@ -17,7 +17,6 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useRef, useState } from "react";
 
 import { refreshPublicFolderConsent } from "../../../../../../models/uncensored-consent/hooks";
-import { scopedTranslation as feedTranslation } from "../../../../../public-feed/i18n";
 import { scopedTranslation as messagesTranslation } from "../../i18n";
 import definition from "./definition";
 
@@ -40,7 +39,6 @@ export function PublicMessageVoteButtons({
 }): JSX.Element {
   const { locale, logger, user } = useWidgetContext();
   const { t } = messagesTranslation.scopedT(locale);
-  const { t: tFeed } = feedTranslation.scopedT(locale);
   const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
   const { mutateAsync } = useApiMutation(
@@ -129,7 +127,6 @@ export function PublicMessageVoteButtons({
       <Span
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The shared Span needs an explicit role for live score updates on web.
         role="status"
-        ariaLabel={`${tFeed("get.feed.score")} ${formattedScore}`}
         className={cn(
           "min-w-4 text-center text-sm font-bold",
           score > 0 && "text-orange-500",

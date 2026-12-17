@@ -27,6 +27,7 @@ import {
   deleteE2EUser,
   type E2EAccount,
   seedMessage,
+  seedPublicChatConsent,
   seedThread,
 } from "../testing/e2e-seed";
 import voteEndpoints from "../threads/[threadId]/messages/[messageId]/vote/definition";
@@ -157,7 +158,11 @@ describe("cross-account chat access", () => {
       });
       return;
     }
+    expect(await canDeleteThread(owner.user, thread, logger, defaultLocale)).toBe(false);
+    await seedPublicChatConsent(owner);
+    await seedPublicChatConsent(stranger);
     expect(await canDeleteThread(owner.user, thread, logger, defaultLocale)).toBe(true);
+    expect(await canDeleteThread(stranger.user, thread, logger, defaultLocale)).toBe(false);
     expect(await canDeleteMessage(owner.user, message, thread, null, logger, defaultLocale)).toBe(true);
     expect(await canDeleteMessage(stranger.user, message, thread, null, logger, defaultLocale)).toBe(true);
   });

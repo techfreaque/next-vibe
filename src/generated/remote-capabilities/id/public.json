@@ -29367,30 +29367,6 @@
                 },
                 "schemaType": "primitive"
               },
-              "openingMessageId": {
-                "type": "text",
-                "label": "ID pesan pertama pengguna",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
               "userVote": {
                 "type": "text",
                 "label": "Suara Anda",
@@ -38645,6 +38621,130 @@
     "category": "ai",
     "tags": ["Moderasi"],
     "aliases": ["thread-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_GET",
+    "title": "Lihat suara pada utas",
+    "titleShort": "Suara untuk utas",
+    "description": "Lihat suara pada utas",
+    "fields": {
+      "type": "container",
+      "title": "Suara untuk utas",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID utas",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Suara naik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Suara turun",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Suara Anda",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Pesan"],
     "credits": 0
   },
   {

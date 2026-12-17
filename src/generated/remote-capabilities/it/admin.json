@@ -699643,30 +699643,6 @@
                 },
                 "schemaType": "primitive"
               },
-              "openingMessageId": {
-                "type": "text",
-                "label": "ID del primo messaggio utente",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
               "userVote": {
                 "type": "text",
                 "label": "Il tuo voto",
@@ -717947,6 +717923,295 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["Condividere"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_GET",
+    "title": "Visualizza i voti della discussione",
+    "titleShort": "Voti della discussione",
+    "description": "Visualizza i voti della discussione",
+    "fields": {
+      "type": "container",
+      "title": "Voti della discussione",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "File ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Votazioni",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Giù",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Votazioni",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Messaggi"],
+    "credits": 0
+  },
+  {
+    "toolName": "vibe_agent_chat_threads_threadId_vote_POST",
+    "title": "Vota la discussione",
+    "titleShort": "Vota la discussione",
+    "description": "Vota la discussione",
+    "fields": {
+      "type": "container",
+      "title": "Vota la discussione",
+      "layoutType": "stacked",
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "File ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "upvotes": {
+          "type": "text",
+          "label": "Votazioni",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downvotes": {
+          "type": "text",
+          "label": "Giù",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "userVote": {
+          "type": "text",
+          "label": "Votazioni",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "none": "none"
+            },
+            "options": ["up", "down", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vote": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Votazioni",
+          "description": "Votazione: revoca, revoca o rimozione",
+          "options": [
+            {
+              "label": "post.vote.options.upvote",
+              "value": "up"
+            },
+            {
+              "label": "post.vote.options.downvote",
+              "value": "down"
+            },
+            {
+              "label": "post.vote.options.remove",
+              "value": "remove"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "up": "up",
+                "down": "down",
+                "remove": "remove"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "up": "up",
+              "down": "down",
+              "remove": "remove"
+            },
+            "options": ["up", "down", "remove"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Messaggi"],
     "credits": 0
   },
   {
