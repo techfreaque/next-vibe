@@ -25,6 +25,7 @@ import * as leadOps from "../../../identity/lead/middleware-ops";
 import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import {
+  CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../../logger/document-lead-timing";
@@ -1598,6 +1599,31 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   returningDocument.headers.delete(CSRF_TOKEN_HEADER_NAME);
   expect((await middleware(returningDocument, options)).status).toBe(401);
   expect(create).toHaveBeenCalledTimes(3);
+});
+
+it("asks a stale chat document to refresh its identity without admitting the settings read", async () => {
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const settings = request(
+    `/api/${defaultLocale}/vibe/agent/chat/settings`,
+    "GET",
+    `${CSRF_TOKEN_COOKIE_NAME}=${crypto.randomUUID().replaceAll("-", "")}`,
+  );
+  settings.headers.set("referer", `${origin}/${defaultLocale}/threads/incognito/new`);
+  settings.headers.set("sec-fetch-site", "same-origin");
+  settings.headers.set("sec-fetch-mode", "cors");
+  settings.headers.set("sec-fetch-dest", "empty");
+  settings.headers.set(PAGE_BUILD_HEADER_NAME, "fixture-build");
+  settings.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
+
+  const response = await middleware(settings, options);
+  expect(response.status).toBe(401);
+  expect(response.headers.get("server-timing")).toBe(CHAT_SETTINGS_IDENTITY_MISSING_METRIC);
+  expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+
+  settings.headers.delete(DOCUMENT_EDGE_REQUEST_HEADER);
+  const uncorrelated = await middleware(settings, options);
+  expect(uncorrelated.status).toBe(401);
+  expect(uncorrelated.headers.get("server-timing")).toBeNull();
 });
 
 it("shares an ongoing lead lookup only with the same visitor", async () => {

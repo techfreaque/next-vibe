@@ -71,6 +71,7 @@ import {
   verifyCrawler,
 } from "../../../identity/middleware/lead-id/verified-crawler";
 import {
+  CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   getVisitorTelemetryEndpoint,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
@@ -1742,6 +1743,23 @@ export async function middleware(
       if (!isTelemetryEndpoint) {
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
+      const refreshChatIdentity =
+        requestId !== null &&
+        reason === "missing" &&
+        request.method === "GET" &&
+        routePath === "vibe/agent/chat/settings" &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        (request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value.length ?? 0) >=
+          32 &&
+        fetchSite === "same-origin" &&
+        (fetchMode === "cors" || fetchMode === "same-origin") &&
+        fetchDestination === "empty" &&
+        refererPage === "threads" &&
+        request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        readEdgeRequestId(
+          request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+        ) !== null;
       const { t } = sharedTranslation.scopedT(locale);
       return NextResponseClass.json(
         {
@@ -1758,6 +1776,9 @@ export async function middleware(
             "Access-Control-Allow-Credentials": "true",
             "Cache-Control": "private, no-store",
             ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+            ...(refreshChatIdentity && {
+              "Server-Timing": CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+            }),
           },
         },
       );

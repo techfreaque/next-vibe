@@ -61,6 +61,7 @@ import {
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
 import {
+  CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../logger/document-lead-timing";
@@ -2692,6 +2693,23 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         .some((metric) => metric.trim() === GUEST_LEAD_RECOVERED_TIMING_METRIC)
     ) {
       notifyGuestLeadRecovered();
+    }
+    if (
+      endpoint.method === Methods.GET &&
+      endpoint.path.join("/") === "vibe/agent/chat/settings" &&
+      !user.isPublic &&
+      platform.isBrowser &&
+      urlOrigin === getCurrentOrigin() &&
+      response.status === 401 &&
+      !response.redirected &&
+      diag.responseRequestId === diag.requestId &&
+      diag.responseServerTiming
+        ?.split(",")
+        .some(
+          (metric) => metric.trim() === CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+        )
+    ) {
+      refreshBrowserIdentity(logger);
     }
     const retryAfter = response.headers.get("retry-after");
     const leadFailurePhase = readLeadFailureTimingHeader(

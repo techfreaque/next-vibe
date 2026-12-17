@@ -18,7 +18,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import type { JwtPrivatePayloadType, JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import * as cookies from "next-vibe/ui/lib/cookies";
 import * as location from "next-vibe/ui/lib/location";
@@ -43,6 +43,7 @@ import signupDefinition from "@/user/public/signup/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
 import helpDefinition from "../../help-tool/definition";
+import chatSettingsDefinition from "../../agent/chat/settings/definition";
 import { onGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import {
   browserRequestAbortEvidence,
@@ -52,6 +53,7 @@ import {
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
 import {
+  CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../logger/document-lead-timing";
@@ -815,6 +817,58 @@ describe("request id propagation", () => {
       stop();
       currentPath.mockRestore();
       currentOrigin.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      queuedResponses.length = 0;
+    }
+  });
+
+  it("refreshes the chat identity only for a matching settings refusal", async () => {
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/threads/incognito/new",
+    );
+    const refresh = spyOn(location, "reloadPage").mockImplementation(() => undefined);
+    const user = {
+      isPublic: false,
+      id: "00000000-0000-4000-8000-000000000004",
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JwtPrivatePayloadType;
+    try {
+      for (const echoesRequestId of [false, true]) {
+        const reply = Response.json(
+          { success: false, error: "invalid_identity" },
+          {
+            status: 401,
+            headers: { "server-timing": CHAT_SETTINGS_IDENTITY_MISSING_METRIC },
+          },
+        );
+        queuedResponses.push(reply);
+        const result = await callApi<CreateApiEndpointAny>(
+          chatSettingsDefinition.GET,
+          recordingLogger([]),
+          user,
+          "en-US",
+          undefined,
+          undefined,
+          (requestId) => {
+            if (echoesRequestId) {
+              reply.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+            }
+          },
+        );
+        expect(result.success).toBe(false);
+        expect(refresh).toHaveBeenCalledTimes(echoesRequestId ? 1 : 0);
+      }
+    } finally {
+      refresh.mockRestore();
+      currentOrigin.mockRestore();
+      currentPath.mockRestore();
       platform.isBrowser = originalIsBrowser;
       queuedResponses.length = 0;
     }
