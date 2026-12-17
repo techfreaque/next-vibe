@@ -81,6 +81,17 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
   // Already listed
   {
     kind: "image",
+    slug: "buildforpeople",
+    name: "BuildForPeople",
+    href: "https://buildforpeople.dev/p/next-vibe",
+    rel: "noopener",
+    img: "https://buildforpeople.dev/badge/next-vibe.svg",
+    alt: "Listed on BuildForPeople",
+    width: 190,
+    height: 36,
+  },
+  {
+    kind: "image",
     slug: "aitoolscapital",
     name: "AI Tools Capital",
     href: "https://aitoolscapital.com/tools/unbottled-ai?utm_source=badge&utm_medium=referral&utm_campaign=featured_badge",
