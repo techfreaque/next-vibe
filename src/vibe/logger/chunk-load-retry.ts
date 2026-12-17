@@ -11,7 +11,8 @@
  *
  * webpack forgets a failed chunk, so asking for it again starts a fresh
  * download. This wrapper retries once when the tab is visible and online, and
- * waits for both first (event driven, no timer). It never retries an HTTP
+ * waits for both first. After a nearby transport loss it gives the browser
+ * time to reconnect, unless an API response already proves recovery. It never retries an HTTP
  * error (>= 400: stale tab after a deploy, chunk-reload owns that) or the
  * loader's own timeout. The resource listener reads the settlement: a
  * recovered chunk is a counted outcome, a second failure stays a warning.
@@ -23,7 +24,9 @@ import {
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
+import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 
+import { nearbyBrowserTransportFailure } from "./browser-transport-evidence";
 import { chunkLoadDiagnostics } from "./resource-diagnostics";
 
 type EnsureChunk = (chunkId: string | number) => Promise<void>;
@@ -37,6 +40,7 @@ export interface ChunkRetryEnvironment {
   isReady: () => boolean;
   getVisibility?: () => DocumentVisibilityState;
   getLastVisibilityChangeAt?: () => number | null;
+  waitForTransport?: (failedAt: number) => Promise<void>;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
 }
@@ -48,11 +52,39 @@ function isNotExplicitlyFalse(value: boolean | undefined): boolean {
 let lastVisibilityChangeAt: number | null = null;
 let trackingVisibility = false;
 
+// Give the connection the same initial retry backoff as interrupted API reads.
+const TRANSPORT_RETRY_BACKOFF_MS = 1_000;
+
+function waitForChunkTransport(failedAt: number): Promise<void> {
+  const http = nearbyBrowserTransportFailure("http", failedAt);
+  const websocket = nearbyBrowserTransportFailure("websocket", failedAt);
+  const lastFailureOffset = Math.max(
+    http?.offsetMs ?? -Infinity,
+    websocket?.offsetMs ?? -Infinity,
+  );
+  if (!Number.isFinite(lastFailureOffset)) {
+    return Promise.resolve();
+  }
+  // A chunk can be the only pending request. Resume after the backoff even
+  // if there is no independent request to signal that the connection is back.
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      stop();
+      resolve();
+    }, TRANSPORT_RETRY_BACKOFF_MS);
+    const stop = onNextNetworkReachable(() => {
+      clearTimeout(timer);
+      resolve();
+    }, failedAt + lastFailureOffset);
+  });
+}
+
 const browserEnvironment: ChunkRetryEnvironment = {
   isReady: () =>
     getVisibilityState() === "visible" && isNotExplicitlyFalse(isOnline()),
   getVisibility: getVisibilityState,
   getLastVisibilityChangeAt: () => lastVisibilityChangeAt,
+  waitForTransport: waitForChunkTransport,
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
     const stopOnline = addWindowListener("online", onChange);
@@ -210,6 +242,9 @@ export function withChunkLoadRetry(
           retryStartedAt: null,
         };
         rememberSettlement(path, record);
+        if (environment.waitForTransport) {
+          await environment.waitForTransport(failedAt);
+        }
         await waitUntilReady(environment);
         record.retryStartedAt = Date.now();
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
