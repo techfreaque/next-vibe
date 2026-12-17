@@ -1605,6 +1605,68 @@ describe("classifyWebStorageEnvironment", () => {
 });
 
 describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)", () => {
+  it.each([false, true])(
+    "finishes a suspended draft deletion unless a newer edit superseded it (%s)",
+    async (replaced) => {
+      const doc = new EventTarget();
+      const win = new EventTarget();
+      let visibility = "hidden";
+      Object.defineProperty(doc, "visibilityState", { get: () => visibility });
+      const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
+      Object.defineProperty(globalThis, "window", { configurable: true, value: win });
+      try {
+        const key = "chat-draft:incognito:new-attachments";
+        const { backend, data } = createMemoryBackend();
+        data.set(key, "old draft");
+        const remove = backend.delete;
+        let attempts = 0;
+        backend.delete = (pendingKey) => {
+          attempts += 1;
+          if (attempts > 1) {
+            return remove(pendingKey);
+          }
+          return Promise.resolve({
+            ok: false,
+            error: new DOMException(
+              "A mutation operation was attempted on a database that did not allow mutations.",
+              "InvalidStateError",
+            ),
+            stage: "open-request",
+            openRequest: { elapsedMs: 200, upgradeStarted: false },
+          });
+        };
+        const calls: LoggedCall[] = [];
+        const logger = createCapturingLogger(calls, true);
+        const store = createLargeStorage(() => backend);
+        const pending = store.removeItem(key, logger);
+        await Promise.resolve();
+        expect(await store.getItem(key, logger)).toBeNull();
+        win.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+        if (replaced) {
+          await store.setItem(key, "new draft", logger);
+        }
+        expect(attempts).toBe(1);
+        visibility = "visible";
+        win.dispatchEvent(new Event("pageshow"));
+        await pending;
+        expect(attempts).toBe(replaced ? 1 : 2);
+        expect(data.get(key)).toBe(replaced ? "new draft" : undefined);
+        expect(calls.filter(({ level }) => level !== "info")).toEqual([]);
+      } finally {
+        Reflect.deleteProperty(globalThis, "document");
+        Reflect.deleteProperty(globalThis, "window");
+        if (originalDocument) {
+          Object.defineProperty(globalThis, "document", originalDocument);
+        }
+        if (originalWindow) {
+          Object.defineProperty(globalThis, "window", originalWindow);
+        }
+      }
+    },
+  );
+
   it.each([
     ["AbortError", false],
     ["AbortError", true],

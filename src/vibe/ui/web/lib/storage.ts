@@ -1598,7 +1598,29 @@ export function createLargeStorage(
       }
       const backend = getBackend();
       if (backend) {
-        const removed = await backend.delete(key);
+        let removed = await backend.delete(key);
+        if (
+          !removed.ok &&
+          isReadOnlyOpenFailure(removed) &&
+          isDocumentHidden() &&
+          writeVersions.get(key) === version
+        ) {
+          // IndexedDB rejected the open before starting a delete transaction.
+          // Keep the draft cleared while this original removal waits for the
+          // page to return. A newer edit in this document owns the key.
+          retainedValues.set(key, null);
+          const visible = await waitForPageVisibleOrUnload();
+          if (writeVersions.get(key) !== version) {
+            return;
+          }
+          if (visible) {
+            removed = await backend.delete(key);
+            if (removed.ok && writeVersions.get(key) === version) {
+              retainedValues.delete(key);
+              logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
+            }
+          }
+        }
         if (
           !removed.ok &&
           removed.stage === "write-request" &&
