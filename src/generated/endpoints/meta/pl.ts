@@ -52138,7 +52138,7 @@ const chunk5: EndpointMeta[] = [
     title: "Czytaj plik",
     titleShort: "Odczytaj plik",
     description:
-      "Otwórz dowolny plik - notatki, wątki, wspomnienia, skille czy zadania.",
+      "Otwórz dowolny plik - notatki, wątki, wspomnienia, skille czy zadania. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     icon: "file-text",
     category: "cortex",
     subCategory: "",
@@ -53039,7 +53039,7 @@ const chunk5: EndpointMeta[] = [
     title: "Pobierz Zawartość URL",
     titleShort: "Pobierz URL",
     description:
-      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code.",
+      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
@@ -54077,7 +54077,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 177 },
+        paging: { kind: "complete", max: 183 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -54406,7 +54406,7 @@ const chunk5: EndpointMeta[] = [
     title: "Uruchom Pythona",
     titleShort: "Python",
     description:
-      'Uruchamia Pythona 3 w piaskownicy na plikach użytkownika z Cortexu. Służy do tworzenia i konwertowania plików (Excel .xlsx, Word .docx, PDF, CSV, JSON, wykresy jako PNG) oraz do czyszczenia, filtrowania, łączenia, sortowania i podsumowywania danych. Gotowe do importu: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez sieci i bez pip: najpierw pobierz dane przez fetch-url (saveTo), potem wczytaj je tutaj. Pliki: Cortex jest dostępny pod swoimi zwykłymi ścieżkami. Każdy plik tekstowy z /documents i /memories jest na miejscu. Zapisane pliki (xlsx, pdf...) oraz ścieżki /uploads/... i /gens/... wczytują się, gdy kod podaje je jako literał tekstowy albo gdy wymienisz je w files (folder wczytuje wszystkie swoje pliki). Wyniki zapisuj w /documents/ (np. /documents/exports/report.xlsx): nowe lub zmienione pliki trafiają tam do Cortexu i wracają z linkiem do pobrania. Wszystko zapisane gdzie indziej (katalog roboczy /work, /tmp) przepada. Nowy folder najpierw utwórz: os.makedirs("/documents/exports", exist_ok=True). W czatach incognito Cortex jest wyłączony: podaj własne adresy URL plików w files (pojawią się w /inputs/) i zapisuj wyniki w /outputs/. Każde wywołanie to nowy interpreter (bez stanu między wywołaniami). Limity na jedno uruchomienie: 120 sekund CPU, 1,5 GB pamięci, 5 minut, 50 plików wyjściowych po maksymalnie 50 MB. stdout i stderr wracają (długi wynik jest przycinany w środku), błąd Pythona wraca jako error z tracebackiem.',
+      'Uruchamia Pythona 3 w piaskownicy na plikach użytkownika z Cortexu. Służy do tworzenia i konwertowania plików (Excel .xlsx, Word .docx, PDF, CSV, JSON, wykresy jako PNG) oraz do czyszczenia, filtrowania, łączenia, sortowania i podsumowywania danych. Gotowe do importu: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez sieci i bez pip: najpierw pobierz dane przez fetch-url (saveTo), potem wczytaj je tutaj. Pliki: Cortex jest dostępny pod swoimi zwykłymi ścieżkami. Każdy plik tekstowy z /documents i /memories jest na miejscu. Zapisane pliki (xlsx, pdf...) oraz ścieżki /uploads/... i /gens/... wczytują się, gdy kod podaje je jako literał tekstowy albo gdy wymienisz je w files (folder wczytuje wszystkie swoje pliki). Wyniki zapisuj w /documents/ (np. /documents/exports/report.xlsx): nowe lub zmienione pliki trafiają tam do Cortexu i wracają z linkiem do pobrania. Wszystko zapisane gdzie indziej (katalog roboczy /work, /tmp) przepada. Nowy folder najpierw utwórz: os.makedirs("/documents/exports", exist_ok=True). W czatach incognito Cortex jest wyłączony: podaj własne adresy URL plików w files (pojawią się w /inputs/) i zapisuj wyniki w /outputs/. Każde wywołanie to nowy interpreter (bez stanu między wywołaniami). Limity na jedno uruchomienie: 120 sekund CPU, 1,5 GB pamięci, 5 minut, 50 plików wyjściowych po maksymalnie 50 MB. stdout i stderr wracają (długi wynik jest przycinany w środku), błąd Pythona wraca jako error z tracebackiem. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -56520,7 +56520,11 @@ const chunk5: EndpointMeta[] = [
     subCategory: "Generators",
     tags: ["Generate All"],
     examples: {
-      inputs: { default: { force: false }, force: { force: true } },
+      inputs: {
+        default: { force: false },
+        force: { force: true },
+        commit: { commit: true },
+      },
       responses: {
         default: {
           success: true,
@@ -56540,6 +56544,32 @@ const chunk5: EndpointMeta[] = [
             generatorsSkipped: 0,
             outputDirectory: "src/generated",
             functionalGeneratorsCompleted: true,
+          },
+        },
+        committed: {
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: {
+            baseSha: "4bb2a7c42c",
+            commitSha: "9c2f1b556b",
+            summary: [
+              "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+            ],
+            files: [
+              {
+                path: "src/generated/endpoints/meta/en.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "updated",
+              },
+              {
+                path: "src/generated/endpoints/meta/de.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "kept",
+              },
+            ],
           },
         },
         withSkips: {

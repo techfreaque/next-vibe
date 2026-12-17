@@ -52159,7 +52159,7 @@ const chunk5: EndpointMeta[] = [
     title: "Baca file",
     titleShort: "Baca file",
     description:
-      "Buka file apa saja, mulai dari catatan, utas, memori, skill, hingga tugas Anda.",
+      "Buka file apa saja, mulai dari catatan, utas, memori, skill, hingga tugas Anda. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     icon: "file-text",
     category: "cortex",
     subCategory: "",
@@ -53061,7 +53061,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ambil konten URL",
     titleShort: "Ambil URL",
     description:
-      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code.",
+      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
@@ -54101,7 +54101,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 177 },
+        paging: { kind: "complete", max: 183 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -54431,7 +54431,7 @@ const chunk5: EndpointMeta[] = [
     title: "Jalankan Python",
     titleShort: "Python",
     description:
-      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback.',
+      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -56547,7 +56547,11 @@ const chunk5: EndpointMeta[] = [
     subCategory: "Generators",
     tags: ["Generate All"],
     examples: {
-      inputs: { default: { force: false }, force: { force: true } },
+      inputs: {
+        default: { force: false },
+        force: { force: true },
+        commit: { commit: true },
+      },
       responses: {
         default: {
           success: true,
@@ -56567,6 +56571,32 @@ const chunk5: EndpointMeta[] = [
             generatorsSkipped: 0,
             outputDirectory: "src/generated",
             functionalGeneratorsCompleted: true,
+          },
+        },
+        committed: {
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: {
+            baseSha: "4bb2a7c42c",
+            commitSha: "9c2f1b556b",
+            summary: [
+              "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+            ],
+            files: [
+              {
+                path: "src/generated/endpoints/meta/en.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "updated",
+              },
+              {
+                path: "src/generated/endpoints/meta/de.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "kept",
+              },
+            ],
           },
         },
         withSkips: {

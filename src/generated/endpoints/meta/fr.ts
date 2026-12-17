@@ -52299,7 +52299,7 @@ const chunk5: EndpointMeta[] = [
     title: "Lire un fichier",
     titleShort: "Lire le fichier",
     description:
-      "Ouvre n'importe quel fichier : vos notes, fils, mémoires, compétences ou tâches.",
+      "Ouvre n'importe quel fichier : vos notes, fils, mémoires, compétences ou tâches. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     icon: "file-text",
     category: "cortex",
     subCategory: "",
@@ -53205,7 +53205,7 @@ const chunk5: EndpointMeta[] = [
     title: "Récupérer le contenu d'une URL",
     titleShort: "Récupérer une URL",
     description:
-      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code.",
+      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
@@ -54245,7 +54245,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 177 },
+        paging: { kind: "complete", max: 183 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -54575,7 +54575,7 @@ const chunk5: EndpointMeta[] = [
     title: "Exécuter du Python",
     titleShort: "Python",
     description:
-      "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback).",
+      "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -56692,7 +56692,11 @@ const chunk5: EndpointMeta[] = [
     subCategory: "Generators",
     tags: ["Generate All"],
     examples: {
-      inputs: { default: { force: false }, force: { force: true } },
+      inputs: {
+        default: { force: false },
+        force: { force: true },
+        commit: { commit: true },
+      },
       responses: {
         default: {
           success: true,
@@ -56712,6 +56716,32 @@ const chunk5: EndpointMeta[] = [
             generatorsSkipped: 0,
             outputDirectory: "src/generated",
             functionalGeneratorsCompleted: true,
+          },
+        },
+        committed: {
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: {
+            baseSha: "4bb2a7c42c",
+            commitSha: "9c2f1b556b",
+            summary: [
+              "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+            ],
+            files: [
+              {
+                path: "src/generated/endpoints/meta/en.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "updated",
+              },
+              {
+                path: "src/generated/endpoints/meta/de.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "kept",
+              },
+            ],
           },
         },
         withSkips: {

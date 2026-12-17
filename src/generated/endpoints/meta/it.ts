@@ -52257,7 +52257,7 @@ const chunk5: EndpointMeta[] = [
     title: "Leggi il file",
     titleShort: "Leggi il file",
     description:
-      "Apri qualsiasi file - le tue note, fili, ricordi, abilità o compiti.",
+      "Apri qualsiasi file - le tue note, fili, ricordi, abilità o compiti. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     icon: "file-text",
     category: "cortex",
     subCategory: "",
@@ -53164,7 +53164,7 @@ const chunk5: EndpointMeta[] = [
     title: "Contenuto di Fetch URL",
     titleShort: "Tasso di carico URL",
     description:
-      "Ottieni ed estrae il contenuto da qualsiasi URL, convertendolo in formato di markdown leggibile. Utilizzare questo quando è necessario leggere o analizzare il contenuto della pagina web. Per scaricare invece un file di dati (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche, pronto per run_code.",
+      "Ottieni ed estrae il contenuto da qualsiasi URL, convertendolo in formato di markdown leggibile. Utilizzare questo quando è necessario leggere o analizzare il contenuto della pagina web. Per scaricare invece un file di dati (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche, pronto per run_code. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
@@ -54204,7 +54204,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 177 },
+        paging: { kind: "complete", max: 183 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -54534,7 +54534,7 @@ const chunk5: EndpointMeta[] = [
     title: "Esegui Python",
     titleShort: "Python",
     description:
-      'Esegue Python 3 in una sandbox sui file Cortex dell\'utente. Serve a creare o convertire file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafici in PNG) e a pulire, filtrare, unire, ordinare o riassumere dati. Pronti da importare: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Niente rete e niente pip: scarica prima i dati con fetch-url (saveTo), poi leggili qui. File: il Cortex compare ai suoi percorsi abituali. Ogni file di testo sotto /documents e /memories è presente. I file archiviati (xlsx, pdf...) e i percorsi /uploads/... e /gens/... vengono caricati quando il codice li cita come stringa letterale o quando li elenchi in files (una cartella porta con sé i suoi file). Salva i risultati sotto /documents/ (ad es. /documents/exports/report.xlsx): i file nuovi o modificati lì vengono salvati nel Cortex e restituiti con un link per il download. Tutto ciò che viene scritto altrove (cartella di lavoro /work, /tmp) va perso. Crea prima una nuova cartella: os.makedirs("/documents/exports", exist_ok=True). Nelle chat in incognito il Cortex è disattivato: passa i tuoi URL di file in files (compaiono sotto /inputs/) e scrivi i risultati in /outputs/. Ogni chiamata usa un interprete nuovo (nessuno stato tra le chiamate). Limiti per esecuzione: 120 secondi di CPU, 1,5 GB di memoria, 5 minuti, 50 file di output da massimo 50 MB ciascuno. stdout e stderr vengono restituiti (un output lungo viene tagliato al centro), un errore Python torna come error con il traceback.',
+      "Esegue Python 3 in una sandbox sui file Cortex dell'utente. Serve a creare o convertire file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafici in PNG) e a pulire, filtrare, unire, ordinare o riassumere dati. Pronti da importare: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Niente rete e niente pip: scarica prima i dati con fetch-url (saveTo), poi leggili qui. File: il Cortex compare ai suoi percorsi abituali. Ogni file di testo sotto /documents e /memories è presente. I file archiviati (xlsx, pdf...) e i percorsi /uploads/... e /gens/... vengono caricati quando il codice li cita come stringa letterale o quando li elenchi in files (una cartella porta con sé i suoi file). Salva i risultati sotto /documents/ (ad es. /documents/exports/report.xlsx): i file nuovi o modificati lì vengono salvati nel Cortex e restituiti con un link per il download. Tutto ciò che viene scritto altrove (cartella di lavoro /work, /tmp) va perso. Crea prima una nuova cartella: os.makedirs(\"/documents/exports\", exist_ok=True). Nelle chat in incognito il Cortex è disattivato: passa i tuoi URL di file in files (compaiono sotto /inputs/) e scrivi i risultati in /outputs/. Ogni chiamata usa un interprete nuovo (nessuno stato tra le chiamate). Limiti per esecuzione: 120 secondi di CPU, 1,5 GB di memoria, 5 minuti, 50 file di output da massimo 50 MB ciascuno. stdout e stderr vengono restituiti (un output lungo viene tagliato al centro), un errore Python torna come error con il traceback. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -54871,7 +54871,7 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Crea skill",
     titleShort: "Crea skill",
-    description: "Creare una nuova abilità personalizzata",
+    description: "Crea una nuova skill personalizzata",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
@@ -54954,7 +54954,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "Skill",
     titleShort: "Skill",
-    description: "Ottieni tutte le competenze disponibili (default + custom)",
+    description:
+      "Mostra tutte le skill disponibili (predefinite e personalizzate)",
     icon: "sparkles",
     category: "ai",
     subCategory: "",
@@ -56650,7 +56651,11 @@ const chunk5: EndpointMeta[] = [
     subCategory: "Generators",
     tags: ["Generate All"],
     examples: {
-      inputs: { default: { force: false }, force: { force: true } },
+      inputs: {
+        default: { force: false },
+        force: { force: true },
+        commit: { commit: true },
+      },
       responses: {
         default: {
           success: true,
@@ -56670,6 +56675,32 @@ const chunk5: EndpointMeta[] = [
             generatorsSkipped: 0,
             outputDirectory: "src/generated",
             functionalGeneratorsCompleted: true,
+          },
+        },
+        committed: {
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: {
+            baseSha: "4bb2a7c42c",
+            commitSha: "9c2f1b556b",
+            summary: [
+              "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+            ],
+            files: [
+              {
+                path: "src/generated/endpoints/meta/en.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "updated",
+              },
+              {
+                path: "src/generated/endpoints/meta/de.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "kept",
+              },
+            ],
           },
         },
         withSkips: {

@@ -52114,7 +52114,7 @@ const chunk5: EndpointMeta[] = [
     title: "Read File",
     titleShort: "Read File",
     description:
-      "Open any file - your notes, threads, memories, skills, or tasks.",
+      "Open any file - your notes, threads, memories, skills, or tasks. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     icon: "file-text",
     category: "cortex",
     subCategory: "",
@@ -53016,7 +53016,7 @@ const chunk5: EndpointMeta[] = [
     title: "Fetch URL Content",
     titleShort: "Fetch URL",
     description:
-      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code.",
+      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
@@ -54056,7 +54056,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 177 },
+        paging: { kind: "complete", max: 183 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -54386,7 +54386,7 @@ const chunk5: EndpointMeta[] = [
     title: "Run Python",
     titleShort: "Python",
     description:
-      'Run Python 3 in a sandbox on the user\'s Cortex files. Use it to create or convert files (Excel .xlsx, Word .docx, PDF, CSV, JSON, charts as PNG) and to clean, filter, join, sort or summarize data. Ready to import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. No network and no pip: download data first with fetch-url (saveTo), then read it here. Files: the Cortex appears at its normal paths. Every text file under /documents and /memories is there. Stored files (xlsx, pdf...), /uploads/... and /gens/... paths load when your code names them as a string literal or you list them in files (a folder brings its files). Save results under /documents/ (e.g. /documents/exports/report.xlsx): new or changed files there are saved to the Cortex and returned with a download link. Anything written elsewhere (working directory /work, /tmp) is discarded. Create a new folder first: os.makedirs("/documents/exports", exist_ok=True). In incognito chats the Cortex is off: pass your own file URLs in files (they appear under /inputs/) and write results to /outputs/. Each call is a fresh interpreter (no state between calls). Limits per run: 120 CPU seconds, 1.5 GB memory, 5 minutes, 50 output files of up to 50 MB. stdout and stderr come back (long output is cut in the middle), a Python error comes back as error with the traceback.',
+      "Run Python 3 in a sandbox on the user's Cortex files. Use it to create or convert files (Excel .xlsx, Word .docx, PDF, CSV, JSON, charts as PNG) and to clean, filter, join, sort or summarize data. Ready to import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. No network and no pip: download data first with fetch-url (saveTo), then read it here. Files: the Cortex appears at its normal paths. Every text file under /documents and /memories is there. Stored files (xlsx, pdf...), /uploads/... and /gens/... paths load when your code names them as a string literal or you list them in files (a folder brings its files). Save results under /documents/ (e.g. /documents/exports/report.xlsx): new or changed files there are saved to the Cortex and returned with a download link. Anything written elsewhere (working directory /work, /tmp) is discarded. Create a new folder first: os.makedirs(\"/documents/exports\", exist_ok=True). In incognito chats the Cortex is off: pass your own file URLs in files (they appear under /inputs/) and write results to /outputs/. Each call is a fresh interpreter (no state between calls). Limits per run: 120 CPU seconds, 1.5 GB memory, 5 minutes, 50 output files of up to 50 MB. stdout and stderr come back (long output is cut in the middle), a Python error comes back as error with the traceback. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -56498,7 +56498,11 @@ const chunk5: EndpointMeta[] = [
     subCategory: "Generators",
     tags: ["Generate All"],
     examples: {
-      inputs: { default: { force: false }, force: { force: true } },
+      inputs: {
+        default: { force: false },
+        force: { force: true },
+        commit: { commit: true },
+      },
       responses: {
         default: {
           success: true,
@@ -56518,6 +56522,32 @@ const chunk5: EndpointMeta[] = [
             generatorsSkipped: 0,
             outputDirectory: "src/generated",
             functionalGeneratorsCompleted: true,
+          },
+        },
+        committed: {
+          success: true,
+          generationCompleted: true,
+          isComplete: true,
+          committed: {
+            baseSha: "4bb2a7c42c",
+            commitSha: "9c2f1b556b",
+            summary: [
+              "generators/endpoints-meta (2): src/generated/endpoints/meta/en.ts, src/generated/endpoints/meta/de.ts",
+            ],
+            files: [
+              {
+                path: "src/generated/endpoints/meta/en.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "updated",
+              },
+              {
+                path: "src/generated/endpoints/meta/de.ts",
+                generator: "generators/endpoints-meta",
+                deleted: false,
+                tree: "kept",
+              },
+            ],
           },
         },
         withSkips: {
