@@ -896,6 +896,21 @@ function isConnectionRefused(error: Error): boolean {
   return code === "ECONNREFUSED" || code === "ConnectionRefused";
 }
 
+function recordProxyResponseReceipt(
+  requestId: string,
+  edgeRequestId: string | null,
+  receipt: RequestReceipt,
+): void {
+  void recordRequestReceipt(edgeRequestId ?? requestId, receipt);
+  if (edgeRequestId && edgeRequestId !== requestId) {
+    // The browser can lose the response headers and keep only its own ID.
+    void recordRequestReceipt(requestId, {
+      ...receipt,
+      ingressRequestId: edgeRequestId,
+    });
+  }
+}
+
 /**
  * Native fetch passthrough for GET/HEAD reads and pre-buffered JSON/multipart
  * writes. Pre-buffered writes (up to 30 MB, e.g. ai-stream uploads) avoid
@@ -1121,15 +1136,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   // the app request ID, so use that when the ingress header is absent.
   const responseReceiptId = edgeRequestId ?? requestId;
   const recordResponseReceipt = (receipt: RequestReceipt): void => {
-    void recordRequestReceipt(responseReceiptId, receipt);
-    if (edgeRequestId && edgeRequestId !== requestId) {
-      // The browser can lose both the response and its ingress ID. It still
-      // knows the ID it assigned before sending the request.
-      void recordRequestReceipt(requestId, {
-        ...receipt,
-        ingressRequestId: edgeRequestId,
-      });
-    }
+    recordProxyResponseReceipt(requestId, edgeRequestId, receipt);
   };
   if (tracked) {
     tracked.responseReceiptId = responseReceiptId;
@@ -1798,6 +1805,7 @@ async function forwardHttpRequest(
                 );
                 if (tracked) {
                   tracked.bytes = 0;
+                  tracked.responseReceiptId = ingressRequestId ?? requestId;
                   tracked.contentLength =
                     Number.isSafeInteger(declaredLength) && declaredLength > 0
                       ? declaredLength
@@ -1854,36 +1862,55 @@ async function forwardHttpRequest(
                 }
 
                 // Stream the raw (possibly compressed) body straight to the browser.
-                // `downstreamClosed`: the browser cancelled the body (navigation,
+                // A browser can cancel the body (navigation,
                 // closed tab, aborted fetch). Enqueueing after that throws
                 // ERR_INVALID_STATE "Controller is already closed", which used to
                 // surface as a fake "[Proxy] Upstream response failed mid-body"
                 // (2026-11-15 00:21, /en-US/story) while Next.js was fine.
-                let downstreamClosed = false;
+                let finished = false;
+                let responseBytes = 0;
+                const ttfbMs = Date.now() - proxyStartMs;
+                const recordResponse = (downstream: boolean): void => {
+                  const at = Date.now();
+                  recordProxyResponseReceipt(requestId, ingressRequestId, {
+                    outcome: downstream
+                      ? "client-left-during-response"
+                      : "upstream-response-interrupted",
+                    receivedBytes: null,
+                    contentLength: null,
+                    elapsedMs: at - proxyStartMs,
+                    at,
+                    responseStatus: status,
+                    responseBytes,
+                    ttfbMs,
+                    appCompleted: downstream ? proxyRes.complete : null,
+                  });
+                };
                 const stream = new ReadableStream({
                   start(controller): void {
-                    let finished = false;
                     proxyRes.on("data", (chunk: Buffer) => {
-                      if (downstreamClosed || finished) {
+                      if (finished) {
                         return;
                       }
+                      responseBytes += chunk.length;
                       if (tracked) {
-                        tracked.bytes = (tracked.bytes ?? 0) + chunk.length;
+                        tracked.bytes = responseBytes;
                       }
                       controller.enqueue(chunk);
                     });
                     proxyRes.on("end", () => {
-                      if (downstreamClosed || finished) {
+                      if (finished) {
                         return;
                       }
                       finished = true;
                       controller.close();
                     });
                     const fail = (err: Error): void => {
-                      if (downstreamClosed || finished) {
+                      if (finished) {
                         return;
                       }
                       finished = true;
+                      recordResponse(req.signal.aborted);
                       // Upstream died mid-body: the browser gets a truncated
                       // response with a 200 status (shows up client-side as a
                       // ChunkLoadError / failed resource with responseStatus 200).
@@ -1892,6 +1919,7 @@ async function forwardHttpRequest(
                         {
                           ...rendererIncident(),
                           requestId,
+                          edgeRequestId: ingressRequestId,
                           path: url.pathname,
                           method: req.method,
                           status: proxyRes.statusCode,
@@ -1907,7 +1935,7 @@ async function forwardHttpRequest(
                     };
                     proxyRes.on("error", fail);
                     proxyRes.on("close", () => {
-                      if (!finished && !downstreamClosed) {
+                      if (!finished) {
                         fail(
                           new Error(
                             "Upstream closed before the response ended",
@@ -1917,8 +1945,12 @@ async function forwardHttpRequest(
                     });
                   },
                   cancel(reason): void {
-                    downstreamClosed = true;
+                    if (finished) {
+                      return;
+                    }
+                    finished = true;
                     stopTracking();
+                    recordResponse(true);
                     // The browser went away: stop reading from Next.js.
                     logger.debug("[Proxy] Client closed response mid-body", {
                       requestId,

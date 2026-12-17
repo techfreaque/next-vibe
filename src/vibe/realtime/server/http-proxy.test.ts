@@ -1268,9 +1268,13 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
   }
 });
 
-it.each([true, false])(
-  "records an incomplete upstream response (via edge=%s)",
-  async (viaEdge) => {
+it.each([
+  { method: "GET", viaEdge: true },
+  { method: "GET", viaEdge: false },
+  { method: "POST", viaEdge: true },
+])(
+  "records an incomplete upstream response ($method, via edge=$viaEdge)",
+  async ({ method, viaEdge }) => {
     const requestId = crypto.randomUUID();
     const edgeRequestId = viaEdge ? crypto.randomUUID() : null;
     const upstreamSocket = Promise.withResolvers<Socket>();
@@ -1290,6 +1294,7 @@ it.each([true, false])(
     try {
       const response = await handleHttpProxy(
         new Request("http://localhost/api/en-US/partial-response", {
+          method,
           headers: {
             "x-request-id": requestId,
             ...(edgeRequestId
