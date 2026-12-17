@@ -279,11 +279,13 @@ export class ProviderCostsRepository {
   ): Promise<ResponseType<ProviderCostsPostResponseOutput>> {
     const deps = ProviderCostsRepository.deps;
     const startTime = deps.now();
+    const leaseUntil = new Date(startTime + CLAIM_LEASE_MS);
     try {
       const rows = await ProviderCostsRepository.claimDue(
         data.batchSize,
         data.dryRun,
         new Date(startTime),
+        leaseUntil,
       );
       const ledgeredIds = await ProviderCostsRepository.findLedgeredIds(rows);
       const billedEstimates =
@@ -381,7 +383,8 @@ export class ProviderCostsRepository {
 
         if (!data.dryRun) {
           // The NanoGPT body observer can settle a refund while this worker
-          // awaits the provider's gross charge receipt.
+          // awaits the provider's gross receipt. A newer claim can also
+          // take over a row while this worker is waiting.
           const [written] = await db
             .update(providerGenerationAttempts)
             .set(update)
@@ -389,6 +392,7 @@ export class ProviderCostsRepository {
               and(
                 eq(providerGenerationAttempts.id, row.id),
                 eq(providerGenerationAttempts.lookupState, "pending"),
+                eq(providerGenerationAttempts.nextLookupAt, leaseUntil),
               ),
             )
             .returning({ id: providerGenerationAttempts.id });
@@ -578,6 +582,7 @@ export class ProviderCostsRepository {
     batchSize: number,
     dryRun: boolean,
     now: Date,
+    leaseUntil: Date,
   ): Promise<ProviderGenerationAttemptRow[]> {
     const due = and(
       eq(providerGenerationAttempts.lookupState, "pending"),
@@ -602,7 +607,7 @@ export class ProviderCostsRepository {
       if (rows.length > 0) {
         await tx
           .update(providerGenerationAttempts)
-          .set({ nextLookupAt: new Date(now.getTime() + CLAIM_LEASE_MS) })
+          .set({ nextLookupAt: leaseUntil })
           .where(
             inArray(
               providerGenerationAttempts.id,

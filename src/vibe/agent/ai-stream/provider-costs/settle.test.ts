@@ -87,6 +87,40 @@ async function insertAttempt(
 }
 
 describe("ProviderCostsRepository.settle", () => {
+  it("keeps a newer claim when an old receipt lookup returns after its lease", async () => {
+    const generationId = `req_${stamp}-NewerClaim`;
+    const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
+    const nextLookupAt = new Date(Date.now() + 30 * 60_000);
+    ProviderCostsRepository.deps = {
+      ...originalDeps,
+      lookupNanoGpt: async () => {
+        await db.update(providerGenerationAttempts)
+          .set({ nextLookupAt })
+          .where(eq(providerGenerationAttempts.id, rowId));
+        return { kind: "failed", reason: "HTTP 404" };
+      },
+    };
+    try {
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        logger,
+        defaultLocale,
+      );
+      expect(result.success && result.data.failed).toBe(0);
+      const [row] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, rowId));
+      expect(row).toMatchObject({
+        lookupState: "pending",
+        lookupAttempts: 0,
+        nextLookupAt,
+      });
+    } finally {
+      ProviderCostsRepository.deps = originalDeps;
+      await db.delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, rowId));
+    }
+  });
+
   it("keeps a refund settled when the gross charge lookup was already in flight", async () => {
     const generationId = `req_${stamp}-ConcurrentRefund`;
     const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
