@@ -79,3 +79,10 @@ export function classifyImageProviderError(
   }
   return ImageProviderFailureKind.OTHER;
 }
+
+/** Explicit upstream decoder failures, independent of content policy. */
+export function isUndecodableImageReference(message: string): boolean {
+  return /\bimage file is truncated\b|\bprovided file is malformed or corrupted and could not be decoded\b/i.test(
+    message,
+  );
+}

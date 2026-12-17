@@ -248,6 +248,30 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("returns re-upload guidance for a Gemini edit with a decoder rejection", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ error: {
+        message: "The provided file is malformed or corrupted and could not be decoded.",
+      } }, 400),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel: "google/gemini-nano-banana-3",
+      prompt: "fixture",
+      inputMediaUrl: "data:image/png;base64,AAAA",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      expected: true,
+      message: expect.stringContaining("upload it again"),
+    });
+    expect(calls).toHaveLength(1);
+  });
+
   test("returns the typed refusal and counts AI/ML API's confirmed policy rejection", async () => {
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);

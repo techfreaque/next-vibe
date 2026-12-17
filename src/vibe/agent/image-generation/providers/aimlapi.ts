@@ -26,6 +26,7 @@ import {
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { parseAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
+import { isUndecodableImageReference } from "../provider-error";
 import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
 
 /**
@@ -967,6 +968,19 @@ export async function generateWithAimlapi(params: {
               message: `HTTP ${String(response.status)}`,
             }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+        if (
+          response.status === 400 &&
+          inputMediaUrl &&
+          isUndecodableImageReference(errorMessage)
+        ) {
+          return fail({
+            message: t("post.errors.referenceUnreadable", {
+              model: "AI/ML API",
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            expected: true,
           });
         }
         if (isAimlapiInvalidParameter(response.status, errorMessage)) {

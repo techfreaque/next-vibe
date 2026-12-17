@@ -21,6 +21,7 @@ import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isUndecodableImageReference,
 } from "../provider-error";
 import { probeReferenceUrl } from "../reference-probe";
 
@@ -317,10 +318,15 @@ export async function generateWithOpenRouter(params: {
         /no model found|invalid model|does not support image output|no provider.+supports|openrouter_key_limit/i.test(
           errorMsg,
         );
+      const unreadableReference =
+        callerRejection &&
+        Boolean(inputMediaUrl) &&
+        isUndecodableImageReference(errorMsg);
       const reference =
         callerRejection &&
         reportedKind === ImageProviderFailureKind.OTHER &&
         !configurationError &&
+        !unreadableReference &&
         inputMediaUrl &&
         /^https?:\/\//i.test(inputMediaUrl)
           ? await probeReferenceUrl({ url: inputMediaUrl, fetchImpl })
@@ -406,6 +412,15 @@ export async function generateWithOpenRouter(params: {
         });
       }
       logger.error("[OpenRouter Image] API error", evidence);
+      if (unreadableReference) {
+        return fail({
+          message: t("post.errors.referenceUnreadable", {
+            model: "OpenRouter",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          expected: true,
+        });
+      }
       return fail({
         message:
           failureKind === ImageProviderFailureKind.OUTAGE

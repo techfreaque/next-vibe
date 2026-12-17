@@ -267,6 +267,30 @@ describe("media provider adapters capture providerJobId", () => {
     );
   });
 
+  test("OpenRouter returns re-upload guidance for a truncated Seedream reference", async () => {
+    const result = await generateWithOpenRouter({
+      providerModel: "bytedance-seed/seedream-4.5",
+      inputMediaUrl: "data:image/jpeg;base64,AAAA",
+      prompt: "fixture",
+      logger: createEndpointLogger(false, locale),
+      locale,
+      fetchImpl: makeFetch([
+        Response.json({
+          error: {
+            message: "Image parse failed, error: image file is truncated.",
+            code: 400,
+          },
+        }, { status: 400 }),
+      ]),
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      expected: true,
+      message: expect.stringContaining("upload it again"),
+    });
+  });
+
   test.each([
     ["Request flagged for sexual content.", "sexual-content"],
     [
