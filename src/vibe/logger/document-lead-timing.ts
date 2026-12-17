@@ -1,5 +1,7 @@
 export const DOCUMENT_LEAD_TIMING_METRIC = "vibe-document-lead";
 export const DOCUMENT_LEAD_HEADER = "x-vibe-document-lead";
+export const GUEST_DOCUMENT_PROOF_TIMING_METRIC = "vibe-guest-document";
+export const GUEST_DOCUMENT_PROOF_HEADER = "x-vibe-guest-document";
 export const GUEST_LEAD_RECOVERED_TIMING_METRIC = "vibe-guest-lead-recovered";
 export const CHAT_SETTINGS_IDENTITY_MISSING_METRIC =
   "vibe-chat-settings-identity-missing";

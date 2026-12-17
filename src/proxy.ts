@@ -14,12 +14,18 @@ import {
   type CountryLanguage,
 } from "./vibe/core/i18n/core/config";
 import { guestLeadCheckoutDelayMs } from "./vibe/identity/lead/database-deadline";
-import { DOCUMENT_LEAD_TIMING_METRIC } from "./vibe/logger/document-lead-timing";
+import {
+  DOCUMENT_LEAD_TIMING_METRIC,
+  GUEST_DOCUMENT_PROOF_TIMING_METRIC,
+} from "./vibe/logger/document-lead-timing";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
+import { issueGuestDocumentProof } from "./vibe/platforms/web/middleware/guest-document-proof";
 import {
   forwardDegradedPublicDocument,
   forwardVerifiedCrawlerDocument,
+  isAnonymousDocumentRead,
+  isPublicDocumentPath,
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
@@ -115,6 +121,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         "Server-Timing",
         `${DOCUMENT_LEAD_TIMING_METRIC};desc="${state}"`,
       );
+      if (
+        (state === "cookie-set" || state === "cookie-present") &&
+        isAnonymousDocumentRead(request) &&
+        isPublicDocumentPath(request.nextUrl.pathname)
+      ) {
+        const proof = issueGuestDocumentProof(request.nextUrl.pathname);
+        withPathname.headers.append(
+          "Server-Timing",
+          `${GUEST_DOCUMENT_PROOF_TIMING_METRIC};desc="${proof}"`,
+        );
+      }
     }
     return withPathname;
   }

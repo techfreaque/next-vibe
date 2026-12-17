@@ -27,6 +27,8 @@ import { UserPermissionRole } from "../../../identity/roles/enum";
 import {
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
+  GUEST_DOCUMENT_PROOF_HEADER,
+  GUEST_DOCUMENT_PROOF_TIMING_METRIC,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
@@ -1460,7 +1462,7 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   const headers = new Headers(incoming.headers);
   expect(forwardDegradedPublicDocument(headers, normal)).toBe(false);
   expect(headers.has(DEGRADED_PUBLIC_DOCUMENT_HEADER)).toBe(false);
-  expect(normal.headers.get("Server-Timing")).toBe(
+  expect(normal.headers.get("Server-Timing")).toContain(
     'vibe-document-lead;desc="cookie-present"',
   );
 });
@@ -1483,7 +1485,7 @@ it("bootstraps the lead and CSRF cookies before the first document POST", async 
     sameSite: "strict",
   });
   expect(csrf?.httpOnly).not.toBe(true);
-  expect(response.headers.get("Server-Timing")).toBe(
+  expect(response.headers.get("Server-Timing")).toContain(
     'vibe-document-lead;desc="cookie-set"',
   );
 
@@ -1599,6 +1601,46 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   returningDocument.headers.delete(CSRF_TOKEN_HEADER_NAME);
   expect((await middleware(returningDocument, options)).status).toBe(401);
   expect(create).toHaveBeenCalledTimes(3);
+});
+
+it("recovers both cookies for a public document with a signed vitals proof", async () => {
+  const leadId = crypto.randomUUID();
+  spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const story = `/${defaultLocale}/story`;
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const document = request(story);
+  document.headers.set("sec-fetch-mode", "navigate");
+  const timing = (await proxy(document)).headers.get("server-timing");
+  const proof = timing?.split(/,\s*/).find((entry) =>
+    entry.startsWith(GUEST_DOCUMENT_PROOF_TIMING_METRIC),
+  )?.split('"')[1] ?? "";
+  expect(proof).toMatch(/^\d{13}\.[\w-]{43}$/);
+
+  const beacon = request(`/api/${defaultLocale}/analytics/web-vitals`, "POST", "theme=dark");
+  beacon.headers.set("origin", origin);
+  beacon.headers.set("referer", `${origin}${story}`);
+  beacon.headers.set("sec-fetch-site", "same-origin");
+  beacon.headers.set("sec-fetch-mode", "cors");
+  beacon.headers.set("sec-fetch-dest", "empty");
+  beacon.headers.set(GUEST_DOCUMENT_PROOF_HEADER, `0${proof.slice(1)}`);
+  expect((await middleware(beacon, options)).status).toBe(401);
+  const [issuedAt, signature = ""] = proof.split(".");
+  const changedSignature = signature.startsWith("A") ? "B" : "A";
+  beacon.headers.set(GUEST_DOCUMENT_PROOF_HEADER, `${issuedAt}.${changedSignature}${signature.slice(1)}`);
+  expect((await middleware(beacon, options)).status).toBe(401);
+  beacon.headers.set(GUEST_DOCUMENT_PROOF_HEADER, proof);
+  beacon.headers.set("referer", `${origin}/${defaultLocale}/models`);
+  expect((await middleware(beacon, options)).status).toBe(401);
+  expect(create).toHaveBeenCalledTimes(1);
+
+  beacon.headers.set("referer", `${origin}${story}`);
+  const recovered = await proxy(beacon);
+  expect(recovered.headers.get("x-middleware-next")).toBe("1");
+  expect(recovered.headers.get("server-timing")).toContain(GUEST_LEAD_RECOVERED_TIMING_METRIC);
+  expect(recovered.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(recovered.cookies.has(CSRF_TOKEN_COOKIE_NAME)).toBe(true);
+  expect(create).toHaveBeenCalledTimes(2);
 });
 
 it("asks a stale chat document to refresh its identity without admitting the settings read", async () => {

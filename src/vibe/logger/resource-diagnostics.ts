@@ -21,6 +21,7 @@ import {
 } from "../realtime/core/proxy-timing";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
+  GUEST_DOCUMENT_PROOF_TIMING_METRIC,
   readDocumentLeadState,
 } from "./document-lead-timing";
 import { sanitizeRoutePath } from "./request-diagnostics";
@@ -420,6 +421,14 @@ function navigationTimingEntry(): PerformanceNavigationTiming | null {
     entry instanceof PerformanceNavigationTiming
     ? entry
     : null;
+}
+
+export function guestDocumentProof(): string | null {
+  return (
+    navigationTimingEntry()?.serverTiming?.find(
+      ({ name }) => name === GUEST_DOCUMENT_PROOF_TIMING_METRIC,
+    )?.description ?? null
+  );
 }
 
 export function documentLeadTimingEvidence(): ReturnType<

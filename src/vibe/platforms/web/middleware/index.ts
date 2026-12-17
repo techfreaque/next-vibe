@@ -74,6 +74,7 @@ import {
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   getVisitorTelemetryEndpoint,
+  GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
   readDocumentLeadState,
   readTelemetryProxyCookieState,
@@ -107,6 +108,7 @@ import {
   isRendererWarmupRequest,
   RENDERER_WARMUP_HEADER,
 } from "../renderer-warmup-token";
+import { verifyGuestDocumentProof } from "./guest-document-proof";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
@@ -650,6 +652,7 @@ export async function middleware(
       }
 
       const vitalsReferer = request.headers.get("referer");
+      const vitalsRefererPath = URL.parse(vitalsReferer ?? "")?.pathname ?? "";
       const vitalsFetchMode = request.headers.get("sec-fetch-mode");
       const vitalsDocumentLead = readDocumentLeadState(
         request.headers.get(DOCUMENT_LEAD_HEADER),
@@ -674,7 +677,15 @@ export async function middleware(
         vitalsReferer !== null &&
         matchesAppOrigin(vitalsReferer, coreEnv.NEXT_PUBLIC_APP_URL) === true &&
         ((vitalsDocumentLead === "degraded" &&
-          isPublicDocumentPath(URL.parse(vitalsReferer)?.pathname ?? "")) ||
+          isPublicDocumentPath(vitalsRefererPath)) ||
+          (vitalsCsrf === undefined &&
+            !request.headers.has(CSRF_TOKEN_HEADER_NAME) &&
+            matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
+            isPublicDocumentPath(vitalsRefererPath) &&
+            verifyGuestDocumentProof(
+              request.headers.get(GUEST_DOCUMENT_PROOF_HEADER),
+              vitalsRefererPath,
+            )) ||
           ((vitalsDocumentLead === "cookie-set" ||
             ((vitalsDocumentLead === "cookie-present" ||
               vitalsDocumentLead === null) &&
@@ -690,7 +701,9 @@ export async function middleware(
         // was set on the document or sent with its navigation. A document
         // receipt and matching CSRF token also work if the browser omitted
         // the lead timing entry.
-        // In both cases this beacon can recover a guest identity.
+        // A signed public document proof also covers loss of both cookies.
+        // Every recovery provisions a fresh guest without granting access to
+        // the original guest's data.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.get(LEAD_ID_COOKIE_NAME)) {
           stampCsrfCookie(request, vitalsResponse);

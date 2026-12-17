@@ -63,6 +63,7 @@ import { currentBuildId } from "../../logger/chunk-reload";
 import {
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
+  GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
@@ -73,6 +74,7 @@ import {
 } from "../../logger/page-build-header";
 import {
   documentLeadTimingEvidence,
+  guestDocumentProof,
   navigationTimingEvidence,
   resourceTiming,
 } from "../../logger/resource-diagnostics";
@@ -2499,6 +2501,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         : null;
       if (documentLeadState) {
         headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
+      }
+      if (isWebVitalsPost && !sentCsrfToken) {
+        const proof = guestDocumentProof();
+        if (proof) {
+          headers[GUEST_DOCUMENT_PROOF_HEADER] = proof;
+        }
       }
     }
     const reportTrackingCookieRead =
