@@ -22,8 +22,8 @@
  *   only gets action references to those);
  * - violation: a reachable module with `import "server-only"`.
  *
- * Parsing uses Bun's native import scanner and runs on the whole repo in a
- * couple of seconds.
+ * The framework uses Bun's native import scanner. The standalone npm
+ * executable uses esbuild's emitted import metadata on Node.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -69,8 +69,6 @@ export type ServerOnlyGraphResult =
       rootCount: number;
       moduleCount: number;
     }
-  /** Bun's import scanner is not available in this runtime. */
-  | { status: "unsupported" }
   | { status: "aborted" };
 
 interface ModuleInfo {
@@ -80,28 +78,47 @@ interface ModuleInfo {
   edges: { target: string; specifier: string }[];
 }
 
-interface ScannedImport {
-  path: string;
-  kind: string;
-}
-
 /**
- * Bun's transpiler with TypeScript's import elision: an import whose bindings
- * are only used as types is not an edge, exactly as in the SWC output.
+ * Scan emitted imports so bindings used only as types stay out of the graph.
  */
-function createScanner():
-  | ((source: string, file: string) => ScannedImport[])
-  | null {
+async function createScanner(): Promise<
+  (source: string, file: string) => string[] | Promise<string[]>
+> {
   if (typeof Bun === "undefined") {
-    return null;
+    const { build } = await import("esbuild");
+    return async (source, file) => {
+      const { metafile } = await build({
+        stdin: {
+          contents: source,
+          loader: /\.[cm]?ts$/.test(file) ? "ts" : "tsx",
+        },
+        // A single-file transform leaves nonliteral imports alone and lets
+        // the graph resolve literal specifiers itself.
+        bundle: false,
+        format: "esm",
+        platform: "neutral",
+        metafile: true,
+        write: false,
+        treeShaking: false,
+        logLevel: "silent",
+      });
+      return Object.values(metafile.outputs).flatMap(({ imports }) =>
+        imports.map(({ path }) => path),
+      );
+    };
   }
   const tsx = new Bun.Transpiler({ loader: "tsx", trimUnusedImports: true });
   const ts = new Bun.Transpiler({ loader: "ts", trimUnusedImports: true });
-  return (source, file) =>
-    (file.endsWith(".ts") || file.endsWith(".mts") || file.endsWith(".cts")
-      ? ts
-      : tsx
-    ).scanImports(source);
+  return (source, file) => {
+    try {
+      return (/\.[cm]?ts$/.test(file) ? ts : tsx)
+        .scanImports(source)
+        .map(({ path }) => path);
+    } catch {
+      // The typecheck leg reports source that Bun cannot parse.
+      return [];
+    }
+  };
 }
 
 /**
@@ -225,10 +242,7 @@ export async function findClientServerOnlyViolations(
   scope?: string[],
   signal?: AbortSignal,
 ): Promise<ServerOnlyGraphResult> {
-  const scan = createScanner();
-  if (!scan) {
-    return { status: "unsupported" };
-  }
+  const scan = await createScanner();
   // The resolver caches across calls; a long-lived process (dev server, MCP)
   // must see files added since the last run.
   clearServerOnlyRuleCaches();
@@ -254,7 +268,7 @@ export async function findClientServerOnlyViolations(
   };
 
   const modules = new Map<string, ModuleInfo>();
-  const loadModule = (file: string): ModuleInfo => {
+  const loadModule = async (file: string): Promise<ModuleInfo> => {
     const cached = modules.get(file);
     if (cached) {
       return cached;
@@ -269,22 +283,14 @@ export async function findClientServerOnlyViolations(
       info.useServer = true;
       return info;
     }
-    let scanned: ScannedImport[];
-    try {
-      scanned = scan(source, file);
-    } catch {
-      // A file Bun cannot parse is one the bundler cannot either; the
-      // typecheck leg reports it. Treat it as a leaf here.
-      return info;
-    }
-    for (const entry of scanned) {
-      if (entry.path === SERVER_ONLY_SPECIFIER) {
+    for (const specifier of await scan(source, file)) {
+      if (specifier === SERVER_ONLY_SPECIFIER) {
         info.serverOnly = true;
         continue;
       }
-      const target = resolveModuleSpecifier(entry.path, file);
+      const target = resolveModuleSpecifier(specifier, file);
       if (target && !isNullLoaded(target)) {
-        info.edges.push({ target, specifier: entry.path });
+        info.edges.push({ target, specifier });
       }
     }
     return info;
@@ -347,7 +353,7 @@ export async function findClientServerOnlyViolations(
         return null;
       }
       const file = queue[head];
-      const info = loadModule(file);
+      const info = await loadModule(file);
       if (info.serverOnly || info.useServer) {
         continue;
       }
@@ -378,7 +384,7 @@ export async function findClientServerOnlyViolations(
 
   const violations: ServerOnlyViolation[] = [];
   for (const [importer, parentFile] of fromRoots) {
-    const info = loadModule(importer);
+    const info = await loadModule(importer);
     if (info.serverOnly && parentFile === null) {
       // A client root that imports "server-only" itself.
       if (!absScope || inScope(importer, absScope)) {
@@ -400,7 +406,7 @@ export async function findClientServerOnlyViolations(
       continue;
     }
     for (const edge of info.edges) {
-      const target = loadModule(edge.target);
+      const target = await loadModule(edge.target);
       if (!target.serverOnly) {
         continue;
       }

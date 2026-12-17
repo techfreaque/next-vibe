@@ -35,6 +35,7 @@ const config: BuildConfig = {
       bunOptions: {
         target: BunTargetEnum.NODE,
         sourcemap: SourcemapModeEnum.NONE,
+        external: ["esbuild"],
       },
     },
 
@@ -156,6 +157,7 @@ const config: BuildConfig = {
     keywords: manifest.publish?.keywords,
     license: manifest.publish?.license,
     repository: manifest.publish?.repository,
+    dependencies: { esbuild: "0.25.12" },
     peerDependencies: {
       oxlint: ">=1.0.0",
       oxfmt: ">=0.40.0",

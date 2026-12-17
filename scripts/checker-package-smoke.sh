@@ -91,10 +91,26 @@ test ! -e .mcp.json
 test "$(node -p 'require("./package.json").scripts.check')" = vibe-check
 
 mkdir src
-printf '%s\n' '{"compilerOptions":{"strict":true,"noEmit":true},"include":["src"]}' > tsconfig.json
+printf '%s\n' '{"compilerOptions":{"strict":true,"noEmit":true,"paths":{"server-only":["./src/server-only.ts"]}},"include":["src"]}' > tsconfig.json
 printf '%s\n' 'export const greeting = "hello";' > src/sample.ts
 npx --no-install vibe-check src/sample.ts | tee check.log
 grep -q '^0 issues in 0 files$' check.log
+
+printf '%s\n' 'export {};' > src/server-only.ts
+printf '%s\n' 'import "server-only"; export const secret = "server";' > src/server.ts
+printf '%s\n' '"use client"; import type { secret } from "./server"; export type Secret = typeof secret;' 'export const modulePromise = import(`./${String(Date.now())}`);' > src/client.ts
+npx --no-install vibe-check src/client.ts | tee client-types.log
+grep -q '^0 issues in 0 files$' client-types.log
+
+printf '%s\n' 'export const secretPromise = import("./server");' > src/load.ts
+printf '%s\n' '"use client"; export { secretPromise } from "./load";' > src/client.ts
+if npx --no-install vibe-check src/client.ts > client-boundary.log; then
+  printf '%s\n' 'The checker accepted a server-only import from a client module.' >&2
+  exit 1
+fi
+cat client-boundary.log
+grep -q 'client-bundle/no-server-only' client-boundary.log
+grep -q 'src/client.ts -> src/load.ts -> src/server.ts' client-boundary.log
 
 printf '%s\n' 'export const greeting: string = 7;' > src/sample.ts
 if npx --no-install vibe-check src/sample.ts > diagnostics.log; then

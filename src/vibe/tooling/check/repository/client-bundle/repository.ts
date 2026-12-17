@@ -48,13 +48,6 @@ export class ClientBundleRepository {
         paths.length > 0 ? paths : undefined,
         signal,
       );
-      if (result.status === "unsupported") {
-        return failInline({
-          message:
-            "The client bundle check needs the Bun runtime (Bun.Transpiler); run vibe check under Bun.",
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
       if (result.status === "aborted") {
         return success({ items: [], totalIssues: 0, totalFiles: 0 });
       }
