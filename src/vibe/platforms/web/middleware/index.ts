@@ -675,7 +675,8 @@ export async function middleware(
         ((vitalsDocumentLead === "degraded" &&
           isPublicDocumentPath(URL.parse(vitalsReferer)?.pathname ?? "")) ||
           ((vitalsDocumentLead === "cookie-set" ||
-            (vitalsDocumentLead === "cookie-present" &&
+            ((vitalsDocumentLead === "cookie-present" ||
+              vitalsDocumentLead === null) &&
               vitalsDocumentRequestId !== null)) &&
             request.headers.has(PAGE_BUILD_HEADER_NAME) &&
             matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
@@ -685,7 +686,9 @@ export async function middleware(
       ) {
         // The public document may render before provisioning its lead, or the
         // browser may keep its CSRF cookie after losing a lead cookie that
-        // was set on the document or sent with its navigation.
+        // was set on the document or sent with its navigation. A document
+        // receipt and matching CSRF token also work if the browser omitted
+        // the lead timing entry.
         // In both cases this beacon can recover a guest identity.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.get(LEAD_ID_COOKIE_NAME)) {

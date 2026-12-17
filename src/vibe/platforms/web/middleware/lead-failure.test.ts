@@ -1592,6 +1592,12 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   expect(restored.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
   expect(restored.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
   expect(create).toHaveBeenCalledTimes(2);
+
+  returningDocument.headers.delete(DOCUMENT_LEAD_HEADER);
+  expect((await proxy(returningDocument)).cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  returningDocument.headers.delete(CSRF_TOKEN_HEADER_NAME);
+  expect((await middleware(returningDocument, options)).status).toBe(401);
+  expect(create).toHaveBeenCalledTimes(3);
 });
 
 it("shares an ongoing lead lookup only with the same visitor", async () => {
