@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import {
   describeExternalImageFallback,
   hasVisibleExternalImageFallback,
+  pendingExternalFallbackImage,
   recordExternalImageFallback,
 } from "./client-context";
 import {
@@ -213,7 +214,10 @@ describe("external image fallback keyed by the failed element", () => {
       expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
         "fallback-image-loading",
       );
+      expect(pendingExternalFallbackImage(firstFailure, badgeUrl)).toBe(img);
+      expect(pendingExternalFallbackImage(firstFailure, copyUrl)).toBeNull();
       complete = true;
+      expect(pendingExternalFallbackImage(firstFailure, badgeUrl)).toBeNull();
       selectedUrl = badgeUrl;
       expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
         "fallback-image-selection-pending",

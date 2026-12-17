@@ -210,16 +210,40 @@ function isVisibleExternalFallback(receipt: ExternalImageFallback): boolean {
 }
 
 /** `failedUrl`: the URL the window listener saw fail on `failure.target`. */
-export function hasVisibleExternalImageFallback(
+function externalImageFallback(
   failure: Event,
-  failedUrl: string | null = null,
-): boolean {
+  failedUrl: string | null,
+): ExternalImageFallback | undefined {
   const target = failure.target;
   const byUrl =
     target && failedUrl !== null
       ? externalImageFallbacksByElement.get(target)?.get(failedUrl)
       : undefined;
-  const receipt = externalImageFallbacks.get(failure) ?? byUrl;
+  return externalImageFallbacks.get(failure) ?? byUrl;
+}
+
+export function pendingExternalFallbackImage(
+  failure: Event,
+  failedUrl: string,
+): HTMLImageElement | null {
+  const replacement = externalImageFallback(
+    failure,
+    failedUrl,
+  )?.replacementImage;
+  if (!replacement) {
+    return null;
+  }
+  const { element, url } = replacement;
+  return element.isConnected && element.src === url && !element.complete
+    ? element
+    : null;
+}
+
+export function hasVisibleExternalImageFallback(
+  failure: Event,
+  failedUrl: string | null = null,
+): boolean {
+  const receipt = externalImageFallback(failure, failedUrl);
   if (!receipt) {
     return false;
   }

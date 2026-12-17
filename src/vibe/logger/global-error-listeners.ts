@@ -74,6 +74,7 @@ import {
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
+  pendingExternalFallbackImage,
 } from "./client-context";
 import type { ErrorSourceInput, ErrorSourceResult } from "./error-source";
 import {
@@ -2552,6 +2553,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
       let removeImageRetryListeners: (() => void) | null = null;
+      let removeFallbackListeners: (() => void) | null = null;
       let imageRetryStartedAt: number | null = null;
       let resourceRetry: ResourceRetry | null = null;
       let imageRetrySettlement: {
@@ -2564,6 +2566,33 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ): void => {
         if (reported) {
           return;
+        }
+        if (
+          completed &&
+          event.isTrusted &&
+          image &&
+          src !== null &&
+          removeFallbackListeners === null &&
+          isHandledExternalImagePreviewFallback({
+            resource,
+            resourceSourceKind: details.resourceSourceKind,
+            responseStatus: details.responseStatus,
+            hasVisibleFallback: true,
+          })
+        ) {
+          const fallback = pendingExternalFallbackImage(event, src);
+          if (fallback) {
+            // The component already selected a local copy. Its actual load
+            // or error settles the report even when it outlasts the recheck.
+            const settleFallback = (): void => reportRecheck(true);
+            fallback.addEventListener("load", settleFallback);
+            fallback.addEventListener("error", settleFallback);
+            removeFallbackListeners = (): void => {
+              fallback.removeEventListener("load", settleFallback);
+              fallback.removeEventListener("error", settleFallback);
+            };
+            return;
+          }
         }
         // A matched rejection can arrive after the element event.
         const failedTransferAtRecheck = failedElementAttempt
@@ -2627,6 +2656,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           return;
         }
         reported = true;
+        removeFallbackListeners?.();
         cancelRetryWait?.();
         cancelRetryWait = null;
         const retriedImage = removeImageRetryListeners !== null;
@@ -3009,7 +3039,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           image?.isConnected &&
           (hiddenAbortedEdgeImage ||
             hiddenUnansweredImage ||
-            retryAfterFailure === "waiting")
+            retryAfterFailure === "waiting" ||
+            removeFallbackListeners !== null)
         ) {
           return;
         }
