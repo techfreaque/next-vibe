@@ -30,21 +30,24 @@ describe("message attachment download", () => {
     );
   });
 
-  it("keeps the HTTP receipt when the body fails", async () => {
+  it("keeps the first HTTP receipt and recovers a failed body with a fresh GET", async () => {
     const body = new ReadableStream({
       start(controller): void {
         controller.error(new TypeError(`Failed to fetch ${url}`));
       },
     });
     const fetchImpl = Object.assign(
-      async () => new Response(body, { headers }),
+      mock<typeof fetch>()
+        .mockResolvedValueOnce(new Response(body, { headers }))
+        .mockResolvedValueOnce(new Response("complete bytes")),
       { preconnect: (): void => undefined },
     );
     const report = mock();
 
-    expect(
-      await urlToFile(url, "image.png", "image/png", fetchImpl, report),
-    ).toBeNull();
+    const file = await urlToFile(url, "image.png", "image/png", fetchImpl, report);
+    expect(await file?.text()).toBe("complete bytes");
+    expect(fetchImpl.mock.calls).toEqual([[url], [url, { cache: "reload" }]]);
+    expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({
         phase: "body",

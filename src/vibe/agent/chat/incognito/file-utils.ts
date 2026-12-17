@@ -188,9 +188,27 @@ export async function urlToFile(
     aborted: boolean;
   }) => void,
 ): Promise<File | null> {
-  const startedAt = performance.now();
-  let response: Response | null = null;
-  const reportFailure = (error?: Error): void => {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const startedAt = performance.now();
+    let response: Response | null = null;
+    let networkLoss = false;
+    let aborted = false;
+    try {
+      response =
+        attempt === 0
+          ? await fetchImpl(url)
+          : await fetchImpl(url, { cache: "reload" });
+      if (response.ok) {
+        const blob = await response.blob();
+        return new File([blob], filename, { type: mimeType });
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        networkLoss = isBrowserNetworkLossMessage(error.message);
+        aborted = error.name === "AbortError";
+      }
+    }
+
     const timing = response?.headers.get("server-timing") ?? null;
     onFailure?.({
       phase: response === null ? "fetch" : response.ok ? "body" : "response",
@@ -199,21 +217,14 @@ export async function urlToFile(
       durationMs: Math.round(performance.now() - startedAt),
       edgeRequestId: readEdgeRequestTimingHeader(timing),
       edgeTimingNode: readEdgeTimingHeader(timing),
-      browserNetworkLoss:
-        error !== undefined && isBrowserNetworkLossMessage(error.message),
-      aborted: error?.name === "AbortError",
+      browserNetworkLoss: networkLoss,
+      aborted,
     });
-  };
-  try {
-    response = await fetchImpl(url);
-    if (response.ok) {
-      const blob = await response.blob();
-      return new File([blob], filename, { type: mimeType });
+    // The attachment GET reached a successful response, but its transfer
+    // stopped while reading the bytes. A fresh GET can recover the file.
+    if (!response?.ok || !networkLoss || aborted) {
+      break;
     }
-  } catch (error) {
-    reportFailure(error instanceof Error ? error : undefined);
-    return null;
   }
-  reportFailure();
   return null;
 }
