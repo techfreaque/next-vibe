@@ -62,6 +62,8 @@ const RUNNING_STATUSES: ReadonlySet<string> = new Set([
 ]);
 
 const COPYRIGHT_REFUSAL = /copyright restriction/i;
+const RESPONSIBLE_AI_POLICY = /\bresponsible ai\b/i;
+const POLICY_VIOLATION = /\bviolat(?:e[ds]?|ion|ing)\b/i;
 
 interface AimlapiVideoBody {
   model: string;
@@ -243,11 +245,17 @@ function parseBody(text: string): AimlapiVideoResponse | null {
 function aimlapiFailure(
   detail: string,
   t: VideoGenerationT,
+  providerModel: string,
   status?: number,
 ): ResponseType<never> {
   const withStatus =
     status === undefined ? detail : `${detail} (HTTP ${String(status)})`;
-  if (COPYRIGHT_REFUSAL.test(detail)) {
+  if (
+    COPYRIGHT_REFUSAL.test(detail) ||
+    (isGoogleVeo(providerModel) &&
+      RESPONSIBLE_AI_POLICY.test(detail) &&
+      POLICY_VIOLATION.test(detail))
+  ) {
     return fail({
       message: t("post.errors.providerError", {
         // eslint-disable-next-line i18next/no-literal-string
@@ -469,7 +477,7 @@ export async function generateVideoWithAimlapi(params: {
         resolution: resolution ?? null,
         duration: durationSeconds,
       });
-      return aimlapiFailure(detail, t, submitRes.status);
+      return aimlapiFailure(detail, t, body.model, submitRes.status);
     }
     if (!submitData) {
       return fail({
@@ -535,7 +543,7 @@ export async function generateVideoWithAimlapi(params: {
           error: detail.slice(0, 300),
           providerJobId,
         });
-        return aimlapiFailure(detail, t, pollRes.status);
+        return aimlapiFailure(detail, t, body.model, pollRes.status);
       }
       if (!pollData) {
         jobTiming.failedPollCount += 1;
@@ -581,7 +589,7 @@ export async function generateVideoWithAimlapi(params: {
         // explains itself.
         ...(frameMediaTypes?.length ? { frameMediaTypes } : {}),
       });
-      return aimlapiFailure(detail || status, t);
+      return aimlapiFailure(detail || status, t, body.model);
     }
 
     logger.error("[AIMLAPI Video] Job still running after the poll ceiling", {

@@ -1178,6 +1178,21 @@ export class VideoGenerationRepository {
         ) {
           return generationResult;
         }
+        if (
+          videoModel.apiProvider === ApiProvider.AIMLAPI &&
+          generationResult.errorType?.errorKey ===
+            ErrorResponseTypes.BAD_REQUEST.errorKey &&
+          classifyImageProviderError(generationResult.message) ===
+            ImageProviderFailureKind.CONTENT_POLICY
+        ) {
+          // AI/ML API returned an explicit policy decision. A fresh probe of
+          // an expiring source link can otherwise overwrite that decision.
+          return providerFailure(generationResult.message, t, logger, {
+            model: videoModel.id,
+            apiProvider: videoModel.apiProvider,
+            referenceCount: resolvedFrameReferences?.length ?? 0,
+          });
+        }
         // A third-party reference link the provider could not use (a web page,
         // a 404 like the made-up example.com frame of prod 2026-11-27): name
         // the link problem, not the provider's wording.

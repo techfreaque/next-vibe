@@ -266,6 +266,32 @@ describe("generateVideoWithAimlapi", () => {
     );
   });
 
+  test("reports Veo's Responsible AI decision as an input refusal", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ id: "fixture-veo-job", status: "queued" }),
+      json({
+        status: "error",
+        error: {
+          message: "Veo could not generate videos because the input image violates Google's Responsible AI practices",
+        },
+      }),
+    ]);
+    const result = await generateVideoWithAimlapi({
+      ...baseParams,
+      providerModel: "google/veo-3.1-t2v-fast",
+      resolution: "720p",
+      frameReferences: [{ url: "https://example.test/frame.png" }],
+      logger,
+      fetchImpl,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      message: expect.stringContaining("content policy rejection"),
+    });
+    expect(calls.map((call) => call.method)).toEqual(["POST", "GET"]);
+  });
+
   test("a rejected submit carries the provider's reason and status", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ message: ["duration must not be greater than 30"] }, 400),

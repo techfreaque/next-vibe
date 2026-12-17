@@ -16,12 +16,14 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 
 import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../chat/storage/index";
+import * as referenceProbe from "../image-generation/reference-probe";
 import { ApiProvider } from "../models/models";
 import * as media from "../shared/media-generation";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import * as modelsLabProvider from "./providers/modelslab";
+import { agentEnv } from "../env";
 import { VideoGenerationRepository } from "./repository";
 
 afterEach(() => mock.restore());
@@ -179,4 +181,75 @@ describe("video generation reference links", () => {
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
   });
+});
+
+it("returns the AI/ML API Veo policy refusal without re-probing the reference or billing", async () => {
+  const model = models.videoGenModelOptions.find(
+    (option) => option.id === models.VideoGenModelId.VEO_3_1_FAST &&
+      option.apiProvider === ApiProvider.AIMLAPI,
+  );
+  if (!model) {
+    return expect.unreachable("missing AI/ML API Veo route");
+  }
+  const { t } = scopedTranslation.scopedT("en-US");
+  const { t: tCredits } = creditsTranslation.scopedT("en-US");
+  spyOn(models, "getVideoGenModelById").mockReturnValue(model);
+  spyOn(media, "checkMediaBalance").mockResolvedValue(
+    success({ tCredits, holdId: "hold-video", releaseHold: async () => undefined }),
+  );
+  const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
+  const probe = spyOn(referenceProbe, "findUnusableReference");
+  const png = await sharp({
+    create: { width: 4, height: 4, channels: 3, background: "#000" },
+  }).png().toBuffer();
+  const providerPoll = mock(() => Response.json({
+    status: "error",
+    error: { message: "Veo could not generate videos because the input image violates Google's Responsible AI practices" },
+  }));
+  spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+    Object.assign(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      if (String(input) === REFERENCE) {
+        return new Response(new Uint8Array(png), { headers: { "content-type": "image/png" } });
+      }
+      if (init?.method === "POST") {
+        return Response.json({ id: "fixture-ai-ml-veo", status: "queued" }, {
+          headers: { "x-vibe-fixture-replay": "true" },
+        });
+      }
+      return providerPoll();
+    }, { preconnect: fetch.preconnect }),
+  );
+  const originalKey = agentEnv.AIMLAPI_API_KEY;
+  agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
+  try {
+    const result = await VideoGenerationRepository.generateVideo(
+      definition.POST.requestSchema.parse({
+        model: model.id,
+        prompt: "Animate the reference",
+        frameReferences: [{ url: REFERENCE, role: "first" }],
+        duration: 4,
+        resolution: "720p",
+      }),
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      "en-US",
+      createEndpointLogger(false, "en-US"),
+      t,
+      rootlessToolExecutionContext(),
+      Platform.AI,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      message: expect.stringContaining("Responsible AI practices"),
+    });
+    expect(providerPoll).toHaveBeenCalledTimes(1);
+    expect(probe).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
+  } finally {
+    agentEnv.AIMLAPI_API_KEY = originalKey;
+  }
 });
