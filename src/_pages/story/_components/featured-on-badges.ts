@@ -85,6 +85,10 @@ const ROOZNA_FALLBACK = `data:image/svg+xml,${encodeURIComponent(
     </svg>`,
 )}`;
 
+const BUILD_FOR_PEOPLE_FALLBACK = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="190" height="36" viewBox="0 0 190 36" role="img" aria-label="Listed on BuildForPeople"><title>Listed on BuildForPeople</title><rect width="190" height="36" rx="8" fill="#191919"/><rect x="0.5" y="0.5" width="189" height="35" rx="7.5" fill="none" stroke="#ffffff" stroke-opacity="0.18"/><text x="14" y="15" fill="#c9c9c9" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="9" letter-spacing="0.6">LISTED ON</text><text x="14" y="28" fill="#ffffff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="700">BuildForPeople</text><circle cx="170" cy="18" r="7" fill="none" stroke="#ffffff" stroke-width="1.6"/><path d="M166.8 18.2l2.2 2.2 4.2-4.6" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+)}`;
+
 const DEV_TOOLS_DIR_BADGE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="182" height="46" viewBox="0 0 182 46">
     <rect x="1" y="1" width="180" height="44" rx="9" fill="white" stroke="#c4c1ba" stroke-width="1.5"/>
@@ -125,6 +129,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://buildforpeople.dev/p/next-vibe",
     rel: "noopener",
     img: "https://buildforpeople.dev/badge/next-vibe.svg",
+    fallbackImg: { light: BUILD_FOR_PEOPLE_FALLBACK },
     alt: "Listed on BuildForPeople",
     width: 190,
     height: 36,
