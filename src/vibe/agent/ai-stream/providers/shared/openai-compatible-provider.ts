@@ -93,6 +93,9 @@ export interface PromptEngineeredProviderConfig {
     metadataExtractor: MetadataExtractor;
   };
   errorStructure?: CompatibleChatConfig["errorStructure"];
+  /** A local refusal backed by a previous provider response. */
+  heldResponse?: (model: string) => Response | undefined;
+  observeHttpError?: (model: string, response: Response, body: string) => void;
   /**
    * Set when the provider reports the real cost of each call (Venice
    * `cost.usd`): the cost is attached to the call's provider metadata under
@@ -360,6 +363,10 @@ export function createPromptEngineeredProvider(
       });
     }
     const parsedBody = parsedRequest.data;
+    const heldResponse = config.heldResponse?.(parsedBody.model);
+    if (heldResponse) {
+      return heldResponse;
+    }
     const nativeTools = config.nativeTools?.supports(parsedBody.model) === true;
     // Strip tools/tool_choice — these models don't support native tool calling.
     const { tools, tool_choice, messages, ...restBody } = parsedBody;
@@ -417,11 +424,13 @@ export function createPromptEngineeredProvider(
     });
 
     if (!response.ok) {
+      const errorBody = await response.text();
+      config.observeHttpError?.(parsedBody.model, response, errorBody);
       const upstreamError = summarizeUpstreamError(
         config.label,
         response.status,
         response.headers,
-        await response.text(),
+        errorBody,
       );
       const imageParts = modifiedMessages.flatMap((message) =>
         Array.isArray(message.content)

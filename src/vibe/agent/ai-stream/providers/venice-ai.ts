@@ -18,7 +18,9 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import { parseRetryAfterMs } from "../../shared/retry-after";
 import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
+import { parseJsonValue } from "./openrouter/routing";
 import type { RouteChatRequest } from "./route-failover";
 import {
   claude55ReasoningFields,
@@ -34,6 +36,11 @@ import { veniceCostExtractor } from "./shared/upstream-cost";
 const VENICE_OVERLOAD_MESSAGE =
   "The model is currently overloaded. Please try again later.";
 
+const veniceModelOverloadSchema = z.object({
+  error: z.literal(VENICE_OVERLOAD_MESSAGE),
+  venice_request_id: z.string().uuid(),
+});
+
 const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
   {
     errorSchema: z.union([
@@ -45,15 +52,10 @@ const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
           code: z.union([z.string(), z.number()]).nullish(),
         }),
       }),
-      z
-        .object({
-          error: z.literal(VENICE_OVERLOAD_MESSAGE),
-          venice_request_id: z.string().uuid(),
-        })
-        .transform(({ error, venice_request_id }) => ({
-          error: { message: error, code: "model_overloaded" },
-          venice_request_id,
-        })),
+      veniceModelOverloadSchema.transform(({ error, venice_request_id }) => ({
+        error: { message: error, code: "model_overloaded" },
+        venice_request_id,
+      })),
     ]),
     errorToMessage: ({ error }) => error.message,
     isRetryable: (response, data) =>
@@ -64,6 +66,49 @@ const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
           response.status === 429 ||
           response.status >= 500,
   };
+
+const modelOverloadHolds = new Map<string, { until: number; body: string }>();
+
+function holdOverloadedModel(
+  model: string,
+  response: Response,
+  body: string,
+): void {
+  if (response.status !== 429) {
+    return;
+  }
+  const now = Date.now();
+  const delay = parseRetryAfterMs(response.headers, now);
+  if (delay === null || !Number.isFinite(delay) || delay <= 0) {
+    return;
+  }
+  const refusal = veniceModelOverloadSchema.safeParse(
+    parseJsonValue(body),
+  ).data;
+  const until = now + delay;
+  if (refusal && until > (modelOverloadHolds.get(model)?.until ?? 0)) {
+    modelOverloadHolds.set(model, { until, body: JSON.stringify(refusal) });
+  }
+}
+
+function heldModelResponse(model: string): Response | undefined {
+  const hold = modelOverloadHolds.get(model);
+  if (!hold) {
+    return undefined;
+  }
+  const remainingMs = hold.until - Date.now();
+  if (remainingMs <= 0) {
+    modelOverloadHolds.delete(model);
+    return undefined;
+  }
+  return new Response(hold.body, {
+    status: 429,
+    headers: {
+      "content-type": "application/json",
+      "retry-after": String(Math.ceil(remainingMs / 1000)),
+    },
+  });
+}
 
 /**
  * Create a Venice.ai provider compatible with AI SDK V2
@@ -88,6 +133,8 @@ export function createVeniceAI(
     url: ({ path }) => `https://api.venice.ai/api/v1${path}`,
     waitForUsage: true, // token-based model
     errorStructure: veniceErrorStructure,
+    heldResponse: heldModelResponse,
+    observeHttpError: holdOverloadedModel,
     // Reasoning-only stops on Obliteratus followed a user turn ending in
     // system context. Keep that context while ending the prompt with the ask.
     placeTrailingSystemBeforeUser: (modelId) =>
