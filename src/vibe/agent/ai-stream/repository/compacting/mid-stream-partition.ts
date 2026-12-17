@@ -41,6 +41,20 @@ export interface MidStreamPartitionOptions {
   estimateTokens?: (message: ModelMessage) => number;
 }
 
+export function buildMidStreamSummaryMessages(
+  partition: MidStreamPartition,
+  instructions: string,
+): ModelMessage[] {
+  // The parent receives its system messages again after compaction. The
+  // summarizer needs the task, previous summaries, and turns being replaced.
+  return [
+    ...partition.head,
+    ...partition.priorSummaries,
+    ...partition.middleTurns,
+    { role: "user", content: instructions },
+  ];
+}
+
 function isPriorSummary(message: ModelMessage): boolean {
   return (
     message.role === "system" &&

@@ -36,6 +36,7 @@ import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
   buildMidStreamCompactedMessages,
+  buildMidStreamSummaryMessages,
   partitionForMidStreamCompacting,
   RECENT_TURNS_TO_KEEP,
   unansweredAfterCompacting,
@@ -249,16 +250,10 @@ export class MidStreamCompactingHandler {
     // The summarizer sees the original task prompt too (it stays verbatim in
     // the compacted context): without it the middle turns open on a bare
     // assistant tool call and the summary claimed "no user request was made".
-    const compactingMessages: ModelMessage[] = [
-      ...systemMessages,
-      ...head,
-      ...priorSummaries,
-      ...middleTurns,
-      {
-        role: "user" as const,
-        content: buildCompactingInstructions(),
-      },
-    ];
+    const compactingMessages = buildMidStreamSummaryMessages(
+      partition,
+      buildCompactingInstructions(),
+    );
 
     const outcome = await runCompactingLLM({
       compactingMessages,

@@ -5,6 +5,7 @@ import { findUnansweredToolCalls } from "../loop/tool-pairing";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
   buildMidStreamCompactedMessages,
+  buildMidStreamSummaryMessages,
   MID_STREAM_SUMMARY_PREFIX,
   partitionForMidStreamCompacting,
   unansweredAfterCompacting,
@@ -155,7 +156,15 @@ describe("mid-stream compacting of a long turn", () => {
         content: `${MID_STREAM_SUMMARY_PREFIX}summary one`,
       },
     ]);
+    const summarizerInput = buildMidStreamSummaryMessages(second, "Summarize");
+    expect(summarizerInput).toEqual([
+      ...second.head,
+      ...second.priorSummaries,
+      ...second.middleTurns,
+      { role: "user", content: "Summarize" },
+    ]);
     const afterSecond = buildMidStreamCompactedMessages(second, "summary two");
+    expect(afterSecond[0]).toEqual(second.systemMessages[0]);
     const summaries = afterSecond.filter(
       (message) =>
         typeof message.content === "string" &&
