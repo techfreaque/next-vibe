@@ -153,16 +153,20 @@ export function recordExternalImageFallback(
   failedUrl: string | null = failedImageUrl(failure),
 ): void {
   const target = failure.target;
-  // Badges replace the source in place and pass the wrapper as their
-  // fallback. The wrapper can be visible while the copy is still broken.
-  const replacementImage =
-    failedUrl !== null &&
-    typeof HTMLImageElement !== "undefined" &&
-    target instanceof HTMLImageElement &&
-    fallback.contains(target) &&
-    target.src !== failedUrl
-      ? { element: target, url: target.src }
-      : undefined;
+  // Verify a replacement image whether it is a preloaded sibling or the
+  // original image with its source swapped inside the wrapper.
+  let replacementImage: ExternalImageFallback["replacementImage"];
+  if (failedUrl !== null && typeof HTMLImageElement !== "undefined") {
+    if (fallback instanceof HTMLImageElement && fallback !== target) {
+      replacementImage = { element: fallback, url: fallback.src };
+    } else if (
+      target instanceof HTMLImageElement &&
+      fallback.contains(target) &&
+      target.src !== failedUrl
+    ) {
+      replacementImage = { element: target, url: target.src };
+    }
+  }
   const receipt: ExternalImageFallback = {
     element: replacementImage?.element ?? fallback,
     seenVisible: false,

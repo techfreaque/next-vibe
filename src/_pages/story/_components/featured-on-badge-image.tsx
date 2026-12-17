@@ -41,9 +41,12 @@ export function FeaturedOnBadgeImage({
   });
   // The failed URL is read when the error fires: the swap re-renders the
   // element with the copy before the effect records the fallback.
-  const pendingFailures = useRef<{ event: Event; url: string | null }[]>([]);
+  const pendingFailures = useRef<
+    { event: Event; url: string | null; variant: Variant }[]
+  >([]);
 
   const lightFallback = fallbackImg?.light;
+  const preloadedLight = fallbackImg?.preloadLight ? lightFallback : undefined;
   useEffect(() => {
     // The light embed can fail before React attaches the image error handler.
     const image = getElementById(wrapperId)?.querySelector("img");
@@ -78,10 +81,18 @@ export function FeaturedOnBadgeImage({
       return;
     }
     for (const failure of pendingFailures.current) {
-      recordExternalImageFallback(failure.event, wrapper, failure.url);
+      const replacement =
+        preloadedLight && failure.variant === "light"
+          ? wrapper.lastElementChild
+          : null;
+      recordExternalImageFallback(
+        failure.event,
+        replacement instanceof HTMLImageElement ? replacement : wrapper,
+        failure.url,
+      );
     }
     pendingFailures.current = [];
-  }, [fallenBack, wrapperId]);
+  }, [fallenBack, preloadedLight, wrapperId]);
 
   const fallbackFor = (variant: Variant): string | undefined =>
     variant === "dark"
@@ -99,6 +110,7 @@ export function FeaturedOnBadgeImage({
       const target = event.target;
       pendingFailures.current.push({
         event,
+        variant,
         url:
           target instanceof HTMLImageElement
             ? target.currentSrc || target.src || null
@@ -113,6 +125,8 @@ export function FeaturedOnBadgeImage({
   const useLightCopy =
     fallenBack.light || (Boolean(imgDark) && isMounted && theme === "dark");
   const lightSrc = useLightCopy ? (fallbackFor("light") ?? img) : img;
+  const showPreloadedLight =
+    Boolean(preloadedLight) && lightSrc === preloadedLight;
   // Keep the local dark copy available for first paint. Its hotlink is needed
   // only after the browser resolves the theme and displays the dark badge.
   const useDarkCopy = fallenBack.dark || !isMounted || theme !== "dark";
@@ -122,8 +136,8 @@ export function FeaturedOnBadgeImage({
   return (
     <Span id={wrapperId} className="inline-flex items-center">
       <Image
-        src={lightSrc}
-        alt={alt}
+        src={preloadedLight ? img : lightSrc}
+        alt={showPreloadedLight ? "" : alt}
         width={width}
         height={height}
         unoptimized
@@ -134,6 +148,7 @@ export function FeaturedOnBadgeImage({
             : undefined
         }
         className={`${className} ${imgDark ? "block dark:hidden" : "block"}`}
+        style={showPreloadedLight ? { display: "none" } : undefined}
       />
       {darkSrc ? (
         <Image
@@ -154,16 +169,17 @@ export function FeaturedOnBadgeImage({
         />
       ) : null}
       {/* Start the local transfer before the external request can fail offline. */}
-      {fallbackImg?.preloadLight ? (
+      {preloadedLight ? (
         <Image
-          src={fallbackImg.light}
-          alt=""
+          src={preloadedLight}
+          alt={showPreloadedLight ? alt : ""}
           width={width}
           height={height}
           unoptimized
           loading="eager"
           fetchPriority="low"
-          style={{ display: "none" }}
+          className={`${className} ${imgDark ? "block dark:hidden" : "block"}`}
+          style={showPreloadedLight ? undefined : { display: "none" }}
         />
       ) : null}
     </Span>
