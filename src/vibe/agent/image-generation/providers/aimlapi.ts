@@ -661,9 +661,11 @@ export async function generateWithAimlapi(params: {
           status: number;
           providerJobId: string | null;
           edgeRequestId: string | null;
+          requestStartedAt: string;
           responseDate: string | null;
           responseHeadersMs: number;
           responseBodyMs: number;
+          retryAfterMs: number | null;
         }
       | undefined;
     let lastRetryAfterMs: number | null = null;
@@ -688,6 +690,7 @@ export async function generateWithAimlapi(params: {
       }
 
       const requestStartedAt = performance.now();
+      const requestStartedAtIso = new Date().toISOString();
       const response = await fetchImpl(request.url, {
         method: "POST",
         headers,
@@ -719,14 +722,6 @@ export async function generateWithAimlapi(params: {
         readProviderResponseDate(response.headers) ?? undefined;
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
-        const receipt = {
-          status: response.status,
-          providerJobId: providerJobId ?? null,
-          edgeRequestId: providerEdgeId ?? null,
-          responseDate: providerResponseDate ?? null,
-          responseHeadersMs,
-          responseBodyMs: firstBodyMs,
-        };
         const errorMessage = errorTextOf(data, text);
         const transientHttp5xx =
           !response.ok && response.status >= 500 && response.status < 600;
@@ -751,6 +746,16 @@ export async function generateWithAimlapi(params: {
         const retryAfterMs = transientHttp5xx
           ? parseRetryAfterMs(response.headers)
           : null;
+        const receipt = {
+          status: response.status,
+          providerJobId: providerJobId ?? null,
+          edgeRequestId: providerEdgeId ?? null,
+          requestStartedAt: requestStartedAtIso,
+          responseDate: providerResponseDate ?? null,
+          responseHeadersMs,
+          responseBodyMs: firstBodyMs,
+          retryAfterMs,
+        };
         if (retryAfterMs !== null) {
           lastRetryAfterMs = retryAfterMs;
         }
@@ -935,7 +940,9 @@ export async function generateWithAimlapi(params: {
         logger.error("[AIMLAPI Images] API error", {
           status: response.status,
           failureClass: aimlapiImageFailureClass(response.status, errorMessage),
-          error: detail.slice(0, 300),
+          error: gatewayHtml
+            ? `Gateway returned HTML (HTTP ${String(response.status)})`
+            : detail.slice(0, 300),
           model: providerModel,
           size: submittedSize,
           providerJobId: providerJobId ?? null,
