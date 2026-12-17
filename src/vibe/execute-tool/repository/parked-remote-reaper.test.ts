@@ -289,7 +289,9 @@ describe("parked remote-call reaper", () => {
       for (const callId of [localCall, reconciledCall]) {
         PendingCalls.register({
           callId, instanceId: livePeer, toolName: "tool-help",
-          threadId: remoteRunThreadId, toolMessageId: null, userId: admin.id,
+          threadId: callId === localCall ? remoteRunThreadId : null,
+          toolMessageId: callId === reconciledCall ? remoteRunToolMessageId : null,
+          userId: admin.id,
           deadlineMs: MIN, onDeadline: async () => undefined,
         });
       }
@@ -361,9 +363,21 @@ describe("parked remote-call reaper", () => {
       resultHandler,
       "settleRemoteCallResult",
     ).mockResolvedValue();
+    const fire = spyOn(TaskCompletion, "enableAndFireParkedResumeTask").mockResolvedValue(true);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     try {
+      PendingCalls.register({
+        callId: calls.resultBeforeRevival,
+        instanceId: livePeer,
+        toolName: "tool-help",
+        threadId: remoteRunThreadId,
+        toolMessageId: null,
+        userId: admin.id,
+        deadlineMs: MIN,
+        onDeadline: async () => undefined,
+      });
+      await PendingCalls.getReconciled(calls.resultBeforeRevival);
       const result = await ParkedRemoteCallReaper.sweep({
         batchSize: 1000,
         timelyWindowMs: 5 * MIN,
@@ -394,11 +408,12 @@ describe("parked remote-call reaper", () => {
           toolName: "execute-tool",
         }),
       });
-      expect(settledCalls.get(calls.resultBeforeRevival)).toMatchObject({
+      expect(fire).toHaveBeenCalledWith(expect.objectContaining({
+        taskId: calls.resultBeforeRevival,
         status: "completed",
-        output: { result: { recovered: true } },
-        user: { id: admin.id },
-      });
+        output: { recovered: true },
+        expectedUserId: admin.id,
+      }));
       expect(error.mock.calls).not.toContainEqual([
         REMOTE_CALL_EXPIRED_MESSAGE,
         expect.objectContaining({
@@ -517,6 +532,7 @@ describe("parked remote-call reaper", () => {
 
       // A late peer result for the settled backlog call finds it settled:
       // owned by the parked task (true), not fired again, status kept.
+      fire.mockRestore();
       const fired = await TaskCompletion.enableAndFireParkedResumeTask({
         taskId: calls.offlineBacklog,
         status: "completed",
@@ -534,8 +550,10 @@ describe("parked remote-call reaper", () => {
       expect(afterLate?.enabled).toBe(false);
       expect(afterLate?.taskInput).toMatchObject({ wakeUpStatus: "failed" });
     } finally {
+      PendingCalls.discard(calls.resultBeforeRevival);
       presence.mockRestore();
       settle.mockRestore();
+      fire.mockRestore();
       error.mockRestore();
     }
   });

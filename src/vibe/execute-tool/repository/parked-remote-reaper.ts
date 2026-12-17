@@ -262,14 +262,25 @@ export class ParkedRemoteCallReaper {
             logger,
           );
           if (owner) {
-            await settleRemoteCallResult({
-              callId,
-              ...received,
-              user: owner.user,
+            PendingCalls.complete(callId, received, userId);
+            // The local registry can already hold this result if a deadline
+            // check reconciled it from storage. Recover the park directly
+            // even when normal result delivery would find a duplicate.
+            const fired = await TaskCompletion.enableAndFireParkedResumeTask({
+              taskId: callId,
+              status: received.status,
+              output:
+                received.status === "completed"
+                  ? PendingCalls.peelReceiverEnvelope(received.output)
+                  : received.output,
               locale: owner.locale,
               logger,
+              abortSignal: new AbortController().signal,
+              expectedUserId: userId,
             });
-            result.revived++;
+            if (fired) {
+              result.revived++;
+            }
           }
         } else if (!dryRun) {
           await CronTasksRepository.settleParkedWithoutFiring(
