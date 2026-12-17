@@ -267,6 +267,41 @@ describe("shared TTS synthesis fallback", () => {
     },
   );
 
+  it.each([false, true])(
+    "handles the empty Masha gateway 400 with matching voice required: %s",
+    async (requireMatchingVoice) => {
+      const calls: string[] = [];
+      const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+      try {
+        const result = await run(
+          async (url, init) => {
+            calls.push(url);
+            expect(init?.body).toContain(text);
+            if (url === openRouterSpeech) {
+              expect(init?.body).toContain("ru-RU-Masha:MAI-Voice-2.1");
+              return new Response(null, { status: 400 });
+            }
+            return audio();
+          },
+          {
+            requestedLanguage: "ru-RU",
+            requireMatchingVoice,
+            availability: { ...availability, openRouter: true },
+          },
+          TtsModelId.MAI_RU_RU_MASHA,
+        );
+        expect(calls).toEqual(requireMatchingVoice ? [openRouterSpeech] : [openRouterSpeech, openAiSpeech]);
+        expect(result.success).toBe(!requireMatchingVoice);
+        expect(logError).toHaveBeenCalledWith(
+          "[TTS] Gateway speech API error",
+          expect.objectContaining({ status: 400 }),
+        );
+      } finally {
+        logError.mockRestore();
+      }
+    },
+  );
+
   it("fails when a gateway returns a provider error with HTTP 200", async () => {
     const calls: string[] = [];
     const result = await run(async (url) => {

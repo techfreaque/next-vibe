@@ -1068,6 +1068,21 @@ export class TtsSynthesis {
           ...fetchResult.httpFailure,
         },
       });
+      // The listed Masha voice returned a bare 400 for ordinary MP3
+      // requests. Let the existing voice, language, and wallet gates decide
+      // whether another provider can serve the request.
+      if (
+        target === "openRouter" &&
+        model === "microsoft/mai-voice-2.1" &&
+        voice === "ru-RU-Masha:MAI-Voice-2.1" &&
+        response.status === 400 &&
+        !errorText.trim() &&
+        (output.format === undefined || output.format === "mp3") &&
+        output.speed === undefined &&
+        reference === undefined
+      ) {
+        return unavailableTtsProvider(t);
+      }
       return formatTtsProviderFailure({
         providerLabel: label,
         status: response.status,
