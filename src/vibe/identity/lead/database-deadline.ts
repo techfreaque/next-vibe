@@ -170,6 +170,19 @@ function dispatchLeadCheckout(
     pool.totalCount -
     pool.waitingCount -
     queue.reservedSlots;
+  const availableSlots = Math.max(capacity, queue.pending === 0 ? 1 : 0);
+  if (availableSlots <= 0 || queue.waiters.size === 0) {
+    return;
+  }
+  // A socket can return in a microtask before overdue timers fire. Drop
+  // those waiters before they can reserve connections after a renderer stall.
+  const now = performance.now();
+  for (const waiter of queue.waiters) {
+    if (waiter.deadline <= now) {
+      queue.waiters.delete(waiter);
+      waiter.resolve(undefined);
+    }
+  }
   const unscheduledWaiters = Math.max(
     0,
     Math.min(queue.waiters.size, pool.options.max) - queue.pending,
@@ -184,7 +197,7 @@ function dispatchLeadCheckout(
     pool.idleCount > queue.reservedSlots;
   const checkoutsToStart = Math.min(
     Math.max(unscheduledWaiters, useReturnedClient ? 1 : 0),
-    Math.max(capacity, queue.pending === 0 ? 1 : 0),
+    availableSlots,
   );
   queue.pending += checkoutsToStart;
   for (let index = 0; index < checkoutsToStart; index++) {

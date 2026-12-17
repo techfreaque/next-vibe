@@ -307,6 +307,41 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("does not reserve a connection for an expired waiter before timers run", async () => {
+    const pool = new Pool({ connectionString, max: 2 });
+    const held = await pool.connect();
+    const connecting = Promise.withResolvers<void>();
+    const registered = Promise.withResolvers<void>();
+    const connect = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect").mockImplementationOnce(async () => {
+      const client = await connect();
+      registered.resolve();
+      await connecting.promise;
+      return client;
+    });
+    const start = performance.now();
+    const live = withLeadLookupDeadline(pool, start + 1500, async () => true);
+    const expired = withLeadLookupDeadline(pool, start + 100, async () => false);
+    const results = Promise.allSettled([live, expired]);
+    await registered.promise;
+    const clock = spyOn(performance, "now").mockReturnValue(start + 150);
+    try {
+      connecting.resolve();
+      const [first, second] = await results;
+      expect(first).toEqual({ status: "fulfilled", value: true });
+      expect(second).toMatchObject({
+        status: "rejected",
+        reason: { phase: "checkout" },
+      });
+      expect(checkout).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+      checkout.mockRestore();
+      held.release();
+      await pool.end();
+    }
+  });
+
   it("hands a returned socket to a sole waiter whose checkout is still connecting", async () => {
     const pool = new Pool({ connectionString, max: 2 });
     const held = await pool.connect();
