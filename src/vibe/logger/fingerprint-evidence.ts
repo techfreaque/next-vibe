@@ -180,6 +180,7 @@ const PROTECTED_CONTEXT_OVERFLOW =
 const PROMPT_CONTEXT_REFUSAL =
   "[AI Stream] Refused before the provider call: prompt exceeds the model's context window";
 const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
+const SLOW_UPSTREAM_WAIT = /^\[AI Stream\] Slow upstream wait: ([\w-]+)$/;
 const STREAM_ERROR = "Stream error";
 const MODELSLAB_RETRY_EXHAUSTED =
   "[ModelsLab Image] Generation failed after retry";
@@ -272,6 +273,41 @@ function getEvidence(
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  const slowVendor = SLOW_UPSTREAM_WAIT.exec(message)?.[1];
+  if (slowVendor) {
+    const phase = field("slowPhase");
+    const timing = fingerprintFields([fields.get("slowTurnTiming")]);
+    const bridges = timing.get("attachmentBridgeCalls");
+    const bridge: LoggerMetadata = Array.isArray(bridges)
+      ? bridges[0]
+      : undefined;
+    const media = timing.get("mediaTool");
+    // The warning puts the bridge that triggered it first. Group by models
+    // serving that operation, since the surrounding chat can use any model.
+    const attempts =
+      phase === "attachmentBridge"
+        ? fingerprintFields([bridge]).get("providerReceipts")
+        : phase === "tool-execution"
+          ? fingerprintFields([media]).get("attempts")
+          : undefined;
+    const models = new Set<string>();
+    if (Array.isArray(attempts)) {
+      for (const attempt of attempts) {
+        const receipt = fingerprintFields([attempt]);
+        const model = receipt.get("model");
+        if (
+          receipt.get("provider") === slowVendor &&
+          typeof model === "string"
+        ) {
+          models.add(model);
+        }
+      }
+    }
+    return models.size > 0
+      ? [phase, field("slowCause"), ...[...models].toSorted()]
+      : undefined;
+  }
 
   if (EDGE_INCOMPLETE_RESPONSE.test(message)) {
     const receipt = fields.get("hostRuntimeReceipt");
@@ -1696,6 +1732,7 @@ export function fingerprintFromEvidence(
     message !== NANO_GPT_API_ERROR &&
     message !== OPENUNCENSORED_API_ERROR &&
     message !== SLOW_TURN_PHASE &&
+    !SLOW_UPSTREAM_WAIT.test(message) &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
     message !== UPSTREAM_STEP_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&

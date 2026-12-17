@@ -2,6 +2,39 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups slow image bridges by their serving model across chat models", () => {
+  const message = "[AI Stream] Slow upstream wait: nano-gpt";
+  const fingerprint = (model: string, bridgeModel: string, phase: string) =>
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        model,
+        slowPhase: phase,
+        slowCause: phase === "attachmentBridge" ? "image" : "describe_image",
+        slowTurnTiming: {
+          attachmentBridgeCalls: [
+            {
+              providerReceipts: [{ provider: "nano-gpt", model: bridgeModel }],
+            },
+            { providerReceipts: [{ provider: "nano-gpt", model }] },
+          ],
+          mediaTool: {
+            attempts: [{ provider: "nano-gpt", model: bridgeModel }],
+          },
+        },
+      },
+    ]);
+
+  const key = fingerprint("chat-one", "vision-one", "attachmentBridge");
+  expect(key).toBeDefined();
+  expect(fingerprint("chat-two", "vision-one", "attachmentBridge")).toBe(key);
+  expect(fingerprint("chat-two", "vision-two", "attachmentBridge")).not.toBe(key);
+  const toolKey = fingerprint("chat-one", "vision-one", "tool-execution");
+  expect(toolKey).toBeDefined();
+  expect(fingerprint("chat-two", "vision-one", "tool-execution")).toBe(toolKey);
+  expect(toolKey).not.toBe(key);
+  expect(fingerprint("chat-one", "vision-one", "provider-first-output")).toBeUndefined();
+});
+
 it("groups equivalent Caddy response failures across transports and hosts", () => {
   const message = "[client] Caddy incomplete response (stream error)";
   const peer = {
