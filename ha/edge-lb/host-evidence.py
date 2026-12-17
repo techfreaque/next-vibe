@@ -1310,8 +1310,10 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     request_id
                     and level == "info"
                     and details.get("edgeHop") == "public-edge"
-                    and details.get("responsePhase") == "writing"
+                    and message.startswith("Caddy incomplete response (")
                 ):
+                    # The public hop independently proved either a closed response
+                    # writer or a canceled incoming request during an upstream read.
                     public_disconnect_ids.add(request_id)
                 backend_pid = details.pop("postgresBackendPid", None)
                 key = (level, message, tuple(sorted(details.items())))

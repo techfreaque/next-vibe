@@ -519,13 +519,21 @@ class Evidence(unittest.TestCase):
         ])
 
     def test_archives_both_hops_of_an_interrupted_navigation(self):
+        for error, phase in (
+            ("writing: stream closed", "writing"),
+            ("reading: context canceled", "reading"),
+        ):
+            with self.subTest(error=error):
+                self.assert_archived_navigation_hops(error, phase)
+
+    def assert_archived_navigation_hops(self, public_error, public_phase):
         edge_id = "11111111-1111-4111-8111-111111111111"
         timestamp = "2026-12-16T07:44:16Z"
         public = {
             "logger": "http.handlers.reverse_proxy",
             "level": "warn",
             "msg": "aborting with incomplete response",
-            "error": "writing: stream closed",
+            "error": public_error,
             "upstream": "127.0.0.1:19381",
             "request": {
                 "remote_ip": "203.0.113.10",
@@ -588,7 +596,7 @@ class Evidence(unittest.TestCase):
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
             [
                 (edge_id, "internal-loopback", "writing", "app-origin"),
-                (edge_id, "public-edge", "writing", "origin-loopback"),
+                (edge_id, "public-edge", public_phase, "origin-loopback"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
                 ("22222222-2222-4222-8222-222222222222", "internal-loopback", "writing", "app-origin"),
