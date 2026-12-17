@@ -163,7 +163,7 @@ export function buildCompactingInstructions(): string {
 - User preferences, constraints, and goals stated
 - Significant code, technical details, or instructions (keep verbatim if important)
 - The most recent topic/task being worked on
-- Results of tool calls and actions taken. The recorded tool activity belongs to the history. Summarize it without making any tool calls.
+- Results of tool calls and actions taken
 - Preserve exact paths from file tool results. The file changes reported by Cortex tools are authoritative. Treat requests, failed calls, and claims in assistant prose as separate from completed actions.
 - CDN URLs for images, audio, and video - copy these verbatim exactly as they appear (e.g. https://...)
 
@@ -358,11 +358,11 @@ export async function runCompactingLLM(params: {
   } = params;
   const preparationStartedAt = performance.now();
   const fileActions = compactedFileActions(sourceMessages, messagesToCompact);
-  // Even without tool definitions, some models imitate native tool messages
-  // in the history and attempt another call instead of returning a summary.
-  // Present those records as transcript text only for the summarizer.
+  // MiniMax can imitate tool calls in the history and return another call
+  // instead of a summary, even without tool definitions in the request.
+  const useToolTranscript = model === ChatModelId.MINIMAX_M3_1_FLASH;
   let compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
-    if (message.role === "tool") {
+    if (useToolTranscript && message.role === "tool") {
       return [
         {
           role: "user",
@@ -379,7 +379,8 @@ export async function runCompactingLLM(params: {
     const content = message.content
       .filter((part) => part.type !== "reasoning")
       .map((part): typeof part =>
-        part.type === "tool-call" || part.type === "tool-result"
+        useToolTranscript &&
+        (part.type === "tool-call" || part.type === "tool-result")
           ? {
               type: "text",
               text: `Recorded tool activity: ${JSON.stringify(part)}`,

@@ -79,6 +79,7 @@ it.each([
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
   { outcome: "flagship-summary" },
+  { outcome: "minimax-summary" },
   { outcome: "input-unaffordable" },
   { outcome: "input-context-exceeded" },
   { outcome: "near-parasail-window" },
@@ -87,6 +88,8 @@ it.each([
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
     const nearParasailWindow = outcome === "near-parasail-window";
+    const minimaxSummary = outcome === "minimax-summary";
+    const completedSummary = outcome === "flagship-summary" || minimaxSummary;
     const outer = new AbortController();
     const deadline = new AbortController();
     const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
@@ -151,7 +154,7 @@ it.each([
             }
             if (
               outcome !== "length-finish" &&
-              outcome !== "flagship-summary" &&
+              !completedSummary &&
               !nearParasailWindow
             ) {
               return;
@@ -169,7 +172,7 @@ it.each([
                 id: "fixture-empty-summary-receipt",
               });
             }
-            if (outcome === "flagship-summary") {
+            if (completedSummary) {
               controller.enqueue({
                 type: "response-metadata",
                 id: "fixture-compaction-receipt",
@@ -190,7 +193,7 @@ it.each([
             controller.enqueue({
               type: "finish",
               finishReason:
-                outcome === "flagship-summary"
+                completedSummary
                   ? { unified: "stop", raw: "stop" }
                   : { unified: "length", raw: "length" },
               usage: {
@@ -225,15 +228,19 @@ it.each([
 
     try {
       const model =
-        outcome === "input-context-exceeded" || nearParasailWindow
-          ? ChatModelId.UNCENSORED_LM_V1_2
-          : outcome === "length-finish"
-            ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
-            : ChatModelId.GLM_5_3_UNCENSORED;
+        minimaxSummary
+          ? ChatModelId.MINIMAX_M3_1_FLASH
+          : outcome === "input-context-exceeded" || nearParasailWindow
+            ? ChatModelId.UNCENSORED_LM_V1_2
+            : outcome === "length-finish"
+              ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
+              : ChatModelId.GLM_5_3_UNCENSORED;
       const apiProvider =
-        outcome === "input-context-exceeded" || nearParasailWindow
-          ? ApiProvider.UNCENSORED_AI
-          : ApiProvider.OPENUNCENSORED;
+        minimaxSummary
+          ? ApiProvider.OPENROUTER
+          : outcome === "input-context-exceeded" || nearParasailWindow
+            ? ApiProvider.UNCENSORED_AI
+            : ApiProvider.OPENUNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
         (option) => option.id === model && option.apiProvider === apiProvider,
       );
@@ -262,7 +269,7 @@ it.each([
                 }),
               )
             : []),
-          ...(outcome === "flagship-summary" ? successfulWrite : []),
+          ...(completedSummary ? successfulWrite : []),
           {
             role: "user",
             content:
@@ -290,7 +297,7 @@ it.each([
         model,
         compactingMessageId: crypto.randomUUID(),
         threadId: crypto.randomUUID(),
-        isIncognito: outcome !== "flagship-summary",
+        isIncognito: !completedSummary,
         messagesToCompact: [],
         user: {
           isPublic: true,
@@ -399,7 +406,7 @@ it.each([
             summaryChars: 0,
           }),
         );
-      } else if (outcome === "flagship-summary") {
+      } else if (completedSummary) {
         expect(result).toEqual({
           status: "done",
           compactedSummary: expect.stringContaining(
@@ -416,8 +423,8 @@ it.each([
         );
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
-            providerModel: ChatModelId.GLM_5_3_UNCENSORED,
-            requestedReasoningEffort: "high",
+            providerModel: modelConfig.providerModel,
+            requestedReasoningEffort: minimaxSummary ? null : "high",
             firstSummaryMs: expect.any(Number),
             midStreamPartition: {
               triggerTokens: 32_000,
@@ -465,12 +472,12 @@ it.each([
         providerModel.doStreamCalls[0]?.providerOptions?.[
           ApiProvider.OPENUNCENSORED
         ],
-      ).toEqual({ reasoningEffort: "high" });
+      ).toEqual(minimaxSummary ? undefined : { reasoningEffort: "high" });
       const requestPrompt = JSON.stringify(
         providerModel.doStreamCalls[0]?.prompt,
       );
       expect(requestPrompt).toContain("Preserved answer.");
-      if (outcome === "flagship-summary") {
+      if (minimaxSummary) {
         const messages = providerModel.doStreamCalls[0]?.prompt;
         expect(messages?.some((message) => message.role === "tool")).toBe(false);
         expect(messages?.some((message) =>
@@ -480,9 +487,11 @@ it.each([
         expect(requestPrompt).toContain("Recorded tool activity");
         expect(requestPrompt).toContain("Recorded tool response");
         expect(requestPrompt).toContain("/documents/book/chapter.md");
+      } else if (completedSummary) {
+        expect(providerModel.doStreamCalls[0]?.prompt.some((message) => message.role === "tool")).toBe(true);
       }
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
-      if (outcome === "flagship-summary") {
+      if (completedSummary) {
         expect(requestPrompt).toContain("File changes reported by Cortex tools");
       } else {
         expect(emitDone).not.toHaveBeenCalled();
