@@ -2064,3 +2064,40 @@ it("lets the alternate finish when only a discarded attempt had emitted answer t
   expect(reply).toContain('"id":"alternate_attempt","object":"chat.completion.chunk"');
   expect(reply).toContain('"id":"alternate_call"');
 });
+
+it("fails over an explicit malformed call after retrying an interrupted stream", async () => {
+  const resend = mock(async () =>
+    sse([
+      toolDelta(0, '{"q":', { id: "incomplete", name: "search" }),
+      data({ error: { code: "malformed_tool_call" } }),
+    ]),
+  );
+  const start = mock(async () => sse([text("Alternate."), finish("stop")]));
+  const error = mock<typeof logger.error>(() => undefined);
+  const interrupted = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(encoder.encode(text("Partial.")));
+      },
+      pull(controller): void {
+        controller.error(new TypeError("Socket reset"));
+      },
+    }),
+    { headers: { "content-type": "text/event-stream" } },
+  );
+  const response = withBufferedToolCalls(interrupted, {
+    provider: "NanoGPT",
+    logger: { ...logger, error },
+    retry: { resend, replaceVisible: true },
+    failover: { route: "openuncensored:glm-5.3-uncensored", start },
+  });
+  const reply = await response.text();
+  expect(reply).toContain("Alternate.");
+  expect(reply).not.toContain('"tool_calls"');
+  expect(resend).toHaveBeenCalledTimes(1);
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] Upstream reported a malformed tool call",
+    expect.objectContaining({ recovered: true }),
+  );
+});

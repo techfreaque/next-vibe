@@ -983,7 +983,7 @@ async function* transformEvents(
       kind === "malformed-tool-call"
         ? firstFailure?.kind === "busy"
           ? `[${opts.provider}] Failing over to the next route after a busy attempt and a malformed tool call`
-          : retried
+          : firstFailure?.kind === "malformed-tool-call"
             ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
             : `[${opts.provider}] Failing over after a malformed tool call before forwarding a tool call`
         : kind === "empty-after-retries"
@@ -1806,16 +1806,13 @@ async function* transformEvents(
         // consecutive requests while the model had four more routes). One
         // busy answer stays a retry, never a hold.
         const busyOnRetry = busy && !upstreamTimedOut && retried;
-        // The re-send was malformed and the route could not produce a usable
-        // call. NanoGPT GLM also sent the explicit malformed code after a
-        // busy first attempt in production on December 16.
+        // A second malformed reply or NanoGPT's explicit assembly failure
+        // can take the alternate, including after a transport retry.
         const malformedOnRetry =
           malformed &&
           retried &&
           (firstFailure?.kind === "malformed-tool-call" ||
-            (opts.provider === "NanoGPT" &&
-              codedMalformedToolCall &&
-              firstFailure?.kind === "busy"));
+            (opts.provider === "NanoGPT" && codedMalformedToolCall));
         // Buffered deltas are previews. Discarding them here cannot duplicate
         // a tool call that the SDK has already received.
         const malformedBeforeOutput =
