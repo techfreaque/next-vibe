@@ -1046,6 +1046,11 @@ async function prepareAiStream(
       }
       const replacedRunId = params.backgroundReplacedRunId ?? previous?.runId;
       if (replacedRunId) {
+        logger.info("[AI Stream] Dispatching replacement cancellation", {
+          replacingRunId: streamRunId,
+          replacedRunId,
+          operation: data.operation,
+        });
         StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
           source: "replacement",
           replacingRunId: streamRunId,

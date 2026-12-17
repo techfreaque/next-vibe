@@ -1180,6 +1180,7 @@ export async function runBridgeChain(params: {
   inputContext: Record<string, string | number | undefined>;
   logger: EndpointLogger;
   errorLabel: string;
+  streamRunId?: string;
 }): Promise<
   | {
       kind: "ok";
@@ -1294,6 +1295,7 @@ export async function runBridgeChain(params: {
         ...chainContext(),
         aborted: true,
         abortReason,
+        ...(params.streamRunId ? { streamRunId: params.streamRunId } : {}),
         cancelledModelId: current.id,
         cancelledProvider: current.apiProvider,
         durationMs: attempts.reduce(
@@ -1530,6 +1532,7 @@ async function runBridgeCall(params: {
       inputContext,
       logger,
       errorLabel,
+      streamRunId: execution.streamRunId,
     });
     if (chain.kind === "aborted") {
       return null;
