@@ -58,6 +58,7 @@ const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
   "firstFailedRetry",
   "handshakeContext",
   "lastFailedHandshakeContext",
+  "resourceLoadContext",
   "retryHandshakes",
   "slowestFailedHandshake",
 ]);

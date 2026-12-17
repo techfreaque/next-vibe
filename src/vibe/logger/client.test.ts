@@ -182,4 +182,21 @@ describe("client logger dedup", () => {
     );
     expect(JSON.stringify(report?.metadata)).not.toContain("fixture-secret");
   });
+
+  it("sends late asset timing as structured client-log evidence", async () => {
+    const message = "Resource failed to load: <script>";
+    const logger = createClientLogger(false, "en-US", "tab-1");
+    const resourceLoadContext = {
+      failedTransferAtRecheck: {
+        edgeRequestId: "77777777-7777-4777-8777-777777777777",
+        resourceTimingCandidateCount: 1,
+        resourceTimingInitiator: "script",
+      },
+    };
+    logger.warn(message, { resourceLoadContext });
+    await waitForSent(message, 1);
+    expect(sent.find((entry) => entry.message === message)?.metadata).toContainEqual(
+      expect.objectContaining({ resourceLoadContext }),
+    );
+  });
 });
