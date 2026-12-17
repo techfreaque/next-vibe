@@ -109,6 +109,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} créditos",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Sua assinatura",
+      header: "Roda na sua assinatura {{subscription}}",
+      explanation:
+        "Não consome créditos. Cada mensagem usa só a cota da assinatura conectada nesta máquina.",
+    },
     badge: {
       variablePrice: "Preço variável",
       approxPerMsg: "~{{cost}} créditos/msg",

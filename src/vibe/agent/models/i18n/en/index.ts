@@ -106,6 +106,12 @@ export const translations = {
     credits: "{{count}} credits",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Your subscription",
+      header: "Runs on your {{subscription}} subscription",
+      explanation:
+        "No credits charged. Each message only uses quota from the subscription you are logged into on this machine.",
+    },
     badge: {
       variablePrice: "Price varies",
       approxPerMsg: "~{{cost}} credits/msg",

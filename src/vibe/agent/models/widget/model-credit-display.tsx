@@ -59,6 +59,7 @@ import {
   getEstimatedImageOutputTokens,
   getModelPrice,
   type ModelOptionTokenBased,
+  ownerSubscriptionName,
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
   providerUsdToCredits,
@@ -98,6 +99,13 @@ export interface ModelCreditDisplayProps {
 
   /** Extra classes for the money suffix, e.g. "hidden sm:inline" in tight rows */
   moneyClassName?: string;
+
+  /**
+   * The viewer is the metered instance owner. Routes on the owner's own
+   * subscription (Claude Code, Codex, Antigravity) then show the subscription
+   * instead of a credit price: the owner pays no credits there.
+   */
+  viewerIsOwner?: boolean;
 }
 
 /**
@@ -200,6 +208,7 @@ export function ModelCreditDisplay({
   interactive = true,
   showMoney = true,
   moneyClassName,
+  viewerIsOwner = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const numberFormatter = creditNumberFormat(locale);
@@ -223,8 +232,22 @@ export function ModelCreditDisplay({
   let costCredits = 0;
   /** Chat models: cost is per message, so the free-plan message count applies */
   let perMessage = false;
+  const subscription =
+    viewerIsOwner && model ? ownerSubscriptionName(model) : null;
 
-  if (!model) {
+  if (subscription !== null) {
+    costText = t("creditDisplay.subscription.badge");
+    popoverContent = (
+      <Div className="space-y-2">
+        <Span className="font-semibold text-sm block">
+          {t("creditDisplay.subscription.header", { subscription })}
+        </Span>
+        <Span className="text-xs text-muted-foreground block leading-relaxed">
+          {t("creditDisplay.subscription.explanation")}
+        </Span>
+      </Div>
+    );
+  } else if (!model) {
     // Unknown model - show free
     costText = t("selector.free");
     popoverContent = (
@@ -700,9 +723,10 @@ export function ModelCreditDisplay({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   // Human scale next to the credit price: "≈ $0.04" in the checkout currency
-  const moneyText = showMoney
-    ? formatCreditsAsMoney(costCredits, locale)
-    : null;
+  const moneyText =
+    showMoney && subscription === null
+      ? formatCreditsAsMoney(costCredits, locale)
+      : null;
   const moneySuffix = moneyText ? (
     <Span className={cn("ml-1 font-normal opacity-70", moneyClassName)}>
       {moneyText}

@@ -109,6 +109,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} Credits",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Dein Abo",
+      header: "Läuft über dein {{subscription}}-Abo",
+      explanation:
+        "Kostet keine Credits. Jede Nachricht zieht nur Kontingent von dem Abo ab, mit dem du auf diesem Rechner angemeldet bist.",
+    },
     badge: {
       variablePrice: "Preis variiert",
       approxPerMsg: "~{{cost}} Credits/Msg",

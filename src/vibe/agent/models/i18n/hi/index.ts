@@ -105,6 +105,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} क्रेडिट",
   },
   creditDisplay: {
+    subscription: {
+      badge: "आपका सब्सक्रिप्शन",
+      header: "आपके {{subscription}} सब्सक्रिप्शन पर चलता है",
+      explanation:
+        "कोई क्रेडिट नहीं कटता। हर मैसेज सिर्फ़ उस सब्सक्रिप्शन का कोटा इस्तेमाल करता है जिससे आप इस मशीन पर लॉग इन हैं।",
+    },
     badge: {
       variablePrice: "कीमत बदल सकती है",
       approxPerMsg: "~{{cost}} क्रेडिट/मैसेज",

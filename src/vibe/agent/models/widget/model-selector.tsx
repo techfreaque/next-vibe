@@ -115,9 +115,11 @@ import {
   getModelPrice,
   isLegacyModel,
   isModelProviderAvailable,
+  isOwnerViewer,
   modelMeetsFilterRanges,
   modelProviders,
   type ModelType,
+  ownerSubscriptionName,
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
@@ -376,6 +378,8 @@ interface ModelCardProps {
   locale: CountryLanguage;
   /** Optional className applied to the model name text */
   nameClassName?: string;
+  /** Viewer is the metered owner: subscription routes show no credit price */
+  viewerIsOwner?: boolean;
 }
 
 export function ModelCard({
@@ -390,6 +394,7 @@ export function ModelCard({
   t,
   locale,
   nameClassName,
+  viewerIsOwner = false,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -446,6 +451,7 @@ export function ModelCard({
                 className="text-xs h-5"
                 moneyClassName="hidden sm:inline"
                 locale={locale}
+                viewerIsOwner={viewerIsOwner}
               />
             )}
             {selected && !setupRequired && (
@@ -560,9 +566,13 @@ function ProviderChips({
         const tooltip = entries
           .map((e) => {
             const setup = getSetupRequiredMessage(e, locale, availability);
-            const price = hasVariableSttPrice(e.id, e.apiProvider)
-              ? t("creditDisplay.badge.variablePrice")
-              : t("selector.creditsExact", { cost: getModelPrice(e) });
+            // Admin view only: the viewer is the metered owner.
+            const price =
+              ownerSubscriptionName(e) !== null
+                ? t("creditDisplay.subscription.badge")
+                : hasVariableSttPrice(e.id, e.apiProvider)
+                  ? t("creditDisplay.badge.variablePrice")
+                  : t("selector.creditsExact", { cost: getModelPrice(e) });
             return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
           .join("\n");
@@ -593,6 +603,7 @@ function ProviderChips({
               showMoney={false}
               className="tabular-nums opacity-80"
               locale={locale}
+              viewerIsOwner
             />
           </Button>
         );
@@ -1633,6 +1644,10 @@ export function ModelSelector({
           };
         }
         case ModelSortField.PRICE: {
+          if (isAdmin && ownerSubscriptionName(model) !== null) {
+            // The owner pays no credits on their own subscription.
+            return { value: 0, label: t("creditDisplay.subscription.badge") };
+          }
           const cost = getModelPrice(model);
           return {
             value: cost,
@@ -1711,7 +1726,7 @@ export function ModelSelector({
     }
 
     return buckets;
-  }, [searchFilteredModels, sortBy, sortDirection, t, availability]);
+  }, [searchFilteredModels, sortBy, sortDirection, t, availability, isAdmin]);
 
   // Get display models (limited or all)
   // Always grouped (by provider in default view, by tier when sort is active)
@@ -1797,6 +1812,7 @@ export function ModelSelector({
           }
           t={t}
           locale={locale}
+          viewerIsOwner={isAdmin}
         />
       ));
     }
@@ -1832,6 +1848,7 @@ export function ModelSelector({
             )}
             t={t}
             locale={locale}
+            viewerIsOwner
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -1977,6 +1994,7 @@ export function ModelSelector({
               className="text-xs h-5 shrink-0 bg-background/60"
               moneyClassName="hidden sm:inline"
               locale={locale}
+              viewerIsOwner={isAdmin}
             />
           </Div>
         ) : (
@@ -2385,6 +2403,7 @@ export function ModelSelectorTrigger({
 }: ModelSelectorTriggerProps): JSX.Element {
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
+  const viewerIsOwner = isOwnerViewer(user);
 
   // Resolve the best model to display
   const resolvedModel = useMemo((): AnyModelOptionWithVision | null => {
@@ -2508,6 +2527,7 @@ export function ModelSelectorTrigger({
                     variant="text"
                     className="text-xs text-muted-foreground"
                     locale={locale}
+                    viewerIsOwner={viewerIsOwner}
                   />
                 </>
               )}

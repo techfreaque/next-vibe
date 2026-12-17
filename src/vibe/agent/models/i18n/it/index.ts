@@ -110,6 +110,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} crediti",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Il tuo abbonamento",
+      header: "Gira sul tuo abbonamento {{subscription}}",
+      explanation:
+        "Nessun credito scalato. Ogni messaggio consuma solo la quota dell'abbonamento con cui hai fatto l'accesso su questo computer.",
+    },
     badge: {
       variablePrice: "Prezzo variabile",
       approxPerMsg: "~{{cost}} crediti/messaggio",

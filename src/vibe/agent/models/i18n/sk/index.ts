@@ -111,6 +111,12 @@ export const translations: typeof enTranslations = {
     credits: "Kredity: {{count}}",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Tvoje predplatné",
+      header: "Beží na tvojom predplatnom {{subscription}}",
+      explanation:
+        "Nestojí žiadne kredity. Každá správa míňa len limit predplatného, do ktorého si prihlásený na tomto počítači.",
+    },
     badge: {
       variablePrice: "Cena sa mení",
       approxPerMsg: "Kredity za správu: ≈ {{cost}}",

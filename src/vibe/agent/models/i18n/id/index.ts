@@ -109,6 +109,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} kredit",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Langganan Anda",
+      header: "Berjalan dengan langganan {{subscription}} Anda",
+      explanation:
+        "Tidak memotong kredit. Setiap pesan hanya memakai kuota langganan yang login di perangkat ini.",
+    },
     badge: {
       variablePrice: "Harga bervariasi",
       approxPerMsg: "~{{cost}} kredit/pesan",

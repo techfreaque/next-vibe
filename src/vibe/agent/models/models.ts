@@ -256,6 +256,45 @@ export const apiProviderDisplayNames: Record<ApiProvider, string> = {
   [ApiProvider.UNBOTTLED]: "Unbottled AI",
 };
 
+/**
+ * Client view of the metered owner: a signed-in admin is never charged
+ * credits locally (server side: usage-meter/policy.ts isOwnerMetered).
+ */
+export function isOwnerViewer(user: JwtPayloadType): boolean {
+  return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+}
+
+/** Subscription names by native agent route prefix (`codex:gpt-...`). */
+// eslint-disable-next-line i18next/no-literal-string -- product names
+const NATIVE_SUBSCRIPTION_NAMES: Readonly<Record<string, string>> = {
+  claude: "Claude",
+  codex: "ChatGPT",
+  agy: "Antigravity",
+  "open-code": "OpenCode Go",
+};
+
+/**
+ * The owner's own subscription behind a route (Claude Code, Codex,
+ * Antigravity CLI logins), or null for routes billed per use. The owner runs
+ * these at $0 cash and only spends subscription quota.
+ */
+export function ownerSubscriptionName(route: {
+  apiProvider: ApiProvider;
+  providerModel: string;
+}): string | null {
+  if (route.apiProvider === ApiProvider.CLAUDE_CODE) {
+    return NATIVE_SUBSCRIPTION_NAMES["claude"] ?? null;
+  }
+  if (route.apiProvider !== ApiProvider.NATIVE_AGENT) {
+    return null;
+  }
+  const prefix = route.providerModel.split(":")[0] ?? "";
+  return (
+    NATIVE_SUBSCRIPTION_NAMES[prefix] ??
+    apiProviderDisplayNames[ApiProvider.NATIVE_AGENT]
+  );
+}
+
 // ============================================
 // PROVIDER CONFIG INTERFACES
 // ============================================

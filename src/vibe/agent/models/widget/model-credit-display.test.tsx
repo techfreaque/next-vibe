@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { chatModelOptionsPool } from "../../ai-stream/models";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
-import { ApiProvider, getModelPrice } from "../models";
+import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
 import { ModelCreditDisplay } from "./model-credit-display";
 
 test("credit badges use the decimal separator of the site locale", () => {
@@ -67,4 +68,54 @@ test("Whisper Large V3 shows variable pricing for both the direct and relay rout
   );
   expect(fixed).toContain("credits/msg");
   expect(fixed).not.toContain("Price varies");
+});
+
+test("the owner sees their subscription instead of a credit price on subscription routes", () => {
+  const routes = chatModelOptionsPool.filter(
+    (option) =>
+      option.apiProvider === ApiProvider.NATIVE_AGENT ||
+      option.apiProvider === ApiProvider.CLAUDE_CODE,
+  );
+  expect(routes.length).toBeGreaterThan(0);
+  for (const model of routes) {
+    expect(ownerSubscriptionName(model)).not.toBeNull();
+    const owner = renderToStaticMarkup(
+      <ModelCreditDisplay
+        modelId={model.id}
+        modelOption={model}
+        locale="en-US"
+        interactive={false}
+        viewerIsOwner
+      />,
+    );
+    expect(owner).toContain("Your subscription");
+    expect(owner).not.toContain("credits");
+    expect(owner).not.toContain("≈");
+    const other = renderToStaticMarkup(
+      <ModelCreditDisplay
+        modelId={model.id}
+        modelOption={model}
+        locale="en-US"
+        interactive={false}
+      />,
+    );
+    expect(other).not.toContain("Your subscription");
+  }
+  const paid = chatModelOptionsPool.find(
+    (option) => option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!paid) {
+    expect.unreachable("An OpenRouter chat route is needed for the fixture");
+  }
+  expect(ownerSubscriptionName(paid)).toBeNull();
+  const paidHtml = renderToStaticMarkup(
+    <ModelCreditDisplay
+      modelId={paid.id}
+      modelOption={paid}
+      locale="en-US"
+      interactive={false}
+      viewerIsOwner
+    />,
+  );
+  expect(paidHtml).toContain("credits/msg");
 });

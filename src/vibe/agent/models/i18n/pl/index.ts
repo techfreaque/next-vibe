@@ -108,6 +108,12 @@ export const translations: typeof enTranslations = {
     credits: "{{count}} kredytów",
   },
   creditDisplay: {
+    subscription: {
+      badge: "Twoja subskrypcja",
+      header: "Działa na Twojej subskrypcji {{subscription}}",
+      explanation:
+        "Nie pobiera kredytów. Każda wiadomość zużywa tylko limit subskrypcji, na którą jesteś zalogowany na tym komputerze.",
+    },
     badge: {
       variablePrice: "Cena zmienna",
       approxPerMsg: "~{{cost}} kredytów/wiad.",
