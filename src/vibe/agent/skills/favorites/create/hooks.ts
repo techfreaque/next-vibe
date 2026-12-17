@@ -23,6 +23,7 @@ import { parseSkillId } from "../../../chat/slugify";
 import { useProviderAvailability } from "../../../env-availability-store";
 import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import characterSingleDefinitions from "../../[id]/definition";
+import favoriteListDefinitions from "../definition";
 import { ChatFavoritesRepositoryClient } from "../repository-client";
 import favoritesDefinition, {
   type FavoriteCreateRequestOutput,
@@ -53,11 +54,19 @@ export function useFavoriteCreate(
           onSuccess: ({ responseData }) => {
             resolve(responseData.id);
           },
-          onError: ({ error }) => reject(error),
+          onError: ({ error }) => {
+            if (error.noHttpResponse) {
+              void apiClient.refetchEndpoint(
+                favoriteListDefinitions.GET,
+                logger,
+              );
+            }
+            reject(error);
+          },
         });
       });
     },
-    [endpoint.create],
+    [endpoint.create, logger],
   );
 
   return {
@@ -220,6 +229,11 @@ export function useAddToFavorites({
       );
 
       if (!createResponse.success) {
+        if (createResponse.noHttpResponse) {
+          // A lost response can leave the favorite saved on the server.
+          // Reconcile from the list without repeating a create.
+          void apiClient.refetchEndpoint(favoriteListDefinitions.GET, logger);
+        }
         logger.error("Failed to add to favorites");
         return;
       }
@@ -253,9 +267,8 @@ export function useAddToFavorites({
         })();
       }
 
-      const favoritesListDefinition = await import("../definition");
       apiClient.updateEndpointData(
-        favoritesListDefinition.default.GET,
+        favoriteListDefinitions.GET,
         logger,
         (oldData) => {
           // The server's `favorite-created` event may already have upserted
