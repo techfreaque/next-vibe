@@ -31,7 +31,7 @@
 
 import "server-only";
 
-import { and, asc, eq, isNotNull, like, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, like, lt, sql } from "drizzle-orm";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -153,6 +153,25 @@ export class ParkedRemoteCallReaper {
       .limit(batchSize);
     result.examined = parked.length;
 
+    const resultKeys = parked.flatMap(({ userId, callId }) =>
+      userId && callId ? [pendingResultKey(userId, callId)] : [],
+    );
+    const receivedResults = resultKeys.length
+      ? await db
+          .select({
+            key: pendingCallResults.callId,
+            status: pendingCallResults.status,
+            output: pendingCallResults.output,
+          })
+          .from(pendingCallResults)
+          .where(inArray(pendingCallResults.callId, resultKeys))
+      : [];
+    const receivedByKey = new Map(
+      receivedResults.map(({ key, status, output }) => [
+        key,
+        { status, output },
+      ]),
+    );
     const connectionsByUser = new Map<string, PeerConnection[]>();
     for (const row of parked) {
       const userId = row.userId;
@@ -212,21 +231,27 @@ export class ParkedRemoteCallReaper {
       const waitedMs = now - row.createdAt.getTime();
       const peerLost = presence.state === "offline";
       const expired = waitedMs > deadlineMs;
-      if (!peerLost && !expired) {
+      const resultKey = pendingResultKey(userId, callId);
+      let received = receivedByKey.get(resultKey);
+      if (!received && !peerLost && !expired) {
         continue;
       }
       const timely = waitedMs <= deadlineMs + timelyWindowMs;
       // A receiver may commit the handoff and exit before reviving the
       // park. Keep a completed result even if the sweep catches up much
       // later. An older failed handoff can be the local timeout itself.
-      const [received] = await db
-        .select({
-          status: pendingCallResults.status,
-          output: pendingCallResults.output,
-        })
-        .from(pendingCallResults)
-        .where(eq(pendingCallResults.callId, pendingResultKey(userId, callId)))
-        .limit(1);
+      // Recheck immediately before a failure in case a peer committed its
+      // result between the batch read and the presence check.
+      if (!received) {
+        [received] = await db
+          .select({
+            status: pendingCallResults.status,
+            output: pendingCallResults.output,
+          })
+          .from(pendingCallResults)
+          .where(eq(pendingCallResults.callId, resultKey))
+          .limit(1);
+      }
       if (received && (timely || received.status === "completed")) {
         if (!dryRun && timely) {
           const owner = await resolveTaskOwnerUser(

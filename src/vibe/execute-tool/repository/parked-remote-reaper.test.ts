@@ -121,7 +121,9 @@ describe("parked remote-call reaper", () => {
     await park(calls.offlineBacklog, 3 * 24 * 60);
     await park(calls.racedBacklog, 3 * 24 * 60);
     await park(calls.liveExpired, 18);
-    await park(calls.resultBeforeRevival, 18);
+    // The peer committed its result but did not revive the park. The sweep
+    // should use the result immediately while the peer and call are still live.
+    await park(calls.resultBeforeRevival, 2);
     await park(calls.receivedBacklog, 45);
     await db.insert(pendingCallResults).values(
       [calls.resultBeforeRevival, calls.receivedBacklog].map((callId) => ({
