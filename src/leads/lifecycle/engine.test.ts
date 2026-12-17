@@ -98,6 +98,7 @@ const EXTRA = {
   signupDomainChanged: addr("signup-domain-changed"),
   signupDelayed: addr("signup-delayed"),
   signupConflictingReport: addr("signup-conflicting-report"),
+  signupSenderBlocked: addr("signup-sender-blocked"),
   signupHardBounce: addr("signup-hard-bounce"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
@@ -865,6 +866,31 @@ describe("Unpaid signup series", () => {
       failures: [{ recipient: email, reason: SignupBounceReason.MAILBOX_FULL }],
     }, day(4), "sender@example.com", logger)).toBe(0);
     expect((await runAt(day(7))).sent).toBe(1);
+  });
+
+  it("keeps lifecycle recipients eligible after an explicit sender block", async () => {
+    const email = EXTRA.signupSenderBlocked;
+    await seedSignup(email);
+    const mailer = recordingTransport();
+    const runAt = (now: Date) => runLifecycle({
+      now, settings: live, logger, signupOnly: true, dryRun: false,
+      onlyEmails: [email], transport: mailer.transport,
+    });
+
+    expect((await runAt(day(1))).sent).toBe(1);
+    const messageId = mailer.sent[0]?.messageId;
+    expect(await recordLifecycleDeliveryReport({
+      messageId,
+      failures: [{
+        recipient: email,
+        reason: SignupBounceReason.POLICY,
+        policy: { status: "5.7.1", block: "S3150" },
+      }],
+    }, day(2), "sender@example.com", logger)).toBe(0);
+    const [send] = await db.select({ failedAt: lifecycleSends.deliveryFailedAt })
+      .from(lifecycleSends).where(eq(lifecycleSends.email, email));
+    expect(send?.failedAt).toBeNull();
+    expect((await runAt(day(3))).sent).toBe(1);
   });
 
   it("uses the signup language, sends on days 1, 3 and 7, and claims concurrent steps once", async () => {

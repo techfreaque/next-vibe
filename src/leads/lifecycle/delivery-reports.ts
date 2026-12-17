@@ -32,6 +32,11 @@ export async function recordLifecycleDeliveryReport(
   let marked = 0;
   const { envelopeMessageId, messageId, reportedAt, sentAt, subject } = report;
   for (const failure of report.failures) {
+    // The outbound ledger records sender blocks against the dispatched
+    // message. A lifecycle failure marks the address for suppression.
+    if (failure.policy?.block) {
+      continue;
+    }
     const recipient = normalizeRecipientAddress(failure.recipient);
     const ids = [envelopeMessageId, messageId].flatMap((value) =>
       value ? [value, value.slice(1, -1)] : [],
