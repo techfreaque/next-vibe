@@ -40,7 +40,7 @@ import {
   primaryKey,
   text,
   timestamp,
-  uniqueIndex,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -48,6 +48,7 @@ import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
 import type { TurnTimingMetadata } from "../ai-stream/repository/core/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
+import { RecordedReportReasonDB } from "./moderation/report-reason";
 import type { RemovedAttachment } from "./threads/[threadId]/messages/attachment-moderation";
 
 const vector1024 = customType<{
@@ -90,7 +91,6 @@ import {
   ChatMessageRoleDB,
   ThreadModerationStatus,
   ThreadModerationStatusDB,
-  ThreadReportReasonDB,
   ThreadStatusDB,
   ThreadStreamingState,
   ThreadStreamingStateDB,
@@ -836,10 +836,8 @@ export const threadReports = pgTable(
     threadId: uuid("thread_id")
       .notNull()
       .references(() => chatThreads.id, { onDelete: "cascade" }),
-    // Optional: the specific message being reported
-    messageId: uuid("message_id").references(() => chatMessages.id, {
-      onDelete: "set null",
-    }),
+    // Retain the report target when a moderator deletes the message.
+    messageId: uuid("message_id"),
     // userId for signed-in reporters, leadId for guests
     reporterKey: text("reporter_key").notNull(),
     reporterUserId: uuid("reporter_user_id").references(() => users.id, {
@@ -848,16 +846,15 @@ export const threadReports = pgTable(
     reporterLeadId: uuid("reporter_lead_id"),
     // Hashed IP (never stored raw) - rate limiting only
     ipHash: text("ip_hash"),
-    reason: text("reason", { enum: ThreadReportReasonDB }).notNull(),
+    reason: text("reason", { enum: RecordedReportReasonDB }).notNull(),
     note: text("note"),
     resolvedAt: timestamp("resolved_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => ({
-    threadReporterIdx: uniqueIndex("thread_reports_thread_reporter_idx").on(
-      table.threadId,
-      table.reporterKey,
-    ),
+    targetReporterUnique: unique("thread_reports_target_reporter_unique")
+      .on(table.threadId, table.reporterKey, table.messageId)
+      .nullsNotDistinct(),
     leadIdx: index("thread_reports_lead_idx").on(
       table.reporterLeadId,
       table.createdAt,

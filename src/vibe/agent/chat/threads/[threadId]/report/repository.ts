@@ -6,7 +6,17 @@
 
 import "server-only";
 
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -21,10 +31,15 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { chatFolders, chatThreads, threadReports } from "../../../db";
 import {
+  chatFolders,
+  chatMessages,
+  chatThreads,
+  threadReports,
+} from "../../../db";
+import {
+  ChatMessageRole,
   ThreadModerationStatus,
-  ThreadReportReason,
   ThreadStatus,
 } from "../../../enum";
 import {
@@ -35,24 +50,23 @@ import {
   THREAD_REPORT_WINDOW_MS,
 } from "../../../moderation/constants";
 import { hashReporterIp } from "../../../moderation/hash-ip";
+import { dispatchSevereReportAlert } from "../../../moderation/report-alert";
+import {
+  isCsamReport,
+  SEVERE_REPORT_REASONS,
+} from "../../../moderation/report-reason";
 import { canViewThread } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
-import type { ThreadReportPostResponseOutput } from "./definition";
+import type {
+  ThreadReportPostRequestOutput,
+  ThreadReportPostResponseOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
-
-const SEVERE_REASONS = [
-  ThreadReportReason.CSAM_FLAG,
-  ThreadReportReason.ILLEGAL,
-];
 
 export class ThreadReportRepository {
   static async submitReport(
     urlPathParams: { threadId: string },
-    data: {
-      reason: (typeof ThreadReportReason)[keyof typeof ThreadReportReason];
-      note?: string | undefined;
-      messageId?: string | undefined;
-    },
+    data: ThreadReportPostRequestOutput,
     user: JwtPayloadType,
     request: NextRequest | undefined,
     logger: EndpointLogger,
@@ -109,10 +123,11 @@ export class ThreadReportRepository {
         });
       }
 
-      // Authors cannot report their own content
+      // Thread owners can still flag individual messages for moderation.
       if (
-        (userId && thread.userId === userId) ||
-        (!thread.userId && thread.leadId === user.leadId)
+        !data.messageId &&
+        ((userId && thread.userId === userId) ||
+          (!thread.userId && thread.leadId === user.leadId))
       ) {
         return fail({
           message: t("post.errors.forbidden.title"),
@@ -127,108 +142,183 @@ export class ThreadReportRepository {
           undefined
         : undefined;
       const ipHash = ip ? hashReporterIp(ip) : null;
-      const since = new Date(Date.now() - THREAD_REPORT_WINDOW_MS);
+      const { reason } = data;
+      const result = await db.transaction(async (tx) => {
+        // Cap across concurrent reports from the same account, lead or network.
+        const scopes = new Set([
+          `reporter:${reporterKey}`,
+          `lead:${user.leadId}`,
+        ]);
+        if (ipHash) {
+          scopes.add(`ip:${ipHash}`);
+        }
+        for (const scope of [...scopes].toSorted()) {
+          await tx.execute(
+            sql`SELECT pg_advisory_xact_lock(hashtextextended(${`chat-report:${scope}`}, 0))`,
+          );
+        }
+        const [current] = await tx
+          .select({
+            rootFolderId: chatThreads.rootFolderId,
+            status: chatThreads.status,
+            moderationStatus: chatThreads.moderationStatus,
+          })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, threadId))
+          .for("update");
+        if (
+          !current ||
+          current.status === ThreadStatus.DELETED ||
+          current.rootFolderId !== thread.rootFolderId
+        ) {
+          return fail({
+            message: t("post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
 
-      const [{ leadRecent }] = await db
-        .select({ leadRecent: count() })
-        .from(threadReports)
-        .where(
-          and(
-            eq(threadReports.reporterLeadId, user.leadId),
-            gt(threadReports.createdAt, since),
-          ),
-        );
-      let ipRecent = 0;
-      if (ipHash) {
-        const [row] = await db
-          .select({ ipRecent: count() })
+        if (data.messageId) {
+          const [message] = await tx
+            .select({ id: chatMessages.id })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.id, data.messageId),
+                eq(chatMessages.threadId, threadId),
+                inArray(chatMessages.role, [
+                  ChatMessageRole.USER,
+                  ChatMessageRole.ASSISTANT,
+                ]),
+              ),
+            )
+            .limit(1);
+          if (!message) {
+            return fail({
+              message: t("post.errors.notFound.title"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            });
+          }
+        }
+
+        const since = new Date(Date.now() - THREAD_REPORT_WINDOW_MS);
+        const [{ recent }] = await tx
+          .select({ recent: count() })
           .from(threadReports)
           .where(
             and(
-              eq(threadReports.ipHash, ipHash),
               gt(threadReports.createdAt, since),
+              or(
+                eq(threadReports.reporterKey, reporterKey),
+                eq(threadReports.reporterLeadId, user.leadId),
+              ),
             ),
           );
-        ipRecent = row?.ipRecent ?? 0;
-      }
-      if (
-        leadRecent >= THREAD_REPORT_MAX_PER_LEAD ||
-        ipRecent >= THREAD_REPORT_MAX_PER_IP
-      ) {
-        logger.warn("Thread report rate limit hit", {
-          leadId: user.leadId,
-          ipHash: ipHash ?? "none",
-        });
-        return fail({
-          message: t("post.errors.rateLimited.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
+        let ipRecent = 0;
+        if (ipHash) {
+          const [row] = await tx
+            .select({ recent: count() })
+            .from(threadReports)
+            .where(
+              and(
+                eq(threadReports.ipHash, ipHash),
+                gt(threadReports.createdAt, since),
+              ),
+            );
+          ipRecent = row?.recent ?? 0;
+        }
+        if (
+          recent >= THREAD_REPORT_MAX_PER_LEAD ||
+          ipRecent >= THREAD_REPORT_MAX_PER_IP
+        ) {
+          return fail({
+            message: t("post.errors.rateLimited.title"),
+            errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+            expected: true,
+          });
+        }
 
-      // Idempotent: one report per reporter per thread
-      const inserted = await db
-        .insert(threadReports)
-        .values({
-          threadId,
-          messageId: data.messageId ?? null,
-          reporterKey,
-          reporterUserId: userId ?? null,
-          reporterLeadId: user.leadId,
-          ipHash,
-          reason: data.reason,
-          note: data.note?.trim() || null,
-        })
-        .onConflictDoNothing()
-        .returning({ id: threadReports.id });
+        const [report] = await tx
+          .insert(threadReports)
+          .values({
+            threadId,
+            messageId: data.messageId ?? null,
+            reporterKey,
+            reporterUserId: userId ?? null,
+            reporterLeadId: user.leadId,
+            ipHash,
+            reason,
+            note: data.note?.trim() || null,
+          })
+          .onConflictDoNothing()
+          .returning({ id: threadReports.id });
+        if (!report) {
+          return fail({
+            message: t("post.errors.conflict.title"),
+            errorType: ErrorResponseTypes.CONFLICT,
+            expected: true,
+          });
+        }
 
-      if (inserted.length === 0) {
-        return fail({
-          message: t("post.errors.conflict.title"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
-      }
-
-      // Recount open reports (distinct reporters, by the unique index)
-      const openWhere = and(
-        eq(threadReports.threadId, threadId),
-        isNull(threadReports.resolvedAt),
-      );
-      const [{ open }] = await db
-        .select({ open: count() })
-        .from(threadReports)
-        .where(openWhere);
-      const [{ severe }] = await db
-        .select({ severe: count() })
-        .from(threadReports)
-        .where(and(openWhere, inArray(threadReports.reason, SEVERE_REASONS)));
-
-      const shouldHide =
-        thread.moderationStatus === ThreadModerationStatus.VISIBLE &&
-        (open >= THREAD_AUTO_HIDE_REPORT_THRESHOLD ||
-          severe >= THREAD_AUTO_HIDE_SEVERE_THRESHOLD);
-
-      if (shouldHide) {
-        logger.warn(
-          `Thread ${threadId} auto-hidden: open=${open} severe=${severe}`,
+        const openWhere = and(
+          eq(threadReports.threadId, threadId),
+          isNull(threadReports.resolvedAt),
         );
+        const [{ open, reporters }] = await tx
+          .select({
+            open: count(),
+            reporters: countDistinct(threadReports.reporterKey),
+          })
+          .from(threadReports)
+          .where(openWhere);
+        const [{ severe }] = await tx
+          .select({ severe: countDistinct(threadReports.reporterKey) })
+          .from(threadReports)
+          .where(
+            and(
+              openWhere,
+              inArray(threadReports.reason, SEVERE_REPORT_REASONS),
+            ),
+          );
+        const shouldHide =
+          current.moderationStatus === ThreadModerationStatus.VISIBLE &&
+          (reporters >= THREAD_AUTO_HIDE_REPORT_THRESHOLD ||
+            severe >= THREAD_AUTO_HIDE_SEVERE_THRESHOLD);
+
+        await tx
+          .update(chatThreads)
+          .set({
+            reportCount: open,
+            ...(shouldHide
+              ? { moderationStatus: ThreadModerationStatus.UNDER_REVIEW }
+              : {}),
+          })
+          .where(eq(chatThreads.id, threadId));
+
+        return success({
+          id: report.id,
+          reportCount: open,
+          hidden:
+            shouldHide ||
+            current.moderationStatus !== ThreadModerationStatus.VISIBLE,
+        });
+      });
+      if (!result.success) {
+        return result;
       }
 
-      await db
-        .update(chatThreads)
-        .set({
-          reportCount: open,
-          ...(shouldHide
-            ? { moderationStatus: ThreadModerationStatus.UNDER_REVIEW }
-            : {}),
-        })
-        .where(eq(chatThreads.id, threadId));
-
+      if (isCsamReport(reason)) {
+        await dispatchSevereReportAlert({
+          reportId: result.data.id,
+          threadId,
+          rootFolderId: thread.rootFolderId,
+          messageId: data.messageId,
+          logger,
+        });
+      }
       return success({
         reported: true,
-        reportCount: open,
-        hidden:
-          shouldHide ||
-          thread.moderationStatus !== ThreadModerationStatus.VISIBLE,
+        reportCount: result.data.reportCount,
+        hidden: result.data.hidden,
       });
     } catch (error) {
       logger.error(

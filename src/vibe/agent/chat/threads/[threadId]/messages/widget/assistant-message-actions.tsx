@@ -42,6 +42,7 @@ import {
 import { useTTSAudio } from "../../../../../text-to-speech/hooks";
 import type { TtsModelId } from "../../../../../text-to-speech/models";
 import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks";
+import { MessageReportAction } from "../../report/message-report-action";
 import type messagesDefinition from "../definition";
 import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
@@ -317,6 +318,11 @@ export function AssistantMessageActions({
           rootFolderId={rootFolderId ?? undefined}
         />
       )}
+      <MessageReportAction
+        threadId={threadId}
+        messageId={messageId}
+        rootFolderId={rootFolderId}
+      />
       {canDelete && (!readOnly || rootFolderId === DefaultFolderId.PUBLIC) && (
         <MessageActionButton
           icon={Trash2}

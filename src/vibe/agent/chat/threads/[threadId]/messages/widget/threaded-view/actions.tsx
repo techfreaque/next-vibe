@@ -34,6 +34,7 @@ import {
   type ChatNavigationState,
   useChatNavigationStore,
 } from "../../../../../hooks/use-chat-navigation-store";
+import { MessageReportAction } from "../../../report/message-report-action";
 import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";
 import { canSendMessageVote } from "../../[messageId]/vote/utils";
 import { removeMessage } from "../../hooks/update-messages";
@@ -393,6 +394,15 @@ export function ThreadedMessageActions({
         locale={locale}
         rootFolderId={rootFolderId}
       />
+      {(message.role === ChatMessageRole.USER ||
+        message.role === ChatMessageRole.ASSISTANT) &&
+        !isClientOnly(message) && (
+          <MessageReportAction
+            threadId={message.threadId}
+            messageId={message.id}
+            rootFolderId={rootFolderId}
+          />
+        )}
       {canDelete && (
         <Button
           variant="ghost"

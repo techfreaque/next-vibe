@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  message: {
+    report: "Segnala",
+    actions: "Azioni del messaggio",
+    description: "Segnala questo messaggio alla moderazione.",
+    alertSubject:
+      "Un messaggio è stato segnalato per possibile materiale di abuso sessuale su minori",
+    alertBody:
+      "Controlla la segnalazione nella coda di moderazione delle chat.",
+  },
   category: "Chat",
   tags: {
     moderation: "Moderazione",
@@ -21,9 +30,9 @@ export const translations: typeof enTranslations = {
     },
     reasons: {
       spam: "Spam",
-      illegal: "Contenuto illegale",
-      abuse: "Abuso o molestie",
-      csamFlag: "Sicurezza dei bambini",
+      illegal: "Contenuti illegali",
+      abuse: "Molestie",
+      csamFlag: "Materiale di abuso sessuale su minori (CSAM)",
       other: "Altro",
     },
     messageId: {

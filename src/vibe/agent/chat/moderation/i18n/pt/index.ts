@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     moderation: "Moderação",
   },
   get: {
+    reportedMessage: "Abrir mensagem denunciada",
     title: "Conteúdo denunciado",
     titleShort: "Fila de moderação",
     description:
@@ -92,6 +93,7 @@ export const translations: typeof enTranslations = {
       spam: "Spam",
       illegal: "Ilegal",
       abuse: "Abuso",
+      harassment: "Assédio",
       csamFlag: "Segurança infantil",
       other: "Outro",
     },

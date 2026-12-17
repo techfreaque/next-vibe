@@ -20,6 +20,7 @@ import { DEFAULT_TTS_VOICE_ID } from "../../../../../text-to-speech/constants";
 import { useTTSAudio } from "../../../../../text-to-speech/hooks";
 import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks";
 import type { ChatMessage } from "../../../../db";
+import { MessageReportAction } from "../../report/message-report-action";
 import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
 import { RemoveAttachmentAction } from "./attachment-moderation";
@@ -181,6 +182,13 @@ export function UserMessageActions({
         locale={locale}
         rootFolderId={rootFolderId}
       />
+      {!isClientOnly(message) && (
+        <MessageReportAction
+          threadId={message.threadId}
+          messageId={message.id}
+          rootFolderId={rootFolderId}
+        />
+      )}
       {canDelete && (
         <MessageActionButton
           icon={Trash2}

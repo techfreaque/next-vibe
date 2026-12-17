@@ -10,11 +10,13 @@ import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Span } from "next-vibe/ui/components/span";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
@@ -31,6 +33,7 @@ export function ThreadReportContainer({
   const children = field.children;
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const messageId = useWidgetForm<typeof definition.POST>().watch("messageId");
 
   if (data?.reported) {
     return (
@@ -59,9 +62,10 @@ export function ThreadReportContainer({
 
       <Div className="flex items-center gap-2 text-sm text-muted-foreground">
         <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
-        <Span>{t("post.description")}</Span>
+        <Span>{t(messageId ? "message.description" : "post.description")}</Span>
       </Div>
 
+      <FormAlertWidget field={{}} />
       <SelectFieldWidget fieldName="reason" field={children.reason} />
       <TextareaFieldWidget fieldName="note" field={children.note} />
     </Div>

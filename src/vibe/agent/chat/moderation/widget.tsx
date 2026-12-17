@@ -13,6 +13,7 @@ import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { UserX } from "next-vibe/ui/components/icons/UserX";
+import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -37,6 +38,7 @@ import {
   ThreadReportReason,
 } from "../enum";
 import definition from "./definition";
+import { PublicBanReason } from "./public-ban/enum";
 
 const REASON_KEYS = {
   [ThreadReportReason.SPAM]: "get.reasons.spam",
@@ -44,6 +46,11 @@ const REASON_KEYS = {
   [ThreadReportReason.ABUSE]: "get.reasons.abuse",
   [ThreadReportReason.CSAM_FLAG]: "get.reasons.csamFlag",
   [ThreadReportReason.OTHER]: "get.reasons.other",
+  [PublicBanReason.CSAM]: "get.reasons.csamFlag",
+  [PublicBanReason.ILLEGAL_CONTENT]: "get.reasons.illegal",
+  [PublicBanReason.HARASSMENT]: "get.reasons.harassment",
+  [PublicBanReason.SPAM]: "get.reasons.spam",
+  [PublicBanReason.OTHER]: "get.reasons.other",
 } as const;
 
 interface CustomWidgetProps {
@@ -160,6 +167,15 @@ export function ChatModerationContainer({
                       {thread.reasons.map((r) => t(REASON_KEYS[r])).join(" · ")}
                     </Span>
                   )}
+                  {thread.reportedMessageIds?.map((messageId) => (
+                    <Link
+                      key={messageId}
+                      href={`/${locale}/threads/${thread.rootFolderId}/${thread.id}?message=${messageId}`}
+                      className="text-sm text-primary underline"
+                    >
+                      {t("get.reportedMessage")}
+                    </Link>
+                  ))}
                   {thread.latestNote && (
                     <Span className="text-xs italic text-muted-foreground line-clamp-2">
                       {t("get.note", { note: thread.latestNote })}

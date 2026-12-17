@@ -32,10 +32,10 @@ import {
   ThreadModerationStatus,
   ThreadModerationStatusDB,
   ThreadReportReason,
-  ThreadReportReasonDB,
 } from "../enum";
 import { CHAT_MODERATION_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { RecordedReportReasonDB } from "./report-reason";
 
 const ChatModerationContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ChatModerationContainer })),
@@ -132,7 +132,11 @@ const { GET } = createEndpoint({
             }),
             reasons: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
-              schema: z.array(z.enum(ThreadReportReasonDB)),
+              schema: z.array(z.enum(RecordedReportReasonDB)),
+            }),
+            reportedMessageIds: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.array(z.uuid()).optional(),
             }),
             latestNote: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

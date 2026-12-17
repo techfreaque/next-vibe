@@ -2438,6 +2438,13 @@
       "when": 1797535454467,
       "tag": "20261217192414_quick_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 348,
+      "version": "7",
+      "when": 1797537422338,
+      "tag": "20261217195702_wooden_stick",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  message: {
+    report: "Nahlásiť",
+    actions: "Akcie správy",
+    description: "Nahláste túto správu moderátorom.",
+    alertSubject:
+      "Správa bola nahlásená pre podozrenie na materiál zobrazujúci sexuálne zneužívanie detí",
+    alertBody: "Skontrolujte hlásenie vo fronte moderovania konverzácií.",
+  },
   category: "Čet",
   tags: {
     moderation: "Moderovanie",
@@ -20,11 +28,11 @@ export const translations: typeof enTranslations = {
       placeholder: "Čo by mal moderátor vedieť?",
     },
     reasons: {
-      spam: "Nevyžiadaný obsah",
+      spam: "Spam",
       illegal: "Nezákonný obsah",
-      abuse: "Zneužívanie alebo obťažovanie",
-      csamFlag: "Ohrozenie bezpečnosti detí",
-      other: "Iné",
+      abuse: "Obťažovanie",
+      csamFlag: "Materiály zobrazujúce sexuálne zneužívanie detí (CSAM)",
+      other: "Iný dôvod",
     },
     messageId: {
       label: "ID správy",

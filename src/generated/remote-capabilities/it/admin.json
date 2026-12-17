@@ -699469,7 +699469,12 @@
                           "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
                           "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
                           "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-                          "enums.threadReportReason.other": "enums.threadReportReason.other"
+                          "enums.threadReportReason.other": "enums.threadReportReason.other",
+                          "enums.reason.csam": "enums.reason.csam",
+                          "enums.reason.illegalContent": "enums.reason.illegalContent",
+                          "enums.reason.harassment": "enums.reason.harassment",
+                          "enums.reason.spam": "enums.reason.spam",
+                          "enums.reason.other": "enums.reason.other"
                         }
                       },
                       "type": "enum",
@@ -699478,14 +699483,24 @@
                         "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
                         "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
                         "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-                        "enums.threadReportReason.other": "enums.threadReportReason.other"
+                        "enums.threadReportReason.other": "enums.threadReportReason.other",
+                        "enums.reason.csam": "enums.reason.csam",
+                        "enums.reason.illegalContent": "enums.reason.illegalContent",
+                        "enums.reason.harassment": "enums.reason.harassment",
+                        "enums.reason.spam": "enums.reason.spam",
+                        "enums.reason.other": "enums.reason.other"
                       },
                       "options": [
                         "enums.threadReportReason.spam",
                         "enums.threadReportReason.illegal",
                         "enums.threadReportReason.abuse",
                         "enums.threadReportReason.csamFlag",
-                        "enums.threadReportReason.other"
+                        "enums.threadReportReason.other",
+                        "enums.reason.csam",
+                        "enums.reason.illegalContent",
+                        "enums.reason.harassment",
+                        "enums.reason.spam",
+                        "enums.reason.other"
                       ]
                     }
                   },
@@ -699498,7 +699513,12 @@
                         "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
                         "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
                         "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-                        "enums.threadReportReason.other": "enums.threadReportReason.other"
+                        "enums.threadReportReason.other": "enums.threadReportReason.other",
+                        "enums.reason.csam": "enums.reason.csam",
+                        "enums.reason.illegalContent": "enums.reason.illegalContent",
+                        "enums.reason.harassment": "enums.reason.harassment",
+                        "enums.reason.spam": "enums.reason.spam",
+                        "enums.reason.other": "enums.reason.other"
                       }
                     },
                     "type": "enum",
@@ -699507,16 +699527,65 @@
                       "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
                       "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
                       "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-                      "enums.threadReportReason.other": "enums.threadReportReason.other"
+                      "enums.threadReportReason.other": "enums.threadReportReason.other",
+                      "enums.reason.csam": "enums.reason.csam",
+                      "enums.reason.illegalContent": "enums.reason.illegalContent",
+                      "enums.reason.harassment": "enums.reason.harassment",
+                      "enums.reason.spam": "enums.reason.spam",
+                      "enums.reason.other": "enums.reason.other"
                     },
                     "options": [
                       "enums.threadReportReason.spam",
                       "enums.threadReportReason.illegal",
                       "enums.threadReportReason.abuse",
                       "enums.threadReportReason.csamFlag",
-                      "enums.threadReportReason.other"
+                      "enums.threadReportReason.other",
+                      "enums.reason.csam",
+                      "enums.reason.illegalContent",
+                      "enums.reason.harassment",
+                      "enums.reason.spam",
+                      "enums.reason.other"
                     ]
                   }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reportedMessageIds": {
+                "type": "text",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -718307,23 +718376,23 @@
           "description": "Cosa c'è di sbagliato in questo contenuto?",
           "options": [
             {
-              "value": "enums.threadReportReason.spam",
-              "label": "post.reasons.spam"
-            },
-            {
-              "value": "enums.threadReportReason.illegal",
-              "label": "post.reasons.illegal"
-            },
-            {
-              "value": "enums.threadReportReason.abuse",
-              "label": "post.reasons.abuse"
-            },
-            {
-              "value": "enums.threadReportReason.csamFlag",
+              "value": "enums.reason.csam",
               "label": "post.reasons.csamFlag"
             },
             {
-              "value": "enums.threadReportReason.other",
+              "value": "enums.reason.illegalContent",
+              "label": "post.reasons.illegal"
+            },
+            {
+              "value": "enums.reason.harassment",
+              "label": "post.reasons.abuse"
+            },
+            {
+              "value": "enums.reason.spam",
+              "label": "post.reasons.spam"
+            },
+            {
+              "value": "enums.reason.other",
               "label": "post.reasons.other"
             }
           ],
@@ -718336,7 +718405,12 @@
                 "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
                 "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
                 "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-                "enums.threadReportReason.other": "enums.threadReportReason.other"
+                "enums.threadReportReason.other": "enums.threadReportReason.other",
+                "enums.reason.csam": "enums.reason.csam",
+                "enums.reason.illegalContent": "enums.reason.illegalContent",
+                "enums.reason.harassment": "enums.reason.harassment",
+                "enums.reason.spam": "enums.reason.spam",
+                "enums.reason.other": "enums.reason.other"
               }
             },
             "type": "enum",
@@ -718345,14 +718419,24 @@
               "enums.threadReportReason.illegal": "enums.threadReportReason.illegal",
               "enums.threadReportReason.abuse": "enums.threadReportReason.abuse",
               "enums.threadReportReason.csamFlag": "enums.threadReportReason.csamFlag",
-              "enums.threadReportReason.other": "enums.threadReportReason.other"
+              "enums.threadReportReason.other": "enums.threadReportReason.other",
+              "enums.reason.csam": "enums.reason.csam",
+              "enums.reason.illegalContent": "enums.reason.illegalContent",
+              "enums.reason.harassment": "enums.reason.harassment",
+              "enums.reason.spam": "enums.reason.spam",
+              "enums.reason.other": "enums.reason.other"
             },
             "options": [
               "enums.threadReportReason.spam",
               "enums.threadReportReason.illegal",
               "enums.threadReportReason.abuse",
               "enums.threadReportReason.csamFlag",
-              "enums.threadReportReason.other"
+              "enums.threadReportReason.other",
+              "enums.reason.csam",
+              "enums.reason.illegalContent",
+              "enums.reason.harassment",
+              "enums.reason.spam",
+              "enums.reason.other"
             ]
           },
           "usage": {

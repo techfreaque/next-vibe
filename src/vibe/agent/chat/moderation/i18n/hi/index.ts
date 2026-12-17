@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     moderation: "मॉडरेशन",
   },
   get: {
+    reportedMessage: "रिपोर्ट किया गया संदेश खोलें",
     title: "रिपोर्ट किया गया कंटेंट",
     titleShort: "मॉडरेशन कतार",
     description:
@@ -79,6 +80,7 @@ export const translations: typeof enTranslations = {
       spam: "स्पैम",
       illegal: "गैरकानूनी",
       abuse: "गाली-गलौज",
+      harassment: "उत्पीड़न",
       csamFlag: "बच्चों की सुरक्षा",
       other: "अन्य",
     },

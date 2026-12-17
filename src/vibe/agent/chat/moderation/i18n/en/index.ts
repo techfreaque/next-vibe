@@ -4,6 +4,7 @@ export const translations = {
     moderation: "Moderation",
   },
   get: {
+    reportedMessage: "Open reported message",
     title: "Reported Content",
     titleShort: "Moderation Queue",
     description:
@@ -77,6 +78,7 @@ export const translations = {
       spam: "Spam",
       illegal: "Illegal",
       abuse: "Abuse",
+      harassment: "Harassment",
       csamFlag: "Child safety",
       other: "Other",
     },

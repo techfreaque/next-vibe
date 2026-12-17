@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  message: {
+    report: "Laporkan",
+    actions: "Tindakan pesan",
+    description: "Laporkan pesan ini kepada moderator.",
+    alertSubject:
+      "Sebuah pesan dilaporkan karena diduga memuat materi pelecehan seksual terhadap anak",
+    alertBody: "Tinjau laporan di antrean moderasi percakapan.",
+  },
   category: "Obrolan",
   tags: {
     moderation: "Moderasi",
@@ -22,8 +30,8 @@ export const translations: typeof enTranslations = {
     reasons: {
       spam: "Spam",
       illegal: "Konten ilegal",
-      abuse: "Perlakuan kasar atau pelecehan",
-      csamFlag: "Masalah keselamatan anak",
+      abuse: "Pelecehan",
+      csamFlag: "Materi pelecehan seksual terhadap anak (CSAM)",
       other: "Lainnya",
     },
     messageId: {

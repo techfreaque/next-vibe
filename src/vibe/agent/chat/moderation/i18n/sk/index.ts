@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     moderation: "Moderovanie",
   },
   get: {
+    reportedMessage: "Otvoriť nahlásenú správu",
     title: "Nahlásený obsah",
     titleShort: "Nahlásené príspevky",
     description:
@@ -86,6 +87,7 @@ export const translations: typeof enTranslations = {
       spam: "Nevyžiadaný obsah",
       illegal: "Nezákonný obsah",
       abuse: "Zneužívanie",
+      harassment: "Obťažovanie",
       csamFlag: "Bezpečnosť detí",
       other: "Iné",
     },

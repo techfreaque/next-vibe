@@ -23,7 +23,6 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads, threadReports } from "../db";
-import type { ThreadReportReason } from "../enum";
 import { ThreadModerationAction, ThreadModerationStatus } from "../enum";
 import { isAdmin } from "../permissions/permissions";
 import { requirePublicFolderConsent } from "../permissions/public-access";
@@ -33,9 +32,9 @@ import type {
   ChatModerationPatchResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { CSAM_REPORT_REASONS } from "./report-reason";
 
-type ReportReason =
-  (typeof ThreadReportReason)[keyof typeof ThreadReportReason];
+type ReportReason = typeof threadReports.$inferSelect.reason;
 
 const BAN_REASON = "Banned by moderation: content policy violation";
 
@@ -87,6 +86,12 @@ export class ChatModerationRepository {
           ),
         )
         .orderBy(
+          desc(sql`EXISTS (
+            SELECT 1 FROM ${threadReports}
+            WHERE ${threadReports.threadId} = ${chatThreads.id}
+            AND ${inArray(threadReports.reason, CSAM_REPORT_REASONS)}
+            AND ${threadReports.resolvedAt} IS NULL
+          )`),
           // Under review first, then removed, then visible-with-reports
           sql`case ${chatThreads.moderationStatus} when ${ThreadModerationStatus.UNDER_REVIEW} then 0 when ${ThreadModerationStatus.REMOVED} then 1 else 2 end`,
           desc(chatThreads.reportCount),
@@ -101,6 +106,7 @@ export class ChatModerationRepository {
               .select({
                 threadId: threadReports.threadId,
                 reason: threadReports.reason,
+                messageId: threadReports.messageId,
                 note: threadReports.note,
               })
               .from(threadReports)
@@ -135,6 +141,11 @@ export class ChatModerationRepository {
           reportCount: row.reportCount,
           reasons,
           latestNote: mine.find((r) => r.note)?.note ?? null,
+          reportedMessageIds: [
+            ...new Set(
+              mine.flatMap(({ messageId }) => (messageId ? [messageId] : [])),
+            ),
+          ],
           updatedAt: row.updatedAt.toISOString(),
         };
       });

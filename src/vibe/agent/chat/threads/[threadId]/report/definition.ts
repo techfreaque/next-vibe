@@ -28,8 +28,10 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { ThreadReportReason, ThreadReportReasonDB } from "../../../enum";
+import { ThreadReportReason } from "../../../enum";
 import { THREAD_REPORT_ALIAS } from "../../../moderation/constants";
+import { PublicBanReason } from "../../../moderation/public-ban/enum";
+import { RecordedReportReasonDB } from "../../../moderation/report-reason";
 import { scopedTranslation } from "./i18n";
 
 const ThreadReportContainer = lazyWidget(() =>
@@ -72,29 +74,17 @@ const { POST } = createEndpoint({
         label: "post.reason.label" as const,
         description: "post.reason.description" as const,
         options: [
+          { value: PublicBanReason.CSAM, label: "post.reasons.csamFlag" },
           {
-            value: ThreadReportReason.SPAM,
-            label: "post.reasons.spam" as const,
+            value: PublicBanReason.ILLEGAL_CONTENT,
+            label: "post.reasons.illegal",
           },
-          {
-            value: ThreadReportReason.ILLEGAL,
-            label: "post.reasons.illegal" as const,
-          },
-          {
-            value: ThreadReportReason.ABUSE,
-            label: "post.reasons.abuse" as const,
-          },
-          {
-            value: ThreadReportReason.CSAM_FLAG,
-            label: "post.reasons.csamFlag" as const,
-          },
-          {
-            value: ThreadReportReason.OTHER,
-            label: "post.reasons.other" as const,
-          },
+          { value: PublicBanReason.HARASSMENT, label: "post.reasons.abuse" },
+          { value: PublicBanReason.SPAM, label: "post.reasons.spam" },
+          { value: PublicBanReason.OTHER, label: "post.reasons.other" },
         ],
         columns: 12,
-        schema: z.enum(ThreadReportReasonDB),
+        schema: z.enum(RecordedReportReasonDB),
       }),
 
       note: requestField(scopedTranslation, {
@@ -212,6 +202,7 @@ const { POST } = createEndpoint({
 
 export const endpoints = { POST };
 
+export type ThreadReportPostRequestOutput = typeof POST.types.RequestOutput;
 export type ThreadReportPostResponseOutput = typeof POST.types.ResponseOutput;
 
 export default endpoints;

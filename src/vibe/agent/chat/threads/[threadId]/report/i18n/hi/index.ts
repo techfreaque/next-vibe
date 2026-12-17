@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  message: {
+    report: "रिपोर्ट करें",
+    actions: "संदेश की कार्रवाइयाँ",
+    description: "इस संदेश की रिपोर्ट मॉडरेटर को भेजें।",
+    alertSubject:
+      "एक संदेश में बच्चों के यौन शोषण की सामग्री होने की आशंका की रिपोर्ट मिली है",
+    alertBody: "चैट मॉडरेशन की सूची में रिपोर्ट देखें।",
+  },
   category: "चैट",
   tags: {
     moderation: "मॉडरेशन",
@@ -21,9 +29,9 @@ export const translations: typeof enTranslations = {
     },
     reasons: {
       spam: "स्पैम",
-      illegal: "गैरकानूनी कंटेंट",
-      abuse: "गाली-गलौज या उत्पीड़न",
-      csamFlag: "बच्चों की सुरक्षा से जुड़ी चिंता",
+      illegal: "गैरकानूनी सामग्री",
+      abuse: "उत्पीड़न",
+      csamFlag: "बच्चों के यौन शोषण की सामग्री (CSAM)",
       other: "अन्य",
     },
     messageId: {

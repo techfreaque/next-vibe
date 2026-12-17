@@ -1,4 +1,12 @@
 export const translations = {
+  message: {
+    report: "Report",
+    actions: "Message actions",
+    description: "Report this message to the moderators.",
+    alertSubject:
+      "A message was reported for possible child sexual abuse material",
+    alertBody: "Review the report in the chat moderation queue.",
+  },
   category: "Chat",
   tags: {
     moderation: "Moderation",
@@ -20,8 +28,8 @@ export const translations = {
     reasons: {
       spam: "Spam",
       illegal: "Illegal content",
-      abuse: "Abuse or harassment",
-      csamFlag: "Child safety concern",
+      abuse: "Harassment",
+      csamFlag: "Child sexual abuse material (CSAM)",
       other: "Other",
     },
     messageId: {
