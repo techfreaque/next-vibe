@@ -60,8 +60,8 @@ export function useFreeTierFunnel(
   isRecording: boolean;
   canRecordImpression: boolean;
 } {
-  // A background render is not a prompt impression. Wait for a visible
-  // connection before claiming the session slot or starting the write.
+  // Wait for a visible connection before loading a prompt or recording
+  // its impression.
   const canRecordImpression = useSyncExternalStore(
     subscribeToImpressionAvailability,
     canRecordVisibleImpression,
@@ -72,7 +72,7 @@ export function useFreeTierFunnel(
     {
       read: {
         queryOptions: {
-          enabled: enabled && Boolean(user.leadId),
+          enabled: enabled && Boolean(user.leadId) && canRecordImpression,
           staleTime: FUNNEL_STALE_MS,
         },
       },
