@@ -919,6 +919,11 @@ export async function generateWithAimlapi(params: {
           });
         }
         const detail = `${errorMessage} (HTTP ${String(response.status)})`;
+        const gatewayHtml =
+          response.status >= 500 &&
+          (/^text\/html(?:\s*;|$)/i.test(
+            response.headers.get("content-type") ?? "",
+          ) || /^\s*<!doctype html\b/i.test(text));
         // providerJobId is the id AI/ML API support traces a failed job by.
         // Transient HTTP 500s happen on Nano Banana edits while surrounding
         // edits succeed; after the single retry above, log both job IDs.
@@ -940,7 +945,18 @@ export async function generateWithAimlapi(params: {
           retryAfterMs: lastRetryAfterMs,
           hasReference: Boolean(inputMediaUrl),
           promptLength: prompt.length,
+          gatewayHtml,
+          retryAfterExceededBudget:
+            retryAfterMs !== null && retryAfterMs > AIMLAPI_MAX_RETRY_AFTER_MS,
         });
+        if (gatewayHtml) {
+          return fail({
+            message: t("post.errors.externalServiceError", {
+              message: `HTTP ${String(response.status)}`,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         if (isAimlapiInvalidParameter(response.status, errorMessage)) {
           // An input the provider rejects as invalid: our localized words
           // for the user (the raw text stays in the error above), returned

@@ -925,6 +925,49 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("keeps an HTML gateway failure out of the result and honors its retry delay", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        new Response("<!DOCTYPE html><title>Gateway error</title>", {
+          status: 520,
+          headers: {
+            "content-type": "text/html; charset=UTF-8",
+            "retry-after": "60",
+            "cf-ray": "fixture-gateway",
+          },
+        }),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: false,
+        message: "External service error: HTTP 520",
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+      expect(calls).toHaveLength(1);
+      expect(error).toHaveBeenCalledWith(
+        "[AIMLAPI Images] API error",
+        expect.objectContaining({
+          status: 520,
+          gatewayHtml: true,
+          retryAfterExceededBudget: true,
+          supplierAttempts: [
+            expect.objectContaining({ edgeRequestId: "fixture-gateway" }),
+          ],
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   test("a reference link to a host that does not exist is a missing link, not a provider failure", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
