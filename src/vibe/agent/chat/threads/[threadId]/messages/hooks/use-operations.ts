@@ -23,6 +23,7 @@ import { useCredits } from "@/credits/hooks";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
 import { formatCreditAmount } from "@/products/credit-money";
 import { getPricingParams } from "@/products/repository-client";
+import { useUser } from "@/user/private/me/hooks";
 
 import type { ChatModelId } from "../../../../../ai-stream/models";
 import { getChatModelById } from "../../../../../ai-stream/models";
@@ -214,6 +215,12 @@ export function useMessageOperations(
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
+  useUser(
+    user,
+    logger,
+    currentRootFolderId === DefaultFolderId.PUBLIC ||
+      currentRootFolderId === DefaultFolderId.SHARED,
+  );
   const setLeafMessageId = useChatNavigationStore((s) => s.setLeafMessageId);
   const { initialCredits } = useChatBootContext();
   const creditsEndpoint = useCredits(user, logger, initialCredits);

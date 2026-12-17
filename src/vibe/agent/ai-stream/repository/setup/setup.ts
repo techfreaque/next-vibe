@@ -505,6 +505,7 @@ export interface StreamSetupResult {
   userMessageId: string | null;
   /** true = this request's user-message row landed before the run starts
    *  (see createUserMessageWithAttachments userMessageLanded). */
+  userMessageAuthor?: { authorId: string | null; authorName: string | null };
   userMessageLanded: boolean;
   aiMessageId: string;
   aiMessageCreatedAt: Date;
@@ -1957,6 +1958,7 @@ async function prepareAiStream(
       threadId: threadResult.data.threadId,
       isNewThread: threadResult.data.isNew,
       userMessageId,
+      userMessageAuthor: userMessageResult.data.userMessageAuthor,
       userMessageLanded: userMessageResult.data.userMessageLanded ?? false,
       aiMessageId,
       aiMessageCreatedAt,

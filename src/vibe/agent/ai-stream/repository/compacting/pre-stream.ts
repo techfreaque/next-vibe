@@ -42,6 +42,7 @@ export class CompactingHandler {
     messagesToCompact: ChatMessage[];
     branchMessages: ChatMessage[];
     currentUserMessage: ChatMessage | null;
+    userMessageAuthor?: Pick<ChatMessage, "authorId" | "authorName">;
     threadId: string;
     parentId: string | null;
     sequenceId: string;
@@ -215,6 +216,7 @@ export class CompactingHandler {
         parentId: compactingMessageId,
         model,
         skill: skill,
+        author: params.userMessageAuthor,
         metadata: currentUserMessage.metadata ?? undefined,
       });
     }

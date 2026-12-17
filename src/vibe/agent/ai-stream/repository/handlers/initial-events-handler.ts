@@ -95,6 +95,7 @@ export class InitialEventsHandler {
       durationSeconds: number | null;
       creditCost?: number | null;
     } | null;
+    author?: { authorId: string | null; authorName: string | null };
     userMessageMetadata?: {
       attachments?: Array<{
         id: string;
@@ -153,6 +154,7 @@ export class InitialEventsHandler {
       threadId,
       content: isVoiceMode ? "" : effectiveContent,
       parentId: effectiveParentMessageId || null,
+      author: params.author,
       model,
       skill: skill,
       metadata: Object.keys(metadata).length > 0 ? metadata : undefined,

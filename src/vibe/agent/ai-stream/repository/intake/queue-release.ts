@@ -19,6 +19,8 @@ export async function releaseQueuedRows(
     parentId: string | null;
     content: string | null;
     metadata: MessageMetadata | null;
+    authorId: string | null;
+    authorName: string | null;
     createdAt: Date;
   }>
 > {
@@ -43,6 +45,8 @@ export async function releaseQueuedRows(
       parentId: chatMessages.parentId,
       content: chatMessages.content,
       metadata: chatMessages.metadata,
+      authorId: chatMessages.authorId,
+      authorName: chatMessages.authorName,
       createdAt: chatMessages.createdAt,
     });
 }

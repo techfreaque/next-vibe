@@ -372,6 +372,7 @@ export async function runAutoQueueBranch(params: {
           content: data.content,
           parentId,
           metadata: { isQueued: true },
+          authorName,
           authorId: userId ?? null,
         }),
       ],
@@ -536,6 +537,8 @@ export async function processNextQueuedMessage(
           // Explicitly set isQueued: false so the client cache deep-merge clears
           // the flag (absent keys are not removed by the merge; false overrides true).
           metadata: { ...cleanMetadata, isQueued: false },
+          authorId: queuedMessage.authorId,
+          authorName: queuedMessage.authorName,
           createdAt: dequeueNow,
           updatedAt: dequeueNow,
         }),
@@ -712,6 +715,8 @@ export async function releaseQueuedMessages(params: {
             content: row.content,
             parentId: row.parentId,
             metadata: { ...row.metadata, isQueued: false },
+            authorId: row.authorId,
+            authorName: row.authorName,
             createdAt: row.createdAt,
             updatedAt: now,
           }),

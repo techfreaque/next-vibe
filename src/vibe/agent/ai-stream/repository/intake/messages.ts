@@ -325,6 +325,7 @@ export async function createUserMessageWithAttachments(params: {
      * so a later miss on that id means it was deleted mid-run, not that it
      * never landed.
      */
+    userMessageAuthor?: { authorId: string | null; authorName: string | null };
     userMessageLanded?: boolean;
     fileUploadPromise?: Promise<AttachmentUploadOutcome>;
     /** Fired user-message embed — awaited by the cortex search, not by callers. */
@@ -478,6 +479,9 @@ export async function createUserMessageWithAttachments(params: {
   // Fired user-message embed — awaited later by the cortex search, not here.
   let userEmbedPromise: Promise<void> = Promise.resolve();
   let userMessageLanded = false;
+  let userMessageAuthor:
+    | { authorId: string | null; authorName: string | null }
+    | undefined;
   if (!isIncognito) {
     const insertPromise = MessagesRepository.createUserMessage({
       messageId: userMessageId,
@@ -530,7 +534,9 @@ export async function createUserMessageWithAttachments(params: {
         return result;
       });
     }
-    const { resolvedParentId, landed, embedPromise } = await insertPromise;
+    const { resolvedParentId, landed, embedPromise, author } =
+      await insertPromise;
+    userMessageAuthor = author;
     resolvedParentMessageId = resolvedParentId;
     userMessageLanded = landed;
     userEmbedPromise = embedPromise;
@@ -540,6 +546,7 @@ export async function createUserMessageWithAttachments(params: {
     userMessageId,
     resolvedParentMessageId,
     userMessageLanded,
+    userMessageAuthor,
     fileUploadPromise,
     userEmbedPromise,
     attachmentMetadata:

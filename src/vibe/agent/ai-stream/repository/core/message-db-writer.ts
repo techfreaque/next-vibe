@@ -269,6 +269,7 @@ export class MessageDbWriter {
     model: ChatModelId;
     skill: string | null;
     metadata?: MessageMetadata;
+    author?: { authorId: string | null; authorName: string | null };
   }): void {
     textWrites.emitUserMessageCreated(this, params);
   }

@@ -510,6 +510,7 @@ export class MessagesRepository {
      * (incognito, or the thread row was gone).
      */
     landed: boolean;
+    author?: Pick<ChatMessage, "authorId" | "authorName">;
     /**
      * In-flight embed of the just-written user message (fired, not awaited). The
      * caller awaits it only where the vector is needed (cortex search). Resolved
@@ -610,7 +611,7 @@ export class MessagesRepository {
     }
 
     const now = new Date();
-    await db
+    const [insertedMessage] = await db
       .insert(chatMessages)
       .values({
         id: params.messageId,
@@ -625,7 +626,31 @@ export class MessagesRepository {
       })
       // Queue processor already inserted + updated this message before calling
       // createAiStream — skip the duplicate rather than failing the stream.
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({
+        authorId: chatMessages.authorId,
+        authorName: chatMessages.authorName,
+      });
+
+    // A resumed queue item can belong to a different participant than the
+    // stream runner. Its existing row is authoritative.
+    const author =
+      insertedMessage ??
+      (
+        await db
+          .select({
+            authorId: chatMessages.authorId,
+            authorName: chatMessages.authorName,
+          })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.id, params.messageId),
+              eq(chatMessages.threadId, params.threadId),
+            ),
+          )
+          .limit(1)
+      )[0];
 
     // Embed the message content — FIRED here (as soon as the row exists) but NOT
     // awaited: the message write must not wait on a network embedding. The
@@ -700,7 +725,7 @@ export class MessagesRepository {
     // The parent the row ACTUALLY got — callers must emit THIS, not the
     // requested one, or mirrors rebuild a different chain (and materialize a
     // phantom stub for a never-committed parent id).
-    return { resolvedParentId, landed: true, embedPromise };
+    return { resolvedParentId, landed: !!author, embedPromise, author };
   }
 
   /**
@@ -1702,7 +1727,7 @@ export class MessagesRepository {
           skill: user.isPublic ? null : data.skill || null,
           metadata,
         })
-        .returning({ id: chatMessages.id });
+        .returning(CHAT_MESSAGE_COLUMNS);
 
       if (!message) {
         return fail({
@@ -1721,6 +1746,22 @@ export class MessagesRepository {
 
       if (updatedThread?.folderId) {
         await bubbleFolderActivity(updatedThread.folderId, now, logger, user);
+      }
+
+      if (
+        thread.rootFolderId === DefaultFolderId.PUBLIC ||
+        thread.rootFolderId === DefaultFolderId.SHARED
+      ) {
+        const { createMessagesGetEmitter } = await import("./emitter");
+        createMessagesGetEmitter(logger, user, {
+          threadId: data.threadId,
+          rootFolderId: thread.rootFolderId,
+        })("message-created", {
+          responseData: {
+            messages: [message],
+            streamingState: thread.streamingState,
+          },
+        });
       }
 
       logger.debug("Message created", {
@@ -2273,6 +2314,7 @@ export class MessagesRemoteRepository {
         content,
         parentId: raw.parentId ?? null,
         authorId,
+        authorName: authorId ? (raw.authorName ?? null) : null,
         model: raw.model ?? null,
         skill: raw.skill ?? null,
         metadata,
@@ -2298,6 +2340,7 @@ export class MessagesRemoteRepository {
                 isAI: raw.isAI ?? false,
                 content: sql`CASE WHEN ${chatMessages.content} = '' OR ${chatMessages.content} IS NULL THEN excluded.content ELSE ${chatMessages.content} END`,
                 parentId: sql`COALESCE(${chatMessages.parentId}, excluded.parent_id)`,
+                authorName: sql`COALESCE(${chatMessages.authorName}, excluded.author_name)`,
                 authorId: sql`COALESCE(${chatMessages.authorId}, excluded.author_id)`,
                 createdAt: healCreatedAt,
                 metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(excluded.metadata)`,
@@ -2307,7 +2350,8 @@ export class MessagesRemoteRepository {
                 role,
                 isAI: raw.isAI ?? false,
                 parentId: raw.parentId ?? null,
-                authorId,
+                authorId: sql`COALESCE(excluded.author_id, ${chatMessages.authorId})`,
+                authorName: sql`COALESCE(excluded.author_name, ${chatMessages.authorName})`,
                 model: raw.model ?? null,
                 skill: raw.skill ?? null,
                 sequenceId: raw.sequenceId ?? null,

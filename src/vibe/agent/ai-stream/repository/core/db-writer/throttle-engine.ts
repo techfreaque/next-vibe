@@ -76,7 +76,14 @@ export class ThrottleEngine {
                 SELECT id FROM frontier_ancestors
               )`,
           )
-          .returning({ id: chatMessages.id, metadata: chatMessages.metadata });
+          .returning({
+            id: chatMessages.id,
+            content: chatMessages.content,
+            authorId: chatMessages.authorId,
+            authorName: chatMessages.authorName,
+            createdAt: chatMessages.createdAt,
+            metadata: chatMessages.metadata,
+          });
         if (queued.length === 0) {
           return;
         }
@@ -88,12 +95,11 @@ export class ThrottleEngine {
               streamingState: ThreadStreamingState.STREAMING,
               messages: [
                 buildSseMessageRow({
-                  id: q.id,
+                  ...q,
                   threadId,
                   role: ChatMessageRole.USER,
                   parentId: newParentId,
                   metadata: q.metadata ?? { isQueued: true },
-                  createdAt: now,
                   updatedAt: now,
                 }),
               ],

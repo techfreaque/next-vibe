@@ -1751,6 +1751,7 @@ export class AiStreamRepository {
       threadId: threadResultThreadId,
       isNewThread,
       userMessageId,
+      userMessageAuthor,
       userMessageLanded,
       aiMessageId,
       userMessageCreatedAt,
@@ -2214,6 +2215,7 @@ export class AiStreamRepository {
               dbWriter: ctx.dbWriter,
               logger,
               isNewThread,
+              author: userMessageAuthor,
               voiceTranscription,
               userMessageMetadata,
             });
@@ -2308,6 +2310,7 @@ export class AiStreamRepository {
               messagesToCompact: compactingCheck.messagesToCompact,
               branchMessages: compactingCheck.branchMessages,
               currentUserMessage: compactingCheck.currentUserMessage,
+              userMessageAuthor,
               threadId: threadResultThreadId,
               parentId: compactingParentId,
               sequenceId: compactingSequenceId,

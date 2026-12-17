@@ -96,6 +96,7 @@ export async function emitMessageCreated(
           threadId,
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
+          authorId: w.deps.isIncognito ? null : (params.userId ?? null),
           content: "",
           parentId,
           sequenceId: sequenceId ?? null,
@@ -365,6 +366,7 @@ export async function emitPlaceholderAssistantMessage(
           threadId,
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
+          authorId: w.deps.isIncognito ? null : (params.userId ?? null),
           content: "",
           parentId,
           sequenceId: sequenceId ?? null,
@@ -445,6 +447,7 @@ export function emitUserMessageCreated(
     model: ChatModelId;
     skill: string | null;
     metadata?: MessageMetadata;
+    author?: { authorId: string | null; authorName: string | null };
   },
 ): void {
   const { messageId, threadId, content, parentId, model, skill, metadata } =
@@ -458,6 +461,7 @@ export function emitUserMessageCreated(
           id: messageId,
           threadId,
           role: ChatMessageRole.USER,
+          ...params.author,
           content,
           parentId,
           model: model ?? null,

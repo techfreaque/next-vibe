@@ -9,6 +9,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
+import meEndpoints from "@/user/private/me/definition";
+
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -174,6 +176,17 @@ export async function createAndSendUserMessage(
         }
       }
 
+      const { user } = deps;
+      const profile =
+        !user.isPublic &&
+        (currentRootFolderId === DefaultFolderId.PUBLIC ||
+          currentRootFolderId === DefaultFolderId.SHARED)
+          ? apiClient.getEndpointData(meEndpoints.GET, logger)
+          : undefined;
+      const authorName =
+        profile?.success && profile.data.id === user.id
+          ? profile.data.publicName || null
+          : null;
       const optimisticUserMessage: ChatMessage = {
         id: newMessageId!,
         threadId,
@@ -184,8 +197,8 @@ export async function createAndSendUserMessage(
         authorId:
           currentRootFolderId === DefaultFolderId.INCOGNITO
             ? "incognito"
-            : null,
-        authorName: null,
+            : (user.id ?? null),
+        authorName,
         isAI: false,
         model: settings.selectedModel,
         skill: settings.selectedSkill,

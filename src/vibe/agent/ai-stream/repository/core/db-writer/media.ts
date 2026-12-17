@@ -65,6 +65,7 @@ export async function emitGeneratedMediaMessage(
           threadId,
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
+          authorId: w.deps.isIncognito ? null : (params.userId ?? null),
           content: "",
           parentId,
           sequenceId: sequenceId ?? null,

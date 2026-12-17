@@ -625,6 +625,9 @@ export async function injectQueuedMessage(
   let queuedEntry = QueueRegistry.shift(threadId);
   let dequeuedContent: string | null = null;
   let dequeueNow = new Date();
+  let dequeuedAuthor:
+    | { authorId: string | null; authorName: string | null }
+    | undefined;
 
   while (queuedEntry) {
     // Clear isQueued in DB BEFORE continuing so processNextQueuedMessage
@@ -632,7 +635,11 @@ export async function injectQueuedMessage(
     // and verify the row still exists and is queued (a delete on this or a
     // peer HA node removes the DB row before prepareStep runs).
     dequeueNow = new Date();
-    let updatedRows: Array<{ id: string; content: string | null }>;
+    let updatedRows: Array<{
+      content: string | null;
+      authorId: string | null;
+      authorName: string | null;
+    }>;
     try {
       updatedRows = await dequeueDb
         .update(dequeueMessages)
@@ -655,8 +662,9 @@ export async function injectQueuedMessage(
           ),
         )
         .returning({
-          id: dequeueMessages.id,
           content: dequeueMessages.content,
+          authorId: dequeueMessages.authorId,
+          authorName: dequeueMessages.authorName,
         });
     } catch (err) {
       logger.warn("[prepareStep] Failed to clear isQueued in DB", {
@@ -671,6 +679,10 @@ export async function injectQueuedMessage(
 
     const updatedRow = updatedRows[0];
     if (updatedRow) {
+      dequeuedAuthor = {
+        authorId: updatedRow.authorId,
+        authorName: updatedRow.authorName,
+      };
       dequeuedContent = updatedRow.content ?? queuedEntry.content;
       break;
     }
@@ -709,6 +721,7 @@ export async function injectQueuedMessage(
           id: queuedEntry.id,
           threadId,
           role: ChatMessageRole.USER,
+          ...dequeuedAuthor,
           content: injectedContent,
           parentId: dequeueParentId,
           // Explicit false clears isQueued: true from client cache
