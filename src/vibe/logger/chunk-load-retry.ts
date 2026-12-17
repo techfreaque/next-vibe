@@ -14,9 +14,9 @@
  * waits for both first. After a nearby transport loss or a download the
  * browser never dispatched, it gives the browser time to reconnect unless
  * an API response proves recovery. It never retries an HTTP
- * error (>= 400: stale tab after a deploy, chunk-reload owns that) or the
- * loader's own timeout while visible and online. If a browser suspends
- * the retry, let it make one foreground attempt before settling.
+ * error (>= 400: stale tab after a deploy, chunk-reload owns that). A visible
+ * loader timeout can retry when a unique timing shows no request started.
+ * If a browser suspends the retry, let it make one foreground attempt.
  */
 
 import {
@@ -179,11 +179,29 @@ function pathForRetry(
   if (diagnostics.chunkFailKind === "error") {
     return diagnostics.chunkUrl;
   }
+  const uniqueTransfer = diagnostics.resourceTimingCandidateCount === 1;
+  const noDispatch =
+    uniqueTransfer &&
+    status === 0 &&
+    diagnostics.responseSource === "never-sent";
+  const emptyEdgeScript =
+    uniqueTransfer &&
+    status === 200 &&
+    diagnostics.responseSource === "edge" &&
+    diagnostics.responseMediaType === "javascript" &&
+    diagnostics.encodedBodySize === 0 &&
+    diagnostics.decodedBodySize === 0;
+  if (diagnostics.chunkFailKind === "missing" && emptyEdgeScript) {
+    return diagnostics.chunkUrl;
+  }
   // Mobile browsers suspend background network transfers until webpack's 120 s
   // timeout fires while the tab is hidden or offline (prod B5bUR-h5qBQqXoY3,
   // Q9Whc_hfXN4zh8n6, anS4k6BnFWfdwg_w). Wait for visible + online and retry
-  // once; visible online timeouts still reject straight to chunk reload.
-  if (diagnostics.chunkFailKind === "timeout" && !readyAtFailure) {
+  // once. A visible timeout is also retryable if the browser never sent it.
+  if (
+    diagnostics.chunkFailKind === "timeout" &&
+    (!readyAtFailure || noDispatch)
+  ) {
     return diagnostics.chunkUrl;
   }
   return null;

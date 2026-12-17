@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 
 import {
   type ChunkRetryEnvironment,
@@ -228,6 +236,51 @@ describe("chunk load retry", () => {
       expect(flaky.calls()).toBe(1);
     }
     expect(chunkRetryFor(CHUNK_PATH)).toBeNull();
+  });
+
+  it("retries a visible loader timeout only with a unique undispatched transfer", async () => {
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "timeout",
+      responseStatus: 0,
+      responseSource: "never-sent",
+      resourceTimingCandidateCount: 1,
+    });
+    try {
+      const flaky = flakyEnsureChunk([chunkError("timeout")]);
+      const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
+      await expect(ensure(111787)).resolves.toBeUndefined();
+      expect(flaky.calls()).toBe(2);
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
+  it("retries an empty edge script even when webpack reported a missing module", async () => {
+    const empty = {
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "missing",
+      responseStatus: 200,
+      responseSource: "edge",
+      responseMediaType: "javascript",
+      resourceTimingCandidateCount: 1,
+      encodedBodySize: 0,
+      decodedBodySize: 0,
+    } satisfies ReturnType<typeof diagnostics.chunkLoadDiagnostics>;
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue(
+      empty,
+    );
+    try {
+      expect(retryableChunkPath(chunkError("missing"))).toBe(CHUNK_PATH);
+      timings.mockReturnValue({
+        ...empty,
+        encodedBodySize: 512,
+        decodedBodySize: 512,
+      });
+      expect(retryableChunkPath(chunkError("missing"))).toBeNull();
+    } finally {
+      timings.mockRestore();
+    }
   });
 
   it("preserves the rejected timeout's original loader interval without a resource entry", async () => {
