@@ -27,6 +27,7 @@ import {
   PeerPresenceRepository,
 } from "../../remote-connection/peer-presence";
 import { cronTasks } from "../../tasks/cron/db";
+import { CronTasksRepository } from "../../tasks/cron/repository";
 import { CronTaskStatus } from "../../tasks/enum";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import { CallbackMode } from "../constants";
@@ -571,6 +572,61 @@ describe("parked remote-call reaper", () => {
     } finally {
       resume.mockRestore();
       await db.delete(cronTasks).where(eq(cronTasks.id, parkedId(callId)));
+    }
+  });
+
+  it("preserves a result committed before the backlog expiration update", async () => {
+    const callId = callIdFor(livePeer, "receipt-during-settlement");
+    const id = parkedId(callId);
+    const callKey = pendingResultKey(admin.id, callId);
+    await park(callId, 45);
+    const presence = spyOn(PeerPresenceRepository, "resolve").mockResolvedValue(live);
+    const settle = CronTasksRepository.settleParkedWithoutFiring.bind(CronTasksRepository);
+    let received = false;
+    const racingSettle = spyOn(CronTasksRepository, "settleParkedWithoutFiring")
+      .mockImplementation(async (...args) => {
+        if (args[0] === id && !received) {
+          received = true;
+          await db.insert(pendingCallResults).values({
+            callId: callKey,
+            status: "completed",
+            output: { result: { value: "peer result" } },
+          });
+        }
+        return settle(...args);
+      });
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const sweep = () => ParkedRemoteCallReaper.sweep({
+      batchSize: 1000,
+      timelyWindowMs: 5 * MIN,
+      dryRun: false,
+      logger,
+      locale: defaultLocale,
+    });
+    try {
+      await sweep();
+      expect(received).toBe(true);
+      const [before] = await db.select().from(cronTasks).where(eq(cronTasks.id, id));
+      expect(before?.taskInput).not.toHaveProperty("wakeUpStatus");
+      expect(error.mock.calls).not.toContainEqual([
+        REMOTE_CALL_EXPIRED_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({ callId }),
+        }),
+      ]);
+
+      await sweep();
+      const [after] = await db.select().from(cronTasks).where(eq(cronTasks.id, id));
+      expect(after?.taskInput).toMatchObject({
+        wakeUpStatus: "completed",
+        wakeUpResult: { value: "peer result" },
+      });
+    } finally {
+      error.mockRestore();
+      racingSettle.mockRestore();
+      presence.mockRestore();
+      await db.delete(cronTasks).where(eq(cronTasks.id, id));
+      await db.delete(pendingCallResults).where(eq(pendingCallResults.callId, callKey));
     }
   });
 

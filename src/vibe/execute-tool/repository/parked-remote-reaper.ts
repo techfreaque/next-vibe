@@ -31,7 +31,7 @@
 
 import "server-only";
 
-import { and, asc, eq, isNotNull, like, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, like, lt, notExists, sql } from "drizzle-orm";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -330,12 +330,21 @@ export class ParkedRemoteCallReaper {
       );
       if (!timely) {
         // A peer result or another sweep can settle the anchor after the
-        // initial read. Count a backlog failure only if this sweep wrote it.
+        // initial read. A committed receipt may also arrive before its
+        // handler reaches the park. Leave that receipt for the next sweep.
         const settled = await CronTasksRepository.settleParkedWithoutFiring(
           row.id,
           { wakeUpStatus: "failed", wakeUpResult: output },
           "wakeUpStatus",
           CronTaskStatus.FAILED,
+          notExists(
+            db
+              .select({ callId: pendingCallResults.callId })
+              .from(pendingCallResults)
+              .where(
+                eq(pendingCallResults.callId, pendingResultKey(userId, callId)),
+              ),
+          ),
         );
         if (!settled) {
           continue;

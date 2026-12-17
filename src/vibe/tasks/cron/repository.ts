@@ -4,7 +4,7 @@
  * Following interface + implementation pattern
  */
 
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
@@ -779,6 +779,7 @@ export class CronTasksRepository {
     extraInput: Record<string, WidgetData>,
     settledKey: string,
     status: typeof CronTaskStatus.COMPLETED | typeof CronTaskStatus.FAILED,
+    condition?: SQL,
   ): Promise<boolean> {
     const settled = await db
       .update(cronTasks)
@@ -792,6 +793,7 @@ export class CronTasksRepository {
         and(
           eq(cronTasks.id, id),
           sql`${cronTasks.taskInput}->>${settledKey} IS NULL`,
+          condition,
         ),
       )
       .returning({ id: cronTasks.id });
