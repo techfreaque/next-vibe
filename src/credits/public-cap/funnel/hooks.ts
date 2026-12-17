@@ -92,7 +92,7 @@ export function useFreeTierFunnel(
       const clientEventId = metric === "notify" ? undefined : uuidv4();
       const result = await mutateAsync({
         requestData: { metric, stage, prompt, clientEventId },
-        retryPreRequestTransport: clientEventId !== undefined,
+        retryIdempotentTransport: clientEventId !== undefined,
       });
       return result.success ? result.data : null;
     },
