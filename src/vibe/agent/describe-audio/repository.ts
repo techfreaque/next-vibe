@@ -99,17 +99,25 @@ export class DescribeAudioRepository {
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
+    let missingUpload = false;
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
       logger,
       locale,
-      { caller: DESCRIBE_AUDIO_ALIAS },
+      {
+        caller: DESCRIBE_AUDIO_ALIAS,
+        onFailure: (reason) => {
+          missingUpload = reason === "unresolved-cortex-upload";
+        },
+      },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
       return fail({
-        message: t("post.errors.not_found.description"),
+        message: missingUpload
+          ? t("post.errors.authenticatedAudioLink")
+          : t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -161,12 +169,14 @@ export class DescribeAudioRepository {
           mediaDownload: evidence,
           ...ownPath,
         });
-        const rejectedApiLink =
+        const needsAccessibleAudioLink =
           evidence.disposition === "http-failure" &&
-          (evidence.status === 401 || evidence.status === 403) &&
-          (evidence.terminalOwnPathKind === "api" ||
-            (evidence.redirectHops === 0 && ownPath.ownPathKind === "api"));
-        if (rejectedApiLink) {
+          (evidence.status === 401 ||
+            (evidence.status === 403 &&
+              (evidence.terminalOwnPathKind === "api" ||
+                (evidence.redirectHops === 0 &&
+                  ownPath.ownPathKind === "api"))));
+        if (needsAccessibleAudioLink) {
           return fail({
             message: t("post.errors.authenticatedAudioLink"),
             errorType: ErrorResponseTypes.NOT_FOUND,

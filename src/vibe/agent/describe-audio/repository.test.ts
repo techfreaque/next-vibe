@@ -20,16 +20,19 @@ afterEach(() => mock.restore());
 it.each([
   { status: 401, redirectHops: 0, terminalOwnPathKind: undefined, guide: true },
   { status: 403, redirectHops: 1, terminalOwnPathKind: "api", guide: true },
-  { status: 401, redirectHops: 1, terminalOwnPathKind: undefined, guide: false },
+  { status: 401, redirectHops: 1, terminalOwnPathKind: undefined, guide: true },
+  { status: 403, redirectHops: 1, terminalOwnPathKind: undefined, guide: false },
   { status: 404, redirectHops: 0, terminalOwnPathKind: undefined, guide: false },
+  { status: 404, redirectHops: 0, terminalOwnPathKind: undefined, guide: true, missingUpload: true },
 ] satisfies {
   status: number;
   redirectHops: number;
   terminalOwnPathKind?: "api";
   guide: boolean;
+  missingUpload?: boolean;
 }[])(
-  "returns audio upload guidance=$guide for HTTP $status with $redirectHops redirect hops",
-  async ({ status, redirectHops, terminalOwnPathKind, guide }) => {
+  "returns audio upload guidance=$guide for HTTP $status with $redirectHops redirect hops (missing upload: $missingUpload)",
+  async ({ status, redirectHops, terminalOwnPathKind, guide, missingUpload }) => {
     const locale = "en-US";
     const { t } = scopedTranslation.scopedT(locale);
     const logger = createEndpointLogger(false, locale);
@@ -53,7 +56,7 @@ it.each([
         expiresAt: null,
       }),
     );
-    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    const download = spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
       ok: false,
       evidence: {
         disposition: "http-failure",
@@ -64,7 +67,11 @@ it.each([
     });
 
     const result = await DescribeAudioRepository.describeAudio(
-      { fileUrl: new URL("/api/example/download", coreEnv.NEXT_PUBLIC_APP_URL).href },
+      {
+        fileUrl: missingUpload
+          ? "/uploads/audio/fixture/missing.md"
+          : new URL("/api/example/download", coreEnv.NEXT_PUBLIC_APP_URL).href,
+      },
       { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
       locale,
       logger,
@@ -80,10 +87,14 @@ it.each([
         ? t("post.errors.authenticatedAudioLink")
         : t("post.errors.not_found.description"),
     });
-    expect(warn).toHaveBeenCalledWith(
-      "[DescribeAudio] Remote media could not be loaded",
-      expect.objectContaining({ mediaDownload: expect.objectContaining({ status }) }),
-    );
+    if (missingUpload) {
+      expect(download).not.toHaveBeenCalled();
+    } else {
+      expect(warn).toHaveBeenCalledWith(
+        "[DescribeAudio] Remote media could not be loaded",
+        expect.objectContaining({ mediaDownload: expect.objectContaining({ status }) }),
+      );
+    }
     expect(dispatch).not.toHaveBeenCalled();
   },
 );
