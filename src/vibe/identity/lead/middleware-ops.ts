@@ -360,7 +360,7 @@ async function linkLeadsByIp(
   // across the whole table for every new visitor IP (prod 2026-12-14
   // 1LQpmEUpIGpaeRSs: 57014 statement timeouts). Bounding inside the subquery
   // keeps the partial IP bitmap index scan (idx_leads_guest_ip_key /
-  // idx_leads_guest_ip_address), then sorts the <=10 matched ids in ascending
+  // idx_leads_guest_ip_address), then sorts the matched ids in ascending
   // order so concurrent same-IP inserts acquire FOR KEY SHARE FK locks in
   // deterministic order without deadlocking (40P01, AW4yqEN2r7eZZSfg). In
   // transactional mode, isolate the insert behind a savepoint so a 40P01
@@ -402,16 +402,16 @@ async function linkLeadsByIp(
   const maxAttempts = transactional ? 2 : 1;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      if (transactional) {
+      if (transactional && attempt === 1) {
         await connection.execute(sql`SAVEPOINT lead_ip_link`);
       }
       const result = await connection
         .insert(leadLeadLinks)
         .select(eligible.getSQL())
         .onConflictDoNothing();
-      if (transactional) {
-        await connection.execute(sql`RELEASE SAVEPOINT lead_ip_link`);
-      }
+      // COMMIT releases this savepoint. There is no further work in the
+      // transaction, so acknowledgements for RELEASE and COMMIT would be
+      // two round trips at the end of the provisioning deadline.
       if (result.rowCount !== null && result.rowCount > 0) {
         logger.debug("Linked new lead to same-IP guest leads", {
           newLeadId,
@@ -422,16 +422,15 @@ async function linkLeadsByIp(
     } catch (error) {
       const normalized = error instanceof Error ? error : parseError(error);
       const diagnostics = databaseFailureDiagnostics(normalized);
-      if (transactional && !isExpired?.()) {
-        await connection
-          .execute(sql`ROLLBACK TO SAVEPOINT lead_ip_link`)
-          .catch(() => undefined);
-      }
       if (
         attempt < maxAttempts &&
         diagnostics.databaseCode === "40P01" &&
         !isExpired?.()
       ) {
+        await connection.execute(sql`ROLLBACK TO SAVEPOINT lead_ip_link`);
+        if (isExpired?.()) {
+          return Promise.reject(error);
+        }
         logger.info("Retrying same-IP lead link after PostgreSQL deadlock", {
           attempt,
           databaseCode: diagnostics.databaseCode,
