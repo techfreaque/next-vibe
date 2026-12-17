@@ -464,20 +464,26 @@ export function detectAutoTopUpLowBalance(input: {
   };
 }
 
+export interface BalanceRunwayInput {
+  provider: typeof FinanceSourceValue;
+  providerLabel: string;
+  balanceUsd: number | null;
+  unassignedUsd?: number;
+  liveBalanceUnavailable?: true;
+  spendUsd: number;
+  elapsedHours: number;
+  minSpikeUsd: number;
+}
+
 /**
  * Runway tripwire for prepaid wallets without auto top-up: a steady burn
  * stays under the hourly cap and the drain multiplier yet empties the wallet
  * within hours. Fires when balance / hourly burn drops below
  * FINANCE_CONFIG.balanceRunwayAlertHours.
  */
-export function detectBalanceRunway(input: {
-  provider: typeof FinanceSourceValue;
-  providerLabel: string;
-  balanceUsd: number | null;
-  spendUsd: number;
-  elapsedHours: number;
-  minSpikeUsd: number;
-}): AlertCandidate | null {
+export function detectBalanceRunway(
+  input: BalanceRunwayInput,
+): AlertCandidate | null {
   const { balanceUsd, spendUsd, elapsedHours } = input;
   if (
     balanceUsd === null ||
@@ -492,16 +498,28 @@ export function detectBalanceRunway(input: {
   if (runwayHours >= FINANCE_CONFIG.balanceRunwayAlertHours) {
     return null;
   }
+  const { unassignedUsd } = input;
+  const balanceLabel =
+    unassignedUsd === undefined ? "balance" : "active API key balance";
+  const action = input.liveBalanceUnavailable
+    ? "The latest balance could not be verified. Check the provider balance and recent usage."
+    : unassignedUsd !== undefined && unassignedUsd > 0
+      ? `Assign the ${money(unassignedUsd)} in the account wallet to the active API key.`
+      : "Top up or find the traffic driving it before it runs out.";
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: AlertSeverity.WARNING,
     subject: input.provider,
     dedupKey: `low-balance:${input.provider}:runway`,
-    message: `${input.providerLabel} balance ${money(balanceUsd)} lasts about ${round2(runwayHours)}h at the current burn of ${money(perHour)}/h. Top up or find the traffic driving it before it runs out.`,
+    message: `${input.providerLabel} ${balanceLabel} ${money(balanceUsd)} lasts about ${round2(runwayHours)}h at the current burn of ${money(perHour)}/h. ${action}`,
     metadata: {
       balanceUsd: round2(balanceUsd),
       perHourUsd: round2(perHour),
       runwayHours: round2(runwayHours),
+      ...(unassignedUsd === undefined
+        ? {}
+        : { unassignedUsd: round2(unassignedUsd) }),
+      ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
     },
   };
 }

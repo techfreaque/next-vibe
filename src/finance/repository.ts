@@ -91,6 +91,7 @@ import type { FinanceIngestResponseOutput } from "./ingest/definition";
 import {
   type AlertCandidate,
   AUTO_TOP_UP_THRESHOLDS,
+  type BalanceRunwayInput,
   classifyCostCoverage,
   computeMargin,
   CREDIT_BALANCE_THRESHOLDS,
@@ -607,6 +608,7 @@ export class FinanceRepository {
       const thresholds = await FinanceRepository.loadThresholds();
       const candidates: AlertCandidate[] = [];
       const balances: LowBalanceObservation[] = [];
+      const runways: BalanceRunwayInput[] = [];
       const sources: SourceReport[] = [];
       /** USD spend measured by THIS run, keyed by provider (dry runs persist nothing). */
       const runSpend = new Map<string, number>();
@@ -632,6 +634,7 @@ export class FinanceRepository {
             thresholds,
             candidates,
             balances,
+            runways,
             runSpend,
             logger,
             t,
@@ -734,6 +737,24 @@ export class FinanceRepository {
         candidates.push(
           ...(await FinanceRepository.staleReadingCandidates(sources, now)),
         );
+      }
+
+      for (const runway of runways) {
+        const live = await FinanceRepository.readLiveBalance(
+          runway.provider,
+          now,
+          logger,
+        );
+        const balance =
+          live && FinanceRepository.runwayBalance(runway.provider, live);
+        const candidate = detectBalanceRunway(
+          balance && balance.balanceUsd !== null
+            ? { ...runway, ...balance }
+            : { ...runway, liveBalanceUnavailable: true },
+        );
+        if (candidate) {
+          candidates.push(candidate);
+        }
       }
 
       const raised = await FinanceRepository.raiseAlerts(
@@ -849,6 +870,7 @@ export class FinanceRepository {
     thresholds: Thresholds,
     candidates: AlertCandidate[],
     balances: LowBalanceObservation[],
+    runways: BalanceRunwayInput[],
     runSpend: Map<string, number>,
     logger: EndpointLogger,
     t: FinanceT,
@@ -993,6 +1015,43 @@ export class FinanceRepository {
       }
 
       let ledgerUsage: LedgerUsageBreakdown | null = null;
+      if (previous && !delta && provider === FinanceSource.UNCENSORED_AI) {
+        const elapsedHours =
+          (now.getTime() - previous.capturedAt.getTime()) /
+          FINANCE_CONFIG.hourMs;
+        if (elapsedHours > 0) {
+          try {
+            ledgerUsage = await deps.usageLedger.usageBreakdown(
+              adapter.apiProviders,
+              previous.capturedAt,
+              now,
+            );
+            delta = {
+              elapsedHours,
+              spendUsd:
+                ledgerUsage.upstreamCostUsd +
+                (ledgerUsage.absorbedCostUsd ?? 0),
+            };
+            spendBasis = "usage-ledger";
+            if (counterReset || changedBasis) {
+              const reason = counterReset
+                ? "dashboard usage counter decreased"
+                : "spend source changed";
+              note = [
+                note,
+                `${reason}. USD spend for this interval is ${FINANCE_CONFIG.usageLedgerNote}`,
+              ]
+                .filter(Boolean)
+                .join(". ");
+            }
+          } catch (error) {
+            logger.warn("[Finance] Provider ledger reconciliation failed", {
+              provider,
+              error: parseError(error).message,
+            });
+          }
+        }
+      }
       let providerReceiptCostUsd: number | undefined;
       const previousBalanceUsd = previous?.balanceUsd ?? null;
       const reconcileWallet =
@@ -1002,6 +1061,7 @@ export class FinanceRepository {
         balanceUsd !== null &&
         (previous.cumulativeUsageUsd === null || cumulativeUsageUsd === null);
       if (
+        ledgerUsage === null &&
         !adapter.dailyWalletDebits &&
         previous &&
         delta &&
@@ -1095,16 +1155,16 @@ export class FinanceRepository {
       if (delta) {
         runSpend.set(provider, delta.spendUsd);
         if (!AUTO_TOP_UP_THRESHOLDS[provider]) {
-          const runway = detectBalanceRunway({
+          const runway = {
             provider,
             providerLabel: providerLabel(provider),
-            balanceUsd,
+            ...FinanceRepository.runwayBalance(provider, account ?? result),
             spendUsd: delta.spendUsd,
             elapsedHours: delta.elapsedHours,
             minSpikeUsd: thresholds.minSpikeUsd,
-          });
-          if (runway) {
-            candidates.push(runway);
+          };
+          if (detectBalanceRunway(runway)) {
+            runways.push(runway);
           }
         }
         if (adapter.dailyWalletDebits) {
@@ -1219,6 +1279,25 @@ export class FinanceRepository {
     }
   }
 
+  private static runwayBalance(
+    provider: typeof FinanceSourceValue,
+    reading: ProviderReadingOk,
+  ): Pick<BalanceRunwayInput, "balanceUsd" | "unassignedUsd"> {
+    if (provider !== FinanceSource.UNCENSORED_AI) {
+      return { balanceUsd: reading.balanceUsd };
+    }
+    const assigned = reading.spendableNative;
+    if (assigned === undefined) {
+      return { balanceUsd: null };
+    }
+    return {
+      balanceUsd: assigned * UNCENSORED_CREDIT_USD,
+      unassignedUsd:
+        Math.max(0, (reading.balanceNative ?? assigned) - assigned) *
+        UNCENSORED_CREDIT_USD,
+    };
+  }
+
   /**
    * What one provider reading means for its low-balance floor: an auto top-up
    * wallet (grace window), the uncensored.ai key balance, or a plain credit or
@@ -1299,19 +1378,14 @@ export class FinanceRepository {
   }
 
   /**
-   * Read one provider's balance again right before its low-balance mail: the
-   * run's own reading can be minutes old (a revenue pull runs in between),
-   * and a top-up made meanwhile must not trigger a top-up request (2026-12-11:
-   * an "add credits" mail went out on an hour-old 144-credit reading). null
-   * when the provider cannot be read now or the reading has no floor figure:
-   * the run's reading stands.
+   * Confirm the provider balance before mailing, since funding may arrive
+   * while the ingest run pulls revenue and computes rollups.
    */
-  private static async liveLowBalanceObservation(
+  private static async readLiveBalance(
     provider: typeof FinanceSourceValue,
-    thresholds: Thresholds,
     now: Date,
     logger: EndpointLogger,
-  ): Promise<LowBalanceObservation | null> {
+  ): Promise<ProviderReadingOk | null> {
     const deps = FinanceRepository.deps;
     const adapter = PROVIDER_ADAPTERS.find((a) => a.source === provider);
     const source = ProviderSources.find((s) => s === provider);
@@ -1343,14 +1417,7 @@ export class FinanceRepository {
         );
         return null;
       }
-      return FinanceRepository.lowBalanceObservation({
-        provider: source,
-        label: adapter.label,
-        account,
-        balanceUsd: result.balanceUsd,
-        balanceNative: result.balanceNative,
-        thresholds,
-      });
+      return result;
     } catch (error) {
       logger.info("[Finance] Low-balance recheck could not read the provider", {
         provider,
@@ -2597,15 +2664,28 @@ export class FinanceRepository {
     if (!belowFloor) {
       return observation;
     }
-    const live = await FinanceRepository.liveLowBalanceObservation(
+    const reading = await FinanceRepository.readLiveBalance(
       observation.provider,
-      thresholds,
       now,
       logger,
     );
+    const provider = ProviderSources.find(
+      (source) => source === observation.provider,
+    );
+    const live =
+      reading &&
+      provider &&
+      FinanceRepository.lowBalanceObservation({
+        provider,
+        label: providerLabel(provider),
+        account: reading,
+        balanceUsd: reading.balanceUsd,
+        balanceNative: reading.balanceNative,
+        thresholds,
+      });
     // Unreadable now, or the live reading carries no floor figure: the run's
     // reading stands.
-    if (live === null) {
+    if (!live) {
       return observation;
     }
     if (

@@ -585,12 +585,27 @@ function usageLedgerAdapter(input: {
   };
 }
 
-const uncensoredAi = usageLedgerAdapter({
+const uncensoredAi: ProviderAdapter = {
   source: FinanceSource.UNCENSORED_AI,
   label: "uncensored.ai",
-  apiProvider: ApiProvider.UNCENSORED_AI,
+  endpoint: uncensoredDashboard.balanceUrl,
+  noEndpointReason: null,
+  spendBasis: "usage-ledger",
+  apiProviders: [ApiProvider.UNCENSORED_AI],
   dashboard: uncensoredDashboard,
-});
+  async fetchBalance() {
+    // The alternate routes use different tariffs, including per-token rates.
+    // Ingest estimates the captured interval from provider-attributed debits.
+    return {
+      status: "ok",
+      balanceUsd: null,
+      balanceNative: null,
+      unit: "usd",
+      cumulativeUsageUsd: null,
+      note: `USD spend ${FINANCE_CONFIG.usageLedgerNote}`,
+    };
+  },
+};
 
 const freedomGpt = usageLedgerAdapter({
   source: FinanceSource.FREEDOM_GPT,

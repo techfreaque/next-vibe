@@ -108,6 +108,7 @@ import {
 import {
   type DashboardCredentials,
   UNCENSORED_CREDIT_UNIT,
+  UNCENSORED_CREDIT_USD,
 } from "./sources/dashboard";
 import openRouterActivity from "./sources/fixtures/openrouter-activity.json";
 import type { FinanceHttp, HttpRequest, HttpResult } from "./sources/http";
@@ -1243,7 +1244,6 @@ let gabBalance = 1_000;
 let modelsLabBalance = 100;
 let observedAt = NOW;
 /** Billed calls the mocked usage log reports for uncensored.ai / FreedomGPT. */
-let billedCalls = 10;
 /** Who / what the mocked usage log reports for a ledger spike window. */
 const EMPTY_LEDGER_BREAKDOWN: LedgerUsageBreakdown = {
   calls: 0,
@@ -1379,7 +1379,7 @@ const testDeps: FinanceDeps = {
   stripePort: () => stripePort,
   nowPaymentsPort: (): null => null,
   usageLedger: {
-    billedCalls: async () => billedCalls,
+    billedCalls: async () => 10,
     async usageBreakdown(apiProviders, from, to) {
       ledgerWindows.push({ from, to });
       return apiProviders.includes(ApiProvider.OPENROUTER)
@@ -1618,7 +1618,6 @@ describe("finance ingest (mocked externals)", () => {
     gabBalance = 1_000;
     modelsLabBalance = 100;
     observedAt = NOW;
-    billedCalls = 10;
     ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
     ledgerWindows.length = 0;
   });
@@ -1760,7 +1759,7 @@ describe("finance ingest (mocked externals)", () => {
     expect(uncensored?.status).toBe(SourceRunStatus.OK);
     expect(uncensored?.fallback).toBe(true);
     expect(uncensored?.reason).toContain("usage log");
-    expect(uncensored?.reason).toContain("$0.05/call");
+    expect(uncensored?.spendUsd).toBeNull();
     const freedom = data.sources.find(
       (s) => s.source === FinanceSource.FREEDOM_GPT,
     );
@@ -1805,8 +1804,7 @@ describe("finance ingest (mocked externals)", () => {
     expect(gab?.reason).toBe("no API key configured");
   });
 
-  it("turns new billed calls into spend for a usage-log provider", async () => {
-    // Previous reading: 10 calls at $0.05 = $0.50 cumulative. Now 30 calls.
+  it("estimates interval spend from mixed-price provider debits and absorbed costs", async () => {
     await db.insert(financeProviderSnapshots).values({
       provider: FinanceSource.UNCENSORED_AI,
       bucketAt: new Date(Date.UTC(2031, 2, 4, 11)),
@@ -1818,12 +1816,17 @@ describe("finance ingest (mocked externals)", () => {
       spendUsd: null,
       elapsedHours: null,
     });
-    billedCalls = 30;
+    ledgerBreakdown = {
+      ...EMPTY_LEDGER_BREAKDOWN,
+      calls: 20,
+      upstreamCostUsd: 1.17,
+      absorbedCostUsd: 0.35,
+    };
     const data = await ingest(IngestScope.BALANCES);
     const uncensored = data.sources.find(
       (s) => s.source === FinanceSource.UNCENSORED_AI,
     );
-    expect(uncensored?.spendUsd).toBe(1);
+    expect(uncensored?.spendUsd).toBeCloseTo(1.52);
     const [stored] = await db
       .select()
       .from(financeProviderSnapshots)
@@ -1837,7 +1840,8 @@ describe("finance ingest (mocked externals)", () => {
         ),
       );
     expect(stored?.balanceNative).toBeNull();
-    expect(stored?.cumulativeUsageUsd).toBe(1.5);
+    expect(stored?.cumulativeUsageUsd).toBeNull();
+    expect(stored?.spendEvidence).toBe("usage-estimate");
   });
 
   it("mails the uncensored.ai API key balance below $10 and escalates below $3", async () => {
@@ -1974,6 +1978,55 @@ describe("finance ingest (mocked externals)", () => {
     expect(alert?.message).not.toContain("top-up settings");
   });
 
+  it.each([
+    { wallet: 0, refreshed: 1237, message: null },
+    {
+      wallet: 1000,
+      refreshed: 237,
+      message: "active API key balance $11.85 lasts about 3.12h",
+    },
+  ])("rechecks uncensored.ai runway with $wallet wallet credits", async ({
+    wallet,
+    refreshed,
+    message,
+  }) => {
+    await db.insert(financeProviderSnapshots).values({
+      provider: FinanceSource.UNCENSORED_AI,
+      bucketAt: new Date(Date.UTC(2031, 2, 4, 11)),
+      capturedAt: new Date(Date.UTC(2031, 2, 4, 11, 30)),
+      balanceUsd: (wallet + 313) * UNCENSORED_CREDIT_USD,
+      balanceNative: wallet + 313,
+      unit: UNCENSORED_CREDIT_UNIT,
+      cumulativeUsageUsd: 687 * UNCENSORED_CREDIT_USD,
+    });
+    let reads = 0;
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (): undefined => undefined,
+      ...uncensoredDashboardDeps(() => {
+        const remaining = reads++ < 2 ? 237 : refreshed;
+        return { wallet, remaining, allocated: remaining + 763 };
+      }),
+    };
+
+    const result = await ingest(IngestScope.BALANCES);
+    expect(reads).toBe(4);
+    const runway = result.alerts.find(
+      (alert) =>
+        alert.subject === FinanceSource.UNCENSORED_AI &&
+        alert.type === FinanceAlertType.LOW_BALANCE,
+    );
+    if (message === null) {
+      expect(runway).toBeUndefined();
+      expect(mails).toHaveLength(0);
+    } else {
+      expect(runway?.message).toContain(message);
+      expect(mails.map((mail) => mail.text).join("\n")).toContain(
+        "Assign the $50.00 in the account wallet to the active API key.",
+      );
+    }
+  });
+
   it("uses uncensored.ai's credit counter and falls back across a counter reset", async () => {
     await db.insert(financeThresholds).values({
       key: ThresholdKey.UNCENSORED_AI_LOW_BALANCE_USD,
@@ -2003,13 +2056,10 @@ describe("finance ingest (mocked externals)", () => {
           : testDeps.apiKey(source),
       usageLedger: {
         ...testDeps.usageLedger,
-        async billedCalls(models, dateRange): Promise<number> {
-          expect(models.length).toBeGreaterThan(0);
-          if (dateRange) {
-            expect(dateRange).toEqual({ from: previousCapture, to: NOW });
-            return 3;
-          }
-          return 100;
+        async usageBreakdown(providers, from, to): Promise<LedgerUsageBreakdown> {
+          expect(providers).toEqual([ApiProvider.UNCENSORED_AI]);
+          expect({ from, to }).toEqual({ from: previousCapture, to: NOW });
+          return { ...EMPTY_LEDGER_BREAKDOWN, calls: 3, upstreamCostUsd: 0.15 };
         },
       },
     };
@@ -2052,7 +2102,7 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("raises a ledger spike as a WARNING usage spike with who / what", async () => {
-    // 10 -> 1010 calls at $0.05 in 1h = $50 estimated, over the $25/h cap.
+    // $50 in ledgered spend over one hour exceeds the configured cap.
     await db.insert(financeProviderSnapshots).values({
       provider: FinanceSource.UNCENSORED_AI,
       bucketAt: new Date(Date.UTC(2031, 2, 4, 11)),
@@ -2064,7 +2114,6 @@ describe("finance ingest (mocked externals)", () => {
       spendUsd: null,
       elapsedHours: null,
     });
-    billedCalls = 1010;
     ledgerBreakdown = {
       calls: 1000,
       billedCredits: 6500,
@@ -3965,6 +4014,20 @@ describe("detectBalanceRunway", () => {
     });
     expect(alert?.type).toBe(FinanceAlertType.LOW_BALANCE);
     expect(alert?.dedupKey).toBe(`low-balance:${FinanceSource.UNCENSORED_AI}:runway`);
+  });
+  it("reports the observed runway when the live balance is unavailable", () => {
+    const alert = detectBalanceRunway({
+      ...input,
+      balanceUsd: 11.85,
+      spendUsd: 3.8,
+      elapsedHours: 1,
+      liveBalanceUnavailable: true,
+    });
+    expect(alert?.metadata).toMatchObject({
+      balanceUsd: 11.85,
+      liveBalanceUnavailable: true,
+    });
+    expect(alert?.message).toContain("The latest balance could not be verified.");
   });
   it("stays quiet with a long runway, tiny spend or empty wallet", () => {
     expect(
