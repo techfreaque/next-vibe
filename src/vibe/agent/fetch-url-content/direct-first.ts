@@ -4,7 +4,8 @@
  * Static public content hosts (raw files, gists, package CDNs) answer our own
  * fetch instantly and never need a scraper's browser or proxy exit. For them
  * the direct lane runs first and Scrappey only runs when the direct fetch is
- * blocked (401/403/429/503, a bot-challenge page, robots.txt) or fails.
+ * blocked (401/403/429/503 or a bot-challenge page) or fails. An explicit
+ * robots.txt disallow stops the request before it reaches a render provider.
  *
  * The host list is data: a small seed plus hosts learned from outcomes. A host
  * is learned when our own fetch delivered its page (direct-first or the

@@ -99,6 +99,32 @@ it.each([
   }
 });
 
+it("keeps a direct-first robots refusal out of the render providers", async () => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
+  const calls: string[] = [];
+  const fixture = Object.assign(
+    async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return new Response("User-agent: *\nDisallow: /example/");
+    },
+    { preconnect: fetch.preconnect },
+  );
+  try {
+    expect(await service.fetchUrl(url, fixture)).toMatchObject({
+      ok: false,
+      failureStage: "direct-fetch",
+      directOnlyReason: "robots-policy",
+      directLane: { outcome: "robots-disallowed" },
+    });
+    expect(calls).toEqual(["https://raw.githubusercontent.com/robots.txt"]);
+  } finally {
+    list.mockRestore();
+  }
+});
+
 it.each([
   {
     mode: VibeMode.AGENT,

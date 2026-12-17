@@ -395,7 +395,7 @@ type RequestModePreferenceEvidence = {
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
-  directOnlyReason?: "instance-mode" | "no-render-provider";
+  directOnlyReason?: "instance-mode" | "no-render-provider" | "robots-policy";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
@@ -1168,6 +1168,18 @@ class FetchUrlService {
           status: directFirstResult.evidence.status ?? null,
           blocked,
         };
+        if (directFirstResult.evidence.outcome === "robots-disallowed") {
+          return {
+            ok: false,
+            error: "Direct fetch could not read the page",
+            failureStage: "direct-fetch",
+            isCallerError: false,
+            cacheLookup,
+            requestModePreference,
+            directLane: directFirstResult.evidence,
+            directOnlyReason: "robots-policy",
+          };
+        }
       }
     }
 
