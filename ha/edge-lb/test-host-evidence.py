@@ -193,10 +193,42 @@ class Evidence(unittest.TestCase):
                         {
                             "postgresApplication": "vibe-app-guest",
                             "postgresDiagnostic": label,
+                            "postgresBackendPid": 416,
                         },
                         None,
                     ),
                 )
+
+    def test_postgres_termination_samples_keep_pid_and_time_without_splitting_groups(self):
+        prefix = (
+            "2026-12-15 11:57:04.000 UTC [{}] private_user@private_db app=vibe-app-guest "
+            "FATAL: terminating connection due to idle-in-transaction timeout"
+        )
+        events = [
+            ("2026-12-15T11:57:04.000Z", 416),
+            ("2026-12-15T11:57:05.000Z", 418),
+        ]
+        proc = MagicMock()
+        proc.stdout = io.StringIO()
+        proc.stderr = io.StringIO(
+            "".join(f"{at} {prefix.format(pid)}\n" for at, pid in events)
+        )
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "db", 1, 2, "postgres", {"node": "s1", "domain": "example.test"})
+            reports = db.execute("SELECT payload FROM reports").fetchall()
+        self.assertEqual(len(reports), 1)
+        report = json.loads(reports[0][0])
+        self.assertEqual(report["metadata"][0]["occurrences"], 2)
+        self.assertEqual(
+            report["metadata"][0]["hostRuntimeReceipt"]["postgresBackendSamples"],
+            [{"backendPid": pid, "at": at} for at, pid in events],
+        )
+        self.assertNotIn("private_", json.dumps(report))
 
     def test_postgres_connection_receipts_keep_bounded_failure_reasons(self):
         cases = (

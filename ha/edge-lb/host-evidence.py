@@ -216,7 +216,7 @@ def drift(env, cfg):
 
 
 PG_LEVEL = re.compile(
-    r"^(?:(?:\d{4}-\d\d-\d\d [^\[]+)?\[\d+\]\s+"
+    r"^(?:(?:\d{4}-\d\d-\d\d [^\[]+)?\[(?P<pid>\d{1,10})\]\s+"
     r"(?:sqlstate=(?P<sqlstate>[0-9A-Z]{5})\s+)?"
     r"(?:\S+@\S+ app=(?P<app>[^\r\n]*?) )?)?"
     r"(ERROR|WARNING|FATAL|PANIC|LOG|DETAIL|HINT|STATEMENT|CONTEXT|NOTICE|INFO|DEBUG[1-5]?):\s*(.*)"
@@ -699,7 +699,7 @@ def runtime_diagnostic_receipt(role, line, domain):
     if role == "postgres":
         match = PG_LEVEL.match(line)
         if match:
-            prefix_sqlstate, app, source, message = match.groups()
+            pid, prefix_sqlstate, app, source, message = match.groups()
             if source not in ("ERROR", "WARNING", "FATAL", "PANIC"):
                 return None
             verbose_sqlstate = PG_SQLSTATE.match(message)
@@ -716,6 +716,8 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             app_class = app if app in PG_APPLICATIONS else ("other" if app else "unspecified")
             details = {"postgresApplication": app_class}
+            if pid and cause == "connection terminated":
+                details["postgresBackendPid"] = int(pid)
             if sqlstate:
                 details["postgresSqlstate"] = sqlstate
             if cause == "undefined column":
@@ -1213,6 +1215,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     for reader in readers:
         reader.start()
     groups = {}
+    postgres_samples = {}
     docker_errors = []
     completed = 0
     while completed < len(readers):
@@ -1240,7 +1243,15 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             )
             if receipt:
                 level, message, details, request_id = receipt
+                backend_pid = details.pop("postgresBackendPid", None)
                 key = (level, message, tuple(sorted(details.items())))
+                if backend_pid is not None:
+                    # Keep PID and timestamp together. A PID can be reused
+                    # and must never split the aggregate PostgreSQL group.
+                    samples = postgres_samples.setdefault(key, [])
+                    samples.append({"backendPid": backend_pid, "at": timestamp})
+                    if len(samples) > reporter.SAMPLE_IDS:
+                        samples.pop(0)
                 count, first, last, sample_ids = groups.get(
                     key, (0, timestamp, timestamp, [])
                 )
@@ -1289,6 +1300,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         }
         if detail_items:
             metadata["hostRuntimeReceipt"] = dict(detail_items)
+        postgres_sample = postgres_samples.get((level, message, detail_items))
+        if postgres_sample:
+            metadata["hostRuntimeReceipt"]["postgresBackendSamples"] = postgres_sample
         if sample_ids:
             metadata["edgeRequestIds"] = ",".join(sample_ids)
         reporter.store_reports(
