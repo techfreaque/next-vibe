@@ -539,7 +539,8 @@ class Evidence(unittest.TestCase):
             lines = db.execute("SELECT line FROM lines ORDER BY rowid").fetchall()
             reports = db.execute("SELECT payload FROM reports").fetchall()
         self.assertEqual(len(lines), 2)
-        self.assertEqual(len(reports), 2)
+        self.assertEqual(len(reports), 1)
+        self.assertEqual([json.loads(row[0])["level"] for row in lines], ["info", "warn"])
         records = [json.loads(row[0])["hostRuntimeReceipt"] for row in lines]
         self.assertEqual(
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
@@ -1082,7 +1083,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(
             receipt,
             (
-                "warn",
+                "info",
                 "Caddy incomplete response (stream closed)",
                 {
                     "responsePhase": "writing",
@@ -1188,7 +1189,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(
             dc_receipt,
             (
-                "warn",
+                "info",
                 "Caddy incomplete response (client disconnected)",
                 {
                     "responsePhase": "writing",
@@ -1241,6 +1242,11 @@ class Evidence(unittest.TestCase):
         self.assertEqual(timeout_receipt[0], "warn")
         self.assertEqual(timeout_receipt[1], "Caddy incomplete response (timeout)")
         self.assertNotIn("198.51.100.25", json.dumps(timeout_receipt))
+        for reason in ("broken pipe", "connection reset by peer"):
+            tcp_error = f"write tcp 172.18.0.2:443->198.51.100.25:17959: write: {reason}"
+            for phase, level in (("writing", "info"), ("reading", "warn")):
+                event = {**client_disconnected, "error": f"{phase}: {tcp_error}"}
+                self.assertEqual(host.runtime_diagnostic("caddy", json.dumps(event), domain)[0], level)
 
         stream_error = {
             **client_disconnected,

@@ -568,6 +568,25 @@ def incomplete_response_request_id(event):
     return None
 
 
+def public_response_writer_closed(logger, details, error):
+    if logger != "http.handlers.reverse_proxy" or details.get("edgeHop") != "public-edge":
+        return False
+    # Caddy's copy loop prefixes ResponseWriter errors with "writing:".
+    # A closed HTTP/2 stream or a TCP write to a closed public peer means
+    # the recipient has already left. Keep upstream read errors reportable.
+    return (
+        error == "writing: client disconnected"
+        or (
+            details.get("httpProtocol") == "HTTP/2.0"
+            and error in ("writing: stream closed", "writing: http2: stream closed")
+        )
+        or re.fullmatch(
+            r"writing: write tcp\S* \S+->\S+: write: (?:broken pipe|connection reset by peer)",
+            error,
+        ) is not None
+    )
+
+
 EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-receipts.ts
 API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
 WS_ACCESS_LOGGER = "http.log.access.unbottled_websocket"
@@ -1122,6 +1141,8 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             cause = f"incomplete response ({detail})"
             details = incomplete_response_details(event, error)
+            if public_response_writer_closed(logger, details, error):
+                level = "info"
             request_id = incomplete_response_request_id(event)
             if request_id:
                 # One report per aborted request: the app joins its own receipt
@@ -1330,16 +1351,17 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             metadata["hostRuntimeReceipt"]["postgresBackendSamples"] = postgres_sample
         if sample_ids:
             metadata["edgeRequestIds"] = ",".join(sample_ids)
-        reporter.store_reports(
-            db,
-            [
-                {
-                    "level": level,
-                    "message": message,
-                    "metadata": [metadata],
-                }
-            ],
-        )
+        if level != "info":
+            reporter.store_reports(
+                db,
+                [
+                    {
+                        "level": level,
+                        "message": message,
+                        "metadata": [metadata],
+                    }
+                ],
+            )
         if role != "app":
             db.execute(
                 "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
