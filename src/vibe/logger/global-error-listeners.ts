@@ -2109,6 +2109,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const resource = describeUrl(src);
       const applicationBundle = isApplicationBundlePath(resource);
       const image = target instanceof HTMLImageElement ? target : null;
+      const failedImageSrc = image?.src;
+      const failedImageSrcset = image?.srcset;
+      const failedImageStillSelected = (): boolean =>
+        image !== null &&
+        image.src === failedImageSrc &&
+        image.srcset === failedImageSrcset &&
+        (image.currentSrc || image.src) === src;
       let failedAttachmentTag: string | null = null;
       if (image && src) {
         void attachmentTargetTag(src, getCurrentUrl()).then((value) => {
@@ -2492,7 +2499,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           retryAfterFailure === null &&
           visibleRetryStartedAt === null &&
           retryTarget.isConnected &&
-          (!retryableBadgeBody || image?.src === src) &&
+          (!image || failedImageStillSelected()) &&
           !resourceRecovered(retryTarget, src, failedAt)
         ) {
           retryAfterFailure = "waiting";
@@ -2511,8 +2518,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 return;
               }
               if (
-                retryableBadgeBody &&
-                (!image?.isConnected || image.src !== src)
+                !retryTarget.isConnected ||
+                (image && !failedImageStillSelected())
               ) {
                 reportRecheck(true);
                 return;
@@ -2899,6 +2906,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 (hiddenUnansweredImage || hiddenAbortedEdgeImage) &&
                 image?.isConnected &&
                 retrySrc &&
+                failedImageStillSelected() &&
                 !resourceRecovered(target, src, failedAt)
               ) {
                 visibleRetryStartedAt = performance.now();
