@@ -579,6 +579,14 @@ describe("request id propagation", () => {
     "retries an unconfirmed idempotent onboarding write once (confirmed: %s)",
     async (confirmed) => {
       const { callApi } = await import("./call-api");
+      const originalIsBrowser = platform.isBrowser;
+      platform.isBrowser = true;
+      const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+        "/en-GLOBAL/threads/incognito/new",
+      );
+      const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+        new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+      );
       const dom = await import("next-vibe/ui/lib/dom");
       const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
         "visible",
@@ -625,6 +633,7 @@ describe("request id propagation", () => {
         expect(result.success).toBe(confirmed);
         expect(sentHeaders.length - before).toBe(2);
         expect(sentBodies[before]).toBe(sentBodies[before + 1]);
+        expect(sentKeepalive.slice(before)).toEqual([true, undefined]);
         const firstRequestId = sentHeaders[before]?.[REQUEST_ID_HEADER_NAME];
         const retryRequestId =
           sentHeaders[before + 1]?.[REQUEST_ID_HEADER_NAME];
@@ -644,6 +653,9 @@ describe("request id propagation", () => {
           }),
         );
       } finally {
+        platform.isBrowser = originalIsBrowser;
+        currentPath.mockRestore();
+        currentOrigin.mockRestore();
         visibility.mockRestore();
         online.mockRestore();
         queuedResponses.length = 0;

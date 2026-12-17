@@ -437,6 +437,7 @@ interface CallDiagnostics {
   reportedPageBuildId?: string;
   /** Sent with fetch keepalive (small body started while the tab was hidden). */
   keepalive?: boolean;
+  retryTrackingWithoutKeepalive?: boolean;
   retryOf?: string;
   /** Kept in memory solely to find the browser timing for a failed fetch. */
   fetchUrl?: string;
@@ -1791,6 +1792,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     };
     const previous = pendingRetry;
     pendingRetry = undefined;
+    if (previous) {
+      diag.retryTrackingWithoutKeepalive =
+        previous.diag.retryTrackingWithoutKeepalive;
+    }
     let pendingReported = false;
     let reportedOnPagehide = false;
     let removePageHide: (() => void) | undefined;
@@ -2286,6 +2291,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           interruptedResponse,
           onlineAtFailure,
         };
+        if (retryableTrackingReceipt) {
+          // Both keepalive attempts can get a response with no app receipt.
+          // This retry runs in a visible tab and has a server-deduplicated ID.
+          pendingRetry.diag.retryTrackingWithoutKeepalive = true;
+        }
         retryOf = previous ? previous.diag.requestId : requestId;
         continue;
       }
@@ -2660,6 +2670,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         platform.isBrowser &&
         typeof postBody === "string" &&
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
+        !diag.retryTrackingWithoutKeepalive &&
         (isTelemetryBeacon || currentVisibility() === "hidden")
       ) {
         options.keepalive = true;
