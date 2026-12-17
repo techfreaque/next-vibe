@@ -51,7 +51,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useModelSelectorState } from "../../../../model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
-import { removeMessage } from "../hooks/update-messages";
+import { getCachedMessages, removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
 import { isBalanceCutStreamError } from "./balance-cut";
 import { CopyButton } from "./copy-button";
@@ -59,6 +59,7 @@ import { useMessageGroupName } from "./embedded-context";
 import {
   canContinueFromError,
   classifyErrorBubbleLog,
+  findFailedTurnUserMessage,
 } from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
@@ -204,7 +205,11 @@ export function ErrorMessageBubble({
   const setModelSelectorOpen = useModelSelectorState(
     (state) => state.setModelSelectorOpen,
   );
-  const failedUserMessageId = findParentUserMessageId(message, messages);
+  // Grouped views pass just the assistant group. Its first reply points
+  // outside that group to the user turn, which is still in the thread cache.
+  const failedUserMessageId = findFailedTurnUserMessage(message, messages, () =>
+    getCachedMessages(message.threadId, rootFolderId, logger),
+  );
   const followsPartial = followsPartialAnswer(message, messages);
   const canRetry = retryMessage !== null && failedUserMessageId !== null;
   const canContinue = canContinueFromError({
@@ -743,29 +748,6 @@ export function ErrorMessageBubble({
       </Div>
     </Div>
   );
-}
-
-function findParentUserMessageId(
-  message: ChatMessage,
-  messages: ChatMessage[] | undefined,
-): string | null {
-  if (!messages) {
-    return null;
-  }
-  const byId = new Map(messages.map((m) => [m.id, m]));
-  let parentId = message.parentId;
-  // Bounded walk: a malformed parent cycle must not hang the render
-  for (let hops = 0; parentId && hops < 50; hops++) {
-    const parent = byId.get(parentId);
-    if (!parent) {
-      return null;
-    }
-    if (parent.role === ChatMessageRole.USER) {
-      return parent.id;
-    }
-    parentId = parent.parentId;
-  }
-  return null;
 }
 
 /**

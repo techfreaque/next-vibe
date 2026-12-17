@@ -8,9 +8,11 @@ import {
   CONTEXT_REFUSAL_CAUSES,
   StreamErrorType,
 } from "../../../../../ai-stream/repository/core/constants";
+import { ChatMessageRole } from "../../../../enum";
 import {
   canContinueFromError,
   classifyErrorBubbleLog,
+  findFailedTurnUserMessage,
 } from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
@@ -212,5 +214,24 @@ describe("malformed tool call continuation", () => {
     expect(canContinueFromError({ ...beforeFirstAnswer, isLocalOnly: true })).toBe(false);
     expect(canContinueFromError({ ...beforeFirstAnswer, streamErrorCause: undefined })).toBe(false);
     expect(canContinueFromError({ ...beforeFirstAnswer, streamErrorCause: undefined, followsPartialAnswer: true })).toBe(true);
+  });
+});
+
+
+describe("failed turn ancestry", () => {
+  const assistant = { id: "assistant", role: ChatMessageRole.ASSISTANT, parentId: "prompt" };
+  const prompt = { id: "prompt", role: ChatMessageRole.USER, parentId: null };
+  const unrelated = { id: "unrelated", role: ChatMessageRole.USER, parentId: null };
+
+  it("finds the prompt outside a grouped assistant reply", () => {
+    expect(findFailedTurnUserMessage({ parentId: assistant.id }, [assistant], () => [
+      unrelated, prompt,
+    ])).toBe(prompt.id);
+  });
+
+  it("does not offer Retry for another branch when the exact prompt is missing", () => {
+    expect(findFailedTurnUserMessage({ parentId: assistant.id }, [assistant], () => [
+      unrelated,
+    ])).toBeNull();
   });
 });

@@ -4,6 +4,37 @@ import {
   isContextRefusalCause,
   StreamErrorType,
 } from "../../../../../ai-stream/repository/core/constants";
+import type { ChatMessage } from "../../../../db";
+import { ChatMessageRole } from "../../../../enum";
+
+type MessageLink = Pick<ChatMessage, "id" | "role" | "parentId">;
+
+export function findFailedTurnUserMessage(
+  message: Pick<ChatMessage, "parentId">,
+  group: readonly MessageLink[] | undefined,
+  readThread: () => readonly MessageLink[],
+): string | null {
+  const links = new Map(group?.map((row) => [row.id, row]));
+  let cached: Map<string, MessageLink> | undefined;
+  let parentId = message.parentId;
+  // Only walk the failed branch. A separate branch's newer user turn may be
+  // visible in the same thread, especially after a retry.
+  for (let hops = 0; parentId && hops < 50; hops++) {
+    let parent = links.get(parentId);
+    if (!parent) {
+      cached ??= new Map(readThread().map((row) => [row.id, row]));
+      parent = cached.get(parentId);
+    }
+    if (!parent) {
+      return null;
+    }
+    if (parent.role === ChatMessageRole.USER) {
+      return parent.id;
+    }
+    parentId = parent.parentId;
+  }
+  return null;
+}
 
 export interface ErrorBubbleLogClassification {
   level: "info" | "warn" | "error";
