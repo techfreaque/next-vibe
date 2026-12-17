@@ -5,10 +5,11 @@ import openRouterActivity from "./sources/fixtures/openrouter-activity.json";
 import type { FinanceHttp, HttpRequest } from "./sources/http";
 
 const now = new Date("2025-08-26T01:00:00Z");
+const inferenceKey = "fixture-inference-key";
+const inferenceHash =
+  "018e4ce220b29a0d506c5bcf4e480b2a909f90a7902925914f292ba585f9a059";
 const model = "openai/gpt-4.1";
-const modelSlugs = new Map([
-  ["internal-model", "openai/gpt-4.1-2025-04-14"],
-]);
+const modelSlugs = new Map([["internal-model", "openai/gpt-4.1-2025-04-14"]]);
 
 describe("OpenRouter billing reconciliation", () => {
   it("sums endpoints, joins ledger aliases and keeps both sides of missing evidence by UTC day", async () => {
@@ -19,31 +20,33 @@ describe("OpenRouter billing reconciliation", () => {
       return {
         status: 200,
         // The first endpoint is OpenRouter's documented response sample.
-        json: date === "2025-08-24"
-          ? {
-              data: [
-                ...openRouterActivity.data,
-                {
-                  ...openRouterActivity.data[0],
-                  endpoint_id: "6f749c2c-2a52-4988-aa4e-762d8edc3b64",
-                  requests: 2,
-                  usage: 0.025,
-                },
-                {
-                  ...openRouterActivity.data[0],
-                  model: "openai/other-model",
-                  model_permaslug: "openai/other-model",
-                  requests: 1,
-                  usage: 0.2,
-                },
-              ],
-            }
-          : { data: [] },
+        json:
+          date === "2025-08-24"
+            ? {
+                data: [
+                  ...openRouterActivity.data,
+                  {
+                    ...openRouterActivity.data[0],
+                    endpoint_id: "6f749c2c-2a52-4988-aa4e-762d8edc3b64",
+                    requests: 2,
+                    usage: 0.025,
+                  },
+                  {
+                    ...openRouterActivity.data[0],
+                    model: "openai/other-model",
+                    model_permaslug: "openai/other-model",
+                    requests: 1,
+                    usage: 0.2,
+                  },
+                ],
+              }
+            : { data: [] },
       };
     };
     const result = await reconcileOpenRouterActivity(
       http,
       "fixture-key",
+      inferenceKey,
       now,
       2,
       async (from, to) => {
@@ -51,14 +54,14 @@ describe("OpenRouter billing reconciliation", () => {
         expect(to.toISOString()).toBe("2025-08-26T00:00:00.000Z");
         return [
           { day: "2025-08-24", modelId: "internal-model", ledgerUsd: 0.031 },
-          { day: "2025-08-25", modelId: model, ledgerUsd: 0.2 },
+          { day: "2025-08-24", modelId: "ledger-only-model", ledgerUsd: 0.2 },
         ];
       },
       modelSlugs,
     );
     expect(calls.map(({ url }) => url)).toEqual([
-      "https://openrouter.ai/api/v1/activity?date=2025-08-24",
-      "https://openrouter.ai/api/v1/activity?date=2025-08-25",
+      `https://openrouter.ai/api/v1/activity?date=2025-08-24&api_key_hash=${inferenceHash}`,
+      `https://openrouter.ai/api/v1/activity?date=2025-08-25&api_key_hash=${inferenceHash}`,
     ]);
     expect(calls[0]).toMatchObject({
       method: "GET",
@@ -70,9 +73,31 @@ describe("OpenRouter billing reconciliation", () => {
       from: "2025-08-24",
       to: "2025-08-25",
       rows: [
-        { day: "2025-08-24", model, requests: 7, providerUsd: 0.04, ledgerUsd: 0.031, outsideTolerance: false },
-        { day: "2025-08-24", model: "openai/other-model", providerUsd: 0.2, ledgerUsd: 0, deltaUsd: 0.2, outsideTolerance: true },
-        { day: "2025-08-25", model, requests: 0, providerUsd: 0, ledgerUsd: 0.2, deltaUsd: -0.2, outsideTolerance: true },
+        {
+          day: "2025-08-24",
+          model: "ledger-only-model",
+          requests: 0,
+          providerUsd: 0,
+          ledgerUsd: 0.2,
+          deltaUsd: -0.2,
+          outsideTolerance: true,
+        },
+        {
+          day: "2025-08-24",
+          model,
+          requests: 7,
+          providerUsd: 0.04,
+          ledgerUsd: 0.031,
+          outsideTolerance: false,
+        },
+        {
+          day: "2025-08-24",
+          model: "openai/other-model",
+          providerUsd: 0.2,
+          ledgerUsd: 0,
+          deltaUsd: 0.2,
+          outsideTolerance: true,
+        },
       ],
     });
   });
@@ -82,11 +107,73 @@ describe("OpenRouter billing reconciliation", () => {
       expect.unreachable("A failed activity response must not be compared");
       return [];
     };
-    expect(await reconcileOpenRouterActivity(
-      async () => ({ status: 403, json: null }), "fixture-key", now, 1, loadLedger, modelSlugs,
-    )).toEqual({ status: "failed", httpStatus: 403 });
-    expect(await reconcileOpenRouterActivity(
-      async () => ({ status: 200, json: openRouterActivity }), "fixture-key", now, 1, loadLedger, modelSlugs,
-    )).toEqual({ status: "failed", httpStatus: null });
+    expect(
+      await reconcileOpenRouterActivity(
+        async () => ({ status: 404, json: null }),
+        "fixture-key",
+        inferenceKey,
+        now,
+        1,
+        loadLedger,
+        modelSlugs,
+      ),
+    ).toEqual({
+      status: "failed",
+      httpStatus: 404,
+      reason: "inference-key-not-visible",
+      day: "2025-08-25",
+    });
+    expect(
+      await reconcileOpenRouterActivity(
+        async () => ({ status: 200, json: openRouterActivity }),
+        "fixture-key",
+        inferenceKey,
+        now,
+        1,
+        loadLedger,
+        modelSlugs,
+      ),
+    ).toEqual({
+      status: "failed",
+      httpStatus: null,
+      reason: "invalid-activity-response",
+      day: "2025-08-25",
+    });
+  });
+
+  it("fails an empty activity day with positive ledger costs", async () => {
+    const result = await reconcileOpenRouterActivity(
+      async () => ({ status: 200, json: { data: [] } }),
+      "fixture-key",
+      inferenceKey,
+      now,
+      1,
+      async () => [{ day: "2025-08-25", modelId: model, ledgerUsd: 0.2 }],
+      modelSlugs,
+    );
+    expect(result).toEqual({
+      status: "failed",
+      httpStatus: null,
+      reason: "empty-activity-with-ledger-spend",
+      day: "2025-08-25",
+    });
+  });
+
+  it("fails without an inference key before calling OpenRouter", async () => {
+    const result = await reconcileOpenRouterActivity(
+      async () =>
+        expect.unreachable("Account-wide activity must not be loaded"),
+      "fixture-key",
+      undefined,
+      now,
+      1,
+      async () => [],
+      modelSlugs,
+    );
+    expect(result).toEqual({
+      status: "failed",
+      httpStatus: null,
+      reason: "missing-inference-key",
+    });
   });
 });

@@ -1622,6 +1622,7 @@ describe("finance ingest (mocked externals)", () => {
       expect(missingKey.openRouterActivity).toBeUndefined();
       expect(httpCalls.some((url) => url.includes("/api/v1/activity"))).toBe(false);
 
+      let hasActivity = false;
       FinanceRepository.deps = {
         ...testDeps,
         openRouterActivityKey: () => "fixture-key",
@@ -1629,23 +1630,35 @@ describe("finance ingest (mocked externals)", () => {
           if (!request.url.includes("/api/v1/activity")) {
             return await mockHttp(request);
           }
-          expect(request.url).toBe(`https://openrouter.ai/api/v1/activity?date=${day}`);
+          const query = new URL(request.url).searchParams;
+          expect(query.get("date")).toBe(day);
+          expect(query.get("api_key_hash")).toMatch(/^[a-f0-9]{64}$/);
           expect(request.headers["Authorization"]).toBe("Bearer fixture-key");
           return {
             status: 200,
             json: {
-              data: openRouterActivity.data.map((item) => ({
-                ...item,
-                date: day,
-                model,
-                model_permaslug: "deepseek/deepseek-v4.1-flash-1017",
-              })),
+              data: hasActivity
+                ? openRouterActivity.data.map((item) => ({
+                    ...item,
+                    date: day,
+                    model,
+                    model_permaslug: "deepseek/deepseek-v4.1-flash-1017",
+                  }))
+                : [],
             },
           };
         },
       };
       const findGap = (result: FinanceIngestResponseOutput) =>
         result.alerts.find(({ subject }) => subject === `OpenRouter ${model}`);
+      const emptyActivity = await ingest(IngestScope.ALL, true);
+      expect(emptyActivity.openRouterActivity).toEqual({
+        status: "failed",
+        httpStatus: null,
+      });
+      expect(findGap(emptyActivity)).toBeUndefined();
+
+      hasActivity = true;
       const dryRun = await ingest(IngestScope.ALL, true);
       expect(dryRun.openRouterActivity).toMatchObject({
         status: "ok",

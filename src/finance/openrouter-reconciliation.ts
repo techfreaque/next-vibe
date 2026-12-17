@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { z } from "zod";
 
 import { FINANCE_CONFIG } from "./config";
@@ -44,15 +46,39 @@ type OpenRouterTotals = Omit<
 
 export async function reconcileOpenRouterActivity(
   http: FinanceHttp,
-  apiKey: string,
+  managementKey: string,
+  inferenceKey: string | undefined,
   now: Date,
   days: number,
   loadLedger: (from: Date, to: Date) => Promise<OpenRouterLedgerCost[]>,
   modelSlugs: ReadonlyMap<string, string>,
 ): Promise<
   | { status: "ok"; from: string; to: string; rows: OpenRouterComparison[] }
-  | { status: "failed"; httpStatus: number | null }
+  | {
+      status: "failed";
+      httpStatus: number | null;
+      reason:
+        | "missing-inference-key"
+        | "inference-key-not-visible"
+        | "activity-request-failed"
+        | "invalid-activity-response"
+        | "empty-activity-with-ledger-spend";
+      day?: string;
+    }
 > {
+  const trimmedInferenceKey = inferenceKey?.trim();
+  if (!trimmedInferenceKey) {
+    return {
+      status: "failed",
+      httpStatus: null,
+      reason: "missing-inference-key",
+    };
+  }
+  // The account may also contain development keys. Compare only the key this
+  // instance uses for inference, and never fall back to account-wide activity.
+  const apiKeyHash = createHash("sha256")
+    .update(trimmedInferenceKey)
+    .digest("hex");
   const end = startOfUtcDay(now);
   const start = new Date(end.getTime() - days * FINANCE_CONFIG.dayMs);
   const rows = new Map<string, OpenRouterTotals>();
@@ -69,6 +95,7 @@ export async function reconcileOpenRouterActivity(
 
   const modelAliases = new Map<string, Set<string>>();
   const modelKeys = new Set<string>();
+  const daysWithActivity = new Set<string>();
   for (
     let time = start.getTime();
     time < end.getTime();
@@ -76,22 +103,38 @@ export async function reconcileOpenRouterActivity(
   ) {
     const day = dayKey(new Date(time));
     const response = await http({
-      url: `${ACTIVITY_URL}?date=${day}`,
+      url: `${ACTIVITY_URL}?date=${day}&api_key_hash=${apiKeyHash}`,
       method: "GET",
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers: { Authorization: `Bearer ${managementKey}` },
       rejectRedirects: true,
     });
     if (response.status !== 200) {
-      return { status: "failed", httpStatus: response.status };
+      return {
+        status: "failed",
+        httpStatus: response.status,
+        reason:
+          response.status === 404
+            ? "inference-key-not-visible"
+            : "activity-request-failed",
+        day,
+      };
     }
     const parsed = activitySchema.safeParse(response.json);
     if (!parsed.success || parsed.data.data.some((item) => item.date !== day)) {
-      return { status: "failed", httpStatus: null };
+      return {
+        status: "failed",
+        httpStatus: null,
+        reason: "invalid-activity-response",
+        day,
+      };
     }
     for (const item of parsed.data.data) {
       const row = getRow(day, item.model);
       row.providerUsd += item.usage;
       row.requests += item.requests;
+      if (item.requests > 0 || item.usage !== 0) {
+        daysWithActivity.add(day);
+      }
       modelKeys.add(`${day}/${item.model}`);
       if (item.model_permaslug) {
         const key = `${day}/${item.model_permaslug}`;
@@ -103,6 +146,14 @@ export async function reconcileOpenRouterActivity(
   }
 
   for (const row of await loadLedger(start, end)) {
+    if (row.ledgerUsd > 0 && !daysWithActivity.has(row.day)) {
+      return {
+        status: "failed",
+        httpStatus: null,
+        reason: "empty-activity-with-ledger-spend",
+        day: row.day,
+      };
+    }
     const model = row.modelId
       ? (modelSlugs.get(row.modelId) ?? row.modelId)
       : "(unattributed)";

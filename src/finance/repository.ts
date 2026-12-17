@@ -793,6 +793,7 @@ export class FinanceRepository {
       result = await reconcileOpenRouterActivity(
         FinanceRepository.deps.http,
         apiKey,
+        FinanceRepository.deps.apiKey(FinanceSource.OPENROUTER),
         now,
         days,
         loadOpenRouterLedgerCosts,
@@ -800,15 +801,22 @@ export class FinanceRepository {
       );
     } catch {
       // Keep authenticated request internals out of logs.
-      result = { status: "failed", httpStatus: null };
+      if (!dryRun) {
+        logger.error("[Finance] OpenRouter activity reconciliation failed", {
+          reason: "activity-or-ledger-read-failed",
+        });
+      }
+      return { status: "failed", httpStatus: null };
     }
     if (result.status === "failed") {
       if (!dryRun) {
         logger.error("[Finance] OpenRouter activity reconciliation failed", {
           httpStatus: result.httpStatus,
+          reason: result.reason,
+          day: result.day,
         });
       }
-      return result;
+      return { status: "failed", httpStatus: result.httpStatus };
     }
     for (const row of result.rows) {
       if (row.outsideTolerance) {
