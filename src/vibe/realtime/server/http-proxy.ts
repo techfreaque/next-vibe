@@ -1861,7 +1861,9 @@ async function forwardHttpRequest(
                   return;
                 }
 
-                // Stream the raw (possibly compressed) body straight to the browser.
+                // Stream the raw (possibly compressed) body to the browser.
+                // Pause after each chunk so a slow reader cannot build up an
+                // unbounded queue in the proxy while the renderer sends data.
                 // A browser can cancel the body (navigation,
                 // closed tab, aborted fetch). Enqueueing after that throws
                 // ERR_INVALID_STATE "Controller is already closed", which used to
@@ -1886,83 +1888,91 @@ async function forwardHttpRequest(
                     appCompleted: downstream ? proxyRes.complete : null,
                   });
                 };
-                const stream = new ReadableStream({
-                  start(controller): void {
-                    proxyRes.on("data", (chunk: Buffer) => {
-                      if (finished) {
-                        return;
-                      }
-                      responseBytes += chunk.length;
-                      if (tracked) {
-                        tracked.bytes = responseBytes;
-                      }
-                      controller.enqueue(chunk);
-                    });
-                    proxyRes.on("end", () => {
-                      if (finished) {
-                        return;
-                      }
-                      finished = true;
-                      controller.close();
-                    });
-                    const fail = (err: Error): void => {
-                      if (finished) {
-                        return;
-                      }
-                      finished = true;
-                      recordResponse(req.signal.aborted);
-                      // Upstream died mid-body: the browser gets a truncated
-                      // response with a 200 status (shows up client-side as a
-                      // ChunkLoadError / failed resource with responseStatus 200).
-                      logger.error(
-                        "[Proxy] Upstream response failed mid-body",
-                        {
-                          ...rendererIncident(),
-                          requestId,
-                          edgeRequestId: ingressRequestId,
-                          path: url.pathname,
-                          method: req.method,
-                          status: proxyRes.statusCode,
-                          transport: "node-http",
-                          clientAborted: req.signal.aborted,
-                          error: err.message,
-                          errorCode:
-                            "code" in err ? String(err.code) : undefined,
-                          elapsedMs: Date.now() - proxyStartMs,
-                        },
-                      );
-                      controller.error(err);
-                    };
-                    proxyRes.on("error", fail);
-                    proxyRes.on("close", () => {
-                      if (!finished) {
-                        fail(
-                          new Error(
-                            "Upstream closed before the response ended",
-                          ),
+                const stream = new ReadableStream<Uint8Array>(
+                  {
+                    start(controller): void {
+                      proxyRes.pause();
+                      proxyRes.on("data", (chunk: Buffer) => {
+                        if (finished) {
+                          return;
+                        }
+                        proxyRes.pause();
+                        responseBytes += chunk.length;
+                        if (tracked) {
+                          tracked.bytes = responseBytes;
+                        }
+                        controller.enqueue(chunk);
+                      });
+                      proxyRes.on("end", () => {
+                        if (finished) {
+                          return;
+                        }
+                        finished = true;
+                        controller.close();
+                      });
+                      const fail = (err: Error): void => {
+                        if (finished) {
+                          return;
+                        }
+                        finished = true;
+                        recordResponse(req.signal.aborted);
+                        // Upstream died mid-body: the browser gets a truncated
+                        // response with a 200 status (shows up client-side as a
+                        // ChunkLoadError / failed resource with responseStatus 200).
+                        logger.error(
+                          "[Proxy] Upstream response failed mid-body",
+                          {
+                            ...rendererIncident(),
+                            requestId,
+                            edgeRequestId: ingressRequestId,
+                            path: url.pathname,
+                            method: req.method,
+                            status: proxyRes.statusCode,
+                            transport: "node-http",
+                            clientAborted: req.signal.aborted,
+                            error: err.message,
+                            errorCode:
+                              "code" in err ? String(err.code) : undefined,
+                            elapsedMs: Date.now() - proxyStartMs,
+                          },
                         );
+                        controller.error(err);
+                      };
+                      proxyRes.on("error", fail);
+                      proxyRes.on("close", () => {
+                        if (!finished) {
+                          fail(
+                            new Error(
+                              "Upstream closed before the response ended",
+                            ),
+                          );
+                        }
+                      });
+                    },
+                    pull(): void {
+                      proxyRes.resume();
+                    },
+                    cancel(reason): void {
+                      if (finished) {
+                        return;
                       }
-                    });
+                      finished = true;
+                      stopTracking();
+                      recordResponse(true);
+                      // The browser went away: stop reading from Next.js.
+                      logger.debug("[Proxy] Client closed response mid-body", {
+                        requestId,
+                        path: sanitizeRoutePath(url.pathname),
+                        method: req.method,
+                        status: proxyRes.statusCode,
+                        reason: String(reason),
+                        elapsedMs: Date.now() - proxyStartMs,
+                      });
+                      proxyRes.destroy();
+                    },
                   },
-                  cancel(reason): void {
-                    if (finished) {
-                      return;
-                    }
-                    finished = true;
-                    stopTracking();
-                    recordResponse(true);
-                    // The browser went away: stop reading from Next.js.
-                    logger.debug("[Proxy] Client closed response mid-body", {
-                      requestId,
-                      path: sanitizeRoutePath(url.pathname),
-                      method: req.method,
-                      status: proxyRes.statusCode,
-                      reason: String(reason),
-                      elapsedMs: Date.now() - proxyStartMs,
-                    });
-                    proxyRes.destroy();
-                  },
-                });
+                  { highWaterMark: 0 },
+                );
 
                 settle(
                   new Response(stream, {

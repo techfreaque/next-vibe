@@ -1338,6 +1338,55 @@ it.each([
   },
 );
 
+it("does not drain an unbuffered write response ahead of the browser", async () => {
+  const requestId = crypto.randomUUID();
+  const upstreamSocket = Promise.withResolvers<Socket>();
+  const server = createServer((socket) => {
+    upstreamSocket.resolve(socket);
+    socket.once("data", () => {
+      socket.write(
+        "HTTP/1.1 200 OK\r\nContent-Length: 131077\r\nConnection: close\r\n\r\nstart",
+      );
+    });
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  try {
+    const response = await handleHttpProxy(
+      new Request("http://localhost/api/en-US/unbuffered-response", {
+        method: "POST",
+        headers: { "x-request-id": requestId },
+      }),
+      {
+        nextPort: address && typeof address !== "string" ? address.port : 0,
+        logger,
+        isShuttingDown: () => false,
+      },
+    );
+    const reader = response.body?.getReader();
+    expect(await reader?.read()).toMatchObject({
+      value: new TextEncoder().encode("start"),
+      done: false,
+    });
+    const socket = await upstreamSocket.promise;
+    await new Promise<void>((resolve) => {
+      socket.write(Buffer.alloc(131_072), () => resolve());
+    });
+    // Let socket readability run while the browser has no pending read.
+    await Bun.sleep(20);
+    await reader?.cancel();
+    expect(await readRequestReceipt(requestId)).toMatchObject({
+      outcome: "client-left-during-response",
+      responseBytes: 5,
+    });
+  } finally {
+    void upstreamSocket.promise.then((socket) => socket.destroy());
+    server.close();
+  }
+});
+
 it("joins a cancelled large response without claiming the renderer finished", async () => {
   const edgeRequestId = crypto.randomUUID();
   const abort = new AbortController();
