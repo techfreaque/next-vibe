@@ -122,6 +122,35 @@ it("groups task budget breaches by the enforced cap and phase", () => {
   ).not.toBe(key);
 });
 
+it("groups task duration breaches across runs and guard phases", () => {
+  const sample = {
+    taskName: "ai-run",
+    taskId: "first-run",
+    checkPhase: "before-model-dispatch",
+    limit: "duration",
+    maxDurationMs: 900_000,
+  };
+  const message = "[TaskWatchdog] timeout: Ran 927s, limit 900s";
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message.replace("927", "928"), [
+      { ...sample, taskId: "second-run", checkPhase: "after-billed-step" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, maxDurationMs: 960_000 },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, taskName: "different-route" },
+    ]),
+  ).not.toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [])).toBeUndefined();
+});
+
 it("groups speech provider incidents by provider and failure class while preserving severity", () => {
   const sample = { provider: "NanoGPT", providerFailureClass: "upstream-timeout" };
   const upstream = "[TTS] Gateway speech API error";

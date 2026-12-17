@@ -74,6 +74,7 @@ const QUOTA_ROUTE_STATE_CHANGED =
  */
 const RUN_CODE_STOPPED = "[RunCode] Run stopped";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
+const TASK_DURATION_BREACH = "[TaskWatchdog] timeout: ";
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
 /**
@@ -1610,6 +1611,32 @@ export function fingerprintFromEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
 ): string | undefined {
+  if (message.startsWith(TASK_DURATION_BREACH)) {
+    const fields = fingerprintFields(metadata);
+    const taskName = fingerprintField(fields.get("taskName"));
+    const limitMs = fingerprintField(fields.get("maxDurationMs"));
+    if (
+      fields.get("limit") === "duration" &&
+      typeof taskName === "string" &&
+      typeof limitMs === "number"
+    ) {
+      // The guard can discover the same duration breach before dispatch,
+      // after billing, or during a sweep. Preserve the observed phase and
+      // elapsed time on the sample and group by the route and actual ceiling.
+      return createHash("sha256")
+        .update(
+          JSON.stringify([
+            "evidence",
+            "task-duration-breach",
+            level,
+            taskName,
+            limitMs,
+          ]),
+        )
+        .digest("base64url")
+        .slice(0, 16);
+    }
+  }
   if (message.startsWith(TASK_BUDGET_BREACH)) {
     const fields = fingerprintFields(metadata);
     const scope = fingerprintField(fields.get("scope"));
