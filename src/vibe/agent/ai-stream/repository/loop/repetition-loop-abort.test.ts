@@ -278,6 +278,12 @@ it("aborts the provider request when the answer loops and bills only what stream
     StreamErrorType.REPETITION_LOOP,
   ]);
   expect(notice.mock.calls[0]?.[0].content).toBe(t("info.repetitionLoop"));
+  expect(warnings).toHaveBeenCalledWith(
+    "[AI Stream] Model output looped - repeated text cut",
+    expect.objectContaining({
+      streamFailureEvidence: expect.objectContaining({ stepIndex: 0 }),
+    }),
+  );
   expect(
     warnings.mock.calls.map(([message]) => message).filter((message) =>
       message.includes("Interruption shown to chat"),

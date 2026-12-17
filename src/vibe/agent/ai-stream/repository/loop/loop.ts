@@ -497,6 +497,7 @@ export class StreamLoop implements StreamLoopState {
   private stepAnswerLoopCut = false;
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
+  private answerLoopCheckedMessageId: string | null = null;
   private taskDispatchStop: StreamAbortError | null = null;
   private inferenceRefusal: ErrorResponseType | undefined;
 
@@ -2705,6 +2706,7 @@ export class StreamLoop implements StreamLoopState {
     ctx.currentAssistantContent = providerReasoningOpen
       ? `${base}<think>`
       : base;
+    this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
     ctx.isInReasoningBlock = providerReasoningOpen;
     ctx.lastEstimatedTokenEmitLength = 0;
     ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
@@ -2738,8 +2740,11 @@ export class StreamLoop implements StreamLoopState {
     const { ctx, logger, modelConfig, streamAbortController } = this.p;
     const messageId = ctx.currentAssistantMessageId;
     const content = ctx.currentAssistantContent;
-    if (content.length < this.answerLoopCheckedAt) {
-      // A new message started.
+    if (
+      messageId !== this.answerLoopCheckedMessageId ||
+      content.length < this.answerLoopCheckedAt
+    ) {
+      this.answerLoopCheckedMessageId = messageId;
       this.answerLoopCheckedAt = 0;
     }
     if (!messageId || content.length - this.answerLoopCheckedAt < 32) {
@@ -2771,6 +2776,11 @@ export class StreamLoop implements StreamLoopState {
       keptChars: ctx.currentAssistantContent.length,
       cutChars: ctx.stepLoopCutText.length,
       providerRequestId: ctx.activeProviderRequestId,
+      streamFailureEvidence: {
+        stepIndex: ctx.sdkStepCount,
+        providerAttempt: ctx.dbWriter.stepAttempt,
+        stepOutputChars: ctx.stepStreamedOutputChars,
+      },
     });
     if (!streamAbortController.signal.aborted) {
       streamAbortController.abort(
