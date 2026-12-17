@@ -41,6 +41,7 @@ import {
 } from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
+  isClosedPopperResizeObserverDelivery,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
   isStableResizeObserverRepeat,
@@ -3541,6 +3542,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
           source: "window.onerror",
           elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
+        });
+        return;
+      }
+      if (
+        event.isTrusted &&
+        isClosedPopperResizeObserverDelivery(resizeObserverDelivery)
+      ) {
+        logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
+          source: "window.onerror",
+          elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
+          endedBy: "popper-closed",
+          observation: resizeObserverDelivery.observation,
         });
         return;
       }

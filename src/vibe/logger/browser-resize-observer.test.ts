@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import {
+  isClosedPopperResizeObserverDelivery,
   isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
@@ -288,6 +289,53 @@ describe("ResizeObserver delivery diagnostics", () => {
         elapsedMs: 32,
         animationFrames: 2,
         surfaceChanges: {},
+      }),
+    ).toBe(false);
+  });
+
+  it("treats a notice from a closing popper as settled only when nothing else moved", () => {
+    const closed = {
+      popper: "removed" as const,
+      document: "stable" as const,
+      chatMessages: "stable" as const,
+    };
+    for (const observation of ["two-frames", "deadline", "settled"] as const) {
+      expect(
+        isClosedPopperResizeObserverDelivery({
+          observation,
+          animationFrames: 2,
+          surfaceChanges: closed,
+        }),
+      ).toBe(true);
+    }
+    expect(
+      isClosedPopperResizeObserverDelivery({
+        observation: "deadline",
+        surfaceChanges: { ...closed, chatMessages: "resized" },
+      }),
+    ).toBe(false);
+    expect(
+      isClosedPopperResizeObserverDelivery({
+        observation: "deadline",
+        surfaceChanges: { ...closed, popper: "resized" },
+      }),
+    ).toBe(false);
+    expect(
+      isClosedPopperResizeObserverDelivery({
+        observation: "pagehide",
+        surfaceChanges: closed,
+      }),
+    ).toBe(false);
+    expect(
+      isClosedPopperResizeObserverDelivery({
+        observation: "repeat",
+        surfaceChanges: closed,
+      }),
+    ).toBe(false);
+    expect(
+      isClosedPopperResizeObserverDelivery({
+        observation: "deadline",
+        surfaceChanges: { popper: "removed" },
       }),
     ).toBe(false);
   });

@@ -100,6 +100,35 @@ export function isSettledResizeObserverDelivery(
 }
 
 /**
+ * The notice fired while a Radix popper (tooltip, dialog, menu) closed: the
+ * popper wrapper was removed and every other sampled surface kept its size
+ * (prod FNwndcymmOoO_1Wt tooltip, Pj3_tDwaDEz8JBkk dialog popper, 2026-12-17).
+ * The observer's pending notification belonged to the removed element, so
+ * no loop can continue and nothing on the page moved.
+ */
+export function isClosedPopperResizeObserverDelivery(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  if (
+    evidence.observation !== "two-frames" &&
+    evidence.observation !== "settled" &&
+    evidence.observation !== "deadline"
+  ) {
+    return false;
+  }
+  const changes = evidence.surfaceChanges;
+  if (!changes || changes.popper !== "removed") {
+    return false;
+  }
+  const others = Object.entries(changes).filter(
+    ([surface]) => surface !== "popper",
+  );
+  return (
+    others.length > 0 && others.every(([, change]) => change === "stable")
+  );
+}
+
+/**
  * The sample ended because the next loop notice arrived, and nothing moved
  * on any sampled surface meanwhile. The next notice has its own sample, so
  * this one carries no separate verdict.
