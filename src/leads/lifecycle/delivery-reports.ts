@@ -36,6 +36,7 @@ export async function recordLifecycleDeliveryReport(
     const ids = [envelopeMessageId, messageId].flatMap((value) =>
       value ? [value, value.slice(1, -1)] : [],
     );
+    const matchMethod = ids.length ? "message-id" : "unique-subject-and-date";
     if (!ids.length) {
       if (
         !sentAt ||
@@ -83,17 +84,25 @@ export async function recordLifecycleDeliveryReport(
         .returning({
           id: lifecycleSends.id,
           createdAt: lifecycleSends.createdAt,
+          sentAt: lifecycleSends.sentAt,
+          step: lifecycleSends.step,
         });
       if (sends.length > 0) {
         await recordRecipientDeliveryFailure(recipient, receivedAt, tx);
       }
       return sends;
     });
-    for (const { id, createdAt } of updated) {
+    for (const { id, createdAt, sentAt: acceptedAt, step } of updated) {
       const reportLagMs =
         reportedAt && receivedAt.getTime() - reportedAt.getTime();
       logger.error("lifecycle.delivery.failed", {
         sendId: id,
+        step,
+        matchMethod,
+        smtpAcceptanceRecorded: acceptedAt !== null,
+        acceptedToMailboxMs: acceptedAt
+          ? receivedAt.getTime() - acceptedAt.getTime()
+          : null,
         reason: failure.reason,
         smtpDelayed: failure.delayed === true,
         temporary:
