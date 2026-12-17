@@ -120,6 +120,32 @@ it("groups proven relay writer closures while keeping upstream failures separate
   expect(fingerprint("timeout", "writing", false)).not.toBe(key);
 });
 
+it("groups older public writer reports without folding admission or upstream failures into them", () => {
+  const fingerprint = (
+    reason: string,
+    httpProtocol: string,
+    responsePhase = "writing",
+    requestClass = "page",
+  ) =>
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      `[client] Caddy incomplete response (${reason})`,
+      [{ hostRuntimeReceipt: { edgeHop: "public-edge", responsePhase, httpProtocol, requestClass } }],
+    );
+  const key = fingerprint("stream closed", "HTTP/2.0");
+  expect(key).toBeDefined();
+  expect(fingerprint("broken pipe", "HTTP/1.1")).toBe(key);
+  expect(fingerprint("client disconnected", "HTTP/2.0")).toBe(key);
+  expect(fingerprint("stream closed", "HTTP/3.0")).not.toBe(key);
+  expect(fingerprint("timeout", "HTTP/2.0")).not.toBe(key);
+  expect(fingerprint("broken pipe", "HTTP/1.1", "reading")).not.toBe(key);
+  expect(fingerprint("broken pipe", "HTTP/1.1", "writing", "admission-probe")).not.toBe(key);
+  expect(fingerprint("context canceled", "HTTP/1.1", "reading", "admission-probe")).not.toBe(
+    fingerprint("context canceled", "HTTP/1.1", "reading"),
+  );
+});
+
 it("groups task budget breaches by the enforced cap and phase", () => {
   const evidence = {
     scope: "enums.budgetScope.task",

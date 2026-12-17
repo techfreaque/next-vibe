@@ -32,8 +32,10 @@ const BROWSER_CALL_FAILED =
   /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 const NON_JSON_RESPONSE = "[client] callApi: non-JSON response";
 const EDGE_INCOMPLETE_RESPONSE =
-  /^\[client\] Caddy incomplete response \([a-z ]+\)$/;
+  /^\[client\] Caddy incomplete response \(([a-z ]+)\)$/;
 const EDGE_RELAY_WRITER_CLOSED = "[client] Caddy relay response writer closed";
+const EDGE_PUBLIC_WRITER_CLOSED =
+  "[client] Caddy public response writer closed";
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
@@ -333,16 +335,36 @@ function getEvidence(
       : undefined;
   }
 
-  if (EDGE_INCOMPLETE_RESPONSE.test(message)) {
+  const caddyResponseFailure = EDGE_INCOMPLETE_RESPONSE.exec(message)?.[1];
+  if (caddyResponseFailure) {
     const receipt = fingerprintFields([fields.get("hostRuntimeReceipt")]);
     const phase = receipt.get("responsePhase");
     const hop = receipt.get("edgeHop");
+    if (receipt.get("requestClass") === "admission-probe") {
+      return [
+        "admission-probe",
+        phase === "reading" || phase === "writing" ? phase : null,
+      ];
+    }
     if (
       phase === "writing" &&
       receipt.get("downstreamWriterClosed") === true &&
       (hop === "internal-loopback" || hop === "peer-relay-in")
     ) {
       return [EDGE_RELAY_WRITER_CLOSED];
+    }
+    if (
+      phase === "writing" &&
+      hop === "public-edge" &&
+      (caddyResponseFailure === "client disconnected" ||
+        caddyResponseFailure === "broken pipe" ||
+        caddyResponseFailure === "connection reset by peer" ||
+        (caddyResponseFailure === "stream closed" &&
+          receipt.get("httpProtocol") === "HTTP/2.0"))
+    ) {
+      // Older host reporters still send these public writer events during a
+      // rolling update. TCP and HTTP/2 names describe the same closed client.
+      return [EDGE_PUBLIC_WRITER_CLOSED];
     }
     // The failed operation distinguishes an upstream read from a downstream
     // write. Hop, node, request ID and the app's receipt are samples.
@@ -1824,11 +1846,13 @@ export function fingerprintFromEvidence(
     groupMessage = STREAM_ERROR;
   } else if (
     EDGE_INCOMPLETE_RESPONSE.test(message) &&
-    evidence[0] === EDGE_RELAY_WRITER_CLOSED
+    (evidence[0] === EDGE_RELAY_WRITER_CLOSED ||
+      evidence[0] === EDGE_PUBLIC_WRITER_CLOSED)
   ) {
     // Both TCP peer-close errors and an HTTP/2 stream closure describe the
-    // same failed write to an adjacent relay. Keep the wire reason in the sample.
-    groupMessage = EDGE_RELAY_WRITER_CLOSED;
+    // same failed write to the immediate consumer. Keep the wire reason in
+    // the sample and distinguish the public writer from the relay writer.
+    groupMessage = evidence[0];
   } else if (isHostCpuStealVendorWarning(message)) {
     groupMessage = HOST_CPU_STEAL_VENDOR_WARNING;
   } else if (TTS_PLAYBACK_ERRORS.test(message)) {
