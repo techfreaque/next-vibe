@@ -5,14 +5,15 @@ export const translations: typeof enTranslations = {
   description:
     "Consulte as tarefas abertas, os agentes de programação, as quotas e os registos por resolver.",
   read: "Consultar estado",
-  instance: "Instância de projetos e registos",
-  instanceDescription: "Deixe em branco para consultar esta instância.",
+  instance: "Instância de produção",
+  instanceDescription:
+    "Deixe em branco para usar a instância de produção configurada.",
   refresh: "Atualizar quotas",
   refreshDescription:
     "Peça novas medições se os dados em cache estiverem desatualizados.",
   snapshot: "Estado",
   tasks: "Tarefas de projeto abertas",
-  agents: "Agentes de programação ativos",
+  agents: "Agentes de programação e resultados recentes",
   quota: "Quotas das subscrições",
   errors: "Registos por resolver",
   errorDescription:
@@ -26,7 +27,10 @@ export const translations: typeof enTranslations = {
   error: "Não foi possível consultar os dados operacionais.",
   deploy: "Revisão em produção",
   head: "HEAD local",
-  deployed: "Implementação verificada",
+  deployed: "Revisão em execução",
   commitsAhead: "Commits desde a implementação",
   stale: "Medição desatualizada",
+  started: "Início",
+  readOnlyQuery: "Consulta somente leitura",
+  quotaAge: "Medição de {{hours}} h atrás",
 };

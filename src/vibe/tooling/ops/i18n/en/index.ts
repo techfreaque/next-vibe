@@ -3,14 +3,14 @@ export const translations = {
   description:
     "Read open Projects tasks, coding agents, quota and unresolved logs for a heartbeat.",
   read: "Read snapshot",
-  instance: "Projects and logs instance",
-  instanceDescription: "Leave blank to read from this instance.",
+  instance: "Production instance",
+  instanceDescription: "Leave blank to use the configured production instance.",
   refresh: "Refresh quota",
   refreshDescription:
     "Request fresh quota measurements when the cached data is old.",
   snapshot: "Snapshot",
   tasks: "Open Projects tasks",
-  agents: "Active coding agents",
+  agents: "Coding agents and recent results",
   quota: "Subscription quota",
   errors: "Unresolved logs",
   errorDescription:
@@ -22,9 +22,12 @@ export const translations = {
   shown: "{{shown}} of {{total}} shown",
   recommendation: "Suggested source",
   error: "Could not read operations data.",
-  deploy: "Deploy revision",
+  deploy: "Live revision",
   head: "Local HEAD",
-  deployed: "Verified deployment",
+  deployed: "Running revision",
   commitsAhead: "Commits ahead of deployment",
   stale: "Stale measurement",
+  started: "Started",
+  readOnlyQuery: "Read-only query",
+  quotaAge: "{{hours}} h old",
 };

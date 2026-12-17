@@ -5,13 +5,14 @@ export const translations: typeof enTranslations = {
   description:
     "Periksa tugas proyek terbuka, agen pemrograman, kuota, dan log yang belum diselesaikan.",
   read: "Lihat ringkasan",
-  instance: "Instans untuk proyek dan log",
-  instanceDescription: "Kosongkan untuk membaca data dari instans ini.",
+  instance: "Instans produksi",
+  instanceDescription:
+    "Kosongkan untuk menggunakan instans produksi yang sudah dikonfigurasi.",
   refresh: "Perbarui kuota",
   refreshDescription: "Minta pengukuran baru jika data dalam cache sudah lama.",
   snapshot: "Ringkasan",
   tasks: "Tugas proyek terbuka",
-  agents: "Agen pemrograman aktif",
+  agents: "Agen pemrograman dan hasil terbaru",
   quota: "Kuota langganan",
   errors: "Log belum diselesaikan",
   errorDescription:
@@ -23,9 +24,12 @@ export const translations: typeof enTranslations = {
   shown: "Menampilkan {{shown}} dari {{total}}",
   recommendation: "Sumber yang disarankan",
   error: "Data operasi tidak dapat dibaca.",
-  deploy: "Revisi penerapan",
+  deploy: "Revisi di produksi",
   head: "HEAD lokal",
-  deployed: "Penerapan terverifikasi",
+  deployed: "Revisi yang berjalan",
   commitsAhead: "Commit sejak penerapan",
   stale: "Pengukuran lama",
+  started: "Mulai berjalan",
+  readOnlyQuery: "Kueri hanya baca",
+  quotaAge: "Diukur {{hours}} jam lalu",
 };

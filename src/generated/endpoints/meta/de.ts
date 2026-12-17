@@ -61544,13 +61544,20 @@ const chunk6: EndpointMeta[] = [
         default: {
           snapshot: {
             capturedAt: "2026-12-01T10:00:00Z",
-            instance: null,
+            instance: "production",
+            localInstance: "development",
+            errorSource: "endpoint",
             tasks: { data: { tasks: [], total: 0 } },
             agents: { data: { agents: [] } },
             quota: { data: { providers: [], recommend: null } },
             errors: { data: { open: 8, recent: 2 } },
             deploy: {
-              data: { head: "cafebabe", deployed: null, commitsAhead: null },
+              data: {
+                head: "cafebabe",
+                deployed: null,
+                commitsAhead: null,
+                startedAt: null,
+              },
             },
           },
         },

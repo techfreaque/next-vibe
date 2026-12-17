@@ -13,11 +13,23 @@ export const {
   schema: imagePushEnvSchema,
   examples: imagePushEnvExamples,
 } = defineEnv({
-  VIBE_OPS_DEPLOY_MARKER: {
+  VIBE_OPS_SOURCE_INSTANCE: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    example: false,
+    comment:
+      "Default connected instance for Projects, error counts and live revision in ops-context.",
+  },
+  VIBE_OPS_HERMES_CLI: {
     schema: z.string().min(1).optional(),
     example: false,
     comment:
-      "Path to a local file containing the last verified deployment's Git SHA.",
+      "Local CLI executable for ops reads when the configured production connection lives in Hermes.",
+  },
+  VIBE_OPS_ERROR_COUNT_READER: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Read-only executable for the fixed ops error-count query during production cutover.",
   },
   DOCKER_BUILD_MEMORY_GB: {
     schema: z.coerce

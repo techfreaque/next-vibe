@@ -5,14 +5,15 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta le attività aperte, gli agenti di sviluppo, le quote e le voci di registro irrisolte.",
   read: "Leggi stato",
-  instance: "Istanza di progetti e registri",
-  instanceDescription: "Lascia vuoto per interrogare questa istanza.",
+  instance: "Istanza di produzione",
+  instanceDescription:
+    "Lascia vuoto per usare l’istanza di produzione configurata.",
   refresh: "Aggiorna quote",
   refreshDescription:
     "Richiedi nuove misurazioni se i dati in cache sono datati.",
   snapshot: "Stato",
   tasks: "Attività aperte dei progetti",
-  agents: "Agenti di sviluppo attivi",
+  agents: "Agenti di sviluppo e risultati recenti",
   quota: "Quote degli abbonamenti",
   errors: "Voci irrisolte",
   errorDescription:
@@ -24,9 +25,12 @@ export const translations: typeof enTranslations = {
   shown: "{{shown}} di {{total}} visualizzati",
   recommendation: "Fonte suggerita",
   error: "Impossibile leggere i dati operativi.",
-  deploy: "Revisione del rilascio",
+  deploy: "Revisione in produzione",
   head: "HEAD locale",
-  deployed: "Rilascio verificato",
+  deployed: "Revisione in esecuzione",
   commitsAhead: "Commit successivi al rilascio",
   stale: "Misurazione datata",
+  started: "Avvio",
+  readOnlyQuery: "Query di sola lettura",
+  quotaAge: "Misurato {{hours}} h fa",
 };

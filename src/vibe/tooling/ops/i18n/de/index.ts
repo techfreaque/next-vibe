@@ -5,14 +5,15 @@ export const translations: typeof enTranslations = {
   description:
     "Offene Projektaufgaben, Coding-Agenten, Kontingente und ungelöste Protokolleinträge für die Betriebsrunde abrufen.",
   read: "Übersicht abrufen",
-  instance: "Instanz für Projekte und Protokolle",
-  instanceDescription: "Leer lassen, um diese Instanz abzufragen.",
+  instance: "Produktivinstanz",
+  instanceDescription:
+    "Ohne Eingabe wird die konfigurierte Produktivinstanz verwendet.",
   refresh: "Kontingente aktualisieren",
   refreshDescription:
     "Neue Messwerte abrufen, wenn die gespeicherten Werte veraltet sind.",
   snapshot: "Übersicht",
   tasks: "Offene Projektaufgaben",
-  agents: "Aktive Coding-Agenten",
+  agents: "Coding-Agenten und aktuelle Ergebnisse",
   quota: "Abo-Kontingente",
   errors: "Offene Protokolleinträge",
   errorDescription:
@@ -24,9 +25,12 @@ export const translations: typeof enTranslations = {
   shown: "{{shown}} von {{total}} angezeigt",
   recommendation: "Empfohlene Quelle",
   error: "Die Betriebsdaten konnten nicht abgerufen werden.",
-  deploy: "Deployment-Stand",
+  deploy: "Live-Revision",
   head: "Lokaler HEAD",
-  deployed: "Geprüftes Deployment",
+  deployed: "Laufende Revision",
   commitsAhead: "Commits seit dem Deployment",
   stale: "Veralteter Messwert",
+  started: "Gestartet",
+  readOnlyQuery: "Schreibgeschützte Abfrage",
+  quotaAge: "Vor {{hours}} Std. erfasst",
 };

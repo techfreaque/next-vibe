@@ -5,14 +5,15 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta las tareas abiertas, los agentes de programación, las cuotas y las incidencias pendientes en una revisión.",
   read: "Consultar estado",
-  instance: "Instancia de Proyectos y registros",
-  instanceDescription: "Déjalo vacío para consultar esta instancia.",
+  instance: "Instancia de producción",
+  instanceDescription:
+    "Si se deja en blanco, se usa la instancia de producción configurada.",
   refresh: "Actualizar cuotas",
   refreshDescription:
     "Solicita mediciones nuevas si los datos guardados están desactualizados.",
   snapshot: "Estado",
   tasks: "Tareas abiertas de Proyectos",
-  agents: "Agentes de programación activos",
+  agents: "Agentes de programación y resultados recientes",
   quota: "Cuotas de suscripción",
   errors: "Incidencias pendientes",
   errorDescription:
@@ -24,9 +25,12 @@ export const translations: typeof enTranslations = {
   shown: "Se muestran {{shown}} de {{total}}",
   recommendation: "Fuente sugerida",
   error: "No se pudieron consultar los datos operativos.",
-  deploy: "Revisión desplegada",
+  deploy: "Revisión en producción",
   head: "HEAD local",
-  deployed: "Despliegue verificado",
+  deployed: "Revisión en ejecución",
   commitsAhead: "Commits posteriores al despliegue",
   stale: "Medición desactualizada",
+  started: "Inicio",
+  readOnlyQuery: "Consulta de solo lectura",
+  quotaAge: "Medición de hace {{hours}} h",
 };

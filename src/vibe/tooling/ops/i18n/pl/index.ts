@@ -5,14 +5,15 @@ export const translations: typeof enTranslations = {
   description:
     "Sprawdź otwarte zadania, agentów programistycznych, limity i nierozwiązane wpisy w dzienniku.",
   read: "Pobierz stan",
-  instance: "Instancja projektów i dzienników",
-  instanceDescription: "Pozostaw puste, aby odczytać dane z tej instancji.",
+  instance: "Instancja produkcyjna",
+  instanceDescription:
+    "Puste pole oznacza użycie skonfigurowanej instancji produkcyjnej.",
   refresh: "Odśwież limity",
   refreshDescription:
     "Pobierz aktualne pomiary, jeśli zapisane dane są nieaktualne.",
   snapshot: "Stan",
   tasks: "Otwarte zadania projektowe",
-  agents: "Aktywni agenci programistyczni",
+  agents: "Agenci programistyczni i najnowsze wyniki",
   quota: "Limity subskrypcji",
   errors: "Nierozwiązane wpisy",
   errorDescription:
@@ -24,9 +25,12 @@ export const translations: typeof enTranslations = {
   shown: "Wyświetlono {{shown}} z {{total}}",
   recommendation: "Sugerowane źródło",
   error: "Nie udało się odczytać danych operacyjnych.",
-  deploy: "Stan wdrożenia",
+  deploy: "Wersja produkcyjna",
   head: "Lokalny HEAD",
-  deployed: "Zweryfikowane wdrożenie",
+  deployed: "Działająca wersja",
   commitsAhead: "Commity od wdrożenia",
   stale: "Nieaktualny pomiar",
+  started: "Uruchomiono",
+  readOnlyQuery: "Zapytanie tylko do odczytu",
+  quotaAge: "Pomiar sprzed {{hours}} godz.",
 };

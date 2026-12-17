@@ -1049952,11 +1049952,59 @@
           },
           "schemaType": "primitive"
         },
-        "VIBE_OPS_DEPLOY_MARKER": {
+        "VIBE_OPS_SOURCE_INSTANCE": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Path to a local file containing the last verified deployment's Git SHA.",
-          "description": "Path to a local file containing the last verified deployment's Git SHA.",
+          "label": "Default connected instance for Projects, error counts and live revision in ops-context.",
+          "description": "Default connected instance for Projects, error counts and live revision in ops-context.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VIBE_OPS_HERMES_CLI": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Local CLI executable for ops reads when the configured production connection lives in Hermes.",
+          "description": "Local CLI executable for ops reads when the configured production connection lives in Hermes.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VIBE_OPS_ERROR_COUNT_READER": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Read-only executable for the fixed ops error-count query during production cutover.",
+          "description": "Read-only executable for the fixed ops error-count query during production cutover.",
           "placeholder": "",
           "columns": 12,
           "schema": {
@@ -1090192,8 +1090240,8 @@
         "sourceInstance": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "प्रोजेक्ट और लॉग का इंस्टेंस",
-          "description": "इसी इंस्टेंस से डेटा पढ़ने के लिए खाली छोड़ें।",
+          "label": "प्रोडक्शन इंस्टेंस",
+          "description": "कॉन्फ़िगर किया गया प्रोडक्शन इंस्टेंस इस्तेमाल करने के लिए खाली छोड़ें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -1090258,6 +1090306,33 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "localInstance": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "errorSource": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "endpoint": "endpoint",
+                      "readOnlyQuery": "readOnlyQuery"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "endpoint": "endpoint",
+                    "readOnlyQuery": "readOnlyQuery"
+                  },
+                  "options": ["endpoint", "readOnlyQuery"]
                 },
                 "tasks": {
                   "def": {
@@ -1090608,6 +1090683,18 @@
                                                 "interrupted",
                                                 "failed"
                                               ]
+                                            },
+                                            "finishedAt": {
+                                              "def": {
+                                                "type": "optional",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "type": "optional"
                                             }
                                           }
                                         },
@@ -1090675,6 +1090762,18 @@
                                               "interrupted",
                                               "failed"
                                             ]
+                                          },
+                                          "finishedAt": {
+                                            "def": {
+                                              "type": "optional",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              }
+                                            },
+                                            "type": "optional"
                                           }
                                         }
                                       },
@@ -1090778,6 +1090877,18 @@
                                               "interrupted",
                                               "failed"
                                             ]
+                                          },
+                                          "finishedAt": {
+                                            "def": {
+                                              "type": "optional",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              }
+                                            },
+                                            "type": "optional"
                                           }
                                         }
                                       },
@@ -1090845,6 +1090956,18 @@
                                             "interrupted",
                                             "failed"
                                           ]
+                                        },
+                                        "finishedAt": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "optional"
                                         }
                                       }
                                     },
@@ -1090953,6 +1091076,20 @@
                                                 "type": "boolean"
                                               },
                                               "type": "boolean"
+                                            },
+                                            "snapshotAgeHours": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": []
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
                                             },
                                             "weekly": {
                                               "def": {
@@ -1091091,6 +1091228,20 @@
                                               "type": "boolean"
                                             },
                                             "type": "boolean"
+                                          },
+                                          "snapshotAgeHours": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": []
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
                                           },
                                           "weekly": {
                                             "def": {
@@ -1091296,6 +1091447,20 @@
                                             },
                                             "type": "boolean"
                                           },
+                                          "snapshotAgeHours": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": []
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
                                           "weekly": {
                                             "def": {
                                               "type": "nullable",
@@ -1091433,6 +1091598,20 @@
                                             "type": "boolean"
                                           },
                                           "type": "boolean"
+                                        },
+                                        "snapshotAgeHours": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
                                         },
                                         "weekly": {
                                           "def": {
@@ -1091766,6 +1091945,18 @@
                                       }
                                     },
                                     "type": "nullable"
+                                  },
+                                  "startedAt": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
                                   }
                                 }
                               },
@@ -1091841,6 +1092032,18 @@
                                       },
                                       "type": "number",
                                       "isFinite": true
+                                    }
+                                  },
+                                  "type": "nullable"
+                                },
+                                "startedAt": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
                                     }
                                   },
                                   "type": "nullable"

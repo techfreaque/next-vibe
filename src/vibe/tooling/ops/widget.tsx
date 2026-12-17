@@ -1,5 +1,6 @@
 "use client";
 
+import { scopedTranslation as codingAgentTranslation } from "next-vibe/agent/coding-agent/i18n";
 import { Div } from "next-vibe/ui/components/div";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
@@ -7,6 +8,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useIsMcp,
+  useWidgetLocale,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -23,13 +25,20 @@ import type { OperationsSnapshot } from "./schema";
 
 type Translate = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
-function snapshotText(value: OperationsSnapshot, t: Translate): string {
+function snapshotText(
+  value: OperationsSnapshot,
+  t: Translate,
+  agentT: ReturnType<typeof codingAgentTranslation.scopedT>["t"],
+): string {
   const { tasks, agents, quota, errors, deploy } = value;
   const unavailable = t("unavailable");
 
+  const local = value.localInstance ?? t("local");
+  const remote = value.instance ?? unavailable;
+
   return [
-    `${value.capturedAt} · ${value.instance ?? t("local")}`,
-    t("tasks"),
+    value.capturedAt,
+    `${t("tasks")} · ${remote}`,
     ...("data" in tasks
       ? [
           t("shown", {
@@ -42,32 +51,36 @@ function snapshotText(value: OperationsSnapshot, t: Translate): string {
           ),
         ]
       : [`${unavailable} (${tasks.error})`]),
-    t("agents"),
+    `${t("agents")} · ${local}`,
     ...("data" in agents
       ? [
-          String(agents.data.agents.length),
+          String(
+            agents.data.agents.filter(({ status }) => status === "running")
+              .length,
+          ),
           ...agents.data.agents.map(
-            ({ name, provider }) => `- ${name} · ${provider}`,
+            ({ name, provider, status, finishedAt }) =>
+              `- ${name} · ${provider} · ${agentT(status)}${finishedAt ? ` · ${finishedAt}` : ""}`,
           ),
         ]
       : [`${unavailable} (${agents.error})`]),
-    t("quota"),
+    `${t("quota")} · ${local}`,
     ...("data" in quota
       ? [
           ...quota.data.providers.map(
-            ({ provider, weekly, stale, policy }) =>
-              `- ${provider} · ${weekly ? `${weekly.usedPercent}% / ${weekly.targetPercent === null ? unavailable : `${weekly.targetPercent}%`}` : unavailable}${stale ? ` · ${t("stale")}` : ""}${policy?.reason ? ` · ${policy.reason}` : ""}`,
+            ({ provider, weekly, stale, policy, snapshotAgeHours }) =>
+              `- ${provider} · ${weekly ? `${weekly.usedPercent}% / ${weekly.targetPercent === null ? unavailable : `${weekly.targetPercent}%`}` : unavailable}${stale ? ` · ${t("stale")}` : ""}${snapshotAgeHours === null ? "" : ` · ${t("quotaAge", { hours: snapshotAgeHours.toFixed(1) })}`}${policy?.reason ? ` · ${policy.reason}` : ""}`,
           ),
           `${t("recommendation")} · ${quota.data.recommend ?? unavailable}`,
         ]
       : [`${unavailable} (${quota.error})`]),
-    t("errors"),
+    `${t("errors")} · ${remote}${value.errorSource === "readOnlyQuery" ? ` · ${t("readOnlyQuery")}` : ""}`,
     "data" in errors
       ? `${t("open")} ${errors.data.open} · ${t("recent")} ${errors.data.recent}`
       : `${unavailable} (${errors.error})`,
-    t("deploy"),
+    `${t("deploy")} · ${remote}`,
     "data" in deploy
-      ? `${t("head")} ${deploy.data.head} · ${t("deployed")} ${deploy.data.deployed ?? unavailable} · ${t("commitsAhead")} ${deploy.data.commitsAhead ?? unavailable}`
+      ? `${t("head")} ${deploy.data.head} · ${t("deployed")} ${deploy.data.deployed ?? unavailable} · ${t("commitsAhead")} ${deploy.data.commitsAhead ?? unavailable}${deploy.data.startedAt ? ` · ${t("started")} ${deploy.data.startedAt}` : ""}`
       : `${unavailable} (${deploy.error})`,
   ].join("\n");
 }
@@ -81,7 +94,9 @@ export default function OperationsWidget({
   const t = useWidgetTranslation<typeof endpoints.POST>();
   const isMcp = useIsMcp();
   const responseOnly = useWidgetResponseOnly();
-  const text = value?.snapshot ? snapshotText(value.snapshot, t) : null;
+  const locale = useWidgetLocale();
+  const { t: agentT } = codingAgentTranslation.scopedT(locale);
+  const text = value?.snapshot ? snapshotText(value.snapshot, t, agentT) : null;
 
   if (isMcp && text) {
     return <Span>{text}</Span>;

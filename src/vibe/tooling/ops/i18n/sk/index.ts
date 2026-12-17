@@ -5,14 +5,13 @@ export const translations: typeof enTranslations = {
   description:
     "Skontrolujte otvorené projektové úlohy, programovacích agentov, limity a nevyriešené záznamy.",
   read: "Načítať prehľad",
-  instance: "Inštancia projektov a záznamov",
-  instanceDescription:
-    "Ak chcete čítať z tejto inštancie, pole nechajte prázdne.",
+  instance: "Produkčná inštancia",
+  instanceDescription: "Prázdne pole použije nastavenú produkčnú inštanciu.",
   refresh: "Obnoviť limity",
   refreshDescription: "Ak sú uložené údaje zastarané, vyžiadajte nové merania.",
   snapshot: "Prehľad",
   tasks: "Otvorené projektové úlohy",
-  agents: "Aktívni programovací agenti",
+  agents: "Programovací agenti a najnovšie výsledky",
   quota: "Limity predplatného",
   errors: "Nevyriešené záznamy",
   errorDescription:
@@ -24,9 +23,12 @@ export const translations: typeof enTranslations = {
   shown: "Zobrazených {{shown}} z {{total}}",
   recommendation: "Odporúčaný zdroj",
   error: "Prevádzkové údaje sa nepodarilo načítať.",
-  deploy: "Revízia nasadenia",
+  deploy: "Verzia v produkcii",
   head: "Lokálny HEAD",
-  deployed: "Overené nasadenie",
+  deployed: "Spustená verzia",
   commitsAhead: "Commity od nasadenia",
   stale: "Zastarané meranie",
+  started: "Spustené",
+  readOnlyQuery: "Dotaz len na čítanie",
+  quotaAge: "Meranie spred {{hours}} h",
 };
