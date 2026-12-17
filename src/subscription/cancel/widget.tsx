@@ -135,7 +135,7 @@ export function WhopSubscriptionCancel({
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="destructive"
+          variant="outline"
           className="h-auto min-h-9 w-full whitespace-normal"
         >
           {t("widget.whopRenewal.turnOff")}
@@ -271,7 +271,7 @@ export function SubscriptionCancelContainer({
       {/* Submit Button — opens confirmation dialog */}
       <Button
         type="button"
-        variant="destructive"
+        variant="outline"
         onClick={handleCancelClick}
         className="w-full"
       >
