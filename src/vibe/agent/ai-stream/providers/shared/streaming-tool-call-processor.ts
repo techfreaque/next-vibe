@@ -13,6 +13,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { readProviderResponseDate } from "../../../shared/provider-job-id";
 import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
@@ -726,10 +727,23 @@ export async function processStreamingResponseWithToolCalls(
             // parsed call. Preserve counts and a receipt to tell whether
             // the provider sent native tool deltas to this prompt route.
             upstreamToolCallChunks,
+          }
+        : {}),
+      // Join empty answers to a supplier request, including clean finish
+      // frames that only delivered reasoning or whitespace.
+      ...(!toolCalls?.length &&
+      (finishReason === "tool_calls" || accumulatedContent.trim() === "")
+        ? {
             providerRequestId:
               readStreamTraceId(activeResponse.headers.get("x-request-id")) ??
               readStreamTraceId(activeResponse.headers.get("request-id")) ??
               readStreamTraceId(baseId),
+            providerEdgeRequestId: readStreamTraceId(
+              activeResponse.headers.get("cf-ray"),
+            ),
+            providerResponseDate: readProviderResponseDate(
+              activeResponse.headers,
+            ),
           }
         : {}),
     });

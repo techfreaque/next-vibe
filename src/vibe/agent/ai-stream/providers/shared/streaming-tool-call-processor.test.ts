@@ -998,6 +998,8 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
             headers: {
               "Content-Type": "text/event-stream",
               "x-request-id": "fixture-venice-receipt",
+              "cf-ray": "fixture-venice-edge",
+              date: "Wed, 01 Jan 2025 12:00:00 GMT",
             },
           },
         ),
@@ -1040,8 +1042,11 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
       wireLastConversationRole: "user",
       wireTrailingSystemMessageCount: 0,
       requestToolsEnabled: false,
+      providerRequestId: "fixture-venice-receipt",
+      providerEdgeRequestId: "fixture-venice-edge",
+      providerResponseDate: "2025-01-01T12:00:00.000Z",
       ...(finishReason === "tool_calls"
-        ? { providerRequestId: "fixture-venice-receipt", upstreamToolCallChunks }
+        ? { upstreamToolCallChunks }
         : {}),
     });
   });
