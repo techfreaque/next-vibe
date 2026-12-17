@@ -494,7 +494,38 @@ describe("responsesStreamEncoder", () => {
       type: "response.failed",
       response: {
         status: "failed",
+        output: [
+          {
+            type: "message",
+            status: "incomplete",
+            content: [{ type: "output_text", text: "partial" }],
+          },
+        ],
         error: { code: "server_error", message: "provider down" },
+      },
+    });
+  });
+
+  it("does not finalize interrupted function arguments on failure", () => {
+    const events = run(
+      [
+        { type: "tool-call-start", id: "call_1", name: "shell" },
+        { type: "tool-call-delta", id: "call_1", argumentsDelta: '{"command":' },
+      ],
+      "fail",
+    );
+    expect(events.map((event) => event.type)).not.toContain(
+      "response.function_call_arguments.done",
+    );
+    expect(events.at(-1)).toMatchObject({
+      type: "response.failed",
+      response: {
+        output: [{
+          type: "function_call",
+          call_id: "call_1",
+          status: "incomplete",
+          arguments: '{"command":',
+        }],
       },
     });
   });

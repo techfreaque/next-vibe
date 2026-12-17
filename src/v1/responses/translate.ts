@@ -590,14 +590,17 @@ export function responsesStreamEncoder(
   const outputSoFar = (): ResponsesOutputItem[] =>
     [...done.entries()].toSorted((a, b) => a[0] - b[0]).map(([, item]) => item);
 
-  const closeOpen = (replay?: ReasoningReplay): string => {
+  const closeOpen = (
+    replay?: ReasoningReplay,
+    status: "completed" | "incomplete" = "completed",
+  ): string => {
     if (!open) {
       return "";
     }
     const block = open;
     open = undefined;
     if (block.kind === "text") {
-      const item = messageItem(block.id, block.text, "completed");
+      const item = messageItem(block.id, block.text, status);
       done.set(block.index, item);
       return (
         emit("response.output_text.done", {
@@ -808,7 +811,28 @@ export function responsesStreamEncoder(
       );
     },
     fail: (message, rateLimit, { totals, error }) => {
-      const out = closeAll();
+      let out = closeOpen(undefined, "incomplete");
+      // Only a tool-call-end can complete a call. Function calls already
+      // announced over SSE need a matching incomplete item in the response.
+      for (const call of calls.values()) {
+        if (call.kind !== "function") {
+          continue;
+        }
+        const item = {
+          id: call.itemId,
+          type: "function_call",
+          status: "incomplete",
+          call_id: call.callId,
+          name: call.name,
+          arguments: call.args,
+        };
+        done.set(call.index, item);
+        out += emit("response.output_item.done", {
+          output_index: call.index,
+          item,
+        });
+      }
+      calls.clear();
       return (
         out +
         emit("response.failed", {
