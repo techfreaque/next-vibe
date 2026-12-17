@@ -69,7 +69,6 @@ import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import type {
   WsBatchEvent,
   WsConnectionData,
-  WsGuestIdentityChangedFrame,
   WsWireMessage,
 } from "../core/types";
 import {
@@ -111,6 +110,7 @@ import {
   shouldRefreshSignedInSocketPage,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
+import { sendWsIdentityRefresh } from "./ws-identity-refresh";
 import {
   diagnoseWsClose,
   isAbandonedBrowserHandshake,
@@ -1624,21 +1624,16 @@ export function startWebSocketServer(
                 ? "already-sent"
                 : "not-applicable";
               // Refresh through the loader without exposing the cookie or
-              // admitting the channel. A dropped frame can be retried by
-              // the next stale subscription on this socket.
+              // admitting the channel.
               if (shouldRefreshPage && !ws.data.guestIdentityRefreshSent) {
-                const frame: WsGuestIdentityChangedFrame = {
-                  type: "guest-identity-changed",
-                };
                 refreshSendReadyState = ws.readyState;
                 refreshSendElapsedMs = Date.now() - frameReceivedAt;
                 refreshBufferedBytesBefore = ws.getBufferedAmount();
-                const sent = ws.send(JSON.stringify(frame));
+                guestIdentityRefreshNotice = sendWsIdentityRefresh(ws);
                 refreshSendFinalReadyState = ws.readyState;
                 refreshBufferedBytesAfter = ws.getBufferedAmount();
-                ws.data.guestIdentityRefreshSent = sent !== 0;
-                guestIdentityRefreshNotice =
-                  sent === 0 ? "dropped" : sent < 0 ? "queued" : "sent";
+                ws.data.guestIdentityRefreshSent =
+                  guestIdentityRefreshNotice !== "dropped";
               }
               const leadFacts =
                 identity.identityMismatch === "socket-guest-other-uid" &&
