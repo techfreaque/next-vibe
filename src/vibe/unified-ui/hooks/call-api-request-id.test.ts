@@ -45,6 +45,7 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
+import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
 import helpDefinition from "../../help-tool/definition";
 import chatSettingsDefinition from "../../agent/chat/settings/definition";
 import { onGuestLeadRecovered } from "../../identity/auth/tab-sync";
@@ -145,6 +146,7 @@ const sentHeaders: Array<Partial<Record<string, string>>> = [];
 const sentBodies: Array<RequestInit["body"]> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
 const sentCache: Array<RequestInit["cache"]> = [];
+const sentRedirect: Array<RequestInit["redirect"]> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
 function recordedResponse(): Response {
   return Response.json({ success: true, data: { recorded: 1 } });
@@ -168,6 +170,7 @@ describe("request id propagation", () => {
         sentBodies.push(args[1]?.body);
         sentKeepalive.push(args[1]?.keepalive);
         sentCache.push(args[1]?.cache);
+        sentRedirect.push(args[1]?.redirect);
         sentHeaders.push(
           headers && !Array.isArray(headers) && !(headers instanceof Headers)
             ? { ...headers }
@@ -232,6 +235,29 @@ describe("request id propagation", () => {
       },
       { preconnect: originalFetch.preconnect },
     );
+  });
+
+  it("leaves a browser chat start POST at its original URL on an HTTP redirect", async () => {
+    const { callApi } = await import("./call-api");
+    const previousBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    queuedResponses.push(new Response(null, { status: 302 }));
+    try {
+      const before = sentRedirect.length;
+      const result = await callApi<CreateApiEndpointAny>(
+        aiStreamDefinition.POST,
+        recordingLogger([]),
+        { isPublic: true, leadId: "00000000-0000-4000-8000-000000000004", roles: [] },
+        "en-GLOBAL",
+        {},
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      expect(sentRedirect.slice(before)).toEqual(["manual"]);
+    } finally {
+      platform.isBrowser = previousBrowser;
+      queuedResponses.length = 0;
+    }
   });
 
   it("reports a verified NetFree block without exposing the block URL", async () => {

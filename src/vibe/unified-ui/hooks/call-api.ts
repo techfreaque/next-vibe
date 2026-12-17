@@ -2636,6 +2636,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       // React Native's fetch polyfill turns no-store into a `_` query.
       ...(platform.isBrowser ? { cache: "no-store" } : {}),
     };
+    if (
+      platform.isBrowser &&
+      endpoint.method === Methods.POST &&
+      endpoint.path.join("/") === "vibe/agent/ai-stream/stream"
+    ) {
+      // Chat starts on the canonical API URL. Following a 301, 302 or 303
+      // can turn its POST into a GET while retaining the CSRF header.
+      options.redirect = "manual";
+    }
     if (reportTrackingCookieRead) {
       headers[CSRF_COOKIE_READABLE_HEADER_NAME] = sentCsrfToken ? "1" : "0";
       options.mode = "same-origin";
@@ -2798,7 +2807,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.status = response.status;
     // Any HTTP response proves the network is back for reads it lost.
     markNetworkReachable();
-    diag.redirected = response.redirected;
+    diag.redirected = response.redirected || response.type === "opaqueredirect";
     diag.via = response.headers.get("via");
     diag.responseRequestId = readEdgeRequestId(
       response.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
