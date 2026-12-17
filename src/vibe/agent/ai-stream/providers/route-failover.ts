@@ -82,6 +82,7 @@ interface FailoverAttempt {
   outputChars: number;
   /** The provider sent an in-band error event on this request. */
   sawErrorEvent: boolean;
+  sawTerminalEvent: boolean;
   costUsd: number | null;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -195,6 +196,14 @@ function observeChunk(
     attempt.requestId = receiptId;
   }
   attempt.outputChars += deltaChars(chunk);
+  if (isJsonRecord(chunk) && isJsonArray(chunk.choices)) {
+    attempt.sawTerminalEvent ||= chunk.choices.some(
+      (choice) =>
+        isJsonRecord(choice) &&
+        typeof choice.finish_reason === "string" &&
+        choice.finish_reason.length > 0,
+    );
+  }
   if (
     isJsonRecord(chunk) &&
     chunk.error !== undefined &&
@@ -247,7 +256,11 @@ function observeBody(
         continue;
       }
       const data = line.slice(5).trim();
-      const chunk = data === "[DONE]" ? undefined : parseJson(data);
+      if (data === "[DONE]") {
+        attempt.sawTerminalEvent = true;
+        continue;
+      }
+      const chunk = parseJson(data);
       if (chunk !== undefined) {
         observeChunk(attempt, chunk, apiProvider);
       }
@@ -341,6 +354,7 @@ export class RouteFailoverAttempts {
       wireBytes: 0,
       outputChars: 0,
       sawErrorEvent: false,
+      sawTerminalEvent: false,
       costUsd: null,
       promptTokens: null,
       completionTokens: null,
@@ -484,7 +498,15 @@ export class RouteFailoverAttempts {
     // failed mid-stream): the user pays nothing for it. NanoGPT stores the
     // request under its receipt id (settled unledgered); other routes get an
     // absorbed row here at the reported cost or the route's token price.
-    if (attempt.sawErrorEvent || attempt.endedBy === "body-error") {
+    // A clean HTTP EOF can still truncate SSE. Consumer cancellation is
+    // separate: a user stop can keep the charge for work already completed.
+    const prematureEof =
+      attempt.endedBy === "body" && !attempt.sawTerminalEvent;
+    if (
+      attempt.sawErrorEvent ||
+      attempt.endedBy === "body-error" ||
+      prematureEof
+    ) {
       this.logger.info(
         "[Route failover] Failover request cut by the provider - not billed, absorbed",
         {
@@ -505,7 +527,7 @@ export class RouteFailoverAttempts {
           costUsd: receipt.usd,
           startedAt: new Date(attempt.startedAt),
           costSource: reported !== null ? "provider-reported" : "estimate",
-          endedBy: attempt.sawErrorEvent ? "body" : "body-error",
+          endedBy: attempt.endedBy === "body-error" ? "body-error" : "body",
           finishReason: attempt.sawErrorEvent ? "error" : null,
         });
       }

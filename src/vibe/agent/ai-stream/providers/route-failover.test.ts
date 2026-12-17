@@ -1075,3 +1075,41 @@ describe("RouteFailoverAttempts receipts", () => {
     expect(absorbed[0]?.costUsd).toBeGreaterThan(0);
   });
 });
+
+it("absorbs reported replacement cost when the provider closes before a terminal event", async () => {
+  if (!OU_ROUTE) {
+    expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
+  }
+  const logger = createEndpointLogger(false, defaultLocale);
+  const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
+  const attempts = new RouteFailoverAttempts(
+    OU_ROUTE,
+    async () =>
+      new Response(
+        sse(
+          { choices: [{ index: 0, delta: { content: "Partial" } }] },
+          { choices: [], usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 } },
+        ),
+        {
+          headers: { "content-type": "text/event-stream", "x-request-id": "ou_eof" },
+        },
+      ),
+    logger,
+    async (charge) => {
+      absorbed.push(charge);
+    },
+  );
+  const response = await attempts.start(JSON.stringify({ model: "x", stream: true }), undefined);
+  await response.text();
+
+  expect(attempts.take("chat-turn")).toEqual([]);
+  expect(attempts.take("chat-turn")).toEqual([]);
+  expect(absorbed).toEqual([
+    expect.objectContaining({
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerJobId: "ou_eof",
+      endedBy: "body",
+      finishReason: null,
+    }),
+  ]);
+});
