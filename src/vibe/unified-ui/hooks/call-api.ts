@@ -436,6 +436,7 @@ interface CallDiagnostics {
   fetchStartedAtMonotonic?: number;
   failureObservedAtMonotonic?: number;
   fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
+  serviceWorkerAtDispatch?: ReturnType<typeof serviceWorkerControl>;
   headersReceivedAt?: number;
   bodyReadEvidence?: Record<string, LoggerMetadata>;
   initiatingPage?: string;
@@ -818,6 +819,21 @@ let previousTransportFailure:
   | { requestId: string; reportedAt: number; noRequestStart: boolean }
   | undefined;
 
+// A zero requestStart does not say whether a worker received the fetch.
+function serviceWorkerControl(): "controlled" | "uncontrolled" | "unavailable" {
+  try {
+    const workers = globalThis.navigator?.serviceWorker;
+    return workers
+      ? workers.controller
+        ? "controlled"
+        : "uncontrolled"
+      : "unavailable";
+  } catch {
+    // Access can be denied on sandboxed origins.
+    return "unavailable";
+  }
+}
+
 interface BrowserFetchDispatchEvidence {
   overlappingSameResourceFetch: boolean;
   keepaliveBodyBytes?: number;
@@ -1030,6 +1046,12 @@ function networkFailureContext(
       ...(diag.fetchDispatchEvidence
         ? { dispatch: { ...diag.fetchDispatchEvidence } }
         : {}),
+      ...(diag.serviceWorkerAtDispatch === undefined
+        ? {}
+        : {
+            serviceWorkerAtDispatch: diag.serviceWorkerAtDispatch,
+            serviceWorkerAtFailure: serviceWorkerControl(),
+          }),
     },
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
@@ -2538,6 +2560,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       for (;;) {
         diag.fetchStartedAt = Date.now();
         diag.fetchStartedAtMonotonic = performance.now();
+        diag.serviceWorkerAtDispatch = platform.isBrowser
+          ? serviceWorkerControl()
+          : undefined;
         const finishDispatch = platform.isBrowser
           ? trackBrowserFetch(url, keepaliveBodyBytes)
           : undefined;

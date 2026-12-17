@@ -5363,6 +5363,7 @@ describe("request id propagation", () => {
       navigator,
       "onLine",
     );
+    const workerDescriptor = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
     platform.isBrowser = true;
 
     class FakeResourceTiming implements PerformanceResourceTiming {
@@ -5632,6 +5633,11 @@ describe("request id propagation", () => {
           uploadData,
           undefined,
         );
+      const worker = { controller: { state: "activated" } };
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: worker,
+      });
       const beforeUpload = sentHeaders.length;
       simulatedRequestStart = 0;
       visibility = "hidden";
@@ -5647,6 +5653,11 @@ describe("request id propagation", () => {
             expect.objectContaining({
               streamRequestDispatch: "unconfirmed",
               streamBrowserRequestStart: "unobserved",
+              fetchTimingCandidate: expect.objectContaining({
+                workerStartObserved: false,
+                serviceWorkerAtDispatch: "controlled",
+                serviceWorkerAtFailure: "controlled",
+              }),
               streamMultipartBodyShape: expect.objectContaining({
                 fileParts: 1,
                 fileBytes: 7,
@@ -5740,6 +5751,11 @@ describe("request id propagation", () => {
       }
       if (navigatorDescriptor) {
         Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+      if (workerDescriptor) {
+        Object.defineProperty(navigator, "serviceWorker", workerDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "serviceWorker");
       }
     }
   });
