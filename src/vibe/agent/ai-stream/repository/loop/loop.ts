@@ -152,6 +152,7 @@ import { modelDispatchControls } from "./execute-tool-args";
 import { FallbackToolOutputs } from "./fallback-tool-outputs";
 import {
   abortReasonAsError,
+  accruedModelCreditsForTask,
   billCompletedSteps,
   complete,
   finalizeAssistant,
@@ -541,9 +542,7 @@ export class StreamLoop implements StreamLoopState {
     }
     const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
     // Compaction and tool spend is already in the watchdog ledger.
-    const accruedModelCredits = ctx.tokensBilled
-      ? 0
-      : TokenAccumulator.spentCredits(ctx, this.p.modelConfig);
+    const accruedModelCredits = accruedModelCreditsForTask(this);
     const verdict = await TaskGuard.beforeModelDispatch(
       { taskId, accruedModelCredits },
       logger,

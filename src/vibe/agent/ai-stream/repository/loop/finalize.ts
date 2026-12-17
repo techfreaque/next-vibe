@@ -264,6 +264,20 @@ function splitServedRoutes(state: StreamLoopState): ServedRouteSplit | null {
   };
 }
 
+/** Price admitted work with the same route split used by settlement. */
+export function accruedModelCreditsForTask(state: StreamLoopState): number {
+  const { ctx, modelConfig } = state.p;
+  if (ctx.tokensBilled) {
+    return 0;
+  }
+  const split = splitServedRoutes(state);
+  const currentCredits = TokenAccumulator.spentCredits(
+    split?.remainder ?? ctx,
+    modelConfig,
+  );
+  return currentCredits + routeFailoverCredits(split?.charges ?? []);
+}
+
 /**
  * The turn's model debit carries its request timing (route per attempt,
  * first output) on the ledger row: the only latency record an incognito

@@ -77,6 +77,7 @@ import * as stream from "../core/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
 import { TurnTiming } from "../core/turn-timing";
 import { StreamErrorCatchHandler } from "../errors/errors";
+import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, onToolResult, toolValidationCause } from "./tool-parts";
@@ -2838,6 +2839,36 @@ it("refuses a scheduled first request when preparation already reached the task 
   );
   expect(replay).not.toHaveBeenCalled();
   expect(deduction).not.toHaveBeenCalled();
+});
+
+it("prices accrued task work on the routes that delivered it", () => {
+  const firstModel: ChatModelOption = {
+    ...getChatModelById(ChatModelId.GROK_4_7),
+    creditCost: 25,
+    inputTokenCost: undefined,
+    maxInputTokenCost: undefined,
+    outputTokenCost: undefined,
+  };
+  const secondModel = { ...firstModel, creditCost: 5 };
+  const { loop } = makeToolLoop({
+    modelConfig: secondModel,
+    creditBalance: 1_000,
+  });
+  const { ctx } = loop.p;
+  ctx.tokenStepCount = 1;
+  loop.servedRouteSwitches.push({
+    modelConfig: firstModel,
+    counters: TokenAccumulator.snapshot(ctx),
+    providerJobCount: 0,
+  });
+  ctx.tokenStepCount = 2;
+
+  expect(accruedModelCreditsForTask(loop)).toBe(
+    calculateCreditCost(firstModel, 0, 0) +
+      calculateCreditCost(secondModel, 0, 0),
+  );
+  ctx.tokensBilled = true;
+  expect(accruedModelCreditsForTask(loop)).toBe(0);
 });
 
 it("sends live execute-tool image data through the model's media transport", async () => {
