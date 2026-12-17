@@ -45,7 +45,7 @@ export function ToolsButton({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const openToolsModal = useToolsModalStore((state) => state.open);
-  const hasLead = Boolean(user.leadId);
+  const needsCatalog = Boolean(user.leadId) && !disabled && !enabledToolsProp;
 
   // Public crawler documents render the button without a lead for the API read.
   const helpEndpoint = useEndpoint(
@@ -54,13 +54,13 @@ export function ToolsButton({
       () => ({
         read: {
           queryOptions: {
-            enabled: hasLead,
+            enabled: needsCatalog,
             staleTime: 5 * 60 * 1000,
             refetchOnWindowFocus: false,
           },
         },
       }),
-      [hasLead],
+      [needsCatalog],
     ),
     logger,
     user,
