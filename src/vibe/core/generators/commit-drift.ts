@@ -62,7 +62,7 @@ const VIBE_RUNTIME_REL = join(
   "cli",
   "vibe-runtime.ts",
 );
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 5;
 const LOCK_POLL_MS = 2000;
 const LOCK_WAIT_MS = 30 * 60 * 1000;
 const MAX_CAPTURED_BYTES = 4 * 1024 * 1024;
@@ -140,45 +140,34 @@ async function runCommand(
   });
 }
 
-/** `git archive <sha> | tar -x -C <dir>` without a shell. */
+/**
+ * `git archive <sha> | tar -x -C <dir>`. The pipe runs in bash: Bun's
+ * stdout->stdin stream piping breaks (EPIPE) on archives this size.
+ * sha and dir are positional arguments, never interpolated into the script.
+ */
 async function exportCommit(
   repoRoot: string,
   sha: string,
   dir: string,
   env: NodeJS.ProcessEnv,
 ): Promise<string | null> {
-  return await new Promise<string | null>((resolve) => {
-    const archive = spawn("git", ["archive", "--format=tar", sha], {
-      cwd: repoRoot,
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const tar = spawn("tar", ["-x", "-C", dir], {
-      cwd: dir,
-      stdio: ["pipe", "ignore", "pipe"],
-    });
-    archive.stdout.pipe(tar.stdin);
-    let stderr = "";
-    archive.stderr.on("data", (c: Buffer) => {
-      stderr += c.toString("utf-8");
-    });
-    tar.stderr.on("data", (c: Buffer) => {
-      stderr += c.toString("utf-8");
-    });
-    let archiveCode: number | null = null;
-    archive.on("close", (code) => {
-      archiveCode = code;
-    });
-    archive.on("error", (err) => resolve(`git archive: ${err.message}`));
-    tar.on("error", (err) => resolve(`tar: ${err.message}`));
-    tar.on("close", (code) => {
-      resolve(
-        code === 0 && archiveCode === 0
-          ? null
-          : `export failed (git archive ${String(archiveCode)}, tar ${String(code)}): ${stderr.trim()}`,
-      );
-    });
-  });
+  const run = await runCommand(
+    "bash",
+    [
+      "-o",
+      "pipefail",
+      "-c",
+      'git archive --format=tar "$1" | tar -x -C "$2"',
+      "export-commit",
+      sha,
+      dir,
+    ],
+    { cwd: repoRoot, env },
+  );
+  if (run.code === 0) {
+    return null;
+  }
+  return `export of ${sha.slice(0, 10)} failed (${String(run.code)}): ${run.error ?? run.stderr.trim()}`;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -483,6 +472,13 @@ export async function commitGeneratedDrift(
 
   let exportDir: string | null = null;
   try {
+    // Holding the lock: anything else here is a leftover of a killed run.
+    for (const entry of readdirSync(workDir)) {
+      if (entry !== "lock") {
+        rmSync(join(workDir, entry), { recursive: true, force: true });
+      }
+    }
+
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const headRun = await git(repoRoot, ["rev-parse", "HEAD"]);
       const sha = headRun.stdout.toString("utf-8").trim();

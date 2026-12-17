@@ -47,6 +47,8 @@ const { POST } = createEndpoint({
     UserRole.PRODUCTION_OFF,
   ],
   aliases: ["generate-all", "gen", "generate"],
+  // A full run takes about a minute; --commit adds a repo export on top.
+  timeoutMs: 0,
 
   fields: customWidgetObject({
     render: GenerateAllWidget,
