@@ -2,7 +2,7 @@ import { InvalidToolInputError } from "ai";
 import { expect, it } from "bun:test";
 import type { WidgetData } from "next-vibe/core/utils/json";
 
-import { recordStepToolCalls, repeatedToolCallNote } from "./tool-repetition";
+import { recordStepToolCalls, repeatedToolCallNote, REPEATED_TOOL_CALL_STOP_AT } from "./tool-repetition";
 
 function fetchStep(
   url: string,
@@ -139,3 +139,43 @@ it("points the model to the wrapped tool when repeated invalid arguments never e
     '"generate_image" failed 2 times this turn',
   );
 });
+
+
+it("pauses identical successful run_code results with different sandbox timings", () => {
+  const counts = new Map<string, number>();
+  for (let attempt = 1; attempt <= REPEATED_TOOL_CALL_STOP_AT; attempt++) {
+    const repeat = recordStepToolCalls(
+      counts,
+      runCodeStep("print(42)", "42", attempt),
+    );
+    expect(repeat).toEqual(attempt === 1 ? null : {
+      toolName: "run_code",
+      count: attempt,
+    });
+  }
+  expect(recordStepToolCalls(counts, runCodeStep("print(42)", "43", 20))).toBeNull();
+  expect(recordStepToolCalls(counts, runCodeStep("print(6 * 7)", "42", 20))).toBeNull();
+});
+
+function runCodeStep(
+  code: string,
+  stdout: string,
+  wallMs: number,
+): Parameters<typeof recordStepToolCalls>[1] {
+  const toolCallId = crypto.randomUUID();
+  const toolName = "execute-tool";
+  const input = { toolName: "run_code", input: { code } };
+  return {
+    toolCalls: [{ type: "tool-call", toolCallId, toolName, input, dynamic: true }],
+    content: [{
+      type: "tool-result",
+      toolCallId,
+      toolName,
+      input,
+      output: {
+        result: { ok: true, stdout, stderr: "", outputFiles: [], cpuSeconds: wallMs / 1000, wallMs },
+      },
+      dynamic: true,
+    }],
+  };
+}

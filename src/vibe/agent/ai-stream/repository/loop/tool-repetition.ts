@@ -11,6 +11,10 @@
  */
 
 import { InvalidToolInputError, type StepResult, type ToolSet } from "ai";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "next-vibe/agent/run-code/constants";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { z } from "zod";
 
@@ -59,6 +63,27 @@ function failureReason(output: Jsonish): string | undefined {
     nested?.isErrorResponse
     ? "the tool reported a failure"
     : undefined;
+}
+
+const successfulRunCodeSchema = z.looseObject({
+  ok: z.literal(true),
+  cpuSeconds: z.number().optional(),
+  wallMs: z.number().optional(),
+});
+
+/** Sandbox timings vary even when the script produces the same result. */
+function successfulOutcomeValue(toolName: string, output: Jsonish): string {
+  if (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) {
+    const envelope = toolOutcomeSchema.safeParse(output).data;
+    const run = successfulRunCodeSchema.safeParse(envelope?.result ?? output);
+    if (run.success) {
+      const result = run.data;
+      delete result.cpuSeconds;
+      delete result.wallMs;
+      return stableStringify(result);
+    }
+  }
+  return stableStringify(output);
 }
 
 type Jsonish = Parameters<typeof JSON.stringify>[0];
@@ -111,12 +136,16 @@ export function recordStepToolCalls(
         : validationError
           ? "the arguments failed validation and the tool did not run"
           : "the tool returned an execution error";
+    const toolName = truncatedCallTarget(
+      call.toolName,
+      validationError?.toolInput ?? WidgetDataSchema.safeParse(call.input).data,
+    );
     // Error envelopes can include a different elapsed time or receipt on each
     // attempt. Count the failure itself so those fields cannot hide repetition.
     const outcomeValue =
       outcome.type === "tool-result"
         ? failure === undefined
-          ? stableStringify(outcome.output)
+          ? successfulOutcomeValue(toolName, outcome.output)
           : `failure:${failure}`
         : `error:${outcome.error instanceof Error ? outcome.error.message : stableStringify(outcome.error)}`;
     const signature = `${call.toolName}\u0000${stableStringify(call.input)}\u0000${outcomeValue}`;
@@ -124,11 +153,7 @@ export function recordStepToolCalls(
     counts.set(signature, count);
     if (count > 1 && (worst === null || count > worst.count)) {
       worst = {
-        toolName: truncatedCallTarget(
-          call.toolName,
-          validationError?.toolInput ??
-            WidgetDataSchema.safeParse(call.input).data,
-        ),
+        toolName,
         count,
         ...(failure && { failure }),
       };
