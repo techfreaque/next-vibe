@@ -147,12 +147,13 @@ export async function createAnonymousLead(
   });
   const lead =
     deadlineMs === undefined
-      ? ((await findReusable(db)) ?? (await provision(db)))
+      ? ((clientInfo.browserSession ? undefined : await findReusable(db)) ??
+        (await provision(db)))
       : await withLeadDatabaseDeadline(
           getGuestLeadPool(),
           deadlineMs,
           provision,
-          findReusable,
+          clientInfo.browserSession ? undefined : findReusable,
         );
   if (lead.created) {
     // Defer the credit anti-farming schema and pool linker off cold auth/WS imports.
@@ -179,9 +180,6 @@ async function findReusableGuest(
   clientInfo: ClientInfo,
   logger: EndpointLogger,
 ): Promise<string | undefined> {
-  if (clientInfo.browserSession) {
-    return undefined;
-  }
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
 
   const conditions = [
@@ -404,6 +402,11 @@ async function linkLeadsByIp(
     try {
       if (transactional && attempt === 1) {
         await connection.execute(sql`SAVEPOINT lead_ip_link`);
+        // The deadline timer may still be queued after a renderer stall.
+        // The outer transaction will abandon the provision at its deadline.
+        if (isExpired?.()) {
+          return undefined;
+        }
       }
       const result = await connection
         .insert(leadLeadLinks)
