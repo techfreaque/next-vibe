@@ -275,11 +275,15 @@ export async function resolveAutoNativeModelDetailed(
   signal: AbortSignal,
   options?: ResolveAutoNativeModelOptions,
 ): Promise<ResponseType<AutoNativeSelectionResult>> {
-  const usage = await getCodingAgentUsageWithPacing({ refresh: true }, signal);
+  const installed = detectInstalledSubscriptions();
+  const usage = await getCodingAgentUsageWithPacing(
+    { refresh: true },
+    signal,
+    installed,
+  );
   if (!usage.success) {
     return usage;
   }
-  const installed = detectInstalledSubscriptions();
   const nowMs = options?.nowMs ?? Date.now();
   return success(
     evaluateAutoNativeSelection(usage.data.usage.providers, installed, nowMs, {

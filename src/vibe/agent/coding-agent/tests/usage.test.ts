@@ -1,3 +1,4 @@
+import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,10 +7,15 @@ import { test } from "node:test";
 
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import type { UsageResponse } from "../usage/definition";
+import * as agyRuntime from "../providers/antigravity/run";
+import * as journal from "../runtime/journal";
+import { AgentError } from "../types";
+import * as quotaProbes from "../usage/probes";
 import { probeAgyQuota } from "../usage/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
+  getCodingAgentUsageWithPacing,
   recommendProvider,
   refreshQuotaSnapshot,
 } from "../usage/repository";
@@ -29,6 +35,45 @@ import {
 } from "../usage/snapshots";
 
 const now = Date.parse("2026-12-02T10:00:00Z") / 1000;
+
+test("passive quota reads do not probe an uninstalled Antigravity CLI", async () => {
+  const savedOverride = process.env.PCV_AGY_BIN;
+  const savedFile = process.env.AGY_USAGE_LIMITS_FILE;
+  const binary = spyOn(agyRuntime, "resolveAgyBinary").mockReturnValue(
+    new AgentError("unavailable", "Fixture has no Antigravity CLI"),
+  );
+  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockReturnValue(undefined);
+  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation(() => {});
+  const probe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({
+    probeFailure: "binary-unavailable",
+  });
+  try {
+    delete process.env.PCV_AGY_BIN;
+    process.env.AGY_USAGE_LIMITS_FILE = join(tmpdir(), `absent-agy-${crypto.randomUUID()}.json`);
+    const result = await getCodingAgentUsageWithPacing(
+      { refresh: false },
+      new AbortController().signal,
+    );
+    assert.equal(result.success, true);
+    assert.equal(binary.mock.calls.length, 1);
+    assert.equal(probe.mock.calls.length, 0);
+  } finally {
+    binary.mockRestore();
+    readSnapshot.mockRestore();
+    saveSnapshot.mockRestore();
+    probe.mockRestore();
+    if (savedOverride === undefined) {
+      delete process.env.PCV_AGY_BIN;
+    } else {
+      process.env.PCV_AGY_BIN = savedOverride;
+    }
+    if (savedFile === undefined) {
+      delete process.env.AGY_USAGE_LIMITS_FILE;
+    } else {
+      process.env.AGY_USAGE_LIMITS_FILE = savedFile;
+    }
+  }
+});
 
 test("Antigravity distinguishes an invalid executable override from command and report failures", async () => {
   const savedOverride = process.env.PCV_AGY_BIN;

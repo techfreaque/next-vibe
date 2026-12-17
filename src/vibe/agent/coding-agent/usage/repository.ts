@@ -25,6 +25,7 @@ import {
   withSourcePolicyLock,
 } from "../../usage-policy/repository";
 import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
+import { resolveAgyBinary } from "../providers/antigravity/run";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import type { UsageRequest, UsageResponse } from "./definition";
@@ -230,10 +231,15 @@ async function agyUsage(
   const saved = newest(cachedQuota(AGY_CACHE_KEY), await readFile(file));
   const hasSavedWindows =
     saved?.windows && Object.keys(saved.windows).length > 0;
+  const shouldProbe =
+    signal &&
+    (refresh ||
+      (!hasSavedWindows &&
+        (process.env.PCV_AGY_BIN || typeof resolveAgyBinary() === "string")));
   const snapshot = await refreshUsage(
     AGY_CACHE_KEY,
     saved,
-    refresh || !hasSavedWindows ? signal : undefined,
+    shouldProbe ? signal : undefined,
     probeAgyQuota,
     refresh ? "explicit-refresh" : "missing-snapshot",
   );
@@ -437,6 +443,7 @@ export async function getCodingAgentUsage(
 export async function getCodingAgentUsageWithPacing(
   data: UsageRequest,
   signal: AbortSignal,
+  installed?: ReadonlySet<UsageEntry["provider"]>,
 ): Promise<
   ResponseType<{
     usage: UsageResponse;
@@ -444,10 +451,20 @@ export async function getCodingAgentUsageWithPacing(
   }>
 > {
   const refreshSignal = data.refresh ? signal : undefined;
+  const canProbeAgy =
+    !installed ||
+    installed.has(QuotaProvider.ANTIGRAVITY_GOOGLE) ||
+    installed.has(QuotaProvider.ANTIGRAVITY_CLAUDE);
   const [claude, codex, agy, policies] = await Promise.all([
-    claudeUsage(refreshSignal),
-    codexUsage(refreshSignal),
-    agyUsage(signal, data.refresh),
+    claudeUsage(
+      installed?.has(QuotaProvider.CLAUDE_CODE) === false
+        ? undefined
+        : refreshSignal,
+    ),
+    codexUsage(
+      installed?.has(QuotaProvider.CODEX) === false ? undefined : refreshSignal,
+    ),
+    agyUsage(canProbeAgy ? signal : undefined, data.refresh),
     readAllSourcePolicies(Date.now()),
   ]);
   const nowMs = Date.now();
