@@ -30,7 +30,7 @@ export async function recordLifecycleDeliveryReport(
   }
   const processingStartedAt = Date.now();
   let marked = 0;
-  const { envelopeMessageId, messageId, sentAt, subject } = report;
+  const { envelopeMessageId, messageId, reportedAt, sentAt, subject } = report;
   for (const failure of report.failures) {
     const recipient = normalizeRecipientAddress(failure.recipient);
     const ids = [envelopeMessageId, messageId].flatMap((value) =>
@@ -90,13 +90,19 @@ export async function recordLifecycleDeliveryReport(
       return sends;
     });
     for (const { id, createdAt } of updated) {
+      const reportLagMs =
+        reportedAt && receivedAt.getTime() - reportedAt.getTime();
       logger.error("lifecycle.delivery.failed", {
         sendId: id,
         reason: failure.reason,
+        smtpDelayed: failure.delayed === true,
         temporary:
           failure.temporary ||
           failure.reason === SignupBounceReason.MAILBOX_FULL,
         reportDelayMs: Math.max(0, receivedAt.getTime() - createdAt.getTime()),
+        reportDateToMailboxMs:
+          reportLagMs !== undefined && reportLagMs >= 0 ? reportLagMs : null,
+        reportDateInFuture: reportLagMs !== undefined && reportLagMs < 0,
         mailboxWaitMs: Math.max(0, processingStartedAt - receivedAt.getTime()),
         recordDelayMs: Date.now() - processingStartedAt,
       });

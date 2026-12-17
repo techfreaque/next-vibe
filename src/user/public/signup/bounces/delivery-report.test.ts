@@ -95,6 +95,7 @@ describe("signup delivery reports", () => {
         { recipient: "other@example.org", reason: SignupBounceReason.OTHER },
       ],
       messageId: undefined,
+      reportedAt: new Date("2026-11-18T22:24:00Z"),
       sentAt: new Date("2026-11-18T22:23:00Z"),
       sender: "hi@unbottled.ai",
       subject: "Confirm my email",
@@ -124,22 +125,29 @@ describe("signup delivery reports", () => {
       ],
       messageId: "<original@unbottled.ai>",
     });
+    expect(report?.reportedAt).toBeUndefined();
   });
 
   it("recognizes a plain text mailbox-full delay", async () => {
-    const report = await parseDeliveryReport(Buffer.from([
-      "From: Mail Delivery System <postmaster@example.com>",
-      "In-Reply-To: <original@example.com>",
-      "",
-      "There was a temporary problem delivering your message to <recipient@example.com>.",
-      "452 4.2.2 The recipient's inbox is out of storage space",
-    ].join("\r\n")));
-    expect(report?.failures).toEqual([{
-      recipient: "recipient@example.com",
-      reason: SignupBounceReason.MAILBOX_FULL,
-      temporary: true,
-      delayed: true,
-    }]);
+    const report = await parseDeliveryReport(
+      Buffer.from(
+        [
+          "From: Mail Delivery System <postmaster@example.com>",
+          "In-Reply-To: <original@example.com>",
+          "",
+          "There was a temporary problem delivering your message to <recipient@example.com>.",
+          "452 4.2.2 The recipient's inbox is out of storage space",
+        ].join("\r\n"),
+      ),
+    );
+    expect(report?.failures).toEqual([
+      {
+        recipient: "recipient@example.com",
+        reason: SignupBounceReason.MAILBOX_FULL,
+        temporary: true,
+        delayed: true,
+      },
+    ]);
   });
 
   it("ignores ordinary emails quoting delivery errors", async () => {

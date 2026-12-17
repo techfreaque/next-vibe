@@ -19,6 +19,7 @@ export interface DeliveryReport {
   failures: FailedRecipient[];
   messageId?: string;
   envelopeMessageId?: string;
+  reportedAt?: Date;
   sentAt?: Date;
   sender?: string;
   subject?: string;
@@ -235,10 +236,15 @@ export async function parseDeliveryReport(
     )
     .map(originalMessageId)
     .find((id) => id && /^<(?:delivery|lifecycle)-/.test(id));
+  const dateHeader = root.get("date");
+  const reportTimestamp = dateHeader ? Date.parse(dateHeader) : Number.NaN;
   return {
     failures,
     messageId,
     ...(envelopeMessageId && { envelopeMessageId }),
+    ...(Number.isFinite(reportTimestamp) && {
+      reportedAt: new Date(reportTimestamp),
+    }),
     sentAt: original?.date,
     sender: original?.from?.value[0]?.address?.toLowerCase(),
     subject: original?.subject,
