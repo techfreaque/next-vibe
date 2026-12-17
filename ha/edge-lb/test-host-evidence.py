@@ -518,6 +518,33 @@ class Evidence(unittest.TestCase):
             },
         ])
 
+    def test_archives_the_cause_of_a_native_caddy_upload_abort(self):
+        event = {
+            "logger": host.API_WRITE_LOGGER,
+            "api_request_id": "11111111-1111-4111-8111-111111111111",
+            "status": 499,
+            "bytes_read": 300,
+            "request_content_length": "1029",
+        }
+        timestamp = "2026-12-17T19:49:37Z"
+        for status in (0, 499):
+            with self.subTest(status=status):
+                aborted = host.client_transport_archive(
+                    json.dumps({**event, "status": status}), timestamp,
+                )
+                self.assertEqual(aborted["edge_error_class"], "client-body-aborted")
+        for fields in (
+            {"bytes_read": 1029},
+            {"request_content_length": ""},
+            {"status": 503},
+            {"upstream_error_class": "upstream-body-write"},
+        ):
+            with self.subTest(fields=fields):
+                unproven = host.client_transport_archive(
+                    json.dumps({**event, **fields}), timestamp,
+                )
+                self.assertNotIn("edge_error_class", unproven)
+
     def test_archives_both_hops_of_an_interrupted_navigation(self):
         for error, phase in (
             ("writing: stream closed", "writing"),

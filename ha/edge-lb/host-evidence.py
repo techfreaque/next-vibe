@@ -687,6 +687,18 @@ def client_transport_archive(line, timestamp):
         value = event.get(key)
         if value in values:
             receipt[key] = value
+    if (
+        logger == API_WRITE_LOGGER
+        and "edge_error_class" not in receipt
+        and "upstream_error_class" not in receipt
+        and receipt.get("status") in (0, 499)
+        and "bytes_read" in receipt
+        and "request_content_length" in receipt
+        and receipt["bytes_read"] < receipt["request_content_length"]
+    ):
+        # A native Caddy cancellation can bypass the proxy error handler.
+        # The short body proves the upload ended early even without its label.
+        receipt["edge_error_class"] = "client-body-aborted"
     return receipt
 
 
