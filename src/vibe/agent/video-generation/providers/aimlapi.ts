@@ -64,6 +64,8 @@ const RUNNING_STATUSES: ReadonlySet<string> = new Set([
 const COPYRIGHT_REFUSAL = /copyright restriction/i;
 const RESPONSIBLE_AI_POLICY = /\bresponsible ai\b/i;
 const POLICY_VIOLATION = /\bviolat(?:e[ds]?|ion|ing)\b/i;
+const VEO_PROMPT_REFUSAL =
+  /^the prompt (?:could not|couldn['’]t) be submitted\b/i;
 
 interface AimlapiVideoBody {
   model: string;
@@ -253,8 +255,8 @@ function aimlapiFailure(
   if (
     COPYRIGHT_REFUSAL.test(detail) ||
     (isGoogleVeo(providerModel) &&
-      RESPONSIBLE_AI_POLICY.test(detail) &&
-      POLICY_VIOLATION.test(detail))
+      (VEO_PROMPT_REFUSAL.test(detail.trim()) ||
+        (RESPONSIBLE_AI_POLICY.test(detail) && POLICY_VIOLATION.test(detail))))
   ) {
     return fail({
       message: t("post.errors.providerError", {

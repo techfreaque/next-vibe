@@ -292,6 +292,42 @@ describe("generateVideoWithAimlapi", () => {
     expect(calls.map((call) => call.method)).toEqual(["POST", "GET"]);
   });
 
+  test.each([
+    ["google/veo-3.1-t2v-fast", "The prompt could not be submitted", false, true],
+    ["google/veo-3.1-t2v-fast", "The prompt couldn't be submitted", true, true],
+    [baseParams.providerModel, "The prompt could not be submitted", false, false],
+  ])(
+    "scopes the generic prompt rejection to %s (%s)",
+    async (providerModel, message, withFrame, policyRefusal) => {
+      const { fetchImpl, calls } = scriptedFetch([
+        json({ id: "fixture-video-job", status: "queued" }),
+        json({ status: "error", error: { message } }),
+      ]);
+      const result = await generateVideoWithAimlapi({
+        ...baseParams,
+        providerModel,
+        ...(withFrame && {
+          resolution: "720p",
+          frameReferences: [{ url: "https://example.test/frame.png" }],
+        }),
+        logger,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: false,
+        errorType: policyRefusal
+          ? ErrorResponseTypes.BAD_REQUEST
+          : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+      if (policyRefusal && !result.success) {
+        expect(classifyImageProviderError(result.message)).toBe(
+          ImageProviderFailureKind.CONTENT_POLICY,
+        );
+      }
+      expect(calls.map((call) => call.method)).toEqual(["POST", "GET"]);
+    },
+  );
+
   test("a rejected submit carries the provider's reason and status", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ message: ["duration must not be greater than 30"] }, 400),
