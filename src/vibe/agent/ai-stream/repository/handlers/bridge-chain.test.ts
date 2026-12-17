@@ -835,6 +835,37 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     mediaType: "audio/mpeg",
   };
 
+  test("requests Qwen video descriptions with thinking disabled", async () => {
+    const calls: LanguageModelV4CallOptions[] = [];
+    const provider = mockProvider("A short video description.", "", calls);
+    try {
+      const outcome = await attemptBridgeModel({
+        model: model(VideoVisionModelId.QWEN_3_8_FLASH),
+        toolExecutionContext: rootlessToolExecutionContext(),
+        contentPart: {
+          type: "file",
+          data: "Zml4dHVyZQ==",
+          mediaType: "video/mp4",
+        },
+        promptText: "Describe this video.",
+        abortSignal: new AbortController().signal,
+        logger: createEndpointLogger(false, defaultLocale),
+        errorLabel: "Video-vision LLM",
+        attempts: [],
+        settleWireCharge: async () => undefined,
+      });
+      expect(outcome).toMatchObject({
+        kind: "ok",
+        output: "A short video description.",
+      });
+      expect(calls[0]?.providerOptions).toMatchObject({
+        openrouter: { reasoning: { enabled: false } },
+      });
+    } finally {
+      provider.restore();
+    }
+  });
+
   test("records the receipts and retry delays when SDK rate-limit retries fail", async () => {
     let wireRequests = 0;
     const provider = spyOn(ProviderFactory, "getProviderForModel")

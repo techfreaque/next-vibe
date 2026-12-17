@@ -84,7 +84,7 @@ import {
   filterVideoVisionModels,
   getBestVideoVisionModel,
   type ImageVisionModelId,
-  type VideoVisionModelId,
+  VideoVisionModelId,
   type VideoVisionModelOption,
 } from "../../vision-models";
 import {
@@ -755,6 +755,11 @@ export async function attemptBridgeModel(params: {
     tokenCalibrationForCreator(model.provider),
   );
   const maxOutputTokens = stepOutputTokenLimit(model, inputTokens);
+  const describeQwenVideo =
+    model.apiProvider === ApiProvider.OPENROUTER &&
+    model.id === VideoVisionModelId.QWEN_3_8_FLASH &&
+    contentPart.type === "file" &&
+    contentPart.mediaType.startsWith("video/");
   for (let attempt = 0; attempt < 2; attempt++) {
     const base = {
       modelId: model.id,
@@ -834,6 +839,13 @@ export async function attemptBridgeModel(params: {
         abortSignal,
         messages,
         maxOutputTokens,
+        // Qwen's video description was delayed by 1,760 reasoning tokens
+        // before the receiving chat model could start its own analysis.
+        ...(describeQwenVideo && {
+          providerOptions: {
+            [ApiProvider.OPENROUTER]: { reasoning: { enabled: false } },
+          },
+        }),
       });
       const output = result.text.trim();
       const refusal = detectVisionRefusal(output, result.finishReason);
