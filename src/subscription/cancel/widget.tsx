@@ -93,17 +93,23 @@ function CancelRenewalForm(): JSX.Element {
       <CancellationFeedbackFields field={definition.DELETE.fields} />
       <DialogFooter>
         <DialogClose asChild>
-          <Button type="button" variant="outline" disabled={submitting}>
-            {t("widget.confirm.cancel")}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto min-h-9 whitespace-normal"
+            disabled={submitting}
+          >
+            {t("widget.whopRenewal.keep")}
           </Button>
         </DialogClose>
         <Button
           type="button"
           variant="destructive"
+          className="h-auto min-h-9 whitespace-normal"
           disabled={!submit || submitting}
           onClick={() => submit?.()}
         >
-          {t("widget.confirm.proceed")}
+          {t("widget.whopRenewal.turnOff")}
         </Button>
       </DialogFooter>
     </Div>
@@ -127,14 +133,20 @@ export function WhopSubscriptionCancel({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="destructive" className="w-full">
-          {t("delete.submit.label")}
+        <Button
+          type="button"
+          variant="destructive"
+          className="h-auto min-h-9 w-full whitespace-normal"
+        >
+          {t("widget.whopRenewal.turnOff")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("widget.confirm.title")}</DialogTitle>
-          <DialogDescription>{t("delete.warning")}</DialogDescription>
+          <DialogTitle>{t("widget.whopRenewal.title")}</DialogTitle>
+          <DialogDescription>
+            {t("widget.whopRenewal.description")}
+          </DialogDescription>
         </DialogHeader>
         <EndpointsPage
           endpoint={definition}

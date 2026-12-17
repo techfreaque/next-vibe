@@ -647,6 +647,13 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Wyłącz automatyczne odnawianie",
+      title: "Wyłączyć automatyczne odnawianie?",
+      description:
+        "Zachowasz dostęp do końca bieżącego okresu rozliczeniowego. Subskrypcja nie zostanie odnowiona.",
+      keep: "Zostaw automatyczne odnawianie włączone",
+    },
     back: "Wróć",
     confirm: {
       title: "Anulować subskrypcję?",

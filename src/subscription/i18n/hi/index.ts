@@ -615,6 +615,13 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    whopRenewal: {
+      turnOff: "अपने-आप नवीनीकरण बंद करें",
+      title: "अपने-आप नवीनीकरण बंद करना है?",
+      description:
+        "मौजूदा बिलिंग अवधि के अंत तक आपका ऐक्सेस बना रहेगा। आपकी सदस्यता का नवीनीकरण नहीं होगा।",
+      keep: "अपने-आप नवीनीकरण चालू रखें",
+    },
     back: "वापस",
     confirm: {
       title: "सब्सक्रिप्शन रद्द करना चाहते हैं?",

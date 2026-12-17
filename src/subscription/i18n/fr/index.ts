@@ -656,6 +656,13 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Désactiver le renouvellement automatique",
+      title: "Désactiver le renouvellement automatique ?",
+      description:
+        "Vous gardez l’accès jusqu’à la fin de la période de facturation en cours. Votre abonnement ne sera pas renouvelé.",
+      keep: "Garder le renouvellement automatique",
+    },
     back: "Retour",
     confirm: {
       title: "Résilier votre abonnement ?",

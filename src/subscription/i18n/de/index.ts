@@ -656,6 +656,13 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Automatische Verlängerung ausschalten",
+      title: "Automatische Verlängerung ausschalten?",
+      description:
+        "Du behältst deinen Zugang bis zum Ende des laufenden Abrechnungszeitraums. Dein Abo verlängert sich danach nicht.",
+      keep: "Automatische Verlängerung beibehalten",
+    },
     back: "Zurück",
     confirm: {
       title: "Abonnement wirklich kündigen?",

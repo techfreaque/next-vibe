@@ -647,6 +647,13 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Nonaktifkan perpanjangan otomatis",
+      title: "Nonaktifkan perpanjangan otomatis?",
+      description:
+        "Anda tetap memiliki akses hingga periode tagihan saat ini berakhir. Langganan Anda tidak akan diperpanjang.",
+      keep: "Biarkan perpanjangan otomatis aktif",
+    },
     back: "Kembali",
     confirm: {
       title: "Batalkan langganan?",

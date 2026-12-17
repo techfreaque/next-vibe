@@ -648,6 +648,13 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Vypnúť automatické obnovenie",
+      title: "Vypnúť automatické obnovenie?",
+      description:
+        "Prístup vám zostane do konca aktuálneho fakturačného obdobia. Predplatné sa už neobnoví.",
+      keep: "Ponechať automatické obnovenie zapnuté",
+    },
     back: "Späť",
     confirm: {
       title: "Zrušiť predplatné?",

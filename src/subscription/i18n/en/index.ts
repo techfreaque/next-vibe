@@ -643,6 +643,13 @@ export const translations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
+    whopRenewal: {
+      turnOff: "Turn off auto-renew",
+      title: "Turn off auto-renew?",
+      description:
+        "You’ll keep access until the end of your current billing period. Your subscription won’t renew.",
+      keep: "Keep auto-renew on",
+    },
     back: "Back",
     confirm: {
       title: "Cancel your subscription?",
