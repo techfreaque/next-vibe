@@ -159,12 +159,10 @@ describe("isOfflineReadLoss", () => {
 });
 
 describe("useApiQuery read lost offline", () => {
-  it("is counted, then read again when the network returns", async () => {
+  it("keeps the read pending, then completes it when the network returns", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { QueryClientProvider, onlineManager } = await import(
-      "@tanstack/react-query"
-    );
+    const { QueryClientProvider } = await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
     const { default: creditsDefinition } = await import(
@@ -196,21 +194,18 @@ describe("useApiQuery read lost offline", () => {
       });
       await settle();
       expect(fetchedUrls).toHaveLength(1);
-      expect(latestSuccess).toBe(false);
-      expect(infoRows).toContain(OperationalOutcome.HTTP_READ_LOST_OFFLINE);
+      expect(latestSuccess).toBeUndefined();
       expect(errorRows).toEqual([]);
 
-      // The network comes back: TanStack's reconnect reads it again although
-      // the default 60 s staleTime has not passed.
       browserOnline = true;
       networkUp = true;
       await act(async () => {
-        onlineManager.setOnline(false);
-        onlineManager.setOnline(true);
+        dom.window.dispatchEvent(new dom.window.Event("online"));
       });
       await settle();
       expect(fetchedUrls).toHaveLength(2);
       expect(latestSuccess).toBe(true);
+      expect(errorRows).toEqual([]);
     } finally {
       await act(async () => {
         root.unmount();
@@ -222,9 +217,7 @@ describe("useApiQuery read lost offline", () => {
   it("reads again on the next HTTP answer when the reconnect read fails too", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { QueryClientProvider, onlineManager } = await import(
-      "@tanstack/react-query"
-    );
+    const { QueryClientProvider } = await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
     const { onNextNetworkReachable } = await import("./network-reachable");
@@ -259,14 +252,13 @@ describe("useApiQuery read lost offline", () => {
         );
       });
       await settle();
-      expect(latestSuccess).toBe(false);
+      expect(latestSuccess).toBeUndefined();
 
       // prod 42EF_zBN: Firefox fires online before the link works, so the
       // reconnect read (and callApi's retry) fail as well.
       browserOnline = true;
       await act(async () => {
-        onlineManager.setOnline(false);
-        onlineManager.setOnline(true);
+        dom.window.dispatchEvent(new dom.window.Event("online"));
       });
       // callApi retries a lost read (with backoff when the drop looks
       // concurrent): wait until that read has settled as lost.
@@ -330,6 +322,7 @@ describe("useApiQuery read lost offline", () => {
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
     const { markNetworkReachable } = await import("./network-reachable");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
     const { default: creditsDefinition } = await import(
       "../../../credits/definition"
     );
@@ -362,10 +355,11 @@ describe("useApiQuery read lost offline", () => {
       return null;
     }
 
-    browserOnline = false;
+    browserOnline = true;
     networkUp = false;
     infoRows.length = 0;
     errorRows.length = 0;
+    setConcurrentDropRetryDelaysForTests([0]);
     const root = createRoot(dom.window.document.createElement("div"));
     try {
       await act(async () => {
@@ -378,9 +372,12 @@ describe("useApiQuery read lost offline", () => {
       await act(settle);
       expect(sawLoss).toBe(true);
       expect(latestSuccess).toBe(true);
-      expect(infoRows).toContain(OperationalOutcome.HTTP_READ_LOST_OFFLINE);
+      expect(infoRows).toContain(
+        OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+      );
       expect(errorRows).toEqual([]);
     } finally {
+      setConcurrentDropRetryDelaysForTests();
       await act(async () => {
         root.unmount();
       });
