@@ -12,7 +12,11 @@ mock.module("node:dns/promises", () => ({
     Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
 }));
 mock.module("../../core/env", () => ({
-  coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false, NEXT_PUBLIC_VIBE_MODE: VibeMode.CLOUD },
+  coreEnv: {
+    NODE_ENV: Environment.PRODUCTION,
+    IS_PREVIEW_MODE: false,
+    NEXT_PUBLIC_VIBE_MODE: VibeMode.CLOUD,
+  },
 }));
 
 const loadModules = async (): Promise<{
@@ -49,8 +53,10 @@ const RAW_URL = "https://raw.githubusercontent.com/example/repo/main/README.md";
 describe("direct-first lane", () => {
   it("returns a direct JSON body without treating its strings as HTML", async () => {
     const { service, storage } = await loadModules();
-    const cache = spyOn(storage.getStorageAdapter(), "listFilesByThread")
-      .mockResolvedValue([]);
+    const cache = spyOn(
+      storage.getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
     const calls: string[] = [];
     const body = JSON.stringify({ label: "<html>captcha</html>  example" });
     try {
@@ -190,9 +196,8 @@ describe("direct-first lane", () => {
   });
 
   it("treats a small HTML challenge page as blocked", async () => {
-    const { looksLikeBotChallenge, isDirectBlock } = await import(
-      "./direct-first"
-    );
+    const { looksLikeBotChallenge, isDirectBlock } =
+      await import("./direct-first");
     expect(
       looksLikeBotChallenge(
         "<html><head><title>Just a moment...</title></head></html>",
@@ -213,6 +218,24 @@ describe("direct-first lane", () => {
     expect(
       isDirectBlock({ outcome: "deadline", deadlineMs: 1, elapsedMs: 1 }),
     ).toBe(false);
+  });
+
+  it("distinguishes an interstitial from an article mentioning access errors", async () => {
+    const { botChallengeMarker } = await import("./direct-first");
+    const article =
+      "<html><title>Access denied while installing CAPTCHA</title>" +
+      "<main>Verify you are a human is a common message. Just a moment is another.</main></html>";
+    expect(botChallengeMarker(article)).toBeNull();
+    expect(
+      botChallengeMarker(
+        '<html><title>Verify you are human</title><div class="g-recaptcha"></div></html>',
+      ),
+    ).toBe("human-verification");
+    expect(
+      botChallengeMarker(
+        "<html><title>Access Denied</title><main>Request rejected</main></html>",
+      ),
+    ).toBe("access-denied");
   });
 
   it("keeps a host learned when robots.txt disallows only one path", async () => {

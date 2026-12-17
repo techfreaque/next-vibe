@@ -52,16 +52,30 @@ export function botChallengeMarker(body: string): BotChallengeMarker | null {
   if (/cf[-_]chl/i.test(body)) {
     return "cloudflare-challenge";
   }
-  if (/captcha|verify you are (?:a )?human/i.test(body)) {
+  const title = /<title\b[^>]*>\s*([^<]*)<\/title\s*>/i.exec(body)?.[1]?.trim();
+  if (
+    /^(?:captcha(?: verification)?|verify (?:that )?you are (?:a )?human)[.!]?$/i.test(
+      title ?? "",
+    ) ||
+    /<(?:form|iframe|div)\b[^>]*\b(?:id|class)=["'][^"']*\b(?:g-recaptcha|h-captcha|captcha-form)\b/i.test(
+      body,
+    )
+  ) {
     return "human-verification";
   }
   if (/enable javascript and cookies/i.test(body)) {
     return "javascript-and-cookies";
   }
-  if (/just a moment|attention required/i.test(body)) {
+  if (
+    /^(?:just a moment|attention required)(?:[.!]+|\s*\|.*)?$/i.test(
+      title ?? "",
+    )
+  ) {
     return "interstitial-title";
   }
-  return /access denied/i.test(body) ? "access-denied" : null;
+  return /^access denied(?:[.!]+|\s*\|.*)?$/i.test(title ?? "")
+    ? "access-denied"
+    : null;
 }
 
 export function looksLikeBotChallenge(body: string): boolean {
