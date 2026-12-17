@@ -17,6 +17,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useRef, useState } from "react";
 
 import { refreshPublicFolderConsent } from "../../../../models/uncensored-consent/hooks";
+import { useChatStore } from "../../../hooks/store";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -164,12 +165,18 @@ export function ThreadHeaderVote({
   threadId: string;
 }): JSX.Element | null {
   const { logger, user } = useWidgetContext();
+  const isPendingCreate = useChatStore((state) =>
+    state.pendingNewThreadIds.has(threadId),
+  );
   const votes = useEndpoint(
     { GET: definition.GET },
     {
       read: {
         urlPathParams: { threadId },
         queryOptions: {
+          // Sending the first message adopts a provisional ID before the
+          // server creates the thread. The vote read needs the persisted row.
+          enabled: !isPendingCreate,
           staleTime: 0,
           onError: ({ error }) => {
             if (
@@ -186,7 +193,7 @@ export function ThreadHeaderVote({
     user,
   );
   const data = votes.read.data;
-  if (!data) {
+  if (isPendingCreate || !data) {
     return null;
   }
 
