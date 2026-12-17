@@ -6,9 +6,13 @@ import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Briefcase } from "next-vibe/ui/components/icons/Briefcase";
+import { Building } from "next-vibe/ui/components/icons/Building";
 import { Code } from "next-vibe/ui/components/icons/Code";
+import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Folder } from "next-vibe/ui/components/icons/Folder";
+import { Handshake } from "next-vibe/ui/components/icons/Handshake";
 import { Info } from "next-vibe/ui/components/icons/Info";
+import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Server } from "next-vibe/ui/components/icons/Server";
@@ -308,8 +312,9 @@ const Footer: React.FC<FooterProps> = ({
               <Li>
                 <Link
                   href={`/${locale}/story/invest`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <TrendingUp className="h-4 w-4" />
                   {investT("title", { appName: configT("appName") })}
                 </Link>
               </Li>
@@ -361,40 +366,45 @@ const Footer: React.FC<FooterProps> = ({
               <Li>
                 <Link
                   href={`/${locale}/story/security`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <Shield className="h-4 w-4" />
                   {securityT("breadcrumb")}
                 </Link>
               </Li>
               <Li>
                 <Link
                   href={`/${locale}/story/privacy-policy`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <Lock className="h-4 w-4" />
                   {t("footer.company.privacyPolicy")}
                 </Link>
               </Li>
               <Li>
                 <Link
                   href={`/${locale}/story/terms-of-service`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <FileText className="h-4 w-4" />
                   {t("footer.company.termsOfService")}
                 </Link>
               </Li>
               <Li>
                 <Link
                   href={`/${locale}/story/dpa`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <Handshake className="h-4 w-4" />
                   {t("footer.company.dataProcessingAgreement")}
                 </Link>
               </Li>
               <Li>
                 <Link
                   href={`/${locale}/story/imprint`}
-                  className="hover:text-foreground transition-colors"
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
+                  <Building className="h-4 w-4" />
                   {t("footer.company.imprint")}
                 </Link>
               </Li>
