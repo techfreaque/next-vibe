@@ -183,7 +183,17 @@ function dispatchLeadCheckout(
     pool.totalCount -
     pool.waitingCount -
     queue.reservedSlots;
-  const availableSlots = Math.max(capacity, queue.pending === 0 ? 1 : 0);
+  // A socket returned while a detached/retrying driver checkout is pending
+  // can be taken immediately. The pending reservation may already account
+  // for a different socket, so it cannot hide this observed idle client.
+  const canTakeReturnedClient =
+    preferReturnedClient &&
+    queue.pending < pool.options.max &&
+    pool.idleCount > pool.waitingCount;
+  const availableSlots = Math.max(
+    capacity,
+    queue.pending === 0 || canTakeReturnedClient ? 1 : 0,
+  );
   if (availableSlots <= 0 || queue.waiters.size === 0) {
     return;
   }
@@ -203,11 +213,7 @@ function dispatchLeadCheckout(
   // An existing pool.connect may still be opening a different socket. Hand a
   // returned idle socket to the oldest live waiter even when every waiter
   // already has a connect in progress. Only one checkout hands it a client.
-  const useReturnedClient =
-    preferReturnedClient &&
-    queue.waiters.size > 0 &&
-    queue.pending < pool.options.max &&
-    pool.idleCount > queue.reservedSlots;
+  const useReturnedClient = canTakeReturnedClient && queue.waiters.size > 0;
   const checkoutsToStart = Math.min(
     Math.max(unscheduledWaiters, useReturnedClient ? 1 : 0),
     availableSlots,

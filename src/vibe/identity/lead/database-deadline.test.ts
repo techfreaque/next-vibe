@@ -396,6 +396,39 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("uses a returned socket even while a detached checkout reserves its slot", async () => {
+    const pool = new Pool({ connectionString, max: 2 });
+    const held = await pool.connect();
+    const resumeFirst = Promise.withResolvers<void>();
+    const connect = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect").mockImplementationOnce(async () => {
+      await resumeFirst.promise;
+      return connect();
+    });
+    let heldReleased = false;
+    const lookup = withLeadLookupDeadline(
+      pool,
+      performance.now() + 1500,
+      async () => "returned",
+    );
+    try {
+      expect(checkout).toHaveBeenCalledTimes(1);
+      held.release();
+      heldReleased = true;
+      await expect(lookup).resolves.toBe("returned");
+      expect(checkout).toHaveBeenCalledTimes(2);
+      expect(pool.waitingCount).toBe(0);
+    } finally {
+      resumeFirst.resolve();
+      if (!heldReleased) {
+        held.release();
+      }
+      await lookup.catch(() => undefined);
+      checkout.mockRestore();
+      await pool.end();
+    }
+  });
+
   it("fills cold connection slots for a burst without queueing extra pg checkouts", async () => {
     const pool = new Pool({ connectionString, max: 4 });
     const release = Promise.withResolvers<void>();
