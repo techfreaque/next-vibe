@@ -1536,6 +1536,7 @@ async function forwardHttpRequest(
     const bodyReadFailed = (
       clientDisconnected: boolean,
       failure: "stream-error" | "length-mismatch",
+      streamFailure?: NonNullable<RequestReceipt["upload"]>["streamFailure"],
     ): Response => {
       const failedAt = Date.now();
       const advertisedLength = req.headers.get("content-length");
@@ -1551,6 +1552,7 @@ async function forwardHttpRequest(
         at: failedAt,
         upload: {
           failure,
+          ...(streamFailure && { streamFailure }),
           firstChunkAfterMs:
             firstChunkAt === undefined ? null : firstChunkAt - bodyStartedAt,
           lastChunkBeforeFailureMs:
@@ -1593,13 +1595,26 @@ async function forwardHttpRequest(
     } catch (error) {
       const failedAt = Date.now();
       const clientDisconnected = req.signal.aborted;
+      const readError = parseError(error);
+      const code =
+        error instanceof Error && "code" in error ? error.code : null;
+      let streamFailure: NonNullable<
+        RequestReceipt["upload"]
+      >["streamFailure"] = "other";
+      if (code === "ECONNRESET") {
+        streamFailure = "connection-reset";
+      } else if (code === "ETIMEDOUT" || readError.name === "TimeoutError") {
+        streamFailure = "timeout";
+      } else if (readError.name === "AbortError" || code === "ABORT_ERR") {
+        streamFailure = "aborted";
+      }
       const bodyMetadata = {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         contentLength: req.headers.get("content-length"),
         clientDisconnected,
-        error: parseError(error).message,
+        error: readError.message,
         elapsedMs: failedAt - proxyStartMs,
         refusalDetail: {
           receivedBytes,
@@ -1617,7 +1632,7 @@ async function forwardHttpRequest(
       } else {
         logger.error("[Proxy] Failed to read request body", bodyMetadata);
       }
-      return bodyReadFailed(clientDisconnected, "stream-error");
+      return bodyReadFailed(clientDisconnected, "stream-error", streamFailure);
     } finally {
       endBodyUpload();
       resumeIdleTimeout?.();

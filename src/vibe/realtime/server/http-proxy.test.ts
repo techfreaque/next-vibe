@@ -854,7 +854,11 @@ it.each([false, true])(
           if (clientDisconnected) {
             abort.abort();
           }
-          controller.error(new Error("Fixture upload interrupted"));
+          controller.error(
+            Object.assign(new Error("Fixture upload interrupted"), {
+              code: "ECONNRESET",
+            }),
+          );
         },
       },
       { highWaterMark: 0 },
@@ -886,6 +890,7 @@ it.each([false, true])(
       contentLength: null,
       upload: {
         failure: "stream-error",
+        streamFailure: "connection-reset",
         firstChunkAfterMs: expect.any(Number),
         lastChunkBeforeFailureMs: expect.any(Number),
       },

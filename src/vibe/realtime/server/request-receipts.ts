@@ -66,6 +66,7 @@ export interface RequestReceipt {
   /** Progress of a buffered upload that failed before renderer dispatch. */
   upload?: {
     failure: "stream-error" | "length-mismatch";
+    streamFailure?: "aborted" | "timeout" | "connection-reset" | "other";
     firstChunkAfterMs: number | null;
     lastChunkBeforeFailureMs: number | null;
   };
@@ -108,6 +109,9 @@ const receiptSchema = z.object({
   upload: z
     .object({
       failure: z.enum(["stream-error", "length-mismatch"]),
+      streamFailure: z
+        .enum(["aborted", "timeout", "connection-reset", "other"])
+        .optional(),
       firstChunkAfterMs: z.number().nullable(),
       lastChunkBeforeFailureMs: z.number().nullable(),
     })
