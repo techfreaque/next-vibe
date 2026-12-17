@@ -247,14 +247,15 @@ function recordRouteWideStall(
     previous.holdMs >= ROUTE_STALL_HOLD_MS &&
     elapsedSincePrevious >= previous.holdMs &&
     elapsedSincePrevious < previous.holdMs + ROUTE_STALL_HOLD_MS;
-  const holdMs = failedReprobe
-    ? Math.min(
-        Math.max(requestedHoldMs, previous.holdMs * 2),
-        MAX_ESCALATED_ROUTE_STALL_HOLD_MS,
-      )
-    : repeatedOverload
-      ? Math.max(requestedHoldMs, ROUTE_STALL_HOLD_MS)
-      : requestedHoldMs;
+  const holdMs = Math.max(
+    requestedHoldMs,
+    previous === undefined ? 0 : previous.holdMs - elapsedSincePrevious,
+    failedReprobe
+      ? Math.min(previous.holdMs * 2, MAX_ESCALATED_ROUTE_STALL_HOLD_MS)
+      : repeatedOverload
+        ? ROUTE_STALL_HOLD_MS
+        : 0,
+  );
   const record: RouteStallRecord = {
     scope: "route",
     stalledAt: now,

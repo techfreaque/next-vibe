@@ -615,3 +615,20 @@ describe("request-scoped failures never hold a route for everyone (prod 2026-12-
     expect(routeStallRequester(logger)).toBe("thread-a");
   });
 });
+
+
+it("keeps the existing vendor hold when an in-flight request ends with a shorter refusal", () => {
+  const { apiProvider, providerModel } = openUncensoredGlm;
+  const now = 100_000;
+  recordRouteStall(apiProvider, providerModel, {
+    kind: "upstream-overloaded",
+    holdMs: MAX_ESCALATED_ROUTE_STALL_HOLD_MS * 2,
+  }, now);
+  recordRouteStall(apiProvider, providerModel, {
+    kind: "upstream-overloaded",
+    holdMs: 60_000,
+  }, now + 30_000);
+  const end = now + MAX_ESCALATED_ROUTE_STALL_HOLD_MS * 2;
+  expect(isRouteStalled(openUncensoredGlm, end - 1)).toBe(true);
+  expect(isRouteStalled(openUncensoredGlm, end)).toBe(false);
+});
