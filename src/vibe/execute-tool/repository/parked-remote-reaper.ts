@@ -173,36 +173,6 @@ export class ParkedRemoteCallReaper {
       if (!userId || !callId) {
         continue;
       }
-      let connections = connectionsByUser.get(userId);
-      if (!connections) {
-        connections = await db
-          .select({
-            instanceId: remoteConnections.instanceId,
-            isActive: remoteConnections.isActive,
-            transportMode: remoteConnections.transportMode,
-            remoteTransportMode: remoteConnections.remoteTransportMode,
-            remoteUserId: remoteConnections.remoteUserId,
-          })
-          .from(remoteConnections)
-          .where(eq(remoteConnections.userId, userId));
-        connectionsByUser.set(userId, connections);
-      }
-      const connection = connectionForCallId(callId, connections);
-      const presence: PeerPresence =
-        connection === null || !connection.isActive
-          ? {
-              state: "offline",
-              reason: "connection-inactive",
-              liveSockets: 0,
-              lastSeenAgeMs: null,
-            }
-          : await PeerPresenceRepository.resolve({
-              userId,
-              transportMode: connection.transportMode,
-              remoteUserId: connection.remoteUserId,
-              logger,
-            });
-
       const [toolMessage] = row.toolMessageId
         ? await db
             .select({ metadata: chatMessages.metadata })
@@ -233,28 +203,53 @@ export class ParkedRemoteCallReaper {
           ? dispatchedDeadlineAt - parkedAt
           : RemoteDispatch.pendingDeadlineMs(toolDefinition?.timeoutMs);
       const waitedMs = now - parkedAt;
-      const peerLost = presence.state === "offline";
-      const expired = waitedMs > deadlineMs;
-      const resultKey = pendingResultKey(userId, callId);
+      const timely = waitedMs <= deadlineMs + timelyWindowMs;
       let received = row.receivedStatus
         ? { status: row.receivedStatus, output: row.receivedOutput }
         : undefined;
-      if (!received && !peerLost && !expired) {
-        continue;
-      }
-      const timely = waitedMs <= deadlineMs + timelyWindowMs;
-      // A receiver may commit the handoff and exit before reviving the
-      // park. Preserve either outcome if the sweep catches up much later.
-      // Recheck immediately before a failure in case a peer committed its
-      // result between the batch read and the presence check.
+      let connection: PeerConnection | null = null;
+      let presence: PeerPresence | undefined;
       if (!received) {
+        let connections = connectionsByUser.get(userId);
+        if (!connections) {
+          connections = await db
+            .select({
+              instanceId: remoteConnections.instanceId,
+              isActive: remoteConnections.isActive,
+              transportMode: remoteConnections.transportMode,
+              remoteTransportMode: remoteConnections.remoteTransportMode,
+              remoteUserId: remoteConnections.remoteUserId,
+            })
+            .from(remoteConnections)
+            .where(eq(remoteConnections.userId, userId));
+          connectionsByUser.set(userId, connections);
+        }
+        connection = connectionForCallId(callId, connections);
+        presence =
+          connection === null || !connection.isActive
+            ? {
+                state: "offline",
+                reason: "connection-inactive",
+                liveSockets: 0,
+                lastSeenAgeMs: null,
+              }
+            : await PeerPresenceRepository.resolve({
+                userId,
+                transportMode: connection.transportMode,
+                remoteUserId: connection.remoteUserId,
+                logger,
+              });
+        if (presence.state !== "offline" && waitedMs <= deadlineMs) {
+          continue;
+        }
+        // A peer may commit its result while the sweep is checking presence.
         [received] = await db
           .select({
             status: pendingCallResults.status,
             output: pendingCallResults.output,
           })
           .from(pendingCallResults)
-          .where(eq(pendingCallResults.callId, resultKey))
+          .where(eq(pendingCallResults.callId, pendingResultKey(userId, callId)))
           .limit(1);
       }
       if (received) {
@@ -292,6 +287,10 @@ export class ParkedRemoteCallReaper {
         }
         continue;
       }
+      if (!presence) {
+        continue;
+      }
+      const peerLost = presence.state === "offline";
       if (dryRun) {
         result[peerLost ? "peerLost" : "expired"]++;
         continue;

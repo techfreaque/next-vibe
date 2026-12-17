@@ -325,6 +325,7 @@ describe("parked remote-call reaper", () => {
       // would count as peer losses if they occupied either slot.
       expect(result.examined).toBe(2);
       expect(result.peerLost).toBe(0);
+      expect(presence).not.toHaveBeenCalled();
     } finally {
       presence.mockRestore();
     }
