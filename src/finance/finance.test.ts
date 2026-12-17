@@ -49,6 +49,7 @@ import {
   type PaymentStatusValue,
   RefundStatus,
 } from "@/payment/enum";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
 
@@ -1664,6 +1665,68 @@ describe("finance ingest (mocked externals)", () => {
       await db.delete(providerGenerationAttempts).where(
         inArray(providerGenerationAttempts.id, ids),
       );
+    }
+  });
+
+  it("reconciles a billed OpenRouter video refusal with or without a settled lookup", async () => {
+    const from = new Date("2041-01-03T03:00:00Z");
+    const to = new Date("2041-01-03T04:00:00Z");
+    const endedAt = new Date("2041-01-03T03:20:00Z");
+    const id = crypto.randomUUID();
+    const walletId = crypto.randomUUID();
+    const providerJobId = `gen-vid-${id}`;
+    const debit = {
+      walletId,
+      providerJobId,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      createdAt: endedAt,
+    };
+    const evidence = {
+      cost: 1,
+      apiProvider: ApiProvider.OPENROUTER,
+      reason: MEDIA_PROVIDER_REFUSAL_REASON,
+      billingBasis: "upstream_cost",
+    } satisfies NonNullable<typeof creditTransactions.$inferInsert.metadata>;
+    await db.insert(creditWallets).values({ id: walletId });
+    try {
+      await db.insert(providerGenerationAttempts).values({
+        id,
+        apiProvider: ApiProvider.OPENROUTER,
+        generationId: providerJobId,
+        startedAt: endedAt,
+        endedAt,
+        createdAt: endedAt,
+      });
+      await db.insert(creditTransactions).values([
+        { ...debit, metadata: { ...evidence, upstreamCostUsd: 0.125 } },
+        { ...debit, metadata: { ...evidence, upstreamCostUsd: 0.0625 } },
+        {
+          ...debit,
+          metadata: { ...evidence, billingBasis: "token_price", upstreamCostUsd: 1 },
+        },
+        {
+          ...debit,
+          metadata: { ...evidence, upstreamCostUsd: 1 },
+          providerJobId: `${providerJobId}-unmatched`,
+        },
+      ]);
+      expect(await loadOpenRouterReceiptCost(from, to)).toBe(0.1875);
+
+      await db
+        .update(providerGenerationAttempts)
+        .set({ costSource: "generation-lookup", providerCostUsd: 0.1875 })
+        .where(eq(providerGenerationAttempts.id, id));
+      expect(await loadOpenRouterReceiptCost(from, to)).toBe(0.1875);
+    } finally {
+      await db
+        .delete(creditTransactions)
+        .where(eq(creditTransactions.walletId, walletId));
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+      await db
+        .delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, id));
     }
   });
 

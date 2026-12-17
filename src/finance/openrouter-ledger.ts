@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lt, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { creditTransactions } from "@/credits/db";
@@ -8,6 +8,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { allModelDefinitions } from "@/vibe/agent/models/all-models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import type { OpenRouterLedgerCost } from "./openrouter-reconciliation";
@@ -20,21 +21,25 @@ export const openRouterModelSlugs: ReadonlyMap<string, string> = new Map(
   ),
 );
 
-/** Known costs from OpenRouter responses finished inside the counter window. */
+/** Known costs from OpenRouter generations finished inside the counter window. */
 export async function loadOpenRouterReceiptCost(
   from: Date,
   to: Date,
 ): Promise<number> {
   const attempts = providerGenerationAttempts;
+  const reportedCost = sql<number>`case
+    when ${attempts.costSource} = 'stream-usage' then ${attempts.reportedCostUsd}
+    when ${attempts.costSource} = 'generation-lookup' then ${attempts.providerCostUsd}
+  end`;
   const receipts = db
     .select({
-      cost: sql<number>`max(${attempts.reportedCostUsd})`.as("cost"),
+      jobId: sql<string>`${attempts.generationId}`.as("receipt_job_id"),
+      cost: sql<number>`max(${reportedCost})`.as("receipt_cost"),
     })
     .from(attempts)
     .where(
       and(
         eq(attempts.apiProvider, ApiProvider.OPENROUTER),
-        eq(attempts.costSource, "stream-usage"),
         gte(attempts.createdAt, from),
         lt(attempts.createdAt, to),
         gte(attempts.endedAt, from),
@@ -44,14 +49,47 @@ export async function loadOpenRouterReceiptCost(
     )
     .groupBy(attempts.generationId)
     .having(
-      sql`min(${attempts.reportedCostUsd}) = max(${attempts.reportedCostUsd})`,
+      or(
+        sql`min(${reportedCost}) = max(${reportedCost})`,
+        sql`count(${reportedCost}) = 0`,
+      ),
     )
     .as("receipts");
+
+  // A refused video poll can omit the price. Its debit carries the verified
+  // generation lookup cost, split across the packs used for that job.
+  const upstreamCost = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
+  const refusalCosts = db
+    .select({
+      jobId: sql<string>`${creditTransactions.providerJobId}`.as(
+        "refusal_job_id",
+      ),
+      cost: sql<number>`sum((${upstreamCost})::numeric)`.as("refusal_cost"),
+    })
+    .from(creditTransactions)
+    .where(
+      and(
+        eq(creditTransactions.type, CreditTransactionType.USAGE),
+        gte(creditTransactions.createdAt, from),
+        lt(creditTransactions.createdAt, to),
+        isNotNull(creditTransactions.providerJobId),
+        sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER}`,
+        sql`${creditTransactions.metadata}->>'reason' = ${MEDIA_PROVIDER_REFUSAL_REASON}`,
+        sql`${creditTransactions.metadata}->>'billingBasis' = 'upstream_cost'`,
+        sql`jsonb_typeof(${upstreamCost}) = 'number'`,
+      ),
+    )
+    .groupBy(creditTransactions.providerJobId)
+    .as("refusal_costs");
+
   const [total] = await db
     .select({
-      cost: sql<number>`coalesce(sum(${receipts.cost}), 0)`.mapWith(Number),
+      cost: sql<number>`coalesce(sum(coalesce(${receipts.cost}, ${refusalCosts.cost})), 0)`.mapWith(
+        Number,
+      ),
     })
-    .from(receipts);
+    .from(receipts)
+    .leftJoin(refusalCosts, eq(refusalCosts.jobId, receipts.jobId));
   return total?.cost ?? 0;
 }
 
