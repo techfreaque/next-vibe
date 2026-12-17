@@ -473,6 +473,7 @@ describe("AI/ML API catalog routes", () => {
       "google/gemini-4-argon",
       "google/gemini-4-carbon",
       "google/gemini-4-hydrogen",
+      "google/gemini-4-neon",
     ]);
   });
 });
@@ -563,7 +564,10 @@ describe("AI/ML API unavailability by status", () => {
     const options: LanguageModelV4CallOptions = {
       prompt: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
     };
-    await wrapped.doStream(options);
+    const { stream } = await wrapped.doStream(options);
+    expect(await Array.fromAsync(stream)).toEqual([
+      { type: "text-delta", id: "n", delta: "ok" },
+    ]);
     expect(kinds).toEqual(["provider-unreachable"]);
     expect(recovered).toEqual([true]);
     expect(nextCalls).toBe(1);
