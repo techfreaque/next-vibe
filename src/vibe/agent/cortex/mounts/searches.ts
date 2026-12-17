@@ -304,26 +304,38 @@ export async function listSearchPath(
   return [];
 }
 
+function searchCandidates(userId: string): SQL | undefined {
+  return and(
+    eq(chatThreads.userId, userId),
+    eq(chatMessages.role, ChatMessageRole.TOOL),
+    isNotNull(chatMessages.metadata),
+    or(
+      ...SEARCH_TOOL_NAMES.map(
+        (name) =>
+          sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
+      ),
+    ),
+    sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
+  );
+}
+
 export function searchCountExpression(userId: string): SQL {
   const query = db
     .select({ total: sql<string | number>`COUNT(*)` })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(
-      and(
-        eq(chatThreads.userId, userId),
-        eq(chatMessages.role, ChatMessageRole.TOOL),
-        isNotNull(chatMessages.metadata),
-        or(
-          ...SEARCH_TOOL_NAMES.map(
-            (name) =>
-              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
-          ),
-        ),
-        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
-      ),
-    );
+    .where(searchCandidates(userId));
   return sql`(${query})`;
+}
+
+export function searchExistsExpression(userId: string): SQL {
+  const query = db
+    .select({ found: sql`1` })
+    .from(chatMessages)
+    .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
+    .where(searchCandidates(userId))
+    .limit(1);
+  return sql`EXISTS (${query})`;
 }
 
 /** Get the number of completed search results in the user's threads. */

@@ -117,16 +117,20 @@ it("queries only the mount counts rendered in a Cortex prompt", async () => {
     threads: { total: 1, byRoot: { private: 1 } },
     documents: 1,
     uploads: 1,
-    searches: 2,
-    gens: 2,
+    hasSearches: true,
+    hasGenerations: true,
   });
   expect(stages.toSorted()).toEqual([
     "document-count",
-    "search-and-generation-count",
+    "search-and-generation-presence",
     "thread-count",
     "upload-count",
   ]);
   expect(queries.slice(start)).toHaveLength(4);
+  expect(queries.slice(start).find((query) => query.includes('"hasSearches"')))
+    .toMatch(/SELECT EXISTS \(/);
+  expect(await getCortexPromptMountCounts(crypto.randomUUID(), (_, query) => query))
+    .toMatchObject({ hasSearches: false, hasGenerations: false });
 });
 
 it("counts only completed tool rows for searches and generations and uses the partial tool index", async () => {

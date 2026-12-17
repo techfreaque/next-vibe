@@ -136,8 +136,8 @@ export const cortexFragment: SystemPromptFragment = {
       threadCounts: {} as Record<string, number>,
       totalThreads: 0,
       uploadCount: 0,
-      searchCount: 0,
-      genCount: 0,
+      hasSearches: false,
+      hasGenerations: false,
       taskCount: 0,
       languageName,
       localeRoots,
@@ -299,8 +299,6 @@ export const cortexFragment: SystemPromptFragment = {
       );
 
       const uploadCount = counts.uploads;
-      const searchCount = counts.searches;
-      const genCount = counts.gens;
       const taskCount = tasks.totalCount;
 
       const endMemoryPhase = RunningTaskRegistry.beginPhase(
@@ -353,8 +351,8 @@ export const cortexFragment: SystemPromptFragment = {
         threadCounts: counts.threads.byRoot,
         totalThreads: counts.threads.total,
         uploadCount,
-        searchCount,
-        genCount,
+        hasSearches: counts.hasSearches,
+        hasGenerations: counts.hasGenerations,
         taskCount,
       };
 
@@ -391,8 +389,8 @@ export interface CortexRenderData {
   threadCounts: Record<string, number>;
   totalThreads: number;
   uploadCount: number;
-  searchCount: number;
-  genCount: number;
+  hasSearches: boolean;
+  hasGenerations: boolean;
   taskCount: number;
   languageName: string | undefined;
   localeRoots: { memories: string; documents: string };
@@ -436,7 +434,8 @@ export function renderCortexFragment(
     (skillDir?.totalCount ?? 0) === 0 &&
     (favDir?.totalCount ?? 0) === 0 &&
     data.uploadCount === 0 &&
-    data.searchCount === 0;
+    !data.hasSearches &&
+    !data.hasGenerations;
 
   const langNote = data.languageName
     ? `**Language:** Write all content in ${data.languageName} - the user's language.\n`
@@ -495,10 +494,10 @@ const TREE_SPACE = "    ";
 export function renderCortexTree(data: {
   tree: CortexEntry[];
   uploadCount: number;
-  searchCount: number;
-  genCount: number;
+  hasSearches: boolean;
+  hasGenerations: boolean;
 }): string {
-  const { tree, uploadCount, searchCount, genCount } = data;
+  const { tree, uploadCount, hasSearches, hasGenerations } = data;
 
   // Only show non-empty dirs
   const visibleDirs = tree.filter(
@@ -513,11 +512,11 @@ export function renderCortexTree(data: {
       `/uploads/ (${uploadCount} - images, documents, audio, video)`,
     );
   }
-  if (searchCount > 0) {
-    extraLeafs.push(`/searches/ (${searchCount} - by month)`);
+  if (hasSearches) {
+    extraLeafs.push("/searches/ (by month)");
   }
-  if (genCount > 0) {
-    extraLeafs.push(`/gens/ (${genCount} - images, audio, video)`);
+  if (hasGenerations) {
+    extraLeafs.push("/gens/ (images, audio, video)");
   }
 
   const lines: string[] = ["/ (cortex)"];

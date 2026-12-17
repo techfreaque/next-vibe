@@ -450,6 +450,21 @@ export function generationCountExpression(userId: string): SQL {
   return sql`(${chat}) + (${studio})`;
 }
 
+export function generationExistsExpression(userId: string): SQL {
+  const chat = db
+    .select({ found: sql`1` })
+    .from(chatMessages)
+    .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
+    .where(chatGenFilter(userId))
+    .limit(1);
+  const studio = db
+    .select({ found: sql`1` })
+    .from(studioGenerations)
+    .where(studioVideoFilter(userId))
+    .limit(1);
+  return sql`EXISTS (${studio}) OR EXISTS (${chat})`;
+}
+
 /** Get the number of available media generations across chats and Studio. */
 export async function getGenCounts(
   userId: string,

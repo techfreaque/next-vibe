@@ -61,8 +61,8 @@ function makeData(
     threadCounts: {},
     totalThreads: 0,
     uploadCount: 0,
-    searchCount: 0,
-    genCount: 0,
+    hasSearches: false,
+    hasGenerations: false,
     taskCount: 0,
     languageName: undefined,
     localeRoots: DEFAULT_LOCALE_ROOTS,
@@ -155,14 +155,14 @@ describe("renderCortexTree - empty and leaf cases", () => {
   });
 
   it("appends uploads/searches/gens leaf lines at root", () => {
-    const data = makeData({ uploadCount: 3, searchCount: 2, genCount: 1 });
+    const data = makeData({ uploadCount: 3, hasSearches: true, hasGenerations: true });
     const out = renderCortexTree(data);
     expect(out).toBe(
       [
         "/ (cortex)",
         "├── /uploads/ (3 - images, documents, audio, video)",
-        "├── /searches/ (2 - by month)",
-        "└── /gens/ (1 - images, audio, video)",
+        "├── /searches/ (by month)",
+        "└── /gens/ (images, audio, video)",
       ].join("\n"),
     );
   });

@@ -155,8 +155,8 @@ export async function resolveVirtualList(
 
 type TrackMountCount = <T>(stage: string, query: Promise<T>) => Promise<T>;
 
-/** A prompt uses both counts together, so they share one pool checkout. */
-async function getPromptActivityCounts(
+/** Both activity counts share one pool checkout in the Cortex file tree. */
+async function getActivityCounts(
   userId: string,
 ): Promise<{ searches: number; gens: number }> {
   const [{ db }, { searchCountExpression }, { generationCountExpression }] =
@@ -178,16 +178,30 @@ async function getPromptActivityCounts(
   };
 }
 
-async function getWorkspaceMountCounts(
+async function getPromptActivityPresence(
+  userId: string,
+): Promise<{ hasSearches: boolean; hasGenerations: boolean }> {
+  const [{ db }, { searchExistsExpression }, { generationExistsExpression }] =
+    await Promise.all([
+      import("next-vibe/database"),
+      import("./searches"),
+      import("./gens"),
+    ]);
+  const { rows } = await db.execute<{
+    hasSearches: boolean;
+    hasGenerations: boolean;
+  }>(sql`
+    SELECT ${searchExistsExpression(userId)} AS "hasSearches",
+      ${generationExistsExpression(userId)} AS "hasGenerations"
+  `);
+  return rows[0] ?? { hasSearches: false, hasGenerations: false };
+}
+
+async function getWorkspaceFileCounts(
   userId: string,
   trackCount: TrackMountCount,
-): Promise<{
-  documents: number;
-  uploads: number;
-  searches: number;
-  gens: number;
-}> {
-  const [documents, uploads, activity] = await Promise.all([
+): Promise<{ documents: number; uploads: number }> {
+  const [documents, uploads] = await Promise.all([
     trackCount(
       "document-count",
       import("./documents").then((m) => m.countDocuments(userId)),
@@ -196,16 +210,10 @@ async function getWorkspaceMountCounts(
       "upload-count",
       import("./uploads").then((m) => m.getUploadCounts(userId)),
     ),
-    trackCount("search-and-generation-count", getPromptActivityCounts(userId)),
   ]);
-  return {
-    documents,
-    uploads: uploads.total,
-    ...activity,
-  };
+  return { documents, uploads: uploads.total };
 }
 
-/** Count only the mounts the prompt renders. Other prompt reads load their own summaries. */
 export async function getCortexPromptMountCounts(
   userId: string,
   trackCount: TrackMountCount,
@@ -213,17 +221,21 @@ export async function getCortexPromptMountCounts(
   threads: { total: number; byRoot: Record<string, number> };
   documents: number;
   uploads: number;
-  searches: number;
-  gens: number;
+  hasSearches: boolean;
+  hasGenerations: boolean;
 }> {
-  const [threads, workspace] = await Promise.all([
+  const [threads, workspace, activity] = await Promise.all([
     trackCount(
       "thread-count",
       import("./threads").then((m) => m.getThreadCounts(userId)),
     ),
-    getWorkspaceMountCounts(userId, trackCount),
+    getWorkspaceFileCounts(userId, trackCount),
+    trackCount(
+      "search-and-generation-presence",
+      getPromptActivityPresence(userId),
+    ),
   ]);
-  return { threads, ...workspace };
+  return { threads, ...workspace, ...activity };
 }
 
 /** Get counts for all virtual mounts in the tree. */
@@ -265,8 +277,9 @@ export async function getVirtualMountCounts(
       ),
     ]);
 
-  const [workspace, memoryCount, sshCount] = await Promise.all([
-    getWorkspaceMountCounts(userId, trackCount),
+  const [workspace, activity, memoryCount, sshCount] = await Promise.all([
+    getWorkspaceFileCounts(userId, trackCount),
+    trackCount("search-and-generation-count", getActivityCounts(userId)),
     trackCount(
       "memory-count",
       import("./memories-count").then((m) => m.countMemories(userId)),
@@ -284,6 +297,7 @@ export async function getVirtualMountCounts(
     favorites: favoriteCount,
     tasks: taskCount,
     ...workspace,
+    ...activity,
     ssh: sshCount,
   };
 }
