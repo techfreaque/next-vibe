@@ -16,6 +16,8 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
+import { DARK_HEADER_LOGO, LIGHT_HEADER_LOGO } from "./logo-images";
+
 export function Logo({
   locale,
   pathName = "",
@@ -39,11 +41,13 @@ export function Logo({
   );
   const inner = (
     <>
-      {/* Keep the theme-hidden image out of the preload queue. */}
       <Div className={cn("shrink-0", size)}>
         <Image
-          fetchPriority="high"
-          src={`${platform.isReactNative ? envClient.NEXT_PUBLIC_APP_URL : ""}/images/unbottled-icon-white.png`}
+          src={
+            platform.isReactNative
+              ? `${envClient.NEXT_PUBLIC_APP_URL}/images/unbottled-icon-white.png`
+              : DARK_HEADER_LOGO
+          }
           alt={configT("appName")}
           className={cn(
             "hidden dark:block h-full w-auto object-contain",
@@ -54,8 +58,11 @@ export function Logo({
           unoptimized
         />
         <Image
-          fetchPriority="high"
-          src={`${platform.isReactNative ? envClient.NEXT_PUBLIC_APP_URL : ""}/images/unbottled-icon.png`}
+          src={
+            platform.isReactNative
+              ? `${envClient.NEXT_PUBLIC_APP_URL}/images/unbottled-icon.png`
+              : LIGHT_HEADER_LOGO
+          }
           alt={configT("appName")}
           className={cn(
             "hidden light:block h-full w-auto object-contain",
