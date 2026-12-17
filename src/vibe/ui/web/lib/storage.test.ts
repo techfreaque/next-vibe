@@ -767,6 +767,45 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     ]);
   });
 
+  it("saves an oversized draft when IndexedDB returns after both stores refused it", async () => {
+    const key = "chat-draft:large-fixture-attachments";
+    const draft = "x".repeat(1_000);
+    installLocalStorage(new FakeLocalStorage(100));
+    const { backend, data } = createMemoryBackend();
+    const put = backend.put;
+    const doc = new EventTarget();
+    const original = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: Object.assign(doc, { visibilityState: "visible" }),
+    });
+    backend.put = async () => ({
+      ok: false,
+      error: "Internal error opening backing store for indexedDB.open.",
+      stage: "open-request",
+    });
+    try {
+      const store = createLargeStorage(() => backend);
+      await store.setItem(key, draft, logger);
+      expect(await store.getItem(key, logger)).toBe(draft);
+      expect(data.has(key)).toBe(false);
+      doc.dispatchEvent(new Event("visibilitychange"));
+      await Bun.sleep(0);
+      backend.put = put;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      await Bun.sleep(0);
+      expect(data.get(key)).toBe(draft);
+      expect(await createLargeStorage(() => backend).getItem(key, logger)).toBe(draft);
+    } finally {
+      resetQuotaOverflowForTests();
+      if (original) {
+        Object.defineProperty(globalThis, "document", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
   it("keeps edits and deletes readable in the page when WebKit cannot open its database file", async () => {
     installLocalStorage(new FakeLocalStorage());
     const { backend, data } = createMemoryBackend();

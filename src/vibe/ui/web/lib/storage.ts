@@ -1266,7 +1266,9 @@ export function createLargeStorage(
             );
           } else if (
             isHiddenTabWriteRequestWithoutTransaction(retried) ||
-            isReadOnlyOpenFailure(retried)
+            isReadOnlyOpenFailure(retried) ||
+            (quotaOverflow.get(key) === pending.value &&
+              isBackingStoreUnavailable(retried))
           ) {
             await reportIdb(
               backend,
@@ -1589,6 +1591,9 @@ export function createLargeStorage(
         return;
       }
       if (isBackingStoreUnavailable(written)) {
+        if (!currentWrite) {
+          return;
+        }
         // IndexedDB cannot open, so no stale copy can shadow this value on
         // reads (they fall back to localStorage while it stays unavailable).
         logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
@@ -1596,6 +1601,15 @@ export function createLargeStorage(
           valueLength: value.length,
         });
         setLocalItem(key, value, logger);
+        if (
+          quotaOverflow.get(key) === value &&
+          typeof document !== "undefined"
+        ) {
+          // A large draft can exceed Web Storage even on an empty origin.
+          // Keep the edit queued for IndexedDB when the page returns.
+          pendingHiddenWrites.set(key, { value, logger, version });
+          ensureResumeListeners();
+        }
         return;
       }
       // No localStorage fallback: a stale IndexedDB copy would shadow it on
