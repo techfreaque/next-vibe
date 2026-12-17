@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 
 import {
   type ChunkRetryEnvironment,
@@ -10,6 +10,7 @@ import {
   type WebpackChunkRuntime,
   withChunkLoadRetry,
 } from "./chunk-load-retry";
+import * as diagnostics from "./resource-diagnostics";
 
 const CHUNK_URL =
   "https://unbottled.ai/_next/static/chunks/111787.29ce893a04249802.js";
@@ -97,6 +98,27 @@ describe("chunk load retry", () => {
     const record = chunkRetryFor(CHUNK_PATH);
     expect(record?.retryStartedAt).not.toBeNull();
     expect(await record?.settlement).toBe(true);
+  });
+
+  it("uses transport backoff for a chunk that the browser never dispatched", async () => {
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "error",
+      responseStatus: 0,
+      responseSource: "never-sent",
+    });
+    try {
+      const flaky = flakyEnsureChunk([chunkError("error")]);
+      const waitForTransport = mock(async () => undefined);
+      const ensure = withChunkLoadRetry(flaky.ensureChunk, {
+        ...readyEnvironment(),
+        waitForTransport,
+      });
+      await ensure(111787);
+      expect(waitForTransport).toHaveBeenCalledWith(expect.any(Number), true);
+    } finally {
+      timings.mockRestore();
+    }
   });
 
   it("rejects with the second failure and records it when the retry also fails", async () => {

@@ -11,8 +11,9 @@
  *
  * webpack forgets a failed chunk, so asking for it again starts a fresh
  * download. This wrapper retries once when the tab is visible and online, and
- * waits for both first. After a nearby transport loss it gives the browser
- * time to reconnect, unless an API response already proves recovery. It never retries an HTTP
+ * waits for both first. After a nearby transport loss or a download the
+ * browser never dispatched, it gives the browser time to reconnect unless
+ * an API response proves recovery. It never retries an HTTP
  * error (>= 400: stale tab after a deploy, chunk-reload owns that) or the
  * loader's own timeout. The resource listener reads the settlement: a
  * recovered chunk is a counted outcome, a second failure stays a warning.
@@ -40,7 +41,7 @@ export interface ChunkRetryEnvironment {
   isReady: () => boolean;
   getVisibility?: () => DocumentVisibilityState;
   getLastVisibilityChangeAt?: () => number | null;
-  waitForTransport?: (failedAt: number) => Promise<void>;
+  waitForTransport?: (failedAt: number, didNotStart: boolean) => Promise<void>;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
 }
@@ -55,14 +56,17 @@ let trackingVisibility = false;
 // Give the connection the same initial retry backoff as interrupted API reads.
 const TRANSPORT_RETRY_BACKOFF_MS = 1_000;
 
-function waitForChunkTransport(failedAt: number): Promise<void> {
+function waitForChunkTransport(
+  failedAt: number,
+  didNotStart: boolean,
+): Promise<void> {
   const http = nearbyBrowserTransportFailure("http", failedAt);
   const websocket = nearbyBrowserTransportFailure("websocket", failedAt);
   const lastFailureOffset = Math.max(
     http?.offsetMs ?? -Infinity,
     websocket?.offsetMs ?? -Infinity,
   );
-  if (!Number.isFinite(lastFailureOffset)) {
+  if (!didNotStart && !Number.isFinite(lastFailureOffset)) {
     return Promise.resolve();
   }
   // A chunk can be the only pending request. Resume after the backoff even
@@ -72,10 +76,15 @@ function waitForChunkTransport(failedAt: number): Promise<void> {
       stop();
       resolve();
     }, TRANSPORT_RETRY_BACKOFF_MS);
-    const stop = onNextNetworkReachable(() => {
-      clearTimeout(timer);
-      resolve();
-    }, failedAt + lastFailureOffset);
+    const stop = onNextNetworkReachable(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      Number.isFinite(lastFailureOffset)
+        ? failedAt + lastFailureOffset
+        : failedAt,
+    );
   });
 }
 
@@ -156,7 +165,13 @@ export function retryableChunkPath(
   if (error.name !== "ChunkLoadError") {
     return null;
   }
-  const diagnostics = chunkLoadDiagnostics(error.message);
+  return pathForRetry(chunkLoadDiagnostics(error.message), readyAtFailure);
+}
+
+function pathForRetry(
+  diagnostics: ReturnType<typeof chunkLoadDiagnostics>,
+  readyAtFailure: boolean,
+): string | null {
   const status = diagnostics.responseStatus ?? null;
   if (!diagnostics.chunkUrl || (status !== null && status >= 400)) {
     return null;
@@ -225,7 +240,8 @@ export function withChunkLoadRetry(
           webpackRetryStartedAtMs: null,
         };
         failedAttempts.set(error, evidence);
-        const path = retryableChunkPath(error, readyAtFailure);
+        const diagnostics = chunkLoadDiagnostics(error.message);
+        const path = pathForRetry(diagnostics, readyAtFailure);
         if (path === null) {
           return Promise.reject(error);
         }
@@ -243,7 +259,10 @@ export function withChunkLoadRetry(
         };
         rememberSettlement(path, record);
         if (environment.waitForTransport) {
-          await environment.waitForTransport(failedAt);
+          await environment.waitForTransport(
+            failedAt,
+            diagnostics.responseSource === "never-sent",
+          );
         }
         await waitUntilReady(environment);
         record.retryStartedAt = Date.now();
