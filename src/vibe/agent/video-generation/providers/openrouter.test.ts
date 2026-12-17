@@ -431,6 +431,52 @@ it("keeps a billed refusal classified as a refusal when the poll already include
   expect(error).not.toHaveBeenCalled();
 });
 
+it("keeps a Wan input moderation refusal and omits the flagged content", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json(
+          {
+            status: "failed",
+            generation_id: "fixture-wan-generation",
+            error: "Job was rejected (input) The flagged content is fixture[private].",
+          },
+          { headers: { "x-request-id": "fixture-poll" } },
+        ),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "alibaba/wan-3.0",
+    prompt: "fixture",
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      policyRefused: true,
+      stage: "poll",
+      providerJobId: "fixture-wan-generation",
+    },
+  });
+  expect(fetchFixture).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job terminal failure",
+    expect.objectContaining({
+      failureKind: "contentPolicy",
+      providerJobId: "fixture-wan-generation",
+      pollRequestId: "fixture-poll",
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("fixture[private]");
+});
+
 it("names an external frame the serving model could not download", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);

@@ -633,20 +633,39 @@ export async function generateVideoWithOpenRouter(params: {
           ]) ?? null;
         // Veo names its Responsible AI policy. Grok Imagine can omit the bill
         // from the failed poll even when /generation records the charge.
+        const wanInputRefusal =
+          providerModel.startsWith("alibaba/wan-") &&
+          /\brejected\b.{0,30}\(input\)\s+the flagged content is\b/i.test(
+            reason ?? "",
+          );
         const moderationRefusal =
-          reason !== undefined &&
-          ((providerModel.startsWith("google/veo-") &&
-            /\bresponsible ai\b/i.test(reason) &&
-            /\bviolat(?:e[ds]?|ion|ing)\b/i.test(reason)) ||
-            /\b(?:rejected|blocked) by (?:the )?content moderation\b/i.test(
-              reason,
-            ));
+          wanInputRefusal ||
+          (reason !== undefined &&
+            ((providerModel.startsWith("google/veo-") &&
+              /\bresponsible ai\b/i.test(reason) &&
+              /\bviolat(?:e[ds]?|ion|ing)\b/i.test(reason)) ||
+              /\b(?:rejected|blocked) by (?:the )?content moderation\b/i.test(
+                reason,
+              )));
         if (
           statusData.status === "failed" &&
           statusRes.ok &&
           moderationRefusal &&
           !statusData.unsigned_urls?.length
         ) {
+          if (wanInputRefusal) {
+            // The flagged-content suffix can include supplier details about
+            // the uploaded input. Keep the decision and job receipt only.
+            logger.error("[OpenRouter Video] Job terminal failure", {
+              failureKind: "contentPolicy",
+              providerModel,
+              providerJobId,
+              pollRequestId,
+              pollHttpStatus: statusRes.status,
+              submitHttpStatus: submitRes.status,
+              status: statusData.status,
+            });
+          }
           let upstreamCostUsd = statusData.usage?.cost;
           if (
             !upstreamCostUsd &&
