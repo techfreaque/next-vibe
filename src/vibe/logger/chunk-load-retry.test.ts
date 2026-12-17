@@ -27,7 +27,10 @@ function readyEnvironment(): ChunkRetryEnvironment {
 }
 
 /** A tab that starts hidden; `show()` fires the readiness change. */
-function hiddenEnvironment(): ChunkRetryEnvironment & { show: () => void } {
+function hiddenEnvironment(): ChunkRetryEnvironment & {
+  show: () => void;
+  hide: () => void;
+} {
   let ready = false;
   const listeners = new Set<() => void>();
   return {
@@ -37,6 +40,9 @@ function hiddenEnvironment(): ChunkRetryEnvironment & { show: () => void } {
       return (): void => {
         listeners.delete(onChange);
       };
+    },
+    hide: () => {
+      ready = false;
     },
     show: (): void => {
       ready = true;
@@ -145,6 +151,33 @@ describe("chunk load retry", () => {
     environment.show();
     await expect(pending).resolves.toBeUndefined();
     expect(flaky.calls()).toBe(2);
+  });
+
+  it("restarts a second download that failed while the page was suspended", async () => {
+    const environment = hiddenEnvironment();
+    environment.show();
+    const retryStarted = Promise.withResolvers<void>();
+    const interruptedRetry = Promise.withResolvers<void>();
+    const lastAttempt = chunkError("error");
+    let calls = 0;
+    const ensure = withChunkLoadRetry(() => {
+      calls++;
+      if (calls === 2) {
+        retryStarted.resolve();
+        return interruptedRetry.promise;
+      }
+      return Promise.reject(lastAttempt);
+    }, environment);
+    const pending = ensure(111787);
+    await retryStarted.promise;
+    environment.hide();
+    interruptedRetry.reject(chunkError("error"));
+    await Promise.resolve();
+    expect(calls).toBe(2);
+    environment.show();
+    await expect(pending).rejects.toBe(lastAttempt);
+    expect(calls).toBe(3);
+    expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
   });
 
   it("shares the pending retry and terminal receipt with concurrent importers", async () => {

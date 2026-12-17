@@ -1,5 +1,5 @@
 /**
- * One retry for a webpack chunk whose download got no HTTP answer.
+ * Recover a webpack chunk whose download got no HTTP answer.
  *
  * Prod 2026-12-07 (`UKPfGQ4O2Dx4ztjM`, 24 of 102 rows that day): Chromium
  * tabs on the live build lose an app chunk with status 0 and no request
@@ -15,8 +15,8 @@
  * browser never dispatched, it gives the browser time to reconnect unless
  * an API response proves recovery. It never retries an HTTP
  * error (>= 400: stale tab after a deploy, chunk-reload owns that) or the
- * loader's own timeout. The resource listener reads the settlement: a
- * recovered chunk is a counted outcome, a second failure stays a warning.
+ * loader's own timeout while visible and online. If a browser suspends
+ * the retry, let it make one foreground attempt before settling.
  */
 
 import {
@@ -267,7 +267,21 @@ export function withChunkLoadRetry(
         await waitUntilReady(environment);
         record.retryStartedAt = Date.now();
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
-        return ensureChunk(chunkId).then(
+        const retry = ensureChunk(chunkId).catch(async (retryError: Error) => {
+          // A retry that starts in the foreground can still be cut by a tab
+          // switch, as in the iOS WebView report at 09:00 on Dec 17. Reuse
+          // the pending import on return instead of failing it while hidden.
+          if (
+            environment.isReady() ||
+            !(retryError instanceof Error) ||
+            retryableChunkPath(retryError, false) !== path
+          ) {
+            return Promise.reject(retryError);
+          }
+          await waitUntilReady(environment);
+          return ensureChunk(chunkId);
+        });
+        return retry.then(
           () => {
             settle(true);
             return undefined;
