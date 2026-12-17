@@ -90,55 +90,6 @@ import { normalizeMessage } from "./normalize-message";
 import { getStreamProgressTarget } from "./stream-progress";
 import { buildThreadSegments } from "./threaded-view/thread-tree";
 import { ThreadedSegment } from "./threaded-view/view";
-/**
- * Find compaction point indices in a message path.
- * Returns indices where messages have isCompacting = true, sorted ascending.
- */
-function findCompactionIndices(path: ChatMessage[]): number[] {
-  const indices: number[] = [];
-  for (let i = 0; i < path.length; i++) {
-    if (path[i].metadata?.isCompacting) {
-      indices.push(i);
-    }
-  }
-  return indices;
-}
-
-/**
- * Compute the render window start index based on compaction boundaries.
- * Default: keep the last 2 compaction boundaries visible.
- * Each "expansion" step reveals one more older compaction segment.
- *
- * e.g. 4 compaction points [0, 10, 40, 70], expansions=0 → startIndex=10 (shows last 2: idx 1..3)
- *      expansions=1 → startIndex=0 (shows all)
- */
-function computeRenderWindowStart(
-  path: ChatMessage[],
-  expansions: number,
-): { startIndex: number; hasTrimmedMessages: boolean } {
-  const compactionIndices = findCompactionIndices(path);
-
-  // Keep 2 compactions visible by default. Each expansion adds one more.
-  const VISIBLE_COMPACTIONS = 2;
-
-  if (compactionIndices.length <= VISIBLE_COMPACTIONS) {
-    // Not enough compactions to trim anything
-    return { startIndex: 0, hasTrimmedMessages: false };
-  }
-
-  // How many compactions to hide: total - visible - extra expansions
-  const toHide = compactionIndices.length - VISIBLE_COMPACTIONS - expansions;
-
-  if (toHide <= 0) {
-    // Expanded to show everything
-    return { startIndex: 0, hasTrimmedMessages: false };
-  }
-
-  // Start from the compaction at position toHide (0-indexed)
-  const startIndex = compactionIndices[toHide];
-  return { startIndex, hasTrimmedMessages: startIndex > 0 };
-}
-
 interface ChatMessagesProps {
   /** Whether to show the branding logo (sticky inside scroll container) */
   showBranding: boolean;
@@ -329,8 +280,22 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Loading states for branch/history operations
   const [isLoadingBranch, setIsLoadingBranch] = useState(false);
-  const [isLoadingOlderHistory, setIsLoadingOlderHistory] = useState(false);
-  const [isLoadingNewerHistory, setIsLoadingNewerHistory] = useState(false);
+  const [olderHistoryThread, setOlderHistoryThread] = useState<string | null>(
+    null,
+  );
+  const [newerHistoryThread, setNewerHistoryThread] = useState<string | null>(
+    null,
+  );
+  const isLoadingOlderHistory =
+    olderHistoryThread !== null && olderHistoryThread === activeThreadId;
+  const isLoadingNewerHistory =
+    newerHistoryThread !== null && newerHistoryThread === activeThreadId;
+
+  const messagesContainerRef = useRef<DivRefObject>(null);
+  const prevScrollRef = useRef<{
+    scrollTop: number;
+    scrollHeight: number;
+  } | null>(null);
 
   // Abort controllers for in-flight requests (independent lifecycle per thread)
   const olderHistoryAbortRef = useRef<AbortController | null>(null);
@@ -406,7 +371,11 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
           }
           const resolvedLeaf = data.resolvedLeafMessageId;
           const currentLeaf = leafMessageIdRef.current;
-          if (resolvedLeaf && resolvedLeaf !== currentLeaf) {
+          if (
+            resolvedLeaf &&
+            currentLeaf === currentLeafForLoad &&
+            resolvedLeaf !== currentLeaf
+          ) {
             const currentHref = getCurrentUrl();
             if (currentHref) {
               const url = new URL(currentHref);
@@ -469,6 +438,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Abort in-flight history requests when thread changes
   useEffect(() => {
+    prevScrollRef.current = null;
     const threadId = activeThreadId;
     return (): void => {
       if (olderHistoryAbortRef.current || newerHistoryAbortRef.current) {
@@ -493,12 +463,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       const controller = new AbortController();
       olderHistoryAbortRef.current = controller;
       const threadId = activeThreadId;
-      setIsLoadingOlderHistory(true);
+      setOlderHistoryThread(threadId);
 
       const load = async (): Promise<void> => {
         try {
           const response = await executeQuery({
-            endpoint: pathDefinitions.GET,
+            endpoint: messagesDefinition.GET,
             logger,
             requestData: {
               rootFolderId: currentRootFolderId,
@@ -509,89 +479,46 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             user,
           });
 
-          if (controller.signal.aborted) {
+          if (controller.signal.aborted || !response.success) {
             return;
           }
 
-          if (response.success) {
-            const data = response.data;
-
-            // Clear hasOlderHistory flag on the current oldest message
-            const cachedData = apiClient.getEndpointData(
-              messagesDefinition.GET,
-              logger,
-              {
-                urlPathParams: { threadId: activeThreadId },
-                requestData: { rootFolderId: currentRootFolderId },
-              },
-            );
-            const currentOldest = cachedData?.success
-              ? (cachedData.data.messages.find(
-                  (m) => m.id === oldestMessageId,
-                ) ?? null)
-              : null;
-            if (currentOldest) {
-              patchMessage(
-                threadId,
-                currentRootFolderId,
-                logger,
-                oldestMessageId,
-                {
-                  metadata: {
-                    ...currentOldest.metadata,
-                    hasOlderHistory: false,
-                  },
-                },
-              );
-            }
-
-            for (const message of data.messages ?? []) {
-              upsertMessage(threadId, currentRootFolderId, logger, {
-                ...message,
-                createdAt: new Date(message.createdAt),
-                updatedAt: new Date(message.updatedAt),
-              });
-            }
-
-            // Clear stale hasNewerHistory flag if newer chunk already loaded
-            if (data.newerChunkAnchorId) {
-              const cachedAfter = apiClient.getEndpointData(
-                messagesDefinition.GET,
-                logger,
-                {
-                  urlPathParams: { threadId: activeThreadId },
-                  requestData: { rootFolderId: currentRootFolderId },
-                },
-              );
-              const msgs = cachedAfter?.success
-                ? cachedAfter.data.messages
-                : [];
-              const alreadyLoaded = msgs.some(
-                (m) => m.id === data.newerChunkAnchorId,
-              );
-              if (alreadyLoaded) {
-                for (const msg of msgs) {
-                  const meta = msg.metadata;
-                  if (meta?.newerAnchorId === data.newerChunkAnchorId) {
-                    patchMessage(
-                      threadId,
-                      currentRootFolderId,
-                      logger,
-                      msg.id,
-                      {
-                        metadata: {
-                          ...meta,
-                          hasNewerHistory: false,
-                          newerAnchorId: null,
-                        },
-                      },
-                    );
-                    break;
-                  }
-                }
-              }
-            }
+          const container = messagesContainerRef.current;
+          if (container) {
+            prevScrollRef.current = {
+              scrollTop: container.scrollTop,
+              scrollHeight: container.scrollHeight,
+            };
           }
+          // Merge one chronological page for every view and branch. Keep
+          // cached rows when a live event arrived while the request was open.
+          apiClient.updateEndpointData(
+            messagesDefinition.GET,
+            logger,
+            (old) => {
+              if (!old?.success) {
+                return old;
+              }
+              const ids = new Set(
+                old.data.messages.map((message) => message.id),
+              );
+              const older = response.data.messages.filter(
+                (message) => !ids.has(message.id),
+              );
+              return {
+                ...old,
+                data: {
+                  ...old.data,
+                  messages: [...older, ...old.data.messages],
+                  nextBefore: response.data.nextBefore ?? null,
+                },
+              };
+            },
+            {
+              urlPathParams: { threadId },
+              requestData: { rootFolderId: currentRootFolderId },
+            },
+          );
         } catch (error) {
           if (!controller.signal.aborted) {
             logger.error("Chat: Error loading older history", {
@@ -600,8 +527,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             });
           }
         } finally {
-          if (!controller.signal.aborted) {
-            setIsLoadingOlderHistory(false);
+          if (olderHistoryAbortRef.current === controller) {
+            olderHistoryAbortRef.current = null;
+            setOlderHistoryThread(null);
           }
         }
       };
@@ -630,7 +558,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       const controller = new AbortController();
       newerHistoryAbortRef.current = controller;
       const threadId = activeThreadId;
-      setIsLoadingNewerHistory(true);
+      setNewerHistoryThread(threadId);
 
       const load = async (): Promise<void> => {
         try {
@@ -701,8 +629,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             });
           }
         } finally {
-          if (!controller.signal.aborted) {
-            setIsLoadingNewerHistory(false);
+          if (newerHistoryAbortRef.current === controller) {
+            newerHistoryAbortRef.current = null;
+            setNewerHistoryThread(null);
           }
         }
       };
@@ -792,12 +721,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     () => withDetailsDisplay(collapseState, detailsDisplay),
     [collapseState, detailsDisplay],
   );
-  const messagesContainerRef = useRef<DivRefObject>(null);
   const messagesEndRef = useRef<DivRefObject>(null);
-  // Render window: number of compaction segments expanded backwards from the end.
-  // 0 = show only from last compaction forward; 1 = include previous segment; etc.
-  const [renderWindowExpansions, setRenderWindowExpansions] = useState(0);
-  const renderWindowThreadRef = useRef<string | null>(null);
+  const scrollThreadRef = useRef<string | null>(null);
   // Sticky-bottom: true = we are pinned to the bottom and should stay there.
   // Flipped to false the moment the user scrolls up; flipped back when they
   // scroll back down to within BOTTOM_THRESHOLD px of the bottom.
@@ -900,19 +825,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     },
     [realMessages, startRetry],
   );
-
-  // Track compaction count to auto-reset render window when a new compaction appears during streaming
-  const compactionCount = realMessages.filter(
-    (msg) => msg.metadata?.isCompacting === true,
-  ).length;
-  const prevCompactionCountRef = useRef(compactionCount);
-  useEffect(() => {
-    if (compactionCount > prevCompactionCountRef.current) {
-      // New compaction just appeared - reset render window to show from latest compaction
-      setRenderWindowExpansions(0);
-    }
-    prevCompactionCountRef.current = compactionCount;
-  }, [compactionCount]);
 
   // Sticky-bottom scroll listener.
   // On scroll: update stickyBottomRef + userScrolledUp state.
@@ -1058,12 +970,11 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // Track which threads have had their initial scroll-to-bottom performed.
   const initialScrollDoneRef = useRef<Set<string>>(new Set());
 
-  // Reset render window + sticky state when thread changes
+  // Reset scroll state when thread changes
   useEffect(() => {
     const currentThreadId = activeThreadId ?? null;
-    if (renderWindowThreadRef.current !== currentThreadId) {
-      setRenderWindowExpansions(0);
-      renderWindowThreadRef.current = currentThreadId;
+    if (scrollThreadRef.current !== currentThreadId) {
+      scrollThreadRef.current = currentThreadId;
       // New thread: start sticky, clear any in-progress scroll
       stickyBottomRef.current = true;
       smoothScrollingRef.current = false;
@@ -1132,10 +1043,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // After older history inserts above (via button click): restore scroll position so the view doesn't jump.
   // Captures both scrollTop and scrollHeight at click time; restores after messages render.
-  const prevScrollRef = useRef<{
-    scrollTop: number;
-    scrollHeight: number;
-  } | null>(null);
   useLayoutEffect(() => {
     if (!prevScrollRef.current) {
       return;
@@ -1147,26 +1054,24 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     const { scrollTop: prevScrollTop, scrollHeight: prevScrollHeight } =
       prevScrollRef.current;
     const heightDiff = container.scrollHeight - prevScrollHeight;
+    prevScrollRef.current = null;
     if (heightDiff > 0) {
-      // New content inserted above - shift scrollTop by the height increase
       container.scrollTop = prevScrollTop + heightDiff;
-      prevScrollRef.current = null;
     }
-    // If heightDiff <= 0, content not yet rendered - keep ref so next render can adjust.
   });
 
-  // Render window trimming for the linear view: only render from the last
-  // compaction boundary forward to keep DOM size small in long sessions.
-  const linearRenderWindow = computeRenderWindowStart(
-    realPath,
-    renderWindowExpansions,
-  );
+  // A path response can seed the display when the initial message list is
+  // unavailable. Once the list provides a cursor, it owns all older paging.
+  const oldestLoadedId =
+    messagesData?.nextBefore === undefined
+      ? (realPath.find((message) => message.metadata?.hasOlderHistory)?.id ??
+        null)
+      : messagesData.nextBefore;
   const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
   // On md+ a right-aligned user message sits on the same line as the logo.
   // Any other first message (e.g. an AI message opening a public thread) is
   // left-aligned and would hide behind the logo, so it starts below it.
-  const firstMessageBesideLogo =
-    realPath[linearRenderWindow.startIndex]?.role === ChatMessageRole.USER;
+  const firstMessageBesideLogo = realPath[0]?.role === ChatMessageRole.USER;
 
   return (
     <ErrorRetryContext.Provider value={errorActions}>
@@ -1233,6 +1138,26 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                       {ts("loadingOlderMessages")}
                     </Span>
                   </Div>
+                </Div>
+              )}
+              {oldestLoadedId && !isLoadingOlderHistory && (
+                <Div className="flex justify-center py-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    onClick={(): void => {
+                      if (!leafMessageId) {
+                        const currentLeaf = realPath.at(-1);
+                        if (currentLeaf) {
+                          setLeafMessageId(currentLeaf.id);
+                        }
+                      }
+                      loadOlderHistory(oldestLoadedId);
+                    }}
+                  >
+                    {ts("showOlderMessages")}
+                  </Button>
                 </Div>
               )}
               {realMessages.length === 0 && !isLoading && !isLoadingBranch ? (
@@ -1318,171 +1243,91 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                 ))
               ) : (
                 // Linear view (ChatGPT style) - Build path through message tree
-                ((): JSX.Element => {
-                  // Render window trimming: only render from last compaction boundary forward
-                  // to keep DOM size small in long sessions with multiple compactions.
-                  // Expands backwards compaction-by-compaction on scroll-up.
-                  const { startIndex, hasTrimmedMessages } = linearRenderWindow;
-
-                  const visiblePath =
-                    startIndex > 0 ? realPath.slice(startIndex) : realPath;
-
-                  // The oldest loaded message ID for the "load older" request.
-                  // When there are trimmed messages, the oldest LOADED message is realPath[0].
-                  // When nothing is trimmed, it's realPath[0] as well.
-                  const oldestLoadedId = realPath[0]?.id ?? null;
-
-                  return (
-                    <>
-                      {/* Load older history button - shown when oldest message has hasOlderHistory flag */}
-                      {realPath[0]?.metadata?.hasOlderHistory === true &&
-                        !isLoadingOlderHistory &&
-                        oldestLoadedId && (
-                          <Div className="flex justify-center py-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                              onClick={(): void => {
-                                // Anchor the current leaf before loading older history.
-                                if (!leafMessageId) {
-                                  const currentLeaf = realPath.at(-1);
-                                  if (currentLeaf) {
-                                    setLeafMessageId(currentLeaf.id);
-                                  }
-                                }
-                                const container = messagesContainerRef.current;
-                                if (container) {
-                                  prevScrollRef.current = {
-                                    scrollTop: container.scrollTop,
-                                    scrollHeight: container.scrollHeight,
-                                  };
-                                }
-                                loadOlderHistory(oldestLoadedId);
-                              }}
-                            >
-                              {ts("showOlderMessages")}
-                            </Button>
-                          </Div>
-                        )}
-
-                      {/* Render window expand button: expand already-loaded messages backwards */}
-                      {hasTrimmedMessages && (
-                        <Div className="flex justify-center py-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                            onClick={(): void => {
-                              const container = messagesContainerRef.current;
-                              if (container) {
-                                prevScrollRef.current = {
-                                  scrollTop: container.scrollTop,
-                                  scrollHeight: container.scrollHeight,
-                                };
-                              }
-                              setRenderWindowExpansions((prev) => prev + 1);
-                            }}
-                          >
-                            {ts("showOlderMessages")}
-                          </Button>
-                        </Div>
-                      )}
-
-                      <ErrorBoundary locale={locale}>
-                        {viewMode === ViewMode.DEBUG ? (
-                          <DebugLinearMessageView
-                            messages={visiblePath}
-                            streamProgressMessageId={streamProgressMessageId}
-                            branchInfo={branchInfo}
-                            locale={locale}
-                            logger={logger}
-                            currentUserId={currentUserId ?? null}
-                            user={user}
-                            collapseState={collapseState}
-                            rootFolderId={currentRootFolderId}
-                            subFolderId={currentSubFolderId}
-                            onRetryMessage={retryMessage}
-                            onSwitchBranch={handleSwitchBranch}
-                            onBranchMessage={branchMessage}
-                            onStartEdit={startEdit}
-                            onStartRetry={handleLinearStartRetry}
-                            onStartAnswer={startAnswer}
-                            answerAsAI={answerAsAI}
-                            onCancelAction={cancelEditorAction}
-                            editingMessageId={editingMessageId}
-                            retryingMessageId={retryingMessageId}
-                            answeringMessageId={answeringMessageId}
-                            answerContent={answerContent}
-                            onSetAnswerContent={setAnswerContent}
-                            editorAttachments={editorAttachments}
-                            isLoadingRetryAttachments={
-                              isLoadingRetryAttachments
-                            }
-                            selectedSkill={selectedSkill}
-                            selectedModel={selectedModel ?? null}
-                            sendMessage={(params) => {
-                              void sendMessage(params);
-                            }}
-                            onLoadNewerHistory={loadNewerHistory}
-                            isLoadingNewerHistory={isLoadingNewerHistory}
-                            onCancelQueued={cancelQueuedMessage}
-                            onVoteMessage={voteMessage}
-                            ttsAutoplay={effectiveSettings.ttsAutoplay}
-                            voiceId={resolvedVoiceId}
-                            threadId={activeThreadId}
-                          />
-                        ) : (
-                          <DetailsDisplayContext.Provider
-                            value={detailsDisplay}
-                          >
-                            <LinearMessageView
-                              messages={visiblePath}
-                              streamProgressMessageId={streamProgressMessageId}
-                              branchInfo={branchInfo}
-                              locale={locale}
-                              logger={logger}
-                              currentUserId={currentUserId ?? null}
-                              user={user}
-                              collapseState={linearCollapseState}
-                              rootFolderId={currentRootFolderId}
-                              subFolderId={currentSubFolderId}
-                              onRetryMessage={retryMessage}
-                              onSwitchBranch={handleSwitchBranch}
-                              onBranchMessage={branchMessage}
-                              onStartEdit={startEdit}
-                              onStartRetry={handleLinearStartRetry}
-                              onStartAnswer={startAnswer}
-                              answerAsAI={answerAsAI}
-                              onCancelAction={cancelEditorAction}
-                              editingMessageId={editingMessageId}
-                              retryingMessageId={retryingMessageId}
-                              answeringMessageId={answeringMessageId}
-                              answerContent={answerContent}
-                              onSetAnswerContent={setAnswerContent}
-                              editorAttachments={editorAttachments}
-                              isLoadingRetryAttachments={
-                                isLoadingRetryAttachments
-                              }
-                              selectedSkill={selectedSkill}
-                              selectedModel={selectedModel ?? null}
-                              sendMessage={(params) => {
-                                void sendMessage(params);
-                              }}
-                              onLoadNewerHistory={loadNewerHistory}
-                              isLoadingNewerHistory={isLoadingNewerHistory}
-                              onCancelQueued={cancelQueuedMessage}
-                              onVoteMessage={voteMessage}
-                              ttsAutoplay={effectiveSettings.ttsAutoplay}
-                              voiceId={resolvedVoiceId}
-                              threadId={activeThreadId}
-                            />
-                          </DetailsDisplayContext.Provider>
-                        )}
-                      </ErrorBoundary>
-                    </>
-                  );
-                })()
+                <ErrorBoundary locale={locale}>
+                  {viewMode === ViewMode.DEBUG ? (
+                    <DebugLinearMessageView
+                      messages={realPath}
+                      streamProgressMessageId={streamProgressMessageId}
+                      branchInfo={branchInfo}
+                      locale={locale}
+                      logger={logger}
+                      currentUserId={currentUserId ?? null}
+                      user={user}
+                      collapseState={collapseState}
+                      rootFolderId={currentRootFolderId}
+                      subFolderId={currentSubFolderId}
+                      onRetryMessage={retryMessage}
+                      onSwitchBranch={handleSwitchBranch}
+                      onBranchMessage={branchMessage}
+                      onStartEdit={startEdit}
+                      onStartRetry={handleLinearStartRetry}
+                      onStartAnswer={startAnswer}
+                      answerAsAI={answerAsAI}
+                      onCancelAction={cancelEditorAction}
+                      editingMessageId={editingMessageId}
+                      retryingMessageId={retryingMessageId}
+                      answeringMessageId={answeringMessageId}
+                      answerContent={answerContent}
+                      onSetAnswerContent={setAnswerContent}
+                      editorAttachments={editorAttachments}
+                      isLoadingRetryAttachments={isLoadingRetryAttachments}
+                      selectedSkill={selectedSkill}
+                      selectedModel={selectedModel ?? null}
+                      sendMessage={(params) => {
+                        void sendMessage(params);
+                      }}
+                      onLoadNewerHistory={loadNewerHistory}
+                      isLoadingNewerHistory={isLoadingNewerHistory}
+                      onCancelQueued={cancelQueuedMessage}
+                      onVoteMessage={voteMessage}
+                      ttsAutoplay={effectiveSettings.ttsAutoplay}
+                      voiceId={resolvedVoiceId}
+                      threadId={activeThreadId}
+                    />
+                  ) : (
+                    <DetailsDisplayContext.Provider value={detailsDisplay}>
+                      <LinearMessageView
+                        messages={realPath}
+                        streamProgressMessageId={streamProgressMessageId}
+                        branchInfo={branchInfo}
+                        locale={locale}
+                        logger={logger}
+                        currentUserId={currentUserId ?? null}
+                        user={user}
+                        collapseState={linearCollapseState}
+                        rootFolderId={currentRootFolderId}
+                        subFolderId={currentSubFolderId}
+                        onRetryMessage={retryMessage}
+                        onSwitchBranch={handleSwitchBranch}
+                        onBranchMessage={branchMessage}
+                        onStartEdit={startEdit}
+                        onStartRetry={handleLinearStartRetry}
+                        onStartAnswer={startAnswer}
+                        answerAsAI={answerAsAI}
+                        onCancelAction={cancelEditorAction}
+                        editingMessageId={editingMessageId}
+                        retryingMessageId={retryingMessageId}
+                        answeringMessageId={answeringMessageId}
+                        answerContent={answerContent}
+                        onSetAnswerContent={setAnswerContent}
+                        editorAttachments={editorAttachments}
+                        isLoadingRetryAttachments={isLoadingRetryAttachments}
+                        selectedSkill={selectedSkill}
+                        selectedModel={selectedModel ?? null}
+                        sendMessage={(params) => {
+                          void sendMessage(params);
+                        }}
+                        onLoadNewerHistory={loadNewerHistory}
+                        isLoadingNewerHistory={isLoadingNewerHistory}
+                        onCancelQueued={cancelQueuedMessage}
+                        onVoteMessage={voteMessage}
+                        ttsAutoplay={effectiveSettings.ttsAutoplay}
+                        voiceId={resolvedVoiceId}
+                        threadId={activeThreadId}
+                      />
+                    </DetailsDisplayContext.Provider>
+                  )}
+                </ErrorBoundary>
               )}
 
               {/* Loading spinner for newer history - shown while request is in-flight */}

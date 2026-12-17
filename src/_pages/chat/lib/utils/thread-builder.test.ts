@@ -13,7 +13,7 @@
 import { describe, expect, it } from "bun:test";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
-import { deriveBranchIndices } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-branch-management";
+import { deriveBranchIndices, findNewBranchContinuation } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-branch-management";
 
 import { buildMessagePath } from "./thread-builder";
 
@@ -147,6 +147,37 @@ describe("message tree walks on a parentId cycle", () => {
       ids.root,
       ids.firstReply,
       ids.user,
+    ]);
+  });
+});
+
+
+describe("selection when new transcript rows arrive", () => {
+  it("keeps the active leaf when an older page has its own connected chain", () => {
+    const selected = message(ids.leaf, ids.firstReply, ChatMessageRole.USER, 10);
+    const previousIds = new Set([selected.id]);
+    const history = [
+      message(ids.root, null, ChatMessageRole.USER, 1),
+      message(ids.firstReply, ids.root, ChatMessageRole.ASSISTANT, 2),
+    ];
+    expect(findNewBranchContinuation([...history, selected], previousIds, selected.id)).toBeNull();
+  });
+
+  it("follows a live continuation through the compaction marker", () => {
+    const selected = message(ids.user, null, ChatMessageRole.USER, 10);
+    const marker = {
+      ...message(ids.assistant, selected.id, ChatMessageRole.ASSISTANT, 11),
+      metadata: { isCompacting: true },
+    };
+    const continuation = message(ids.leaf, marker.id, ChatMessageRole.ASSISTANT, 12);
+    const other = message(ids.firstReply, ids.root, ChatMessageRole.ASSISTANT, 13);
+    const rows = [selected, marker, continuation, other];
+    const previousIds = new Set([selected.id]);
+    expect(findNewBranchContinuation(rows, previousIds, selected.id)).toBe(continuation.id);
+    expect(buildMessagePath(rows, {}, continuation.id).path.map((msg) => msg.id)).toEqual([
+      selected.id,
+      marker.id,
+      continuation.id,
     ]);
   });
 });

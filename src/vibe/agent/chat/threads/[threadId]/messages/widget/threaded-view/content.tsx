@@ -21,6 +21,7 @@ import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
 import { RemovedAttachments } from "../attachment-moderation";
+import { CompactingMessageRow } from "../compacting-message";
 import { useMessageGroupName } from "../embedded-context";
 import { ErrorMessageBubble } from "../error-message-bubble";
 import { LoadingIndicator } from "../loading-indicator";
@@ -171,6 +172,16 @@ export function ThreadedMessageContent({
             const hasContentAfter = allMessagesInSequence
               .slice(msgIndex + 1)
               .some((m) => (m.content ?? "").trim().length > 0);
+
+            if (msg.metadata?.isCompacting) {
+              return (
+                <CompactingMessageRow
+                  key={msg.id}
+                  message={msg}
+                  locale={locale}
+                />
+              );
+            }
 
             if (msg.role === ChatMessageRole.TOOL && msg.metadata?.toolCall) {
               return (

@@ -110,6 +110,7 @@ export class pathRepository {
         FROM chat_messages m
         INNER JOIN ancestor_chain ac ON m.id = ac."parentId"
         WHERE NOT ac."isCompacting"
+          AND m.thread_id = ${threadId}
           AND m.id != ALL(ac.visited)
           AND ac.depth < 10000
       )
@@ -354,7 +355,12 @@ export class pathRepository {
         const [beforeMsg] = await db
           .select({ parentId: chatMessages.parentId })
           .from(chatMessages)
-          .where(eq(chatMessages.id, data.before))
+          .where(
+            and(
+              eq(chatMessages.id, data.before),
+              eq(chatMessages.threadId, urlPathParams.threadId),
+            ),
+          )
           .limit(1);
         const parentId = beforeMsg?.parentId ?? null;
         if (parentId) {
@@ -363,7 +369,8 @@ export class pathRepository {
       } else if (data.leafMessageId) {
         // Walk DOWN from the provided leafMessageId to the actual latest leaf.
         // When switching branches, the client passes the branch root sibling ID —
-        // we need to follow the newest-child chain to find the true leaf of that branch.
+        // find the latest continuation of that branch, including descendants
+        // created after compaction.
         const latestLeafResult: QueryResult<{ id: string }> = await db.execute<{
           id: string;
         }>(sql`
@@ -379,13 +386,11 @@ export class pathRepository {
             FROM chat_messages m
             INNER JOIN latest_leaf lf ON m.parent_id = lf.id
             WHERE m.thread_id = ${urlPathParams.threadId}
-              -- Stop before crossing into the next chunk (compacting = next chunk header)
-              AND NOT COALESCE((m.metadata->>'isCompacting')::boolean, false)
               AND m.id != ALL(lf.visited)
               AND lf.depth < 10000
           )
           SELECT id FROM latest_leaf
-          ORDER BY depth DESC, created_at DESC
+          ORDER BY created_at DESC, depth DESC, id DESC
           LIMIT 1
         `);
         startId = latestLeafResult.rows[0]?.id ?? data.leafMessageId;

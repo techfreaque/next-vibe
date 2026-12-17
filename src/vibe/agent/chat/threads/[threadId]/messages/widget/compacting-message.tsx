@@ -19,6 +19,7 @@ import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useState } from "react";
 
+import type { ChatMessage } from "../../../../db";
 import { scopedTranslation } from "../i18n";
 
 interface CompactingMessageProps {
@@ -137,5 +138,25 @@ export function CompactingMessage({
         </Div>
       </Div>
     </Div>
+  );
+}
+
+export function CompactingMessageRow({
+  message,
+  locale,
+}: {
+  message: ChatMessage;
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { metadata, content } = message;
+  const isFailed = metadata?.compactingFailed === true;
+  return (
+    <CompactingMessage
+      content={content ?? ""}
+      isStreaming={!isFailed && (metadata?.isStreaming ?? !content)}
+      isFailed={isFailed}
+      compactedMessageCount={metadata?.compactedMessageCount}
+      locale={locale}
+    />
   );
 }

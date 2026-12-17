@@ -109,6 +109,48 @@ export function deriveBranchIndices(
   return Object.keys(indices).length > 0 ? indices : EMPTY_BRANCH_INDICES;
 }
 
+/**
+ * A batch can contain a live continuation or an older history page. Follow
+ * newly loaded children from the selected leaf to tell the two apart.
+ */
+export function findNewBranchContinuation(
+  messages: ChatMessage[],
+  previousIds: ReadonlySet<string>,
+  leafMessageId: string,
+): string | null {
+  const newChildren = new Map<string, ChatMessage[]>();
+  for (const message of messages) {
+    if (
+      !message.parentId ||
+      previousIds.has(message.id) ||
+      message.metadata?.isOptimistic
+    ) {
+      continue;
+    }
+    const children = newChildren.get(message.parentId) ?? [];
+    children.push(message);
+    newChildren.set(message.parentId, children);
+  }
+
+  const pending = [leafMessageId];
+  const visited = new Set(pending);
+  let latest: ChatMessage | undefined;
+  while (pending.length > 0) {
+    const parentId = pending.pop();
+    for (const child of newChildren.get(parentId ?? "") ?? []) {
+      if (visited.has(child.id)) {
+        continue;
+      }
+      visited.add(child.id);
+      pending.push(child.id);
+      if (!latest || child.createdAt >= latest.createdAt) {
+        latest = child;
+      }
+    }
+  }
+  return latest?.id ?? null;
+}
+
 export function useBranchManagement({
   activeThreadMessages,
   leafMessageId,
@@ -134,7 +176,10 @@ export function useBranchManagement({
   const activeThreadMessagesRef = useRef(activeThreadMessages);
 
   // Track message IDs to detect new messages for auto-switch
-  const prevMessageIdsRef = useRef<Set<string>>(new Set());
+  const prevMessageIdsRef = useRef<{
+    threadId: string;
+    ids: Set<string>;
+  } | null>(null);
   const leafMessageIdRef = useRef(leafMessageId);
 
   // Sync latest-value refs after render (layout effects run before passive effects)
@@ -153,56 +198,29 @@ export function useBranchManagement({
       return;
     }
 
-    const messages = activeThreadMessagesRef.current;
     const currentIds = new Set(messageIds ? messageIds.split(",") : []);
-    const prevIds = prevMessageIdsRef.current;
-    prevMessageIdsRef.current = currentIds;
-
-    if (prevIds.size === 0) {
-      // Initial load - don't auto-switch, URL already has the right leaf
-      return;
-    }
-
-    const newMessages = messages
-      .filter((m) => !prevIds.has(m.id) && !m.metadata?.isOptimistic)
-      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-
-    if (newMessages.length === 0) {
-      return;
-    }
-
-    // Auto-switch to the newest new message
-    const newest = newMessages[0];
-    if (!newest) {
-      return;
-    }
+    const previous = prevMessageIdsRef.current;
+    prevMessageIdsRef.current = { threadId, ids: currentIds };
 
     const currentLeaf = leafMessageIdRef.current;
-
-    // Only auto-switch when the new message is a direct child of the current leaf,
-    // OR when new messages form a chain rooted at the current leaf (e.g. wakeUp revival
-    // adds a synthetic user message + AI response in one batch - the AI response's
-    // parentId is the synthetic user message, not currentLeaf directly).
-    // Do NOT auto-switch when:
-    //   - currentLeaf is null (no branch selected - avoid corrupting URL with old messages)
-    //   - loading older history (new messages are not children of the current leaf)
-    if (currentLeaf) {
-      const newMessageIds = new Set(newMessages.map((m) => m.id));
-      const isDirectChild = newest.parentId === currentLeaf;
-      // Chain: newest's parent is also a new message whose parent chain reaches currentLeaf
-      const isChainFromLeaf =
-        !isDirectChild &&
-        !!newest.parentId &&
-        newMessageIds.has(newest.parentId);
-
-      if (isDirectChild || isChainFromLeaf) {
-        logger.debug("[BranchManagement] Auto-switching to new leaf", {
-          newLeaf: newest.id,
-          threadId,
-          isChain: isChainFromLeaf,
-        });
-        setLeafMessageId(newest.id);
-      }
+    if (
+      !currentLeaf ||
+      previous?.threadId !== threadId ||
+      previous.ids.size === 0
+    ) {
+      return;
+    }
+    const newLeaf = findNewBranchContinuation(
+      activeThreadMessagesRef.current,
+      previous.ids,
+      currentLeaf,
+    );
+    if (newLeaf) {
+      logger.debug("[BranchManagement] Auto-switching to new leaf", {
+        newLeaf,
+        threadId,
+      });
+      setLeafMessageId(newLeaf);
     }
   }, [messageIds, threadId, logger, setLeafMessageId]);
 
@@ -219,9 +237,11 @@ export function useBranchManagement({
       // Build children map (sorted by createdAt ascending)
       // Use the ref so this callback stays stable across streaming deltas -
       // it only needs a new identity when threadId or setLeafMessageId change.
+      const loaded = activeThreadMessagesRef.current;
+      const ids = new Set(loaded.map((message) => message.id));
       const childrenByParent = new Map<string | null, ChatMessage[]>();
-      for (const msg of activeThreadMessagesRef.current) {
-        const key = msg.parentId ?? null;
+      for (const msg of loaded) {
+        const key = msg.parentId && ids.has(msg.parentId) ? msg.parentId : null;
         const arr = childrenByParent.get(key) ?? [];
         arr.push(msg);
         childrenByParent.set(key, arr);
@@ -249,7 +269,9 @@ export function useBranchManagement({
       // The chunk contains ALL branch paths so this walk is complete.
       let trueLeafId = targetSibling.id;
       let currentId = targetSibling.id;
-      while (true) {
+      const visited = new Set<string>();
+      while (!visited.has(currentId)) {
+        visited.add(currentId);
         const kids = childrenByParent.get(currentId);
         if (!kids || kids.length === 0) {
           break;

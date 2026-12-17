@@ -44,6 +44,7 @@ import {
   RemoveAttachmentAction,
   RemovedAttachments,
 } from "../attachment-moderation";
+import { CompactingMessageRow } from "../compacting-message";
 import { LoadingIndicator } from "../loading-indicator";
 import { useCanDeleteMessage } from "../message-delete-permission";
 import { MessageEditor } from "../message-editor";
@@ -709,6 +710,16 @@ export const FlatMessage = memo(function FlatMessage({
             const hasContentAfter = allMessagesInSequence
               .slice(msgIndex + 1)
               .some((m) => (m.content ?? "").trim().length > 0);
+
+            if (msg.metadata?.isCompacting) {
+              return (
+                <CompactingMessageRow
+                  key={msg.id}
+                  message={msg}
+                  locale={locale}
+                />
+              );
+            }
 
             if (msg.role === ChatMessageRole.TOOL && msg.metadata?.toolCall) {
               return (
