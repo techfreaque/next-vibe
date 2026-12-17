@@ -102,13 +102,21 @@ describe("network event clock", () => {
     page.setVisible(false);
     now = 6_000;
     page.emit("offline");
+    now = 6_500;
+    page.setVisible(true);
 
     expect(describeNetworkEvents(clock, startedAt, 7_000)).toMatchObject({
       requestTrigger: "steady",
       hiddenDuringRequest: true,
+      lastHiddenAfterStartMs: 300,
+      lastVisibleAfterStartMs: 1_500,
       offlineEventDuringRequest: true,
       onlineEventDuringRequest: false,
       onlineEventBeforeStartMs: null,
+    });
+    expect(describeNetworkEvents(clock, startedAt, 6_200)).toMatchObject({
+      lastHiddenAfterStartMs: 300,
+      lastVisibleAfterStartMs: null,
     });
   });
 });

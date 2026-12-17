@@ -123,6 +123,16 @@ export function describeNetworkEvents(
   startedAt: number,
   failedAt: number,
 ): Record<string, LoggerMetadata> {
+  const hiddenDuringRequest = happenedDuring(
+    clock.lastHiddenAt,
+    startedAt,
+    failedAt,
+  );
+  const visibleDuringRequest = happenedDuring(
+    clock.lastVisibleAt,
+    startedAt,
+    failedAt,
+  );
   return {
     requestTrigger: classifyRequestTrigger(clock, startedAt),
     onlineEventBeforeStartMs: msBefore(clock.lastOnlineAt, startedAt),
@@ -139,10 +149,14 @@ export function describeNetworkEvents(
       startedAt,
       failedAt,
     ),
-    hiddenDuringRequest: happenedDuring(
-      clock.lastHiddenAt,
-      startedAt,
-      failedAt,
-    ),
+    hiddenDuringRequest,
+    lastHiddenAfterStartMs:
+      hiddenDuringRequest && clock.lastHiddenAt !== null
+        ? clock.lastHiddenAt - startedAt
+        : null,
+    lastVisibleAfterStartMs:
+      visibleDuringRequest && clock.lastVisibleAt !== null
+        ? clock.lastVisibleAt - startedAt
+        : null,
   };
 }
