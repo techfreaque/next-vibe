@@ -35,6 +35,7 @@ import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import { SignupBounceReason } from "@/user/public/signup/bounce-reason";
 import { parseDeliveryReport } from "@/user/public/signup/bounces/delivery-report";
 import { accountEmailChallenges } from "@/user/public/verify-email/db";
 
@@ -96,6 +97,7 @@ const EXTRA = {
   signupUnreachable: addr("signup-unreachable"),
   signupDomainChanged: addr("signup-domain-changed"),
   signupDelayed: addr("signup-delayed"),
+  signupConflictingReport: addr("signup-conflicting-report"),
   signupHardBounce: addr("signup-hard-bounce"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
@@ -845,6 +847,24 @@ describe("Unpaid signup series", () => {
       expect(mailer.sent).toHaveLength(1);
       expect((await enrollmentFor(email))?.exitReason).toBe(LifecycleExitReason.SUPPRESSED);
     }
+  });
+
+  it("leaves a recipient eligible when a report names two different lifecycle sends", async () => {
+    const email = EXTRA.signupConflictingReport;
+    await seedSignup(email);
+    const mailer = recordingTransport();
+    const runAt = (now: Date) => runLifecycle({
+      now, settings: live, logger, signupOnly: true, dryRun: false,
+      onlyEmails: [email], transport: mailer.transport,
+    });
+    expect((await runAt(day(1))).sent).toBe(1);
+    expect((await runAt(day(3))).sent).toBe(1);
+    expect(await recordLifecycleDeliveryReport({
+      envelopeMessageId: mailer.sent[0]?.messageId,
+      messageId: mailer.sent[1]?.messageId,
+      failures: [{ recipient: email, reason: SignupBounceReason.MAILBOX_FULL }],
+    }, day(4), "sender@example.com", logger)).toBe(0);
+    expect((await runAt(day(7))).sent).toBe(1);
   });
 
   it("uses the signup language, sends on days 1, 3 and 7, and claims concurrent steps once", async () => {

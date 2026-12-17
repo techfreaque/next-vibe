@@ -70,14 +70,39 @@ export async function recordLifecycleDeliveryReport(
     }
 
     const updated = await db.transaction(async (tx) => {
-      const sends = await tx
-        .update(lifecycleSends)
-        .set({ deliveryFailedAt: receivedAt })
+      // Some reports include both an envelope ID and an original message ID.
+      // If they point to different sends for the recipient, attribution is
+      // ambiguous even when one send already has a recorded failure.
+      const candidates = await tx
+        .select({ id: lifecycleSends.id })
+        .from(lifecycleSends)
         .where(
           and(
             eq(caseFoldedEmailSql(lifecycleSends.email), recipient),
             inArray(lifecycleSends.messageId, ids),
             lte(lifecycleSends.createdAt, new Date(receivedAt.getTime() + 999)),
+          ),
+        )
+        .limit(2);
+      if (candidates.length > 1) {
+        logger.error("lifecycle.delivery.failed", {
+          matchMethod,
+          attribution: "conflicting-send-ids",
+          reason: failure.reason,
+          smtpDelayed: failure.delayed === true,
+        });
+        return [];
+      }
+      const [candidate] = candidates;
+      if (!candidate) {
+        return [];
+      }
+      const sends = await tx
+        .update(lifecycleSends)
+        .set({ deliveryFailedAt: receivedAt })
+        .where(
+          and(
+            eq(lifecycleSends.id, candidate.id),
             isNull(lifecycleSends.deliveryFailedAt),
           ),
         )
