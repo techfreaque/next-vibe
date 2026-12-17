@@ -1044,8 +1044,7 @@ describe("RouteFailoverAttempts receipts", () => {
     spyOn(logger, "info").mockImplementation(() => undefined);
     const body = `${sse(
       { choices: [{ index: 0, delta: { content: "Partial" } }] },
-      { error: { message: "Upstream busy", code: "busy" } },
-    )}data: [DONE]\n\n`;
+    )}data: {"error":\r\ndata: {"message":"Upstream busy","code":"busy"}}\r\n\r\ndata: [DONE]\r\n\r\n`;
     const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
     const attempts = new RouteFailoverAttempts(
       OU_ROUTE,

@@ -44,6 +44,7 @@ import {
   isJsonRecord,
   parseJsonValue,
 } from "./openrouter/routing";
+import { sseEventData, SseEventDecoder } from "./shared/sse-events";
 import {
   readAimlApiCostUsd,
   readNanoGptCostUsd,
@@ -246,16 +247,10 @@ function observeBody(
   apiProvider: ApiProvider,
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  const readLines = (final: boolean): void => {
-    const lines = buffer.split(/\r?\n/);
-    buffer = final ? "" : (lines.pop() ?? "");
-    for (const line of lines) {
-      if (!line.startsWith("data:")) {
-        continue;
-      }
-      const data = line.slice(5).trim();
+  const events = new SseEventDecoder();
+  const readEvents = (bytes?: Uint8Array): void => {
+    for (const event of events.read(bytes)) {
+      const data = sseEventData(event);
       if (data === "[DONE]") {
         attempt.sawTerminalEvent = true;
         continue;
@@ -280,15 +275,13 @@ function observeBody(
         return;
       }
       if (next.done) {
-        buffer += decoder.decode();
-        readLines(true);
+        readEvents();
         end("body");
         controller.close();
         return;
       }
       attempt.wireBytes += next.value.byteLength;
-      buffer += decoder.decode(next.value, { stream: true });
-      readLines(false);
+      readEvents(next.value);
       controller.enqueue(next.value);
     },
     async cancel(reason): Promise<void> {
