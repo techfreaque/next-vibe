@@ -235,7 +235,9 @@ export const translations: typeof enTranslations = {
       balanceCheckFailed:
         "Ihr Guthaben konnte nicht überprüft werden. Bitte versuchen Sie es erneut",
       insufficientCredits:
-        "Sie haben nicht genügend Guthaben für diese Transkription. Bitte fügen Sie mehr Guthaben hinzu, um fortzufahren",
+        "Dein Guthaben reicht bei diesem Tarif für {{minutes}} Min. Audio. Kürze die Aufnahme oder kaufe Guthaben, um fortzufahren.",
+      durationUnavailable:
+        "Die Länge dieser Audiodatei ließ sich nicht ermitteln. Versuche es mit einer anderen Aufnahme oder exportiere sie als MP3 oder WAV.",
     },
     success: {
       title: "Erfolg",

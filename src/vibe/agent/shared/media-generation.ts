@@ -7,6 +7,7 @@ import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   ErrorResponseTypes,
   fail,
@@ -258,6 +259,8 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
 export interface MediaBalanceCheckResult {
   tCredits: CreditsT;
   holdId?: string;
+  publicCapReservationId?: string | null;
+  limitCharge?: (actual: number) => number;
   releaseHold?: (settled?: boolean) => Promise<void>;
 }
 
@@ -274,7 +277,13 @@ export async function checkMediaBalance(
   locale: CountryLanguage,
   logger: EndpointLogger,
   model?: UsageAttribution["modelId"],
-  options?: { reserve?: boolean },
+  options?: {
+    reserve?: boolean;
+    speech?: {
+      insufficientCredits?: (available: number) => TranslatedKeyType;
+      logWalletRefusal?: (available: number, required: number) => void;
+    };
+  },
 ): Promise<ResponseType<MediaBalanceCheckResult>> {
   const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
 
@@ -333,13 +342,19 @@ export async function checkMediaBalance(
       requiredCredits: creditCost,
       stage: "before-provider-request",
     };
-    logger.info(OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE, {
-      refusalDetail,
-    });
+    if (options?.speech?.logWalletRefusal) {
+      options.speech.logWalletRefusal(balanceResult.data.total, creditCost);
+    } else {
+      logger.info(OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE, {
+        refusalDetail,
+      });
+    }
     const refusal = withHttpFailureSource(
       logger,
       fail({
-        message: tCredits("errors.insufficientCredits", { cost: creditCost }),
+        message:
+          options?.speech?.insufficientCredits?.(balanceResult.data.total) ??
+          tCredits("errors.insufficientCredits", { cost: creditCost }),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       }),
       "handler-result",
@@ -354,7 +369,10 @@ export async function checkMediaBalance(
     return refusal;
   }
 
-  if (balanceResult.data.total === balanceResult.data.free) {
+  if (
+    !options?.speech &&
+    balanceResult.data.total === balanceResult.data.free
+  ) {
     // Media settles against the final provider price. The debit checks the
     // cap again, but an already exhausted allowance must stop dispatch.
     const cap = await CreditRepository.checkFeatureFreeTierCap(
@@ -431,11 +449,13 @@ export async function checkMediaBalance(
       const refusal = withHttpFailureSource(
         logger,
         fail({
-          message: heldByOtherRequest
-            ? publicCapTranslation
-                .scopedT(locale)
-                .t("repository.reservedByRunningReply")
-            : tCredits("errors.insufficientCredits", { cost: creditCost }),
+          message:
+            options.speech?.insufficientCredits?.(reservation.data.available) ??
+            (heldByOtherRequest
+              ? publicCapTranslation
+                  .scopedT(locale)
+                  .t("repository.reservedByRunningReply")
+              : tCredits("errors.insufficientCredits", { cost: creditCost })),
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           ...(inFlightAllowance ? { allowance: inFlightAllowance } : {}),
         }),
@@ -457,8 +477,51 @@ export async function checkMediaBalance(
       return refusal;
     }
     const holdId = reservation.data.holdId;
+    let publicCapReservationId: string | null | undefined;
+    if (options.speech) {
+      const cap = await CreditRepository.gateFreeTierCap(
+        user,
+        undefined,
+        creditCost,
+        model,
+        logger,
+        tCredits,
+        locale,
+        reservation.data.spendable,
+        true,
+      ).catch((error: Error) => {
+        logger.error("[Speech] Failed to reserve free-tier allowance", {
+          model,
+          error: error.message,
+        });
+        return fail({
+          message: tCredits("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      });
+      if (!cap.success) {
+        await CreditRepository.releaseCreditHolds([holdId], logger);
+        if (cap.allowance && options.speech.insufficientCredits) {
+          return {
+            ...cap,
+            message: options.speech.insufficientCredits(
+              Math.min(reservation.data.available, cap.allowance.remaining),
+            ),
+          };
+        }
+        return cap;
+      }
+      publicCapReservationId = cap.data?.reservationId ?? null;
+    }
+
     const keepAliveTimer = setInterval(() => {
       void CreditRepository.extendCreditHolds([holdId], logger);
+      if (publicCapReservationId) {
+        void PublicCapRepository.extendReservation(
+          publicCapReservationId,
+          logger,
+        );
+      }
     }, CREDIT_HOLD_KEEPALIVE_MS);
     unrefTimer(keepAliveTimer);
     let released = false;
@@ -468,11 +531,37 @@ export async function checkMediaBalance(
       }
       released = true;
       clearInterval(keepAliveTimer);
+      if (publicCapReservationId && !settled) {
+        await PublicCapRepository.releaseUnusedReservation(
+          publicCapReservationId,
+          logger,
+        );
+      }
       if (!settled) {
         await CreditRepository.releaseCreditHolds([holdId], logger);
       }
     };
-    return success({ tCredits, holdId, releaseHold });
+    return success({
+      tCredits,
+      holdId,
+      releaseHold,
+      publicCapReservationId,
+      limitCharge: options.speech
+        ? (actual) => {
+            if (actual > reservation.data.granted) {
+              logger.error(
+                "[Speech] Provider cost exceeded the reserved catalog price",
+                {
+                  model,
+                  actualCredits: actual,
+                  reservedCredits: reservation.data.granted,
+                },
+              );
+            }
+            return Math.min(actual, reservation.data.granted);
+          }
+        : undefined,
+    });
   }
 
   return success({ tCredits });

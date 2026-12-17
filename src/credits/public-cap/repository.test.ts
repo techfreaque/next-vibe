@@ -943,6 +943,48 @@ describe("PublicCapRepository", () => {
     expect(results.filter((r) => r.success)).toHaveLength(4);
   });
 
+  it("counts exact reservations against chat but releases them by request ID", async () => {
+    await setRow({
+      spendToday: 0,
+      capAmount: 1000,
+      perLeadCap: 1000,
+      perIpCap: 1000,
+    });
+    const poolKey = pool("speech-reservation");
+    const id = lead("speech-reservation");
+    const request = {
+      leadId: id,
+      ipAddress: undefined,
+      expectedCost: 2,
+      model: "speech",
+      reservation: { poolKey, spendable: 4 },
+    };
+    const exact = await PublicCapRepository.gate({
+      ...request,
+      reservation: { ...request.reservation, exact: true },
+    }, logger, defaultLocale);
+    if (!exact.success || !exact.data.reservationId) {
+      expect.unreachable("exact reservation should be granted");
+    }
+    const reservationId = exact.data.reservationId;
+    try {
+      expect((await PublicCapRepository.gate(request, logger, defaultLocale)).success).toBe(true);
+      expect((await PublicCapRepository.gate(request, logger, defaultLocale)).success).toBe(false);
+      await PublicCapRepository.settleSpend(2, logger, { leadId: id, poolKey });
+      const held = await db.select({ id: publicCapReservations.id }).from(publicCapReservations)
+        .where(eq(publicCapReservations.id, reservationId));
+      expect(held).toHaveLength(1);
+      const before = await spend();
+      await PublicCapRepository.settleSpend(1, logger, { leadId: id, reservationId });
+      expect(await spend()).toBeCloseTo(before + 1, 5);
+      const remaining = await db.select({ id: publicCapReservations.id }).from(publicCapReservations)
+        .where(eq(publicCapReservations.id, reservationId));
+      expect(remaining).toHaveLength(0);
+    } finally {
+      await PublicCapRepository.releaseUnusedReservation(reservationId, logger);
+    }
+  });
+
   it("settling a billed turn releases its reservation; expired ones never count", async () => {
     await setRow({
       spendToday: 0,

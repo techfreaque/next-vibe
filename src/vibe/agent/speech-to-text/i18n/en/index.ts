@@ -228,7 +228,9 @@ export const translations = {
       balanceCheckFailed:
         "Unable to check your credit balance. Please try again",
       insufficientCredits:
-        "You don't have enough credits for this transcription. Please add more credits to continue",
+        "Your balance covers {{minutes}} min of audio at this rate. Shorten the recording or buy credits to continue.",
+      durationUnavailable:
+        "We couldn’t measure the length of this audio. Try another recording or export it as MP3 or WAV.",
     },
     success: {
       title: "Success",

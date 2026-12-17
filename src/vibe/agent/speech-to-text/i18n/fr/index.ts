@@ -230,7 +230,9 @@ export const translations: typeof enTranslations = {
       balanceCheckFailed:
         "Impossible de vérifier votre solde de crédits. Réessayez",
       insufficientCredits:
-        "Crédits insuffisants pour cette transcription. Ajoutez des crédits pour continuer",
+        "À ce tarif, ton solde couvre {{minutes}} min d’audio. Raccourcis l’enregistrement ou achète des crédits pour continuer.",
+      durationUnavailable:
+        "Impossible de déterminer la durée de cet audio. Essaie un autre enregistrement ou exporte-le au format MP3 ou WAV.",
     },
     success: {
       title: "Succès",

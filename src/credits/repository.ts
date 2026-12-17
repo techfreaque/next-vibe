@@ -3882,6 +3882,7 @@ export class CreditRepository {
      */
     holdIds?: readonly string[],
     nativeScope?: NativeWalletSettlementScope,
+    publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
     const roundedAmount = Math.round(amount * 1_000_000) / 1_000_000;
@@ -3956,7 +3957,7 @@ export class CreditRepository {
       // Unreserved tools/features are billed up-front here, so gate them below.
       const settlingPreReserved = Boolean(holdIds && holdIds.length > 0);
       let capIpAddress: string | undefined;
-      if (isFreeTierPool && currentLeadId) {
+      if ((isFreeTierPool || publicCapReservationId) && currentLeadId) {
         const [capLead] = await db
           .select({ ipAddress: leads.ipAddress })
           .from(leads)
@@ -4860,12 +4861,26 @@ export class CreditRepository {
       // slightly, which is acceptable (bounded, "slight overshoot is fine").
       // Model usage (allowPartial) settles the reservation its pre-generation
       // gate took, even when nothing free was left to deduct.
-      if (isFreeTierPool && allowPartial) {
-        void PublicCapRepository.settleSpend(freeCreditsDeducted, logger, {
-          leadId: currentLeadId,
-          ipAddress: capIpAddress,
-          poolKey: freeTierPoolKey(pool),
-        });
+      if (
+        (isFreeTierPool && allowPartial) ||
+        typeof publicCapReservationId === "string"
+      ) {
+        const settlement = PublicCapRepository.settleSpend(
+          freeCreditsDeducted,
+          logger,
+          {
+            leadId: currentLeadId,
+            ipAddress: capIpAddress,
+            poolKey:
+              publicCapReservationId === undefined
+                ? freeTierPoolKey(pool)
+                : undefined,
+            reservationId: publicCapReservationId ?? undefined,
+          },
+        );
+        if (typeof publicCapReservationId === "string") {
+          await settlement;
+        }
       } else if (freeCreditsDeducted > 0) {
         void PublicCapRepository.incrementSpend(freeCreditsDeducted, logger, {
           leadId: currentLeadId,
@@ -6213,6 +6228,7 @@ export class CreditRepository {
     attribution?: UsageAttribution,
     upstreamCost?: UsageUpstreamCost,
     holdId?: string,
+    publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
@@ -6256,6 +6272,8 @@ export class CreditRepository {
             }
           : undefined,
         holdId ? [holdId] : undefined,
+        undefined,
+        publicCapReservationId,
       );
 
       if (!result.success) {
@@ -6309,6 +6327,8 @@ export class CreditRepository {
     locale: CountryLanguage,
     attribution?: UsageAttribution,
     upstreamCost?: UsageUpstreamCost,
+    holdId?: string,
+    publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping STT credit deduction - zero cost", { cost });
@@ -6351,6 +6371,9 @@ export class CreditRepository {
               providerJobIds: attribution.providerJobIds,
             }
           : undefined,
+        holdId ? [holdId] : undefined,
+        undefined,
+        publicCapReservationId,
       );
 
       if (!result.success) {
@@ -6924,6 +6947,7 @@ export class CreditRepository {
     t: CreditsT,
     locale: CountryLanguage,
     spendable?: number,
+    exactReservation = false,
   ): Promise<ResponseType<PublicCapAllowance | null>> {
     if (expectedCost <= 0) {
       return success(null);
@@ -6949,13 +6973,25 @@ export class CreditRepository {
     if (!isFreeTierPool) {
       return success(null);
     }
+    if (exactReservation && !ipAddress && user.leadId) {
+      const [lead] = await db
+        .select({ ipAddress: leads.ipAddress })
+        .from(leads)
+        .where(eq(leads.id, user.leadId))
+        .limit(1);
+      ipAddress = lead?.ipAddress ?? undefined;
+    }
     return PublicCapRepository.gate(
       {
         leadId: user.leadId,
         ipAddress,
         expectedCost,
         model,
-        reservation: { poolKey: freeTierPoolKey(pool), spendable },
+        reservation: {
+          poolKey: freeTierPoolKey(pool),
+          spendable,
+          exact: exactReservation,
+        },
         actor: {
           userId: user.isPublic ? undefined : user.id,
           isSignedIn: !user.isPublic,

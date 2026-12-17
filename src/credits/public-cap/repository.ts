@@ -134,6 +134,11 @@ const POOL_EXHAUSTION_LOG_MESSAGES = [
   "[PublicCap] global-cap: free-tier request refused",
 ] as const;
 
+// Both keys share a budget. Legacy settlement can only pop legacy holds.
+function exactReservationPoolKey(poolKey: string): string {
+  return `exact:${poolKey}`;
+}
+
 export interface PublicCapAllowance {
   /** Identifies only the provisional free-tier reservation for this request. */
   reservationId?: string;
@@ -152,7 +157,7 @@ export interface PublicCapGateParams {
    * `spendable` = the pool's free credits at validation time; live
    * reservations of the same pool are subtracted from it.
    */
-  reservation?: { poolKey: string; spendable?: number };
+  reservation?: { poolKey: string; spendable?: number; exact?: boolean };
   /** Who asks: guest (lead only) or a signed-in account without paid credits. */
   actor?: PublicCapActor;
   /**
@@ -1163,7 +1168,7 @@ export class PublicCapRepository {
           ? await tx
               .select({
                 all: sql<string>`coalesce(sum(${publicCapReservations.amount}), 0)`,
-                pool: sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE ${publicCapReservations.poolKey} = ${reservation.poolKey}), 0)`,
+                pool: sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE ${publicCapReservations.poolKey} IN (${reservation.poolKey}, ${exactReservationPoolKey(reservation.poolKey)})), 0)`,
                 lead: leadId
                   ? sql<string>`coalesce(sum(${publicCapReservations.amount}) FILTER (WHERE ${publicCapReservations.leadId} = ${leadId}), 0)`
                   : sql<string>`0`,
@@ -1409,7 +1414,9 @@ export class PublicCapRepository {
         if (reservation) {
           await tx.insert(publicCapReservations).values({
             id: reservationId,
-            poolKey: reservation.poolKey,
+            poolKey: reservation.exact
+              ? exactReservationPoolKey(reservation.poolKey)
+              : reservation.poolKey,
             leadId: leadId ?? null,
             ipHash: ipHash ?? null,
             amount: expectedCost,
@@ -1522,6 +1529,23 @@ export class PublicCapRepository {
     }
   }
 
+  static async extendReservation(
+    reservationId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      await db
+        .update(publicCapReservations)
+        .set({ expiresAt: new Date(Date.now() + RESERVATION_TTL_MS) })
+        .where(eq(publicCapReservations.id, reservationId));
+    } catch (error) {
+      logger.error(
+        "[PublicCap] Failed to extend reservation",
+        parseError(error),
+      );
+    }
+  }
+
   /** Setup ended before the model ran. A retry only deletes the same reservation. */
   static async releaseUnusedReservation(
     reservationId: string,
@@ -1546,10 +1570,22 @@ export class PublicCapRepository {
   static async settleSpend(
     amount: number,
     logger: EndpointLogger,
-    who: { leadId?: string; ipAddress?: string; poolKey?: string },
+    who: {
+      leadId?: string;
+      ipAddress?: string;
+      poolKey?: string;
+      reservationId?: string;
+    },
   ): Promise<void> {
     if (amount > 0) {
       await PublicCapRepository.incrementSpend(amount, logger, who);
+    }
+    if (who.reservationId) {
+      await PublicCapRepository.releaseUnusedReservation(
+        who.reservationId,
+        logger,
+      );
+      return;
     }
     if (!who.poolKey) {
       return;

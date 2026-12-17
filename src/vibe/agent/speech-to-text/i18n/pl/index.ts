@@ -233,7 +233,9 @@ export const translations: typeof enTranslations = {
       balanceCheckFailed:
         "Nie można sprawdzić salda kredytów. Spróbuj ponownie",
       insufficientCredits:
-        "Nie masz wystarczającej liczby kredytów na tę transkrypcję. Dodaj więcej kredytów, aby kontynuować",
+        "Przy tej stawce Twoje saldo wystarczy na {{minutes}} min nagrania. Skróć nagranie lub kup kredyty, aby kontynuować.",
+      durationUnavailable:
+        "Nie udało się ustalić długości nagrania. Spróbuj użyć innego pliku lub wyeksportuj nagranie jako MP3 albo WAV.",
     },
     success: {
       title: "Sukces",

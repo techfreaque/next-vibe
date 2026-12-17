@@ -424,15 +424,25 @@ export class TtsSynthesis {
       node: NODE,
     });
 
+    let creditRefusal: ErrorResponseType | undefined;
     for (const candidate of TtsSynthesis.fallbacks(params)) {
       if (signal.aborted) {
         break;
       }
       if (
         (params.requireMatchingVoice && candidate.id !== primary.id) ||
-        triedProviders.has(candidate.apiProvider) ||
-        (await params.authorizeFallback(candidate))
+        triedProviders.has(candidate.apiProvider)
       ) {
+        continue;
+      }
+      const refusal = await params.authorizeFallback(candidate);
+      if (refusal) {
+        if (
+          refusal.errorType.errorKey ===
+          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+        ) {
+          creditRefusal ??= refusal;
+        }
         continue;
       }
       if (signal.aborted) {
@@ -456,7 +466,7 @@ export class TtsSynthesis {
         node: NODE,
       });
     }
-    return unavailableTtsProvider(t);
+    return creditRefusal ?? unavailableTtsProvider(t);
   }
 
   private static fallbacks(

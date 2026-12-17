@@ -233,7 +233,9 @@ export const translations: typeof enTranslations = {
         "Layanan transkripsi bermasalah. Coba lagi atau hubungi dukungan jika masalah berlanjut.",
       balanceCheckFailed: "Gagal memeriksa saldo kredit. Coba lagi.",
       insufficientCredits:
-        "Kredit untuk transkripsi ini kurang. Tambah kredit untuk melanjutkan.",
+        "Dengan tarif ini, saldomu cukup untuk {{minutes}} menit audio. Persingkat rekaman atau beli kredit untuk melanjutkan.",
+      durationUnavailable:
+        "Durasi audio ini tidak dapat diketahui. Coba rekaman lain atau ekspor ke format MP3 atau WAV.",
     },
     success: {
       title: "Berhasil",

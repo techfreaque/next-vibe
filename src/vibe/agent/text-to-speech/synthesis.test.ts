@@ -621,7 +621,7 @@ describe("shared TTS synthesis fallback", () => {
     );
 
     expect(calls).toEqual([nanoSpeech]);
-    expect(result.message).toBe(t("post.errors.providerUnavailable"));
+    expect(result.message).toBe(t("post.errors.balanceCheckFailed"));
   });
 
   it("does not dispatch an alternate provider after cancellation", async () => {

@@ -22,6 +22,7 @@ import { CreditRepository } from "@/credits/repository";
 import * as fixtures from "../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../env";
 import * as providers from "../env-availability";
+import * as ffmpeg from "../shared/ffmpeg";
 import { EDEN_AI_URLS } from "../models/eden-ai";
 import { ApiProvider } from "../models/models";
 import sttEndpoints, {
@@ -115,6 +116,18 @@ function setup(
       expiresAt: null,
     }),
   );
+  spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(60);
+  spyOn(CreditRepository, "reserveModelRequest").mockImplementation(async ({ desired }) =>
+    success({
+      holdId: crypto.randomUUID(),
+      granted: desired,
+      available: 50,
+      spendable: 50,
+      reserved: 0,
+    }),
+  );
+  spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
+  spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   const deduction = spyOn(
     CreditRepository,
     "deductCreditsForSTT",
@@ -584,6 +597,7 @@ describe("STT wallet refusal", () => {
     const { NextRequest } = await import("next-vibe/ui/lib/request");
     spyOn(providers, "getEnvAvailability").mockResolvedValue(availability);
     spyOn(spending, "protectedBalance").mockResolvedValue(success(0));
+    spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(1);
     spyOn(CreditRepository, "getBalance").mockResolvedValue(
       success({
         total: 0,
@@ -857,5 +871,88 @@ describe("STT network failure diagnostics and failover", () => {
         retryable: true,
       }),
     );
+  });
+});
+
+describe("STT request cost", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  it("measures a long upload and refuses a free account before Eden upload or debit", async () => {
+    // Low-rate PCM keeps this two-hour fixture below the upload size limit.
+    const seconds = 2 * 60 * 60;
+    const rate = 1000;
+    const size = seconds * rate;
+    const bytes = new Uint8Array(44 + size);
+    const header = new DataView(bytes.buffer);
+    const encoder = new TextEncoder();
+    bytes.set(encoder.encode("RIFF"), 0);
+    header.setUint32(4, bytes.length - 8, true);
+    bytes.set(encoder.encode("WAVEfmt "), 8);
+    header.setUint32(16, 16, true);
+    header.setUint16(20, 1, true);
+    header.setUint16(22, 1, true);
+    header.setUint32(24, rate, true);
+    header.setUint32(28, rate, true);
+    header.setUint16(32, 1, true);
+    header.setUint16(34, 8, true);
+    bytes.set(encoder.encode("data"), 36);
+    header.setUint32(40, size, true);
+    const file = new File([bytes], "long.wav", { type: "audio/wav" });
+
+    const fixture = setup();
+    spyOn(ffmpeg, "scanAudioDuration").mockRestore();
+    fixture.providerAvailability.mockResolvedValue({
+      ...availability,
+      nanoGPT: false,
+    });
+    const reserve = spyOn(CreditRepository, "reserveModelRequest");
+    const logger: EndpointLogger = {
+      error: fixture.error,
+      info: fixture.info,
+      warn: fixture.warn,
+      vibe: () => undefined,
+      debug: () => undefined,
+      isDebugEnabled: false,
+    };
+    expect(await ffmpeg.scanAudioDuration(file, new AbortController().signal, logger)).toBe(seconds);
+    const result = await SpeechToTextRepository.transcribe(
+      [file],
+      { isPublic: false, id: crypto.randomUUID(), leadId: user.leadId, roles: [UserPermissionRole.CUSTOMER] },
+      locale,
+      logger,
+      SttModelId.OPENAI_WHISPER,
+      rootlessToolExecutionContext(),
+      { language: "en" },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: { errorKey: "errorTypes.payment_required" },
+    });
+    expect(result.message).toMatch(/covers [\d.,]+ min of audio.*buy credits/);
+    expect(fixture.calls).toEqual([]);
+    expect(reserve).not.toHaveBeenCalled();
+    expect(fixture.deduction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a concurrent request when its full estimate cannot be held", async () => {
+    const fixture = setup();
+    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
+      success({ holdId: null, granted: 0, available: 0, spendable: 50, reserved: 50 }),
+    );
+    expect(await fixture.submit()).toMatchObject({
+      success: false,
+      errorType: { errorKey: "errorTypes.payment_required" },
+    });
+    expect(reserve).toHaveBeenCalledWith(
+      expect.objectContaining({ desired: expect.any(Number), minimum: expect.any(Number) }),
+      expect.anything(),
+      expect.anything(),
+      locale,
+    );
+    expect(fixture.calls).toEqual([]);
+    expect(fixture.deduction).not.toHaveBeenCalled();
   });
 });

@@ -46,7 +46,8 @@ export type FfmpegRunResult =
 function runBinary(
   binary: "ffmpeg" | "ffprobe",
   args: readonly string[],
-  timeoutMs: number,
+  timeoutMs: number | undefined,
+  signal?: AbortSignal,
 ): Promise<FfmpegRunResult> {
   return new Promise((resolve) => {
     let stdout = "";
@@ -54,11 +55,15 @@ function runBinary(
     let timedOut = false;
     const child = spawn(binary, [...args], {
       stdio: ["ignore", "pipe", "pipe"],
+      signal,
     });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGKILL");
-    }, timeoutMs);
+    const timer =
+      timeoutMs === undefined
+        ? undefined
+        : setTimeout(() => {
+            timedOut = true;
+            child.kill("SIGKILL");
+          }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
     });
@@ -279,6 +284,78 @@ export async function probeMediaBytes(
       });
     });
   }
+}
+
+/**
+ * Read the actual audio timeline. Browser WebM recordings can omit container
+ * duration, and uploaded files can declare a duration shorter than the audio.
+ * Demux only supported local media, and decode just the first audio stream.
+ */
+export async function scanAudioDuration(
+  file: File,
+  signal: AbortSignal,
+  logger: EndpointLogger,
+): Promise<number | null> {
+  return withEncodeSlot(async () => {
+    if (signal.aborted) {
+      return null;
+    }
+    const dir = await mkdtemp(path.join(tmpdir(), "vibe-stt-duration-"));
+    try {
+      const input = path.join(dir, "input.media");
+      await writeFile(input, new Uint8Array(await file.arrayBuffer()));
+      const run = await runBinary(
+        "ffmpeg",
+        [
+          "-v",
+          "error",
+          "-nostdin",
+          "-xerror",
+          "-progress",
+          "pipe:1",
+          "-nostats",
+          "-protocol_whitelist",
+          "file",
+          "-format_whitelist",
+          "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
+          "-threads",
+          String(FFMPEG_THREADS),
+          "-i",
+          input,
+          "-map",
+          "0:a:0",
+          "-f",
+          "null",
+          "-",
+        ],
+        undefined,
+        signal,
+      );
+      if (!run.ok) {
+        if (!signal.aborted) {
+          logger.warn("[STT] Could not measure audio duration", {
+            reason: run.reason,
+            detail: run.stderrTail,
+          });
+        }
+        return null;
+      }
+      const time = [...run.stdout.matchAll(/^out_time_us=(\d+)$/gm)].at(
+        -1,
+      )?.[1];
+      const seconds = Number(time) / 1_000_000;
+      return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+    } catch (error) {
+      logger.error("[STT] Failed to read uploaded audio", parseError(error));
+      return null;
+    } finally {
+      await rm(dir, { recursive: true, force: true }).catch((error: Error) => {
+        logger.warn("[ffmpeg] Temp folder not removed", {
+          error: parseError(error).message,
+        });
+      });
+    }
+  });
 }
 
 /** Single-image containers ffprobe reports as a one-frame "video" stream. */

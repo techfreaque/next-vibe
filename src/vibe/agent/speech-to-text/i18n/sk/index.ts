@@ -232,7 +232,9 @@ export const translations: typeof enTranslations = {
       balanceCheckFailed:
         "Zostatok kreditov sa nepodarilo overiť. Skúste to znova.",
       insufficientCredits:
-        "Na tento prepis nemáte dosť kreditov. Doplňte kredity a pokračujte.",
+        "Pri tejto sadzbe ti zostatok vystačí na {{minutes}} min zvuku. Skráť nahrávku alebo si dokúp kredity.",
+      durationUnavailable:
+        "Nepodarilo sa zistiť dĺžku nahrávky. Skús inú nahrávku alebo ju exportuj vo formáte MP3 či WAV.",
     },
     success: {
       title: "Prepis je hotový",

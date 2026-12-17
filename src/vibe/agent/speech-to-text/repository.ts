@@ -9,10 +9,10 @@ import { hostname } from "node:os";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { RequestDefaultsContext } from "next-vibe/core/route/handler";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
-  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   success,
@@ -29,12 +29,8 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { protectedBalance } from "@/credits/anti-farming/spending";
-import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { CreditUsageChannel } from "@/credits/usage-channel";
-import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
-import { formatCreditAmount } from "@/products/credit-money";
+import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
@@ -58,8 +54,13 @@ import {
   edenAiUploadResponseSchema,
   parseEdenAiCost,
 } from "../models/eden-ai";
-import { ApiProvider, calculateSttCreditCost } from "../models/models";
-import { keepsExplicitMediaModel } from "../shared/media-generation";
+import { ApiProvider, providerUsdToCredits } from "../models/models";
+import { scanAudioDuration } from "../shared/ffmpeg";
+import {
+  checkMediaBalance,
+  keepsExplicitMediaModel,
+  type MediaBalanceCheckResult,
+} from "../shared/media-generation";
 import { pollDelay } from "../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -264,9 +265,6 @@ export class SpeechToTextRepository {
 
   /** NanoGPT confirmed the active key has already spent its daily limit. */
   private static nanoGptDailyLimitUntil = 0;
-
-  /** Pre-flight: the balance must cover this many seconds at the model's rate */
-  private static readonly MINIMUM_BALANCE_SECONDS = 5;
 
   private static readonly compatibleTranscriptSchema = z.object({
     id: z.string().optional(),
@@ -677,122 +675,86 @@ export class SpeechToTextRepository {
       });
     }
 
-    const tCredits = creditsScopedTranslation.scopedT(locale).t;
-
-    // Check minimum balance upfront
-    const balanceResult = await CreditRepository.getBalance(
-      user,
-      logger,
-      tCredits,
-      locale,
-    );
-
-    if (!balanceResult.success) {
-      logger.error("[STT] Failed to check balance", {
-        error: balanceResult.message,
-      });
-      return fail({
-        message: t("post.errors.balanceCheckFailed"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+    const durations: number[] = [];
+    for (const file of files) {
+      const duration = await scanAudioDuration(
+        file,
+        toolExecutionContext.abortSignal,
+        logger,
+      );
+      if (duration === null || duration * 1000 < MIN_STT_AUDIO_DURATION_MS) {
+        return fail({
+          message:
+            duration === null
+              ? t("post.errors.durationUnavailable")
+              : t("post.errors.audioTooShort"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      durations.push(duration);
     }
 
-    // Duration is only known after transcription: require at least the
-    // selected model's price for a short clip at its own per-second rate.
-    const authorize = async (
-      modelOption: SttModelOption,
-    ): Promise<ErrorResponseType | undefined> => {
-      const minimumCredits = calculateSttCreditCost(
-        modelOption,
-        SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
-      );
-      if (
-        !user.isPublic &&
-        currentCreditUsageChannel()?.channel === CreditUsageChannel.REMOTE
-      ) {
-        const access = await import("@/api-keys/unlock/remote-inference");
-        const restriction = await access.readRemoteInferenceRestriction(user);
-        const estimate = calculateSttCreditCost(
-          modelOption,
-          Math.max(
-            SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
-            (oggDurationMs ?? 0) / 1000,
-          ),
-        );
-        if (
-          restriction &&
-          (restriction.allowanceRemaining <= 0 ||
-            estimate > restriction.allowanceRemaining)
-        ) {
-          return access.remoteInferenceRefused(restriction, locale);
-        }
-      }
-      const eligible = await protectedBalance(
-        user.id,
-        user.leadId,
-        modelOption.id,
-        balanceResult.data.total,
-        minimumCredits,
-        tCredits,
+    const authorize = (
+      model: SttModelOption,
+    ): Promise<ResponseType<MediaBalanceCheckResult>> =>
+      checkMediaBalance(
+        user,
+        calculateSttCharge(
+          model,
+          durations.map((duration) => ({
+            duration,
+            providerCostUsd: undefined,
+          })),
+        ).credits,
         locale,
-      );
-      if (!eligible.success) {
-        return eligible;
-      }
-      if (balanceResult.data.total < minimumCredits) {
-        // The browser recorder keeps the audio, shows the top-up card and
-        // retries the same file (81919b0ba8), and reports that handled path
-        // as "STT: Recording kept after a credit refusal". The refusal there
-        // is the correct answer, not a fault (prod 12-08 09:25: guest at 0
-        // credits, the client counted the outcome for the same request).
-        // Tools, scripts and alternate routes keep the warning.
-        const browserRecorder =
-          modelOption === primary &&
-          toolExecutionContext.callerToolCallId === undefined &&
-          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
-            "same-origin";
-        const refusalLogMeta = {
-          balance: balanceResult.data.total,
-          minimum: minimumCredits,
-          sttModelId: modelOption.id,
-          apiProvider: modelOption.apiProvider,
-        };
-        if (browserRecorder) {
-          logger.info("[STT] Insufficient credits", refusalLogMeta);
-        } else {
-          logger.warn("[STT] Insufficient credits", refusalLogMeta);
-        }
-        const refusal = withHttpFailureSource(
-          logger,
-          fail({
-            message: t("post.errors.insufficientCredits", {
-              balance: formatCreditAmount(balanceResult.data.total, locale),
-              minimum: formatCreditAmount(minimumCredits, locale),
-            }),
-            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-          }),
-          "handler-result",
-          "speech-wallet-below-minimum",
-          {
-            model: modelOption.id,
-            balanceCredits: balanceResult.data.total,
-            eligibleCredits: eligible.data,
-            requiredCredits: minimumCredits,
-            minimumClipSeconds: SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
+        logger,
+        model.id,
+        {
+          reserve: true,
+          speech: {
+            logWalletRefusal: (balance, minimum) => {
+              const fields = {
+                balance,
+                minimum,
+                sttModelId: model.id,
+                apiProvider: model.apiProvider,
+              };
+              if (
+                model === primary &&
+                toolExecutionContext.callerToolCallId === undefined &&
+                httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+                  "same-origin"
+              ) {
+                logger.info("[STT] Insufficient credits", fields);
+              } else {
+                logger.warn("[STT] Insufficient credits", fields);
+              }
+            },
+            insufficientCredits: (available) => {
+              const pricePerSecond = providerUsdToCredits(
+                model.creditCostPerSecond * CREDIT_VALUE_USD,
+                model.apiProvider,
+              );
+              const wholeTenths = Math.floor((available + 1e-9) * 10) / 10;
+              const seconds = wholeTenths / pricePerSecond;
+              const billableSeconds = model.roundUpAudioSeconds
+                ? Math.floor(seconds)
+                : seconds;
+              const minutes = Math.floor((billableSeconds / 60) * 100) / 100;
+              return t("post.errors.insufficientCredits", {
+                minutes: new Intl.NumberFormat(toIntlLocale(locale), {
+                  maximumFractionDigits: 2,
+                }).format(minutes),
+              });
+            },
           },
-        );
-        if (browserRecorder) {
-          markHttpRefusalReported(refusal);
-        }
-        return refusal;
-      }
-
-      return undefined;
-    };
-    const refusal = await authorize(primary);
-    if (refusal) {
-      return refusal;
+        },
+      );
+    const initialReservation = await authorize(primary);
+    if (!initialReservation.success) {
+      return initialReservation;
     }
+    let reservation = initialReservation.data;
 
     // One fixture-aware fetch per transcription - carries the repeat counter
     // for poll loops, so it must not be recreated per call.
@@ -947,9 +909,18 @@ export class SpeechToTextRepository {
         ) {
           break;
         }
-        if (await authorize(alternate)) {
+        await reservation.releaseHold?.();
+        const alternateReservation = await authorize(alternate);
+        if (!alternateReservation.success) {
+          if (
+            alternateReservation.errorType.errorKey ===
+            ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+          ) {
+            return alternateReservation;
+          }
           continue;
         }
+        reservation = alternateReservation.data;
         logger.warn("[STT] Trying an alternate transcription route", {
           provider: modelOption.apiProvider,
           model: modelOption.id,
@@ -969,6 +940,117 @@ export class SpeechToTextRepository {
         results = await transcribeFiles(modelOption);
       }
       const failed = results.find((result) => !result.success);
+      const measuredDuration = (reported: number, index: number): number =>
+        reported > 0 ? reported : durations[index];
+
+      // Aggregate results
+      const transcriptionResult = {
+        success: true as const,
+        text: results
+          .map((r) => (r.success ? r.data.text : ""))
+          .join(" ")
+          .trim(),
+        confidence: ((): number | undefined => {
+          const withConf = results.filter(
+            (r) =>
+              r.success &&
+              r.data.confidence !== null &&
+              r.data.confidence !== undefined,
+          );
+          if (withConf.length === 0) {
+            return undefined;
+          }
+          return (
+            withConf.reduce(
+              (sum, r) => sum + (r.success ? (r.data.confidence ?? 0) : 0),
+              0,
+            ) / withConf.length
+          );
+        })(),
+        duration: results.reduce(
+          (sum, r, index) =>
+            sum + (r.success ? measuredDuration(r.data.duration, index) : 0),
+          0,
+        ),
+      };
+
+      const { text, confidence, duration } = transcriptionResult;
+
+      // Bill per chunk: the provider's reported cost when it gave one, else
+      // the model's own per-second rate x duration. One markup + rounding.
+      const charge = calculateSttCharge(
+        modelOption,
+        results.flatMap((r, index) =>
+          r.success
+            ? [
+                {
+                  duration: measuredDuration(r.data.duration, index),
+                  providerCostUsd: r.data.providerCostUsd,
+                },
+              ]
+            : [],
+        ),
+      );
+      const creditsNeeded =
+        reservation.limitCharge?.(charge.credits) ?? charge.credits;
+      logger.debug("[STT] Transcription successful", {
+        textLength: text.length,
+        sttModelId: modelOption.id,
+        apiProvider: modelOption.apiProvider,
+        duration,
+        creditsNeeded,
+        providerCostChunks: charge.providerCostChunks,
+        creditCostPerSecond: modelOption.creditCostPerSecond,
+      });
+
+      const providerJobs = mergeProviderJobIds(
+        results.map((r) => (r.success ? r.data.providerJobId : undefined)),
+      );
+      if (providerJobs.providerJobId) {
+        onProviderJobId?.(providerJobs.providerJobId);
+      }
+
+      if (creditsNeeded > 0) {
+        // Deduct credits AFTER successful completion
+        const deductResult = await CreditRepository.deductCreditsForSTT(
+          user,
+          creditsNeeded,
+          logger,
+          reservation.tCredits,
+          locale,
+          {
+            modelId: modelOption.id,
+            apiProvider: modelOption.apiProvider,
+            ...providerJobs,
+          },
+          buildSttUpstreamCost(modelOption.apiProvider, charge),
+          reservation.holdId,
+          reservation.publicCapReservationId,
+        );
+
+        if (!deductResult.success) {
+          logger.error("[STT] Failed to deduct credits", {
+            creditsNeeded,
+            duration,
+          });
+          return fail({
+            message: t("post.errors.creditsFailed", {
+              error: deductResult.message,
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_ERROR,
+          });
+        }
+
+        if (deductResult.data.partialDeduction) {
+          logger.debug("[STT] Partial credit deduction (insufficient funds)", {
+            requestedCost: creditsNeeded,
+            duration,
+          });
+        }
+
+        await reservation.releaseHold?.(true);
+      }
+
       if (failed) {
         if (
           language &&
@@ -997,117 +1079,6 @@ export class SpeechToTextRepository {
         return failed;
       }
 
-      // Aggregate results
-      const transcriptionResult = {
-        success: true as const,
-        text: results
-          .map((r) => (r.success ? r.data.text : ""))
-          .join(" ")
-          .trim(),
-        confidence: ((): number | undefined => {
-          const withConf = results.filter(
-            (r) =>
-              r.success &&
-              r.data.confidence !== null &&
-              r.data.confidence !== undefined,
-          );
-          if (withConf.length === 0) {
-            return undefined;
-          }
-          return (
-            withConf.reduce(
-              (sum, r) => sum + (r.success ? (r.data.confidence ?? 0) : 0),
-              0,
-            ) / withConf.length
-          );
-        })(),
-        duration: results.reduce(
-          (sum, r) => sum + (r.success ? r.data.duration : 0),
-          0,
-        ),
-      };
-
-      const { text, confidence, duration } = transcriptionResult;
-
-      // Bill per chunk: the provider's reported cost when it gave one, else
-      // the model's own per-second rate x duration. One markup + rounding.
-      const charge = calculateSttCharge(
-        modelOption,
-        results.flatMap((r) =>
-          r.success
-            ? [
-                {
-                  duration: r.data.duration,
-                  providerCostUsd: r.data.providerCostUsd,
-                },
-              ]
-            : [],
-        ),
-      );
-      const creditsNeeded = charge.credits;
-      if (charge.minimumChunks > 0) {
-        logger.error(
-          "[STT] Provider did not return cost or duration - charging 1-second minimum",
-          {
-            sttModelId: modelOption.id,
-            apiProvider: modelOption.apiProvider,
-            chunks: charge.minimumChunks,
-          },
-        );
-      }
-
-      logger.debug("[STT] Transcription successful", {
-        textLength: text.length,
-        sttModelId: modelOption.id,
-        apiProvider: modelOption.apiProvider,
-        duration,
-        creditsNeeded,
-        providerCostChunks: charge.providerCostChunks,
-        creditCostPerSecond: modelOption.creditCostPerSecond,
-      });
-
-      const providerJobs = mergeProviderJobIds(
-        results.map((r) => (r.success ? r.data.providerJobId : undefined)),
-      );
-      if (providerJobs.providerJobId) {
-        onProviderJobId?.(providerJobs.providerJobId);
-      }
-
-      // Deduct credits AFTER successful completion
-      const deductResult = await CreditRepository.deductCreditsForSTT(
-        user,
-        creditsNeeded,
-        logger,
-        tCredits,
-        locale,
-        {
-          modelId: modelOption.id,
-          apiProvider: modelOption.apiProvider,
-          ...providerJobs,
-        },
-        buildSttUpstreamCost(modelOption.apiProvider, charge),
-      );
-
-      if (!deductResult.success) {
-        logger.error("[STT] Failed to deduct credits", {
-          creditsNeeded,
-          duration,
-        });
-        return fail({
-          message: t("post.errors.creditsFailed", {
-            error: deductResult.message,
-          }),
-          errorType: ErrorResponseTypes.PAYMENT_ERROR,
-        });
-      }
-
-      if (deductResult.data.partialDeduction) {
-        logger.debug("[STT] Partial credit deduction (insufficient funds)", {
-          requestedCost: creditsNeeded,
-          duration,
-        });
-      }
-
       if (modelOption !== routes[0]) {
         logger.info("[STT] Alternate transcription route completed", {
           provider: modelOption.apiProvider,
@@ -1119,7 +1090,7 @@ export class SpeechToTextRepository {
       // Segments of later chunks start where the earlier chunks ended.
       let offset = 0;
       let segments: SttSegment[] | undefined = [];
-      for (const r of results) {
+      for (const [index, r] of results.entries()) {
         if (!r.success) {
           continue;
         }
@@ -1134,7 +1105,7 @@ export class SpeechToTextRepository {
             text: segment.text,
           });
         }
-        offset += r.data.duration;
+        offset += measuredDuration(r.data.duration, index);
       }
 
       return success({
@@ -1159,6 +1130,8 @@ export class SpeechToTextRepository {
         message: t("post.errors.transcriptionFailed", { error: errorMessage }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
+    } finally {
+      await reservation.releaseHold?.();
     }
   }
 
