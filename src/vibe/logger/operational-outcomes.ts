@@ -86,6 +86,10 @@ export const OperationalOutcome = {
     "[storage] Host app WebView has no Web Storage, page uses in-memory storage",
   WS_HANDSHAKE_ALTERED_BY_NETWORK:
     "[WS Client] Handshakes refused because a proxy on the visitor's path altered them",
+  WS_EVENT_STREAM_FALLBACK:
+    "[WS Client] WebSocket handshakes never opened, live events moved to the HTTP event stream",
+  WS_EVENT_STREAM_UPGRADED:
+    "[WS Client] WebSocket opened again, live events moved back from the HTTP event stream",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
   WS_CONNECTOR_IDLE_REAPED:
     "[WS] Reaped a peer connector socket after previous pongs",
@@ -526,6 +530,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
   OperationalOutcome.WS_HANDSHAKE_ALTERED_BY_NETWORK,
+  OperationalOutcome.WS_EVENT_STREAM_FALLBACK,
+  OperationalOutcome.WS_EVENT_STREAM_UPGRADED,
   OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,

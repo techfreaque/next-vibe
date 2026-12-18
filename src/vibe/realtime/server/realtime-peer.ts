@@ -1,0 +1,46 @@
+/**
+ * What the hub needs from a browser connection, whatever carries it: a Bun
+ * ServerWebSocket (`/ws`) or an HTTP event stream (`/ws/events`, the fallback
+ * for visitors whose path blocks the WebSocket upgrade). Channel sets, the
+ * client registry, the deploy drain, account rechecks and public-folder
+ * revocation all work on this surface, so both transports behave alike.
+ */
+
+import type { WsConnectionData } from "../core/types";
+import type { authenticateWsRequest } from "./ws-channel-auth";
+
+/** Connection data of a hub client (proxied HMR sockets carry `proxyWs`). */
+export interface WsConnectionDataWithProxy extends WsConnectionData {
+  socketAuthSource?: NonNullable<
+    Awaited<ReturnType<typeof authenticateWsRequest>>
+  >["source"];
+  guestIdentityRefreshSent?: boolean;
+  securityIp?: string | null;
+  browserHandshake?: boolean;
+  transportPeerPort?: number;
+  upgradeEvidence?: {
+    documentBuildId: string | null;
+    ingressRequestId: string | null;
+    previousSocketRequestId: string | null;
+    initialChannelRequested: boolean;
+    clientRetried: boolean;
+    originRelation: string;
+  };
+  deniedSubscriptions?: number;
+  replayWriteReports?: number;
+  proxyWs?: WebSocket;
+  /** Set on `/ws/events` peers: the connection is an HTTP event stream. */
+  eventStream?: boolean;
+}
+
+/** Bun's ServerWebSocket<WsConnectionDataWithProxy> satisfies this. */
+export interface RealtimePeer {
+  readonly data: WsConnectionDataWithProxy;
+  /** RFC 6455 ready states: 0 connecting, 1 open, 2 closing, 3 closed. */
+  readonly readyState: number;
+  /** Bytes written (> 0), queued under backpressure (-1) or dropped (0). */
+  send(payload: string): number;
+  close(code?: number, reason?: string): void;
+  terminate(): void;
+  getBufferedAmount(): number;
+}

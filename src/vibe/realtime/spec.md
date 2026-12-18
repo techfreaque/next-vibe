@@ -340,6 +340,34 @@ are released by their effect cleanups, so each cache key keeps one subscription.
 
 ---
 
+## HTTP event stream fallback
+
+Some visitors' paths (extensions, corporate proxies, carrier middleboxes) block
+the HTTP/1.1 WebSocket upgrade while ordinary HTTPS gets through. After two
+handshakes of a visible, online tab that never opened (or one the hub saw
+altered, see `core/handshake-refusal.ts`), the client moves the same channels to
+an HTTP event stream (`core/event-stream.ts`):
+
+- `GET /ws/events` (same query as `/ws`) is answered by the hub itself as
+  `text/event-stream`: `event: open` with the stream id, then exactly the frame
+  strings a socket would receive, `event: close` with code and reason before the
+  body ends. Auth is `authenticateWsRequest`, like the upgrade.
+- `POST /ws/events?streamId=…` carries the frames the socket would `send()`
+  (`["<subscribe frame>", …]`). They run through the same handler as socket
+  messages: account check, frame validation, `authorizeWsChannel`, replay + ack.
+  404 = this node holds no such stream: the page reconnects and resubscribes.
+- Server side both transports are a `RealtimePeer` (`server/realtime-peer.ts`):
+  channel sets, the deploy drain (1012), account rechecks, public-folder
+  revocation and `clientCount` treat them alike.
+- Client side `EventStreamSocket` (`client/event-stream-socket.ts`) implements
+  the part of WebSocket the client uses; the page registers it with
+  `registerEventStreamTransport`. A background WebSocket probe moves the tab
+  back once an upgrade opens again; channels resubscribe with their cursors, so
+  the switch loses and doubles nothing. Both switches log an info outcome
+  (`WS_EVENT_STREAM_FALLBACK` with the reason, `WS_EVENT_STREAM_UPGRADED`).
+
+---
+
 ## Cross-Instance Relay
 
 The transport is **a regular endpoint event** — not a bespoke channel. The bridge

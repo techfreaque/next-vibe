@@ -1,9 +1,8 @@
-import type { ServerWebSocket } from "bun";
-
 import type { WsGuestIdentityChangedFrame } from "../core/types";
+import type { RealtimePeer } from "./realtime-peer";
 
 export function sendWsIdentityRefresh(
-  socket: Pick<ServerWebSocket, "readyState" | "send" | "terminate">,
+  socket: Pick<RealtimePeer, "readyState" | "send" | "terminate">,
 ): "dropped" | "queued" | "sent" {
   const frame: WsGuestIdentityChangedFrame = { type: "guest-identity-changed" };
   const sent = socket.send(JSON.stringify(frame));

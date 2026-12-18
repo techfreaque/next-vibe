@@ -55,9 +55,11 @@ import {
   type ChannelResyncRequest,
   getChannelCursor,
   onChannelResync,
+  registerEventStreamTransport,
   registerWsTicketProvider,
   subscribeToChannel,
 } from "../../realtime/client/client";
+import { createEventStreamSocket } from "../../realtime/client/event-stream-socket";
 import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider";
 import {
   buildUserWsChannel,
@@ -343,6 +345,15 @@ export function useEndpointSubscription(
       createWsTicketProvider(user, locale, logger),
     );
   }, [user, isLeadlessGuest, locale, logger]);
+
+  // The HTTP event stream the socket moves to when WebSocket handshakes
+  // cannot pass the visitor's network. Each mount registers its own
+  // wrapper, so an unmount never clears another subscriber's registration.
+  useEffect(
+    (): (() => void) =>
+      registerEventStreamTransport((url) => createEventStreamSocket(url)),
+    [],
+  );
 
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);

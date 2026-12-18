@@ -24,6 +24,7 @@ let subscribeCount = 0;
 
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider: (): (() => void) => (): void => undefined,
+  registerEventStreamTransport: (): (() => void) => (): void => undefined,
   subscribeToChannel: (): (() => void) => {
     subscribeCount++;
     return (): void => undefined;

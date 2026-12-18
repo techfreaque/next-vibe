@@ -35,6 +35,28 @@ class App(BaseHTTPRequestHandler):
 
     def respond(self):
         server = self.server
+        if urlsplit(self.path).path == "/ws/events":
+            # The HTTP event stream (fallback for a blocked WebSocket upgrade):
+            # the first event must reach the browser while the stream is open.
+            server.calls.append((self.command, urlsplit(self.path).path))
+            if self.command == "POST":
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(204)
+                self.send_header("X-HA-Upstream", server.name)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-store, no-transform")
+            self.send_header("X-HA-Upstream", server.name)
+            self.end_headers()
+            self.wfile.write(b"event: open\ndata: {}\n\ndata: one\n\n")
+            self.wfile.flush()
+            server.event_stream_started.set()
+            if server.event_stream_release.wait(timeout=5):
+                self.wfile.write(b"data: two\n\n")
+            self.close_connection = True
+            return
         if urlsplit(self.path).path == "/ws":
             if self.headers.get("Upgrade") == "websocket" and not self.headers.get("X-Fixture-WS-Reject"):
                 self.protocol_version = "HTTP/1.1"
@@ -137,6 +159,8 @@ def backend(name):
     server.probes = []
     server.stream_started = threading.Event()
     server.stream_release = threading.Event()
+    server.event_stream_started = threading.Event()
+    server.event_stream_release = threading.Event()
     server.incomplete_edge_id = None
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -363,6 +387,26 @@ https://:{h2_ingress} {{
             assert response.status == 401
             response, _ = request("/ws?requestId=invalid-id", headers=rejected_headers)
             assert response.status == 401
+            # /ws/events streams through ingress -> select -> attempt -> origin:
+            # the first event arrives while the origin still holds the response.
+            own.calls.clear()
+            stream_conn = http.client.HTTPConnection("127.0.0.1", ingress, timeout=4)
+            stream_conn.request("GET", f"/ws/events?requestId={upgraded_ws}", headers={"Accept": "text/event-stream", "Cookie": "fixture=1"})
+            stream_response = stream_conn.getresponse()
+            assert stream_response.status == 200, stream_response.status
+            assert stream_response.getheader("Content-Type", "").startswith("text/event-stream")
+            assert stream_response.getheader("X-HA-Upstream") == local_app
+            assert own.event_stream_started.wait(timeout=3)
+            first_lines = [stream_response.readline() for _ in range(5)]
+            assert first_lines == [b"event: open\n", b"data: {}\n", b"\n", b"data: one\n", b"\n"], first_lines
+            assert not own.event_stream_release.is_set()
+            own.event_stream_release.set()
+            assert stream_response.read() == b"data: two\n\n"
+            stream_conn.close()
+            response, _ = request("/ws/events?streamId=fixture-stream-0001", "POST", '["{}"]', headers={"Content-Type": "text/plain;charset=UTF-8"})
+            assert response.status == 204 and response.getheader("X-HA-Upstream") == local_app
+            assert own.calls == [("GET", "/ws/events"), ("POST", "/ws/events")], own.calls
+            print("PASS: /ws/events streams its first event through ingress, selection, attempt and origin while the origin holds the response; frame POSTs reach the same origin.")
             own.calls.clear()
             peer.calls.clear()
             response, body = request("/checkout?q=12", "POST", "signed-payload")

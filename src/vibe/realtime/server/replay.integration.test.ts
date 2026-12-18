@@ -10,12 +10,16 @@
 
 import { createServer } from "node:net";
 
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { db } from "../../database";
+import { leads } from "../../identity/lead/db";
+import { LeadSource, LeadStatus } from "../../identity/lead/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
@@ -127,6 +131,20 @@ describe("WS reconnect catch-up (real client + real server)", () => {
   let server: WebSocketServerHandle | null = null;
 
   beforeAll(async () => {
+    // A guest socket joins user/{leadId}/ channels only for a real lead row.
+    await db
+      .insert(leads)
+      .values({
+        id: LEAD_ID,
+        email: null,
+        businessName: "",
+        country: "GLOBAL",
+        language: "en",
+        source: LeadSource.WEBSITE,
+        status: LeadStatus.WEBSITE_USER,
+        metadata: {},
+      })
+      .onConflictDoNothing();
     const port = await freePort();
     location.host = `127.0.0.1:${port}`;
     globalThis.WebSocket = LeadWebSocket;
@@ -134,9 +152,10 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     server = startWebSocketServer({ port, logger, hostname: "127.0.0.1" });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     server?.stop();
     globalThis.WebSocket = originalWebSocket;
+    await db.delete(leads).where(eq(leads.id, LEAD_ID));
   });
 
   it("WS-REPLAY-1: no token lost or duplicated across a drain (1012) and a hard socket swap", async () => {

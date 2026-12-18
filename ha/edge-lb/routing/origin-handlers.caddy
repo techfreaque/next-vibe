@@ -134,6 +134,16 @@ reverse_proxy 127.0.0.1:19381 {
 		}
 	}
 }
+# The HTTP event stream (the fallback when a visitor's path blocks the
+# WebSocket upgrade) and its frame POSTs. Caddy already flushes
+# text/event-stream at once; -1 states it for this hop. Config reloads keep
+# open streams for 10 minutes, like sockets.
+@ws_events path /ws/events
+reverse_proxy @ws_events {args[1]} {
+	import /data/ha-routing/headers.caddy
+	flush_interval -1
+	stream_close_delay 10m
+}
 @ws path /ws*
 reverse_proxy @ws {args[1]} {
 	import /data/ha-routing/headers.caddy

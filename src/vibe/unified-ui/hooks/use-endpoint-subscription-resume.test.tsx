@@ -29,6 +29,7 @@ const registerWsTicketProvider = mock((): (() => void) => () => undefined);
 
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider,
+  registerEventStreamTransport: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
     ...[channel, , , , , , , resumeFromSeq]: Parameters<
       typeof subscribeToChannel

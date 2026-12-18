@@ -62,6 +62,12 @@ import {
   touchPeerSockets,
 } from "../../remote-connection/peer-presence";
 import {
+  EVENT_STREAM_ID_PARAM,
+  EVENT_STREAM_PATH,
+  EVENT_STREAM_UNKNOWN,
+  eventStreamPostBodySchema,
+} from "../core/event-stream";
+import {
   wsHandshakeRefusalCookie,
   WsHandshakeRefusalReason,
 } from "../core/handshake-refusal";
@@ -91,8 +97,10 @@ import {
   recordWsOpen,
   recordWsSubscribe,
 } from "./activity";
+import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
 import { getPubSubAdapter } from "./pubsub/index";
+import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
   preferReadOverLongReplay,
   REPLAY_TOUCH_INTERVAL_MS,
@@ -139,7 +147,7 @@ import { writeSubscriptionReplay } from "./ws-replay-write";
 // ============================================================================
 
 /** All active /ws connections, keyed by channel → set of sockets */
-const channels = new Map<string, Set<ServerWebSocket<WsConnectionData>>>();
+const channels = new Map<string, Set<RealtimePeer>>();
 
 /**
  * Reverse-ws connector sockets, keyed by connectorInstanceId.
@@ -154,7 +162,7 @@ const connectorSockets = new Map<string, ServerWebSocket<WsConnectionData>>();
  * channels). The deploy drain counts and closes these; the channel map alone
  * misses sockets that have not subscribed yet.
  */
-const wsClients = new Set<ServerWebSocket<WsConnectionData>>();
+const wsClients = new Set<RealtimePeer>();
 const publicFolderChannels = new WeakMap<WsConnectionData, Set<string>>();
 const publicFolderRevocations = new WeakMap<WsConnectionData, number>();
 
@@ -214,7 +222,7 @@ const WS_DRAIN_FORCE_AFTER_MS = 3000;
  */
 function sweepWsClientsForDrain(
   logger: EndpointLogger,
-  onTerminated: (ws: ServerWebSocket<WsConnectionData>) => void,
+  onTerminated: (ws: RealtimePeer) => void,
 ): number {
   const swept = closeSockets(
     wsClients,
@@ -424,7 +432,7 @@ const MAX_RECONNECT_REPLAY_WRITE_REPORTS = 16;
  * this only ever replays a channel the socket was just admitted to.
  */
 async function syncSubscription(
-  ws: ServerWebSocket<WsConnectionDataWithProxy>,
+  ws: RealtimePeer,
   channel: string,
   since: number | undefined,
   logger: EndpointLogger,
@@ -577,10 +585,7 @@ async function syncSubscription(
 // CONNECTION MANAGEMENT
 // ============================================================================
 
-function subscribeToChannel(
-  ws: ServerWebSocket<WsConnectionData>,
-  channel: string,
-): void {
+function subscribeToChannel(ws: RealtimePeer, channel: string): void {
   let set = channels.get(channel);
   const isNewChannel = !set;
   if (!set) {
@@ -602,10 +607,7 @@ function subscribeToChannel(
   }
 }
 
-function unsubscribeFromChannel(
-  ws: ServerWebSocket<WsConnectionData>,
-  channel: string,
-): void {
+function unsubscribeFromChannel(ws: RealtimePeer, channel: string): void {
   const set = channels.get(channel);
   if (set) {
     set.delete(ws);
@@ -628,37 +630,508 @@ function unsubscribeFromChannel(
   ws.data.replayQueues?.delete(channel);
 }
 
-function unsubscribeFromAll(ws: ServerWebSocket<WsConnectionData>): void {
+function unsubscribeFromAll(ws: RealtimePeer): void {
   for (const channel of ws.data.channels) {
     unsubscribeFromChannel(ws, channel);
   }
 }
 
+/**
+ * One client frame (subscribe / unsubscribe), whichever transport carried it:
+ * a /ws socket message or a frame POSTed for a /ws/events stream. Same
+ * account check, frame validation, channel authorization and replay for both.
+ */
+async function handleClientFrame(
+  ws: RealtimePeer,
+  rawStr: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    if (!ws.data.user.isPublic) {
+      const { checkWsAccountAccess } =
+        await import("../../identity/auth/ws-auth");
+      const accountAccess = await checkWsAccountAccess(ws.data.user.id, logger);
+      if (accountAccess === "unavailable") {
+        ws.close(1013, "Account check unavailable");
+        return;
+      }
+      if (accountAccess === "inactive") {
+        ws.close(1008, "Account access revoked");
+        return;
+      }
+    }
+    let invalidKeys: readonly string[] = [];
+    let frameValidation: "json" | "schema" | "unsafe-key" | undefined;
+    const msg = parseWsClientMessage(rawStr, (keys, stage) => {
+      invalidKeys = keys;
+      frameValidation = stage;
+    });
+    ws.data.lastInboundFrame = msg?.type ?? "malformed";
+    if (!msg) {
+      if (ws.data.browserHandshake) {
+        logger.warn("[WS] Ignored malformed client message", {
+          invalidKeys,
+          frameValidation,
+          requestId: ws.data.requestId,
+        });
+      } else {
+        logSecurityRejection(logger, {
+          endpoint: "/ws",
+          reason: "invalid-frame",
+          frameValidation,
+          keys: invalidKeys,
+          ip: ws.data.securityIp ?? null,
+          requestId: ws.data.requestId,
+        });
+      }
+      return;
+    }
+
+    if (msg.type === "subscribe") {
+      recordWsSubscribe();
+      const frameReceivedAt = Date.now();
+      const revocation = publicFolderRevocations.get(ws.data);
+      const access = await authorizeWsChannel(
+        ws.data.user,
+        msg.channel,
+        msg.descriptor,
+        logger,
+        msg.locale,
+        ws.data.requestId,
+      );
+      if (!access.allowed) {
+        const readyStateAfterAuthorization = ws.readyState;
+        const authorizationMs = Date.now() - frameReceivedAt;
+        ws.data.deniedSubscriptions = (ws.data.deniedSubscriptions ?? 0) + 1;
+        const malformed =
+          access.reason === "channel-format" ||
+          access.reason === "descriptor-missing" ||
+          access.reason === "endpoint-missing" ||
+          access.reason === "descriptor-mismatch";
+        if (
+          access.reason === "channel-format" ||
+          (!ws.data.browserHandshake && malformed)
+        ) {
+          logSecurityRejection(logger, {
+            endpoint: "/ws",
+            reason: access.reason,
+            keys: msg.descriptor ? ["channel", "descriptor"] : ["channel"],
+            ip: ws.data.securityIp ?? null,
+            requestId: ws.data.requestId,
+            ...(access.reason === "descriptor-mismatch" && {
+              channelKeyMismatch: access.channelKeyMismatch,
+            }),
+          });
+          return;
+        }
+        const identity = describeSubscribeIdentity(
+          ws.data.user,
+          msg.channel,
+          await isRequestedUidLinkedLead(ws.data.user, msg.channel),
+        );
+        const staleRenderedGuestLead = msg.refreshGuestIdentity === true;
+        // A tab rendered while signed in does not set the guest hint.
+        // An ordinary subscription from that tab still needs to reload
+        // its identity when its new socket has only a guest cookie.
+        const renderedBrowserListener =
+          msg.browserSubscribeSource === "listener" &&
+          msg.replay === true &&
+          ws.data.upgradeEvidence?.originRelation === "public-app" &&
+          ws.data.upgradeEvidence.documentBuildId !== null;
+        // A page rendered while signed in whose session has since ended
+        // reconnects as a guest and replays its account-only listeners
+        // (e.g. the private folder list): the resolver answers
+        // sign-in-required, and the page needs the same identity reload
+        // (prod e9xH9o: folder-contents/private, then user/{uid} 50 ms on).
+        const signInRequiredReplay =
+          access.reason === "sign-in-required" && renderedBrowserListener;
+        const shouldRefreshGuestIdentity =
+          (ws.data.socketAuthSource === "guest" ||
+            ws.data.socketAuthSource === "rejected-cookie") &&
+          ((identity.identityMismatch === "socket-guest-other-uid" &&
+            (staleRenderedGuestLead || renderedBrowserListener)) ||
+            signInRequiredReplay);
+        const shouldRefreshSignedInPage = shouldRefreshSignedInSocketPage(
+          ws.data.socketAuthSource,
+          identity.identityMismatch,
+          staleRenderedGuestLead,
+          renderedBrowserListener,
+        );
+        const shouldRefreshPage =
+          shouldRefreshGuestIdentity || shouldRefreshSignedInPage;
+        let refreshSendReadyState: number | undefined;
+        let refreshSendFinalReadyState: number | undefined;
+        let refreshSendElapsedMs: number | undefined;
+        let refreshBufferedBytesBefore: number | undefined;
+        let refreshBufferedBytesAfter: number | undefined;
+        let guestIdentityRefreshNotice = shouldRefreshPage
+          ? "already-sent"
+          : "not-applicable";
+        // Refresh through the loader without exposing the cookie or
+        // admitting the channel.
+        if (shouldRefreshPage && !ws.data.guestIdentityRefreshSent) {
+          refreshSendReadyState = ws.readyState;
+          refreshSendElapsedMs = Date.now() - frameReceivedAt;
+          refreshBufferedBytesBefore = ws.getBufferedAmount();
+          guestIdentityRefreshNotice = sendWsIdentityRefresh(ws);
+          refreshSendFinalReadyState = ws.readyState;
+          refreshBufferedBytesAfter = ws.getBufferedAmount();
+          ws.data.guestIdentityRefreshSent =
+            guestIdentityRefreshNotice !== "dropped";
+        }
+        const leadFacts =
+          identity.identityMismatch === "socket-guest-other-uid" &&
+          ws.data.user.leadId
+            ? await describeGuestLeadMismatch(ws.data.user.leadId, msg.channel)
+            : {};
+        // A guest page rendered for a lead cookie the browser has since
+        // replaced (site data cleared, another tab minted a new guest)
+        // keeps asking for the old lead's channels. Denying them is the
+        // correct answer and the notice above makes the page reload its
+        // identity (replay: zero-api-1206i BROWSER-ACCEPTANCE). Only a
+        // notice that could not be sent leaves the page stuck on a warn.
+        const handledStaleGuestPage =
+          shouldRefreshGuestIdentity &&
+          guestIdentityRefreshNotice !== "dropped";
+        // Same for a page rendered for the account this browser
+        // switched away from: the notice reloads its identity.
+        const handledSwitchedAccountPage =
+          shouldRefreshSignedInPage &&
+          identity.identityMismatch === "foreign" &&
+          guestIdentityRefreshNotice !== "dropped";
+        logger[
+          handledStaleGuestPage || handledSwitchedAccountPage ? "info" : "warn"
+        ](
+          handledStaleGuestPage
+            ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
+            : handledSwitchedAccountPage
+              ? OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED
+              : "[WS] Subscribe denied - socket identity may not join channel",
+          {
+            channel: msg.channel,
+            endpoint: msg.descriptor
+              ? msg.descriptor.endpointPath.join("/")
+              : "/ws",
+            requestId: ws.data.requestId,
+            connectedForMs: Date.now() - ws.data.connectedAt,
+            hasEndpointDescriptor: msg.descriptor !== undefined,
+            denialReason: access.reason,
+            denial: access,
+            isPublic: ws.data.user.isPublic,
+            socketAuthSource: ws.data.socketAuthSource,
+            ip: ws.data.securityIp,
+            connectorInstanceId: ws.data.connectorInstanceId,
+            ...identity,
+            guestIdentityRefreshRequested: msg.refreshGuestIdentity === true,
+            staleRenderedGuestLead:
+              shouldRefreshGuestIdentity && staleRenderedGuestLead,
+            signedInPageRefreshEligible: shouldRefreshSignedInPage,
+            guestIdentityRefreshNotice,
+            socketSubscribeEvidence: {
+              ...ws.data.upgradeEvidence,
+              activeSubscriptions: ws.data.channels.size,
+              deniedSubscriptions: ws.data.deniedSubscriptions,
+              authorizationMs,
+              readyStateAfterAuthorization,
+              refreshSendReadyState,
+              refreshSendFinalReadyState,
+              refreshSendElapsedMs,
+              refreshBufferedBytesBefore,
+              refreshBufferedBytesAfter,
+              pongCount: ws.data.pongCount,
+              replayRequested: msg.replay === true,
+              resumeCursorProvided: msg.since !== undefined,
+              resumeProbe: msg.resumeProbe === true,
+              browserSubscribeSource: msg.browserSubscribeSource,
+              alreadySubscribed: ws.data.channels.has(msg.channel),
+              method: msg.descriptor?.method,
+            },
+            ...leadFacts,
+          },
+        );
+        return;
+      }
+      if (ws.readyState !== 1) {
+        return;
+      }
+      if (access.publicFolderRestricted) {
+        if (revocation !== publicFolderRevocations.get(ws.data)) {
+          ws.close(1012, "Public-folder access changed");
+          return;
+        }
+        const restricted =
+          publicFolderChannels.get(ws.data) ?? new Set<string>();
+        restricted.add(msg.channel);
+        publicFolderChannels.set(ws.data, restricted);
+      }
+      subscribeToChannel(ws, msg.channel);
+      if (msg.replay) {
+        await syncSubscription(ws, msg.channel, msg.since, logger, {
+          frameReceivedAt,
+          authorizeMs: Date.now() - frameReceivedAt,
+          replayLimit: msg.replayLimit,
+        });
+      }
+    } else if (msg.type === "unsubscribe") {
+      unsubscribeFromChannel(ws, msg.channel);
+      logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
+    }
+    // Unknown frame types are silently dropped.
+  } catch (err) {
+    logger.error("[WS] Failed to process client message", {
+      // parseError keeps the driver cause (DB timeout, constraint).
+      error: parseError(err).message,
+      rawPreview: rawStr.slice(0, 500),
+      subscribedChannels: [...ws.data.channels],
+    });
+  }
+}
+
+// ============================================================================
+// HTTP EVENT STREAM (/ws/events): fallback for a blocked WebSocket upgrade
+// ============================================================================
+
+/** Open /ws/events streams by id: a frame POST finds its stream here. */
+const eventStreams = new Map<string, EventStreamPeer>();
+
+const EVENT_STREAM_HEADERS = {
+  "Content-Type": "text/event-stream; charset=utf-8",
+  // no-transform keeps compressing proxies (and Caddy encode) off the body.
+  "Cache-Control": "no-cache, no-store, no-transform",
+  "X-Accel-Buffering": "no",
+  "X-Content-Type-Options": "nosniff",
+} as const;
+
+/** 32 random bytes: the stream id is the credential its frame POSTs carry. */
+function newEventStreamId(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Buffer.from(bytes).toString("base64url");
+}
+
+/** Host the browser addressed (the edge forwards it). */
+function requestHost(req: Request, url: URL): string {
+  return (
+    req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    req.headers.get("host") ||
+    url.host
+  );
+}
+
+/**
+ * A page of another site must never open or feed a stream with this
+ * visitor's cookies. Same-origin fetches send no Origin on GET, so the
+ * browser's Sec-Fetch-Site decides; an Origin, when present, must match.
+ */
+function isCrossSiteStreamRequest(req: Request, url: URL): boolean {
+  const fetchSite = req.headers.get("sec-fetch-site");
+  if (fetchSite === "cross-site" || fetchSite === "same-site") {
+    return true;
+  }
+  const origin = req.headers.get("origin");
+  return origin !== null && URL.parse(origin)?.host !== requestHost(req, url);
+}
+
+/**
+ * Same relation the upgrade records, for a request that may carry no Origin:
+ * a same-origin fetch is our own page.
+ */
+function eventStreamOriginRelation(req: Request, url: URL): string {
+  if (
+    !req.headers.has("origin") &&
+    req.headers.get("sec-fetch-site") === "same-origin"
+  ) {
+    return "public-app";
+  }
+  return describeWsUpgradeOrigin(req.headers, url, coreEnv.NEXT_PUBLIC_APP_URL)
+    .originRelation;
+}
+
+async function openEventStream(
+  req: Request,
+  url: URL,
+  logger: EndpointLogger,
+  transportPeer: { address: string; port: number } | null,
+  suspendIdleTimeout: () => void,
+): Promise<Response> {
+  if (isCrossSiteStreamRequest(req, url)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const suppliedRequestId = url.searchParams.get("requestId");
+  const requestId =
+    suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
+      ? suppliedRequestId
+      : undefined;
+  const documentBuildId = readPageBuildId(
+    url.searchParams.get(WS_DOCUMENT_BUILD_PARAM),
+  );
+  const ingressRequestId = readWsIngressRequestId(req.headers);
+  const clientRetry = url.searchParams.get("retry") === "1";
+  const suppliedDropId = url.searchParams.get("firstDropRequestId");
+  const firstDropRequestId =
+    clientRetry && suppliedDropId && WS_REQUEST_ID.test(suppliedDropId)
+      ? suppliedDropId
+      : null;
+  const auth = await authenticateWsRequest(req, logger);
+  if (!auth) {
+    const cookieHeader = req.headers.get("cookie") ?? "";
+    logger.info("[WS] Event stream refused - no lead id (cookie or ticket)", {
+      requestId,
+      firstDropRequestId,
+      documentBuildId,
+      ingressRequestId,
+      clientRetry,
+      fetchSite: req.headers.get("sec-fetch-site"),
+      hasCookieHeader: cookieHeader.length > 0,
+      cookieNames: describeCookieNames(cookieHeader),
+      ...describeWsUpgradeCredentials(cookieHeader, url.searchParams),
+      userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
+    });
+    return new Response("Missing lead id", {
+      status: 401,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (req.signal.aborted) {
+    return new Response(null, { status: 204 });
+  }
+  // A draining node takes no new connections: the edge or the client's
+  // retry lands the stream on the serving peer (same as a new upgrade).
+  if (isWebSocketDrainActive()) {
+    return new Response("Server draining", {
+      status: 503,
+      headers: { "Retry-After": "1", "Cache-Control": "no-store" },
+    });
+  }
+  const connectedAt = Date.now();
+  const streamId = newEventStreamId();
+  const peer = new EventStreamPeer({
+    streamId,
+    data: {
+      user: auth.user,
+      socketAuthSource: auth.source,
+      channels: new Set<string>(),
+      connectedAt,
+      lastInboundAt: connectedAt,
+      pongCount: 0,
+      requestId,
+      restartFrame: url.searchParams.get("rf") === "1" || undefined,
+      browserHeartbeat: true,
+      browserHandshake: true,
+      eventStream: true,
+      upgradeEvidence: {
+        documentBuildId,
+        ingressRequestId,
+        previousSocketRequestId: firstDropRequestId,
+        initialChannelRequested: false,
+        clientRetried: clientRetry,
+        originRelation: eventStreamOriginRelation(req, url),
+      },
+      transportPeerPort: transportPeer?.port,
+      securityIp: securityClientIp(req.headers, transportPeer?.address),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+    },
+    onClosed: (closed, code, reason): void => {
+      eventStreams.delete(closed.streamId);
+      wsClients.delete(closed);
+      const channelCount = closed.data.channels.size;
+      unsubscribeFromAll(closed);
+      logger.debug("[WS] Event stream closed", {
+        requestId: closed.data.requestId,
+        code,
+        reason,
+        connectedForMs: Date.now() - closed.data.connectedAt,
+        channelCount,
+      });
+    },
+  });
+  eventStreams.set(streamId, peer);
+  wsClients.add(peer);
+  recordWsOpen();
+  // The body cancel callback also ends the peer; the abort signal is the
+  // earlier of the two on some runtimes.
+  req.signal.addEventListener("abort", () => peer.terminate(), {
+    once: true,
+  });
+  recordWsBrowserHeartbeatWrite(
+    peer.data,
+    peer.send(WS_BROWSER_HEARTBEAT_FRAME),
+    connectedAt,
+  );
+  // The heartbeat every WS_PING_INTERVAL_MS keeps the stream alive; Bun's
+  // request idle timer must not cut it in between.
+  suspendIdleTimeout();
+  logger.debug("[WS] Event stream opened", {
+    requestId,
+    firstDropRequestId,
+    documentBuildId,
+    ingressRequestId,
+    socketAuthSource: auth.source,
+  });
+  return new Response(peer.body, {
+    status: 200,
+    headers: EVENT_STREAM_HEADERS,
+  });
+}
+
+/** Frames a /ws/events page sends: what a socket's send() would carry. */
+async function postEventStreamFrames(
+  req: Request,
+  url: URL,
+  logger: EndpointLogger,
+): Promise<Response> {
+  if (isCrossSiteStreamRequest(req, url)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const peer = eventStreams.get(
+    url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "",
+  );
+  if (!peer || peer.readyState !== 1) {
+    // Another node holds the stream, or it already ended: the page
+    // reconnects and resubscribes from its cursors.
+    return Response.json(
+      { error: EVENT_STREAM_UNKNOWN },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (declaredLength > MAX_WS_CLIENT_FRAME_BYTES) {
+    return new Response("Frames too large", { status: 413 });
+  }
+  let frames: string[] | null = null;
+  try {
+    const text = await req.text();
+    if (text.length > MAX_WS_CLIENT_FRAME_BYTES) {
+      return new Response("Frames too large", { status: 413 });
+    }
+    const parsed = eventStreamPostBodySchema.safeParse(JSON.parse(text));
+    frames = parsed.success ? parsed.data : null;
+  } catch {
+    frames = null;
+  }
+  if (frames === null) {
+    logger.warn("[WS] Ignored malformed event stream frame post", {
+      requestId: peer.data.requestId,
+      contentLength: Number.isFinite(declaredLength) ? declaredLength : null,
+    });
+    return new Response("Malformed frames", { status: 400 });
+  }
+  peer.data.lastInboundAt = Date.now();
+  for (const frame of frames) {
+    if (peer.readyState !== 1) {
+      break;
+    }
+    await handleClientFrame(peer, frame, logger);
+  }
+  return new Response(null, {
+    status: 204,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 // ============================================================================
 // SERVER FACTORY
 // ============================================================================
-
-/** Extended connection data for proxied WS connections (e.g. Next.js HMR) */
-interface WsConnectionDataWithProxy extends WsConnectionData {
-  socketAuthSource?: NonNullable<
-    Awaited<ReturnType<typeof authenticateWsRequest>>
-  >["source"];
-  guestIdentityRefreshSent?: boolean;
-  securityIp?: string | null;
-  browserHandshake?: boolean;
-  transportPeerPort?: number;
-  upgradeEvidence?: {
-    documentBuildId: string | null;
-    ingressRequestId: string | null;
-    previousSocketRequestId: string | null;
-    initialChannelRequested: boolean;
-    clientRetried: boolean;
-    originRelation: string;
-  };
-  deniedSubscriptions?: number;
-  replayWriteReports?: number;
-  proxyWs?: WebSocket;
-}
 
 /**
  * Next.js runs on this offset above the main port (internal only).
@@ -789,6 +1262,22 @@ export function startWebSocketServer(
         if (denial) {
           return denial;
         }
+      }
+
+      // ── HTTP event stream: the fallback when the upgrade cannot pass ─────
+      if (url.pathname === EVENT_STREAM_PATH && req.method === "GET") {
+        return await openEventStream(
+          req,
+          url,
+          logger,
+          bunServer.requestIP(req),
+          () => {
+            bunServer.timeout(req, 0);
+          },
+        );
+      }
+      if (url.pathname === EVENT_STREAM_PATH && req.method === "POST") {
+        return await postEventStreamFrames(req, url, logger);
       }
 
       // ── Proxy non-/ws WebSocket upgrades to internal Next.js (e.g. HMR) ──
@@ -1519,261 +2008,11 @@ export function startWebSocketServer(
           return;
         }
         // Normal /ws connection
-        try {
-          if (!ws.data.user.isPublic) {
-            const { checkWsAccountAccess } =
-              await import("../../identity/auth/ws-auth");
-            const accountAccess = await checkWsAccountAccess(
-              ws.data.user.id,
-              logger,
-            );
-            if (accountAccess === "unavailable") {
-              ws.close(1013, "Account check unavailable");
-              return;
-            }
-            if (accountAccess === "inactive") {
-              ws.close(1008, "Account access revoked");
-              return;
-            }
-          }
-          const rawStr =
-            typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-          let invalidKeys: readonly string[] = [];
-          let frameValidation: "json" | "schema" | "unsafe-key" | undefined;
-          const msg = parseWsClientMessage(rawStr, (keys, stage) => {
-            invalidKeys = keys;
-            frameValidation = stage;
-          });
-          ws.data.lastInboundFrame = msg?.type ?? "malformed";
-          if (!msg) {
-            if (ws.data.browserHandshake) {
-              logger.warn("[WS] Ignored malformed client message", {
-                invalidKeys,
-                frameValidation,
-                requestId: ws.data.requestId,
-              });
-            } else {
-              logSecurityRejection(logger, {
-                endpoint: "/ws",
-                reason: "invalid-frame",
-                frameValidation,
-                keys: invalidKeys,
-                ip: ws.data.securityIp ?? null,
-                requestId: ws.data.requestId,
-              });
-            }
-            return;
-          }
-
-          if (msg.type === "subscribe") {
-            recordWsSubscribe();
-            const frameReceivedAt = Date.now();
-            const revocation = publicFolderRevocations.get(ws.data);
-            const access = await authorizeWsChannel(
-              ws.data.user,
-              msg.channel,
-              msg.descriptor,
-              logger,
-              msg.locale,
-              ws.data.requestId,
-            );
-            if (!access.allowed) {
-              const readyStateAfterAuthorization = ws.readyState;
-              const authorizationMs = Date.now() - frameReceivedAt;
-              ws.data.deniedSubscriptions =
-                (ws.data.deniedSubscriptions ?? 0) + 1;
-              const malformed =
-                access.reason === "channel-format" ||
-                access.reason === "descriptor-missing" ||
-                access.reason === "endpoint-missing" ||
-                access.reason === "descriptor-mismatch";
-              if (
-                access.reason === "channel-format" ||
-                (!ws.data.browserHandshake && malformed)
-              ) {
-                logSecurityRejection(logger, {
-                  endpoint: "/ws",
-                  reason: access.reason,
-                  keys: msg.descriptor
-                    ? ["channel", "descriptor"]
-                    : ["channel"],
-                  ip: ws.data.securityIp ?? null,
-                  requestId: ws.data.requestId,
-                  ...(access.reason === "descriptor-mismatch" && {
-                    channelKeyMismatch: access.channelKeyMismatch,
-                  }),
-                });
-                return;
-              }
-              const identity = describeSubscribeIdentity(
-                ws.data.user,
-                msg.channel,
-                await isRequestedUidLinkedLead(ws.data.user, msg.channel),
-              );
-              const staleRenderedGuestLead = msg.refreshGuestIdentity === true;
-              // A tab rendered while signed in does not set the guest hint.
-              // An ordinary subscription from that tab still needs to reload
-              // its identity when its new socket has only a guest cookie.
-              const renderedBrowserListener =
-                msg.browserSubscribeSource === "listener" &&
-                msg.replay === true &&
-                ws.data.upgradeEvidence?.originRelation === "public-app" &&
-                ws.data.upgradeEvidence.documentBuildId !== null;
-              // A page rendered while signed in whose session has since ended
-              // reconnects as a guest and replays its account-only listeners
-              // (e.g. the private folder list): the resolver answers
-              // sign-in-required, and the page needs the same identity reload
-              // (prod e9xH9o: folder-contents/private, then user/{uid} 50 ms on).
-              const signInRequiredReplay =
-                access.reason === "sign-in-required" && renderedBrowserListener;
-              const shouldRefreshGuestIdentity =
-                (ws.data.socketAuthSource === "guest" ||
-                  ws.data.socketAuthSource === "rejected-cookie") &&
-                ((identity.identityMismatch === "socket-guest-other-uid" &&
-                  (staleRenderedGuestLead || renderedBrowserListener)) ||
-                  signInRequiredReplay);
-              const shouldRefreshSignedInPage = shouldRefreshSignedInSocketPage(
-                ws.data.socketAuthSource,
-                identity.identityMismatch,
-                staleRenderedGuestLead,
-                renderedBrowserListener,
-              );
-              const shouldRefreshPage =
-                shouldRefreshGuestIdentity || shouldRefreshSignedInPage;
-              let refreshSendReadyState: number | undefined;
-              let refreshSendFinalReadyState: number | undefined;
-              let refreshSendElapsedMs: number | undefined;
-              let refreshBufferedBytesBefore: number | undefined;
-              let refreshBufferedBytesAfter: number | undefined;
-              let guestIdentityRefreshNotice = shouldRefreshPage
-                ? "already-sent"
-                : "not-applicable";
-              // Refresh through the loader without exposing the cookie or
-              // admitting the channel.
-              if (shouldRefreshPage && !ws.data.guestIdentityRefreshSent) {
-                refreshSendReadyState = ws.readyState;
-                refreshSendElapsedMs = Date.now() - frameReceivedAt;
-                refreshBufferedBytesBefore = ws.getBufferedAmount();
-                guestIdentityRefreshNotice = sendWsIdentityRefresh(ws);
-                refreshSendFinalReadyState = ws.readyState;
-                refreshBufferedBytesAfter = ws.getBufferedAmount();
-                ws.data.guestIdentityRefreshSent =
-                  guestIdentityRefreshNotice !== "dropped";
-              }
-              const leadFacts =
-                identity.identityMismatch === "socket-guest-other-uid" &&
-                ws.data.user.leadId
-                  ? await describeGuestLeadMismatch(
-                      ws.data.user.leadId,
-                      msg.channel,
-                    )
-                  : {};
-              // A guest page rendered for a lead cookie the browser has since
-              // replaced (site data cleared, another tab minted a new guest)
-              // keeps asking for the old lead's channels. Denying them is the
-              // correct answer and the notice above makes the page reload its
-              // identity (replay: zero-api-1206i BROWSER-ACCEPTANCE). Only a
-              // notice that could not be sent leaves the page stuck on a warn.
-              const handledStaleGuestPage =
-                shouldRefreshGuestIdentity &&
-                guestIdentityRefreshNotice !== "dropped";
-              // Same for a page rendered for the account this browser
-              // switched away from: the notice reloads its identity.
-              const handledSwitchedAccountPage =
-                shouldRefreshSignedInPage &&
-                identity.identityMismatch === "foreign" &&
-                guestIdentityRefreshNotice !== "dropped";
-              logger[
-                handledStaleGuestPage || handledSwitchedAccountPage
-                  ? "info"
-                  : "warn"
-              ](
-                handledStaleGuestPage
-                  ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
-                  : handledSwitchedAccountPage
-                    ? OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED
-                    : "[WS] Subscribe denied - socket identity may not join channel",
-                {
-                  channel: msg.channel,
-                  endpoint: msg.descriptor
-                    ? msg.descriptor.endpointPath.join("/")
-                    : "/ws",
-                  requestId: ws.data.requestId,
-                  connectedForMs: Date.now() - ws.data.connectedAt,
-                  hasEndpointDescriptor: msg.descriptor !== undefined,
-                  denialReason: access.reason,
-                  denial: access,
-                  isPublic: ws.data.user.isPublic,
-                  socketAuthSource: ws.data.socketAuthSource,
-                  ip: ws.data.securityIp,
-                  connectorInstanceId: ws.data.connectorInstanceId,
-                  ...identity,
-                  guestIdentityRefreshRequested:
-                    msg.refreshGuestIdentity === true,
-                  staleRenderedGuestLead:
-                    shouldRefreshGuestIdentity && staleRenderedGuestLead,
-                  signedInPageRefreshEligible: shouldRefreshSignedInPage,
-                  guestIdentityRefreshNotice,
-                  socketSubscribeEvidence: {
-                    ...ws.data.upgradeEvidence,
-                    activeSubscriptions: ws.data.channels.size,
-                    deniedSubscriptions: ws.data.deniedSubscriptions,
-                    authorizationMs,
-                    readyStateAfterAuthorization,
-                    refreshSendReadyState,
-                    refreshSendFinalReadyState,
-                    refreshSendElapsedMs,
-                    refreshBufferedBytesBefore,
-                    refreshBufferedBytesAfter,
-                    pongCount: ws.data.pongCount,
-                    replayRequested: msg.replay === true,
-                    resumeCursorProvided: msg.since !== undefined,
-                    resumeProbe: msg.resumeProbe === true,
-                    browserSubscribeSource: msg.browserSubscribeSource,
-                    alreadySubscribed: ws.data.channels.has(msg.channel),
-                    method: msg.descriptor?.method,
-                  },
-                  ...leadFacts,
-                },
-              );
-              return;
-            }
-            if (ws.readyState !== 1) {
-              return;
-            }
-            if (access.publicFolderRestricted) {
-              if (revocation !== publicFolderRevocations.get(ws.data)) {
-                ws.close(1012, "Public-folder access changed");
-                return;
-              }
-              const restricted =
-                publicFolderChannels.get(ws.data) ?? new Set<string>();
-              restricted.add(msg.channel);
-              publicFolderChannels.set(ws.data, restricted);
-            }
-            subscribeToChannel(ws, msg.channel);
-            if (msg.replay) {
-              await syncSubscription(ws, msg.channel, msg.since, logger, {
-                frameReceivedAt,
-                authorizeMs: Date.now() - frameReceivedAt,
-                replayLimit: msg.replayLimit,
-              });
-            }
-          } else if (msg.type === "unsubscribe") {
-            unsubscribeFromChannel(ws, msg.channel);
-            logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
-          }
-          // Unknown frame types are silently dropped.
-        } catch (err) {
-          const rawStr =
-            typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-          logger.error("[WS] Failed to process client message", {
-            // parseError keeps the driver cause (DB timeout, constraint).
-            error: parseError(err).message,
-            rawPreview: rawStr.slice(0, 500),
-            subscribedChannels: [...ws.data.channels],
-          });
-        }
+        await handleClientFrame(
+          ws,
+          typeof raw === "string" ? raw : new TextDecoder().decode(raw),
+          logger,
+        );
       },
 
       close(ws, code, reason): void {
@@ -1987,6 +2226,15 @@ export function startWebSocketServer(
       }
       recordWsPingWrite(ws.data, ws.ping(WS_PERIODIC_PING_PAYLOAD), now);
     }
+    // Event streams get the browser heartbeat on the ping interval: it is
+    // the page's liveness proof and the write that finds a dead stream.
+    for (const peer of eventStreams.values()) {
+      recordWsBrowserHeartbeatWrite(
+        peer.data,
+        peer.send(WS_BROWSER_HEARTBEAT_FRAME),
+        now,
+      );
+    }
     touchPeerSockets(
       [...heartbeatSockets]
         .filter((ws) => ws.data.connectorPresenceId !== undefined)
@@ -2013,8 +2261,12 @@ export function startWebSocketServer(
       connectors: connectorSockets.size,
     }),
     closeClients: () =>
-      sweepWsClientsForDrain(logger, (ws) => {
-        heartbeatSockets.delete(ws);
+      sweepWsClientsForDrain(logger, (peer) => {
+        for (const ws of heartbeatSockets) {
+          if (ws.data === peer.data) {
+            heartbeatSockets.delete(ws);
+          }
+        }
       }),
     nextPort,
   };

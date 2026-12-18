@@ -46,6 +46,7 @@ import { readPageBuildId } from "../../logger/page-build-header";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
+import { EVENT_STREAM_PATH } from "../core/event-stream";
 import type { WsHandshakeRefusal } from "../core/handshake-refusal";
 import { parseWsHandshakeRefusal } from "../core/handshake-refusal";
 import type {
@@ -69,6 +70,11 @@ import {
   WS_BROWSER_HEARTBEAT_STALE_CODE,
   WS_SERVICE_RESTART_CODE,
 } from "./drop-cause";
+import type {
+  EventStreamSocketFactory,
+  RealtimeMessageEvent,
+  RealtimeSocket,
+} from "./event-stream-socket";
 
 type WireEvent = Partial<WsWireMessage["data"]>;
 
@@ -245,7 +251,7 @@ declare global {
 }
 
 // Shared connection state
-let sharedWs: WebSocket | null = null;
+let sharedWs: RealtimeSocket | null = null;
 let checkSocketHeartbeat:
   | ((now: number, resumeProbeExpired?: boolean) => void)
   | null = null;
@@ -338,6 +344,246 @@ export function describeWsTicketState(): {
   };
 }
 
+// ============================================================================
+// HTTP EVENT STREAM FALLBACK
+// ============================================================================
+// Some visitors' paths (extensions, corporate proxies, carrier middleboxes)
+// block the WebSocket upgrade while ordinary HTTPS reaches the edge: the
+// handshakes never arrive at either edge (prod NhUR/uFAU/3thV 2026-12-18).
+// After WS_FALLBACK_AFTER_FAILED_HANDSHAKES handshakes of a visible, online
+// tab that never opened, the same channels move to `GET /ws/events` (same
+// auth, channel keys, permission checks and payloads). A background probe
+// moves the tab back once a WebSocket opens again.
+
+const WS_FALLBACK_AFTER_FAILED_HANDSHAKES = 2;
+/** Delays of the background WebSocket probe while on the event stream. */
+const WS_PROBE_DELAYS_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
+const WS_PROBE_MAX_DELAY_MS = 600_000;
+const WS_PROBE_TIMEOUT_MS = HANDSHAKE_TIMEOUT_MS;
+
+type RealtimeTransport = "websocket" | "event-stream";
+
+let eventStreamFactory: EventStreamSocketFactory | null = null;
+let transportMode: RealtimeTransport = "websocket";
+/** Consecutive WebSocket handshakes of a visible, online tab that never opened. */
+let failedWsHandshakes = 0;
+const failedWsHandshakeIds: string[] = [];
+let eventStreamSince: number | null = null;
+let wsProbeTimer: ReturnType<typeof setTimeout> | null = null;
+let wsProbeAttempts = 0;
+let wsProbeSocket: WebSocket | null = null;
+
+/** Registered by the page, like the ticket provider. Without it: WebSocket only. */
+export function registerEventStreamTransport(
+  factory: EventStreamSocketFactory,
+): () => void {
+  eventStreamFactory = factory;
+  return (): void => {
+    if (eventStreamFactory === factory) {
+      eventStreamFactory = null;
+    }
+  };
+}
+
+/** Test seam: which transport carries the channels and the fallback counters. */
+export function describeRealtimeTransport(): {
+  transport: RealtimeTransport;
+  failedWsHandshakes: number;
+  wsProbeAttempts: number;
+} {
+  return { transport: transportMode, failedWsHandshakes, wsProbeAttempts };
+}
+
+/** Test seam: run the background WebSocket probe now instead of on its timer. */
+export function probeWebSocketNow(logger: EndpointLogger): void {
+  if (wsProbeTimer !== null) {
+    clearTimeout(wsProbeTimer);
+    wsProbeTimer = null;
+  }
+  probeWebSocket(logger);
+}
+
+function clearWsProbe(): void {
+  if (wsProbeTimer !== null) {
+    clearTimeout(wsProbeTimer);
+    wsProbeTimer = null;
+  }
+  const probe = wsProbeSocket;
+  wsProbeSocket = null;
+  if (probe !== null) {
+    try {
+      probe.close(1000, "transport-probe");
+    } catch {
+      /* already closed */
+    }
+  }
+}
+
+/**
+ * Count a WebSocket handshake that never opened. Returns the fallback reason
+ * when this failure moves the tab to the event stream.
+ */
+function noteFailedWsHandshake(
+  requestId: string,
+  timedOut: boolean,
+  countable: boolean,
+): string | null {
+  if (!countable || eventStreamFactory === null) {
+    return null;
+  }
+  failedWsHandshakes++;
+  failedWsHandshakeIds.push(requestId);
+  if (failedWsHandshakeIds.length > WS_FALLBACK_AFTER_FAILED_HANDSHAKES + 2) {
+    failedWsHandshakeIds.shift();
+  }
+  // The hub saw this handshake arrive altered (Upgrade stripped, key
+  // mangled): no retry of the same upgrade can pass that proxy.
+  const refusal = parseWsHandshakeRefusal(getRawCookieString());
+  if (refusal !== null && refusal.requestId === requestId.toLowerCase()) {
+    return `handshake-altered:${refusal.reason}`;
+  }
+  if (failedWsHandshakes < WS_FALLBACK_AFTER_FAILED_HANDSHAKES) {
+    return null;
+  }
+  return timedOut ? "handshake-timeout" : "handshake-failed";
+}
+
+function switchToEventStream(
+  logger: EndpointLogger,
+  reason: string,
+  evidence: {
+    requestId: string;
+    firstDropRequestId: string | null;
+    lastCloseCode: number;
+    timedOut: boolean;
+    socketErrorPhase: DropInfo["socketErrorPhase"];
+    handshakeMs: number;
+    ticketMode: boolean;
+  },
+): void {
+  // The probe backoff (wsProbeAttempts) is kept for the page's lifetime: a
+  // path that lets upgrades through only now and then is probed less often.
+  transportMode = "event-stream";
+  logger.info(OperationalOutcome.WS_EVENT_STREAM_FALLBACK, {
+    reason,
+    failedHandshakes: failedWsHandshakes,
+    failedHandshakeIds: [...failedWsHandshakeIds],
+    ...evidence,
+  });
+  failedWsHandshakes = 0;
+  failedWsHandshakeIds.length = 0;
+}
+
+function scheduleWsProbe(logger: EndpointLogger): void {
+  if (wsProbeTimer !== null || wsProbeSocket !== null) {
+    return;
+  }
+  const delay =
+    WS_PROBE_DELAYS_MS[
+      Math.min(wsProbeAttempts, WS_PROBE_DELAYS_MS.length - 1)
+    ] ?? WS_PROBE_MAX_DELAY_MS;
+  wsProbeTimer = setTimeout(() => {
+    wsProbeTimer = null;
+    probeWebSocket(logger);
+  }, delay);
+}
+
+/**
+ * One background upgrade without channels while the event stream carries
+ * them. When it opens, the tab moves back: the stream is replaced and every
+ * channel resubscribes with its cursor, so the server replays the gap.
+ */
+function probeWebSocket(logger: EndpointLogger): void {
+  if (
+    transportMode !== "event-stream" ||
+    pageUnloading ||
+    channels.size === 0 ||
+    typeof WebSocket === "undefined"
+  ) {
+    return;
+  }
+  if (!isTabVisible() || !isOnline()) {
+    scheduleWsProbe(logger);
+    return;
+  }
+  wsProbeAttempts++;
+  const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
+  const requestId = mintRequestId();
+  const probe = new WebSocket(
+    `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&probe=1`,
+  );
+  wsProbeSocket = probe;
+  const startedAt = Date.now();
+  let settled = false;
+  const settle = (opened: boolean): void => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    clearTimeout(timeout);
+    if (wsProbeSocket === probe) {
+      wsProbeSocket = null;
+    }
+    try {
+      probe.close(1000, "transport-probe");
+    } catch {
+      /* already closed */
+    }
+    if (transportMode !== "event-stream") {
+      return;
+    }
+    if (!opened) {
+      scheduleWsProbe(logger);
+      return;
+    }
+    logger.info(OperationalOutcome.WS_EVENT_STREAM_UPGRADED, {
+      probeRequestId: requestId,
+      probeHandshakeMs: Date.now() - startedAt,
+      probeAttempts: wsProbeAttempts,
+      eventStreamForMs:
+        eventStreamSince === null ? null : Date.now() - eventStreamSince,
+      channelCount: channels.size,
+    });
+    switchTransport(logger, "websocket");
+  };
+  const timeout = setTimeout(() => settle(false), WS_PROBE_TIMEOUT_MS);
+  probe.addEventListener("open", () => settle(true));
+  probe.addEventListener("close", () => settle(false));
+}
+
+/**
+ * Replace the open connection with one on `next` without a drop: channels
+ * resubscribe with their replay cursors on the new connection.
+ */
+function switchTransport(
+  logger: EndpointLogger,
+  next: RealtimeTransport,
+): void {
+  transportMode = next;
+  failedWsHandshakes = 0;
+  failedWsHandshakeIds.length = 0;
+  eventStreamSince = null;
+  clearWsProbe();
+  const old = sharedWs;
+  sharedWs = null;
+  checkSocketHeartbeat = null;
+  pendingHandshake = null;
+  refreshHandshakeDeadline();
+  openedAt = null;
+  lastFrameAt = null;
+  lastApplicationEventAt = null;
+  reconnectAttempts = 0;
+  reconnectPaused = false;
+  try {
+    old?.close(1000, "transport-switch");
+  } catch {
+    /* already closing */
+  }
+  if (channels.size > 0) {
+    connect(logger);
+  }
+}
+
 // Last real logger handed to connect(): the visibility-restore reconnect has
 // no caller of its own, and a no-op logger there hid every failure after it.
 let lastLogger: EndpointLogger | null = null;
@@ -379,7 +625,7 @@ let awayEvidence: "frozen" | "offline" | "page-cache" | null = null;
 // refetch and the fresh cursor went to the dead socket. An ack on the same
 // socket needs nothing more: it kept delivering throughout, and the
 // subscriber re-applies what arrived while its read was in flight.
-const resyncAfterAck = new Map<string, WebSocket | null>();
+const resyncAfterAck = new Map<string, RealtimeSocket | null>();
 
 /** Close details of the socket that started the current outage. */
 interface DropInfo {
@@ -1241,6 +1487,7 @@ function handleOpen(
       ...dropEvidence(openedAt, disconnectedAt),
       recoveryStage: "transport-open",
       reconnectRequestId: requestId,
+      realtimeTransport: transportMode,
       reconnectHandshakeMs,
       reconnectOpenedVisible: isTabVisible(),
       reconnectReplayableChannels: [...channels.values()].filter(
@@ -1440,7 +1687,7 @@ function scheduleBackgroundPark(): void {
 function handleSubscribed(
   frame: WsSubscribedFrame,
   logger: EndpointLogger,
-  ackSocket: WebSocket,
+  ackSocket: RealtimeSocket,
 ): void {
   const state = channels.get(frame.channel);
   if (!state) {
@@ -1590,7 +1837,7 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
 function connect(logger: EndpointLogger): void {
   if (
     pageUnloading ||
-    typeof WebSocket === "undefined" ||
+    (typeof WebSocket === "undefined" && !usesEventStream()) ||
     ticketFetchInFlight ||
     sharedWs?.readyState === WS_OPEN ||
     sharedWs?.readyState === WS_CONNECTING ||
@@ -1633,8 +1880,22 @@ function connect(logger: EndpointLogger): void {
   openSocket(logger, null);
 }
 
+function usesEventStream(): boolean {
+  return transportMode === "event-stream" && eventStreamFactory !== null;
+}
+
 function openSocket(logger: EndpointLogger, ticket: string | null): void {
-  const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
+  const eventStream = usesEventStream() ? eventStreamFactory : null;
+  const secure = getCurrentProtocol() === "https:";
+  const protocol =
+    eventStream !== null
+      ? secure
+        ? "https:"
+        : "http:"
+      : secure
+        ? "wss:"
+        : "ws:";
+  const path = eventStream !== null ? EVENT_STREAM_PATH : "/ws";
   const requestId = mintRequestId();
   // Let the hub link each retry even when the browser never reports the drop.
   const retry = pendingDrop
@@ -1648,7 +1909,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   const documentBuild = documentBuildId
     ? `&${WS_DOCUMENT_BUILD_PARAM}=${encodeURIComponent(documentBuildId)}`
     : "";
-  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+  const url = `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
 
   lastLogger = logger;
   ensureLivenessTimer();
@@ -1665,7 +1926,10 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   subscribeSentAt.clear();
   clearResumeProbe();
   const handshakeContext = readHandshakeContext();
-  const ws = new WebSocket(url);
+  const ws: RealtimeSocket =
+    eventStream !== null ? eventStream(url) : new WebSocket(url);
+  const transport: RealtimeTransport =
+    eventStream !== null ? "event-stream" : "websocket";
   const handshakeVisibleAtStart = isTabVisible();
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
   let socketErrorAt: number | null = null;
@@ -1680,7 +1944,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     }
   }
 
-  const handleMessage = (event: MessageEvent): void => {
+  const handleMessage = (event: RealtimeMessageEvent): void => {
     if (sharedWs !== ws) {
       return; // a replaced socket (identity change) - its frames are stale
     }
@@ -1806,6 +2070,44 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     }
     if (channels.size === 0) {
       return;
+    }
+    // Transport choice for the next attempt. A WebSocket handshake that
+    // never opened in a visible, online tab counts toward the fallback; an
+    // event stream that never opened hands the next try back to WebSocket
+    // (one more failed upgrade moves it again), so an outage of our own
+    // servers alternates instead of sticking to either transport.
+    let switchedToEventStream = false;
+    if (socketOpenedAt === null && !pageUnloading) {
+      if (transport === "websocket") {
+        const fallbackReason = noteFailedWsHandshake(
+          requestId,
+          timedOut,
+          handshakeVisibleAtStart && visibleAtClose && onlineAtClose,
+        );
+        if (fallbackReason !== null) {
+          switchToEventStream(logger, fallbackReason, {
+            requestId,
+            firstDropRequestId: pendingDrop?.requestId ?? null,
+            lastCloseCode: event.code,
+            timedOut,
+            socketErrorPhase,
+            handshakeMs: closedAt - connectStartedAt,
+            ticketMode: upgradeTicketMode,
+          });
+          switchedToEventStream = true;
+        }
+      } else if (transportMode === "event-stream") {
+        transportMode = "websocket";
+        failedWsHandshakes = WS_FALLBACK_AFTER_FAILED_HANDSHAKES - 1;
+        logger.debug(
+          "[WS Client] Event stream did not open, retrying WebSocket",
+          {
+            requestId,
+            code: event.code,
+            reason: event.reason.slice(0, 200),
+          },
+        );
+      }
     }
     if (disconnectedAt !== null && socketOpenedAt === null) {
       failedHandshakesDuringDrop++;
@@ -2042,7 +2344,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     // on an actual navigation.
     const fastClose = plannedRestart || (isTabVisible() && isOnline());
     const delay =
-      fastClose && reconnectAttempts === 0
+      switchedToEventStream || (fastClose && reconnectAttempts === 0)
         ? 100 + Math.floor(Math.random() * 400)
         : Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
     reconnectAttempts++;
@@ -2107,6 +2409,13 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       );
       pendingHandshake = null;
       refreshHandshakeDeadline();
+      if (transport === "websocket") {
+        failedWsHandshakes = 0;
+        failedWsHandshakeIds.length = 0;
+      } else {
+        eventStreamSince ??= Date.now();
+        scheduleWsProbe(logger);
+      }
       handleOpen(logger, requestId, connectStartedAt);
     }
   });
@@ -2377,6 +2686,7 @@ function resumeReconnect(): void {
 if (typeof document !== "undefined") {
   addWindowListener("pagehide", () => {
     pageUnloading = true;
+    clearWsProbe();
     clearResumeProbe();
     clearSubscriptionRecovery();
     clearReconnectTimer();
