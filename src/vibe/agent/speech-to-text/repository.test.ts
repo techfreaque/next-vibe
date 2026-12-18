@@ -888,20 +888,20 @@ describe("STT request cost", () => {
     const fixture = setup(() =>
       Response.json({
         text: "Fixture transcript.",
-        usage: { seconds: 4, cost: 0.0015, currency: "USD" },
+        usage: { seconds: 4, cost: 0.003, currency: "USD" },
       }),
     );
     spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(3);
 
     expect(await fixture.submit()).toMatchObject({
       success: true,
-      data: { creditCost: 0.1 },
+      data: { creditCost: 0.2 },
     });
-    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.1);
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.2);
     expect(fixture.error).toHaveBeenCalledWith(
       "[Speech] Provider cost exceeded the reserved catalog price",
       expect.objectContaining({
-        reservedCredits: 0.1,
+        reservedCredits: 0.2,
         speechChargeEvidence: {
           apiProvider: ApiProvider.NANO_GPT,
           providerModel: "Whisper-Large-V3",
@@ -909,10 +909,31 @@ describe("STT request cost", () => {
           scannedAudioSeconds: 3,
           settlementAudioSeconds: 4,
           providerCostChunks: 1,
-          upstreamCostUsd: 0.0015,
+          upstreamCostUsd: 0.003,
           fallbackCostUsd: 0,
         },
       }),
+    );
+  });
+
+  it("holds NanoGPT's $0.001 request floor, so a short clip settles at its real cost", async () => {
+    // Prod 2026-12-18: 15.4 s reserved 0.1 credits, NanoGPT billed $0.001.
+    const fixture = setup(() =>
+      Response.json({
+        text: "Fixture transcript.",
+        usage: { seconds: 15.4, cost: 0.001, currency: "USD" },
+      }),
+    );
+    spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(15.4);
+
+    expect(await fixture.submit()).toMatchObject({
+      success: true,
+      data: { creditCost: 0.2 },
+    });
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.2);
+    expect(fixture.error).not.toHaveBeenCalledWith(
+      "[Speech] Provider cost exceeded the reserved catalog price",
+      expect.anything(),
     );
   });
 

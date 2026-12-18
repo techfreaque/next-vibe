@@ -170,6 +170,22 @@ describe("STT charge per model", () => {
     expect(credits).toBeGreaterThan(60 * rate.creditCostPerSecond);
   });
 
+  it("reserves NanoGPT Whisper's $0.001 request floor, so a short clip's real cost fits its hold", () => {
+    const route = sttModelOptions.find(
+      (o) => o.id === SttModelId.WHISPER_LARGE_V3 && o.apiProvider === ApiProvider.NANO_GPT,
+    );
+    expect(route?.minimumCreditsPerRequest).toBe(0.1);
+    if (route) {
+      // Prod 2026-12-18: a 15.4 s clip reserved 0.1 credits, NanoGPT billed $0.001 = 0.2 credits.
+      const reserved = calculateSttCharge(route, [{ duration: 15.4, providerCostUsd: undefined }]).credits;
+      const settled = calculateSttCharge(route, [{ duration: 15.4, providerCostUsd: 0.001 }]).credits;
+      expect(reserved).toBe(0.2);
+      expect(settled).toBeLessThanOrEqual(reserved);
+      expect(calculateSttCreditCost(route, 15.4)).toBe(0.2);
+      expect(calculateSttCreditCost(route, 0)).toBe(0);
+    }
+  });
+
   it("prefers the provider's real cost (NanoGPT usage.cost, Eden AI cost)", () => {
     const rate = sttRate(SttModelId.WHISPER_LARGE_V3, ApiProvider.NANO_GPT);
     const charge = calculateSttCharge(rate, [{ duration: 30, providerCostUsd: 0.001 }]);

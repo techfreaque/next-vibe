@@ -529,6 +529,11 @@ export interface ModelProviderConfigSttBased {
   apiProvider: ApiProvider;
   providerModel: string;
   creditCostPerSecond: number;
+  /**
+   * The least the provider bills one request (one chunk), in provider credits
+   * before markup, when it charges a floor above the duration rate.
+   */
+  minimumCreditsPerRequest?: number;
   /** The listed duration rate cannot reliably predict the displayed charge. */
   variablePrice?: true;
   roundUpAudioSeconds?: boolean;
@@ -843,6 +848,8 @@ export interface ModelOptionTtsBased extends ModelOptionBase {
 export interface ModelOptionSttBased extends ModelOptionBase {
   id: SttModelId;
   creditCostPerSecond: number;
+  /** See ModelProviderConfigSttBased.minimumCreditsPerRequest */
+  minimumCreditsPerRequest?: number;
   variablePrice?: true;
   roundUpAudioSeconds?: boolean;
   defaultDurationSeconds?: never;
@@ -1293,20 +1300,32 @@ export function calculateTtsCreditCost(
 }
 
 /**
- * Credits billed for transcribing `seconds` of audio with an STT route: that
- * route's own per-second rate x standard markup, rounded up to 0.1.
+ * Credits billed for transcribing `seconds` of audio in one request with an
+ * STT route: that route's own per-second rate (never below its per-request
+ * floor) x standard markup, rounded up to 0.1.
  * Single source for billing, pre-flight checks and price hints.
  */
 export function calculateSttCreditCost(
   option: Pick<
     ModelOptionSttBased,
-    "apiProvider" | "creditCostPerSecond" | "roundUpAudioSeconds"
+    | "apiProvider"
+    | "creditCostPerSecond"
+    | "roundUpAudioSeconds"
+    | "minimumCreditsPerRequest"
   >,
   seconds: number,
 ): number {
+  const audioSeconds = Math.max(
+    0,
+    option.roundUpAudioSeconds ? Math.ceil(seconds) : seconds,
+  );
   return chargeForProviderCredits(
-    option.creditCostPerSecond *
-      Math.max(0, option.roundUpAudioSeconds ? Math.ceil(seconds) : seconds),
+    audioSeconds > 0
+      ? Math.max(
+          option.creditCostPerSecond * audioSeconds,
+          option.minimumCreditsPerRequest ?? 0,
+        )
+      : 0,
     option.apiProvider,
   );
 }

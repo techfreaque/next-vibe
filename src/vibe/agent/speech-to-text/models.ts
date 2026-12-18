@@ -182,7 +182,11 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "Whisper-Large-V3",
         creditCostPerSecond: 0.000825, // updated: 2026-11-13 from nano-gpt.com/api/v1/audio-models ($0.000495/min)
-        // The provider-reported cost of short transcriptions can exceed the catalog estimate.
+        // NanoGPT bills at least $0.001 per request: 160 of 163 prod
+        // transcriptions 2026-12-02..18 reported exactly 0.001 USD whatever
+        // their length (15 s listed at $0.00013). Reserving only the
+        // duration rate left every short clip over its hold.
+        minimumCreditsPerRequest: 0.1,
         variablePrice: true,
       },
       {
@@ -525,6 +529,7 @@ function buildSttOption(
     voiceMeta: def.voiceMeta,
     commercialUse: def.commercialUse,
     creditCostPerSecond: provider.creditCostPerSecond,
+    minimumCreditsPerRequest: provider.minimumCreditsPerRequest,
     variablePrice: provider.variablePrice,
     roundUpAudioSeconds: provider.roundUpAudioSeconds,
   };
@@ -583,13 +588,17 @@ export interface SttChunkUsage {
 /**
  * Credits for a transcription. Per chunk the provider's real cost wins (like
  * OpenRouter's usage.cost); otherwise the route's own per-second rate x the
- * reported duration; a chunk with neither is charged one second. The sum gets
+ * reported duration, never below the route's per-request floor; a chunk with
+ * neither is charged one second (or the floor). The sum gets
  * the standard markup and the media round-up once.
  */
 export function calculateSttCharge(
   option: Pick<
     ModelOptionSttBased,
-    "apiProvider" | "creditCostPerSecond" | "roundUpAudioSeconds"
+    | "apiProvider"
+    | "creditCostPerSecond"
+    | "roundUpAudioSeconds"
+    | "minimumCreditsPerRequest"
   >,
   chunks: readonly SttChunkUsage[],
 ): {
@@ -604,6 +613,7 @@ export function calculateSttCharge(
   let minimumChunks = 0;
   let upstreamCostUsd = 0;
   let fallbackCostUsd = 0;
+  const minimumPerRequest = option.minimumCreditsPerRequest ?? 0;
   for (const chunk of chunks) {
     if (
       chunk.providerCostUsd !== undefined &&
@@ -617,12 +627,19 @@ export function calculateSttCharge(
       const audioSeconds = option.roundUpAudioSeconds
         ? Math.ceil(chunk.duration)
         : chunk.duration;
-      const chunkProviderCredits = audioSeconds * option.creditCostPerSecond;
+      const chunkProviderCredits = Math.max(
+        audioSeconds * option.creditCostPerSecond,
+        minimumPerRequest,
+      );
       providerCredits += chunkProviderCredits;
       fallbackCostUsd += chunkProviderCredits * CREDIT_VALUE_USD;
     } else {
-      providerCredits += option.creditCostPerSecond;
-      fallbackCostUsd += option.creditCostPerSecond * CREDIT_VALUE_USD;
+      const chunkProviderCredits = Math.max(
+        option.creditCostPerSecond,
+        minimumPerRequest,
+      );
+      providerCredits += chunkProviderCredits;
+      fallbackCostUsd += chunkProviderCredits * CREDIT_VALUE_USD;
       minimumChunks++;
     }
   }
