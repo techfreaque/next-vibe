@@ -30,7 +30,10 @@ const logger: EndpointLogger = {
   isDebugEnabled: false,
 };
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  globalThis.__vibeTaskInFlightModelSpend?.clear();
+});
 
 const caps = [
   { scope: BudgetScope.TASK, key: "fixture-task" },
@@ -64,7 +67,7 @@ test.each(caps)("combines billed and accrued credits at the $scope cap", async (
 
   expect(
     await TaskGuard.beforeModelDispatch(
-      { taskId, accruedModelCredits: 39 },
+      { taskId, accruedModelCredits: 39, threadId: "fixture-thread" },
       logger,
     ),
   ).toEqual({ ok: true });
@@ -72,7 +75,7 @@ test.each(caps)("combines billed and accrued credits at the $scope cap", async (
 
   expect(
     await TaskGuard.beforeModelDispatch(
-      { taskId, accruedModelCredits: 40 },
+      { taskId, accruedModelCredits: 40, threadId: "fixture-thread" },
       logger,
     ),
   ).toMatchObject({
@@ -103,7 +106,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY, -1])(
     const loadCaps = spyOn(TaskGuard, "loadCaps");
     expect(
       await TaskGuard.beforeModelDispatch(
-        { taskId: "fixture-task", accruedModelCredits },
+        { taskId: "fixture-task", accruedModelCredits, threadId: "fixture-thread" },
         logger,
       ),
     ).toMatchObject({
@@ -113,3 +116,60 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY, -1])(
     expect(loadCaps).not.toHaveBeenCalled();
   },
 );
+
+test("counts the unsettled credits of the task's other running turns", async () => {
+  // Prod 2026-12-18 09:32 forum-host: three turns of one task ran at once and
+  // settled 8 + 3.2 credits on top of a 9.3 ledger against a 15 cap.
+  const { TaskGuard } = await import("./guard");
+  spyOn(TaskGuard, "loadCaps").mockResolvedValue([
+    { scope: BudgetScope.TASK, key: "fixture-task", maxCredits: 15 },
+  ]);
+  spyOn(TaskGuard, "runStats").mockResolvedValue({
+    turns: 1,
+    toolCalls: 0,
+    spend: 9.3,
+    lastBilledAt: new Date(),
+  });
+  spyOn(TaskGuard, "goalSpend").mockResolvedValue(9.3);
+  spyOn(TaskGuard, "daySpend").mockResolvedValue(9.3);
+  const incident = spyOn(TaskGuard, "recordIncident").mockResolvedValue({
+    success: true,
+    data: null,
+  });
+  const taskId = "fixture-task";
+
+  expect(
+    await TaskGuard.beforeModelDispatch(
+      { taskId, accruedModelCredits: 4, threadId: "thread-a" },
+      logger,
+    ),
+  ).toEqual({ ok: true });
+  // Alone 9.3 + 2.5 fits; with thread-a's unsettled 4 it reaches the cap.
+  expect(
+    await TaskGuard.beforeModelDispatch(
+      { taskId, accruedModelCredits: 2.5, threadId: "thread-b" },
+      logger,
+    ),
+  ).toMatchObject({ ok: false, abortReason: AbortReason.BUDGET_EXCEEDED });
+  expect(incident).toHaveBeenCalledWith(
+    expect.objectContaining({
+      metadata: expect.objectContaining({
+        spent: 15.8,
+        concurrentTurns: 1,
+        concurrentTaskModelCredits: 4,
+      }),
+    }),
+    logger,
+  );
+
+  // thread-a's turn ended: thread-b's next check counts only its own accrual.
+  TaskGuard.endModelAccrual(taskId, "thread-a");
+  TaskGuard.endModelAccrual(taskId, "thread-b");
+  expect(
+    await TaskGuard.beforeModelDispatch(
+      { taskId, accruedModelCredits: 2.5, threadId: "thread-b" },
+      logger,
+    ),
+  ).toEqual({ ok: true });
+  TaskGuard.endModelAccrual(taskId, "thread-b");
+});

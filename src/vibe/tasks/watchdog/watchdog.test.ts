@@ -138,7 +138,7 @@ describe("task watchdog sweep", () => {
     const alerts: string[] = [];
     const capture = { ...logger, error: (message: string): void => { alerts.push(message); } };
     const [before, after] = await Promise.all([
-      TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1 }, capture),
+      TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: "fixture-thread" }, capture),
       TaskGuard.check(taskId, capture, new Date(), "sweep"),
     ]);
     expect(before).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
@@ -166,7 +166,7 @@ describe("task watchdog sweep", () => {
     );
     expect(verdict).toEqual({ ok: true });
     expect(
-      await TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1 }, logger),
+      await TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: "fixture-thread" }, logger),
     ).toEqual({ ok: true });
     expect(await incidentsFor(taskId)).toHaveLength(0);
     await db

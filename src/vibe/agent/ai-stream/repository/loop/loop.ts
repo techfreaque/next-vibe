@@ -571,7 +571,7 @@ export class StreamLoop implements StreamLoopState {
     // Compaction and tool spend is already in the watchdog ledger.
     const accruedModelCredits = accruedModelCreditsForTask(this);
     const verdict = await TaskGuard.beforeModelDispatch(
-      { taskId, accruedModelCredits },
+      { taskId, accruedModelCredits, threadId: this.p.threadId },
       logger,
     );
     if (dispatching && verdict.ok && !streamAbortController.signal.aborted) {
@@ -1027,6 +1027,14 @@ export class StreamLoop implements StreamLoopState {
             }
           } finally {
             await this.creditHolds.releaseAll();
+            const taskId = this.p.toolExecutionContext.cronTaskId;
+            if (taskId) {
+              // Settled or not, this turn's accrual stops counting for the
+              // task's other running turns (in-flight-model-spend.ts).
+              const { TaskGuard } =
+                await import("next-vibe/tasks/watchdog/guard");
+              TaskGuard.endModelAccrual(taskId, this.p.threadId);
+            }
           }
         }
       },

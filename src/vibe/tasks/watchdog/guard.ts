@@ -41,6 +41,11 @@ import {
   type TaskIncidentTypeValue,
 } from "./enum";
 import {
+  clearInFlightModelSpend,
+  noteInFlightModelSpend,
+  otherInFlightModelSpend,
+} from "./in-flight-model-spend";
+import {
   type BudgetCap,
   evaluateBudget,
   evaluateRunLimits,
@@ -313,10 +318,15 @@ export class TaskGuard {
 
   /** Check accrued turn model usage against the ledger without recording a debit. */
   static async beforeModelDispatch(
-    params: { taskId: string; accruedModelCredits: number },
+    params: {
+      taskId: string;
+      accruedModelCredits: number;
+      /** The turn's thread: its accrual is shared with the task's other turns. */
+      threadId: string;
+    },
     logger: EndpointLogger,
   ): Promise<GuardVerdict> {
-    const { taskId, accruedModelCredits } = params;
+    const { taskId, accruedModelCredits, threadId } = params;
     if (!Number.isFinite(accruedModelCredits) || accruedModelCredits < 0) {
       logger.error("[TaskWatchdog] Invalid accrued model spend", {
         taskId,
@@ -329,8 +339,13 @@ export class TaskGuard {
       logger,
       new Date(),
       "before-model-dispatch",
-      { accruedModelCredits },
+      { accruedModelCredits, threadId },
     );
+  }
+
+  /** The turn ended: its unsettled credits no longer count for other turns. */
+  static endModelAccrual(taskId: string, threadId: string): void {
+    clearInFlightModelSpend(taskId, threadId);
   }
 
   private static async evaluate(
@@ -341,9 +356,12 @@ export class TaskGuard {
     {
       billedStep,
       accruedModelCredits = 0,
+      threadId,
     }: {
       billedStep?: BilledStep;
       accruedModelCredits?: number;
+      /** Set by the dispatch check: the turn whose accrual this is. */
+      threadId?: string;
     } = {},
   ): Promise<GuardVerdict> {
     try {
@@ -370,7 +388,24 @@ export class TaskGuard {
           // be included in this budget decision.
           return guardEvaluationFailed();
         }
+        if (billedStep.kind === SpendKind.MODEL && billedStep.threadId) {
+          // The turn's model credits are in the ledger now.
+          clearInFlightModelSpend(taskId, billedStep.threadId);
+        }
       }
+      if (threadId !== undefined) {
+        noteInFlightModelSpend({
+          taskId,
+          goal,
+          threadId,
+          credits: accruedModelCredits,
+        });
+      }
+      const concurrent = otherInFlightModelSpend({
+        taskId,
+        goal,
+        threadId: threadId ?? billedStep?.threadId ?? null,
+      });
 
       const evaluatedAt = billedStep ? new Date() : now;
 
@@ -384,9 +419,12 @@ export class TaskGuard {
       ]);
 
       const budget = evaluateBudget(resolveApplicableCaps(caps, taskId, goal), {
-        task: stats.spend + accruedModelCredits,
-        day: daySpent + accruedModelCredits,
-        goal: goalSpent === null ? null : goalSpent + accruedModelCredits,
+        task: stats.spend + accruedModelCredits + concurrent.task,
+        day: daySpent + accruedModelCredits + concurrent.day,
+        goal:
+          goalSpent === null
+            ? null
+            : goalSpent + accruedModelCredits + concurrent.goal,
       });
       if (!budget.ok) {
         await TaskGuard.recordIncident(
@@ -404,6 +442,11 @@ export class TaskGuard {
               enforcementPhase: checkPhase,
               ...(checkPhase === "before-model-dispatch" && {
                 accruedModelCredits,
+              }),
+              // Unsettled model credits of the task's other running turns.
+              ...(concurrent.turns > 0 && {
+                concurrentTurns: concurrent.turns,
+                concurrentTaskModelCredits: concurrent.task,
               }),
               billedStepKind: billedStep?.kind ?? null,
               billedStepCredits: billedStep?.amount ?? null,
