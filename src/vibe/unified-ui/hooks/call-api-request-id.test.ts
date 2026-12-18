@@ -672,10 +672,17 @@ describe("request id propagation", () => {
         const retryRequestId =
           sentHeaders[before + 1]?.[REQUEST_ID_HEADER_NAME];
         expect(firstRequestId).not.toBe(retryRequestId);
+        // A resend our server answered keeps the unconfirmed first send as
+        // an error; both answered {} outside our edge is the browser's
+        // tracker blocker (prod rfFJ34gJCiF60BGP).
+        const { OperationalOutcome } =
+          await import("../../logger/operational-outcomes");
         expect(rows).toContainEqual(
           expect.objectContaining({
-            level: "error",
-            message: "Endpoint call failed: leads/tracking/POST",
+            level: confirmed ? "error" : "info",
+            message: confirmed
+              ? "Endpoint call failed: leads/tracking/POST"
+              : OperationalOutcome.TRACKING_BLOCKED,
             metadata: expect.arrayContaining([
               expect.objectContaining({
                 trackingReceipt: "unattributed-empty-json",
@@ -685,6 +692,10 @@ describe("request id propagation", () => {
               }),
             ]),
           }),
+        );
+        // The resend's own row is the same interception, never an error.
+        expect(rows.filter((row) => row.level === "error").length).toBe(
+          confirmed ? 1 : 0,
         );
       } finally {
         platform.isBrowser = originalIsBrowser;

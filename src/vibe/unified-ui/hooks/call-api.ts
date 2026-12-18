@@ -95,6 +95,7 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
+  isContentBlockedTrackingResponse,
   isContentBlockedWebVitalsResponse,
   isForeignProxyGatewayTimeoutResponse,
   isForeignProxyGatewayTimeoutWebVitalsResponse,
@@ -1701,6 +1702,41 @@ function reportApiFailure(
   }
   if (isContentBlockedWebVitalsResponse(receiptEvidence)) {
     logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
+    return;
+  }
+  // The resend of a blocked engagement write (sent only after the first
+  // send got the same bare {}) is the same interception.
+  if (
+    diag.retryOf !== undefined &&
+    unconfirmedTracking &&
+    isContentBlockedTrackingResponse({
+      ...receiptEvidence,
+      retryStatus: receiptEvidence.status,
+      retryEdgeRequestId: receiptEvidence.edgeRequestId,
+      retryEdgeTimingNode: receiptEvidence.edgeTimingNode,
+    })
+  ) {
+    logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
+    return;
+  }
+  if (
+    diag.retryOutcome !== undefined &&
+    diag.retryOutcome.outcome === "failed" &&
+    diag.retryOutcome.failureProgress?.["phase"] === "response-body" &&
+    isContentBlockedTrackingResponse({
+      ...receiptEvidence,
+      retryStatus: diag.retryOutcome.status,
+      retryEdgeRequestId:
+        readEdgeRequestTimingHeader(diag.retryOutcome.serverTiming) ??
+        retryTransferTiming?.edgeRequestId ??
+        null,
+      retryEdgeTimingNode:
+        readEdgeTimingHeader(diag.retryOutcome.serverTiming) ??
+        retryTransferTiming?.edgeTimingNode ??
+        null,
+    })
+  ) {
+    logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
     return;
   }
   // A VPN/proxy extension sent the request itself and its fetch failed

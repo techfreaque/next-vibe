@@ -4,6 +4,7 @@ import { ErrorResponseTypes } from "../../core/route/response.schema";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
+  isContentBlockedTrackingResponse,
   isContentBlockedWebVitalsResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   serverLoggedPublicRefusal,
@@ -222,5 +223,53 @@ describe("extensionFetchWrapperFailure", () => {
     expect(
       extensionFetchWrapperFailure("Unexpected token <", vpnStack),
     ).toBe(null);
+  });
+});
+
+describe("isContentBlockedTrackingResponse (prod rfFJ34gJCiF60BGP)", () => {
+  const blocked = {
+    endpointPath: "leads/tracking",
+    method: "POST",
+    status: 200,
+    phase: "response-body",
+    hasThrown: false,
+    responseRequestId: null,
+    edgeRequestId: null,
+    edgeTimingNode: null,
+    malformedResponseShape: {
+      bodyKind: "object",
+      bodyFieldCount: 0,
+      hasAppCors: false,
+      hasHaUpstream: false,
+      workerStartObserved: false,
+    },
+    retryStatus: 200,
+    retryEdgeRequestId: null,
+    retryEdgeTimingNode: null,
+  };
+
+  it("counts a send and its resend both answered {} outside our edge", () => {
+    expect(isContentBlockedTrackingResponse(blocked)).toBe(true);
+  });
+
+  it("keeps resends our edge saw, other statuses and other endpoints", () => {
+    expect(
+      isContentBlockedTrackingResponse({
+        ...blocked,
+        retryEdgeRequestId: "edge-1",
+      }),
+    ).toBe(false);
+    expect(
+      isContentBlockedTrackingResponse({ ...blocked, retryStatus: 503 }),
+    ).toBe(false);
+    expect(
+      isContentBlockedTrackingResponse({ ...blocked, edgeTimingNode: "s1" }),
+    ).toBe(false);
+    expect(
+      isContentBlockedTrackingResponse({
+        ...blocked,
+        endpointPath: "analytics/web-vitals",
+      }),
+    ).toBe(false);
   });
 });

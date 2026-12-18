@@ -116,6 +116,33 @@ export function isContentBlockedWebVitalsResponse(
 }
 
 /**
+ * An engagement write the browser's own tracker blocker answered: the first
+ * send and its same-payload resend both got a bare `{}` HTTP 200 with no app,
+ * edge or worker receipt (prod rfFJ34gJCiF60BGP 12-17: HiBrowser on Android,
+ * 3 response headers, 2-byte body, 30 ms; the lead has no engagement row at
+ * all, so none of its tracking writes ever reached us). A resend that reached
+ * our edge, or any other status, stays a failure.
+ */
+export function isContentBlockedTrackingResponse(
+  params: EmptyJsonResponseEvidence & {
+    endpointPath: string;
+    method: string;
+    retryStatus: number | null;
+    retryEdgeRequestId: string | null;
+    retryEdgeTimingNode: string | null;
+  },
+): boolean {
+  return (
+    params.endpointPath === "leads/tracking" &&
+    params.method === "POST" &&
+    isUnattributedEmptyJsonResponse(params) &&
+    params.retryStatus === 200 &&
+    params.retryEdgeRequestId === null &&
+    params.retryEdgeTimingNode === null
+  );
+}
+
+/**
  * Max gap between an online hidden read abort (`TypeError: Failed to fetch`)
  * and a non-persisted `pagehide` for the abort to be provably caused by page
  * teardown (prod `3o-uGXOeL5Iwts0q`: 5 ms; `RLuIkiTysK3RUqY7`: 1 ms).
