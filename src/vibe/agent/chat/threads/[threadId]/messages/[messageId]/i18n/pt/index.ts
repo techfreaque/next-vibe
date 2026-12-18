@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "Pasta raiz",
       description: "Pasta raiz da conversa, usada para roteamento no cliente",
     },
+    admissionCheck: {
+      label: "Verificação de envio",
+      description:
+        "O chat ativa isto quando verifica se uma mensagem enviada chegou ao servidor. Se ela não existir, é uma resposta normal.",
+    },
     response: {
       title: "Dados da mensagem",
       description: "Detalhes da mensagem",

@@ -17,8 +17,15 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
 
   [Methods.GET]: {
     email: undefined,
-    handler: ({ urlPathParams, user, t, logger, locale }) =>
-      MessageRepository.getMessage(urlPathParams, user, t, logger, locale),
+    handler: ({ data, urlPathParams, user, t, logger, locale }) =>
+      MessageRepository.getMessage(
+        urlPathParams,
+        user,
+        t,
+        logger,
+        locale,
+        data.admissionCheck,
+      ),
   },
 
   [Methods.PATCH]: {

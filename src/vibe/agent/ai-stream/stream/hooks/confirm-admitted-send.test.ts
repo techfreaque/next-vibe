@@ -368,6 +368,8 @@ describe("sendWithOneResend", () => {
         },
         logger,
         locale: defaultLocale,
+        // The new thread's send check finds nothing stored yet.
+        readMessage: async (): Promise<boolean> => false,
       };
       const placeholder = buildSseMessageRow({
         id: crypto.randomUUID(),
@@ -422,6 +424,63 @@ describe("sendWithOneResend", () => {
       }
     },
   );
+
+  it("proves a new thread's lost send by its exact message, never the latest page", async () => {
+    const reads: { threadId: string; messageId: string }[] = [];
+    const context = {
+      data: send,
+      user: {
+        isPublic: true as const,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      logger,
+      locale: defaultLocale,
+      isThreadPendingCreate: (id: string): boolean => id === threadId,
+    };
+    expect(
+      await confirmSendAdmitted({
+        ...context,
+        readMessage: async ({ threadId: readThreadId, messageId }) => {
+          reads.push({ threadId: readThreadId, messageId });
+          return true;
+        },
+      }),
+    ).toBe(true);
+    expect(reads).toEqual([
+      { threadId, messageId: send.userMessageId ?? "" },
+    ]);
+    expect(
+      await confirmSendAdmitted({
+        ...context,
+        readMessage: async () => false,
+      }),
+    ).toBe(false);
+    // Found or not, a thread still being created is never resent.
+    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);
+  });
+
+  it("never reads a lost incognito send from the server", async () => {
+    let reads = 0;
+    expect(
+      await confirmSendAdmitted({
+        data: { ...send, rootFolderId: DefaultFolderId.INCOGNITO },
+        user: {
+          isPublic: true as const,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        logger,
+        locale: defaultLocale,
+        isThreadPendingCreate: () => true,
+        readMessage: async () => {
+          reads += 1;
+          return true;
+        },
+      }),
+    ).toBe(false);
+    expect(reads).toBe(0);
+  });
 
   it("never resends a thread still being created", async () => {
     expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);

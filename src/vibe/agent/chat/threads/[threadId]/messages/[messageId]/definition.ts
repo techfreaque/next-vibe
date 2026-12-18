@@ -134,6 +134,16 @@ const { GET } = createEndpoint({
         options: rootFolderIdOptions,
         schema: z.enum(DefaultFolderId),
       }),
+      // The chat asks whether a send whose response the browser lost was
+      // stored. "Not stored" is an answer to that question, not a refusal.
+      admissionCheck: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.admissionCheck.label" as const,
+        description: "get.admissionCheck.description" as const,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
 
       // === RESPONSE ===
       role: responseField(scopedTranslation, {

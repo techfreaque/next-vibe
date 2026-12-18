@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
       description:
         "cartella radice del thread (utilizzato per il routing client)",
     },
+    admissionCheck: {
+      label: "Verifica dell'invio",
+      description:
+        "La chat lo imposta quando controlla se un messaggio inviato è arrivato al server. Se manca, è una risposta normale.",
+    },
     response: {
       title: "Risposta del messaggio",
       description: "Dettagli del messaggio",

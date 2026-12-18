@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
       description:
         "Główny folder wątku (używany do routingu po stronie klienta)",
     },
+    admissionCheck: {
+      label: "Sprawdzenie wysyłki",
+      description:
+        "Czat ustawia to pole, gdy sprawdza, czy wysłana wiadomość dotarła na serwer. Brak wiadomości jest wtedy zwykłą odpowiedzią.",
+    },
     response: {
       title: "Odpowiedź wiadomości",
       description: "Szczegóły wiadomości",

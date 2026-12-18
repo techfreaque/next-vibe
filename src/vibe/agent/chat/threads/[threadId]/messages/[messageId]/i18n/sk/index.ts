@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "Koreňový priečinok",
       description: "Koreňový priečinok konverzácie na smerovanie v aplikácii",
     },
+    admissionCheck: {
+      label: "Kontrola odoslania",
+      description:
+        "Chat ho nastaví, keď overuje, či odoslaná správa dorazila na server. Chýbajúca správa je potom bežná odpoveď.",
+    },
     response: {
       title: "Načítaná správa",
       description: "Podrobnosti správy",

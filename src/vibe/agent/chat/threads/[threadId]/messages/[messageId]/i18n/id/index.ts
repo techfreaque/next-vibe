@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "Folder utama",
       description: "Folder utama utas (untuk perutean di klien)",
     },
+    admissionCheck: {
+      label: "Cek pengiriman",
+      description:
+        "Chat mengisinya saat memeriksa apakah pesan yang dikirim sampai ke server. Pesan yang tidak ada adalah jawaban biasa.",
+    },
     response: {
       title: "Respons pesan",
       description: "Rincian pesan",

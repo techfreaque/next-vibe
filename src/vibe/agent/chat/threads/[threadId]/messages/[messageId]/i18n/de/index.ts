@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "Stammordner",
       description: "Stammordner des Threads (für Client-Routing verwendet)",
     },
+    admissionCheck: {
+      label: "Sendeprüfung",
+      description:
+        "Setzt der Chat, wenn er prüft, ob eine gesendete Nachricht beim Server angekommen ist. Fehlt sie, ist das dann eine normale Antwort.",
+    },
     response: {
       title: "Nachrichtenantwort",
       description: "Nachrichtendetails",

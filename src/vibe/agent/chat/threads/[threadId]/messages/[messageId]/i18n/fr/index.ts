@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "Dossier racine",
       description: "Dossier racine du fil (utilisé pour le routage client)",
     },
+    admissionCheck: {
+      label: "Vérification d'envoi",
+      description:
+        "Le chat l'active quand il vérifie si un message envoyé est bien arrivé au serveur. Un message absent est alors une réponse normale.",
+    },
     response: {
       title: "Message",
       description: "Détails du message",

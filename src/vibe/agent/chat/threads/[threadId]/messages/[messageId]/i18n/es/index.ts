@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
+    admissionCheck: {
+      label: "Comprobación de envío",
+      description:
+        "El chat lo activa cuando comprueba si un mensaje enviado llegó al servidor. Si falta, es una respuesta normal.",
+    },
     response: {
       title: "Respuesta del mensaje",
       description: "Detalles del mensaje",

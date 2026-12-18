@@ -44,6 +44,11 @@ export const translations = {
       label: "Root Folder",
       description: "Root folder of the thread (used for client routing)",
     },
+    admissionCheck: {
+      label: "Send check",
+      description:
+        "Set by the chat when it checks whether a sent message reached the server. A missing message is then a normal answer.",
+    },
     response: {
       title: "Message Response",
       description: "Message details",

@@ -280,61 +280,107 @@ async function resendOnce<
   return second;
 }
 
-export async function confirmSendAdmitted({
+/**
+ * Whether the server stores this exact user message. admissionCheck: a
+ * missing thread or message is the answer to that question, not a refusal
+ * the server logs as a warning.
+ */
+async function readSentMessage({
   data,
+  threadId,
+  messageId,
   logger,
   user,
   locale,
 }: {
   data: AiStreamPostRequestOutput;
+  threadId: string;
+  messageId: string;
   logger: EndpointLogger;
   user: JwtPayloadType;
   locale: CountryLanguage;
+}): Promise<boolean> {
+  const exact = await apiClient.fetch(
+    messageDefinition.GET,
+    logger,
+    user,
+    { rootFolderId: data.rootFolderId, admissionCheck: true },
+    { threadId, messageId },
+    locale,
+  );
+  return exact.success;
+}
+
+export async function confirmSendAdmitted({
+  data,
+  logger,
+  user,
+  locale,
+  isThreadPendingCreate = (id): boolean =>
+    useChatStore.getState().isThreadPendingCreate(id),
+  readMessage = readSentMessage,
+}: {
+  data: AiStreamPostRequestOutput;
+  logger: EndpointLogger;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  isThreadPendingCreate?: (threadId: string) => boolean;
+  readMessage?: typeof readSentMessage;
 }): Promise<boolean> {
   const { threadId, userMessageId } = data;
   if (hasCachedAdmission(data, logger)) {
     return true;
   }
   if (
+    data.operation !== "send" ||
     !threadId ||
     !userMessageId ||
-    !canProveSendAdmission(data, (id) =>
-      useChatStore.getState().isThreadPendingCreate(id),
-    )
+    data.rootFolderId === DefaultFolderId.INCOGNITO
   ) {
     return false;
   }
-  const response = await apiClient.fetch(
-    messagesDefinitions.GET,
+  // A new thread is created by its first send. iOS drops the response of a
+  // send the server took while the tab was hidden (prod a_YdKZQAtIFQSIjI
+  // 2026-12-18: thread and user message stored 13.7 s after the POST
+  // started, "Load failed" at 21.9 s, the user sent the text again into a
+  // second new thread). Its exact message answers it: found = stored. Not
+  // found = no proof, and still no resend (the thread may be created a
+  // moment later, canResendUnadmittedSend).
+  if (canProveSendAdmission(data, isThreadPendingCreate)) {
+    const response = await apiClient.fetch(
+      messagesDefinitions.GET,
+      logger,
+      user,
+      { rootFolderId: data.rootFolderId, limit: ADMISSION_PROOF_PAGE_SIZE },
+      { threadId },
+      locale,
+    );
+    if (hasCachedAdmission(data, logger)) {
+      return true;
+    }
+    if (!response.success) {
+      return false;
+    }
+    if (
+      response.data.messages.some((message) => message.id === userMessageId)
+    ) {
+      return true;
+    }
+    if (!response.data.nextBefore) {
+      return false;
+    }
+    // A suspended document can return after later turns have pushed this
+    // message off the latest page. Check its exact ID before a replay.
+  }
+  const stored = await readMessage({
+    data,
+    threadId,
+    messageId: userMessageId,
     logger,
     user,
-    { rootFolderId: data.rootFolderId, limit: ADMISSION_PROOF_PAGE_SIZE },
-    { threadId },
     locale,
-  );
-  if (hasCachedAdmission(data, logger)) {
-    return true;
-  }
-  if (!response.success) {
-    return false;
-  }
-  if (response.data.messages.some((message) => message.id === userMessageId)) {
-    return true;
-  }
-  if (!response.data.nextBefore) {
-    return false;
-  }
-  // A suspended document can return after later turns have pushed this
-  // message off the latest page. Check its exact ID before a replay.
-  const exact = await apiClient.fetch(
-    messageDefinition.GET,
-    logger,
-    user,
-    { rootFolderId: data.rootFolderId },
-    { threadId, messageId: userMessageId },
-    locale,
-  );
-  return exact.success || hasCachedAdmission(data, logger);
+  });
+  return stored || hasCachedAdmission(data, logger);
 }
 
 /** Load the stored turn: the reply may have finished while the page was away. */

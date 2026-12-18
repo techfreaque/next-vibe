@@ -90,6 +90,7 @@ export class MessageRepository {
     t: MessageByIdT,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    admissionCheck?: boolean,
   ): Promise<ResponseType<MessageGetResponseOutput>> {
     try {
       // Get thread
@@ -100,9 +101,12 @@ export class MessageRepository {
         .limit(1);
 
       if (!thread) {
+        // The chat's send check for a new thread whose send never arrived:
+        // the thread was never created, which is the answer it asked for.
         return fail({
           message: t("get.errors.threadNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          expected: admissionCheck === true,
         });
       }
 
@@ -141,6 +145,7 @@ export class MessageRepository {
         return fail({
           message: t("get.errors.messageNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          expected: admissionCheck === true,
         });
       }
 

@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
       label: "रूट फ़ोल्डर",
       description: "थ्रेड का रूट फ़ोल्डर (क्लाइंट राउटिंग के लिए)",
     },
+    admissionCheck: {
+      label: "भेजने की जांच",
+      description:
+        "चैट इसे तब सेट करता है जब वह जांचता है कि भेजा गया संदेश सर्वर तक पहुंचा या नहीं। संदेश न मिले तो यह सामान्य जवाब है।",
+    },
     response: {
       title: "मैसेज रिस्पॉन्स",
       description: "मैसेज की जानकारी",
