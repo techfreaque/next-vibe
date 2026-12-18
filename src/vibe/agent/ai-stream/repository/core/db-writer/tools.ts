@@ -476,6 +476,9 @@ export async function emitToolResult(
         skill: skill,
         logger: w.deps.logger,
         locale: w.deps.locale,
+        // Same evidence as the first write: a parent this run wrote that was
+        // deleted since is a user delete (info), not an unexplained miss.
+        parentEvidence: parentWriteEvidence(w, parentId),
       });
       if (!fallbackResult.success) {
         w.deps.logger.error(

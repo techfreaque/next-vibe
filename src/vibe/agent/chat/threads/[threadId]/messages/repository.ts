@@ -191,6 +191,31 @@ async function resolveMissingParent(
   return { parentId: lastCommittedId, fallback: "last-committed" };
 }
 
+/** The parent_id foreign key of chat_messages. */
+const CHAT_MESSAGE_PARENT_FK = "chat_messages_parent_id_chat_messages_id_fk";
+/** Postgres SQLSTATE foreign_key_violation. */
+const PG_FOREIGN_KEY_VIOLATION = "23503";
+
+/**
+ * The insert failed because its parent row is gone: the parent existed when
+ * the writer checked it and a delete removed it before the insert landed.
+ */
+function isParentDeletedBeforeInsert(error: Error): boolean {
+  // Walk the cause chain: drizzle wraps the driver error (pg on the server,
+  // PGlite locally), both carry the SQLSTATE and constraint name.
+  for (let current: Error | undefined = error; current;) {
+    const pg = pgErrorDetailsSchema.safeParse(current).data;
+    if (
+      pg?.code === PG_FOREIGN_KEY_VIOLATION &&
+      (pg.constraint ?? pg.constraint_name) === CHAT_MESSAGE_PARENT_FK
+    ) {
+      return true;
+    }
+    current = current.cause instanceof Error ? current.cause : undefined;
+  }
+  return false;
+}
+
 /** A parent this run wrote, saw land, and now cannot find was deleted. */
 function parentDeletedMidRun(
   evidence: ParentWriteEvidence | undefined,
@@ -1182,75 +1207,104 @@ export class MessagesRepository {
     // Verify parent exists — tool messages reference an assistant message as parent;
     // parallel tool execution can race against the parent commit. Fall back to last
     // committed so the chain stays connected instead of throwing an FK violation.
-    let resolvedParentId = params.parentId;
-    if (resolvedParentId) {
+    const resolveParent = async (
+      requestedParentId: string | null,
+    ): Promise<string | null> => {
+      if (!requestedParentId) {
+        return null;
+      }
       const [parent] = await db
         .select({ id: chatMessages.id })
         .from(chatMessages)
         .where(
           and(
-            eq(chatMessages.id, resolvedParentId),
+            eq(chatMessages.id, requestedParentId),
             eq(chatMessages.threadId, params.threadId),
           ),
         )
         .limit(1);
-      if (!parent) {
-        const parentMiss = await describeParentMiss(
-          params.threadId,
-          resolvedParentId,
-        );
-        const fallback = await resolveMissingParent(
-          params.threadId,
-          parentMiss.lastCommittedId,
-          params.parentEvidence,
-        );
-        const missMeta = {
-          ...parentMiss,
-          parentEvidence: params.parentEvidence
-            ? { ...params.parentEvidence }
-            : null,
-          fallback: fallback.fallback,
-          requestedParentId: resolvedParentId,
-          resolvedParentId: fallback.parentId,
-          messageId: params.messageId,
-          threadId: params.threadId,
-          toolName: params.toolCall.toolName,
-        };
-        if (
-          parentDeletedMidRun(params.parentEvidence, parentMiss.parentLookup)
-        ) {
-          params.logger.info(
-            OperationalOutcome.CHAT_RUN_PARENT_DELETED,
-            missMeta,
-          );
-        } else {
-          params.logger.warn(
-            "createToolMessage: parent not found, using last committed message",
-            missMeta,
-          );
-        }
-        resolvedParentId = fallback.parentId;
+      if (parent) {
+        return requestedParentId;
       }
+      const parentMiss = await describeParentMiss(
+        params.threadId,
+        requestedParentId,
+      );
+      const fallback = await resolveMissingParent(
+        params.threadId,
+        parentMiss.lastCommittedId,
+        params.parentEvidence,
+      );
+      const missMeta = {
+        ...parentMiss,
+        parentEvidence: params.parentEvidence
+          ? { ...params.parentEvidence }
+          : null,
+        fallback: fallback.fallback,
+        requestedParentId,
+        resolvedParentId: fallback.parentId,
+        messageId: params.messageId,
+        threadId: params.threadId,
+        toolName: params.toolCall.toolName,
+      };
+      if (parentDeletedMidRun(params.parentEvidence, parentMiss.parentLookup)) {
+        params.logger.info(
+          OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+          missMeta,
+        );
+      } else {
+        params.logger.warn(
+          "createToolMessage: parent not found, using last committed message",
+          missMeta,
+        );
+      }
+      return fallback.parentId;
+    };
+
+    const insertToolRow = async (
+      parentId: string | null,
+    ): Promise<Error | null> => {
+      try {
+        await db.insert(chatMessages).values({
+          id: params.messageId,
+          threadId: params.threadId,
+          role: ChatMessageRole.TOOL,
+          content: null, // Tool messages don't have text content, only metadata with toolCall info
+          parentId,
+          authorId: params.userId ?? null,
+          sequenceId: params.sequenceId,
+          isAI: true,
+          model: params.model,
+          skill: params.skill,
+          metadata,
+          ...(params.createdAt
+            ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+            : {}),
+        });
+        return null;
+      } catch (error) {
+        return parseError(error);
+      }
+    };
+
+    let resolvedParentId = await resolveParent(params.parentId);
+    let insertError = await insertToolRow(resolvedParentId);
+    // The parent passed the check above and was deleted before the insert
+    // landed (prod 12-18 09:36: the user deleted a message while the run's
+    // rename-thread call was being written; the insert failed on the parent
+    // FK and the run lost its tool row). Resolve again: the parent is missing
+    // now, so the same evidence path classifies the delete and the row lands
+    // on the nearest surviving ancestor of the run.
+    if (
+      insertError &&
+      resolvedParentId &&
+      isParentDeletedBeforeInsert(insertError)
+    ) {
+      resolvedParentId = await resolveParent(resolvedParentId);
+      insertError = await insertToolRow(resolvedParentId);
     }
 
-    try {
-      await db.insert(chatMessages).values({
-        id: params.messageId,
-        threadId: params.threadId,
-        role: ChatMessageRole.TOOL,
-        content: null, // Tool messages don't have text content, only metadata with toolCall info
-        parentId: resolvedParentId,
-        authorId: params.userId ?? null,
-        sequenceId: params.sequenceId,
-        isAI: true,
-        model: params.model,
-        skill: params.skill,
-        metadata,
-        ...(params.createdAt
-          ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-          : {}),
-      });
-
+    if (!insertError) {
       params.logger.debug("Created TOOL message", {
         messageId: params.messageId,
         threadId: params.threadId,
@@ -1259,30 +1313,27 @@ export class MessagesRepository {
         userId: params.userId ?? "public",
       });
       return success(undefined);
-    } catch (error) {
-      params.logger.error("Failed to create TOOL message - FULL ERROR", {
-        error: error instanceof Error ? error.message : String(error),
-        errorStack: error instanceof Error ? error.stack : undefined,
-        errorObject: JSON.stringify(error, Object.getOwnPropertyNames(error)),
-        errorCause:
-          error instanceof Error && error.cause
-            ? JSON.stringify(
-                error.cause,
-                Object.getOwnPropertyNames(error.cause),
-              )
-            : undefined,
-        messageId: params.messageId,
-        threadId: params.threadId,
-        toolName: params.toolCall.toolName,
-        parentId: params.parentId,
-        sequenceId: params.sequenceId,
-      });
-      const { t } = scopedTranslation.scopedT(params.locale);
-      return fail({
-        message: t("post.errors.createFailed.title"),
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-      });
     }
+    const error = insertError;
+    params.logger.error("Failed to create TOOL message - FULL ERROR", {
+      error: error.message,
+      errorStack: error.stack,
+      errorObject: JSON.stringify(error, Object.getOwnPropertyNames(error)),
+      errorCause: error.cause
+        ? JSON.stringify(error.cause, Object.getOwnPropertyNames(error.cause))
+        : undefined,
+      messageId: params.messageId,
+      threadId: params.threadId,
+      toolName: params.toolCall.toolName,
+      parentId: params.parentId,
+      resolvedParentId,
+      sequenceId: params.sequenceId,
+    });
+    const { t } = scopedTranslation.scopedT(params.locale);
+    return fail({
+      message: t("post.errors.createFailed.title"),
+      errorType: ErrorResponseTypes.DATABASE_ERROR,
+    });
   }
 
   /**

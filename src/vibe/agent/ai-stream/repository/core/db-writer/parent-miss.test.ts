@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -17,9 +17,10 @@ const db = drizzle(pg);
 
 const info = mock<EndpointLogger["info"]>(() => undefined);
 const warn = mock<EndpointLogger["warn"]>(() => undefined);
+const error = mock<EndpointLogger["error"]>(() => undefined);
 const logger: EndpointLogger = {
   isDebugEnabled: false,
-  error: () => undefined,
+  error,
   debug: () => undefined,
   info,
   warn,
@@ -46,7 +47,9 @@ beforeAll(async () => {
       id uuid PRIMARY KEY,
       thread_id uuid NOT NULL REFERENCES chat_threads(id) ON DELETE CASCADE,
       role text NOT NULL,
-      content text, parent_id uuid REFERENCES chat_messages(id) ON DELETE CASCADE,
+      content text,
+      parent_id uuid CONSTRAINT chat_messages_parent_id_chat_messages_id_fk
+        REFERENCES chat_messages(id) ON DELETE CASCADE,
       sequence_id uuid, author_id text, author_name text,
       is_ai boolean DEFAULT false NOT NULL, model text, tone text,
       error_type text, error_message text, error_code text, metadata jsonb,
@@ -266,5 +269,56 @@ it("keeps the warning for a missing turn parent the setup never saw land", async
       parentWrittenThisRun: "turn-parent",
       parentLandedThisRun: null,
     },
+  });
+});
+
+it("re-resolves the parent when it is deleted between the check and the insert", async () => {
+  info.mockClear();
+  warn.mockClear();
+  error.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun();
+  const writer = ctx.dbWriter;
+  const assistantId = crypto.randomUUID();
+  const toolId = crypto.randomUUID();
+  const common = { threadId, userId: undefined, model, skill: "default" };
+
+  await writer.emitMessageCreated({
+    ...common,
+    messageId: assistantId,
+    content: "answer",
+    parentId: userMessageId,
+    sequenceId: ctx.sequenceId,
+  });
+  // The user deletes the assistant message after the writer's parent check
+  // and before its insert: PGlite runs queries in call order, so the delete
+  // queued here lands right before the tool row's insert.
+  const realInsert = db.insert.bind(db);
+  spyOn(db, "insert").mockImplementationOnce((table) => {
+    void pg.query("DELETE FROM chat_messages WHERE id = $1", [assistantId]);
+    return realInsert(table);
+  });
+
+  await writer.emitToolCall({
+    ...common,
+    toolMessageId: toolId,
+    parentId: assistantId,
+    sequenceId: ctx.sequenceId,
+    toolCall: { ...toolCall, toolCallId: "parent-miss-race" },
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, toolId));
+  expect(row?.parentId).toBe(userMessageId);
+  expect(error).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+  const outcome = info.mock.calls.find(
+    ([message]) => message === OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+  );
+  expect(outcome?.[1]).toMatchObject({
+    requestedParentId: assistantId,
+    resolvedParentId: userMessageId,
+    fallback: "run-ancestor",
   });
 });
