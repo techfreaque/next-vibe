@@ -1056201,6 +1056201,30 @@
           },
           "schemaType": "primitive"
         },
+        "COMPUTE_CHEAP_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash 1214 Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
+          "description": "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash 1214 Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
+          "placeholder": "your-compute-cheap-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "EDEN_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
@@ -1058917,6 +1058941,30 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "NEXT_PUBLIC_AGENT_OPENUNCENSORED",
+          "description": "",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "NEXT_PUBLIC_AGENT_COMPUTE_CHEAP": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "NEXT_PUBLIC_AGENT_COMPUTE_CHEAP",
           "description": "",
           "placeholder": "",
           "columns": 12,
