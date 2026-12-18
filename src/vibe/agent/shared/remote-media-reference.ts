@@ -23,3 +23,38 @@ export function describeOwnMediaPath(url: URL | null): {
     ownPathDepth: pathname.split("/").filter(Boolean).length,
   };
 }
+
+/**
+ * The file behind a cloud-drive share page. Users paste the page link of a
+ * shared file, which answers HTML (prod 2026-12-18 oDGvxY3W: a Google Drive
+ * `/file/d/<id>/view` link answered 81 KB of text/html, so the image tool
+ * refused it as non-image content). Public Drive files download from
+ * `uc?export=download`; Dropbox serves the file with `dl=1`. Other links are
+ * returned unchanged.
+ */
+export function directShareMediaUrl(url: URL | null): URL | null {
+  if (!url) {
+    return url;
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "drive.google.com" || host === "docs.google.com") {
+    const id =
+      /^\/file\/d\/([\w-]{10,})(?:\/|$)/.exec(url.pathname)?.[1] ??
+      (url.pathname === "/open" ? url.searchParams.get("id") : null);
+    if (id && /^[\w-]{10,}$/.test(id)) {
+      return new URL(
+        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`,
+      );
+    }
+    return url;
+  }
+  if (
+    (host === "www.dropbox.com" || host === "dropbox.com") &&
+    url.searchParams.get("dl") !== "1"
+  ) {
+    const direct = new URL(url);
+    direct.searchParams.set("dl", "1");
+    return direct;
+  }
+  return url;
+}

@@ -68,7 +68,10 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
-import { describeOwnMediaPath } from "../shared/remote-media-reference";
+import {
+  describeOwnMediaPath,
+  directShareMediaUrl,
+} from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
@@ -156,7 +159,10 @@ export class DescribeImageRepository {
     if (inlineFile && isPdfMedia(inlineFile.mimeType, inlineFile.base64)) {
       return rejectPdfInImageTool("describe-image", locale, logger);
     }
-    const remoteUrl = inlineFile ? null : URL.parse(fileReference);
+    // A cloud-drive share page answers HTML: fetch the file behind it.
+    const remoteUrl = inlineFile
+      ? null
+      : directShareMediaUrl(URL.parse(fileReference));
     if (!inlineFile && !remoteUrl) {
       return fail({
         message: t("post.errors.not_found.description"),
