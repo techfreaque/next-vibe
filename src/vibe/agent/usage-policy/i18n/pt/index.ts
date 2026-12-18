@@ -323,6 +323,8 @@ export const translations: typeof enTranslations = {
       pace: "A cota {{window}} de {{model}} ({{source}}) está acima do ritmo ({{used}}% usado vs {{target}}, {{reserve}}% reserva, redefine {{resetsAt}}). {{details}}",
       unknown:
         "{{model}} ({{source}}) não possui leitura atual de redefinição de cota para ritmo autônomo ({{reserve}}% reserva). Atualize o uso ou execute interativamente como proprietário. {{details}}",
+      probeFailed:
+        "{{model}} ({{source}}) não tem medição de cota atual para o ritmo autônomo ({{reserve}}% reserva): a leitura ao vivo falhou com {{error}}. Execute de forma interativa como proprietário ou corrija a CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) atingiu seu orçamento semanal ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

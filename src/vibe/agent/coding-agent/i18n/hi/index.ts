@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       capturedAt: "रिकॉर्ड का समय",
       snapshotAgeHours: "पिछले माप से बीते घंटे",
       stale: "पुराना माप",
+      probeError: "पिछली कोटा जाँच विफल रही",
+      probeErrorSummary: "कोटा जाँच विफल: {{error}}",
       recommend: "सुझाया गया प्रदाता",
       unavailable: "उपलब्ध नहीं",
       windowSummary:

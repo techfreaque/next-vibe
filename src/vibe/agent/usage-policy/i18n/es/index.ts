@@ -327,6 +327,8 @@ export const translations: typeof enTranslations = {
       pace: "La cuota {{window}} de {{model}} ({{source}}) supera el ritmo objetivo ({{used}}% usado frente a {{target}}, {{reserve}}% reserva, reinicio {{resetsAt}}). {{details}}",
       unknown:
         "{{model}} ({{source}}) no tiene una lectura actual de reinicio de cuota para el ritmo autónomo ({{reserve}}% reserva). Actualiza el uso o ejecuta de forma interactiva como propietario. {{details}}",
+      probeFailed:
+        "{{model}} ({{source}}) no tiene una medición de cuota actual para el ritmo autónomo ({{reserve}}% reserva): la consulta en vivo falló con {{error}}. Ejecútalo de forma interactiva como propietario o arregla la CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) alcanzó su presupuesto semanal ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

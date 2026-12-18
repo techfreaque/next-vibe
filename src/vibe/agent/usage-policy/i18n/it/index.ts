@@ -323,6 +323,8 @@ export const translations: typeof enTranslations = {
       pace: "La quota {{window}} di {{model}} ({{source}}) supera il ritmo obiettivo ({{used}}% usato vs {{target}}, {{reserve}}% riserva, reset {{resetsAt}}). {{details}}",
       unknown:
         "{{model}} ({{source}}) non ha uno snapshot di reset quota valido per il ritmo autonomo ({{reserve}}% riserva). Aggiorna l'uso o esegui in modo interattivo come proprietario. {{details}}",
+      probeFailed:
+        "{{model}} ({{source}}) non ha una misura aggiornata della quota per il ritmo autonomo ({{reserve}}% riserva): il controllo in tempo reale è fallito con {{error}}. Eseguilo in modo interattivo come proprietario o sistema la CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) ha raggiunto il budget settimanale ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

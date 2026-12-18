@@ -221,6 +221,17 @@ export function UsageWidget({
                 label={t("codingAgent.usage.stale")}
               />
             )}
+            {row.probeError && (
+              <Span className="text-xs text-destructive">
+                {t("codingAgent.usage.probeErrorSummary", {
+                  error: `${row.probeError.reason}${
+                    row.probeError.commandCode === null
+                      ? ""
+                      : ` (${row.probeError.commandCode})`
+                  }${row.probeError.detail ? `: ${row.probeError.detail}` : ""}`,
+                })}
+              </Span>
+            )}
             <WindowSummary
               title={t("codingAgent.usage.weekly")}
               quota={row.weekly}

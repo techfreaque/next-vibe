@@ -23,6 +23,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import {
   currentQuotaWindows,
+  formatProbeError,
+  readCurrentQuota,
   readSavedQuota,
 } from "../../../coding-agent/usage/repository";
 import { QuotaProvider } from "../../../coding-agent/usage/schema";
@@ -80,6 +82,8 @@ export interface NativeQuotaBlock {
   maxValuePerRunUsd: number | null;
   userWeeklyValueUsd: number | null;
   grantWeeklyValueBudgetUsd: number | null;
+  /** Why the live quota probe failed, when an unknown quota is the reason. */
+  probeError?: string | null;
 }
 
 export function isNativePermissionDenial(reason: PolicyDenialReason): boolean {
@@ -225,6 +229,11 @@ export interface CheckNativeAdmissionParams {
   locale?: CountryLanguage;
   /** Omit for a preview. Starting a turn requires the owning stream's identity. */
   run?: Pick<PacingRunKey, "runId" | "threadId">;
+  /**
+   * Starting a turn: a stale quota snapshot is re-measured first (aborted with
+   * the turn). Omit for a preview, which reads the saved snapshot only.
+   */
+  signal?: AbortSignal;
 }
 
 export interface NativeAdmissionDecision {
@@ -273,7 +282,14 @@ export async function checkNativeAdmissionDecision(
     isAdmin && (params.ownerInteractive ?? actor.ownerInteractive);
 
   try {
-    const windows = currentQuotaWindows(await readSavedQuota(provider));
+    const quota = params.signal
+      ? await readCurrentQuota(provider, params.signal)
+      : await readSavedQuota(provider);
+    const windows = currentQuotaWindows(quota);
+    const probeError =
+      quota.stale && quota.probeError
+        ? formatProbeError(quota.probeError)
+        : null;
     return await withSourcePolicyLock(
       provider,
       async (tx) => {
@@ -315,7 +331,10 @@ export async function checkNativeAdmissionDecision(
         });
         if (initialBlock) {
           return success({
-            block: initialBlock,
+            block:
+              initialBlock.reason === "unknown"
+                ? { ...initialBlock, probeError }
+                : initialBlock,
             maxValueUsd: null,
             reservation: null,
           });
@@ -438,6 +457,7 @@ export function formatNativeQuotaBlockMessage(
       maxValuePerRunUsd: block.maxValuePerRunUsd,
       userWeeklyValueUsd: block.userWeeklyValueUsd,
       grantWeeklyValueBudgetUsd: block.grantWeeklyValueBudgetUsd,
+      probeError: block.probeError ?? null,
     },
     locale,
   );

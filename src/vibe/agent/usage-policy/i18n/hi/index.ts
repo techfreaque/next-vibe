@@ -317,6 +317,8 @@ export const translations: typeof enTranslations = {
       pace: "{{model}} ({{source}}) का {{window}} कोटा लक्ष्य से आगे है ({{used}}% प्रयुक्त बनाम {{target}} लक्ष्य, {{reserve}}% रिज़र्व, रीसेट {{resetsAt}})। {{details}}",
       unknown:
         "स्वायत्त पेसिंग के लिए {{model}} ({{source}}) का वर्तमान कोटा रीसेट स्नैपशॉट उपलब्ध नहीं है ({{reserve}}% रिज़र्व)। उपयोग रीफ़्रेश करें या स्वामी के रूप में इंटरैक्टिव चलाएँ। {{details}}",
+      probeFailed:
+        "स्वायत्त पेसिंग के लिए {{model}} ({{source}}) का कोई ताज़ा कोटा माप नहीं है ({{reserve}}% रिज़र्व): लाइव कोटा जाँच {{error}} के साथ विफल रही। स्वामी के रूप में इंटरैक्टिव चलाएँ या CLI ठीक करें। {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) अपने साप्ताहिक बजट तक पहुँच गया ({{usedUsd}} / {{budgetUsd}})। {{details}}",
       sourceRunBudget:

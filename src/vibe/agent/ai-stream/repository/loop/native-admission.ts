@@ -42,6 +42,7 @@ export async function checkNativeTurnAdmission(
       runId: ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId,
       threadId,
     },
+    signal: params.streamAbortController.signal,
   });
   if (!result.success) {
     await ctx.dbWriter.emitErrorMessage({

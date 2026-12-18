@@ -35,7 +35,12 @@ import {
   probeCodexQuota,
   type QuotaProbeFailure,
 } from "./probes";
-import { type ProviderPolicySummary, QuotaProvider } from "./schema";
+import {
+  type ProviderPolicySummary,
+  type QuotaProbeError,
+  quotaProbeErrorSchema,
+  QuotaProvider,
+} from "./schema";
 import {
   AGY_REFUSAL_QUOTA_KEY,
   applyAgyRefusals,
@@ -110,6 +115,61 @@ function cacheQuota(key: string, snapshot: Snapshot): void {
   }
 }
 
+const PROBE_ERROR_KEY_PREFIX = "probe-error:";
+
+/** Remember why a live probe failed, so every reader (CLI, launch gate, widget) can show it. */
+function recordProbeError(
+  key: string,
+  failure: QuotaProbeFailure,
+  now: number,
+): void {
+  const error: QuotaProbeError = {
+    reason: failure.probeFailure,
+    commandCode: failure.commandCode ?? null,
+    detail: failure.detail ?? null,
+    at: new Date(now * 1000).toISOString(),
+  };
+  try {
+    saveQuotaSnapshot(
+      stateDir(),
+      `${PROBE_ERROR_KEY_PREFIX}${key}`,
+      now,
+      JSON.stringify(error),
+    );
+  } catch (writeError) {
+    warnQuotaRead(key, "probe-error-write", parseError(writeError));
+  }
+}
+
+/** The last probe failure, only while it is newer than the last good measurement. */
+function currentProbeError(
+  key: string,
+  snapshot: Snapshot | undefined,
+): QuotaProbeError | null {
+  try {
+    const raw = readQuotaSnapshot(
+      stateDir(),
+      `${PROBE_ERROR_KEY_PREFIX}${key}`,
+    );
+    if (!raw) {
+      return null;
+    }
+    const parsed = quotaProbeErrorSchema.safeParse(JSON.parse(raw));
+    return parsed.success &&
+      Date.parse(parsed.data.at) / 1000 > snapshotTime(snapshot)
+      ? parsed.data
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One line for logs and refusal messages: reason, exit code and the CLI's own words. */
+export function formatProbeError(error: QuotaProbeError): string {
+  const code = error.commandCode === null ? "" : ` (${error.commandCode})`;
+  return `${error.reason}${code}${error.detail ? `: ${error.detail}` : ""}`;
+}
+
 /** Refresh only an old or missing snapshot. Preserve its timestamp if no current measurement arrives. */
 export async function refreshQuotaSnapshot(
   saved: Snapshot | undefined,
@@ -127,9 +187,7 @@ function refreshUsage(
   key: string,
   saved: Snapshot | undefined,
   signal: AbortSignal | undefined,
-  probe: (
-    signal: AbortSignal,
-  ) => Promise<Snapshot | QuotaProbeFailure | undefined>,
+  probe: (signal: AbortSignal) => Promise<Snapshot | QuotaProbeFailure>,
   trigger: "explicit-refresh" | "missing-snapshot" = "explicit-refresh",
 ): Promise<Snapshot | undefined> {
   if (!signal || signal.aborted) {
@@ -143,14 +201,21 @@ function refreshUsage(
     const startedAt = performance.now();
     const task = probe(signal)
       .then((result) => {
-        const failure = result && "probeFailure" in result ? result : undefined;
-        const live = result && !("probeFailure" in result) ? result : undefined;
         const now = Date.now() / 1000;
+        const live = "probeFailure" in result ? undefined : result;
         const liveAgeHours = snapshotAgeHours(live, now);
         if (live && !isStaleSnapshot(liveAgeHours)) {
           cacheQuota(key, live);
           return live;
         }
+        const failure: QuotaProbeFailure =
+          "probeFailure" in result
+            ? result
+            : {
+                probeFailure: "report-unusable",
+                detail: `report captured ${liveAgeHours?.toFixed(1) ?? "?"} h ago`,
+              };
+        recordProbeError(key, failure, now);
         if (!signal.aborted) {
           usageLogger.warn("Coding agent live quota read returned nothing", {
             provider: key,
@@ -170,6 +235,14 @@ function refreshUsage(
       })
       .catch((error: Error) => {
         warnQuotaRead(key, "live-usage-read", error);
+        recordProbeError(
+          key,
+          {
+            probeFailure: "command-failed",
+            detail: parseError(error).message,
+          },
+          Date.now() / 1000,
+        );
         return undefined;
       })
       .finally(() => pendingProbes.delete(key));
@@ -384,6 +457,16 @@ export function attachPoliciesToUsageEntries(
   });
 }
 
+/** Journal key of each provider's snapshot and probe error (both agy quotas come from one probe). */
+function probeKey(
+  provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
+): string {
+  return provider === QuotaProvider.ANTIGRAVITY_GOOGLE ||
+    provider === QuotaProvider.ANTIGRAVITY_CLAUDE
+    ? AGY_CACHE_KEY
+    : provider;
+}
+
 function providerEntry(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
   snapshot: Snapshot | undefined,
@@ -400,6 +483,7 @@ function providerEntry(
     stale: isStaleSnapshot(ageHours),
     weekly: normalizeWindow(windows?.[keys.weekly], WEEKLY_MINUTES, now),
     fiveHour: normalizeWindow(windows?.[keys.fiveHour], FIVE_HOUR_MINUTES, now),
+    probeError: currentProbeError(probeKey(provider), snapshot),
   };
 }
 
@@ -428,6 +512,24 @@ export async function readSavedQuota(
       : provider === QuotaProvider.CODEX
         ? await codexUsage()
         : await agyUsage();
+  return providerEntry(provider, snapshot, Date.now() / 1000);
+}
+
+/**
+ * The measurement a launch decision needs: the saved snapshot while it is
+ * current, otherwise a live probe first. A failed probe leaves the entry stale
+ * and carries the probe's reason in `probeError`.
+ */
+export async function readCurrentQuota(
+  provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
+  signal: AbortSignal,
+): Promise<UsageEntry> {
+  const snapshot =
+    provider === QuotaProvider.CLAUDE_CODE
+      ? await claudeUsage(signal)
+      : provider === QuotaProvider.CODEX
+        ? await codexUsage(signal)
+        : await agyUsage(signal, true);
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 

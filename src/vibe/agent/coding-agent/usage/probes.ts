@@ -9,6 +9,7 @@ import { z } from "zod";
 import { resolveAgyBinary } from "../providers/antigravity/run";
 import { spawnCodexQuotaProbe } from "../providers/codex/process";
 import { AgentError } from "../types";
+import type { QuotaProbeFailureReason } from "./schema";
 import {
   CODEX_QUOTA_PROBE_PREFIX,
   parseAgyUsage,
@@ -24,40 +25,66 @@ const codexThreadStarted = z.object({
 });
 
 export interface QuotaProbeFailure {
-  probeFailure:
-    | "binary-unavailable"
-    | "binary-override-invalid"
-    | "command-aborted"
-    | "command-timed-out"
-    | "command-failed"
-    | "report-empty"
-    | "report-unusable";
+  probeFailure: QuotaProbeFailureReason;
   commandCode?: number | string;
+  /** The CLI's own explanation (last stderr lines), when it gave one. */
+  detail?: string;
+}
+
+const MAX_DETAIL_CHARS = 400;
+
+/** The last non-empty lines of CLI stderr, short enough for a status row. */
+export function probeDetail(stderr: string): string | undefined {
+  const text = stderr
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(-3)
+    .join(" | ");
+  return text ? text.slice(-MAX_DETAIL_CHARS) : undefined;
+}
+
+function withDetail(
+  failure: QuotaProbeFailure,
+  stderr: string,
+): QuotaProbeFailure {
+  const detail = probeDetail(stderr);
+  return detail ? { ...failure, detail } : failure;
 }
 
 export async function probeCodexQuota(
   home: string,
   signal: AbortSignal,
-): Promise<Snapshot | undefined> {
+): Promise<Snapshot | QuotaProbeFailure> {
   const cwd = await mkdtemp(join(tmpdir(), CODEX_QUOTA_PROBE_PREFIX));
-  const probeSignal = AbortSignal.any([
-    signal,
-    AbortSignal.timeout(PROBE_TIMEOUT_MS),
-  ]);
+  const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
+  const probeSignal = AbortSignal.any([signal, timeout]);
   try {
     if (probeSignal.aborted) {
-      return undefined;
+      return { probeFailure: "command-aborted" };
     }
-    const transport = spawnCodexQuotaProbe(cwd);
+    let stderr = "";
+    const transport = spawnCodexQuotaProbe(cwd, (chunk) => {
+      stderr = (stderr + chunk).slice(-8 * MAX_DETAIL_CHARS);
+    });
     if (transport instanceof AgentError) {
-      return undefined;
+      return {
+        probeFailure:
+          transport.code === "unavailable"
+            ? "binary-unavailable"
+            : "command-failed",
+        detail: transport.message,
+      };
     }
     const stop = (): void => {
       void transport.close();
     };
     probeSignal.addEventListener("abort", stop, { once: true });
     try {
-      const threadId = await new Promise<string | undefined>((resolve) => {
+      const outcome = await new Promise<{
+        threadId: string | undefined;
+        reason: string;
+      }>((resolve) => {
         let startedId: string | undefined;
         transport.onLine((line) => {
           if (!line.includes('"thread.started"')) {
@@ -71,12 +98,35 @@ export async function probeCodexQuota(
           }
         });
         transport.onClose((reason) => {
-          resolve(
-            reason === "exit 0" && !probeSignal.aborted ? startedId : undefined,
-          );
+          resolve({ threadId: startedId, reason });
         });
       });
-      return threadId ? await readCodexRollouts(home, threadId) : undefined;
+      if (probeSignal.aborted) {
+        return withDetail(
+          {
+            probeFailure: timeout.aborted
+              ? "command-timed-out"
+              : "command-aborted",
+          },
+          stderr,
+        );
+      }
+      if (outcome.reason !== "exit 0") {
+        return withDetail(
+          {
+            probeFailure: "command-failed",
+            commandCode: outcome.reason.replace(/^exit /, ""),
+          },
+          stderr,
+        );
+      }
+      if (!outcome.threadId) {
+        return withDetail({ probeFailure: "report-empty" }, stderr);
+      }
+      return (
+        (await readCodexRollouts(home, outcome.threadId)) ??
+        withDetail({ probeFailure: "report-unusable" }, stderr)
+      );
     } finally {
       probeSignal.removeEventListener("abort", stop);
       await transport.close();
@@ -93,34 +143,41 @@ function runQuotaCommand(
   options: { env?: NodeJS.ProcessEnv; cwd?: string } = {},
 ): Promise<{ stdout: string } | QuotaProbeFailure> {
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       binary,
       args,
       { ...options, signal, timeout: PROBE_TIMEOUT_MS, killSignal: "SIGKILL" },
-      (error, stdout) => {
+      (error, stdout, stderr) => {
         if (!error) {
           resolve({ stdout });
           return;
         }
-        resolve({
-          probeFailure: signal.aborted
-            ? "command-aborted"
-            : error.killed
-              ? "command-timed-out"
-              : "command-failed",
-          ...(error.code === undefined ? {} : { commandCode: error.code }),
-        });
+        resolve(
+          withDetail(
+            {
+              probeFailure: signal.aborted
+                ? "command-aborted"
+                : error.killed
+                  ? "command-timed-out"
+                  : "command-failed",
+              ...(error.code === undefined ? {} : { commandCode: error.code }),
+            },
+            stderr,
+          ),
+        );
       },
     );
+    // The quota commands take no input; an open pipe can make a CLI wait for EOF.
+    child.stdin?.end();
   });
 }
 
 export async function probeClaudeQuota(
   signal: AbortSignal,
-): Promise<Snapshot | undefined> {
+): Promise<Snapshot | QuotaProbeFailure> {
   const binary = Bun.which("claude");
   if (!binary) {
-    return undefined;
+    return { probeFailure: "binary-unavailable" };
   }
   const env = externalProcessEnv(process.env);
   // Use the signed-in subscription and keep the probe out of the parent session.
@@ -155,9 +212,17 @@ export async function probeClaudeQuota(
       signal,
       { env, cwd },
     );
-    return "stdout" in report
-      ? parseClaudeUsage(report.stdout, Date.now() / 1000)
-      : undefined;
+    if ("probeFailure" in report) {
+      return report;
+    }
+    if (!report.stdout.trim()) {
+      return { probeFailure: "report-empty" };
+    }
+    return (
+      parseClaudeUsage(report.stdout, Date.now() / 1000) ?? {
+        probeFailure: "report-unusable",
+      }
+    );
   } finally {
     await rmdir(cwd);
   }

@@ -1,10 +1,11 @@
 import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rmdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { formatAdmissionBlockMessage } from "../../usage-policy/messages";
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import type { UsageResponse } from "../usage/definition";
 import * as agyRuntime from "../providers/antigravity/run";
@@ -15,7 +16,10 @@ import { probeAgyQuota } from "../usage/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
+  formatProbeError,
   getCodingAgentUsageWithPacing,
+  readCurrentQuota,
+  readSavedQuota,
   recommendProvider,
   refreshQuotaSnapshot,
 } from "../usage/repository";
@@ -521,4 +525,168 @@ test("Claude rate-limit events carry only measured subscription windows", () => 
   assert.equal(snapshot?.rate_limits?.five_hour, undefined);
   assert.equal(snapshot?.rate_limits?.seven_day?.used_percentage, 24);
   assert.equal(parseClaudeUsage('{"type":"result"}', now), undefined);
+});
+
+test("Claude Code 2.x rate-limit events report utilization per unified window", () => {
+  const report = JSON.stringify({
+    type: "rate_limit_event",
+    rate_limit_info: {
+      status: "allowed",
+      resetsAt: now + 86400,
+      rateLimitType: "seven_day",
+      overageStatus: "rejected",
+      unifiedWindows: {
+        seven_day: { utilization: 0.28, resetsAt: now + 86400, status: "allowed" },
+        five_hour: { utilization: 0.5, resetsAt: now + 3600, status: "allowed" },
+        unrelated: { utilization: 1 },
+      },
+    },
+  });
+  const snapshot = parseClaudeUsage(report, now);
+  assert.equal(snapshot?.rate_limits?.seven_day?.used_percentage, 28);
+  assert.equal(snapshot?.rate_limits?.five_hour?.used_percentage, 50);
+  assert.equal(snapshot?.rate_limits?.unrelated, undefined);
+});
+
+async function withFakeCodex(
+  script: (threadId: string) => string,
+  run: (home: string, threadId: string) => Promise<void>,
+): Promise<void> {
+  const savedBin = process.env.PCV_CODEX_BIN;
+  const dir = await mkdtemp(join(tmpdir(), "vibe-codex-probe-test-"));
+  const home = join(dir, "home");
+  const day = join(home, "sessions", "2026", "12", "18");
+  const binary = join(dir, "codex");
+  const threadId = crypto.randomUUID();
+  const rollout = join(day, `rollout-2026-12-18T10-00-00-${threadId}.jsonl`);
+  try {
+    await mkdir(day, { recursive: true });
+    await writeFile(
+      rollout,
+      `${JSON.stringify({
+        timestamp: new Date(Date.now()).toISOString(),
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          rate_limits: {
+            limit_id: "codex",
+            primary: { used_percent: 78, window_minutes: WEEKLY_MINUTES, resets_at: Math.round(Date.now() / 1000) + 86400 },
+            secondary: null,
+          },
+        },
+      })}\n`,
+    );
+    await writeFile(binary, script(threadId), { mode: 0o755 });
+    process.env.PCV_CODEX_BIN = binary;
+    await run(home, threadId);
+  } finally {
+    if (savedBin === undefined) {
+      delete process.env.PCV_CODEX_BIN;
+    } else {
+      process.env.PCV_CODEX_BIN = savedBin;
+    }
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("the Codex probe closes stdin, so `codex exec` does not wait for piped input", async () => {
+  // `codex exec` appends piped stdin to the prompt and waits for EOF; the fake does the same.
+  await withFakeCodex(
+    (threadId) =>
+      `#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{"type":"thread.started","thread_id":"${threadId}"}'\n`,
+    async (home) => {
+      const started = performance.now();
+      const result = await quotaProbes.probeCodexQuota(home, new AbortController().signal);
+      assert.ok(performance.now() - started < 10_000);
+      assert.ok(!("probeFailure" in result));
+      assert.equal(result.rate_limits?.seven_day?.used_percentage, 78);
+    },
+  );
+});
+
+test("a failed Codex probe reports its exit code and the CLI's own words", async () => {
+  await withFakeCodex(
+    () => "#!/bin/sh\necho 'Error: not logged in. Run codex login.' >&2\nexit 3\n",
+    async (home) => {
+      const result = await quotaProbes.probeCodexQuota(home, new AbortController().signal);
+      assert.deepEqual(result, {
+        probeFailure: "command-failed",
+        commandCode: "3",
+        detail: "Error: not logged in. Run codex login.",
+      });
+    },
+  );
+});
+
+test("a launch re-measures a stale snapshot first and surfaces a failed probe", async () => {
+  const savedHome = process.env.CODEX_HOME;
+  const savedFile = process.env.CODEX_USAGE_LIMITS_FILE;
+  const dir = await mkdtemp(join(tmpdir(), "vibe-codex-launch-test-"));
+  const store = new Map<string, string>();
+  store.set(
+    "codex",
+    JSON.stringify({
+      captured_at: Date.now() / 1000 - 20 * 3600,
+      rate_limits: { seven_day: { used_percentage: 40, resets_at: Date.now() / 1000 + 86400 } },
+    }),
+  );
+  const readSnapshot = spyOn(journal, "readQuotaSnapshot").mockImplementation((_dir, key) => store.get(key));
+  const saveSnapshot = spyOn(journal, "saveQuotaSnapshot").mockImplementation((_dir, key, _at, data) => {
+    store.set(key, data);
+  });
+  const probe = spyOn(quotaProbes, "probeCodexQuota").mockResolvedValue({
+    probeFailure: "command-timed-out",
+    detail: "upstream stalled",
+  });
+  try {
+    process.env.CODEX_HOME = dir;
+    process.env.CODEX_USAGE_LIMITS_FILE = join(dir, "absent.json");
+    const failed = await readCurrentQuota("codex", new AbortController().signal);
+    assert.equal(probe.mock.calls.length, 1);
+    assert.equal(failed.stale, true);
+    assert.equal(failed.probeError?.reason, "command-timed-out");
+    assert.equal(failed.probeError && formatProbeError(failed.probeError), "command-timed-out: upstream stalled");
+
+    // The usage read without a probe still shows why the last refresh failed.
+    assert.equal((await readSavedQuota("codex")).probeError?.detail, "upstream stalled");
+
+    const message = formatAdmissionBlockMessage({
+      model: "GPT",
+      source: "codex",
+      reason: "unknown",
+      reservePercent: 1,
+      probeError: "command-timed-out: upstream stalled",
+    });
+    assert.match(message, /command-timed-out: upstream stalled/);
+
+    const resetsAt = Math.round(Date.now() / 1000) + 86400;
+    probe.mockResolvedValue({
+      captured_at: Date.now() / 1000,
+      rate_limits: { seven_day: { used_percentage: 41, resets_at: resetsAt } },
+    });
+    const fresh = await readCurrentQuota("codex", new AbortController().signal);
+    assert.equal(probe.mock.calls.length, 2);
+    assert.equal(fresh.stale, false);
+    assert.equal(fresh.weekly?.usedPercent, 41);
+    assert.equal(fresh.probeError, null);
+
+    // A current snapshot is used as is: no probe per launch.
+    await readCurrentQuota("codex", new AbortController().signal);
+    assert.equal(probe.mock.calls.length, 2);
+  } finally {
+    readSnapshot.mockRestore();
+    saveSnapshot.mockRestore();
+    probe.mockRestore();
+    for (const [key, value] of [
+      ["CODEX_HOME", savedHome],
+      ["CODEX_USAGE_LIMITS_FILE", savedFile],
+    ] as const) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+    await rm(dir, { recursive: true, force: true });
+  }
 });

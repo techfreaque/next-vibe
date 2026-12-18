@@ -57,13 +57,22 @@ const codexSessionMeta = z.object({
   payload: z.object({ cwd: z.string() }),
 });
 
+const claudeWindowType = z.enum(["five_hour", "seven_day"]);
+const claudeStatus = z.enum(["allowed", "allowed_warning", "rejected"]);
+const claudeUnifiedWindow = z.object({
+  utilization: z.number().min(0).optional(),
+  resetsAt: rawTimestamp,
+  status: claudeStatus.optional(),
+});
 const claudeRateLimitEvent = z.object({
   type: z.literal("rate_limit_event"),
   rate_limit_info: z.object({
-    rateLimitType: z.enum(["five_hour", "seven_day"]),
+    rateLimitType: z.string(),
     utilization: z.number().min(0).optional(),
     resetsAt: rawTimestamp,
-    status: z.enum(["allowed", "allowed_warning", "rejected"]),
+    status: claudeStatus,
+    /** Claude Code 2.x reports each window's utilization here, not at the top level. */
+    unifiedWindows: z.record(z.string(), jsonSchema).optional(),
   }),
 });
 
@@ -295,14 +304,46 @@ export function parseClaudeUsage(
       if (!event.success) {
         continue;
       }
-      const { rateLimitType, utilization, resetsAt, status } =
-        event.data.rate_limit_info;
-      if (utilization !== undefined || status === "rejected") {
-        windows[rateLimitType] = {
-          used_percentage:
-            status === "rejected" ? 100 : Math.min(1, utilization ?? 0) * 100,
-          resets_at: resetsAt,
-        };
+      const info = event.data.rate_limit_info;
+      const reported: Array<{
+        type: string;
+        utilization: number | undefined;
+        resetsAt: RawTimestamp;
+        status: z.infer<typeof claudeStatus> | undefined;
+      }> = [
+        {
+          type: info.rateLimitType,
+          utilization: info.utilization,
+          resetsAt: info.resetsAt,
+          status: info.status,
+        },
+      ];
+      for (const [type, raw] of Object.entries(info.unifiedWindows ?? {})) {
+        const unified = claudeUnifiedWindow.safeParse(raw);
+        if (unified.success) {
+          reported.push({
+            type,
+            utilization: unified.data.utilization,
+            resetsAt: unified.data.resetsAt,
+            status: unified.data.status,
+          });
+        }
+      }
+      for (const { type, utilization, resetsAt, status } of reported) {
+        const name = claudeWindowType.safeParse(type);
+        if (
+          name.success &&
+          (utilization !== undefined || status === "rejected")
+        ) {
+          windows[name.data] = {
+            used_percentage:
+              status === "rejected"
+                ? 100
+                : Math.round(Math.min(1, utilization ?? 0) * 1_000_000) /
+                  10_000,
+            resets_at: resetsAt,
+          };
+        }
       }
     } catch {
       // Ignore malformed CLI output and keep looking for quota events.

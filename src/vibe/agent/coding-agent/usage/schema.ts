@@ -23,6 +23,28 @@ export const quotaWindowSchema = z.object({
 });
 export type QuotaWindow = z.infer<typeof quotaWindowSchema>;
 
+/** Why the last live quota probe of a provider produced no current snapshot. */
+export const quotaProbeFailureSchema = z.enum([
+  "binary-unavailable",
+  "binary-override-invalid",
+  "command-aborted",
+  "command-timed-out",
+  "command-failed",
+  "report-empty",
+  "report-unusable",
+]);
+export type QuotaProbeFailureReason = z.infer<typeof quotaProbeFailureSchema>;
+
+export const quotaProbeErrorSchema = z.object({
+  reason: quotaProbeFailureSchema,
+  commandCode: z.union([z.number(), z.string()]).nullable(),
+  /** The CLI's own explanation (last stderr lines), when it gave one. */
+  detail: z.string().nullable(),
+  /** ISO time of the failed probe. */
+  at: z.string(),
+});
+export type QuotaProbeError = z.infer<typeof quotaProbeErrorSchema>;
+
 export const usagePaceReasonSchema = z.enum([
   ...paceReasons,
   "source_weekly_budget",

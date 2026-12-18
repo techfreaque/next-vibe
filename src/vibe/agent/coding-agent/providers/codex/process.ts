@@ -138,7 +138,15 @@ export function spawnCodexAppServer(
   return spawnCodex(["app-server"], logFd, env, cwd);
 }
 
-export function spawnCodexQuotaProbe(cwd: string): RpcTransport | AgentError {
+/**
+ * One `codex exec` turn whose rollout carries the account's rate limits. `codex exec` appends piped stdin to the
+ * prompt and waits for its EOF, so the probe closes stdin at once (an open pipe hangs it until it is killed).
+ * Stderr goes to `onStderr` so a failed probe can report why.
+ */
+export function spawnCodexQuotaProbe(
+  cwd: string,
+  onStderr?: (chunk: string) => void,
+): RpcTransport | AgentError {
   const env = externalProcessEnv(process.env);
   delete env.OPENAI_API_KEY;
   delete env.CODEX_API_KEY;
@@ -166,6 +174,7 @@ export function spawnCodexQuotaProbe(cwd: string): RpcTransport | AgentError {
     undefined,
     env,
     cwd,
+    { closeInput: true, onStderr },
   );
 }
 
@@ -174,6 +183,11 @@ function spawnCodex(
   logFd: number | undefined,
   env: Environment,
   cwd: string,
+  options: {
+    /** End stdin right after the spawn (one-shot `exec`, never the RPC app-server). */
+    closeInput?: boolean;
+    onStderr?: (chunk: string) => void;
+  } = {},
 ): RpcTransport | AgentError {
   const clean = codexEnvironment(env);
   if (clean instanceof AgentError) {
@@ -269,6 +283,7 @@ function spawnCodex(
       }
     });
   child.stderr.on("data", (chunk: Buffer) => {
+    options.onStderr?.(chunk.toString("utf8"));
     try {
       if (logFd !== undefined) {
         writeSync(logFd, chunk);
@@ -281,6 +296,9 @@ function spawnCodex(
   // `close` follows the last stdout line; `exit` can arrive before the final response is drained.
   child.on("close", (code, signal) => closeAll(`exit ${code ?? signal}`));
   child.stdin.on("error", () => undefined);
+  if (options.closeInput) {
+    child.stdin.end();
+  }
   return {
     write: (line) => void child.stdin.write(`${line}\n`),
     close: () => {

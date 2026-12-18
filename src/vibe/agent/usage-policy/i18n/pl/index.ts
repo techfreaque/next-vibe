@@ -321,6 +321,8 @@ export const translations: typeof enTranslations = {
       pace: "Limit {{window}} dla {{model}} ({{source}}) wyprzedza tempo ({{used}}% zużyto vs {{target}} cel, {{reserve}}% rezerwy, reset {{resetsAt}}). {{details}}",
       unknown:
         "{{model}} ({{source}}) nie ma aktualnego odczytu resetu limitu dla autonomicznego tempa ({{reserve}}% rezerwy). Odśwież zużycie lub uruchom interaktywnie jako właściciel. {{details}}",
+      probeFailed:
+        "{{model}} ({{source}}) nie ma aktualnego pomiaru limitu dla autonomicznego tempa ({{reserve}}% rezerwy): odczyt na żywo zakończył się błędem {{error}}. Uruchom interaktywnie jako właściciel albo napraw CLI. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) osiągnął tygodniowy budżet ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

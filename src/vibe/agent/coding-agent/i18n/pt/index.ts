@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       capturedAt: "Hora da leitura",
       snapshotAgeHours: "Idade da leitura em horas",
       stale: "Leitura desatualizada",
+      probeError: "A última leitura da cota falhou",
+      probeErrorSummary: "Leitura da cota falhou: {{error}}",
       recommend: "Provedor recomendado",
       unavailable: "Indisponível",
       windowSummary:

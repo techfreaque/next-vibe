@@ -320,6 +320,8 @@ export const translations: typeof enTranslations = {
       pace: "Kuota {{window}} {{model}} ({{source}}) melebihi laju target ({{used}}% terpakai vs {{target}}, {{reserve}}% cadangan, reset {{resetsAt}}). {{details}}",
       unknown:
         "{{model}} ({{source}}) tidak memiliki snapshot reset kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan). Segarkan penggunaan atau jalankan secara interaktif sebagai pemilik. {{details}}",
+      probeFailed:
+        "{{model}} ({{source}}) tidak punya pengukuran kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan): pemeriksaan kuota langsung gagal dengan {{error}}. Jalankan secara interaktif sebagai pemilik atau perbaiki CLI-nya. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) mencapai anggaran mingguannya ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

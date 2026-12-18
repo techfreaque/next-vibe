@@ -18,6 +18,7 @@ import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
 import { scopedTranslation } from "../i18n";
 import {
   providerPolicySummarySchema,
+  quotaProbeErrorSchema,
   quotaProviderSchema,
   quotaWindowSchema,
 } from "./schema";
@@ -88,6 +89,11 @@ const { POST } = createEndpoint({
               label: "codingAgent.usage.fiveHour",
               schema: quotaWindowSchema.nullable(),
             }),
+            probeError: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.probeError",
+              schema: quotaProbeErrorSchema.nullable().optional(),
+            }),
             policy: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "codingAgent.usage.policy",
@@ -134,6 +140,7 @@ const { POST } = createEndpoint({
               targetPercent: 14.29,
             },
             fiveHour: null,
+            probeError: null,
             policy: {
               enabled: true,
               reservePercent: 10,

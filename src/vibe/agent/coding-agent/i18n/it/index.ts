@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       capturedAt: "Ora del rilevamento",
       snapshotAgeHours: "Età del rilevamento in ore",
       stale: "Rilevamento obsoleto",
+      probeError: "Ultimo controllo della quota non riuscito",
+      probeErrorSummary: "Controllo della quota non riuscito: {{error}}",
       recommend: "Provider consigliato",
       unavailable: "Non disponibile",
       windowSummary:
