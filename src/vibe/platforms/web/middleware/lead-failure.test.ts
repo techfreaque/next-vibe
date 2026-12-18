@@ -2095,6 +2095,19 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     (await middleware(scriptedWrite("user/public/signup", "198.51.100.234"), options))
       .status,
   ).toBe(401);
+  // Prod 2026-12-18 _tYrq77lkma1gUnS: a coding agent's HTTP client POSTing
+  // api-keys with only `sec-fetch-mode: cors` (no Sec-Fetch-Site: no browser).
+  const agentWrite = scriptedWrite("api-keys", "198.51.100.235");
+  agentWrite.headers.set("user-agent", "codex_cli_rs/0.44.0");
+  agentWrite.headers.set("sec-fetch-mode", "cors");
+  expect((await middleware(agentWrite, options)).status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+    expect.objectContaining({
+      route: "api-keys",
+      httpCaller: expect.objectContaining({ ip: "198.51.100.235" }),
+    }),
+  );
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
     expect.objectContaining({

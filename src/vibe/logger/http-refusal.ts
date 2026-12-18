@@ -119,9 +119,11 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
  * User agents of general-purpose HTTP tools that none of our clients send:
  * the web app runs in a browser and sends the page build header, the native
  * app sends okhttp or CFNetwork, the CLI and remote instances send Bun's.
+ * Coding agents' own HTTP clients count too (prod _tYrq77lkma1gUnS
+ * 2026-12-18: `codex_cli_rs/0.44.0` posting api-keys with no credentials).
  */
 const HTTP_TOOL_USER_AGENT =
-  /^(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby)\//i;
+  /^(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby|codex_cli_rs)\//i;
 
 /**
  * A caller that reports browser fetch metadata for a same-origin script

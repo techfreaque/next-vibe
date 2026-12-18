@@ -1627,12 +1627,14 @@ export async function middleware(
         authHeader === null &&
         !request.headers.has("cookie") &&
         fetchSite === null &&
-        fetchMode === null &&
         isThirdPartyHttpToolCaller(caller)
       ) {
         // curl, python-requests and similar HTTP tools with no cookie, no
         // Authorization, no API key and no page build header, for any
-        // method, without fetch metadata: none of our clients sends that
+        // method, without Sec-Fetch-Site. A browser sends Sec-Fetch-Site with
+        // every Sec-Fetch-Mode, so a lone mode header is the tool's own (prod
+        // _tYrq77lkma1gUnS 2026-12-18: `codex_cli_rs` POSTing api-keys with
+        // only `sec-fetch-mode: cors`). None of our clients sends that
         // (pages send the build header, cookies and fetch metadata, the
         // native app okhttp/CFNetwork, the CLI and remote instances Bun with
         // Authorization). The 401 is the whole

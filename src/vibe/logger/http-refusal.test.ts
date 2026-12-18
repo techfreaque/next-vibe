@@ -281,6 +281,7 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
     "Wget/1.25.0",
     "python-requests/2.32.3",
     "Go-http-client/2.0",
+    "codex_cli_rs/0.44.0",
   ]) {
     expect(
       foreignScriptRejectionOutcome(describe({ "user-agent": userAgent })),
