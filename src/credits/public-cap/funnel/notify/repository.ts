@@ -1,5 +1,5 @@
 /**
- * "Free capacity is back" mails, sent one minute after each hourly slot opens.
+ * "Free capacity is back" mails, sent five minutes after each hourly slot opens.
  *
  * A request is a funnel:notify event booked while the previous slot was full
  * (funnel/repository.ts). Each account gets at most one mail per slot; the

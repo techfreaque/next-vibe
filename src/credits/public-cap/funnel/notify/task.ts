@@ -14,7 +14,10 @@ import {
 import definitions from "./definition";
 import { tools } from "./route";
 
-/** One minute after each hourly slot opens: mail who asked to be told. */
+/**
+ * Five minutes after each hourly slot opens (off the :00..:04 window every
+ * hourly job avoids): mail who asked to be told.
+ */
 const freeTierCapacityNotifyTask = createCronTask(
   definitions.POST,
   tools.POST,
@@ -22,7 +25,7 @@ const freeTierCapacityNotifyTask = createCronTask(
     id: "free-tier-capacity-notify",
     name: "title",
     description: "description",
-    schedule: CRON_SCHEDULE_HELPERS.hourlyAt(1),
+    schedule: CRON_SCHEDULE_HELPERS.hourlyAt(5),
     category: TaskCategory.MAINTENANCE,
     enabled: true,
     hidden: true,
