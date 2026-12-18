@@ -34,6 +34,8 @@ const completionCases: {
   relayReceiver?: boolean;
   unmetered?: boolean;
   viaNanoGpt?: boolean;
+  /** The SDK ended the stream with finishReason "error" (an error part). */
+  errorFinish?: boolean;
 }[] = [
   {
     scenario: "content filter",
@@ -58,6 +60,15 @@ const completionCases: {
     finishReason: "stop",
     providerError: "Failed to process successful response 200",
     messageKey: "errors.streamError",
+  },
+  {
+    // Prod 2026-12-17 12:11 (Z5ov): a NanoGPT 503 on Gemini 4 Neon was the
+    // receipt, the error part and an empty-stream warning.
+    scenario: "provider error part that ended the stream",
+    finishReason: "stop",
+    providerError: "The requested service is temporarily unavailable. Please try again later.",
+    messageKey: "errors.providerBusy",
+    errorFinish: true,
   },
   {
     scenario: "Antigravity tool permission denial",
@@ -121,6 +132,7 @@ it.each(completionCases)(
     relayReceiver = false,
     unmetered = false,
     viaNanoGpt = false,
+    errorFinish = false,
   }) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -267,11 +279,15 @@ it.each(completionCases)(
     }
     expect(completion).toBeDefined();
     const replayStream = spyOn(result, "consumeStream");
-    await complete(loop, result, completion);
+    await complete(
+      loop,
+      result,
+      errorFinish && completion ? { ...completion, finishReason: "error" } : completion,
+    );
     expect(replayStream).not.toHaveBeenCalled();
 
     expect(ctx.providerFinishReason).toBe(
-      finishReason === "content_filter" ? "content-filter" : finishReason,
+      errorFinish ? "error" : finishReason === "content_filter" ? "content-filter" : finishReason,
     );
     if (messageKey) {
       expect(reportedError).toHaveBeenCalledTimes(1);
@@ -339,6 +355,16 @@ it.each(completionCases)(
             },
           }),
         }),
+      );
+    } else if (errorFinish) {
+      // The error part's row is the event's record: no second warning.
+      const rows = [...warn.mock.calls, ...error.mock.calls].map(([line]) => line);
+      expect(rows).not.toContain(
+        "[AI Stream] Provider returned empty stream - no assistant message created",
+      );
+      expect(info).toHaveBeenCalledWith(
+        "[AI Stream] Empty stream after the provider error part (reported above)",
+        expect.objectContaining({ finishReason: "error" }),
       );
     } else {
       expect(error).toHaveBeenCalledWith(

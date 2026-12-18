@@ -1481,6 +1481,15 @@ export async function complete(
         "[AI Stream] Content-filtered empty stream (reported above)",
         emptyStreamMeta,
       );
+    } else if (finishReason === "error" && ctx.lastProviderErrorText !== null) {
+      // The provider's error part ended the stream and its row is already
+      // logged (with the same provider and request): one provider event,
+      // one row. Prod 2026-12-17 12:11: one NanoGPT 503 on Gemini 4 Neon
+      // was the receipt, the error part and this warning (Z5ov).
+      logger.info(
+        "[AI Stream] Empty stream after the provider error part (reported above)",
+        emptyStreamMeta,
+      );
     } else if (explained) {
       logger.warn(
         "[AI Stream] Provider returned empty stream - no assistant message created",
