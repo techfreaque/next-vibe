@@ -34,6 +34,7 @@ import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
+import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
@@ -261,11 +262,16 @@ export class DescribeVideoRepository {
           ),
         logger,
         logTag: "[DescribeVideo]",
+        callerSignal: toolExecutionContext.abortSignal,
         run: async (model, abortSignal) => {
+          // "bridge" transport: no idle deadline on the silent non-streaming
+          // call (waitForProviderResponse), like the chat media bridges.
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
             toolExecutionContext,
+            undefined,
+            "bridge",
           ).chat(model.providerModel);
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
@@ -339,6 +345,13 @@ export class DescribeVideoRepository {
       if (!outcome.ok) {
         if (outcome.creditRefusal) {
           return outcome.creditRefusal;
+        }
+        if (outcome.cancelledByUser) {
+          const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+          return fail({
+            message: aiStreamT("errors.userDeclinedTool"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
         }
         return fail({
           message: t("post.errors.descriptionFailed", {

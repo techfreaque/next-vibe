@@ -85,12 +85,10 @@ import type {
 import type { DescribeImageT } from "./i18n";
 
 export class DescribeImageRepository {
-  // Leave time for media resolution, credit checks and the fallback inside the
-  // 90-second endpoint budget. Both provider attempts are individually bounded.
-  private static readonly VISION_ATTEMPT_TIMEOUT_MS = 35_000;
-  // The remote image host's share of that budget: 15 s download + two 35 s
-  // vision attempts + checks stay under 90 s, so a silent host is named in
-  // the result instead of the endpoint deadline answering "internal error".
+  // A silent remote image host is named in the result instead of holding the
+  // tool open. The vision attempts themselves have no deadline of our own
+  // (vision-describe.ts): they end on the user's stop, the provider's error
+  // or a closed connection.
   private static readonly MEDIA_DOWNLOAD_TIMEOUT_MS = 15_000;
 
   static async describeImage(
@@ -424,15 +422,16 @@ export class DescribeImageRepository {
           ),
         logger,
         logTag: "[DescribeImage]",
-        attemptBudget: {
-          timeoutMs: DescribeImageRepository.VISION_ATTEMPT_TIMEOUT_MS,
-          callerSignal: toolExecutionContext.abortSignal,
-        },
+        callerSignal: toolExecutionContext.abortSignal,
         run: async (model, abortSignal) => {
+          // "bridge" transport: no idle deadline on the silent non-streaming
+          // call (waitForProviderResponse), like the chat media bridges.
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
             toolExecutionContext,
+            undefined,
+            "bridge",
           ).chat(model.providerModel);
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;

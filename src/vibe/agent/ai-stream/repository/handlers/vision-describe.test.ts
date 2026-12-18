@@ -1,5 +1,5 @@
 import { APICallError, type generateText, RetryError } from "ai";
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -194,41 +194,74 @@ describe("describeWithVisionFallback", () => {
     expect(outcome.ok).toBe(false);
   });
 
-  test("cancels a stalled primary attempt and gives fallback a fresh deadline", async () => {
+  test("a slow primary attempt is never cut by a timer of ours (prod 12-17 FbsP/el0e)", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    const timeout = spyOn(AbortSignal, "timeout");
+    const resolveFallback = mock(() => fallback);
+    const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
+    const caller = new AbortController();
+    try {
+      const outcome = await describeWithVisionFallback({
+        model: primary,
+        mediaSource: "storage-file",
+        resolveFallback,
+        callerSignal: caller.signal,
+        run: async (model, signal) => {
+          expect(model.id).toBe(primary.id);
+          // The caller's own signal, nothing layered on top of it.
+          expect(signal).toBe(caller.signal);
+          // The provider is still working: no deadline may fire meanwhile.
+          await Bun.sleep(40);
+          expect(signal?.aborted).toBe(false);
+          return fakeResult("Red bicycle.", "stop");
+        },
+        logger: { ...logger, warn, error },
+        logTag: "[Test]",
+      });
+      expect(outcome).toMatchObject({ ok: true, text: "Red bicycle." });
+      expect(timeout).not.toHaveBeenCalled();
+      expect(resolveFallback).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  test("a dead provider connection fails over to the fallback model", async () => {
     if (!primary || !fallback) {
       expect.unreachable("expected two vision routes");
     }
     const modelIds: string[] = [];
     const warn = mock<typeof logger.warn>();
     const error = mock<typeof logger.error>();
+    const socketClosed = new APICallError({
+      message: "Cannot connect to API: The socket connection was closed unexpectedly.",
+      url: "https://provider.example.test/vision",
+      requestBodyValues: {},
+      isRetryable: true,
+      cause: Object.assign(new Error("socket closed"), { code: "ECONNRESET" }),
+    });
     const outcome = await describeWithVisionFallback({
       model: primary,
-      mediaSource: "inline-upload",
+      mediaSource: "storage-file",
       resolveFallback: () => fallback,
-      attemptBudget: {
-        timeoutMs: 10,
-        callerSignal: new AbortController().signal,
-      },
-      run: (model, signal) => {
+      callerSignal: new AbortController().signal,
+      run: (model) => {
         modelIds.push(model.id);
-        if (!signal) {
-          return Promise.reject(new Error("Missing attempt signal"));
-        }
-        if (model.id === primary.id) {
-          const { promise, reject } = Promise.withResolvers<never>();
-          signal.addEventListener("abort", () => reject(signal.reason), {
-            once: true,
-          });
-          return promise;
-        }
-        expect(signal.aborted).toBe(false);
-        return Promise.resolve(fakeResult("Red bicycle.", "stop"));
+        return model.id === primary.id
+          ? Promise.reject(socketClosed)
+          : Promise.resolve(fakeResult("Red bicycle.", "stop"));
       },
       logger: { ...logger, warn, error },
       logTag: "[Test]",
     });
+    expect(outcome).toMatchObject({ ok: true, text: "Red bicycle." });
     expect(modelIds).toEqual([primary.id, fallback.id]);
-    // One failover, one row: an error naming the stalled route, marked recovered.
+    // One failover, one row: a provider error, marked recovered.
     expect(warn).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
@@ -237,16 +270,15 @@ describe("describeWithVisionFallback", () => {
         recovered: true,
         failover: expect.objectContaining({
           fallbackModelId: fallback.id,
-          failedOutcome: "deadline",
+          failedOutcome: "provider-error",
         }),
         visionAttempt: expect.objectContaining({
-          deadlineMs: 10,
-          endReason: "deadline",
-          errorName: "TimeoutError",
+          endReason: undefined,
+          upstreamRetryable: true,
+          errorName: "AI_APICallError",
         }),
       }),
     );
-    expect(outcome).toMatchObject({ ok: true, text: "Red bicycle." });
   });
 
   test("a provider error the fallback recovers is one error row (prod 12-15 3Gq1wV + vuBtrd)", async () => {
@@ -367,7 +399,7 @@ describe("describeWithVisionFallback", () => {
       model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
       mediaSource: "storage-file",
       resolveFallback,
-      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      callerSignal: caller.signal,
       run: (_model, signal) => {
         caller.abort(abort);
         expect(signal?.reason).toBe(abort);
@@ -401,7 +433,7 @@ describe("describeWithVisionFallback", () => {
         model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
         mediaSource: "storage-file",
         resolveFallback: () => null,
-        attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+        callerSignal: caller.signal,
         run: () => {
           caller.abort(abort);
           return Promise.reject(abort);
@@ -435,7 +467,7 @@ describe("describeWithVisionFallback", () => {
       model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
       mediaSource: "storage-file",
       resolveFallback: () => null,
-      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      callerSignal: caller.signal,
       run: () => {
         caller.abort(cancel);
         return Promise.reject(cancel);
@@ -462,7 +494,7 @@ describe("describeWithVisionFallback", () => {
       model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
       mediaSource: "storage-file",
       resolveFallback: () => null,
-      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      callerSignal: caller.signal,
       run: () => {
         caller.abort(abort);
         return Promise.reject(abort);
@@ -493,7 +525,7 @@ describe("describeWithVisionFallback", () => {
       model: primary,
       mediaSource: "inline-upload",
       resolveFallback,
-      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      callerSignal: caller.signal,
       run: (model, signal) => {
         expect(model.id).toBe(primary.id);
         caller.abort();

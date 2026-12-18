@@ -7,6 +7,14 @@
  * Every refusal and failure is logged with the model id and reason. The caller
  * gets either a real description (and the model that produced it, for
  * billing) or an explicit failure reason, never placeholder text.
+ *
+ * An attempt has no deadline of our own (AGENTS.md: abort only on real dead
+ * connections). It ends on the caller's signal (the user's stop, a drain),
+ * the provider's own error or a closed connection; the callers send it over
+ * the same no-idle-deadline transport as the chat bridges
+ * (waitForProviderResponse). Any of those failures still moves to the
+ * fallback model. The former 35 s cap cut live calls: prod 12-17 FbsP/el0e,
+ * NanoGPT DeepSeek V4.1 Flash 1214 cut at 35,001 ms on PNG/JPEG uploads.
  */
 
 import "server-only";
@@ -57,7 +65,7 @@ type VisionFailureAttempt = {
   apiProvider: string;
   providerModel: string;
   isFallback: boolean;
-  outcome: "unusable-output" | "moderation" | "deadline" | "provider-error";
+  outcome: "unusable-output" | "moderation" | "provider-error";
   finishReason?: VisionGenerateResult["finishReason"];
   /** The provider's own finish reason behind an SDK "other" (prod ApIFre89). */
   rawFinishReason?: string;
@@ -129,7 +137,8 @@ export async function describeWithVisionFallback<
   /** Second-chance model after `failedId` refused/failed; null = none. */
   resolveFallback: (failedId: string) => TOption | null;
   checkCredits?: (model: TOption) => Promise<ResponseType<number>>;
-  attemptBudget?: { timeoutMs: number; callerSignal: AbortSignal };
+  /** The tool call's signal: the user's stop or a drain ends the attempt. */
+  callerSignal?: AbortSignal;
   run: (model: TOption, signal?: AbortSignal) => Promise<VisionGenerateResult>;
   logger: EndpointLogger;
   /** Log prefix, e.g. "[DescribeImage]". */
@@ -141,7 +150,7 @@ export async function describeWithVisionFallback<
     mediaContext,
     readMediaDownload,
     resolveFallback,
-    attemptBudget,
+    callerSignal,
     run,
     logger,
     logTag,
@@ -185,7 +194,7 @@ export async function describeWithVisionFallback<
         fallbackRequestId: replacement.requestId,
       },
     };
-    if (held.outcome === "provider-error" || held.outcome === "deadline") {
+    if (held.outcome === "provider-error") {
       logger.error(
         `${logTag} Vision model failed, fallback model answered`,
         metadata,
@@ -199,7 +208,7 @@ export async function describeWithVisionFallback<
   };
 
   while (current) {
-    if (attemptBudget?.callerSignal.aborted) {
+    if (callerSignal?.aborted) {
       flushPrimary(current);
       return { ok: false, reason: "Vision description cancelled" };
     }
@@ -263,15 +272,8 @@ export async function describeWithVisionFallback<
       providerModel: current.providerModel,
       isFallback,
     };
-    const deadline = attemptBudget
-      ? AbortSignal.timeout(attemptBudget.timeoutMs)
-      : undefined;
-    const signal =
-      attemptBudget && deadline
-        ? AbortSignal.any([attemptBudget.callerSignal, deadline])
-        : undefined;
     try {
-      const result = await run(current, signal);
+      const result = await run(current, callerSignal);
       const text = result.text.trim();
       const refusal = detectVisionRefusal(text, result.finishReason);
       const requestId = extractLanguageModelRequestId(
@@ -317,17 +319,10 @@ export async function describeWithVisionFallback<
         pendingPrimary = refusedRow;
       }
     } catch (error) {
-      const callerSignal = attemptBudget?.callerSignal;
-      const cancelled =
-        callerSignal?.aborted === true &&
-        signal?.reason === callerSignal.reason;
-      const timedOut =
-        deadline?.aborted === true && signal?.reason === deadline.reason;
+      const cancelled = callerSignal?.aborted === true;
       reason = cancelled
         ? "Vision description cancelled"
-        : timedOut
-          ? "Vision model attempt timed out"
-          : parseError(error).message;
+        : parseError(error).message;
       const sdkRetryError = RetryError.isInstance(error) ? error : undefined;
       const lastError = sdkRetryError ? sdkRetryError.lastError : error;
       const upstreamError = APICallError.isInstance(lastError)
@@ -360,7 +355,7 @@ export async function describeWithVisionFallback<
           ? { abortReason: abort.reason, cancelSource: abort.cancelSource }
           : undefined;
       // This route only charges after a successful description. Preserve
-      // diagnostics for provider errors, deadlines and attempts with earlier work.
+      // diagnostics for provider errors and attempts with earlier work.
       if (
         cancelled &&
         !isFallback &&
@@ -390,12 +385,7 @@ export async function describeWithVisionFallback<
           visionAttempt: {
             ...failedAttempt,
             elapsedMs: Date.now() - startedAt,
-            deadlineMs: attemptBudget?.timeoutMs,
-            endReason: cancelled
-              ? "caller-cancelled"
-              : timedOut
-                ? "deadline"
-                : undefined,
+            endReason: cancelled ? "caller-cancelled" : undefined,
             ...callerAbort,
             // Who cancelled when it was not a stream abort (prod 12-14
             // GHz8AF: caller-cancelled after 3.3 s with no stream reason).
@@ -408,11 +398,7 @@ export async function describeWithVisionFallback<
           ...mediaContext,
           error: reason,
         },
-        outcome: timedOut
-          ? "deadline"
-          : moderation
-            ? "moderation"
-            : "provider-error",
+        outcome: moderation ? "moderation" : "provider-error",
       };
       flushPrimary(current);
       if (cancelled || isFallback) {

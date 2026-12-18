@@ -86,8 +86,9 @@ export class ProviderFactory {
      * "chat-stream": chat turns (stream timing, no idle deadline on streams).
      * "api": v1 callers hold the request open themselves; no idle deadline
      * on any completion POST, streaming or not.
-     * "bridge": gap-fill media bridges (handlers/bridge-call.ts), a
-     * non-streaming call the chat turn holds open; same transport as "api".
+     * "bridge": gap-fill media bridges (handlers/bridge-call.ts) and the
+     * describe-image/video/audio tools (vision-describe.ts), a
+     * non-streaming call its caller holds open; same transport as "api".
      */
     mode?: "chat-stream" | "api" | "bridge",
     timing?: TurnTiming,
