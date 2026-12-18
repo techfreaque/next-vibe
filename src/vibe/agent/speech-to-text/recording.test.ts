@@ -7,6 +7,7 @@ import {
   MIN_STT_AUDIO_BYTES,
   preferredRecordingMimeType,
   sealRecordedChunk,
+  STT_SILENT_INPUT_MIN_SAMPLES,
   STT_TAP_MAX_MS,
 } from "./recording";
 
@@ -109,3 +110,49 @@ it.each([
     ).toBe("no-audio");
   },
 );
+
+it("names a live microphone that read digital silence on every frame", () => {
+  // prod gwR2Cs0GAtbNXQsg: 2.3 s press, live unmuted track, 739 bytes.
+  expect(
+    classifyShortRecording({
+      recordingDurationMs: 2336,
+      trackReadyState: "live",
+      trackMuted: false,
+      inputPeakRms: 0,
+      inputLevelSamples: 140,
+    }),
+  ).toBe("silent-input");
+});
+
+it.each([
+  ["a quiet room noise floor", 0.0004, 140, "live", false],
+  ["too few analyser frames", 0, STT_SILENT_INPUT_MIN_SAMPLES - 1, "live", false],
+  ["no level read at all", null, 0, "live", false],
+  ["a muted track", 0, 140, "live", true],
+  ["an ended track", 0, 140, "ended", false],
+] as const)(
+  "keeps %s as a device warning",
+  (_label, inputPeakRms, inputLevelSamples, trackReadyState, trackMuted) => {
+    expect(
+      classifyShortRecording({
+        recordingDurationMs: 2336,
+        trackReadyState,
+        trackMuted,
+        inputPeakRms,
+        inputLevelSamples,
+      }),
+    ).toBe("no-audio");
+  },
+);
+
+it("still counts a sub-second silent press as a tap", () => {
+  expect(
+    classifyShortRecording({
+      recordingDurationMs: 300,
+      trackReadyState: "live",
+      trackMuted: false,
+      inputPeakRms: 0,
+      inputLevelSamples: 18,
+    }),
+  ).toBe("tap");
+});

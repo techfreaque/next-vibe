@@ -455,6 +455,10 @@ export function useEdenAISpeech({
   const audioContextRef = useRef<AudioContext | null>(null);
   const silenceRafRef = useRef<number | null>(null);
   const silenceStartRef = useRef<number | null>(null);
+  // Loudest analyser RMS of this recording and how many frames it came from
+  // (proof of a device that sends digital silence, see classifyShortRecording).
+  const inputPeakRmsRef = useRef<number | null>(null);
+  const inputLevelSamplesRef = useRef(0);
   // True while the user is actively recording (false once stopRecording is called).
   // Used by onstop to distinguish mid-recording chunk cycles from the final stop.
   const activeRecordingRef = useRef<boolean>(false);
@@ -676,6 +680,8 @@ export function useEdenAISpeech({
       recordingDurationMs: startedAt === null ? null : stoppedAt - startedAt,
       trackReadyState: track?.readyState ?? null,
       trackMuted: track?.muted ?? null,
+      inputPeakRms: inputPeakRmsRef.current,
+      inputLevelSamples: inputLevelSamplesRef.current,
     };
   }, []);
 
@@ -696,9 +702,14 @@ export function useEdenAISpeech({
       },
     ): string => {
       const context = { ...details, ...evidence };
-      if (classifyShortRecording(evidence) === "tap") {
+      const shortRecording = classifyShortRecording(evidence);
+      if (shortRecording === "tap") {
         logger.info(OperationalOutcome.STT_MIC_TAP_DISCARDED, context);
         return t("hooks.stt.audio-too-short");
+      }
+      if (shortRecording === "silent-input") {
+        logger.info(OperationalOutcome.STT_MIC_SILENT_INPUT, context);
+        return t("hooks.stt.microphone-silent");
       }
       logger.warn("STT: Recording too short - discarded", context);
       return t("hooks.stt.audio-not-captured");
@@ -1023,6 +1034,8 @@ export function useEdenAISpeech({
         activeRecordingRef.current = true;
         recordingStoppedAtRef.current = null;
         recordingStartedAtRef.current = Date.now();
+        inputPeakRmsRef.current = null;
+        inputLevelSamplesRef.current = 0;
         startChunkRecorder();
         setIsRecording(true);
         logger.debug("STT: Recording started");
@@ -1049,6 +1062,14 @@ export function useEdenAISpeech({
             silenceStartRef.current = null;
             silenceRafRef.current = requestAnimationFrame(tick);
             return;
+          }
+
+          if (vadAvailable) {
+            inputPeakRmsRef.current = Math.max(
+              inputPeakRmsRef.current ?? 0,
+              rms,
+            );
+            inputLevelSamplesRef.current += 1;
           }
 
           if (!vadAvailable) {

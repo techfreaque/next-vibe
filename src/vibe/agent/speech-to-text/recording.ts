@@ -86,23 +86,58 @@ export interface ShortRecordingEvidence {
   trackReadyState: string | null;
   /** `MediaStreamTrack.muted` of the microphone track at the stop. */
   trackMuted: boolean | null;
+  /**
+   * Loudest RMS the running analyser read from the microphone during the
+   * recording, null when no level was read (no running AudioContext).
+   */
+  inputPeakRms?: number | null;
+  /** How many analyser frames that peak was taken from. */
+  inputLevelSamples?: number;
 }
+
+/**
+ * A real microphone always carries a noise floor (well above 1e-4 RMS, even
+ * behind browser noise suppression). A track that reads below this on every
+ * frame delivers digital silence: the OS blocks the browser's microphone
+ * access, a hardware mute switch is on, or the selected input is a dead
+ * virtual device. Prod gwR2Cs0GAtbNXQsg (2026-12-18, Chrome 154 Windows):
+ * a 2.3 s press, live and unmuted track, 739 bytes of Opus (3 recorder chunks),
+ * the size the encoder writes for pure zeros.
+ */
+export const STT_DIGITAL_SILENCE_RMS = 1e-6;
+/** Analyser frames needed before an all-zero input counts as proof. */
+export const STT_SILENT_INPUT_MIN_SAMPLES = 10;
 
 /**
  * "tap": the press was shorter than {@link STT_TAP_MAX_MS} on a live, unmuted
  * track, so the empty file is the user's tap and the "too short" notice is
- * the complete answer. "no-audio": a longer press, an ended or muted track or
- * a missing start time; the device produced no usable audio and stays a
- * warning with this evidence.
+ * the complete answer. "silent-input": a live, unmuted track whose every
+ * analyser frame read digital silence, so the device (OS privacy block,
+ * mute switch, dead input) sent zeros and the user is told to check exactly
+ * that. "no-audio": anything else (a longer press with some signal, an ended
+ * or muted track, a missing start time or level); it stays a warning with
+ * this evidence.
  */
 export function classifyShortRecording(
   evidence: ShortRecordingEvidence,
-): "tap" | "no-audio" {
-  return evidence.recordingDurationMs !== null &&
+): "tap" | "silent-input" | "no-audio" {
+  const liveUnmuted =
+    evidence.trackReadyState === "live" && evidence.trackMuted === false;
+  if (
+    liveUnmuted &&
+    evidence.recordingDurationMs !== null &&
     evidence.recordingDurationMs >= 0 &&
-    evidence.recordingDurationMs < STT_TAP_MAX_MS &&
-    evidence.trackReadyState === "live" &&
-    evidence.trackMuted === false
-    ? "tap"
-    : "no-audio";
+    evidence.recordingDurationMs < STT_TAP_MAX_MS
+  ) {
+    return "tap";
+  }
+  if (
+    liveUnmuted &&
+    typeof evidence.inputPeakRms === "number" &&
+    evidence.inputPeakRms < STT_DIGITAL_SILENCE_RMS &&
+    (evidence.inputLevelSamples ?? 0) >= STT_SILENT_INPUT_MIN_SAMPLES
+  ) {
+    return "silent-input";
+  }
+  return "no-audio";
 }

@@ -396,6 +396,8 @@ export const OperationalOutcome = {
     "STT: Browser without a microphone API, guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
   STT_MIC_TAP_DISCARDED: "STT: Mic tap shorter than one second discarded",
+  STT_MIC_SILENT_INPUT:
+    "STT: Microphone sent only digital silence, user told to check the input",
   INDEXED_DB_BACKING_STORE_UNAVAILABLE:
     "[storage] IndexedDB backing store unavailable, localStorage used",
   LOCAL_STORAGE_VALUE_OVER_BUDGET:
@@ -579,6 +581,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.MICROPHONE_API_MISSING_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.STT_MIC_TAP_DISCARDED,
+  OperationalOutcome.STT_MIC_SILENT_INPUT,
   OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
   OperationalOutcome.LOCAL_STORAGE_VALUE_OVER_BUDGET,
   OperationalOutcome.LARGE_VALUE_KEPT_FOR_PAGE,

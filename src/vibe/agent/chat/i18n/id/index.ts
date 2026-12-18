@@ -462,6 +462,8 @@ export const translations: typeof enTranslations = {
       "not-supported":
         "Browser ini tidak mendukung akses mikrofon. Coba Chrome, Firefox, atau Safari.",
       "transcription-failed": "Gagal menyalin rekaman ke teks",
+      "microphone-silent":
+        "Mikrofon hanya mengirim keheningan. Pastikan mikrofon tidak dibisukan dan sistem mengizinkan browser ini memakainya.",
       "audio-not-captured":
         "Tidak ada suara yang bisa digunakan. Periksa mikrofon, lalu rekam ulang.",
       "audio-too-short":

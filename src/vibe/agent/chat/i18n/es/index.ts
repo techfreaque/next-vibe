@@ -468,6 +468,8 @@ export const translations: typeof enTranslations = {
       "not-supported":
         "Su navegador no admite el acceso al micrófono. Prueba Chrome, Firefox o Safari.",
       "transcription-failed": "Failed to transcribe audio",
+      "microphone-silent":
+        "Tu micrófono solo envía silencio. Comprueba que no esté silenciado y que el sistema permita usarlo a este navegador.",
       "audio-not-captured":
         "No se pudo grabar el audio. Comprueba el micrófono y vuelve a grabar.",
       "audio-too-short":
