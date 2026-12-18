@@ -2641,6 +2641,42 @@ export function hasChannelListener(channel: string): boolean {
   return false;
 }
 
+/**
+ * How events of `channel` reach this page right now: socket state, the
+ * server's subscribe acknowledgement and how long the socket was silent. A
+ * missed event (cancel stream-finished) is reported with this so a dead
+ * socket, a channel the server never confirmed and a quiet open socket tell
+ * apart.
+ */
+export function describeChannelDelivery(channel: string): {
+  socketOpen: boolean;
+  disconnectedForMs: number | null;
+  lastFrameAgeMs: number | null;
+  lastApplicationEventAgeMs: number | null;
+  channelAcked: boolean | null;
+  channelIdentityStale: boolean | null;
+  channelCursor: number | null;
+  channelListening: boolean;
+} {
+  const now = Date.now();
+  const state = channels.get(channel);
+  return {
+    socketOpen: sharedWs?.readyState === WS_OPEN,
+    disconnectedForMs:
+      disconnectedAt === null ? null : Math.max(0, now - disconnectedAt),
+    lastFrameAgeMs:
+      lastFrameAt === null ? null : Math.max(0, now - lastFrameAt),
+    lastApplicationEventAgeMs:
+      lastApplicationEventAt === null
+        ? null
+        : Math.max(0, now - lastApplicationEventAt),
+    channelAcked: state ? state.acked : null,
+    channelIdentityStale: state ? state.identityStale : null,
+    channelCursor: state?.lastSeq ?? null,
+    channelListening: hasChannelListener(channel),
+  };
+}
+
 /** The socket used a newer guest cookie than the page's rendered identity. */
 export function onGuestSocketIdentityChange(handler: () => void): () => void {
   guestIdentityChangeHandlers.add(handler);

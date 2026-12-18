@@ -326,6 +326,67 @@ describe("executeCancelStream safety timeout lifecycle", () => {
   });
 });
 
+describe("executeCancelStream safety timeout evidence", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("reports the channel delivery and the thread's server state with the warning", async () => {
+    jest.useFakeTimers();
+    const { logger, warnings } = createTestLogger();
+    const threadId = "96e061ca-e4fd-40e7-a019-b6b305d86312";
+    let aborting = false;
+    const serverRead = createDeferred<string>();
+    await executeCancelStream({
+      threadId,
+      logger,
+      postAtCancel: null,
+      sendCancel: async ({ onRequestId }) => {
+        onRequestId("c8b59167-ffd6-40a5-83aa-887a9f38655a");
+        return success({ cancelled: true });
+      },
+      setAborting: (_id, value) => {
+        aborting = value;
+      },
+      clearThread: () => {
+        aborting = false;
+      },
+      isAborting: () => aborting,
+      isPending: () => true,
+      isIncognito: () => false,
+      stopAudio: () => undefined,
+      getOnline: () => true,
+      getVisibility: () => "visible",
+      describeThreadDelivery: () => ({
+        rootFolderId: "private",
+        socketOpen: true,
+        channelAcked: true,
+      }),
+      readServerStreamingState: () => serverRead.promise,
+    });
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS);
+    // The stop button unlocks at once; the warning waits for the read.
+    expect(aborting).toBe(false);
+    serverRead.resolve("idle");
+    await serverRead.promise;
+    await Promise.resolve();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      message: "Cancel safety timeout fired - force-clearing aborting state",
+      context: {
+        threadId,
+        cancelOutcome: "cancelled",
+        serverStreamingStateAtTimeout: "idle",
+        channelDelivery: {
+          rootFolderId: "private",
+          socketOpen: true,
+          channelAcked: true,
+        },
+      },
+    });
+  });
+});
+
 describe("executeCancelStream hidden tab", () => {
   afterEach(() => {
     jest.useRealTimers();

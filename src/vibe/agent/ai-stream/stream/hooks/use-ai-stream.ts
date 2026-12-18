@@ -21,8 +21,10 @@ import {
   isBrowserNetworkLossMessage,
   parseError,
 } from "next-vibe/core/utils/parse-error";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import {
+  describeChannelDelivery,
   hasChannelListener,
   preWarmChannel,
 } from "next-vibe/realtime/client/client";
@@ -38,6 +40,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
@@ -46,6 +49,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import {
@@ -213,6 +217,10 @@ export interface ExecuteCancelStreamParams {
    * one, stream-finished has no receiver on this page.
    */
   hasThreadListener?: (threadId: string) => boolean;
+  /** How events of the thread's messages channel reach this page now. */
+  describeThreadDelivery?: (threadId: string) => LoggerMetadata;
+  /** The thread's streaming state on the server, or why it was not read. */
+  readServerStreamingState?: (threadId: string) => Promise<string>;
 }
 
 /**
@@ -239,6 +247,8 @@ export async function executeCancelStream({
   getOnline = isOnline,
   getVisibility = getVisibilityState,
   hasThreadListener = (): boolean => true,
+  describeThreadDelivery = (): LoggerMetadata => null,
+  readServerStreamingState = async (): Promise<string> => "not-read",
 }: ExecuteCancelStreamParams): Promise<void> {
   logger.info("Cancel stream requested by user", { threadId });
   const pendingAtStart = isPending(threadId);
@@ -341,7 +351,7 @@ export async function executeCancelStream({
       return;
     }
     const resend = attempt.resend;
-    logger.warn("Cancel safety timeout fired - force-clearing aborting state", {
+    const timeoutContext = {
       threadId,
       cancelOutcome: resend ? resend.outcome : attempt.outcome,
       cancelAckMs: resend ? resend.ackMs : attempt.ackMs,
@@ -366,8 +376,24 @@ export async function executeCancelStream({
       cancelRequestAcknowledged: true,
       online: getOnline(),
       visibilityState: getVisibility(),
-    });
+      channelDelivery: describeThreadDelivery(threadId),
+    };
     clearThread(threadId);
+    // Cause still open (prod Ba6Kg9la / eFUn1RZc: cancel acknowledged
+    // "cancelled" in 0.3 s on a visible page with the thread open, no
+    // stream-finished in 15 s). The socket and channel state above and the
+    // thread's server state tell a missed event (server idle) from a run that
+    // never finished (streaming / aborting).
+    void (async (): Promise<void> => {
+      const serverStreamingState = await readServerStreamingState(threadId);
+      logger.warn(
+        "Cancel safety timeout fired - force-clearing aborting state",
+        {
+          ...timeoutContext,
+          serverStreamingStateAtTimeout: serverStreamingState,
+        },
+      );
+    })();
   };
   const armStreamFinishedSafetyTimeout = (): void => {
     clearSafetyTimeout();
@@ -529,6 +555,32 @@ export async function executeCancelStream({
     });
     finish();
   }
+}
+
+/** The thread's messages channel a mounted view listens on, if any. */
+function listeningThreadChannel(
+  threadId: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): { rootFolderId: DefaultFolderId; channel: string } | null {
+  const ownerId = user.isPublic ? user.leadId : user.id;
+  for (const rootFolderId of Object.values(DefaultFolderId)) {
+    const params = { threadId };
+    const scope = { rootFolderId };
+    const channel = messagesUseResourceChannel(rootFolderId)
+      ? buildWsChannel(messagesDefinitions.GET, params, scope, logger)
+      : buildUserWsChannel(
+          messagesDefinitions.GET,
+          ownerId,
+          params,
+          scope,
+          logger,
+        );
+    if (hasChannelListener(channel)) {
+      return { rootFolderId, channel };
+    }
+  }
+  return null;
 }
 
 export function useAIStream(): UseAIStreamReturn {
@@ -1106,8 +1158,37 @@ export function useAIStream(): UseAIStreamReturn {
             );
           });
         },
+        describeThreadDelivery: (id) => {
+          const listening = listeningThreadChannel(id, user, logger);
+          return listening
+            ? {
+                rootFolderId: listening.rootFolderId,
+                ...describeChannelDelivery(listening.channel),
+              }
+            : null;
+        },
+        readServerStreamingState: async (id) => {
+          const listening = listeningThreadChannel(id, user, logger);
+          if (!listening) {
+            return "no-listening-view";
+          }
+          if (listening.rootFolderId === DefaultFolderId.INCOGNITO) {
+            return "incognito-not-stored";
+          }
+          const response = await apiClient.fetch(
+            threadDefinitions.GET,
+            logger,
+            user,
+            { rootFolderId: listening.rootFolderId },
+            { threadId: id },
+            locale,
+          );
+          return response.success
+            ? response.data.streamingState
+            : `read-failed:${response.errorType.errorKey}`;
+        },
       }),
-    [logger, user, storeSetAborting, storeClearThread, cancelMutation],
+    [logger, user, locale, storeSetAborting, storeClearThread, cancelMutation],
   );
 
   return {
