@@ -174,6 +174,46 @@ describe("OpenRouter billing reconciliation", () => {
     });
   });
 
+  it("reads the live day bucket format with a midnight time", async () => {
+    const result = await reconcileOpenRouterActivity(
+      async ({ url }) =>
+        url === keyUrl
+          ? keyResponse
+          : {
+              status: 200,
+              json: {
+                data: [
+                  {
+                    ...openRouterActivity.data[0],
+                    date: "2025-08-25 00:00:00",
+                  },
+                ],
+              },
+            },
+      "fixture-key",
+      inferenceKey,
+      now,
+      1,
+      async () => [
+        { day: "2025-08-25", modelId: "internal-model", ledgerUsd: 0.015 },
+      ],
+      modelSlugs,
+    );
+    expect(result).toMatchObject({
+      status: "ok",
+      rows: [
+        {
+          day: "2025-08-25",
+          model,
+          requests: 5,
+          providerUsd: 0.015,
+          ledgerUsd: 0.015,
+          outsideTolerance: false,
+        },
+      ],
+    });
+  });
+
   it("fails an empty activity day with positive ledger costs", async () => {
     const result = await reconcileOpenRouterActivity(
       async ({ url }) =>

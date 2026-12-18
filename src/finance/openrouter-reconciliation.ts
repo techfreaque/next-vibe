@@ -14,7 +14,12 @@ const RELATIVE_TOLERANCE = 0.05;
 const activitySchema = z.object({
   data: z.array(
     z.object({
-      date: z.iso.date(),
+      // The docs sample shows "2025-08-24"; the live API returns the UTC day
+      // bucket as "2026-12-17 00:00:00" (prod 2026-12-18 yTIHzTlI14Sg8oCI).
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}(?: 00:00:00)?$/)
+        .transform((value) => value.slice(0, 10)),
       model: z.string().min(1),
       model_permaslug: z.string().nullish(),
       usage: z.number(),
