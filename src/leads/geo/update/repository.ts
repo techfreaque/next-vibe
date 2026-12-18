@@ -116,7 +116,7 @@ export async function storeGeoRelease(
   csvGz: Buffer,
 ): Promise<StoredRelease> {
   const csv = await inflateRelease(csvGz);
-  const table = await buildGeoTable(csv.toString("utf8"));
+  const table = await buildGeoTable(csv);
   const data = (
     await compressRelease(encodeGeoTable(table), { level: 9 })
   ).toString("base64");
@@ -148,7 +148,7 @@ export async function storeAsnRelease(
   csvGz: Buffer,
 ): Promise<StoredRelease> {
   const csv = await inflateRelease(csvGz);
-  const table = await buildAsnTable(csv.toString("utf8"));
+  const table = await buildAsnTable(csv);
   const data = (
     await compressRelease(encodeAsnTable(table), { level: 9 })
   ).toString("base64");

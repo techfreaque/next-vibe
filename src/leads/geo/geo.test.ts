@@ -76,6 +76,18 @@ it("yields while building an ASN release and preserves the final quoted row", as
   expect(decoded && lookupHostingAsn(decoded, "1.0.1.7")).toBe(16509);
 });
 
+it("builds the same tables from the inflated release bytes as from text", async () => {
+  const asnCsv = `1.0.0.0,1.0.0.255,13335,"Cloudflare, Inc."\n1.0.1.0,1.0.1.255,16509,"Exämple Hosting, Inc."\r\n`;
+  const keep = (_asn: number, org: string): boolean =>
+    org === "Exämple Hosting, Inc.";
+  expect(await buildAsnTable(Buffer.from(asnCsv, "utf8"), keep)).toEqual(
+    await buildAsnTable(asnCsv, keep),
+  );
+  expect(await buildGeoTable(Buffer.from(FIXTURE_CSV, "utf8"))).toEqual(
+    await buildGeoTable(FIXTURE_CSV),
+  );
+});
+
 describe("compact geo table", () => {
   const table = buildGeoTable(FIXTURE_CSV);
   const decoded = table.then((original) => decodeGeoTable(encodeGeoTable(original)));

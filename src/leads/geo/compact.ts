@@ -26,6 +26,33 @@ const MAGIC = "GEO1";
 const COUNTRY_CODE = /^[A-Z]{2}$/;
 const ROWS_PER_SLICE = 1024;
 
+/**
+ * A release CSV as text or as the inflated bytes. Bytes are decoded one line
+ * at a time: turning a whole release into one string first is a single
+ * synchronous call the row slicing cannot break up (prod 2026-12-18 22:19,
+ * S1: the ASN release's toString held the loop ~170 ms).
+ */
+export type ReleaseCsv = string | Buffer;
+
+/** The line starting at `offset` and the offset after its newline. */
+export function releaseCsvLine(
+  csv: ReleaseCsv,
+  offset: number,
+): { line: string; next: number } {
+  const newline =
+    typeof csv === "string"
+      ? csv.indexOf("\n", offset)
+      : csv.indexOf(0x0a, offset);
+  const end = newline < 0 ? csv.length : newline;
+  return {
+    line:
+      typeof csv === "string"
+        ? csv.slice(offset, end)
+        : csv.toString("utf8", offset, end),
+    next: end + 1,
+  };
+}
+
 export interface GeoTable {
   codes: string[];
   v4Starts: Uint32Array;
@@ -87,7 +114,7 @@ class CodeIndex {
 }
 
 /** Build the table from the DB-IP country CSV text. */
-export async function buildGeoTable(csv: string): Promise<GeoTable> {
+export async function buildGeoTable(csv: ReleaseCsv): Promise<GeoTable> {
   const codes = new CodeIndex();
   const v4Starts: number[] = [];
   const v4Codes: number[] = [];
@@ -129,10 +156,8 @@ export async function buildGeoTable(csv: string): Promise<GeoTable> {
       await yieldToEventLoop();
       rowsInSlice = 0;
     }
-    const newline = csv.indexOf("\n", offset);
-    const endOfLine = newline < 0 ? csv.length : newline;
-    const line = csv.slice(offset, endOfLine);
-    offset = endOfLine + 1;
+    const { line, next } = releaseCsvLine(csv, offset);
+    offset = next;
     rowsInSlice++;
     const [rawStart, rawEnd, rawCode] = line.trim().split(",");
     if (!rawStart || !rawEnd || !rawCode) {
