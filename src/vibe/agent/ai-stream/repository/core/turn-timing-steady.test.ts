@@ -10,7 +10,11 @@ import {
   recordMediaToolTiming,
 } from "../../../shared/media-tool-timing";
 import { ChatModelId } from "../../models";
-import { expectedOwnMediaToolMs, TurnTiming } from "./turn-timing";
+import {
+  expectedOwnMediaToolMs,
+  expectedVideoClipMs,
+  TurnTiming,
+} from "./turn-timing";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -1202,6 +1206,7 @@ function logMediaTool(
     elapsedMs: number;
     initialEtaSeconds?: number;
     outcome?: "failed";
+    clip?: { seconds: number; resolution?: string };
   },
   tool: "generate_image" | "generate_video" | "describe_video" = "generate_image",
 ): ReturnType<typeof mock> {
@@ -1213,6 +1218,7 @@ function logMediaTool(
       model: attempt.model,
       elapsedMs: attempt.elapsedMs,
       ...(attempt.outcome && { outcome: attempt.outcome }),
+      ...(attempt.clip && { clip: attempt.clip }),
       ...(attempt.initialEtaSeconds !== undefined && {
         jobTiming: {
           submitMs: 1_300,
@@ -1416,6 +1422,44 @@ it("measures a video job without a measured baseline against the video floor", (
     expect.objectContaining({
       upstreamMs: 95_000,
       slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 70_000 }),
+    }),
+  );
+});
+
+it("measures a full Seedance 2.5 render against its clip length and resolution", () => {
+  // Prod 2026-12-18 ksy23IzPW5CfJBv5: a 15 s 720p clip took 236 s on AI/ML
+  // API and was reported against the 70 s Flash/Veo floor.
+  const model = { provider: "aimlapi", model: "aimlapi/seedance-2.5-uncensored" };
+  expect(
+    expectedVideoClipMs({ ...model, clip: { seconds: 15, resolution: "720p" } }),
+  ).toBe(290_625);
+  expect(expectedVideoClipMs({ ...model, clip: { seconds: 6 } })).toBe(228_750);
+  expect(
+    expectedVideoClipMs({ ...model, clip: { seconds: 6, resolution: "1080p" } }),
+  ).toBe(Math.round((150_000 + 5_500 * 6 * 2.25) * 1.25));
+  expect(expectedVideoClipMs({ ...model })).toBeUndefined();
+  expect(
+    logMediaTool(
+      { ...model, elapsedMs: 235_735, clip: { seconds: 15, resolution: "720p" } },
+      "generate_video",
+    ),
+  ).not.toHaveBeenCalled();
+  expect(
+    logMediaTool(
+      { ...model, elapsedMs: 188_000, clip: { seconds: 6, resolution: "720p" } },
+      "generate_video",
+    ),
+  ).not.toHaveBeenCalled();
+  // Clearly above the expectation still warns.
+  expect(
+    logMediaTool(
+      { ...model, elapsedMs: 400_000, clip: { seconds: 6, resolution: "720p" } },
+      "generate_video",
+    ),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: aimlapi",
+    expect.objectContaining({
+      slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 228_750 }),
     }),
   );
 });

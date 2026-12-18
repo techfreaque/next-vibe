@@ -30,6 +30,9 @@ export type MediaProviderAttempt = {
   outputTokens?: number;
   reasoningTokens?: number;
   imageInput?: { delivery: "url" | "inline"; bytes: number };
+  /** Requested clip of a video job: its length and resolution decide how
+   *  long a render normally takes (turn-timing expectedMediaAttemptMs). */
+  clip?: { seconds: number; resolution?: string };
   jobTiming?: {
     submitMs: number;
     pollDelayMs: number;

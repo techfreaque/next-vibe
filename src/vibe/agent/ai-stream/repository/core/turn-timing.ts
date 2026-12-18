@@ -413,12 +413,65 @@ const VIDEO_JOB_FLOOR_MS = 70_000;
  */
 const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
 
+/**
+ * Render time of a video model that grows with the clip: a fixed job
+ * overhead plus time per clip second at 720p, scaled by pixel count for
+ * other resolutions. Full Seedance 2.5 (not Flash) on prod:
+ *   - 5 s clip, OpenRouter route default resolution, v1 job 2026-12-01: 152.8 s
+ *   - 6 s 720p, AI/ML API, chat 2026-12-16 (xkfzULhbm9w8qKwn): 188 s
+ *   - 15 s 720p, AI/ML API, chat 2026-12-18 (ksy23IzPW5CfJBv5): 236 s
+ * The two 720p runs fit 156 s + 5.3 s per clip second (the 5 s run sits
+ * below that line). Base 150 s + 5.5 s per second, times 1.25 headroom:
+ * 5 s -> 222 s, 6 s -> 229 s, 15 s -> 291 s. A run clearly above still warns.
+ * The 70 s VIDEO_JOB_FLOOR_MS came from Flash and Veo (60-75 s) and reported
+ * every full Seedance 2.5 render as a slow vendor wait.
+ */
+const VIDEO_CLIP_TIMING = new Map<
+  string,
+  { baseMs: number; perClipSecondMs: number }
+>([
+  [
+    "aimlapi:aimlapi/seedance-2.5-uncensored",
+    { baseMs: 150_000, perClipSecondMs: 5_500 },
+  ],
+  [
+    "openrouter:bytedance/seedance-2.5",
+    { baseMs: 150_000, perClipSecondMs: 5_500 },
+  ],
+]);
+const VIDEO_CLIP_HEADROOM = 1.25;
+
+/** Pixel count of a resolution relative to 720p (unknown: 1). */
+function resolutionPixelFactor(resolution: string | undefined): number {
+  const lines = Number(/^(\d{3,4})p$/i.exec(resolution ?? "")?.[1]);
+  return Number.isFinite(lines) && lines > 0 ? (lines / 720) ** 2 : 1;
+}
+
+/** Normal render time of this video job from its clip, or undefined. */
+export function expectedVideoClipMs(
+  attempt: Pick<MediaProviderAttempt, "provider" | "model" | "clip">,
+): number | undefined {
+  const timing = VIDEO_CLIP_TIMING.get(`${attempt.provider}:${attempt.model}`);
+  if (!timing || !attempt.clip) {
+    return undefined;
+  }
+  return Math.round(
+    (timing.baseMs +
+      timing.perClipSecondMs *
+        attempt.clip.seconds *
+        resolutionPixelFactor(attempt.clip.resolution)) *
+      VIDEO_CLIP_HEADROOM,
+  );
+}
+
 function expectedMediaAttemptMs(
   attempt: MediaProviderAttempt,
   tool: string | undefined,
 ): number {
   const etaSeconds = attempt.jobTiming?.initialEtaSeconds ?? 0;
-  const measured = MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`);
+  const measured =
+    expectedVideoClipMs(attempt) ??
+    MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`);
   return Math.max(
     SLOW_PHASE_MS,
     measured ??

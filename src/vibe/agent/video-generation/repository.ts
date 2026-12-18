@@ -821,6 +821,10 @@ export class VideoGenerationRepository {
         requestId: normalizeProviderJobId(requestId ?? undefined)?.match(
           /^[a-z0-9_.:-]{1,160}$/i,
         )?.[0],
+        clip: {
+          seconds: durationSeconds,
+          ...(routeResolution ? { resolution: routeResolution } : {}),
+        },
         ...extra,
       });
       const recordProviderJobId = (
