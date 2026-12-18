@@ -180,8 +180,7 @@ export function modelPageSitemapLocales(
   const demand = MODEL_PAGE_DEMAND[slug] ?? [];
   return sitemapLocales().filter(
     (locale) =>
-      demand.includes(locale) ||
-      (!isLegacy && locale === SEO_DEFAULT_LOCALE),
+      demand.includes(locale) || (!isLegacy && locale === SEO_DEFAULT_LOCALE),
   );
 }
 
