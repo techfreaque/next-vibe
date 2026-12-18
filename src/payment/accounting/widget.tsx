@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -297,15 +298,15 @@ export function AccountingReconcileWidget({
                   <DetailGrid columns={2}>
                     <DetailField
                       label={t("creditsGranted")}
-                      value={new Intl.NumberFormat(locale).format(
-                        row.creditsGranted,
-                      )}
+                      value={new Intl.NumberFormat(
+                        stableIntlLocale(locale),
+                      ).format(row.creditsGranted)}
                     />
                     <DetailField
                       label={t("creditsConsumed")}
-                      value={new Intl.NumberFormat(locale).format(
-                        row.creditsConsumed,
-                      )}
+                      value={new Intl.NumberFormat(
+                        stableIntlLocale(locale),
+                      ).format(row.creditsConsumed)}
                     />
                   </DetailGrid>
                 )}

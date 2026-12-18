@@ -1,3 +1,4 @@
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { z } from "zod";
 
 import { reportDay } from "@/finance/report-period";
@@ -50,7 +51,7 @@ export function reportMoney(
   currency: string,
   locale: string,
 ): string {
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

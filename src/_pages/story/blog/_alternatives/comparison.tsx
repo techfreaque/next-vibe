@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import type { JSX } from "react";
 
@@ -60,7 +61,7 @@ function marketRow(
         fee === undefined
           ? paid
           : t(`fees.${fee.kind}`, {
-              fee: new Intl.NumberFormat(locale, {
+              fee: new Intl.NumberFormat(stableIntlLocale(locale), {
                 style: "percent",
                 maximumFractionDigits: 1,
               }).format(fee.rate),

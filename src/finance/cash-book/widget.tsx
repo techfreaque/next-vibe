@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -57,7 +60,7 @@ import { scopedTranslation } from "./i18n";
 import { cashUnits } from "./model";
 
 function formatCash(amount: string, currency: string, locale: string): string {
-  return `${formatJournalUnits(cashUnits(amount), new Intl.NumberFormat(locale, { maximumFractionDigits: 4, minimumFractionDigits: 2 }))} ${currency}`;
+  return `${formatJournalUnits(cashUnits(amount), new Intl.NumberFormat(stableIntlLocale(locale), { maximumFractionDigits: 4, minimumFractionDigits: 2 }))} ${currency}`;
 }
 
 function Opening({ desk }: { desk: CashDeskView }): JSX.Element {

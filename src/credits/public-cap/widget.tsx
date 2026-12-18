@@ -7,6 +7,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Alert,
   AlertDescription,
@@ -120,8 +121,10 @@ export function PublicCapContainer(): JSX.Element {
   const cap = useWidgetValue<typeof definition.GET>();
   const response = useWidgetResponse();
   const { push } = useWidgetNavigation();
-  const credits = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const time = new Intl.DateTimeFormat(locale, {
+  const credits = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
+  const time = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -174,7 +177,7 @@ export function PublicCapContainer(): JSX.Element {
   const isExhausted = cap.stage === "exhausted";
   const isLimited = cap.stage === "limited" || cap.stage === "slotFull";
   const slotPercent = Math.min(100, Math.max(0, cap.slotPressurePercent));
-  const hhmm = new Intl.DateTimeFormat(locale, {
+  const hhmm = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     timeStyle: "short",
     timeZone: "UTC",
   });
@@ -429,7 +432,7 @@ export function PublicCapUpdateContainer({
   const { pop, canGoBack } = useWidgetNavigation();
   const initialized = useRef(false);
   const locale = useWidgetLocale();
-  const numberFormat = new Intl.NumberFormat(locale, {
+  const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 2,
   });
   const [dailyThresholdDraft, setDailyThresholdDraft] = useState<string>();

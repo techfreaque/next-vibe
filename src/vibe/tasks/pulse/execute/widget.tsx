@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
@@ -73,11 +74,13 @@ export function PulseExecuteWidget({
           <MetricGrid columns={2}>
             <MetricCard
               label={t("post.response.tasksExecuted")}
-              value={new Intl.NumberFormat(locale).format(data.tasksExecuted)}
+              value={new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                data.tasksExecuted,
+              )}
             />
             <MetricCard
               label={t("post.response.executedAt")}
-              value={new Intl.DateTimeFormat(locale, {
+              value={new Intl.DateTimeFormat(stableIntlLocale(locale), {
                 dateStyle: "medium",
                 timeStyle: "short",
               }).format(new Date(data.executedAt))}

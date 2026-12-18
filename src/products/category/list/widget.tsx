@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -92,7 +93,9 @@ export function ProductCategoryListWidget(_props: {
 
   const orderCell = (category: Category): JSX.Element => (
     <Span className="tabular-nums text-muted-foreground">
-      {new Intl.NumberFormat(locale).format(category.sortOrder ?? 0)}
+      {new Intl.NumberFormat(stableIntlLocale(locale)).format(
+        category.sortOrder ?? 0,
+      )}
     </Span>
   );
 
@@ -104,7 +107,9 @@ export function ProductCategoryListWidget(_props: {
         subtitle={
           data && !isPickerMode
             ? t("get.widget.count", {
-                count: new Intl.NumberFormat(locale).format(data.total),
+                count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                  data.total,
+                ),
               })
             : undefined
         }

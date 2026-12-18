@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -36,7 +37,7 @@ function formatUsd(
   if (amount === null) {
     return null;
   }
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,

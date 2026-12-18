@@ -3,6 +3,7 @@
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
@@ -272,7 +273,7 @@ function KeySpend({
   const [draft, setDraft] = useState("");
   const limit = apiKey.monthlySpendLimit;
   const spent = apiKey.spentThisMonth;
-  const date = new Date(resetsAt).toLocaleDateString(locale, {
+  const date = new Date(resetsAt).toLocaleDateString(stableIntlLocale(locale), {
     dateStyle: "medium",
     timeZone: "UTC",
   });
@@ -600,9 +601,11 @@ export function ApiKeysContainer(): JSX.Element {
                 <Span className="block text-xs text-muted-foreground">
                   {t("widget.meta", {
                     lastUsed: k.lastUsedAt
-                      ? `${t("widget.lastUsed")} ${new Date(k.lastUsedAt).toLocaleString(locale)}`
+                      ? `${t("widget.lastUsed")} ${new Date(k.lastUsedAt).toLocaleString(stableIntlLocale(locale))}`
                       : t("widget.neverUsed"),
-                    created: new Date(k.createdAt).toLocaleDateString(locale),
+                    created: new Date(k.createdAt).toLocaleDateString(
+                      stableIntlLocale(locale),
+                    ),
                   })}
                 </Span>
                 <KeySpend

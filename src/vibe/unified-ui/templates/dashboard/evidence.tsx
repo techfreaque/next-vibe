@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -95,7 +96,7 @@ export function AnalyticsEvidenceRows({
     return <EmptyBlock title={t("evidence.empty")} />;
   }
   const last = Math.ceil(result.total / result.pageSize);
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <Div className="flex min-w-0 flex-col gap-3 px-4 pb-4">
       <Div className="overflow-hidden rounded-lg border">{children}</Div>

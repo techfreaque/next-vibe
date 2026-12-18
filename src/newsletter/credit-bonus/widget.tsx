@@ -10,6 +10,7 @@
 "use client";
 
 import { Methods } from "next-vibe/core/definition/enums";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
 import { P } from "next-vibe/ui/components/typography";
@@ -63,10 +64,13 @@ export function NewsletterCreditBonusWidget(
 
   const refill = data
     ? t("widget.refill", {
-        date: new Date(data.freeRefillAt).toLocaleDateString(locale, {
-          month: "long",
-          day: "numeric",
-        }),
+        date: new Date(data.freeRefillAt).toLocaleDateString(
+          stableIntlLocale(locale),
+          {
+            month: "long",
+            day: "numeric",
+          },
+        ),
       })
     : null;
 

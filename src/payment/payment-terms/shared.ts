@@ -9,6 +9,7 @@ import "server-only";
 
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -323,9 +324,9 @@ export function termDisplayName(
 }
 
 function percentText(value: number, locale: CountryLanguage): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(
-    value,
-  );
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  }).format(value);
 }
 
 /** "50% now, 50% in 30 days, 2% off within 10 days" in the viewer's locale. */
@@ -526,7 +527,7 @@ export async function termDueDate(
 }
 
 function formatDay(isoDay: string, locale: CountryLanguage): string {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

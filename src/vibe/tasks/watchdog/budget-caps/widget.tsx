@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -48,7 +49,7 @@ export function BudgetCapsWidget(): JSX.Element {
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const mutations = useWidgetEndpointMutations();
   const response = useWidgetResponse();
-  const numberFormat = new Intl.NumberFormat(locale, {
+  const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 1,
   });
 

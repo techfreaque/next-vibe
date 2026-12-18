@@ -1,4 +1,4 @@
-/**
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils"; /**
  * Prompt length limits of media models (image, video, music).
  *
  * Every media model declares the longest prompt its route accepts, in
@@ -52,5 +52,5 @@ export function highestPromptLimit(
 
 /** Character counts for error messages and counters, in the viewer's locale. */
 export function formatPromptChars(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale).format(value);
+  return new Intl.NumberFormat(stableIntlLocale(locale)).format(value);
 }

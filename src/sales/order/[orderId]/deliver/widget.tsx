@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { NumberInput } from "next-vibe/ui/components/number-input";
@@ -109,7 +110,7 @@ export function SalesOrderDeliverWidget(): JSX.Element {
                 <Div className="flex min-w-0 flex-col">
                   <Label htmlFor={inputId}>{line.description}</Label>
                   <Span className="text-xs text-muted-foreground">
-                    {new Intl.NumberFormat(locale, {
+                    {new Intl.NumberFormat(stableIntlLocale(locale), {
                       maximumFractionDigits: 4,
                     }).format(line.open / 10_000)}{" "}
                     {t("orderDeliver.widget.open")}

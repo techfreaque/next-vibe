@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -134,9 +135,11 @@ export function UserSessionsContainer(): JSX.Element {
                 </Div>
                 <Span className="text-xs text-muted-foreground">
                   {t("widget.created")}{" "}
-                  {new Date(session.createdAt).toLocaleDateString(locale)}
+                  {new Date(session.createdAt).toLocaleDateString(
+                    stableIntlLocale(locale),
+                  )}
                   {session.expiresAt
-                    ? ` · ${t("widget.expires")} ${new Date(session.expiresAt).toLocaleDateString(locale)}`
+                    ? ` · ${t("widget.expires")} ${new Date(session.expiresAt).toLocaleDateString(stableIntlLocale(locale))}`
                     : ` · ${t("widget.never")}`}
                 </Span>
               </Div>

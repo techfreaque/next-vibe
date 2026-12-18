@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -50,13 +51,13 @@ function SpendRowView({
   t: SpendT;
   locale: string;
 }): JSX.Element {
-  const money = new Intl.NumberFormat(locale, {
+  const money = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: row.currency,
   });
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   const date = (iso: string): string =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, {
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString(stableIntlLocale(locale), {
       timeZone: "UTC",
     });
   const cents = (value: number | null): string =>

@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -179,7 +180,9 @@ function IncidentRow({
         </Div>
         <Span className="text-xs text-muted-foreground">{incident.reason}</Span>
         <Span className="text-xs text-muted-foreground tabular-nums">
-          {new Date(incident.createdAt).toLocaleString(locale)}
+          {new Date(incident.createdAt).toLocaleString(
+            stableIntlLocale(locale),
+          )}
         </Span>
       </Div>
       <Button
@@ -205,7 +208,7 @@ export function TaskHealthWidget(): JSX.Element {
   const mutations = useWidgetEndpointMutations();
   const response = useWidgetResponse();
   const cancelMutation = useApiMutation(cancelDefinitions.POST, logger, user);
-  const numberFormat = new Intl.NumberFormat(locale, {
+  const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 1,
   });
 

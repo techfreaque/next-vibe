@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -40,7 +41,7 @@ export function AdminRevokeCreditsWidget({
   const result = useWidgetValue<typeof definition.POST>();
   const platform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
-  const format = new Intl.NumberFormat(locale);
+  const format = new Intl.NumberFormat(stableIntlLocale(locale));
 
   if (responseOnly && (isCliPlatform(platform) || isAgentPlatform(platform))) {
     return (

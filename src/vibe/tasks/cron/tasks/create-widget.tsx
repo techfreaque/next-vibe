@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -131,7 +132,7 @@ function CreatedTaskSummary({ task }: { task: CreatedTask }): JSX.Element {
         : t("widget.create.ownerUser", { id: task.owner.userId.slice(0, 8) });
 
   const nextRun = task.nextExecutionAt
-    ? new Intl.DateTimeFormat(locale, {
+    ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date(task.nextExecutionAt))

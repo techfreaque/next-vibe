@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -44,9 +45,9 @@ import type definition from "./definition";
 const STAGES = [VendorCreditStatus.DRAFT, VendorCreditStatus.POSTED] as const;
 
 function quantity(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(
-    value,
-  );
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  }).format(value);
 }
 
 export function VendorCreditGetWidget({

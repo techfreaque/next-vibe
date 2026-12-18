@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
@@ -63,9 +64,9 @@ const STAGES = [
 ] as const;
 
 function quantity(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(
-    value,
-  );
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  }).format(value);
 }
 
 export function SalesOrderGetWidget({

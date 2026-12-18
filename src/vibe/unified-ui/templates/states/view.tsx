@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Alert } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -106,7 +107,7 @@ export function ToolPageStateView({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const formatTime = (time: number): string =>
-    new Intl.DateTimeFormat(locale, {
+    new Intl.DateTimeFormat(stableIntlLocale(locale), {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(time);

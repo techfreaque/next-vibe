@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
@@ -297,7 +298,7 @@ export function BillGetWidget({
   const title = data.billNumber
     ? `${t("widget.billNumber")} ${data.billNumber}`
     : t("widget.billNumber");
-  const subtitle = new Intl.ListFormat(locale, {
+  const subtitle = new Intl.ListFormat(stableIntlLocale(locale), {
     style: "short",
     type: "unit",
   }).format(

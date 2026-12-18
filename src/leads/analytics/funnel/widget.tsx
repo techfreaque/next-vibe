@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AnalyticsToolbar,
   BreakdownTable,
@@ -201,7 +202,7 @@ export function FunnelReportWidget(): JSX.Element {
           value={now("humans")}
           previous={prev("humans")}
           hint={t("widget.cohortHint", {
-            count: now("leads").toLocaleString(locale),
+            count: now("leads").toLocaleString(stableIntlLocale(locale)),
           })}
           sparkline={series("humans")}
           locale={locale}
@@ -216,8 +217,8 @@ export function FunnelReportWidget(): JSX.Element {
           previous={prevRatio("signups", "humans")}
           format="percent"
           hint={t("widget.ofHumans", {
-            count: now("signups").toLocaleString(locale),
-            total: now("humans").toLocaleString(locale),
+            count: now("signups").toLocaleString(stableIntlLocale(locale)),
+            total: now("humans").toLocaleString(stableIntlLocale(locale)),
           })}
           locale={locale}
           onClick={() =>
@@ -231,8 +232,8 @@ export function FunnelReportWidget(): JSX.Element {
           previous={prevRatio("payers", "signups")}
           format="percent"
           hint={t("widget.ofSignups", {
-            count: now("payers").toLocaleString(locale),
-            total: now("signups").toLocaleString(locale),
+            count: now("payers").toLocaleString(stableIntlLocale(locale)),
+            total: now("signups").toLocaleString(stableIntlLocale(locale)),
           })}
           locale={locale}
           onClick={() =>
@@ -246,8 +247,8 @@ export function FunnelReportWidget(): JSX.Element {
           previous={prevRatio("payers", "humans")}
           format="percent"
           hint={t("widget.ofHumans", {
-            count: now("payers").toLocaleString(locale),
-            total: now("humans").toLocaleString(locale),
+            count: now("payers").toLocaleString(stableIntlLocale(locale)),
+            total: now("humans").toLocaleString(stableIntlLocale(locale)),
           })}
           tone="positive"
           locale={locale}
@@ -426,8 +427,8 @@ function SignupStepsSection({
           }
           format="percent"
           hint={t("widget.ofStarted", {
-            count: now("confirmed").toLocaleString(locale),
-            total: now("started").toLocaleString(locale),
+            count: now("confirmed").toLocaleString(stableIntlLocale(locale)),
+            total: now("started").toLocaleString(stableIntlLocale(locale)),
           })}
           tone="positive"
           locale={locale}
@@ -447,8 +448,8 @@ function SignupStepsSection({
           value={now("expired")}
           previous={prev("expired")}
           hint={t("widget.expiredHint", {
-            failed: now("sendFailed").toLocaleString(locale),
-            reminded: now("reminded").toLocaleString(locale),
+            failed: now("sendFailed").toLocaleString(stableIntlLocale(locale)),
+            reminded: now("reminded").toLocaleString(stableIntlLocale(locale)),
           })}
           invertDelta
           locale={locale}

@@ -5,6 +5,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -75,7 +76,7 @@ export function describeReset(
   now: Date = new Date(),
 ): { time: string; relative: string } {
   const reset = new Date(resetsAt);
-  const time = reset.toLocaleTimeString(locale, {
+  const time = reset.toLocaleTimeString(stableIntlLocale(locale), {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -83,7 +84,7 @@ export function describeReset(
     1,
     Math.ceil((reset.getTime() - now.getTime()) / 60_000),
   );
-  const relativeFormat = new Intl.RelativeTimeFormat(locale, {
+  const relativeFormat = new Intl.RelativeTimeFormat(stableIntlLocale(locale), {
     numeric: "always",
   });
   const relative =

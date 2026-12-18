@@ -8,7 +8,10 @@ import {
   type CountryLanguage,
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
@@ -270,7 +273,7 @@ function RevenueEvidence({
   const result = response?.success ? response.data.evidenceResult : undefined;
   const code =
     response?.success === false ? response.errorType.errorCode : undefined;
-  const eventTime = new Intl.DateTimeFormat(locale, {
+  const eventTime = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",

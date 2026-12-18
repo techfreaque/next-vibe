@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Audio } from "next-vibe/ui/components/audio";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -351,7 +352,7 @@ export function MusicGenerationContainer({
               {result.creditCost !== undefined && (
                 <Badge variant="outline" className="text-xs">
                   {t("post.response.creditCost")}:{" "}
-                  {result.creditCost.toLocaleString(locale, {
+                  {result.creditCost.toLocaleString(stableIntlLocale(locale), {
                     maximumFractionDigits: 20,
                   })}
                 </Badge>

@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
@@ -135,7 +136,9 @@ export function WorkspaceAttentionWidget(): JSX.Element {
               {items.map((item) => {
                 const extra = detail(item);
                 const urgent = URGENT_KEYS.has(item.key);
-                const count = new Intl.NumberFormat(locale).format(item.count);
+                const count = new Intl.NumberFormat(
+                  stableIntlLocale(locale),
+                ).format(item.count);
                 const label = t(`items.${item.key}`);
                 return (
                   <Button

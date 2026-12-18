@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
@@ -39,7 +40,9 @@ export function SalesOrderInvoiceWidget({
   const mode = form?.watch("mode") ?? SalesInvoiceMode.DELIVERED;
   const chosen = form?.watch("lines") ?? [];
   const { order } = useSalesOrder(orderId);
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
+  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  });
 
   const setQuantity = (orderLineId: string, quantity: number): void => {
     const rest = chosen.filter((line) => line.orderLineId !== orderLineId);

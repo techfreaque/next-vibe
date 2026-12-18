@@ -7,6 +7,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -67,12 +68,14 @@ export function CreditHistoryExportContainer(): JSX.Element {
           value.rowCount === 0
             ? t("get.widget.empty")
             : t("get.widget.rows", {
-                count: new Intl.NumberFormat(locale).format(value.rowCount),
+                count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                  value.rowCount,
+                ),
               }),
           ...(value.truncated
             ? [
                 t("get.widget.truncated", {
-                  max: new Intl.NumberFormat(locale).format(
+                  max: new Intl.NumberFormat(stableIntlLocale(locale)).format(
                     CREDIT_EXPORT_MAX_ROWS,
                   ),
                 }),

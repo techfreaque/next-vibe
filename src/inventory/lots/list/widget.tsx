@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -157,7 +158,7 @@ export function InventoryLotsListWidget(): JSX.Element {
   const expiredCount = lots.filter(
     (lot) => lot.expiryStatus === "EXPIRED" && lot.remainingQty > 0,
   ).length;
-  const numberFormat = new Intl.NumberFormat(locale, {
+  const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 4,
   });
 

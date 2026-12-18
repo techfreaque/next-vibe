@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -212,12 +215,12 @@ export function CoaJournalCreateWidget({
   const residual = subcentDifference ? `< ${money(cent)}` : money(difference);
   const missingSide =
     debitUnits > creditUnits ? LineType.CREDIT : LineType.DEBIT;
-  const amountNumber = new Intl.NumberFormat(locale, {
+  const amountNumber = new Intl.NumberFormat(stableIntlLocale(locale), {
     useGrouping: false,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const exactAmountNumber = new Intl.NumberFormat(locale, {
+  const exactAmountNumber = new Intl.NumberFormat(stableIntlLocale(locale), {
     useGrouping: false,
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,

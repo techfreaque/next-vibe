@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -331,9 +332,9 @@ export function EarningsListContainer(): JSX.Element {
         <Div className="flex flex-wrap items-center justify-between gap-2">
           <Span className="text-sm tabular-nums text-muted-foreground">
             {t("earnings.list.get.widget.showing", {
-              from: from.toLocaleString(locale),
-              to: to.toLocaleString(locale),
-              total: total.toLocaleString(locale),
+              from: from.toLocaleString(stableIntlLocale(locale)),
+              to: to.toLocaleString(stableIntlLocale(locale)),
+              total: total.toLocaleString(stableIntlLocale(locale)),
             })}
           </Span>
           {canAct && total > earnings.length && (

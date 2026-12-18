@@ -7,6 +7,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -41,7 +42,7 @@ export function CompactingMessage({
   const [isExpanded, setIsExpanded] = useState(false);
 
   const contentTokens = Math.ceil(content.length / 4);
-  const numberFormat = new Intl.NumberFormat(locale);
+  const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale));
   const messageCountLabel =
     compactedMessageCount !== undefined && compactedMessageCount > 0
       ? `${t("tags.messages")}: ${numberFormat.format(compactedMessageCount)}`

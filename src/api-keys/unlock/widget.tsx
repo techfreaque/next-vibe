@@ -10,6 +10,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
@@ -54,7 +55,7 @@ import {
 import type { ApiUnlockStatus } from "./schema";
 
 function formatDate(value: string | Date, locale: string): string {
-  return new Date(value).toLocaleString(locale, {
+  return new Date(value).toLocaleString(stableIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
   });

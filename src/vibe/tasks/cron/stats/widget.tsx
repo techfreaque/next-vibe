@@ -7,6 +7,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AnalyticsToolbar,
   KpiGrid,
@@ -188,7 +189,7 @@ function formatMs(ms: number | null, locale: CountryLanguage): string {
 function formatPct(value: number | null, locale: CountryLanguage): string {
   return value === null
     ? "–"
-    : new Intl.NumberFormat(locale, {
+    : new Intl.NumberFormat(stableIntlLocale(locale), {
         style: "percent",
         maximumFractionDigits: 0,
       }).format(value);
@@ -645,7 +646,9 @@ function SparkSummary({
   locale: CountryLanguage;
 }): JSX.Element {
   const total = (values: readonly number[]): string =>
-    new Intl.NumberFormat(locale).format(values.reduce((a, b) => a + b, 0));
+    new Intl.NumberFormat(stableIntlLocale(locale)).format(
+      values.reduce((a, b) => a + b, 0),
+    );
   const label: Record<string, string> = {
     completed: t("widget.chart.completed"),
     failed: t("widget.chart.failed"),
@@ -1046,7 +1049,7 @@ function TaskCards({
   now: number;
   onOpen?: (taskId: string) => void;
 }): JSX.Element {
-  const count = new Intl.NumberFormat(locale);
+  const count = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <Div className="flex flex-col divide-y @lg:hidden">
       {tasks.map((task) => {
@@ -1126,7 +1129,8 @@ function TaskTable({
       <Div className="flex flex-col gap-0.5 border-b px-3 py-2">
         <Span className="text-sm font-semibold" aria-live="polite">
           {t("widget.table.title")} (
-          {new Intl.NumberFormat(locale).format(tasks.length)})
+          {new Intl.NumberFormat(stableIntlLocale(locale)).format(tasks.length)}
+          )
         </Span>
         <Span className="text-xs text-muted-foreground">
           {t("widget.table.subtitle")}
@@ -1222,7 +1226,9 @@ function TaskTable({
                         </Div>
                       </TableCell>
                       <TableCell className="hidden text-right tabular-nums @2xl:table-cell">
-                        {new Intl.NumberFormat(locale).format(task.runs)}
+                        {new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                          task.runs,
+                        )}
                       </TableCell>
                       <TableCell
                         className={cn(
@@ -1232,7 +1238,9 @@ function TaskTable({
                             "text-destructive",
                         )}
                       >
-                        {new Intl.NumberFormat(locale).format(task.failures)}
+                        {new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                          task.failures,
+                        )}
                       </TableCell>
                       <TableCell>
                         <SuccessTrendCell task={task} t={t} locale={locale} />
@@ -1725,7 +1733,8 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
             .filter(([, count]) => count > 0)
             .map(([state, count]) => (
               <Span key={state} className="text-xs text-muted-foreground">
-                {t(state)} {new Intl.NumberFormat(locale).format(count)}
+                {t(state)}{" "}
+                {new Intl.NumberFormat(stableIntlLocale(locale)).format(count)}
               </Span>
             ))}
         </Div>
@@ -1832,7 +1841,11 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
                     ? "widget.filter.hideParked"
                     : "widget.filter.showParked",
                 )}{" "}
-                ({new Intl.NumberFormat(locale).format(s.parked)})
+                (
+                {new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                  s.parked,
+                )}
+                )
               </Button>
             )}
           </Div>

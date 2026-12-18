@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -402,7 +403,7 @@ export function CoaAccountListWidget(_props: {
           onChangeText={setSearch}
         />
         <Span className="text-sm text-muted-foreground">
-          {`${t("get.response.total")} ${new Intl.NumberFormat(locale).format(data.total)}`}
+          {`${t("get.response.total")} ${new Intl.NumberFormat(stableIntlLocale(locale)).format(data.total)}`}
         </Span>
       </Div>
       {groups.map(({ type, rows }) => (
@@ -410,7 +411,9 @@ export function CoaAccountListWidget(_props: {
           <Div className="flex items-center justify-between gap-2 border-b px-3 py-2">
             <Span className="font-semibold">{accountTypeLabels[type]}</Span>
             <Span className="text-sm tabular-nums text-muted-foreground">
-              {new Intl.NumberFormat(locale).format(rows.length)}
+              {new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                rows.length,
+              )}
             </Span>
           </Div>
           <Table className="table-fixed">

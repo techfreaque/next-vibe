@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -260,10 +261,10 @@ export function CoaJournalEntryGetWidget({
   const bill = entry.supplierBill;
   const billPostingTitle = bill && supplierT(bill.posting);
   const billLabel = bill?.number
-    ? new Intl.ListFormat(locale, { style: "short", type: "unit" }).format([
-        bill.number,
-        bill.supplierName,
-      ])
+    ? new Intl.ListFormat(stableIntlLocale(locale), {
+        style: "short",
+        type: "unit",
+      }).format([bill.number, bill.supplierName])
     : bill?.supplierName;
   const statusBadgeClass =
     STATUS_BADGE_CLASS[status?.split(".").at(-1) ?? ""] ??

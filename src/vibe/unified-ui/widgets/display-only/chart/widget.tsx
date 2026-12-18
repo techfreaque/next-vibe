@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Card,
   CardContent,
@@ -287,7 +288,7 @@ export function ChartWidget<
       const allDates = chartData.data[0]?.data.map((d) => d.x) ?? [];
       xTickLabels = allDates.map((dateStr) => {
         const date = new Date(dateStr);
-        return date.toLocaleDateString(locale, {
+        return date.toLocaleDateString(stableIntlLocale(locale), {
           month: "short",
           day: "numeric",
         });

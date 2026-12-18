@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -91,8 +92,8 @@ function LinkRow({
   t: LinksT;
   locale: string;
 }): JSX.Element {
-  const number = new Intl.NumberFormat(locale);
-  const percent = new Intl.NumberFormat(locale, {
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
+  const percent = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "percent",
     maximumFractionDigits: 1,
   });

@@ -6,6 +6,7 @@
 
 import ownerUsage from "next-vibe/agent/usage-meter/summary/definition";
 import sourcePolicy from "next-vibe/agent/usage-policy/settings/definition";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
@@ -325,10 +326,13 @@ export function CreditUsageReportWidget({
 
   const spenderRows: BreakdownTableRow[] = (value?.topSpenders ?? []).map(
     (row) => {
-      const last = new Date(row.lastActivity).toLocaleDateString(locale, {
-        month: "short",
-        day: "numeric",
-      });
+      const last = new Date(row.lastActivity).toLocaleDateString(
+        stableIntlLocale(locale),
+        {
+          month: "short",
+          day: "numeric",
+        },
+      );
       const userId = row.userId;
       const leadId = row.leadId;
       return {

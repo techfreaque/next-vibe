@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { MimeType } from "next-vibe/identity/lead/enum";
 import {
   Accordion,
@@ -167,7 +168,7 @@ export function LeadsExportContainer({
               {filters > 0 && (
                 <Span className="ms-auto text-xs text-muted-foreground">
                   {t("widget.activeFilters", {
-                    count: filters.toLocaleString(locale),
+                    count: filters.toLocaleString(stableIntlLocale(locale)),
                   })}
                 </Span>
               )}
@@ -255,8 +256,10 @@ export function LeadsExportContainer({
                   </Span>
                   <Span className="text-xs text-muted-foreground">
                     {t("widget.fileDetails", {
-                      count: data.totalRecords.toLocaleString(locale),
-                      size: new Intl.NumberFormat(locale, {
+                      count: data.totalRecords.toLocaleString(
+                        stableIntlLocale(locale),
+                      ),
+                      size: new Intl.NumberFormat(stableIntlLocale(locale), {
                         style: "unit",
                         unit: "byte",
                         unitDisplay: "long",
@@ -265,7 +268,9 @@ export function LeadsExportContainer({
                   </Span>
                   <Span className="text-xs text-muted-foreground">
                     {t("widget.generatedAt", {
-                      date: new Date(data.exportedAt).toLocaleString(locale),
+                      date: new Date(data.exportedAt).toLocaleString(
+                        stableIntlLocale(locale),
+                      ),
                     })}
                   </Span>
                 </Div>

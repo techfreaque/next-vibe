@@ -10,6 +10,7 @@ import {
   type CountryLanguage,
   LanguagesArr,
 } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -316,11 +317,11 @@ export function ReferralCodesListContainer(): React.JSX.Element {
         </Div>
         {statCell(
           t("codes.list.widget.visitors"),
-          code.currentVisitors.toLocaleString(locale),
+          code.currentVisitors.toLocaleString(stableIntlLocale(locale)),
         )}
         {statCell(
           t("codes.list.widget.signups"),
-          code.totalSignups.toLocaleString(locale),
+          code.totalSignups.toLocaleString(stableIntlLocale(locale)),
         )}
         {statCell(
           t("codes.list.widget.revenue"),

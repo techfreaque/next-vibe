@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -100,7 +103,7 @@ function formatNumber(
   digits: number,
 ): string {
   return typeof value === "number"
-    ? new Intl.NumberFormat(locale, {
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       }).format(value)
@@ -112,7 +115,7 @@ function formatPercent(
   locale: string,
 ): string {
   return typeof value === "number"
-    ? new Intl.NumberFormat(locale, {
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
         style: "percent",
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,

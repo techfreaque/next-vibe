@@ -1,3 +1,4 @@
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import { isPosMinorUnitAmount } from "./settlement-amounts";
@@ -11,7 +12,7 @@ export function formatPosSettlement(
     return formatMoney(amount, currency, locale);
   }
   const code = currency?.trim().toUpperCase();
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     ...(code && /^[A-Z]{3}$/u.test(code)
       ? { style: "currency", currency: code }
       : {}),

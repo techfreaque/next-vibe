@@ -9,6 +9,7 @@ import { Text as Span } from "@react-email/text";
 import { eq } from "drizzle-orm";
 import type { UndefinedType } from "next-vibe/core/definition/common.schema";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -81,7 +82,7 @@ function CreditPackUserEmail({
       locale={locale}
       title={t("email.creditPack.user.title")}
       previewText={t("email.creditPack.user.previewText", {
-        credits: props.credits.toLocaleString(locale),
+        credits: props.credits.toLocaleString(stableIntlLocale(locale)),
       })}
       recipientEmail={recipientEmail}
       tracking={userTracking}
@@ -110,7 +111,7 @@ function CreditPackUserEmail({
         }}
       >
         {t("email.creditPack.user.body", {
-          credits: props.credits.toLocaleString(locale),
+          credits: props.credits.toLocaleString(stableIntlLocale(locale)),
         })}
       </Span>
 
@@ -132,7 +133,7 @@ function CreditPackUserEmail({
             display: "block",
           }}
         >
-          +{props.credits.toLocaleString(locale)}
+          +{props.credits.toLocaleString(stableIntlLocale(locale))}
         </Span>
         <Span
           style={{

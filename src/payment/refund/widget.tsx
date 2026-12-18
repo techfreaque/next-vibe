@@ -1,6 +1,7 @@
 "use client";
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   formatCurrency,
   formatDate,
@@ -376,7 +377,7 @@ export function PaymentRefundWidget({
               value={
                 currency
                   ? formatCurrency(refund.amount, currency, locale)
-                  : `${refund.amount.toLocaleString(locale)} ${refund.currency}`
+                  : `${refund.amount.toLocaleString(stableIntlLocale(locale))} ${refund.currency}`
               }
             />
             <DetailField

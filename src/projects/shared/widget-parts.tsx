@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -95,7 +96,9 @@ export function useHoursLabel(): (hours: number) => string {
   const { t } = scopedTranslation.scopedT(locale);
   return (hours) =>
     t("widget.hours", {
-      hours: hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
+      hours: hours.toLocaleString(stableIntlLocale(locale), {
+        maximumFractionDigits: 2,
+      }),
     });
 }
 

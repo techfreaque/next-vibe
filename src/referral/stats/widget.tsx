@@ -4,6 +4,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -156,8 +157,8 @@ export function ReferralStatsContainer(): React.JSX.Element {
   const revenueDescription =
     measured !== undefined && purchases
       ? t("stats.widget.revenueCoverage", {
-          measured: measured.toLocaleString(locale),
-          total: purchases.toLocaleString(locale),
+          measured: measured.toLocaleString(stableIntlLocale(locale)),
+          total: purchases.toLocaleString(stableIntlLocale(locale)),
         })
       : t(stats.totalRevenueDescription);
   const walletUnits = (value: number): string =>
@@ -212,7 +213,9 @@ export function ReferralStatsContainer(): React.JSX.Element {
         <StatCard
           title={t(stats.totalSignupsTitle)}
           IconComponent={Users}
-          value={stats.totalSignupsValue.toLocaleString(locale)}
+          value={stats.totalSignupsValue.toLocaleString(
+            stableIntlLocale(locale),
+          )}
           description={t(stats.totalSignupsDescription)}
         />
         <StatCard

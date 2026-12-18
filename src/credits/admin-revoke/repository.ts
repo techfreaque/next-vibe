@@ -11,6 +11,7 @@ import "server-only";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -296,7 +297,7 @@ export class AdminRevokeCreditsRepository {
         ip: actor.ip,
       });
 
-      const format = new Intl.NumberFormat(locale);
+      const format = new Intl.NumberFormat(stableIntlLocale(locale));
       const parts = [
         outcome.recovered > 0
           ? t("post.widget.done", {

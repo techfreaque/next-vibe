@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
@@ -249,7 +250,7 @@ export function CompanyGetWidget(_props: {
         {
           key: "members",
           label: t("get.widget.activeMembers"),
-          value: data.memberCount?.toLocaleString(locale),
+          value: data.memberCount?.toLocaleString(stableIntlLocale(locale)),
         },
         { key: "vat", label: t("get.widget.vatNumber"), value: data.vatNumber },
         { key: "tax", label: t("get.widget.taxId"), value: data.taxId },

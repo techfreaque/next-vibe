@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -156,7 +157,7 @@ export function CompanyListContainer(_props: {
         <WidgetHeader
           size="page"
           title={t("get.widget.title")}
-          subtitle={`${total.toLocaleString(locale)} ${t(total === 1 ? "get.widget.totalSingular" : "get.widget.total")}`}
+          subtitle={`${total.toLocaleString(stableIntlLocale(locale))} ${t(total === 1 ? "get.widget.totalSingular" : "get.widget.total")}`}
           backButton={
             canGoBack ? (
               <Button

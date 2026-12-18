@@ -8,6 +8,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -53,7 +54,7 @@ type ReferralLink = ReferralLinksGetResponseOutput["links"][number];
 type LinksT = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
 
 function formatMoney(cents: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
@@ -143,7 +144,7 @@ function LinkCard({
   t: LinksT;
   locale: string;
 }): JSX.Element {
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <Div className="flex flex-col gap-3 px-4 py-4">
       <Div className="flex flex-col gap-1.5">
@@ -207,7 +208,7 @@ function renderLinksText(
   t: LinksT,
   locale: string,
 ): string {
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   const lines: string[] = [t("get.widget.cli.header", { count: links.length })];
   for (const link of links) {
     lines.push("");

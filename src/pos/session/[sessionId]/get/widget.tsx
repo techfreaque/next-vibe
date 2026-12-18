@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -147,7 +148,7 @@ export function PosSessionGetWidget(
   const money = (amount: number): string =>
     formatMoney(amount, session.currency, locale);
   const when = (date: Date): string =>
-    new Date(date).toLocaleString(locale, {
+    new Date(date).toLocaleString(stableIntlLocale(locale), {
       day: "2-digit",
       month: "short",
       year: "numeric",

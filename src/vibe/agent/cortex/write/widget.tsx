@@ -6,6 +6,7 @@
 "use client";
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
@@ -99,7 +100,9 @@ export function CortexWriteWidget({
                     {value.responsePath}
                   </Span>
                   <Span className="text-xs text-muted-foreground">
-                    {new Date(value.updatedAt).toLocaleString(locale)}
+                    {new Date(value.updatedAt).toLocaleString(
+                      stableIntlLocale(locale),
+                    )}
                   </Span>
                 </Div>
                 <Div className="flex items-center gap-2 shrink-0">

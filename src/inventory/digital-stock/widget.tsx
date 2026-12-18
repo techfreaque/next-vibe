@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -86,7 +87,9 @@ export function DigitalStockWidget(): JSX.Element {
       ? data
       : undefined;
   const currency = scoped?.currency ?? "EUR";
-  const quantity = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const quantity = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
   const amount = (value: number | null): string =>
     value === null ? "-" : formatMoney(value, currency, locale);
   const units = (value: number | null, unit: string): string =>
@@ -95,7 +98,7 @@ export function DigitalStockWidget(): JSX.Element {
       : unit === "usd"
         ? formatMoney(value, "USD", locale)
         : `${quantity.format(value)} ${t("get.creditsUnit")}`;
-  const monthLabel = new Intl.DateTimeFormat(locale, {
+  const monthLabel = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     month: "short",
     year: "numeric",
     timeZone: "UTC",
@@ -270,7 +273,9 @@ export function DigitalStockWidget(): JSX.Element {
                       reorderPoint: units(wallet.reorderPoint, wallet.unit),
                       status: statusCell,
                       lastReading: wallet.lastReadingAt
-                        ? new Date(wallet.lastReadingAt).toLocaleString(locale)
+                        ? new Date(wallet.lastReadingAt).toLocaleString(
+                            stableIntlLocale(locale),
+                          )
                         : "-",
                     },
                   };

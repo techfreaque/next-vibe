@@ -22,6 +22,7 @@ import {
 } from "next-vibe/agent/web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/web-search/i18n";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1252,12 +1253,12 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     : t("widget.sections.noSubscription");
   const planActive = subscription?.status === SubscriptionStatus.ACTIVE;
   const creditsLabel = credits
-    ? credits.total.toLocaleString(locale)
+    ? credits.total.toLocaleString(stableIntlLocale(locale))
     : creditsError
       ? t("widget.loadState.creditsFailed")
       : PENDING_VALUE;
   const memberSinceLabel = profile?.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString(locale, {
+    ? new Date(profile.createdAt).toLocaleDateString(stableIntlLocale(locale), {
         year: "numeric",
         month: "short",
       })
@@ -1659,7 +1660,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             title={t("widget.sections.credits")}
             subtitle={
               credits
-                ? `${credits.total.toLocaleString(locale)} ${t("widget.sections.creditsAvailable")}`
+                ? `${credits.total.toLocaleString(stableIntlLocale(locale))} ${t("widget.sections.creditsAvailable")}`
                 : creditsError
                   ? t("widget.loadState.creditsFailed")
                   : t("widget.loadState.loading")

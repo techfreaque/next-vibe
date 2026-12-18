@@ -1,3 +1,5 @@
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { formatJournalUnits } from "./journal-validation";
 
 /** Render nonnegative ledger units at the standard two-place display precision. */
@@ -8,7 +10,7 @@ export function formatJournalCurrency(
 ): string {
   const code = currency?.trim().toUpperCase();
   const validCode = code && /^[A-Z]{3}$/u.test(code) ? code : undefined;
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: validCode ? "currency" : "decimal",
     currency: validCode,
     minimumFractionDigits: 2,

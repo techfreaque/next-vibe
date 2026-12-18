@@ -8,6 +8,7 @@ import { Hr } from "@react-email/hr";
 import { Section } from "@react-email/section";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -330,7 +331,7 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
       t,
       locale,
       recipientEmail,
-      unsubscribedAt: new Date().toLocaleDateString(locale),
+      unsubscribedAt: new Date().toLocaleDateString(stableIntlLocale(locale)),
     }),
   exampleProps: {
     unsubscribedEmail: "unsubscribed@example.com",
@@ -350,7 +351,9 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
           t,
           locale,
           recipientEmail: contactClientRepository.getSupportEmail(locale),
-          unsubscribedAt: new Date().toLocaleDateString(locale),
+          unsubscribedAt: new Date().toLocaleDateString(
+            stableIntlLocale(locale),
+          ),
         }),
       });
     } catch {

@@ -5,6 +5,7 @@
  */
 
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
@@ -137,12 +138,12 @@ function annualScheduleParts(
     return undefined;
   }
   return {
-    date: new Intl.DateTimeFormat(locale, {
+    date: new Intl.DateTimeFormat(stableIntlLocale(locale), {
       month: "long",
       day: "numeric",
       timeZone: "UTC",
     }).format(date),
-    time: new Intl.DateTimeFormat(locale, {
+    time: new Intl.DateTimeFormat(stableIntlLocale(locale), {
       hour: "numeric",
       minute: "2-digit",
       timeZone: "UTC",

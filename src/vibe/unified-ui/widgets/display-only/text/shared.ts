@@ -4,6 +4,8 @@
  * Used by both React and CLI implementations
  */
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { FieldDataType } from "../../../../core/definition/enums";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import type { TParams } from "../../../../core/i18n/core/static-types";
@@ -104,7 +106,7 @@ export function formatIfDate(
     return null;
   }
   const includeTime = fieldType !== FieldDataType.DATE;
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "2-digit",

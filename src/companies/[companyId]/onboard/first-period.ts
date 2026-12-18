@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 export interface OpeningPeriodProposal {
   periodName: string;
@@ -18,7 +19,7 @@ export function proposeOpeningMonth(
   end.setUTCMonth(end.getUTCMonth() + 1, 0);
 
   return {
-    periodName: new Intl.DateTimeFormat(locale, {
+    periodName: new Intl.DateTimeFormat(stableIntlLocale(locale), {
       month: "long",
       year: "numeric",
       timeZone: "UTC",

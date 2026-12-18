@@ -11,6 +11,7 @@
 import { threadExportMarkdownLabels } from "next-vibe/agent/chat/threads/[threadId]/export/export-response";
 import { renderThreadExportMarkdown } from "next-vibe/agent/chat/threads/[threadId]/export/format";
 import { scopedTranslation as threadExportTranslation } from "next-vibe/agent/chat/threads/[threadId]/export/i18n";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -490,7 +491,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
             {
               id: "feedbackGrantedCredits",
               label: t("feedback.grantedLabel"),
-              value: new Intl.NumberFormat(locale).format(
+              value: new Intl.NumberFormat(stableIntlLocale(locale)).format(
                 ticket.feedbackGrantedCredits,
               ),
             },

@@ -4,6 +4,7 @@
  */
 
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -144,9 +145,12 @@ function formatDate(
   locale: CountryLanguage,
 ): string | null {
   return value
-    ? (value instanceof Date ? value : new Date(value)).toLocaleString(locale, {
-        timeZoneName: "short",
-      })
+    ? (value instanceof Date ? value : new Date(value)).toLocaleString(
+        stableIntlLocale(locale),
+        {
+          timeZoneName: "short",
+        },
+      )
     : null;
 }
 
@@ -310,17 +314,19 @@ function TaskRow({
         <Div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <Span>
             {t("widget.task.runCount", {
-              count: task.executionCount.toLocaleString(locale),
+              count: task.executionCount.toLocaleString(
+                stableIntlLocale(locale),
+              ),
             })}
           </Span>
           <Span>
             {t("widget.task.successCount", {
-              count: task.successCount.toLocaleString(locale),
+              count: task.successCount.toLocaleString(stableIntlLocale(locale)),
             })}
           </Span>
           <Span>
             {t("widget.task.failureCount", {
-              count: task.errorCount.toLocaleString(locale),
+              count: task.errorCount.toLocaleString(stableIntlLocale(locale)),
             })}
           </Span>
         </Div>
@@ -1403,9 +1409,12 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
         >
           <Span className="font-medium">
             {t("widget.bulk.success", {
-              succeeded:
-                bulkMutation.data.data.succeeded.toLocaleString(locale),
-              failed: bulkMutation.data.data.failed.toLocaleString(locale),
+              succeeded: bulkMutation.data.data.succeeded.toLocaleString(
+                stableIntlLocale(locale),
+              ),
+              failed: bulkMutation.data.data.failed.toLocaleString(
+                stableIntlLocale(locale),
+              ),
             })}
           </Span>
           {bulkMutation.data.data.errors.map(({ id, message }) => (

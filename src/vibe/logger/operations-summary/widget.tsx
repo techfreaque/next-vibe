@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -95,7 +96,9 @@ export function OperationsSummaryWidget(): JSX.Element {
                   : alert.label === "taskAlert"
                     ? t("reviewTasks")
                     : t("reviewConnections");
-              const count = new Intl.NumberFormat(locale).format(alert.count);
+              const count = new Intl.NumberFormat(
+                stableIntlLocale(locale),
+              ).format(alert.count);
               return (
                 <Div
                   key={alert.label}

@@ -13,6 +13,7 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Cpu } from "next-vibe/ui/components/icons/Cpu";
@@ -246,7 +247,7 @@ export function TanstackPage({
     q4Dense: weightGigabytes(30.7, 4),
     checked: formatCompareDate(SOURCES_CHECKED, locale),
   };
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
   const faq = FAQ_KEYS.map((key) => ({
     key,
     question: t(`faq.${key}.q`, stats),

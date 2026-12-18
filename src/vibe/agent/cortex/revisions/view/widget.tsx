@@ -7,6 +7,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { History } from "next-vibe/ui/components/icons/History";
@@ -53,7 +54,9 @@ export function CortexRevisionViewWidget({
   const [showContent, setShowContent] = useState(false);
 
   const revisionId = value?.responseRevisionId;
-  const date = value ? new Date(value.createdAt).toLocaleString(locale) : "";
+  const date = value
+    ? new Date(value.createdAt).toLocaleString(stableIntlLocale(locale))
+    : "";
 
   return (
     <Div className="flex flex-col gap-4">

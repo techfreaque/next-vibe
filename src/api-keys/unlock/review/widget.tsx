@@ -9,6 +9,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -88,7 +89,9 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
                 ? t(item.documentType)
                 : t("review.list.widget.noDocument"),
               t("review.list.widget.submitted", {
-                date: new Date(item.submittedAt).toLocaleString(locale),
+                date: new Date(item.submittedAt).toLocaleString(
+                  stableIntlLocale(locale),
+                ),
               }),
               ...(item.hasSelfie ? [t("review.list.widget.selfie")] : []),
               ...(item.selfieCode

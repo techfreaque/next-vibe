@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as frameworkMessages } from "next-vibe/core/i18n/shared";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -745,10 +746,16 @@ function MemberBody({ locale }: { locale: CountryLanguage }): JSX.Element {
               })
             : renewsAt
               ? t("outOfCredits.member.subscriberDescription", {
-                  date: renewsAt.toLocaleDateString(locale, dateFormat),
+                  date: renewsAt.toLocaleDateString(
+                    stableIntlLocale(locale),
+                    dateFormat,
+                  ),
                 })
               : t("outOfCredits.member.description", {
-                  date: nextFreeRefill().toLocaleDateString(locale, dateFormat),
+                  date: nextFreeRefill().toLocaleDateString(
+                    stableIntlLocale(locale),
+                    dateFormat,
+                  ),
                 })
         }
       />

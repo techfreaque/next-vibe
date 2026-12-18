@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -80,9 +81,13 @@ export function FinanceStatusWidget(): JSX.Element {
   const openRelated = useRelatedEntityNavigation();
 
   const money = (amount: number): string => formatMoney(amount, "USD", locale);
-  const pct = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const pct = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 1,
+  });
   const when = (iso: string | null): string =>
-    iso ? new Date(iso).toLocaleString(locale) : t("status.widget.never");
+    iso
+      ? new Date(iso).toLocaleString(stableIntlLocale(locale))
+      : t("status.widget.never");
 
   const runIngest = (): void => {
     void (async (): Promise<void> => {

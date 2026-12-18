@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -43,7 +44,9 @@ export function InventoryStockListWidget(): JSX.Element {
   const [search, setSearch] = useState(""),
     [visibleCount, setVisibleCount] = useState(25);
   const inputId = useId();
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
+  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  });
   const receive = (): void => {
     void import("../receive/definition").then((mod) =>
       navigation.push(mod.default.POST, {

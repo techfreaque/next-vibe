@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -103,7 +104,9 @@ function PlatformCheckoutReference(): JSX.Element {
             />
             <DetailField
               label={t("get.widget.checkoutCredits")}
-              value={new Intl.NumberFormat(locale).format(offer.credits)}
+              value={new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                offer.credits,
+              )}
             />
             {offer.allowedIntervals.map((interval) => {
               const price = productsRepository.getProduct(
@@ -320,7 +323,9 @@ export function CatalogListWidget(_props: {
         subtitle={
           data && !isPickerMode
             ? t("get.widget.count", {
-                count: new Intl.NumberFormat(locale).format(data.total),
+                count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                  data.total,
+                ),
               })
             : undefined
         }

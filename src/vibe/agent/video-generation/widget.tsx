@@ -1,4 +1,5 @@
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -631,7 +632,7 @@ export function VideoGenerationContainer({
               {result.creditCost !== undefined && (
                 <Badge variant="outline" className="text-xs">
                   {t("post.response.creditCost")}:{" "}
-                  {result.creditCost.toLocaleString(locale, {
+                  {result.creditCost.toLocaleString(stableIntlLocale(locale), {
                     maximumFractionDigits: 20,
                   })}
                 </Badge>

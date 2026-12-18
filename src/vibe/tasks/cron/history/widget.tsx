@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -101,12 +102,12 @@ const STATUS_VARIANTS: Partial<
 
 function formatDuration(ms: number, locale: CountryLanguage): string {
   if (ms < 1000) {
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(stableIntlLocale(locale), {
       style: "unit",
       unit: "millisecond",
     }).format(ms);
   }
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "unit",
     unit: "second",
     maximumFractionDigits: 2,
@@ -141,7 +142,9 @@ function ExecutionCard({
   const showDetails =
     expanded || platform === Platform.CLI || platform === Platform.MCP;
   const date = (value: string): string =>
-    new Date(value).toLocaleString(locale, { timeZoneName: "short" });
+    new Date(value).toLocaleString(stableIntlLocale(locale), {
+      timeZoneName: "short",
+    });
   const result =
     execution.result && Object.keys(execution.result).length > 0
       ? execution.result
@@ -525,7 +528,7 @@ export function CronHistoryContainer({
                       (filter.count === "failed"
                         ? data.statusCounts.timeout
                         : 0)
-                    ).toLocaleString(locale)}
+                    ).toLocaleString(stableIntlLocale(locale))}
                   </Span>
                 )}
               </Button>
@@ -556,16 +559,20 @@ export function CronHistoryContainer({
             <MetricGrid columns={4}>
               <MetricCard
                 label={t("widget.summary.total")}
-                value={data.totalCount.toLocaleString(locale)}
+                value={data.totalCount.toLocaleString(stableIntlLocale(locale))}
               />
               <MetricCard
                 label={t("widget.summary.successful")}
-                value={data.summary.successfulExecutions.toLocaleString(locale)}
+                value={data.summary.successfulExecutions.toLocaleString(
+                  stableIntlLocale(locale),
+                )}
                 variant="success"
               />
               <MetricCard
                 label={t("widget.summary.failed")}
-                value={data.summary.failedExecutions.toLocaleString(locale)}
+                value={data.summary.failedExecutions.toLocaleString(
+                  stableIntlLocale(locale),
+                )}
                 variant="danger"
               />
               {data.summary.averageDuration !== null && (

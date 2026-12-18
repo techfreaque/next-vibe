@@ -2,6 +2,7 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
 import { scopedTranslation, type UsagePolicyT } from "./i18n";
@@ -53,7 +54,7 @@ function formatDateTime(
   if (!Number.isFinite(ms)) {
     return unavailable;
   }
-  return new Date(ms).toLocaleString(locale, {
+  return new Date(ms).toLocaleString(stableIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -67,7 +68,7 @@ function formatUsd(
   if (amount === null || amount === undefined || !Number.isFinite(amount)) {
     return unavailable;
   }
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,

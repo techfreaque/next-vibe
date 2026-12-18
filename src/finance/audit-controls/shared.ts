@@ -7,7 +7,10 @@ import "server-only";
 
 import { eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import type { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
@@ -34,7 +37,7 @@ export function parseEvidence(
 
 function formatRatio(value: number | null | undefined, locale: string): string {
   return typeof value === "number"
-    ? new Intl.NumberFormat(locale, {
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(value)
@@ -46,7 +49,7 @@ function formatPercentFraction(
   locale: string,
 ): string {
   return typeof value === "number"
-    ? new Intl.NumberFormat(locale, {
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
         style: "percent",
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,

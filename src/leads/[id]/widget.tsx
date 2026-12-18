@@ -13,7 +13,10 @@ import {
   LanguagesArr,
   LanguagesOptions,
 } from "next-vibe/core/i18n/core/config";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  getLanguageFromLocale,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import {
   formatDate,
   formatSimpleDate,
@@ -690,9 +693,12 @@ function TrafficSection({
         />
         <DetailField
           label={t("traffic.freeCredits")}
-          value={traffic.freeCreditsBurned.toLocaleString(locale, {
-            maximumFractionDigits: 2,
-          })}
+          value={traffic.freeCreditsBurned.toLocaleString(
+            stableIntlLocale(locale),
+            {
+              maximumFractionDigits: 2,
+            },
+          )}
         />
         {traffic.ipPrefix && (
           <Div className="flex items-end justify-between gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -142,12 +143,15 @@ export function PosSessionOpenWidget({
             />
             <DetailField
               label={t("sessionOpen.post.response.openedAt")}
-              value={new Date(result.openedAt).toLocaleString(locale, {
-                day: "2-digit",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              value={new Date(result.openedAt).toLocaleString(
+                stableIntlLocale(locale),
+                {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              )}
             />
           </DetailGrid>
         </ResultBanner>

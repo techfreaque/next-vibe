@@ -7,6 +7,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
@@ -65,7 +66,9 @@ export function CreditHistoryExportButton({
       setNote(
         result.data.truncated
           ? t("get.widget.truncated", {
-              max: new Intl.NumberFormat(locale).format(CREDIT_EXPORT_MAX_ROWS),
+              max: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                CREDIT_EXPORT_MAX_ROWS,
+              ),
             })
           : null,
       );

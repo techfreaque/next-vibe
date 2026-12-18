@@ -12,6 +12,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -180,7 +181,7 @@ function creditNumberFormat(locale: CountryLanguage): Intl.NumberFormat {
   if (existing) {
     return existing;
   }
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 20,
   });
   creditNumberFormats.set(locale, formatter);

@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -44,7 +45,7 @@ export function PaymentInfoWidget(): JSX.Element {
   const response = useWidgetResponse();
   const interactive = useWidgetIsInteractive();
   const read = useWidgetEndpointMutations()?.read;
-  const date = new Intl.DateTimeFormat(locale, {
+  const date = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",

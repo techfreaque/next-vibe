@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -51,7 +52,7 @@ import {
 function formatOpenedAt(openedAt: Date, locale: string): string {
   const opened = new Date(openedAt);
   const sameDay = opened.toDateString() === new Date().toDateString();
-  return opened.toLocaleString(locale, {
+  return opened.toLocaleString(stableIntlLocale(locale), {
     ...(sameDay ? {} : { day: "numeric", month: "short" }),
     hour: "2-digit",
     minute: "2-digit",

@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -119,7 +120,9 @@ export function LeadMagnetCapturesWidget(): JSX.Element {
             <Span className="text-sm font-medium text-muted-foreground">
               {t("list.response.total")}{" "}
               <Span className="tabular-nums">
-                {(data?.total ?? items.length).toLocaleString(locale)}
+                {(data?.total ?? items.length).toLocaleString(
+                  stableIntlLocale(locale),
+                )}
               </Span>
             </Span>
             {embedded && exportButton}

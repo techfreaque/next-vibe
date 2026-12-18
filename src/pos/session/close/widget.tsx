@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -167,7 +168,9 @@ export function PosSessionCloseWidget({
                   })
           }
           message={t("sessionClose.post.widget.orderCount", {
-            count: new Intl.NumberFormat(locale).format(result.orderCount),
+            count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+              result.orderCount,
+            ),
           })}
         />
         <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
@@ -209,13 +212,16 @@ export function PosSessionCloseWidget({
           {result.closedAt ? (
             <Row
               label={t("sessionClose.post.response.closedAt")}
-              value={new Date(result.closedAt).toLocaleString(locale, {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              value={new Date(result.closedAt).toLocaleString(
+                stableIntlLocale(locale),
+                {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              )}
             />
           ) : null}
         </Div>
@@ -256,12 +262,15 @@ export function PosSessionCloseWidget({
           session
             ? t("sessionClose.post.widget.subtitle", {
                 terminal: session.terminalName ?? "",
-                time: new Date(session.openedAt).toLocaleString(locale, {
-                  day: "numeric",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
+                time: new Date(session.openedAt).toLocaleString(
+                  stableIntlLocale(locale),
+                  {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  },
+                ),
               })
             : undefined
         }

@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -29,7 +30,7 @@ import { ABSORBED_RANGE_DAYS } from "./definition";
 
 /** Provider cost in USD: absorbed amounts are often fractions of a cent. */
 function usd(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: value !== 0 && Math.abs(value) < 1 ? 4 : 2,
@@ -40,9 +41,9 @@ function usd(value: number, locale: string): string {
 function percent(value: number | null, locale: string): string {
   return value === null
     ? "-"
-    : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-        value,
-      )}%`;
+    : `${new Intl.NumberFormat(stableIntlLocale(locale), {
+        maximumFractionDigits: 1,
+      }).format(value)}%`;
 }
 
 export function AbsorbedCostsWidget(): JSX.Element {

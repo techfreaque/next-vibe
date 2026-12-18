@@ -6,6 +6,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import {
   AnalyticsToolbar,
@@ -1134,7 +1135,7 @@ export function FleetHealthReport({
             onClick={showConnections}
           >
             {t("fleet.table.title")} (
-            {new Intl.NumberFormat(locale).format(c.total)})
+            {new Intl.NumberFormat(stableIntlLocale(locale)).format(c.total)})
           </Button>
           <Button
             type="button"

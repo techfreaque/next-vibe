@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -27,7 +28,10 @@ function DuplicateBill({ bill }: { bill: BillDuplicateRecord }): JSX.Element {
   const openRelated = useRelatedEntityNavigation();
   const { t } = scopedTranslation.scopedT(locale);
   const reference = bill.reference ?? t("duplicates.noReference");
-  const details = new Intl.ListFormat(locale, { style: "short", type: "unit" });
+  const details = new Intl.ListFormat(stableIntlLocale(locale), {
+    style: "short",
+    type: "unit",
+  });
   const datesAndAmount = details.format([
     formatDocDate(bill.date, locale),
     formatMoney(bill.total, bill.currency, locale),
@@ -97,7 +101,7 @@ export function BillDuplicateEvidence({
               {t(exact ? "duplicates.exact" : "duplicates.possible")}
             </P>
             <P className="text-sm text-muted-foreground">
-              {new Intl.ListFormat(locale).format(reasons)}
+              {new Intl.ListFormat(stableIntlLocale(locale)).format(reasons)}
             </P>
             <Div className="grid gap-3 sm:grid-cols-2">
               {!detail && <DuplicateBill bill={first} />}

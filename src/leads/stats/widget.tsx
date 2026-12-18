@@ -5,6 +5,7 @@
 
 "use client";
 import { DateRangePreset } from "next-vibe/core/core-utils/stats-filtering.schema";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import {
   LeadSource,
@@ -104,7 +105,7 @@ function computeTrend(recentActivity: ActivityRecord[]): TrendDirection {
 // ─── Date range helpers ───────────────────────────────────────────────────────
 
 function getTodayLabel(locale: string): string {
-  return new Date().toLocaleDateString(locale, {
+  return new Date().toLocaleDateString(stableIntlLocale(locale), {
     month: "short",
     day: "numeric",
   });
@@ -119,11 +120,11 @@ function getWeekRange(locale: string): { from: string; to: string } {
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
   return {
-    from: monday.toLocaleDateString(locale, {
+    from: monday.toLocaleDateString(stableIntlLocale(locale), {
       month: "short",
       day: "numeric",
     }),
-    to: sunday.toLocaleDateString(locale, {
+    to: sunday.toLocaleDateString(stableIntlLocale(locale), {
       month: "short",
       day: "numeric",
     }),
@@ -135,11 +136,14 @@ function getMonthRange(locale: string): { from: string; to: string } {
   const first = new Date(now.getFullYear(), now.getMonth(), 1);
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   return {
-    from: first.toLocaleDateString(locale, {
+    from: first.toLocaleDateString(stableIntlLocale(locale), {
       month: "short",
       day: "numeric",
     }),
-    to: last.toLocaleDateString(locale, { month: "short", day: "numeric" }),
+    to: last.toLocaleDateString(stableIntlLocale(locale), {
+      month: "short",
+      day: "numeric",
+    }),
   };
 }
 
@@ -514,7 +518,7 @@ export function LeadsStatsContainer({
   const unsubscribeRate =
     totalLeads > 0 ? (data?.unsubscribedLeads ?? 0) / totalLeads : 0;
   const formatRate = (rate: number): string =>
-    rate.toLocaleString(locale, {
+    rate.toLocaleString(stableIntlLocale(locale), {
       style: "percent",
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
@@ -1071,19 +1075,21 @@ export function LeadsStatsContainer({
                       <TableCell>{row.medium}</TableCell>
                       <TableCell>{row.campaign}</TableCell>
                       <TableCell className="tabular-nums">
-                        {row.visits.toLocaleString(locale)}
+                        {row.visits.toLocaleString(stableIntlLocale(locale))}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {row.leads.toLocaleString(locale)}
+                        {row.leads.toLocaleString(stableIntlLocale(locale))}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {row.signups.toLocaleString(locale)}
+                        {row.signups.toLocaleString(stableIntlLocale(locale))}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {row.firstChats.toLocaleString(locale)}
+                        {row.firstChats.toLocaleString(
+                          stableIntlLocale(locale),
+                        )}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {row.payers.toLocaleString(locale)}
+                        {row.payers.toLocaleString(stableIntlLocale(locale))}
                       </TableCell>
                       <TableCell className="tabular-nums">
                         {formatCurrency(
@@ -1276,7 +1282,9 @@ export function LeadsStatsContainer({
                 </Div>
                 {act.timestamp && (
                   <Span className="text-xs text-muted-foreground flex-shrink-0">
-                    {new Date(act.timestamp).toLocaleDateString(locale)}
+                    {new Date(act.timestamp).toLocaleDateString(
+                      stableIntlLocale(locale),
+                    )}
                   </Span>
                 )}
               </Div>

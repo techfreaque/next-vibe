@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
@@ -95,7 +96,7 @@ export function MultiModelArticle({
     nanoPro: formatUsd(USD_PRICES.nanoPro, locale),
     plus: formatUsd(USD_PRICES.plus, locale),
     routerMinimum: formatUsd(USD_PRICES.routerMinimum, locale),
-    routerFee: new Intl.NumberFormat(locale, {
+    routerFee: new Intl.NumberFormat(stableIntlLocale(locale), {
       style: "percent",
       maximumFractionDigits: 1,
     }).format(0.055),

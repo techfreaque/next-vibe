@@ -15,6 +15,7 @@ import type {
   Time,
   UTCTimestamp,
 } from "lightweight-charts";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -316,15 +317,18 @@ function useSimpleChart(
       const h =
         container.clientHeight || container.getBoundingClientRect().height;
 
-      const tickFormat = new Intl.DateTimeFormat(locale, {
+      const tickFormat = new Intl.DateTimeFormat(stableIntlLocale(locale), {
         ...chartTickOptions(resolution),
         timeZone: "UTC",
       });
-      const crosshairFormat = new Intl.DateTimeFormat(locale, {
-        dateStyle: "medium",
-        ...(showTime ? { timeStyle: "short" } : {}),
-        timeZone: "UTC",
-      });
+      const crosshairFormat = new Intl.DateTimeFormat(
+        stableIntlLocale(locale),
+        {
+          dateStyle: "medium",
+          ...(showTime ? { timeStyle: "short" } : {}),
+          timeZone: "UTC",
+        },
+      );
       const chart = createChart(container, {
         localization: {
           locale,
@@ -518,7 +522,9 @@ export function DataSourceChartWidget({
     () =>
       adminCurrency
         ? moneyNumberFormat(adminCurrency, locale)
-        : new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }),
+        : new Intl.NumberFormat(stableIntlLocale(locale), {
+            maximumFractionDigits: 4,
+          }),
     [adminCurrency, locale],
   );
   useSimpleChart(
@@ -633,7 +639,7 @@ export function DataSourceChartWidget({
   const failed = Boolean(admin && response?.success === false && !isLoading);
   const isEmpty = !isLoading && !hasData && !failed;
   const nextPeriod = RANGE_PRESETS.find((preset) => preset.days > rangeDays);
-  const dayFormat = new Intl.NumberFormat(locale, {
+  const dayFormat = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "unit",
     unit: "day",
     unitDisplay: "long",
@@ -791,7 +797,7 @@ export function DataSourceChartWidget({
             </Button>
           )}
           <Span className="col-span-2 text-xs tabular-nums text-muted-foreground sm:ms-auto sm:pb-3">
-            {new Intl.DateTimeFormat(locale, {
+            {new Intl.DateTimeFormat(stableIntlLocale(locale), {
               dateStyle: "medium",
               timeZone: "UTC",
             }).formatRange(range.from, range.to)}

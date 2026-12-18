@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -32,7 +33,7 @@ export function InventoryDashboardWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
 
-  const number = new Intl.NumberFormat(locale, {
+  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 4,
   });
   const interactive = useWidgetIsInteractive();

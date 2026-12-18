@@ -12,6 +12,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import {
   Card,
@@ -130,7 +131,7 @@ function ConnectionStateBar({
 
   if (state === "healthy-tunnel") {
     const connectedSince = wsConnectedAt
-      ? new Date(wsConnectedAt).toLocaleString(locale)
+      ? new Date(wsConnectedAt).toLocaleString(stableIntlLocale(locale))
       : null;
     return (
       <Div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
@@ -153,7 +154,7 @@ function ConnectionStateBar({
 
   if (state === "sync-recorded") {
     const syncedAt = lastSyncedAt
-      ? new Date(lastSyncedAt).toLocaleString(locale)
+      ? new Date(lastSyncedAt).toLocaleString(stableIntlLocale(locale))
       : null;
     return (
       <Div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
@@ -529,9 +530,12 @@ function ViewWidget({
                 label={t("widget.connected.lastSynced")}
                 value={
                   status.lastSyncedAt
-                    ? new Date(status.lastSyncedAt).toLocaleString(locale, {
-                        timeZoneName: "short",
-                      })
+                    ? new Date(status.lastSyncedAt).toLocaleString(
+                        stableIntlLocale(locale),
+                        {
+                          timeZoneName: "short",
+                        },
+                      )
                     : t("widget.state.noSyncRecorded")
                 }
               />
@@ -751,15 +755,20 @@ function ViewWidget({
           {status.wsConnectedAt && (
             <DetailField
               label={t("widget.connected.wsConnected")}
-              value={new Date(status.wsConnectedAt).toLocaleString(locale)}
+              value={new Date(status.wsConnectedAt).toLocaleString(
+                stableIntlLocale(locale),
+              )}
             />
           )}
           {status.lastSyncedAt && (
             <DetailField
               label={t("widget.connected.lastSynced")}
-              value={new Date(status.lastSyncedAt).toLocaleString(locale, {
-                timeZoneName: "short",
-              })}
+              value={new Date(status.lastSyncedAt).toLocaleString(
+                stableIntlLocale(locale),
+                {
+                  timeZoneName: "short",
+                },
+              )}
             />
           )}
         </DetailGrid>

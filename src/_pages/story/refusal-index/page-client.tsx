@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
@@ -161,7 +162,7 @@ export function RefusalIndexClient({
   const dateText =
     leaderboard?.runFinishedAt !== null &&
     leaderboard?.runFinishedAt !== undefined
-      ? new Intl.DateTimeFormat(locale, {
+      ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
           dateStyle: "medium",
           timeZone: "UTC",
         }).format(new Date(leaderboard.runFinishedAt))

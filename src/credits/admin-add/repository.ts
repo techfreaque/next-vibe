@@ -8,6 +8,7 @@ import "server-only";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -310,7 +311,9 @@ export class AdminAddCreditsRepository {
       granted: result.data.granted,
       packId: result.data.packId ?? undefined,
       message: t("repository.bonusCreditsAdded", {
-        amount: new Intl.NumberFormat(locale).format(data.amount),
+        amount: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+          data.amount,
+        ),
       }),
     });
   }
@@ -430,7 +433,9 @@ export class AdminAddCreditsRepository {
             (record) => record.recordOf === "creditPack",
           )?.id,
           message: t("repository.bonusCreditsAdded", {
-            amount: new Intl.NumberFormat(locale).format(amount),
+            amount: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+              amount,
+            ),
           }),
           actionResult: prior,
         });

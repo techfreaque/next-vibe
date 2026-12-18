@@ -15,6 +15,7 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -313,7 +314,9 @@ export function TanstackPage({
   const num = (value: number): string => formatNumber(value, locale);
   const { amount, currency } = getCreditUnitPrice(locale);
   const list = (names: readonly string[]): string =>
-    new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+    new Intl.ListFormat(stableIntlLocale(locale), {
+      type: "conjunction",
+    }).format(names);
 
   const testTotal = models.reduce((sum, m) => sum + m.jobs.sketch.credits, 0);
   const seedance = models.find(

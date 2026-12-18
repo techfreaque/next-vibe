@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
@@ -136,7 +137,9 @@ function bucketEnd(key: string, bucket: "day" | "week" | "month"): string {
 
 function relativeTime(iso: string, locale: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(stableIntlLocale(locale), {
+    numeric: "auto",
+  });
   const minutes = Math.round(diffMs / 60_000);
   if (Math.abs(minutes) < 60) {
     return rtf.format(minutes, "minute");
@@ -154,7 +157,7 @@ function date(value: string): string {
 }
 
 function shortDate(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(locale, {
+  return new Date(iso).toLocaleDateString(stableIntlLocale(locale), {
     month: "short",
     day: "numeric",
   });
@@ -194,8 +197,8 @@ function logLine(
         ? ` (${t("widget.list.cliGroup", { count: log.similar + 1, fingerprint: log.fingerprint, search: clip(log.message, 60).replace(/"/g, "") })})`
         : ` (${t("widget.list.similar", { count: log.similar })})`;
   const hits = t("widget.list.cliHits", {
-    period: log.windowOccurrences.toLocaleString(locale),
-    total: log.occurrences.toLocaleString(locale),
+    period: log.windowOccurrences.toLocaleString(stableIntlLocale(locale)),
+    total: log.occurrences.toLocaleString(stableIntlLocale(locale)),
   });
   return `${log.fingerprint.padEnd(16)}  ${level} ${src}  ${hits}  ${log.affectedUsers}u/${log.affectedLeads}v  first ${log.firstSeen.slice(0, 10)} last ${log.createdAt.slice(0, 16).replace("T", " ")}${isNew}${state}\n    ${clip(log.message.replace(CLIENT_PREFIX, ""), 120)}${where}\n    ${similar.trim().replace(/^\(|\)$/g, "")}`;
 }
@@ -283,13 +286,15 @@ function ErrorLogRow({
           <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
             <Span className="font-semibold text-foreground">
               {t("widget.list.hitsPeriod", {
-                count: log.windowOccurrences.toLocaleString(locale),
+                count: log.windowOccurrences.toLocaleString(
+                  stableIntlLocale(locale),
+                ),
               })}
               {sep}
             </Span>
             <Span>
               {t("widget.list.hitsTotal", {
-                count: log.occurrences.toLocaleString(locale),
+                count: log.occurrences.toLocaleString(stableIntlLocale(locale)),
               })}
               {sep}
             </Span>
@@ -445,7 +450,7 @@ function ErrorLogRow({
             />
             <DetailField
               label={t("widget.col.occurrences")}
-              value={log.occurrences.toLocaleString(locale)}
+              value={log.occurrences.toLocaleString(stableIntlLocale(locale))}
             />
           </DetailGrid>
           {log.userIds.length > 0 && (
@@ -847,11 +852,14 @@ export function ErrorLogsContainer(): JSX.Element {
         ? t("widget.chart.historyNone")
         : data.historySince > windowEcho.from
           ? t("widget.chart.historyNote", {
-              date: new Date(data.historySince).toLocaleDateString(locale, {
-                month: "long",
-                day: "numeric",
-                timeZone: "UTC",
-              }),
+              date: new Date(data.historySince).toLocaleDateString(
+                stableIntlLocale(locale),
+                {
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+                },
+              ),
             })
           : null
       : null;
@@ -1156,7 +1164,7 @@ export function ErrorLogsContainer(): JSX.Element {
               }}
             >
               {t("widget.kpi.unresolvedAllTimeLink", {
-                count: kpis.unresolved.toLocaleString(locale),
+                count: kpis.unresolved.toLocaleString(stableIntlLocale(locale)),
               })}
             </Button>
           )}
@@ -1175,7 +1183,11 @@ export function ErrorLogsContainer(): JSX.Element {
                     grouped
                       ? "widget.list.subtitleGrouped"
                       : "widget.list.subtitle",
-                    { count: data.totalCount.toLocaleString(locale) },
+                    {
+                      count: data.totalCount.toLocaleString(
+                        stableIntlLocale(locale),
+                      ),
+                    },
                   )}
                 </Span>
               </Div>

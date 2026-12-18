@@ -4,6 +4,7 @@
  * Acquisition report widget ("Answer, Why, Act" composition for web, CLI, MCP).
  */
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { SENSE_TABLE_PAGE_SIZE } from "next-vibe/dataflow/views/table/schema";
 import {
@@ -559,7 +560,7 @@ export function AcquisitionReportWidget(): JSX.Element {
       ? priorSignups / priorVisits
       : null;
 
-  const signedCount = new Intl.NumberFormat(locale, {
+  const signedCount = new Intl.NumberFormat(stableIntlLocale(locale), {
     signDisplay: "exceptZero",
   });
   const formatCount = (n: number): string =>

@@ -6,6 +6,7 @@
 "use client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -70,7 +71,7 @@ function formatTimestamp(
   if (days < 30) {
     return t("get.feed.daysAgo", { count: days });
   }
-  return new Date(date).toLocaleDateString(locale, {
+  return new Date(date).toLocaleDateString(stableIntlLocale(locale), {
     month: "short",
     day: "numeric",
   });

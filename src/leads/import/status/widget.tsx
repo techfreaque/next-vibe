@@ -4,6 +4,7 @@
  */
 
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -188,7 +189,7 @@ function JobRow({
             <ProgressBlock
               value={job.processedRows}
               max={job.totalRows}
-              label={`${job.processedRows.toLocaleString(locale)} / ${job.totalRows.toLocaleString(locale)} ${t("status.widget.progress.rows")}`}
+              label={`${job.processedRows.toLocaleString(stableIntlLocale(locale))} / ${job.totalRows.toLocaleString(stableIntlLocale(locale))} ${t("status.widget.progress.rows")}`}
             />
           )}
           {job.error && (

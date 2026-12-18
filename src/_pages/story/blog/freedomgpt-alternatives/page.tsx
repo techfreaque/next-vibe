@@ -14,6 +14,7 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
@@ -177,8 +178,8 @@ export function TanstackPage({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
-  const number = new Intl.NumberFormat(locale);
-  const proPrice = new Intl.NumberFormat(locale, {
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
+  const proPrice = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,

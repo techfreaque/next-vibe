@@ -7,6 +7,7 @@ import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent
 import restoreDefinitions from "next-vibe/agent/cortex/revisions/restore/definition";
 import viewDefinitions from "next-vibe/agent/cortex/revisions/view/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
@@ -155,7 +156,9 @@ export function HistoryPanel({
                     >
                       <Div className="flex w-full items-center gap-2">
                         <Span className="flex-1 truncate text-sm font-medium">
-                          {new Date(revision.createdAt).toLocaleString(locale)}
+                          {new Date(revision.createdAt).toLocaleString(
+                            stableIntlLocale(locale),
+                          )}
                         </Span>
                         {revision.isCurrent ? (
                           <StatusPill
@@ -280,7 +283,9 @@ function VersionDetail({
     );
   }
 
-  const date = new Date(value.createdAt).toLocaleString(locale);
+  const date = new Date(value.createdAt).toLocaleString(
+    stableIntlLocale(locale),
+  );
   const runRestore = async (beforeChange: boolean): Promise<void> => {
     setRestoreState({ kind: "pending" });
     const result = await restore.mutateAsync({

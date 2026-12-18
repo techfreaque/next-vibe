@@ -6,6 +6,7 @@
 "use client";
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Card,
@@ -84,7 +85,7 @@ interface CustomWidgetProps {
  * Format price with currency
  */
 function formatPrice(price: number, locale: string, currency: string): string {
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: currency,
   });
@@ -355,7 +356,9 @@ export function CreditsPurchaseContainer({
                     </Span>
                     <Span className="text-xs text-muted-foreground">
                       {t("post.pack.qtyCredits", {
-                        count: totalCredits.toLocaleString(locale),
+                        count: totalCredits.toLocaleString(
+                          stableIntlLocale(locale),
+                        ),
                       })}
                     </Span>
                   </Div>
@@ -375,7 +378,9 @@ export function CreditsPurchaseContainer({
                 {quantity > 1 && (
                   <Div className="text-sm text-muted-foreground px-1">
                     {t("post.pack.totalSummary", {
-                      totalCredits: totalCredits.toLocaleString(locale),
+                      totalCredits: totalCredits.toLocaleString(
+                        stableIntlLocale(locale),
+                      ),
                       totalPrice: formatPrice(
                         totalPrice,
                         locale,

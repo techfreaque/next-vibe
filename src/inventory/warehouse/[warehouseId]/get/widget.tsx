@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -109,12 +110,14 @@ export function InventoryWarehouseGetWidget({
   };
 
   const status = result.isActive ? "active" : "inactive";
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const date = new Intl.DateTimeFormat(stableIntlLocale(locale), {
+    dateStyle: "medium",
+  });
   const metrics = [];
   if (result.stockedProducts !== undefined) {
     metrics.push({
       label: t("warehouseGet.get.widget.stockedProducts"),
-      value: result.stockedProducts.toLocaleString(locale),
+      value: result.stockedProducts.toLocaleString(stableIntlLocale(locale)),
     });
   }
   if (result.stockValue !== undefined && result.valuationCurrency) {

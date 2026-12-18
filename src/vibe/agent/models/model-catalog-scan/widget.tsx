@@ -6,6 +6,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   formatSimpleDate,
   formatTimestamp,
@@ -38,7 +39,7 @@ import type { CatalogReport, CatalogScanSummary } from "./schema";
 function formatUsd(value: number | null, locale: CountryLanguage): string {
   return value === null
     ? "?"
-    : new Intl.NumberFormat(locale, {
+    : new Intl.NumberFormat(stableIntlLocale(locale), {
         style: "currency",
         currency: "USD",
         maximumFractionDigits: 6,
@@ -172,7 +173,7 @@ function ReportView({
                   ) : null}
                 </Div>
               }
-              meta={`${formatUsd(m.inputUsdPer1M, locale)} / ${formatUsd(m.outputUsdPer1M, locale)} ${t("widget.perMillion")} · ${t("widget.context")} ${m.contextWindow?.toLocaleString(locale) ?? "?"} · ${m.createdAt ? formatSimpleDate(new Date(m.createdAt), locale) : "?"}`}
+              meta={`${formatUsd(m.inputUsdPer1M, locale)} / ${formatUsd(m.outputUsdPer1M, locale)} ${t("widget.perMillion")} · ${t("widget.context")} ${m.contextWindow?.toLocaleString(stableIntlLocale(locale)) ?? "?"} · ${m.createdAt ? formatSimpleDate(new Date(m.createdAt), locale) : "?"}`}
             />
           ))
         )}

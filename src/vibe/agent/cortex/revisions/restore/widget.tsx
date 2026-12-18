@@ -8,6 +8,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -265,7 +266,9 @@ export function CortexRestoreWidget({ field }: CustomWidgetProps): JSX.Element {
             <RestoreVersionButton
               revisionId={value.newRevisionId}
               path={value.responsePath}
-              date={new Date(value.updatedAt).toLocaleString(locale)}
+              date={new Date(value.updatedAt).toLocaleString(
+                stableIntlLocale(locale),
+              )}
               beforeChange
               label={t("widget.undo")}
             />

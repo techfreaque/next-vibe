@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   formatCurrency,
   formatDate,
@@ -846,7 +847,7 @@ export function AdminPayoutsContainer({
                         : "rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground"
                     }
                   >
-                    {count.toLocaleString(locale)}
+                    {count.toLocaleString(stableIntlLocale(locale))}
                   </Span>
                 </Button>
               );
@@ -914,7 +915,7 @@ export function AdminPayoutsContainer({
                 className="ms-auto text-sm tabular-nums text-muted-foreground"
               >
                 {t("admin.payouts.widget.results", {
-                  count: totalCount.toLocaleString(locale),
+                  count: totalCount.toLocaleString(stableIntlLocale(locale)),
                 })}
               </Span>
             )}
@@ -983,9 +984,9 @@ export function AdminPayoutsContainer({
           <Div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Span className="text-sm tabular-nums text-muted-foreground">
               {t("admin.payouts.widget.showing", {
-                from: from.toLocaleString(locale),
-                to: to.toLocaleString(locale),
-                total: totalCount.toLocaleString(locale),
+                from: from.toLocaleString(stableIntlLocale(locale)),
+                to: to.toLocaleString(stableIntlLocale(locale)),
+                total: totalCount.toLocaleString(stableIntlLocale(locale)),
               })}
             </Span>
             {canAct && pageCount > 1 && (

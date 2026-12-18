@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -52,7 +53,7 @@ function Amounts({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const money = new Intl.NumberFormat(locale, {
+  const money = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
@@ -92,7 +93,7 @@ function Review({
   const [message, setMessage] = useState<string>();
   const [receipts, setReceipts] = useState<Record<number, string>>({});
   const { provenance } = review;
-  const count = new Intl.NumberFormat(locale);
+  const count = new Intl.NumberFormat(stableIntlLocale(locale));
   const applied = Object.keys(receipts).length;
   return (
     <Div className="flex flex-col gap-4">

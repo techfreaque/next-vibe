@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -26,12 +29,12 @@ export function AgentUsageSummaryWidget(): JSX.Element {
   const locale = toIntlLocale(useWidgetLocale());
   const isMcp = useIsMcp();
   const { push } = useWidgetNavigation();
-  const formatUsd = new Intl.NumberFormat(locale, {
+  const formatUsd = new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 6,
   });
-  const formatNumber = new Intl.NumberFormat(locale);
+  const formatNumber = new Intl.NumberFormat(stableIntlLocale(locale));
   const money = (usd: number | null): string =>
     usd === null ? t("unavailable") : formatUsd.format(usd);
   if (isMcp && value) {

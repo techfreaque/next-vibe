@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -48,7 +51,7 @@ export function JournalTemplateDetailWidget(): JSX.Element {
       ? data
       : undefined;
   const amountFormat = template
-    ? new Intl.NumberFormat(locale, {
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
         style: "currency",
         currency: template.currency,
         maximumFractionDigits: 4,

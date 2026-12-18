@@ -6,6 +6,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   formatCurrency,
   formatSimpleDate,
@@ -88,7 +89,9 @@ function StatCard({
   return (
     <Div className="rounded-lg border p-3 text-center">
       <Div className="text-2xl font-bold tabular-nums">
-        {typeof value === "number" ? value.toLocaleString(locale) : value}
+        {typeof value === "number"
+          ? value.toLocaleString(stableIntlLocale(locale))
+          : value}
       </Div>
       <Div className="text-xs text-muted-foreground mt-1">{label}</Div>
     </Div>
@@ -124,20 +127,23 @@ function CodeRow({
         </Div>
         <Div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <Span>
-            {code.visits.toLocaleString(locale)} {t("widget.clicks")}
+            {code.visits.toLocaleString(stableIntlLocale(locale))}{" "}
+            {t("widget.clicks")}
           </Span>
           {acquisition && (
             <>
               <Span>
-                {acquisition.leads.toLocaleString(locale)}{" "}
+                {acquisition.leads.toLocaleString(stableIntlLocale(locale))}{" "}
                 {growthT("acquisition.metrics.leads")}
               </Span>
               <Span>
-                {acquisition.firstChats.toLocaleString(locale)}{" "}
+                {acquisition.firstChats.toLocaleString(
+                  stableIntlLocale(locale),
+                )}{" "}
                 {growthT("acquisition.metrics.firstChats")}
               </Span>
               <Span>
-                {acquisition.payers.toLocaleString(locale)}{" "}
+                {acquisition.payers.toLocaleString(stableIntlLocale(locale))}{" "}
                 {growthT("acquisition.metrics.payers")}
               </Span>
               <Span>
@@ -154,7 +160,8 @@ function CodeRow({
             {code.totalSignups} {t("widget.signups")}
           </Span>
           <Span>
-            {code.totalEarned.toLocaleString(locale)} {t("widget.earned")}
+            {code.totalEarned.toLocaleString(stableIntlLocale(locale))}{" "}
+            {t("widget.earned")}
           </Span>
           <Span>{formatSimpleDate(code.createdAt, locale)}</Span>
         </Div>

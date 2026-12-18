@@ -11,6 +11,7 @@ import {
   TimePeriod,
 } from "next-vibe/core/core-utils/stats-filtering.schema";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -67,14 +68,14 @@ export class SubscriptionAdminStatsRepository {
     const date = new Date(period);
     switch (timePeriod) {
       case TimePeriod.DAY:
-        return date.toLocaleDateString(locale, {
+        return date.toLocaleDateString(stableIntlLocale(locale), {
           month: "short",
           day: "numeric",
         });
       case TimePeriod.WEEK:
         return `Week ${SubscriptionAdminStatsRepository.getWeekNumber(date)}`;
       case TimePeriod.MONTH:
-        return date.toLocaleDateString(locale, {
+        return date.toLocaleDateString(stableIntlLocale(locale), {
           month: "short",
           year: "numeric",
         });

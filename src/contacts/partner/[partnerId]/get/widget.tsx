@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -189,7 +190,9 @@ export function PartnerGetWidget({
       ? undefined
       : days === 0
         ? t("widget.dueOnReceipt")
-        : t("widget.netDays", { days: days.toLocaleString(locale) });
+        : t("widget.netDays", {
+            days: days.toLocaleString(stableIntlLocale(locale)),
+          });
 
   const facts: AdminRecordFact[] = result
     ? [
@@ -448,7 +451,7 @@ export function PartnerGetWidget({
                 disabled={!interactive}
                 onClick={openQuotes}
               >
-                {`${t("widget.quotes")} ${result.quoteCount.toLocaleString(locale)}`}
+                {`${t("widget.quotes")} ${result.quoteCount.toLocaleString(stableIntlLocale(locale))}`}
               </Button>
               <Button
                 type="button"
@@ -457,11 +460,11 @@ export function PartnerGetWidget({
                 disabled={!interactive}
                 onClick={openInvoices}
               >
-                {`${t("widget.invoices")} ${result.invoiceCount.toLocaleString(locale)}`}
+                {`${t("widget.invoices")} ${result.invoiceCount.toLocaleString(stableIntlLocale(locale))}`}
               </Button>
               {result.isVendor || result.billCount > 0 ? (
                 <Button type="button" variant="outline" size="sm" disabled>
-                  {`${t("widget.bills")} ${result.billCount.toLocaleString(locale)}`}
+                  {`${t("widget.bills")} ${result.billCount.toLocaleString(stableIntlLocale(locale))}`}
                 </Button>
               ) : null}
               {result.vendorId ? (

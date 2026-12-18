@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { KpiTile } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -196,7 +197,7 @@ export function CategorySummaryPanel<TLabel extends string>({
           ]
             .filter(Boolean)
             .join(" · ");
-          const time = new Intl.DateTimeFormat(locale, {
+          const time = new Intl.DateTimeFormat(stableIntlLocale(locale), {
             dateStyle: "medium",
             timeStyle: "short",
           }).format(new Date(row.at));

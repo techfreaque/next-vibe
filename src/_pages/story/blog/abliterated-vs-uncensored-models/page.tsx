@@ -21,6 +21,7 @@ import {
   type ContentLevelValue,
 } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -238,7 +239,7 @@ export const generateMetadata = async ({
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", {
-      guestCredits: new Intl.NumberFormat(locale).format(
+      guestCredits: new Intl.NumberFormat(stableIntlLocale(locale)).format(
         FREE_CREDIT_ALLOWANCE.guest,
       ),
     }),
@@ -279,7 +280,9 @@ export function TanstackPage({
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const ratioText = (value: number): string =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+    new Intl.NumberFormat(stableIntlLocale(locale), {
+      maximumFractionDigits: 1,
+    }).format(value);
   const countOf = (key: KindKey): number =>
     groups.find((group) => group.key === key)?.models.length ?? 0;
   const abliteratedModels =

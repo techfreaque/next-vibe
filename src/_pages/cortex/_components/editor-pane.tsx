@@ -3,6 +3,7 @@
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -197,7 +198,7 @@ export function EditorPane({
         ) : null}
         {data?.updatedAt ? (
           <Span className="ml-auto">
-            {new Date(data.updatedAt).toLocaleString(locale)}
+            {new Date(data.updatedAt).toLocaleString(stableIntlLocale(locale))}
           </Span>
         ) : null}
       </Div>

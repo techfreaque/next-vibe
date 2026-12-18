@@ -9,6 +9,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
@@ -403,7 +404,9 @@ function ConnectionRow({
   const isSelf = !conn.hasToken && conn.remoteUrl === "";
   const remoteUrl = conn.remoteUrl || conn.localUrl;
   const date = (value: string): string =>
-    new Date(value).toLocaleString(locale, { timeZoneName: "short" });
+    new Date(value).toLocaleString(stableIntlLocale(locale), {
+      timeZoneName: "short",
+    });
   const status = connectionStatus(conn, date, useIsToolsPage(), t);
 
   const handleView = (): void => {

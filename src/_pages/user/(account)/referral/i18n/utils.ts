@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { getUsdPriceCents } from "@/products/repository-client";
 import { computeLevelPercentages, REFERRAL_CONFIG } from "@/referral/config";
@@ -61,7 +62,7 @@ function fmtPct(value: number): string {
 function fmtUSD(cents: number, locale: CountryLanguage): string {
   const dollars = cents / 100;
   const hasDecimals = cents % 100 !== 0;
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: hasDecimals ? 2 : 0,

@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import {
   Accordion,
   AccordionContent,
@@ -702,9 +705,12 @@ export function ImageGenerationContainer({
                 {latest.creditCost !== undefined && (
                   <Badge variant="outline">
                     {t("post.response.creditCost")}:{" "}
-                    {latest.creditCost.toLocaleString(locale, {
-                      maximumFractionDigits: 20,
-                    })}
+                    {latest.creditCost.toLocaleString(
+                      stableIntlLocale(locale),
+                      {
+                        maximumFractionDigits: 20,
+                      },
+                    )}
                   </Badge>
                 )}
               </Div>

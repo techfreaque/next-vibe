@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -434,7 +435,7 @@ export function OrderGetWidget({
                 className="flex flex-col gap-1 rounded border p-2 text-sm"
               >
                 <Span>
-                  {new Intl.DateTimeFormat(locale, {
+                  {new Intl.DateTimeFormat(stableIntlLocale(locale), {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(new Date(receipt.receivedAt))}
@@ -451,7 +452,7 @@ export function OrderGetWidget({
                       }
                     </Span>
                     <Span className="tabular-nums">
-                      {new Intl.NumberFormat(locale, {
+                      {new Intl.NumberFormat(stableIntlLocale(locale), {
                         maximumFractionDigits: 4,
                       }).format(line.quantityReceived)}
                     </Span>

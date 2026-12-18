@@ -5,6 +5,7 @@ import "server-only";
 import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -366,7 +367,9 @@ export async function settleTicketFeedback(
       const body = [
         ticket.feedbackSummary ?? t("feedback.shipped", { title }),
         t("feedback.credited", {
-          amount: new Intl.NumberFormat(locale).format(amount),
+          amount: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+            amount,
+          ),
         }),
       ].join("\n\n");
       const now = new Date();

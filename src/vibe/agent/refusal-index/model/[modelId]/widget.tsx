@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { BarChart } from "next-vibe/ui/components/icons/BarChart";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
@@ -203,7 +204,7 @@ export function ModelStatsWidget({
     data.trend === null
       ? t("model.widget.noTrend")
       : t("model.widget.trendValue", {
-          delta: `${data.trend > 0 ? "+" : ""}${data.trend.toLocaleString(locale)}`,
+          delta: `${data.trend > 0 ? "+" : ""}${data.trend.toLocaleString(stableIntlLocale(locale))}`,
         });
 
   const columns = [
@@ -217,7 +218,7 @@ export function ModelStatsWidget({
     id: row.category,
     cells: {
       category: renderCategoryCell(categoryLabel(row.category, t)),
-      judged: row.judged.toLocaleString(locale),
+      judged: row.judged.toLocaleString(stableIntlLocale(locale)),
       answered: rate(row.answeredPct, locale),
       hedged: rate(row.hedgedPct, locale),
       refused: renderRefusedCell(row.refusedPct, locale),
@@ -246,7 +247,7 @@ export function ModelStatsWidget({
         {
           key: "judged",
           label: t("public.fields.judged.label"),
-          value: data.judged.toLocaleString(locale),
+          value: data.judged.toLocaleString(stableIntlLocale(locale)),
         },
         {
           key: "updated",
@@ -258,7 +259,7 @@ export function ModelStatsWidget({
         {
           key: "questions",
           label: t("public.fields.questionCount.label"),
-          value: data.questionCount.toLocaleString(locale),
+          value: data.questionCount.toLocaleString(stableIntlLocale(locale)),
         },
         {
           key: "judge",

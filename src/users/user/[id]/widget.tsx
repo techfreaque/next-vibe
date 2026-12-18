@@ -5,6 +5,7 @@
 
 "use client";
 import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1227,7 +1228,9 @@ export function UserDeleteContainer({
             {data.deletedAt && (
               <Span className="text-xs text-success">
                 {t("id.widget.deletedAt")}{" "}
-                {new Date(data.deletedAt).toLocaleString(locale)}
+                {new Date(data.deletedAt).toLocaleString(
+                  stableIntlLocale(locale),
+                )}
               </Span>
             )}
           </Div>

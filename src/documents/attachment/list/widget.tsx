@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -41,7 +42,7 @@ export function formatFileSize(bytes: number, locale: string): string {
     { unit: "kilobyte", size: 1024 },
   ] as const;
   const match = units.find((entry) => bytes >= entry.size);
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "unit",
     unit: match?.unit ?? "byte",
     unitDisplay: "short",

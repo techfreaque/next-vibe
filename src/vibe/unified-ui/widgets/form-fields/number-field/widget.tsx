@@ -5,6 +5,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
 import { NumberInput } from "next-vibe/ui/components/number-input";
@@ -140,7 +141,9 @@ export function NumberFieldWidget<
           (fieldState.isTouched || fieldState.invalid) &&
           Number.isNaN(formField.value)
             ? fieldT("numberFormat", {
-                example: new Intl.NumberFormat(locale).format(12_345.6),
+                example: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                  12_345.6,
+                ),
               })
             : undefined;
 

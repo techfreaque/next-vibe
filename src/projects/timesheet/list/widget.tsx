@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -65,7 +66,7 @@ function WeekGrid({
     rows.set(key, row);
   }
   const dayLabel = (day: string): string =>
-    new Intl.DateTimeFormat(locale, {
+    new Intl.DateTimeFormat(stableIntlLocale(locale), {
       weekday: "short",
       day: "2-digit",
       timeZone: "UTC",

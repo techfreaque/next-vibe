@@ -6,6 +6,7 @@
 "use client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { CountriesOptions } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   LeadStatusFilter,
   type LeadStatusFilterValue,
@@ -227,7 +228,7 @@ function LeadTableRow({
     : [];
   const visits = lead.acquisition?.visits ?? 0;
   const created = lead.createdAt
-    ? new Date(lead.createdAt).toLocaleDateString(locale, {
+    ? new Date(lead.createdAt).toLocaleDateString(stableIntlLocale(locale), {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -341,7 +342,7 @@ function LeadTableRow({
           visits === 0 && "text-muted-foreground",
         )}
       >
-        {visits.toLocaleString(locale)}
+        {visits.toLocaleString(stableIntlLocale(locale))}
       </TableCell>
       <TableCell className="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground @3xl:table-cell">
         {created ?? "-"}
@@ -841,7 +842,7 @@ export function LeadsListContainer({
         subtitle={
           totalCount > 0
             ? t("widget.leadCount", {
-                count: totalCount.toLocaleString(locale),
+                count: totalCount.toLocaleString(stableIntlLocale(locale)),
               })
             : undefined
         }
@@ -897,7 +898,7 @@ export function LeadsListContainer({
                 {t(tab.labelKey)}
                 {widgetData && !isLoading && (
                   <Span className="text-xs font-normal tabular-nums text-muted-foreground">
-                    {count.toLocaleString(locale)}
+                    {count.toLocaleString(stableIntlLocale(locale))}
                   </Span>
                 )}
               </Button>
@@ -1062,12 +1063,21 @@ export function LeadsListContainer({
             {widgetData?.drillSummary && (
               <Div className="px-1 pt-1.5 text-xs tabular-nums text-muted-foreground">
                 {t("widget.drillSummary", {
-                  total: widgetData.drillSummary.total.toLocaleString(locale),
-                  humans: widgetData.drillSummary.humans.toLocaleString(locale),
-                  signups:
-                    widgetData.drillSummary.signups.toLocaleString(locale),
-                  paid: widgetData.drillSummary.paid.toLocaleString(locale),
-                  agents: widgetData.drillSummary.agents.toLocaleString(locale),
+                  total: widgetData.drillSummary.total.toLocaleString(
+                    stableIntlLocale(locale),
+                  ),
+                  humans: widgetData.drillSummary.humans.toLocaleString(
+                    stableIntlLocale(locale),
+                  ),
+                  signups: widgetData.drillSummary.signups.toLocaleString(
+                    stableIntlLocale(locale),
+                  ),
+                  paid: widgetData.drillSummary.paid.toLocaleString(
+                    stableIntlLocale(locale),
+                  ),
+                  agents: widgetData.drillSummary.agents.toLocaleString(
+                    stableIntlLocale(locale),
+                  ),
                 })}
               </Div>
             )}
@@ -1177,9 +1187,9 @@ export function LeadsListContainer({
         <Div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           <Span className="tabular-nums">
             {t("widget.pagination", {
-              page: currentPage.toLocaleString(locale),
-              totalPages: totalPages.toLocaleString(locale),
-              total: totalCount.toLocaleString(locale),
+              page: currentPage.toLocaleString(stableIntlLocale(locale)),
+              totalPages: totalPages.toLocaleString(stableIntlLocale(locale)),
+              total: totalCount.toLocaleString(stableIntlLocale(locale)),
             })}
           </Span>
           <Div className="flex gap-1">

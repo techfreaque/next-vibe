@@ -14,6 +14,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
@@ -341,10 +342,13 @@ export function FreeTierFunnelWidget(): JSX.Element {
   if (!data) {
     return <WidgetShell layout="compact">{null}</WidgetShell>;
   }
-  const nextSlot = new Date(data.nextSlotAt).toLocaleTimeString(locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const nextSlot = new Date(data.nextSlotAt).toLocaleTimeString(
+    stableIntlLocale(locale),
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  );
   const rows: Array<[string, string]> = [
     [t("get.stage"), t(`widget.stage.${data.stage}`)],
     [t("get.tier"), t(`widget.tier.${data.tier}`)],
@@ -386,7 +390,7 @@ export function FreeTierFunnelEventWidget(): JSX.Element {
           {data.notifyAt
             ? `${t("post.notifyAt")}: ${new Date(
                 data.notifyAt,
-              ).toLocaleTimeString(locale, {
+              ).toLocaleTimeString(stableIntlLocale(locale), {
                 hour: "2-digit",
                 minute: "2-digit",
               })}`

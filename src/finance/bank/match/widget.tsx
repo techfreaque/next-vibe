@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -158,7 +159,7 @@ export function BankMatchWidget({
                 /^[A-Z]{3}$/u.test(exactCurrency) && (
                   <DetailField
                     label={t("fields.exactAmount")}
-                    value={new Intl.NumberFormat(locale, {
+                    value={new Intl.NumberFormat(stableIntlLocale(locale), {
                       style: "currency",
                       currency: exactCurrency,
                       minimumFractionDigits: 2,

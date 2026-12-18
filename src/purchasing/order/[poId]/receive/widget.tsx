@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -79,7 +80,9 @@ export function OrderReceiveWidget({
   const order = loaded?.id === poId ? loaded : undefined;
   const openLines =
     order?.lines.filter((line) => line.quantityReceived < line.quantity) ?? [];
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
+  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  });
 
   const setQuantity = (poLineId: string, quantityReceived: number): void => {
     const current = form.getValues("lines");
@@ -117,11 +120,14 @@ export function OrderReceiveWidget({
               ? t("enums.poStatus.partiallyReceived")
               : t("enums.poStatus.received")
           }
-          message={new Date(result.receivedAt).toLocaleDateString(locale, {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
+          message={new Date(result.receivedAt).toLocaleDateString(
+            stableIntlLocale(locale),
+            {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            },
+          )}
         />
         <ValuationNotice valuation={result.valuation} />
       </AdminForm>

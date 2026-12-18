@@ -4,6 +4,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import {
@@ -730,7 +731,7 @@ function OverviewBody({
       </KpiGrid>
       <Span className="block text-xs text-muted-foreground">
         {t("get.widget.asOf", {
-          time: new Intl.DateTimeFormat(locale, {
+          time: new Intl.DateTimeFormat(stableIntlLocale(locale), {
             hour: "2-digit",
             minute: "2-digit",
           }).format(new Date(value.generatedAt)),

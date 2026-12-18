@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -150,7 +151,7 @@ export function OrderListWidget(): JSX.Element {
   const attention = readyToBill.length + overdueOrders.length;
   const attentionOrder =
     attention === 1 ? (readyToBill[0] ?? overdueOrders[0]) : undefined;
-  const counts = new Intl.NumberFormat(locale);
+  const counts = new Intl.NumberFormat(stableIntlLocale(locale));
   return (
     <WidgetShell layout={onPick ? "compact" : "page"}>
       {!onPick && (

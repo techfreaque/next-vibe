@@ -1,6 +1,7 @@
 "use client";
 
 import { platform as runtimePlatform } from "next-vibe/core/env-client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import {
   AlertDialog,
@@ -147,7 +148,7 @@ function VoiceRow({
             )}
           </Div>
           <Span className="block text-xs text-muted-foreground">
-            {`${t("widget.seconds", { seconds: voice.sampleSeconds.toLocaleString(locale) })} · ${t("widget.created", { date: new Date(voice.createdAt).toLocaleDateString(locale) })}`}
+            {`${t("widget.seconds", { seconds: voice.sampleSeconds.toLocaleString(stableIntlLocale(locale)) })} · ${t("widget.created", { date: new Date(voice.createdAt).toLocaleDateString(stableIntlLocale(locale)) })}`}
           </Span>
           <Span className="block truncate font-mono text-xs text-muted-foreground">
             {t("widget.voiceId", { id: voice.id })}
@@ -414,7 +415,9 @@ export function MyVoicesWidget(): JSX.Element {
       {data.consent.acceptedAt && (
         <Span className="text-xs text-muted-foreground">
           {t("widget.consentAccepted", {
-            date: new Date(data.consent.acceptedAt).toLocaleDateString(locale),
+            date: new Date(data.consent.acceptedAt).toLocaleDateString(
+              stableIntlLocale(locale),
+            ),
           })}
         </Span>
       )}
@@ -567,7 +570,7 @@ export function VoiceCloneConsentCard({
           </Span>
           <Span className="block text-xs text-muted-foreground">
             {sampleSeconds !== undefined
-              ? `${voiceName} (${t("widget.duration", { seconds: sampleSeconds.toLocaleString(locale) })})`
+              ? `${voiceName} (${t("widget.duration", { seconds: sampleSeconds.toLocaleString(stableIntlLocale(locale)) })})`
               : voiceName}
           </Span>
         </Div>
@@ -860,7 +863,9 @@ export function VoiceUploadWidget({
         )}
         {!measuring && !!seconds && clipIssue === null && (
           <Span className="text-xs text-muted-foreground">
-            {t("widget.duration", { seconds: seconds.toLocaleString(locale) })}
+            {t("widget.duration", {
+              seconds: seconds.toLocaleString(stableIntlLocale(locale)),
+            })}
           </Span>
         )}
         {clipIssue && (

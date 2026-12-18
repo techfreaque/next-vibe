@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -151,11 +152,14 @@ export function CoaPeriodGetWidget({
     );
   }
 
-  const historyDateFormatter = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  });
+  const historyDateFormatter = new Intl.DateTimeFormat(
+    stableIntlLocale(locale),
+    {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    },
+  );
   const statusVariant =
     period.status === PeriodStatus.OPEN
       ? "success"

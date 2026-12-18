@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -355,7 +356,9 @@ export function VendorGetWidget({
               {
                 key: "orders",
                 label: t("vendorGet.get.widget.orderCount"),
-                value: result.orderCount.toLocaleString(locale),
+                value: result.orderCount.toLocaleString(
+                  stableIntlLocale(locale),
+                ),
               },
             ]
           : []),
@@ -364,7 +367,9 @@ export function VendorGetWidget({
               {
                 key: "receiving",
                 label: t("vendorGet.get.widget.receivingCount"),
-                value: result.receivingCount.toLocaleString(locale),
+                value: result.receivingCount.toLocaleString(
+                  stableIntlLocale(locale),
+                ),
               },
             ]
           : []),
@@ -377,7 +382,9 @@ export function VendorGetWidget({
               : result.defaultPaymentTermsDays === 0
                 ? t("vendorGet.get.widget.dueOnReceipt")
                 : t("vendorGet.get.widget.netDays", {
-                    days: result.defaultPaymentTermsDays.toLocaleString(locale),
+                    days: result.defaultPaymentTermsDays.toLocaleString(
+                      stableIntlLocale(locale),
+                    ),
                   }),
         },
         {

@@ -7,6 +7,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
@@ -39,7 +40,7 @@ import { scopedTranslation } from "../i18n";
 import { UncensoredConsentTerms } from "./consent-terms";
 
 function formatDate(value: Date | string, locale: CountryLanguage): string {
-  return new Date(value).toLocaleDateString(locale, {
+  return new Date(value).toLocaleDateString(stableIntlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
