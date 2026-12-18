@@ -581,3 +581,70 @@ describe("error cases", () => {
     );
   });
 });
+
+describe("HTML documents", () => {
+  const chunkedHtml = (die: boolean): ReturnType<typeof createServer> =>
+    createServer((socket) => {
+      socket.once("data", () => {
+        socket.write(
+          "HTTP/1.1 200 OK\r\ncontent-type: text/html; charset=utf-8\r\ntransfer-encoding: chunked\r\n\r\n",
+        );
+        socket.write(`5\r\n<html\r\n`);
+        setTimeout(() => {
+          if (die) {
+            socket.destroy();
+            return;
+          }
+          socket.write(`8\r\n>ok</ht>\r\n0\r\n\r\n`);
+          socket.end();
+        }, 30);
+      });
+    });
+
+  async function listen(
+    server: ReturnType<typeof createServer>,
+  ): Promise<number> {
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    return typeof address === "object" && address ? address.port : 0;
+  }
+
+  it("delivers a chunked page whole", async () => {
+    const page = chunkedHtml(false);
+    const port = await listen(page);
+    try {
+      const res = await proxy("/en-US/models", undefined, { nextPort: port });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("<html>ok</ht>");
+    } finally {
+      page.close();
+    }
+  });
+
+  it("logs a renderer that dies mid-page and answers 502, not a cut page", async () => {
+    const page = chunkedHtml(true);
+    const port = await listen(page);
+    const error = mock<EndpointLogger["error"]>();
+    try {
+      const res = await proxy("/en-US/models", undefined, {
+        nextPort: port,
+        logger: { ...logger, error },
+      });
+      expect(res.status).toBe(502);
+      expect(error).toHaveBeenCalledWith(
+        "[Proxy] Upstream response failed mid-body",
+        expect.objectContaining({
+          method: "GET",
+          status: 200,
+          transport: "native-fetch",
+          buffered: true,
+          clientAborted: false,
+        }),
+      );
+    } finally {
+      page.close();
+    }
+  });
+});

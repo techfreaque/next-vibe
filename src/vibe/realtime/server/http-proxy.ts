@@ -927,6 +927,128 @@ function recordProxyResponseReceipt(
  * Returns the response, or null when the upstream refused an idempotent
  * connection and the caller should retry with backoff.
  */
+/**
+ * HTML documents (SSR pages) are read whole by Bun's native body reader, then
+ * sent as one buffer. Relaying them chunk by chunk through a JS stream cost
+ * about 2.6x the CPU of a native hand-over (prod 2kUJ_y6gGsGEaGsz and
+ * j3QwAFMcZTyyNbFe 2026-12-18 00:43: a crawler loading 24-45 model pages at
+ * once, 76-123 ms of event-loop CPU in the relay; bench 45 concurrent 88 KB
+ * chunked pages x 5: relay 403-411 ms, buffered 161-164 ms, native 146-153
+ * ms). A plain native hand-over hides a renderer that dies mid-body (Bun
+ * finishes the client response as if complete: no error, no event); here the
+ * read rejects, so the failure is still logged and the browser gets a 502
+ * instead of a truncated page. Our pages do not stream data (no loading
+ * routes), so whole-body reading barely changes time to first byte.
+ */
+async function bufferedDocumentResponse(o: {
+  a: FetchUpstreamArgs;
+  upstream: Response;
+  edgeRequestId: ReturnType<typeof readEdgeRequestId>;
+  inFlight: symbol;
+  tracked: RecentRequest | undefined;
+  status: number;
+  resHeaders: Headers;
+  abortBody: () => void;
+  recordResponseReceipt: (receipt: RequestReceipt) => void;
+}): Promise<Response> {
+  const { a, upstream, tracked, status } = o;
+  const { req, url, logger, requestId } = a;
+  const ttfbMs = Date.now() - a.proxyStartMs;
+  const startedAt = Date.now();
+  if (tracked) {
+    tracked.nativeReadStartedAt = startedAt;
+  }
+  // The browser leaving must abort the upstream fetch (see abortBody).
+  req.signal.addEventListener("abort", o.abortBody, { once: true });
+  let outcome: (typeof recentNativeReads)[number]["outcome"] = "failed";
+  let bytesRead = 0;
+  try {
+    const body = await upstream.arrayBuffer();
+    outcome = "eof";
+    bytesRead = body.byteLength;
+    if (tracked) {
+      tracked.bytes = bytesRead;
+    }
+    return new Response(body, { status, headers: o.resHeaders });
+  } catch (error) {
+    const at = Date.now();
+    if (req.signal.aborted) {
+      outcome = "cancelled";
+      o.recordResponseReceipt({
+        outcome: "client-left-during-response",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: at - a.proxyStartMs,
+        at,
+        appCompleted: false,
+        responseStatus: status,
+        responseBytes: 0,
+        ttfbMs,
+      });
+      return new Response(null, {
+        status: 499,
+        headers: { [REQUEST_ID_HEADER_NAME]: requestId },
+      });
+    }
+    o.recordResponseReceipt({
+      outcome: "upstream-response-interrupted",
+      receivedBytes: null,
+      contentLength: null,
+      elapsedMs: at - a.proxyStartMs,
+      at,
+      responseStatus: status,
+      responseBytes: 0,
+      ttfbMs,
+    });
+    const err = parseError(error);
+    logger.error("[Proxy] Upstream response failed mid-body", {
+      ...rendererIncident(),
+      requestId,
+      edgeRequestId: o.edgeRequestId,
+      path: url.pathname,
+      method: req.method,
+      status,
+      transport: "native-fetch",
+      clientAborted: false,
+      buffered: true,
+      error: err.message,
+      errorCode:
+        error instanceof Error && "code" in error
+          ? String(error.code)
+          : undefined,
+      elapsedMs: at - a.proxyStartMs,
+    });
+    return new Response("Bad Gateway", {
+      status: 502,
+      headers: {
+        [REQUEST_ID_HEADER_NAME]: requestId,
+        "server-timing": proxyTimingHeader("upstream-unavailable"),
+      },
+    });
+  } finally {
+    req.signal.removeEventListener("abort", o.abortBody);
+    if (tracked) {
+      delete tracked.nativeReadStartedAt;
+      const endedAt = Date.now();
+      if (endedAt - startedAt >= SLOW_NATIVE_READ_MS) {
+        recentNativeReads.push({
+          method: tracked.method,
+          path: routeClass(tracked.path),
+          startedAt,
+          endedAt,
+          bytesRead,
+          byteOffset: 0,
+          outcome,
+        });
+        if (recentNativeReads.length > MAX_RECENT_NATIVE_READS) {
+          recentNativeReads.shift();
+        }
+      }
+    }
+    endTracking(o.inFlight);
+  }
+}
+
 async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   const { req, url, logger, requestId } = a;
   if (req.signal.aborted) {
@@ -1175,6 +1297,23 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     }
     endTracking(inFlight);
     return new Response(upstream.body, { status, headers: resHeaders });
+  }
+
+  if (
+    req.method === "GET" &&
+    /^text\/html\b/i.test(upstream.headers.get("content-type") ?? "")
+  ) {
+    return bufferedDocumentResponse({
+      a,
+      upstream,
+      edgeRequestId,
+      inFlight,
+      tracked,
+      status,
+      resHeaders,
+      abortBody,
+      recordResponseReceipt,
+    });
   }
 
   const reader = upstream.body.getReader();
