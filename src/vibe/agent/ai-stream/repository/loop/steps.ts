@@ -879,8 +879,26 @@ function trackEmptyStepAfterTools(
     providerModel: modelConfig.providerModel,
     answeredToolNames: ctx.sdkLastStepToolNames,
   });
+  const toolNames = stepResult.toolNames ?? [];
+  // A textless rename-only step after the answer was written neither creates
+  // nor settles an obligation: the step after it owes what the step before
+  // it owed (prod 2026-12-18 11:02 RdePwvHHfgJ2CC3C: GPT-6.1 Terra on AI/ML
+  // API wrote the answer, renamed the thread in a step of its own, then
+  // closed with 4 tokens; the user saw the answer and an empty-answer error
+  // under it). An earlier lookup the rename step skipped still owes.
+  if (
+    ctx.sdkTurnHasAnswerText &&
+    stepResult.toolCallCount > 0 &&
+    stepResult.onlyRenameCalls &&
+    splitInlineThink(stepResult.text).text.trim() === ""
+  ) {
+    ctx.sdkLastStepToolNames = ctx.sdkLastStepCalledTools
+      ? [...ctx.sdkLastStepToolNames, ...toolNames]
+      : toolNames;
+    return;
+  }
   ctx.sdkLastStepCalledTools = stepLeavesToolResultsToAnswer(stepResult);
-  ctx.sdkLastStepToolNames = stepResult.toolNames ?? [];
+  ctx.sdkLastStepToolNames = toolNames;
 }
 
 export function onStepFinish(

@@ -925,6 +925,41 @@ describe("step-tracked turns (models with tools)", () => {
     expect(ctx.emptyStepAfterTools).toBeNull();
   });
 
+  it("a textless rename step after the answer keeps what the step before owed", () => {
+    // Prod 2026-12-18 11:02 RdePwvHHfgJ2CC3C: answer + rename, a second
+    // rename-only step without text, then 4 tokens and no text.
+    const answered = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    const renameOnly = {
+      ...EMPTY_STEP,
+      toolCallCount: 1,
+      toolNames: ["rename-thread"],
+      onlyRenameCalls: true,
+    };
+    const emptyClose = {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1_000, outputTokens: 4, totalTokens: 1_004 },
+    };
+    onStepFinish(answered.loop, { ...renameOnly, text: "The answer." });
+    onStepFinish(answered.loop, renameOnly);
+    onStepFinish(answered.loop, emptyClose);
+    expect(answered.ctx.emptyStepAfterTools).toBeNull();
+
+    // A lookup the rename step skipped still owes its answer.
+    const lookup = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    onStepFinish(lookup.loop, {
+      ...EMPTY_STEP,
+      text: "Let me look that up.",
+      toolCallCount: 1,
+      toolNames: ["web-search"],
+    });
+    onStepFinish(lookup.loop, renameOnly);
+    onStepFinish(lookup.loop, emptyClose);
+    expect(lookup.ctx.emptyStepAfterTools).toMatchObject({
+      stepIndex: 2,
+      answeredToolNames: ["web-search", "rename-thread"],
+    });
+  });
+
   it("an empty step after a real tool call is still a missing answer", () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     onStepFinish(loop, {
