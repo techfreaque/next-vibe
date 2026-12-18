@@ -491,8 +491,8 @@ describe("ProviderCostsRepository.settle", () => {
         sleep: () => Promise.resolve(),
         lookupNanoGpt: () => Promise.resolve({
           kind: "failed",
-          reason: "HTTP 404",
-          lookupReceipt: { status: 404, elapsedMs: 23, requestId: "fixture-final-lookup" },
+          reason: "HTTP 500",
+          lookupReceipt: { status: 500, elapsedMs: 23, requestId: "fixture-final-lookup" },
         }),
       };
       const result = await ProviderCostsRepository.settle(
@@ -514,7 +514,7 @@ describe("ProviderCostsRepository.settle", () => {
       // Only provider and failure kind name the group; the rows, ids and
       // receipts are per-occurrence detail outside the fingerprint.
       expect(errors[0]).toContain(
-        `"provider":"${ApiProvider.NANO_GPT}","failures":"HTTP 404","refusalDetail":{"failed":1,`,
+        `"provider":"${ApiProvider.NANO_GPT}","failures":"HTTP 500","refusalDetail":{"failed":1,`,
       );
       expect(errors[0]).toContain(
         `${ids.nanoUnbilled}:body:-:200:${ChatModelId.CLAUDE_SONNET_5_5}:charged:0(turn `,
@@ -529,14 +529,159 @@ describe("ProviderCostsRepository.settle", () => {
           requestStartedAt: startedAt.toISOString(),
           requestEndedAt: startedAt.toISOString(),
           previousLookupFailure: null,
-          finalLookupFailure: "HTTP 404",
+          finalLookupFailure: "HTTP 500",
           ledgered: false,
-          finalLookupReceipt: { status: 404, elapsedMs: 23, requestId: "fixture-final-lookup" },
+          finalLookupReceipt: { status: 500, elapsedMs: 23, requestId: "fixture-final-lookup" },
         }),
       );
     } finally {
       await deleteTestUser(user.id);
     }
   });
-});
 
+  // Prod 2026-12-18 cLYn: a NanoGPT receipt that answers 404 for its whole
+  // window is no cost proof either way; the UTC day's usage rollup decides.
+  it("leaves a NanoGPT 404 to the day total and reconciles it per model per UTC day", async () => {
+    const now = Date.now();
+    const providerModel = `fixture/day-total-${stamp}`;
+    const dayStart = new Date(Math.floor(now / 86_400_000) * 86_400_000 - 3 * 86_400_000);
+    const day = dayStart.toISOString().slice(0, 10);
+    const insertNano = async (
+      generationId: string,
+      patch: Partial<typeof providerGenerationAttempts.$inferInsert>,
+    ): Promise<string> => {
+      const id = crypto.randomUUID();
+      rowIds.push(id);
+      const startedAt = new Date(dayStart.getTime() + 10 * 60 * 60_000);
+      await db.insert(providerGenerationAttempts).values({
+        ...attemptRow({
+          id,
+          generationId,
+          modelId: ChatModelId.CLAUDE_SONNET_5_5,
+          providerModel,
+          upstreamProvider: null,
+          threadId: null,
+          messageId: null,
+          attempt: 1,
+          httpStatus: 200,
+          endedBy: "body-error",
+          finishReason: null,
+          reportedCostUsd: null,
+          startedAt,
+          endedAt: startedAt,
+        }),
+        apiProvider: ApiProvider.NANO_GPT,
+        nextLookupAt: new Date(Date.UTC(2000, 0, 1)),
+        ...patch,
+      });
+      return id;
+    };
+    // Two debited requests and two receipts that never came.
+    await insertNano(`req_${stamp}-DayDebitA`, { lookupState: "settled", ledgered: true });
+    await insertNano(`req_${stamp}-DayDebitB`, { lookupState: "settled", ledgered: true });
+    const unresolved = [
+      await insertNano(`req_${stamp}-Day404A`, { lookupState: "failed", lastLookupFailure: "HTTP 404" }),
+      await insertNano(`req_${stamp}-Day404B`, { lookupState: "failed", lastLookupFailure: "NanoGPT receipt window expired" }),
+    ];
+    const usageFor = (requests: number) => ({
+      kind: "usage" as const,
+      usage: {
+        byLabel: new Map([["Fixture Day Model", { requests, netCostUsd: requests * 0.01 }]]),
+        labels: new Map([[providerModel, "Fixture Day Model"]]),
+      },
+    });
+    const errors: string[] = [];
+    const run = async (requests: number): Promise<void> => {
+      ProviderCostsRepository.deps = {
+        ...originalDeps,
+        now: () => now,
+        sleep: () => Promise.resolve(),
+        nanoGptDayUsage: (requested) => {
+          expect(requested).toBe(day);
+          return Promise.resolve(usageFor(requests));
+        },
+      };
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        { ...logger, error: (message): void => { errors.push(message); } },
+        defaultLocale,
+      );
+      expect(result.success).toBe(true);
+    };
+    try {
+      // The day billed 3 requests: one of the two unresolved was billed.
+      await run(3);
+      const billed = await db.select().from(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, unresolved));
+      expect(billed.map((row) => [row.lookupState, row.providerCostUsd, row.costSource])).toEqual([
+        ["settled", 0.005, "day-total"],
+        ["settled", 0.005, "day-total"],
+      ]);
+      expect(errors.filter((message) => message.includes("NanoGPT"))).toEqual([]);
+
+      // A day whose total matches the receipts proves the rest unbilled.
+      await db.update(providerGenerationAttempts)
+        .set({ lookupState: "failed", providerCostUsd: null, costSource: null, lastLookupFailure: "HTTP 404" })
+        .where(inArray(providerGenerationAttempts.id, unresolved));
+      await run(2);
+      const proven = await db.select().from(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, unresolved));
+      expect(proven.map((row) => [row.lookupState, row.providerCostUsd])).toEqual([
+        ["not-found", 0],
+        ["not-found", 0],
+      ]);
+      expect(proven[0]?.lastLookupFailure).toBe(
+        `NanoGPT day total ${day}: 2 billable requests, 2 with a receipt or debit`,
+      );
+    } finally {
+      ProviderCostsRepository.deps = originalDeps;
+    }
+  });
+
+  it("logs no per-run error for a NanoGPT receipt that answered 404 to the end", async () => {
+    const id = crypto.randomUUID();
+    rowIds.push(id);
+    const startedAt = new Date(Date.now() - 60_000);
+    await db.insert(providerGenerationAttempts).values({
+      ...attemptRow({
+        id,
+        generationId: `req_${stamp}-Final404`,
+        modelId: ChatModelId.CLAUDE_SONNET_5_5,
+        providerModel: "anthropic/claude-sonnet-5.5",
+        upstreamProvider: null,
+        threadId: null,
+        messageId: null,
+        attempt: 1,
+        httpStatus: 200,
+        endedBy: "body",
+        finishReason: null,
+        reportedCostUsd: null,
+        startedAt,
+        endedAt: startedAt,
+      }),
+      apiProvider: ApiProvider.NANO_GPT,
+      nextLookupAt: new Date(Date.UTC(2000, 0, 1)),
+    });
+    const errors: string[] = [];
+    ProviderCostsRepository.deps = {
+      ...originalDeps,
+      sleep: () => Promise.resolve(),
+      lookupNanoGpt: () => Promise.resolve({ kind: "failed", reason: "HTTP 404" }),
+      nanoGptDayUsage: () => Promise.resolve({ kind: "disabled" }),
+    };
+    try {
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        { ...logger, error: (message): void => { errors.push(message); } },
+        defaultLocale,
+      );
+      expect(result.success && result.data.failed).toBe(1);
+      expect(errors).toEqual([]);
+      const [row] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, id));
+      expect([row?.lookupState, row?.lastLookupFailure]).toEqual(["failed", "HTTP 404"]);
+    } finally {
+      ProviderCostsRepository.deps = originalDeps;
+    }
+  });
+});

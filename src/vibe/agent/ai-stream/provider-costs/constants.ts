@@ -35,6 +35,11 @@ export const PROVIDER_ATTEMPT_COST_SOURCES = [
    * before the provider reported its cost (Venice chat stream cut or stopped).
    */
   "estimate",
+  /**
+   * NanoGPT request with no receipt, judged against the key's usage rollup
+   * per model per UTC day (0 when the day total proves it unbilled).
+   */
+  "day-total",
 ] as const;
 export type ProviderAttemptCostSource =
   (typeof PROVIDER_ATTEMPT_COST_SOURCES)[number];

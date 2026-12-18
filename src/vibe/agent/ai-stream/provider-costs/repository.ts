@@ -71,6 +71,7 @@ import type {
   ProviderCostsPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { fetchNanoGptDayUsage, judgeDayTotal } from "./nano-gpt-day-total";
 import {
   lookupNanoGptReceipt,
   NANO_GPT_FINAL_LOOKUP_AGE_MS,
@@ -90,11 +91,32 @@ const NANO_GPT_LOOKUP_GAP_MS = 2100;
 /** Leave time for OpenRouter within the shared five-minute job. */
 const NANO_GPT_LOOKUPS_PER_RUN = 60;
 const NANO_GPT_PROVIDER_ID: string = ApiProvider.NANO_GPT;
+const DAY_MS = 24 * 60 * 60_000;
+/** Closed UTC days reconciled against NanoGPT's usage rollup per run. */
+const NANO_GPT_DAY_TOTALS_PER_RUN = 2;
+/** A day whose rollup could not be read is tried again after this. */
+const NANO_GPT_DAY_TOTAL_RETRY_MS = 6 * 60 * 60_000;
+const DAY_TOTAL_UNAVAILABLE = "NanoGPT day total unavailable";
+
+/**
+ * A NanoGPT receipt that never came (404 for the whole receipt window): the
+ * row waits for its UTC day's usage rollup (nano-gpt-day-total.ts) instead
+ * of an error per run. Other failures (no key, bad receipt) stay errors.
+ */
+export function awaitsNanoGptDayTotal(failure: string | null): boolean {
+  return (
+    failure !== null &&
+    (failure.startsWith("HTTP 404") ||
+      failure === "NanoGPT receipt window expired" ||
+      failure.startsWith(DAY_TOTAL_UNAVAILABLE))
+  );
+}
 
 /** Injectable for tests (no live OpenRouter calls). */
 export interface ProviderCostsDeps {
   lookup: (generationId: string) => Promise<CutOffCostResult>;
   lookupNanoGpt: typeof lookupNanoGptReceipt;
+  nanoGptDayUsage: (day: string) => ReturnType<typeof fetchNanoGptDayUsage>;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
   random: () => number;
@@ -109,6 +131,7 @@ const defaultDeps: ProviderCostsDeps = {
       delaysMs: [0],
     }),
   lookupNanoGpt: lookupNanoGptReceipt,
+  nanoGptDayUsage: (day) => fetchNanoGptDayUsage(day),
   sleep: (ms) =>
     new Promise((resolve) => {
       setTimeout(resolve, ms);
@@ -426,6 +449,12 @@ export class ProviderCostsRepository {
           notFound += 1;
         } else if (finalState === "failed") {
           failed += 1;
+          if (
+            isNanoGpt &&
+            awaitsNanoGptDayTotal(update.lastLookupFailure ?? null)
+          ) {
+            continue;
+          }
           failedAttempts.push({
             row,
             failure: update.lastLookupFailure ?? "unknown",
@@ -510,6 +539,16 @@ export class ProviderCostsRepository {
         }
       }
 
+      if (!data.dryRun) {
+        const days = await ProviderCostsRepository.reconcileNanoGptDays(
+          deps,
+          logger,
+        );
+        settled += days.settled;
+        notFound += days.notFound;
+        absorbedCostUsd += days.absorbedCostUsd;
+      }
+
       return success({
         claimed: rows.length,
         settled,
@@ -531,6 +570,183 @@ export class ProviderCostsRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * NanoGPT rows whose receipt never came, once their UTC day and receipt
+   * windows are closed: judged against the key's usage rollup per model per
+   * UTC day (nano-gpt-day-total.ts). Unbilled only when the day total proves
+   * it; otherwise each row carries its share of the model-day's net cost.
+   */
+  private static async reconcileNanoGptDays(
+    deps: ProviderCostsDeps,
+    logger: EndpointLogger,
+  ): Promise<{ settled: number; notFound: number; absorbedCostUsd: number }> {
+    const totals = { settled: 0, notFound: 0, absorbedCostUsd: 0 };
+    const attempts = providerGenerationAttempts;
+    const now = new Date(deps.now());
+    const startOfToday = Math.floor(now.getTime() / DAY_MS) * DAY_MS;
+    // Rows of a day before yesterday: the day is closed and every receipt
+    // window (24 h from the request) has ended.
+    const closedBefore = new Date(startOfToday - DAY_MS);
+    const waiting = await db
+      .select()
+      .from(attempts)
+      .where(
+        and(
+          eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
+          eq(attempts.lookupState, "failed"),
+          isNull(attempts.providerCostUsd),
+          isNotNull(attempts.generationId),
+          isNotNull(attempts.providerModel),
+          or(isNull(attempts.ledgered), eq(attempts.ledgered, false)),
+          lt(attempts.startedAt, closedBefore),
+          gte(attempts.startedAt, new Date(startOfToday - 30 * DAY_MS)),
+          lte(attempts.nextLookupAt, now),
+        ),
+      )
+      .orderBy(asc(attempts.startedAt))
+      .limit(500);
+    const byDay = new Map<string, ProviderGenerationAttemptRow[]>();
+    for (const row of waiting) {
+      if (!awaitsNanoGptDayTotal(row.lastLookupFailure)) {
+        continue;
+      }
+      const day = row.startedAt.toISOString().slice(0, 10);
+      byDay.set(day, [...(byDay.get(day) ?? []), row]);
+    }
+    for (const [day, dayRows] of [...byDay].slice(
+      0,
+      NANO_GPT_DAY_TOTALS_PER_RUN,
+    )) {
+      const result = await deps.nanoGptDayUsage(day);
+      if (result.kind === "disabled") {
+        return totals;
+      }
+      const retryLater = async (
+        rows: readonly ProviderGenerationAttemptRow[],
+        reason: string,
+      ): Promise<void> => {
+        await db
+          .update(attempts)
+          .set({
+            lastLookupFailure: `${DAY_TOTAL_UNAVAILABLE}: ${reason}`,
+            nextLookupAt: new Date(now.getTime() + NANO_GPT_DAY_TOTAL_RETRY_MS),
+          })
+          .where(
+            and(
+              inArray(
+                attempts.id,
+                rows.map((row) => row.id),
+              ),
+              eq(attempts.lookupState, "failed"),
+            ),
+          );
+        logger.error(`[ProviderCosts] ${DAY_TOTAL_UNAVAILABLE}`, {
+          provider: NANO_GPT_PROVIDER_ID,
+          reason: reason.startsWith("model ") ? "unknown-model" : reason,
+          [REFUSAL_DETAIL_LOG_KEY]: {
+            day,
+            rows: rows.length,
+            detail: reason,
+            generationIds: rows
+              .slice(0, 10)
+              .map((row) => row.generationId)
+              .join(","),
+          },
+        });
+      };
+      if (result.kind === "failed") {
+        await retryLater(dayRows, result.reason);
+        continue;
+      }
+      const dayStart = new Date(`${day}T00:00:00.000Z`);
+      const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+      const byModel = new Map<string, ProviderGenerationAttemptRow[]>();
+      for (const row of dayRows) {
+        const model = row.providerModel ?? "";
+        byModel.set(model, [...(byModel.get(model) ?? []), row]);
+      }
+      const verdicts: Record<string, string> = {};
+      for (const [providerModel, rows] of byModel) {
+        const [known] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(attempts)
+          .where(
+            and(
+              eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
+              eq(attempts.providerModel, providerModel),
+              gte(attempts.startedAt, dayStart),
+              lt(attempts.startedAt, dayEnd),
+              or(
+                eq(attempts.ledgered, true),
+                isNotNull(attempts.providerCostUsd),
+              ),
+            ),
+          );
+        const verdict = judgeDayTotal(
+          result.usage,
+          providerModel,
+          known?.count ?? 0,
+          rows.length,
+        );
+        if (verdict.kind === "unknown-model") {
+          await retryLater(rows, `model ${providerModel} has no NanoGPT label`);
+          continue;
+        }
+        const note = `NanoGPT day total ${day}: ${String(verdict.billableRequests)} billable requests, ${String(verdict.knownRequests)} with a receipt or debit`;
+        const settledAt = new Date(deps.now());
+        const written = await db
+          .update(attempts)
+          .set(
+            verdict.kind === "unbilled"
+              ? {
+                  lookupState: "not-found",
+                  providerCostUsd: 0,
+                  costSource: "day-total",
+                  lastLookupFailure: note,
+                  ledgered: false,
+                  settledAt,
+                }
+              : {
+                  lookupState: "settled",
+                  providerCostUsd: verdict.costPerRowUsd,
+                  costSource: "day-total",
+                  lastLookupFailure: `${note}; ${String(verdict.billedRows)} of ${String(rows.length)} unresolved billed`,
+                  ledgered: false,
+                  settledAt,
+                },
+          )
+          .where(
+            and(
+              inArray(
+                attempts.id,
+                rows.map((row) => row.id),
+              ),
+              eq(attempts.lookupState, "failed"),
+              isNull(attempts.providerCostUsd),
+            ),
+          )
+          .returning({ id: attempts.id });
+        if (verdict.kind === "unbilled") {
+          totals.notFound += written.length;
+        } else {
+          totals.settled += written.length;
+          totals.absorbedCostUsd += verdict.costPerRowUsd * written.length;
+        }
+        verdicts[providerModel] =
+          verdict.kind === "unbilled"
+            ? `unbilled ${String(written.length)}`
+            : `billed ${String(verdict.billedRows)}/${String(rows.length)} at ${String(verdict.costPerRowUsd)}`;
+      }
+      if (Object.keys(verdicts).length > 0) {
+        logger.info(
+          "[ProviderCosts] NanoGPT receipts reconciled against the day total",
+          { day, verdicts },
+        );
+      }
+    }
+    return totals;
   }
 
   private static async settleNanoGpt(
