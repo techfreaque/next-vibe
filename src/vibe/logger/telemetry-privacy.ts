@@ -4,12 +4,19 @@ import {
 } from "../core/utils/telemetry-url";
 import type { LoggerMetadata } from "./types";
 
-const SECRET_FIELD =
-  /^(?:token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword)$/i;
+const SECRET_NAMES =
+  "token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword|newPassword|currentPassword|apiKey|api_key|secret|clientSecret|client_secret|webhookSecret|privateKey|reverseToken|idToken|sessionToken|authorization|cookie";
+const SECRET_FIELD = new RegExp(`^(?:${SECRET_NAMES})$`, "i");
 const REDACTED = "[redacted]";
 // Handle both intact and truncated JSON in historical validation diagnostics.
-const SERIALIZED_SECRET =
-  /("(?:token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword)"\s*:\s*")(?:\\.|[^"\\\r\n])*/gi;
+const SERIALIZED_SECRET = new RegExp(
+  `("(?:${SECRET_NAMES})"\\s*:\\s*")(?:\\\\.|[^"\\\\\\r\\n])*`,
+  "gi",
+);
+// Credentials echoed in free text (provider errors, request dumps): bearer
+// tokens and sk-style API keys. Never store them in a log row.
+const BEARER_IN_TEXT = /\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/g;
+const API_KEY_IN_TEXT = /\bsk-(?:or-|ant-|proj-)?[A-Za-z0-9_-]{16,}/g;
 // ws:// and wss:// are URLs too: without them the `//host` part of
 // "ws://127.0.0.1:3000/ws" matched as a protocol-relative URL and was stored
 // as "ws:https://127.0.0.1:3000/ws" (2026-11-27). A `//` right after a colon
@@ -45,6 +52,8 @@ function describeLogUrl(raw: string): string | null {
 export function sanitizeLogText(text: string): string {
   return text
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
+    .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
+    .replace(API_KEY_IN_TEXT, REDACTED)
     .replace(URL_IN_TEXT, (match) => {
       // Preserve file/line information in stack frames.
       const position = /:\d+:\d+$/.exec(match)?.[0] ?? "";
