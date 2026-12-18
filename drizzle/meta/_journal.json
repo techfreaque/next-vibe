@@ -2452,6 +2452,13 @@
       "when": 1797575084682,
       "tag": "20261218062444_optimal_legion",
       "breakpoints": true
+    },
+    {
+      "idx": 350,
+      "version": "7",
+      "when": 1797581737181,
+      "tag": "20261218081537_illegal_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }

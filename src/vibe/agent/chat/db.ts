@@ -514,6 +514,11 @@ export const chatThreads = pgTable(
 
     // Thread details
     title: text("title").notNull(),
+    // True once the USER chose the title: a UI/CLI rename, or a model rename
+    // the user explicitly asked for (rename-thread userRequested). The model
+    // then gets no per-turn rename prompt and the rename tool refuses its own
+    // retitles. Never cleared automatically; mirrors carry the owner's value.
+    titleSetByUser: boolean("title_set_by_user").default(false).notNull(),
 
     // Root folder (constant: private, shared, public, incognito)
     rootFolderId: text("root_folder_id").$type<DefaultFolderId>().notNull(),
