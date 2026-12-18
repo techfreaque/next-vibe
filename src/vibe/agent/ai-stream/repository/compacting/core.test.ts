@@ -728,6 +728,123 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
   }
 });
 
+it("cuts a looping summary, stops the request and finishes with the kept text unbilled", async () => {
+  // Prod 2026-12-18 l2KyUqSN7Ou9Xyf5: with no wall-clock cap a DeepSeek
+  // summary streamed 194,727 chars for 819 s and never finished.
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const warnSpy = spyOn(logger, "warn");
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const replaced = spyOn(ctx.dbWriter, "emitContentReplaced");
+  const done = spyOn(ctx.dbWriter, "emitCompactingDone");
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 1.5 }));
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+  }
+  let sentDeltas = 0;
+  let requestAborted = false;
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t1" });
+          controller.enqueue({
+            type: "text-delta",
+            id: "t1",
+            delta: "The user asked for a trip plan. ",
+          });
+          options.abortSignal?.addEventListener("abort", () => {
+            requestAborted = true;
+            controller.error(options.abortSignal?.reason);
+          });
+        },
+        async pull(controller): Promise<void> {
+          // Never finishes on its own: only the guard's stop ends it.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          if (requestAborted || sentDeltas > 2000) {
+            return;
+          }
+          sentDeltas++;
+          controller.enqueue({
+            type: "text-delta",
+            id: "t1",
+            delta: "Done again. ",
+          });
+        },
+      }),
+    }),
+  });
+
+  try {
+    const compactingMessageId = crypto.randomUUID();
+    const result = await runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 100,
+      model: modelConfig.id,
+      compactingMessageId,
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+
+    const kept = "The user asked for a trip plan. Done again. ";
+    expect(requestAborted).toBe(true);
+    expect(sentDeltas).toBeLessThan(100);
+    expect(result).toEqual({ status: "done", compactedSummary: kept });
+    expect(replaced).toHaveBeenCalledWith(compactingMessageId, kept);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done.mock.calls[0]?.[0]).toMatchObject({
+      content: kept,
+      creditCost: 0,
+    });
+    expect(deductSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summary looped - repeated text cut",
+      expect.objectContaining({ keptChars: kept.length }),
+    );
+  } finally {
+    deductSpy.mockRestore();
+    replaced.mockRestore();
+    done.mockRestore();
+    warnSpy.mockRestore();
+  }
+});
+
 it("summarizes a thread whose single attachment text is larger than the summarizer window", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);

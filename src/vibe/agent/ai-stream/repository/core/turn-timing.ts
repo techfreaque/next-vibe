@@ -592,6 +592,13 @@ export type CompactionProviderTiming = {
   longestSummaryGapMs?: number;
   /** Provider attempts replaced mid-summary by the wrapper's retry. */
   summaryRetries?: number;
+  /** The repetition guard stopped a looping summary (compacting/core.ts). */
+  summaryLoopCut?: {
+    unitLength: number;
+    repeats: number;
+    keptChars: number;
+    cutChars: number;
+  };
   midStreamPartition?: {
     triggerTokens: number;
     fixedContextTokens: number;
