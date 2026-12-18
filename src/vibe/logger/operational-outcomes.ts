@@ -316,6 +316,11 @@ export const OperationalOutcome = {
     "[AI Stream] Model charge exceeded the balance, wallet billed to 0",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
+  // The API caller disconnected, we stopped the upstream request, and its
+  // usage frame (sent after the last token) never came: the step is billed
+  // from the streamed tokens at listed rates. Nothing deviated.
+  CLIENT_LEFT_STEP_BILLED_FROM_ESTIMATE:
+    "[AI Stream] Caller left before the provider's usage frame, step billed at listed rates",
   ROUTE_FAILOVER_STEP_BILLED_ON_WIRE:
     "[AI Stream] Step served by the failover route, billed from its own charge row",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",

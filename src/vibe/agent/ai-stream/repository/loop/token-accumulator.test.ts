@@ -538,12 +538,25 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       // So does a standalone request without any provider usage.
       TokenAccumulator.chargeSingleCall(model, step, undefined, logger, {
         source: "v1/responses",
-        clientDisconnected: true,
-        disconnectSource: "response-body",
+        clientDisconnected: false,
       });
       expect(warn).toHaveBeenCalledTimes(2);
       expect(warn).toHaveBeenLastCalledWith(
         expect.stringContaining("Upstream cost missing for step"),
+        expect.objectContaining({
+          streamOutcome: { source: "v1/responses", clientDisconnected: false },
+        }),
+      );
+      // A caller that left before the usage frame is counted (prod 12-17
+      // 5JrY5YRoRNj9ON8): we stopped the request, nothing deviated.
+      TokenAccumulator.chargeSingleCall(model, step, undefined, logger, {
+        source: "v1/responses",
+        clientDisconnected: true,
+        disconnectSource: "response-body",
+      });
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(info).toHaveBeenLastCalledWith(
+        OperationalOutcome.CLIENT_LEFT_STEP_BILLED_FROM_ESTIMATE,
         expect.objectContaining({
           streamOutcome: {
             source: "v1/responses",

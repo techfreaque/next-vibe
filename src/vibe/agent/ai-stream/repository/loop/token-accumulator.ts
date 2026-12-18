@@ -778,6 +778,19 @@ export class TokenAccumulator {
         OperationalOutcome.OPENUNCENSORED_FAILED_STEP_ESTIMATE,
         billingEvidence,
       );
+    } else if (
+      // Prod 2026-12-17 15:41 5JrY5YRoRNj9ON8: a /v1 caller left a Venice
+      // stream; we stopped the request before the provider's usage frame.
+      streamOutcome?.clientDisconnected === true &&
+      streamOutcome.providerCut !== true &&
+      upstream.reportedUsage === null &&
+      typeof flatCost !== "number" &&
+      providerEstimate === undefined
+    ) {
+      logger.info(
+        OperationalOutcome.CLIENT_LEFT_STEP_BILLED_FROM_ESTIMATE,
+        billingEvidence,
+      );
     } else if (unbilledFailedStep) {
       logger.info(
         "[AI Stream] Failed step reported no usage - not billed",
