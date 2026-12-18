@@ -41,7 +41,42 @@ export type FixtureDownloadEvidence = {
   elapsedMs?: number;
   /** The caller's media budget ran out before the host answered. */
   deadlineFired?: boolean;
+  /**
+   * Start of a foreign host's plain-text refusal: an expired signed link
+   * ("URL signature expired") or a block of our fetcher (prod 2026-12-18
+   * 3p4TDdNrl95ttPbo: an Instagram CDN link answered 403 text/plain).
+   */
+  failureBodyStart?: string;
 };
+
+/** Bytes of a refusal body read for evidence. */
+const FAILURE_BODY_EVIDENCE_BYTES = 160;
+
+/** First line-collapsed characters of a foreign text/plain refusal. */
+async function readFailureBodyStart(
+  response: Response,
+): Promise<string | undefined> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    return undefined;
+  }
+  try {
+    const { value } = await reader.read();
+    if (!value) {
+      return undefined;
+    }
+    const text = new TextDecoder()
+      .decode(value.subarray(0, FAILURE_BODY_EVIDENCE_BYTES))
+      .replaceAll(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+    return text || undefined;
+  } catch {
+    return undefined;
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
 
 function reportedMediaType(value: string | undefined): string | undefined {
   const mimeType = value?.split(";", 1)[0]?.trim().toLowerCase();
@@ -290,13 +325,21 @@ export async function downloadVisionMedia(
       redirectHops,
     };
     if (!response.ok) {
-      void response.body?.cancel().catch(() => undefined);
+      // Our own hosts answer with receipts below; only a foreign host's
+      // plain-text refusal says why it refused us.
+      let failureBodyStart: string | undefined;
+      if (!terminalOwnPathKind && headers.mimeType === "text/plain") {
+        failureBodyStart = await readFailureBodyStart(response);
+      } else {
+        void response.body?.cancel().catch(() => undefined);
+      }
       const timing = response.headers.get("server-timing");
       return {
         ok: false,
         evidence: {
           disposition: "http-failure",
           ...headers,
+          ...(failureBodyStart && { failureBodyStart }),
           ...(terminalOwnPathKind && {
             terminalOwnPathKind,
             edgeRequestId: readEdgeRequestTimingHeader(timing),

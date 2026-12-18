@@ -120,6 +120,11 @@ test("downloads remote vision data and reports refusals without including URLs",
             status: 302,
             headers: { location: "file:///unavailable" },
           });
+        case "/signed":
+          return new Response("URL signature expired\n", {
+            status: 403,
+            headers: { "content-type": "text/plain" },
+          });
         default:
           return new Response(null, { status: 403 });
       }
@@ -148,6 +153,16 @@ test("downloads remote vision data and reports refusals without including URLs",
     expect(await load("/missing?private=do-not-log")).toMatchObject({
       ok: false,
       evidence: { disposition: "http-failure", status: 403 },
+    });
+    // A foreign host's plain-text refusal says why (expired signed link).
+    expect(await load("/signed?oe=do-not-log")).toMatchObject({
+      ok: false,
+      evidence: {
+        disposition: "http-failure",
+        status: 403,
+        mimeType: "text/plain",
+        failureBodyStart: "URL signature expired",
+      },
     });
     const deniedPath = "/api/private-audio?token=do-not-log";
     const externalDenial = await load(deniedPath);
