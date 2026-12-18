@@ -59,6 +59,8 @@ type VisionFailureAttempt = {
   isFallback: boolean;
   outcome: "unusable-output" | "moderation" | "deadline" | "provider-error";
   finishReason?: VisionGenerateResult["finishReason"];
+  /** The provider's own finish reason behind an SDK "other" (prod ApIFre89). */
+  rawFinishReason?: string;
   outputEmpty?: boolean;
   requestId?: string;
   upstreamStatus?: number;
@@ -281,9 +283,13 @@ export async function describeWithVisionFallback<
         return { ok: true, model: current, result, text };
       }
       reason = refusal;
+      const rawFinishReason =
+        result.rawFinishReason?.match(/^[a-z0-9_.:-]{1,64}$/i)?.[0];
       const refusedAttempt = {
         ...attemptRoute,
         finishReason: result.finishReason,
+        ...(rawFinishReason !== undefined &&
+          rawFinishReason !== result.finishReason && { rawFinishReason }),
         outputEmpty: text.length === 0,
         ...(requestId ? { requestId } : {}),
       };

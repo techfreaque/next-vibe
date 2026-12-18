@@ -24,10 +24,15 @@ const logger = createEndpointLogger(false, "en-US");
 const primary = imageVisionModelOptions[0];
 const fallback = imageVisionModelOptions.find((m) => m.id !== primary?.id);
 
-function fakeResult(text: string, finishReason: string): GenerateResult {
-  const partial: Pick<GenerateResult, "text" | "finishReason"> = {
+function fakeResult(
+  text: string,
+  finishReason: string,
+  rawFinishReason?: string,
+): GenerateResult {
+  const partial: Pick<GenerateResult, "text" | "finishReason" | "rawFinishReason"> = {
     text,
     finishReason: finishReason as GenerateResult["finishReason"],
+    rawFinishReason,
   };
   return partial as GenerateResult;
 }
@@ -65,6 +70,32 @@ describe("describeWithVisionFallback", () => {
     if (outcome.ok) {
       expect(outcome.model.id).toBe(fallback!.id);
     }
+  });
+
+  test("an empty answer keeps the provider's own finish reason behind 'other'", async () => {
+    // Prod 2026-12-16 ApIFre89: OpenRouter qwen3.8-flash, empty, finishReason other.
+    const warn = mock(logger.warn);
+    await describeWithVisionFallback<ImageVisionModelOption>({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => fallback!,
+      run: async (model) =>
+        model.id === primary!.id
+          ? fakeResult("", "other", "error")
+          : fakeResult("A red bicycle leaning on a brick wall.", "stop", "stop"),
+      logger: { ...logger, warn },
+      logTag: "[Test]",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "[Test] Vision model refused, fallback model answered",
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          finishReason: "other",
+          rawFinishReason: "error",
+          outputEmpty: true,
+        }),
+      }),
+    );
   });
 
   test("a moderation error falls back; both failing returns the reasons", async () => {
