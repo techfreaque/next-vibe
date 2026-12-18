@@ -693,3 +693,40 @@ describe("isForeignBrowserLanguage", () => {
     expect(isForeignBrowserLanguage("zh-CN", "/story")).toBe(false);
   });
 });
+
+describe("Friendly Social Browser injected media script", () => {
+  it("attributes the numbered Friendly global and keeps app frames errors", () => {
+    const storyUrl = `${origin}/en-GB/story`;
+    const message =
+      "undefined is not an object (evaluating 'window.__24059_Friendly.mediaPlayerBridge.resumePlayingInBackground')";
+    const stack = `@${storyUrl}:1:66`;
+    const attributed = classifyErrorSource({
+      message,
+      filename: storyUrl,
+      lineno: 1,
+      stack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+    });
+    expect(attributed.errorSource).toBe("injected-global");
+    const params = {
+      isTrusted: true,
+      fromDocument: true,
+      errorName: "TypeError",
+      errorMessage: message,
+      attributed,
+      stack,
+      documentUrls: [storyUrl],
+    };
+    expect(isHostWebViewBridgeException(params)).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        ...params,
+        stack: `${stack}\nf@${origin}${asset}:1:10`,
+      }),
+    ).toBe(false);
+    expect(
+      isHostWebViewBridgeException({ ...params, errorName: "RangeError" }),
+    ).toBe(false);
+  });
+});

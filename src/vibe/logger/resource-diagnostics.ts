@@ -106,9 +106,14 @@ export function isApplicationBundlePath(path: string | null): boolean {
 export function isGoogleTranslateStylesheet(src: string | null): boolean {
   const url = src ? parseUrl(src) : null;
   return (
-    url?.origin === "https://www.gstatic.com" &&
-    url.pathname.startsWith("/_/translate_http/_/ss/") &&
-    url.pathname.endsWith("/m=el_main_css")
+    (url?.origin === "https://www.gstatic.com" &&
+      url.pathname.startsWith("/_/translate_http/_/ss/") &&
+      url.pathname.endsWith("/m=el_main_css")) ||
+    // The translate element's own stylesheet (prod 1rX3uRnia1rh14_t: Chrome
+    // inserted `translate_static/css/translateelement.css` into <head>).
+    (url?.origin === "https://translate.googleapis.com" &&
+      url.pathname.startsWith("/translate_static/css/") &&
+      url.pathname.endsWith(".css"))
   );
 }
 

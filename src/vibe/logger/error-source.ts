@@ -239,6 +239,15 @@ const INJECTED_GLOBAL_PATTERNS = INJECTED_GLOBALS.map((global) => ({
   pattern: new RegExp(`(?<![\\w$])${escapeRegExp(global.name)}(?![\\w$])`),
 }));
 
+/**
+ * Friendly Social Browser (iOS) injects its media script under a per-install
+ * numbered global, `window.__<n>_Friendly` (prod OEpaJOpmfZc7_xsf 2026-12-18:
+ * `mediaPlayerBridge.resumePlayingInBackground` read before the host set it,
+ * one document frame at 1:66 on /story). The app defines no such global.
+ */
+export const FRIENDLY_IOS_INJECTED_GLOBAL = "__<n>_Friendly";
+const FRIENDLY_IOS_GLOBAL = /(?<![\w$])__\d+_Friendly(?![\w$])/;
+
 function findInjectedGlobal(
   message: string,
 ): (typeof INJECTED_GLOBALS)[number] | null {
@@ -246,6 +255,12 @@ function findInjectedGlobal(
     if (global.pattern.test(message)) {
       return global;
     }
+  }
+  if (FRIENDLY_IOS_GLOBAL.test(message)) {
+    return {
+      name: FRIENDLY_IOS_INJECTED_GLOBAL,
+      injector: "Friendly Social Browser for iOS (media script)",
+    };
   }
   return null;
 }

@@ -84,6 +84,7 @@ import {
   browserExtensionFailureKind,
   classifyErrorSource,
   errorSourceTag,
+  FRIENDLY_IOS_INJECTED_GLOBAL,
   isChromeIosTranslationMessage,
   isForeignErrorSource,
   scriptProxyFromFrame,
@@ -688,6 +689,8 @@ const WEBKIT_MESSAGE_HANDLER_POST =
   /\bwebkit\.messageHandlers(?:\.[A-Za-z0-9_]+\.postMessage\b|')/;
 const BRAVE_IOS_FIREFOX_GLOBAL_EVAL =
   /^undefined is not an object \(evaluating 'window\.__firefox__\.[A-Za-z0-9_]+'\)$/;
+const FRIENDLY_IOS_GLOBAL_EVAL =
+  /^undefined is not an object \(evaluating 'window\.__\d+_Friendly(?:\.[A-Za-z0-9_$]+)+'\)$/;
 const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =
   /^(?:(?:global code|[A-Za-z0-9_$.]*)@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
 // X for iOS 16 reports the page document URL instead of `@user-script:...`
@@ -833,6 +836,19 @@ export function isHostWebViewBridgeException(params: {
     typeof params.errorMessage === "string" &&
     (BRAVE_IOS_FIREFOX_GLOBAL_EVAL.test(params.errorMessage) ||
       params.errorMessage === "Can't find variable: __firefox__") &&
+    isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
+  ) {
+    return true;
+  }
+  // Friendly Social Browser for iOS evaluates its media script against
+  // `window.__<n>_Friendly` before the host attached it (prod
+  // OEpaJOpmfZc7_xsf). Only the exact read with document-only WebKit frames
+  // counts; any bundle frame stays an error.
+  if (
+    params.errorName === "TypeError" &&
+    params.attributed.injectedGlobal === FRIENDLY_IOS_INJECTED_GLOBAL &&
+    typeof params.errorMessage === "string" &&
+    FRIENDLY_IOS_GLOBAL_EVAL.test(params.errorMessage) &&
     isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
   ) {
     return true;
@@ -1648,7 +1664,8 @@ export function isForeignProxyRateLimitedResource(details: {
  * injecting `<link rel="stylesheet" href="chrome-extension://...">`, prod
  * `1rX3uRnia1rh14_t`) insert foreign elements that our app never creates.
  * Count their failed loads separately while keeping every same-origin,
- * React-rendered, application-bundle, or HTTP(S) `<link>` failure at warning.
+ * React-rendered, application-bundle, or HTTP(S) `<link>` failure at warning
+ * (only Google Translate's own stylesheet is counted, by its exact URL).
  */
 export function isForeignCrossOriginScriptResource(details: {
   tag: string;
@@ -2374,6 +2391,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })
       ) {
         logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);
+        return;
+      }
+      // resourceOwner is only set for a stylesheet our app never rendered
+      // whose URL is Google Translate's own (isGoogleTranslateStylesheet).
+      if (event.isTrusted && resourceOwner === "Google Translate") {
+        logger.info(OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED, {
+          resource: details.resource,
+          resourceFailureKind: details.resourceFailureKind,
+        });
         return;
       }
       if (

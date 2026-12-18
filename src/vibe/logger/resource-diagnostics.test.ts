@@ -35,6 +35,14 @@ describe("browser failure attribution", () => {
     expect(isGoogleTranslateStylesheet(`https://cdn.example.test${path}`)).toBe(false);
     expect(isGoogleTranslateStylesheet("https://www.gstatic.com/other/example.css")).toBe(false);
     expect(isGoogleTranslateStylesheet(path)).toBe(false);
+    expect(
+      isGoogleTranslateStylesheet(
+        "https://translate.googleapis.com/translate_static/css/translateelement.css",
+      ),
+    ).toBe(true);
+    expect(
+      isGoogleTranslateStylesheet("https://translate.googleapis.com/other.css"),
+    ).toBe(false);
   });
 
   it("joins only local attachment targets across locales and image loaders", async () => {

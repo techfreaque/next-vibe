@@ -47,6 +47,10 @@ export const OperationalOutcome = {
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
+  // Google Translate inserted its own stylesheet into <head> and it did not
+  // load: the translator's file, not one the app references.
+  TRANSLATOR_STYLESHEET_LOAD_FAILED:
+    "[browser] Google Translate stylesheet failed to load",
   // play() refused a streamed TTS chunk (autoplay policy: the tap that unlocked
   // playback expired before the answer arrived). The chunk and the rest of the
   // queue wait, and a tap-to-play control resumes them.
@@ -326,6 +330,8 @@ export const OperationalOutcome = {
     "Endpoint read lost before any response, recovered by the next read",
   HTTP_WRITE_ADMITTED_RESPONSE_LOST:
     "Endpoint write stored by the server, browser lost the response",
+  HTTP_WRITE_RECOVERED_AFTER_LOSS:
+    "Endpoint write lost before any response, delivered by its one resend",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
     "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
@@ -483,6 +489,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
+  OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED,
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
   OperationalOutcome.FOREIGN_SOURCELESS_MEDIA,
   OperationalOutcome.TTS_AUTOPLAY_BLOCKED,
@@ -502,6 +509,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_LOST_OFFLINE,
   OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+  OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
   OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
