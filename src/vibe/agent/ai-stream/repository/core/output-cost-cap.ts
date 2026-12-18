@@ -13,6 +13,9 @@
  * in full and the charge takes the wallet to 0 (the shortfall is logged).
  * "capped" bounds output only where the caller enforces an explicit spend
  * limit: a /v1 key's monthly cap or the not-yet-unlocked daily allowance.
+ * The free tier is never such a limit (Max 2026-12-18, Q85): a free reply
+ * runs to completion and settlement absorbs what the allowance did not cover
+ * as free-tier-overshoot (provider_generation_attempts), never a debt.
  */
 
 import { ModelUtility } from "../../../models/enum";

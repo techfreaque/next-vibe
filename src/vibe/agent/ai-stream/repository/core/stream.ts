@@ -182,12 +182,6 @@ export class ToolExecutionContextImpl {
     inputTokensEstimate: number;
     routeLimit: number | null;
     contextRoom: number;
-    /**
-     * Output the free-tier allowance still covered, when it set the budget
-     * (prod 12-18 HKT1MFg07Ek0EjzT: kimi-k3 ran with 3,138 of a 943,718
-     * route limit and reasoned through all of it).
-     */
-    freeAllowanceCap?: number;
   } | null = null;
   /** stopWhen ended the tool loop: the wallet cannot pay another step. */
   creditBudgetStopped = false;

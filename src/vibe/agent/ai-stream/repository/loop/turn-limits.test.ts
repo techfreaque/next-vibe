@@ -3412,7 +3412,9 @@ it("keeps the first UncensoredLM request inside Parasail's CJK context budget", 
   expect(request.max_tokens + 49_158).toBeLessThan(65_536);
 });
 
-it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", async () => {
+it("sends the route's full output limit on free-tier requests even when the allowance covers less", async () => {
+  // Max 2026-12-18 (Q85): the free tier never caps a reply at its remaining
+  // allowance; the overshoot is absorbed at settlement (free-tier-overshoot).
   const modelConfig = chatModelOptionsPool.find(
     (route) =>
       route.id === ChatModelId.GEMINI_4_ARGON &&
@@ -3427,7 +3429,7 @@ it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", 
     finalAnswerAfter: 2,
   });
   loop.p.freeTierReservationId = crypto.randomUUID();
-  // The pool can grant less than the daily allowance if it already has a hold.
+  // The pool grants less than the worst-case cost of a full-length answer.
   reserve.mockImplementation(async ({ desired }) => {
     const granted = Math.min(desired, 10);
     return success({
@@ -3446,18 +3448,12 @@ it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", 
     const request = z
       .object({ max_tokens: z.number().positive() })
       .parse(JSON.parse(body));
-    expect(request.max_tokens).toBeLessThan(modelConfig.maxOutputTokens);
+    expect(request.max_tokens).toBe(modelConfig.maxOutputTokens);
+    // The allowance alone would not have paid for this budget.
     expect(
       worstCaseOutputCredits(modelConfig, request.max_tokens),
-    ).toBeLessThan(10);
+    ).toBeGreaterThan(10);
   }
-  // An empty answer row says the allowance, not the route, set the budget.
-  const lastRequest = z
-    .object({ max_tokens: z.number() })
-    .parse(JSON.parse(requestBodies.at(-1) ?? "{}"));
-  expect(loop.p.ctx.outputBudgetSource?.freeAllowanceCap).toBe(
-    lastRequest.max_tokens,
-  );
 });
 
 it("refuses the first request before inference when other requests hold the balance", async () => {

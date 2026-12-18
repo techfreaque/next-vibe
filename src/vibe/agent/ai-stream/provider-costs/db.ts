@@ -72,7 +72,7 @@ export const providerGenerationAttempts = pgTable(
     ledgered: boolean("ledgered"),
     /** Why some or all of the provider cost was absorbed. */
     absorptionReason: text("absorption_reason", {
-      enum: ["system-embedding", "wallet-shortfall"],
+      enum: ["system-embedding", "wallet-shortfall", "free-tier-overshoot"],
     }),
     startedAt: timestamp("started_at").notNull(),
     endedAt: timestamp("ended_at"),

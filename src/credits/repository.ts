@@ -4853,7 +4853,12 @@ export class CreditRepository {
                     ledgerCost?.billingBasis === "upstream_cost"
                       ? "provider-reported"
                       : "estimate",
-                  absorptionReason: "wallet-shortfall",
+                  // A free-tier reply runs to completion (Max 2026-12-18,
+                  // Q85): what the allowance did not cover is marketing cost.
+                  absorptionReason:
+                    isFreeTierPool || publicCapReservationId
+                      ? "free-tier-overshoot"
+                      : "wallet-shortfall",
                   lookupState: "settled",
                   ledgered: false,
                   startedAt: sql`transaction_timestamp()`,

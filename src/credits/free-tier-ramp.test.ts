@@ -242,7 +242,7 @@ describe("free tier price ramp exemption", () => {
         modelId: model,
         ledgered: false,
         lookupState: "settled",
-        absorptionReason: "wallet-shortfall",
+        absorptionReason: "free-tier-overshoot",
         providerCostUsd: expect.closeTo(absorbed, 6),
       });
     }

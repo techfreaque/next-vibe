@@ -153,7 +153,6 @@ import {
   trackActiveLoop,
 } from "./active-loops";
 import {
-  type AffordableCap,
   type NativeGrantStop,
   type RequestHoldOutcome,
   TurnCreditHolds,
@@ -725,13 +724,14 @@ export class StreamLoop implements StreamLoopState {
     return Math.max(estimate, Math.ceil(scriptAware * 1.2));
   }
 
-  /** Ordinary wallet balances gate admission. A free-tier allowance also
-   * limits dispatch to the output its remaining credits can cover. */
-  private stepOutputBudget(
-    inputTokens: number,
-    cap: AffordableCap,
-  ): number | undefined {
-    const modelLimit = stepOutputTokenLimit(this.p.modelConfig, inputTokens);
+  /**
+   * Every step carries the route's full output limit. Balances (paid and
+   * free-tier) only gate admission: a free-tier reply runs to completion and
+   * what its allowance did not cover is absorbed as marketing cost at
+   * settlement (Max 2026-12-18, Q85: GLM reasoning was cut at "output limit,
+   * free"; prod 12-18 HKT1MFg07Ek0EjzT: kimi-k3 capped at 3,138 tokens).
+   */
+  private stepOutputBudget(inputTokens: number): number | undefined {
     this.p.ctx.outputBudgetSource = {
       inputTokensEstimate: inputTokens,
       routeLimit: this.p.modelConfig.maxOutputTokens ?? null,
@@ -740,11 +740,7 @@ export class StreamLoop implements StreamLoopState {
         inputTokens,
       ),
     };
-    if (this.p.freeTierReservationId && cap.kind === "capped") {
-      this.p.ctx.outputBudgetSource.freeAllowanceCap = cap.maxOutputTokens;
-      return Math.min(modelLimit ?? Infinity, cap.maxOutputTokens);
-    }
-    return modelLimit;
+    return stepOutputTokenLimit(this.p.modelConfig, inputTokens);
   }
 
   /** Price a follow-up using the last reported prompt size to correct underestimates. */
@@ -914,7 +910,7 @@ export class StreamLoop implements StreamLoopState {
     if (!(await this.canDispatchFollowup(true))) {
       return null;
     }
-    const maxOutputTokens = this.stepOutputBudget(inputTokens, held.cap);
+    const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     return { ...prepared, messages, maxOutputTokens };
@@ -1329,7 +1325,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.stepOutputBudget(inputTokens, cap),
+      this.stepOutputBudget(inputTokens),
       setPhase,
     );
     return this.inferenceRefusal;

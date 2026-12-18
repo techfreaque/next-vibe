@@ -113,6 +113,7 @@ describe("absorbed provider cost", () => {
         attempts: 2,
         absorbedUsd: 0.95,
         walletShortfallUsd: 0.75,
+        freeTierOvershootUsd: 0,
         attemptCostUsd: 1.2,
         unsettledAttempts: 0,
       },
@@ -123,6 +124,7 @@ describe("absorbed provider cost", () => {
         attempts: 2,
         absorbedUsd: 0.3,
         walletShortfallUsd: 0,
+        freeTierOvershootUsd: 0,
         attemptCostUsd: 0.3,
         unsettledAttempts: 1,
       },
@@ -340,5 +342,44 @@ describe("absorbed provider cost", () => {
     } finally {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
     }
+  });
+  it("reports a free-tier reply past its allowance as settlement shortfall, apart", async () => {
+    // Max 2026-12-18 (Q85): free replies run to completion; the uncovered
+    // part is marketing cost, never an attempt-share failure.
+    const day = new Date(Date.UTC(2001, 0, 5, 9));
+    await insert({
+      startedAt: day,
+      apiProvider: ApiProvider.NANO_GPT,
+      modelId: "glm-5-3-uncensored",
+      ledgered: false,
+      providerCostUsd: 0.4,
+      absorptionReason: "free-tier-overshoot",
+    });
+    await insert({
+      startedAt: day,
+      apiProvider: ApiProvider.NANO_GPT,
+      modelId: "glm-5-3-uncensored",
+      ledgered: false,
+      providerCostUsd: 0.1,
+      absorptionReason: "wallet-shortfall",
+    });
+    const groups = await absorbedCostGroups({
+      from: new Date(Date.UTC(2001, 0, 5)),
+      to: new Date(Date.UTC(2001, 0, 6)),
+      apiProviders: [ApiProvider.NANO_GPT],
+    });
+    expect(groups).toEqual([
+      {
+        day: "2001-01-05",
+        apiProvider: ApiProvider.NANO_GPT,
+        modelId: "glm-5-3-uncensored",
+        attempts: 2,
+        absorbedUsd: 0.5,
+        walletShortfallUsd: 0.5,
+        freeTierOvershootUsd: 0.4,
+        attemptCostUsd: 0,
+        unsettledAttempts: 0,
+      },
+    ]);
   });
 });
