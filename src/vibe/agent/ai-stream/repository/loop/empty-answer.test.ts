@@ -10,6 +10,7 @@ import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import {
   emptyStepAfterTools,
   endLoopNeedsAnswerStep,
+  isAnswerHousekeepingCall,
   isThreadRenameCall,
   missingFinalAnswer,
   promptOwesNoAnswer,
@@ -29,6 +30,22 @@ describe("isThreadRenameCall", () => {
     expect(isThreadRenameCall("execute-tool", "generate_image")).toBe(false);
     expect(isThreadRenameCall("execute-tool", undefined)).toBe(false);
     expect(isThreadRenameCall("self-instance-id", undefined)).toBe(false);
+  });
+});
+
+describe("isAnswerHousekeepingCall", () => {
+  it("covers the rename and the tool catalog, direct, wrapped and relayed", () => {
+    expect(isAnswerHousekeepingCall("rename-thread", undefined)).toBe(true);
+    expect(isAnswerHousekeepingCall("tool-help", undefined)).toBe(true);
+    expect(isAnswerHousekeepingCall("execute-tool", "tool-help")).toBe(true);
+    expect(isAnswerHousekeepingCall("execute-tool", "thea__tool-help")).toBe(true);
+  });
+
+  it("leaves tools that act alone", () => {
+    expect(isAnswerHousekeepingCall("fetch-url-content", undefined)).toBe(false);
+    expect(isAnswerHousekeepingCall("execute-tool", "generate_image")).toBe(false);
+    expect(isAnswerHousekeepingCall("execute-tool", undefined)).toBe(false);
+    expect(isAnswerHousekeepingCall("memories-add", undefined)).toBe(false);
   });
 });
 
@@ -135,7 +152,7 @@ describe("missing final answer after tool results", () => {
 // endLoop; the step after it closed with 1-4 tokens and no text. That close is
 // legitimate: the answer was already there.
 describe("stepLeavesToolResultsToAnswer", () => {
-  const step = { toolCallCount: 1, onlyRenameCalls: true, text: "The answer." };
+  const step = { toolCallCount: 1, onlyHousekeepingCalls: true, text: "The answer." };
 
   it("a rename riding the answer text leaves nothing to answer", () => {
     expect(stepLeavesToolResultsToAnswer(step)).toBe(false);
@@ -148,7 +165,7 @@ describe("stepLeavesToolResultsToAnswer", () => {
       stepLeavesToolResultsToAnswer({ ...step, text: "<think>plan</think>" }),
     ).toBe(true);
     expect(
-      stepLeavesToolResultsToAnswer({ ...step, onlyRenameCalls: false }),
+      stepLeavesToolResultsToAnswer({ ...step, onlyHousekeepingCalls: false }),
     ).toBe(true);
   });
 
@@ -156,7 +173,7 @@ describe("stepLeavesToolResultsToAnswer", () => {
     expect(
       stepLeavesToolResultsToAnswer({
         toolCallCount: 0,
-        onlyRenameCalls: false,
+        onlyHousekeepingCalls: false,
         text: "",
       }),
     ).toBe(false);
@@ -208,6 +225,33 @@ describe("promptOwesNoAnswer", () => {
         result("rename-thread", "r2"),
       ]),
     ).toBe(true);
+  });
+
+  // Prod 2026-12-18 14:50 ptDY3XYRJ_OQMmjF: answer + tool-help + rename-thread
+  // in one step, then NanoGPT and AI/ML API both closed the next step empty.
+  it("owes nothing after an answer with only tool-help and rename calls", () => {
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("The answer.", [
+          call("tool-help", "h1"),
+          call("rename-thread", "r1"),
+        ]),
+        result("tool-help", "h1"),
+        result("rename-thread", "r1"),
+      ]),
+    ).toBe(true);
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("The answer.", [
+          call("execute-tool", "h1"),
+          call("generate_image", "g1"),
+        ]),
+        result("execute-tool", "h1"),
+        result("generate_image", "g1"),
+      ]),
+    ).toBe(false);
   });
 
   it("owes the answer after a lookup, without text, or on a user turn", () => {

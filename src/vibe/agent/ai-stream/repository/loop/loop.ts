@@ -171,6 +171,7 @@ import {
 import {
   DEFAULT_TEMPERATURE,
   endLoopNeedsAnswerStep,
+  isAnswerHousekeepingCall,
   isThreadRenameCall,
 } from "./helpers";
 import { extractMediaPrompt, onFilePart } from "./media-parts";
@@ -444,6 +445,7 @@ export class StreamLoop implements StreamLoopState {
       requestedEndLoop: false,
       endLoopOnlyRename: false,
       onlyRenameCalls: false,
+      onlyHousekeepingCalls: false,
     });
     return true;
   }
@@ -1684,6 +1686,7 @@ export class StreamLoop implements StreamLoopState {
         const rejected = validationRejectedToolCalls(stepResult);
         let rejectedWork = false;
         let onlyRenameCalls = stepResult.toolCalls.length > 0;
+        let onlyHousekeepingCalls = onlyRenameCalls;
         const toolNames: string[] = [];
         const endLoopRequests = stepResult.toolCalls.flatMap((call) => {
           const controls = modelDispatchControls(
@@ -1696,6 +1699,10 @@ export class StreamLoop implements StreamLoopState {
             controls.wrappedToolName,
           );
           onlyRenameCalls &&= rename;
+          onlyHousekeepingCalls &&= isAnswerHousekeepingCall(
+            call.toolName,
+            controls.wrappedToolName,
+          );
           if (
             rejected.has(call.toolCallId) ||
             InvalidToolInputError.isInstance(call.error)
@@ -1726,6 +1733,7 @@ export class StreamLoop implements StreamLoopState {
             endLoopCalls.length > 0 &&
             endLoopCalls.every((isRename) => isRename),
           onlyRenameCalls,
+          onlyHousekeepingCalls,
         });
       },
       onEnd: (event): void => {
@@ -3288,6 +3296,7 @@ export class StreamLoop implements StreamLoopState {
     requestedEndLoop: boolean;
     endLoopOnlyRename: boolean;
     onlyRenameCalls: boolean;
+    onlyHousekeepingCalls: boolean;
   }): void {
     // The step is reported (billed or counted empty): no finished call waits.
     this.finishedModelCall = null;

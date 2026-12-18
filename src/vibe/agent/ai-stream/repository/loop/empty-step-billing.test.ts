@@ -17,6 +17,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
@@ -70,6 +71,7 @@ const EMPTY_STEP = {
   requestedEndLoop: false,
   endLoopOnlyRename: false,
   onlyRenameCalls: false,
+  onlyHousekeepingCalls: false,
 };
 
 function chunkStream(
@@ -917,12 +919,58 @@ describe("step-tracked turns (models with tools)", () => {
       text: "The answer.",
       toolCallCount: 1,
       onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
     });
     onStepFinish(loop, {
       ...EMPTY_STEP,
       usage: { inputTokens: 1_000, outputTokens: 1, totalTokens: 1_001 },
     });
     expect(ctx.emptyStepAfterTools).toBeNull();
+  });
+
+  it("an empty close after tool-help and rename that rode the answer completes the turn at info", () => {
+    // Prod 2026-12-18 14:50 ptDY3XYRJ_OQMmjF: GPT-6.1 Terra wrote the answer
+    // and called tool-help + rename-thread; the next step closed with 4
+    // tokens and no text, and the user got an error bubble under the answer.
+    const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    const info = spyOn(loop.p.logger, "info");
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      toolCallCount: 2,
+      toolNames: ["tool-help", "rename-thread"],
+      onlyHousekeepingCalls: true,
+    });
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1_000, outputTokens: 4, totalTokens: 1_004 },
+    });
+    expect(ctx.emptyStepAfterTools).toBeNull();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.EMPTY_CLOSE_AFTER_HOUSEKEEPING,
+      expect.objectContaining({
+        stepIndex: 1,
+        answeredToolNames: "tool-help,rename-thread",
+        outputTokens: 4,
+      }),
+    );
+
+    // A tool that acts keeps the obligation.
+    const acting = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    onStepFinish(acting.loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      toolCallCount: 2,
+      toolNames: ["tool-help", "fetch-url-content"],
+    });
+    onStepFinish(acting.loop, {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1_000, outputTokens: 4, totalTokens: 1_004 },
+    });
+    expect(acting.ctx.emptyStepAfterTools).toMatchObject({
+      stepIndex: 1,
+      answeredToolNames: ["tool-help", "fetch-url-content"],
+    });
   });
 
   it("a textless rename step after the answer keeps what the step before owed", () => {
@@ -934,6 +982,7 @@ describe("step-tracked turns (models with tools)", () => {
       toolCallCount: 1,
       toolNames: ["rename-thread"],
       onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
     };
     const emptyClose = {
       ...EMPTY_STEP,

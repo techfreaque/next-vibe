@@ -261,6 +261,10 @@ export const OperationalOutcome = {
   UNPLAYABLE_VIDEO_REJECTED: "[AI Media] Video without a playable picture",
   // Every video model refused or failed; image vision models described the
   // clip from still frames (describe_video last resort).
+  // The answer was written with only read-only housekeeping calls (rename,
+  // tool-help) and the step after them closed empty: the turn is complete.
+  EMPTY_CLOSE_AFTER_HOUSEKEEPING:
+    "[AI Stream] Empty close after housekeeping tools that rode the written answer",
   VIDEO_DESCRIBED_FROM_FRAMES:
     "[AI Media] Video described from still frames after the video models refused",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",

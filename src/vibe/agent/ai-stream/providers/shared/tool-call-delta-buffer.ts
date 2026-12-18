@@ -60,7 +60,7 @@ import {
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../../repository/errors/provider-error-key";
-import { isThreadRenameCall } from "../../repository/loop/helpers";
+import { isAnswerHousekeepingCall } from "../../repository/loop/helpers";
 import { parseGabLowBalanceCredits } from "../gab-credits";
 import {
   GARBLED_RETRY_MARKER_KEY,
@@ -692,7 +692,7 @@ export function requestOwesNoAnswer(
       return false;
     }
     const onlyRenames = calls.every((call) =>
-      isThreadRenameCall(
+      isAnswerHousekeepingCall(
         call.function.name,
         wrappedToolName(call.function.arguments),
       ),

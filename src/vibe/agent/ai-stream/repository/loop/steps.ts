@@ -12,6 +12,7 @@ import {
   modelMessageSchema,
   type ProviderMetadata,
 } from "ai";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { z } from "zod";
 
 import { ThreadStreamingState } from "../../../chat/enum";
@@ -419,6 +420,7 @@ export async function prepareStep(
     state.p.ctx.forcedAnswerStepUsed = false;
     // This step answers the user's message, not the tool results before it.
     state.p.ctx.sdkLastStepCalledTools = false;
+    state.p.ctx.sdkLastStepHousekeepingAfterAnswer = null;
     return {
       ...injected,
       ...(injected.messages
@@ -861,12 +863,35 @@ function trackEmptyStepAfterTools(
     toolCallCount: number;
     toolNames?: readonly string[];
     onlyRenameCalls: boolean;
+    onlyHousekeepingCalls: boolean;
     files?: ReadonlyArray<{ mediaType: string }>;
   },
 ): void {
   const { ctx, modelConfig } = state.p;
   const stepIndex = ctx.sdkStepCount;
   ctx.sdkStepCount += 1;
+  const housekeepingAfterAnswer = ctx.sdkLastStepHousekeepingAfterAnswer;
+  ctx.sdkLastStepHousekeepingAfterAnswer = null;
+  if (
+    housekeepingAfterAnswer !== null &&
+    !stepProducedOutput({
+      text: stepResult.text,
+      toolCallCount: stepResult.toolCallCount,
+      fileCount: stepResult.files?.length ?? 0,
+    })
+  ) {
+    // The answer was written and the step after the read-only housekeeping
+    // calls closed empty: the turn is complete (helpers.ts
+    // isAnswerHousekeepingCall).
+    state.p.logger.info(OperationalOutcome.EMPTY_CLOSE_AFTER_HOUSEKEEPING, {
+      stepIndex,
+      answeredToolNames: housekeepingAfterAnswer.join(","),
+      finishReason: stepResult.finishReason ?? null,
+      outputTokens: stepResult.usage.outputTokens ?? 0,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+    });
+  }
   ctx.emptyStepAfterTools = emptyStepAfterTools({
     stepIndex,
     answeredToolResults: ctx.sdkLastStepCalledTools,
@@ -895,10 +920,19 @@ function trackEmptyStepAfterTools(
     ctx.sdkLastStepToolNames = ctx.sdkLastStepCalledTools
       ? [...ctx.sdkLastStepToolNames, ...toolNames]
       : toolNames;
+    if (!ctx.sdkLastStepCalledTools) {
+      ctx.sdkLastStepHousekeepingAfterAnswer = [
+        ...(housekeepingAfterAnswer ?? []),
+        ...toolNames,
+      ];
+    }
     return;
   }
   ctx.sdkLastStepCalledTools = stepLeavesToolResultsToAnswer(stepResult);
   ctx.sdkLastStepToolNames = toolNames;
+  if (stepResult.toolCallCount > 0 && !ctx.sdkLastStepCalledTools) {
+    ctx.sdkLastStepHousekeepingAfterAnswer = toolNames;
+  }
 }
 
 export function onStepFinish(
@@ -934,6 +968,9 @@ export function onStepFinish(
     endLoopOnlyRename: boolean;
     /** The step called tools and every one was the silent rename-thread. */
     onlyRenameCalls: boolean;
+    /** The step called tools and every one was read-only housekeeping
+     *  (isAnswerHousekeepingCall). */
+    onlyHousekeepingCalls: boolean;
   },
 ): void {
   const { ctx, modelConfig } = state.p;

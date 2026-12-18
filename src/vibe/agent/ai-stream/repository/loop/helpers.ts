@@ -8,6 +8,7 @@ import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 import type { JSONValue } from "ai";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { z } from "zod";
 
 import type { ToolCall } from "../../../chat/db";
@@ -131,12 +132,15 @@ export function emptyStepAfterTools(step: {
  */
 export function stepLeavesToolResultsToAnswer(step: {
   toolCallCount: number;
-  onlyRenameCalls: boolean;
+  onlyHousekeepingCalls: boolean;
   text: string;
 }): boolean {
   return (
     step.toolCallCount > 0 &&
-    !(step.onlyRenameCalls && splitInlineThink(step.text).text.trim() !== "")
+    !(
+      step.onlyHousekeepingCalls &&
+      splitInlineThink(step.text).text.trim() !== ""
+    )
   );
 }
 
@@ -168,7 +172,7 @@ export function promptOwesNoAnswer(prompt: LanguageModelV4Prompt): boolean {
         text += part.text;
       } else if (
         part.type === "tool-call" &&
-        !isThreadRenameCall(
+        !isAnswerHousekeepingCall(
           part.toolName,
           wrappedToolNameSchema.safeParse(part.input).data?.toolName,
         )
@@ -220,6 +224,34 @@ export function isThreadRenameCall(
   return (
     name !== undefined &&
     (name === THREAD_RENAME_ALIAS || name.endsWith(`__${THREAD_RENAME_ALIAS}`))
+  );
+}
+
+/**
+ * Read-only housekeeping or lookup tools that may ride a written answer: the
+ * silent rename and the tool catalog. When a step wrote answer text and
+ * called only these, the step after them owes nothing and may close empty
+ * (prod 2026-12-18 14:50 ptDY3XYRJ_OQMmjF / XWzs9e8mACe9ARgP: GPT-6.1 Terra
+ * wrote the answer and called tool-help + rename-thread; NanoGPT and AI/ML
+ * API both closed the next step empty and the user saw an error bubble under
+ * the answer). Any tool that acts (fetch, generate, execute, memory write)
+ * keeps its obligation.
+ */
+const ANSWER_HOUSEKEEPING_ALIASES: readonly string[] = [
+  THREAD_RENAME_ALIAS,
+  TOOL_HELP_ALIAS,
+];
+
+export function isAnswerHousekeepingCall(
+  toolName: string,
+  wrappedToolName: string | undefined,
+): boolean {
+  const name = toolName === EXECUTE_TOOL_ALIAS ? wrappedToolName : toolName;
+  return (
+    name !== undefined &&
+    ANSWER_HOUSEKEEPING_ALIASES.some(
+      (alias) => name === alias || name.endsWith(`__${alias}`),
+    )
   );
 }
 

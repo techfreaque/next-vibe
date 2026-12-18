@@ -151,6 +151,9 @@ export class ToolExecutionContextImpl {
   sdkLastStepCalledTools = false;
   /** SDK side: the tools the latest finished step called (names only). */
   sdkLastStepToolNames: readonly string[] = [];
+  /** SDK side: the latest step wrote answer text and called only read-only
+   *  housekeeping tools (their names); an empty next step completes the turn. */
+  sdkLastStepHousekeepingAfterAnswer: readonly string[] | null = null;
   /**
    * SDK side: the latest step answered tool results with nothing (no text,
    * no tool call, no file); a later step with output clears it. A turn that
