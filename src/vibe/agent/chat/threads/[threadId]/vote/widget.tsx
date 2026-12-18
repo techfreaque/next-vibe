@@ -168,6 +168,10 @@ export function ThreadHeaderVote({
   const isPendingCreate = useChatStore((state) =>
     state.pendingNewThreadIds.has(threadId),
   );
+  // A deleted thread has no votes to read: the chat is leaving it.
+  const isDeleted = useChatStore((state) =>
+    state.deletedThreadIds.has(threadId),
+  );
   const votes = useEndpoint(
     { GET: definition.GET },
     {
@@ -176,9 +180,15 @@ export function ThreadHeaderVote({
         queryOptions: {
           // Sending the first message adopts a provisional ID before the
           // server creates the thread. The vote read needs the persisted row.
-          enabled: !isPendingCreate,
+          enabled: !isPendingCreate && !isDeleted,
           staleTime: 0,
           onError: ({ error }) => {
+            // Deleted elsewhere (another tab or device) while this tab
+            // missed the event: the chat leaves the thread.
+            if (error.gone === true) {
+              useChatStore.getState().markThreadDeleted(threadId);
+              return;
+            }
             if (
               error.errorType.errorKey ===
               ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
@@ -193,7 +203,7 @@ export function ThreadHeaderVote({
     user,
   );
   const data = votes.read.data;
-  if (isPendingCreate || !data) {
+  if (isPendingCreate || isDeleted || !data) {
     return null;
   }
 

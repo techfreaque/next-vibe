@@ -12,10 +12,18 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads, chatThreadVotes } from "../../../db";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
+import {
+  isOwnDeletedPrivateThread,
+  lookupThreadDeletion,
+  refererThreadRootFolder,
+  threadGoneFlag,
+} from "../messages/thread-deletion";
 import { canReadThread } from "../read-access";
 import type { ThreadVote, ThreadVoteDirection } from "./definition";
 import type { ThreadVoteT } from "./i18n";
@@ -27,6 +35,7 @@ export class ThreadVoteRepository {
     t: ThreadVoteT,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    referer: string | null,
     direction?: ThreadVoteDirection,
   ): Promise<ResponseType<ThreadVote>> {
     const notFound = fail({
@@ -40,7 +49,31 @@ export class ThreadVoteRepository {
         .where(eq(chatThreads.id, threadId))
         .limit(1);
       if (!thread) {
-        return notFound;
+        // Same rule as the message list: a tombstoned thread is gone for
+        // good, and its owner's stale tab (the chat header's vote read)
+        // asking again is an outcome. The input names no root folder, so
+        // the page that asked supplies it.
+        const deletionEvidence = await lookupThreadDeletion(threadId);
+        const failure = fail({
+          message: t("threadVote.notFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+          gone: threadGoneFlag(deletionEvidence),
+        });
+        const refererRootFolder = refererThreadRootFolder(referer, threadId);
+        if (
+          isOwnDeletedPrivateThread(deletionEvidence, user, refererRootFolder)
+        ) {
+          logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
+            operation: direction === undefined ? "read-votes" : "vote",
+            refusalDetail: {
+              requestedRootFolder: refererRootFolder,
+              threadId,
+              ...deletionEvidence,
+            },
+          });
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
       const consent = await requirePublicFolderConsent(
         thread.rootFolderId,

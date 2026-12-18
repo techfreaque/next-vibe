@@ -10,6 +10,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -75,4 +76,39 @@ export function isOwnDeletedPrivateThread(
     !user.isPublic &&
     requestedRootFolder === DefaultFolderId.PRIVATE
   );
+}
+
+/**
+ * The root folder of the same-origin chat page that sent this request, when
+ * that page shows the requested thread (`/<locale>/threads/<root>/<id>`).
+ * For endpoints whose input names no root folder (thread votes), so the
+ * owner-only private rule above can still apply. Anything else is null.
+ */
+export function refererThreadRootFolder(
+  referer: string | null | undefined,
+  threadId: string,
+): DefaultFolderId | null {
+  const referrer = URL.parse(referer ?? "");
+  if (
+    referrer === null ||
+    referrer.origin !== URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin
+  ) {
+    return null;
+  }
+  const match = referrer.pathname.match(
+    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?threads\/([^/]+)\/([0-9a-f-]{36})\/?$/i,
+  );
+  if (!match || match[2]?.toLowerCase() !== threadId.toLowerCase()) {
+    return null;
+  }
+  const root = match[1];
+  return root !== undefined && isDefaultFolderId(root) ? root : null;
+}
+
+const defaultFolderIds: ReadonlySet<string> = new Set<string>(
+  Object.values(DefaultFolderId),
+);
+
+function isDefaultFolderId(value: string): value is DefaultFolderId {
+  return defaultFolderIds.has(value);
 }
