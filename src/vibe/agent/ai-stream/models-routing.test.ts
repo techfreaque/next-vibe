@@ -34,6 +34,7 @@ import {
   FULL_LENGTH_OUTPUT_TOKENS,
   hasReducedOutputLimit,
   getChatModelForUser,
+  getOwnerChatPriceRoute,
   getEffectiveRoutePrice,
   getProviderSettlementFactor,
   PROVIDER_SETTLEMENT_FACTORS,
@@ -728,5 +729,46 @@ describe("output limits per route", () => {
     expect(
       unknown.filter((entry) => !RETIRED_WITHOUT_LIMIT.has(entry)),
     ).toEqual([]);
+  });
+});
+
+describe("owner price route", () => {
+  const owner: JwtPayloadType = {
+    isPublic: false,
+    id: "00000000-0000-4000-8000-000000000002",
+    leadId: "00000000-0000-4000-8000-000000000003",
+    roles: [UserPermissionRole.CUSTOMER, UserPermissionRole.ADMIN],
+  };
+  const withClaudeCode: AgentEnvAvailability = {
+    ...directOnly,
+    claudeCode: true,
+  };
+
+  it("shows the owner the route their turn runs on, nobody else", () => {
+    const listed = chatModelOptionsIndex[ChatModelId.CLAUDE_OPUS_5_5];
+    expect(listed?.apiProvider).toBe(ApiProvider.NANO_GPT);
+    const priced = getOwnerChatPriceRoute(
+      ChatModelId.CLAUDE_OPUS_5_5,
+      owner,
+      withClaudeCode,
+    );
+    expect(priced).toBe(
+      getChatModelForUser(ChatModelId.CLAUDE_OPUS_5_5, owner, withClaudeCode),
+    );
+    expect(priced?.apiProvider).toBe(ApiProvider.CLAUDE_CODE);
+    expect(
+      getOwnerChatPriceRoute(ChatModelId.CLAUDE_OPUS_5_5, owner, directOnly)
+        ?.apiProvider,
+    ).toBe(ApiProvider.NANO_GPT);
+    expect(
+      getOwnerChatPriceRoute(
+        ChatModelId.CLAUDE_OPUS_5_5,
+        publicUser,
+        withClaudeCode,
+      ),
+    ).toBeUndefined();
+    expect(
+      getOwnerChatPriceRoute("not-a-chat-model", owner, withClaudeCode),
+    ).toBeUndefined();
   });
 });

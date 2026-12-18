@@ -11,6 +11,7 @@ import {
   getProviderPrice,
   getProviderSettlementFactor,
   isModelProviderAvailable,
+  isOwnerViewer,
   type ModelDefinition,
   type ModelOptionBase,
   type ModelOptionCreditBased,
@@ -479,6 +480,29 @@ export function getChatModelForUser(
     usable[0] ??
     getChatModelById(modelId)
   );
+}
+
+/** True for an id of the chat model catalog. */
+export function isChatModelId(id: string): id is ChatModelId {
+  return Object.hasOwn(chatModelDefinitions, id);
+}
+
+/**
+ * The route a price shown to the metered owner must describe: the route
+ * their own turn for `modelId` runs on (getChatModelForUser, the server's
+ * turn setup resolution, admin-only subscription routes such as Claude Code
+ * included). Undefined for every other viewer and for non-chat ids, so those
+ * keep the listed price unchanged.
+ */
+export function getOwnerChatPriceRoute(
+  modelId: string,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ChatModelOption | undefined {
+  if (!isOwnerViewer(user) || !isChatModelId(modelId)) {
+    return undefined;
+  }
+  return getChatModelForUser(modelId, user, availability);
 }
 
 /**

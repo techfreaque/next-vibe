@@ -48,6 +48,7 @@ import {
   chatModelOptionsPool,
   filterChatModels,
   getBestChatModel,
+  getOwnerChatPriceRoute,
 } from "../../ai-stream/models";
 import {
   AudioVisionModelId,
@@ -380,6 +381,8 @@ interface ModelCardProps {
   nameClassName?: string;
   /** Viewer is the metered owner: subscription routes show no credit price */
   viewerIsOwner?: boolean;
+  /** Route the price describes when it is not `model` (the owner's served route) */
+  priceModel?: AnyModelOptionWithVision;
 }
 
 export function ModelCard({
@@ -395,6 +398,7 @@ export function ModelCard({
   locale,
   nameClassName,
   viewerIsOwner = false,
+  priceModel,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -445,7 +449,7 @@ export function ModelCard({
             ) : (
               <ModelCreditDisplay
                 modelId={model.id}
-                modelOption={model}
+                modelOption={priceModel ?? model}
                 variant="badge"
                 badgeVariant={selected ? "outline" : "secondary"}
                 className="text-xs h-5"
@@ -522,6 +526,7 @@ function ProviderChips({
   onSelect,
   disabled,
   availability,
+  user,
   locale,
   t,
 }: {
@@ -530,6 +535,7 @@ function ProviderChips({
   onSelect: (id: AnyModelId) => void;
   disabled: boolean;
   availability: AgentEnvAvailability;
+  user: JwtPayloadType;
   locale: CountryLanguage;
   t: ReturnType<typeof scopedTranslation.scopedT>["t"];
 }): JSX.Element {
@@ -546,7 +552,9 @@ function ProviderChips({
           pooled.length > 0
             ? pooled
             : (group.providersById.get(option.id) ?? [option]);
+        // Chat: the route the owner's turn runs on (server resolution)
         const routed =
+          getOwnerChatPriceRoute(option.id, user, availability) ??
           entries.find((e) => isProviderAvailable(e, availability)) ??
           entries[0] ??
           option;
@@ -1644,14 +1652,17 @@ export function ModelSelector({
           };
         }
         case ModelSortField.PRICE: {
-          if (isAdmin && ownerSubscriptionName(model) !== null) {
+          // The owner's rows are priced by the route their turn runs on.
+          const priced =
+            getOwnerChatPriceRoute(model.id, user, availability) ?? model;
+          if (isAdmin && ownerSubscriptionName(priced) !== null) {
             // The owner pays no credits on their own subscription.
             return { value: 0, label: t("creditDisplay.subscription.badge") };
           }
-          const cost = getModelPrice(model);
+          const cost = getModelPrice(priced);
           return {
             value: cost,
-            label: hasVariableSttPrice(model.id, model.apiProvider)
+            label: hasVariableSttPrice(priced.id, priced.apiProvider)
               ? t("creditDisplay.badge.variablePrice")
               : cost === 0
                 ? t("selector.free")
@@ -1726,7 +1737,15 @@ export function ModelSelector({
     }
 
     return buckets;
-  }, [searchFilteredModels, sortBy, sortDirection, t, availability, isAdmin]);
+  }, [
+    searchFilteredModels,
+    sortBy,
+    sortDirection,
+    t,
+    availability,
+    isAdmin,
+    user,
+  ]);
 
   // Get display models (limited or all)
   // Always grouped (by provider in default view, by tier when sort is active)
@@ -1849,6 +1868,10 @@ export function ModelSelector({
             t={t}
             locale={locale}
             viewerIsOwner
+            priceModel={
+              getOwnerChatPriceRoute(representative.id, user, availability) ??
+              representative
+            }
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -1857,6 +1880,7 @@ export function ModelSelector({
               onSelect={handleModelSelect}
               disabled={readOnly}
               availability={availability}
+              user={user}
               locale={locale}
               t={t}
             />
@@ -1988,7 +2012,10 @@ export function ModelSelector({
             </Div>
             <ModelCreditDisplay
               modelId={bestModel.id}
-              modelOption={bestModel}
+              modelOption={
+                getOwnerChatPriceRoute(bestModel.id, user, availability) ??
+                bestModel
+              }
               variant="badge"
               badgeVariant="secondary"
               className="text-xs h-5 shrink-0 bg-background/60"
@@ -2523,7 +2550,13 @@ export function ModelSelectorTrigger({
                   </Span>
                   <ModelCreditDisplay
                     modelId={resolvedModel.id}
-                    modelOption={resolvedModel}
+                    modelOption={
+                      getOwnerChatPriceRoute(
+                        resolvedModel.id,
+                        user,
+                        availability,
+                      ) ?? resolvedModel
+                    }
                     variant="text"
                     className="text-xs text-muted-foreground"
                     locale={locale}

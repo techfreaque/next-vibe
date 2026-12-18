@@ -12,6 +12,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -34,11 +35,15 @@ import {
   freePlanMessageCount,
 } from "@/products/credit-money";
 
-import { chatModelOptionsIndex } from "../../ai-stream/models";
+import {
+  chatModelOptionsIndex,
+  getOwnerChatPriceRoute,
+} from "../../ai-stream/models";
 import {
   COMPACT_TRIGGER,
   getCompactTriggerCap,
 } from "../../ai-stream/repository/core/constants";
+import { useProviderAvailability } from "../../env-availability-store";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
 import {
@@ -58,6 +63,7 @@ import {
   estimateTurnCredits,
   getEstimatedImageOutputTokens,
   getModelPrice,
+  isOwnerViewer,
   type ModelOptionTokenBased,
   ownerSubscriptionName,
   PRICE_REFERENCE_STT_SECONDS,
@@ -820,5 +826,28 @@ export function ModelCreditDisplay({
         </PopoverContent>
       </Popover>
     </Div>
+  );
+}
+
+/**
+ * ModelCreditDisplay for a known viewer, by model id. The metered owner sees
+ * the price of the route their own turn runs on (getOwnerChatPriceRoute), so
+ * a model served by their Claude Code or Codex login shows the subscription,
+ * not a paid sibling route's credits. Every other viewer gets exactly the
+ * plain ModelCreditDisplay. Needs an AgentAvailabilityProvider above it.
+ */
+export function ViewerModelCreditDisplay({
+  user,
+  ...props
+}: Omit<ModelCreditDisplayProps, "modelOption" | "viewerIsOwner"> & {
+  user: JwtPayloadType;
+}): JSX.Element {
+  const availability = useProviderAvailability();
+  return (
+    <ModelCreditDisplay
+      {...props}
+      modelOption={getOwnerChatPriceRoute(props.modelId, user, availability)}
+      viewerIsOwner={isOwnerViewer(user)}
+    />
   );
 }

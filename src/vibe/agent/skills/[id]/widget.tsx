@@ -120,7 +120,7 @@ import {
 } from "../../image-generation/models";
 import { type AnyModelOptionWithVision } from "../../models/all-models";
 import { modelProviders } from "../../models/models";
-import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
+import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
 import {
   ModelSelector,
   ModelSelectorTrigger,
@@ -502,11 +502,13 @@ function ModelCard({
   model,
   slot,
   locale,
+  user,
   nameClassName,
 }: {
   model: AnyModelOptionWithVision;
   slot: string;
   locale: CountryLanguage;
+  user: ReturnType<typeof useWidgetContext>["user"];
   nameClassName?: string;
 }): React.JSX.Element {
   const provider = modelProviders[model.provider];
@@ -577,11 +579,12 @@ function ModelCard({
               "·"
             }
           </Span>
-          <ModelCreditDisplay
+          <ViewerModelCreditDisplay
             modelId={model.id}
             variant="text"
             className="text-xs opacity-45 leading-none"
             locale={locale}
+            user={user}
           />
         </Div>
       </Div>
@@ -1464,11 +1467,12 @@ function VariantCard({
                   aria-hidden
                   className="h-1 w-1 shrink-0 rounded-full bg-current opacity-40"
                 />
-                <ModelCreditDisplay
+                <ViewerModelCreditDisplay
                   modelId={resolved.chat.id}
                   variant="text"
                   className="text-xs text-muted-foreground"
                   locale={locale}
+                  user={user}
                 />
               </Span>
             </Div>
@@ -1568,6 +1572,7 @@ function VariantCard({
                 model={resolved.chat}
                 slot={t("get.models.slots.chat")}
                 locale={locale}
+                user={user}
               />
             </ModelGroup>
           )}
@@ -1583,6 +1588,7 @@ function VariantCard({
                   model={resolved.imageVision}
                   slot={t("get.models.slots.imageVision")}
                   locale={locale}
+                  user={user}
                 />
               )}
               {resolved.videoVision && (
@@ -1590,6 +1596,7 @@ function VariantCard({
                   model={resolved.videoVision}
                   slot={t("get.models.slots.videoVision")}
                   locale={locale}
+                  user={user}
                 />
               )}
             </ModelGroup>
@@ -1606,6 +1613,7 @@ function VariantCard({
                   model={resolved.stt}
                   slot={t("get.models.slots.stt")}
                   locale={locale}
+                  user={user}
                 />
               )}
               {resolved.tts && (
@@ -1613,6 +1621,7 @@ function VariantCard({
                   model={resolved.tts}
                   slot={t("get.models.slots.tts")}
                   locale={locale}
+                  user={user}
                 />
               )}
               {resolved.audioVision && (
@@ -1620,6 +1629,7 @@ function VariantCard({
                   model={resolved.audioVision}
                   slot={t("get.models.slots.audioVision")}
                   locale={locale}
+                  user={user}
                 />
               )}
             </ModelGroup>
@@ -1636,6 +1646,7 @@ function VariantCard({
                   model={resolved.imageGen}
                   slot={t("get.models.slots.imageGen")}
                   locale={locale}
+                  user={user}
                 />
               )}
               {resolved.musicGen && (
@@ -1643,6 +1654,7 @@ function VariantCard({
                   model={resolved.musicGen}
                   slot={t("get.models.slots.musicGen")}
                   locale={locale}
+                  user={user}
                 />
               )}
               {resolved.videoGen && (
@@ -1650,6 +1662,7 @@ function VariantCard({
                   model={resolved.videoGen}
                   slot={t("get.models.slots.videoGen")}
                   locale={locale}
+                  user={user}
                 />
               )}
             </ModelGroup>

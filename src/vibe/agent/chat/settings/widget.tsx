@@ -97,7 +97,7 @@ import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-c
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
 import { formatContextWindow } from "../../models/context-window";
-import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
+import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { SpeechLanguageSelect } from "../../shared/speech-language-select";
 import { TurnCreditLimitInput } from "../../shared/turn-credit-limit-input";
 import { DEFAULT_SKILLS } from "../../skills/config";
@@ -656,12 +656,15 @@ function FavSlotCollapsed({
   locale,
   placeholder,
   costLabel,
+  user,
 }: {
   fav: FavoriteCard | null;
   open: boolean;
   onToggleOpen: () => void;
   disabled: boolean;
   locale: CountryLanguage;
+  /** Viewer: the owner sees their subscription on subscription routes */
+  user: JwtPayloadType;
   placeholder: string;
   /** Replaces the per-message model price (pulse slots: per-session limits) */
   costLabel?: string;
@@ -721,8 +724,9 @@ function FavSlotCollapsed({
                 fav.modelId && (
                   <>
                     <Div className="h-1 w-1 rounded-full bg-muted-foreground/40 shrink-0" />
-                    <ModelCreditDisplay
+                    <ViewerModelCreditDisplay
                       modelId={fav.modelId}
+                      user={user}
                       variant="text"
                       className="text-xs text-muted-foreground"
                       locale={locale}
@@ -834,6 +838,7 @@ function PulseFavSlot({
         locale={locale}
         placeholder={placeholder}
         costLabel={costLabel}
+        user={user}
       />
       {open && (
         <Div className="rounded-xl border overflow-hidden">

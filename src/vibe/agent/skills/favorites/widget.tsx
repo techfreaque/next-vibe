@@ -78,8 +78,7 @@ import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attr
 import { useModelSelectorState } from "../../chat/model-selector-state";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";
-import { isOwnerViewer } from "../../models/models";
-import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
+import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { ShareSkillDialog } from "../[id]/share-skill";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
@@ -517,13 +516,13 @@ const VariantRow = React.memo(function VariantRow({
                     aria-hidden
                     className="hidden h-1 w-1 shrink-0 rounded-full bg-current opacity-40 sm:block"
                   />
-                  <ModelCreditDisplay
+                  <ViewerModelCreditDisplay
                     modelId={item.modelId}
                     variant="text"
                     interactive={false}
                     className="shrink-0 tabular-nums"
                     locale={deps.locale}
-                    viewerIsOwner={isOwnerViewer(deps.user)}
+                    user={deps.user}
                   />
                 </>
               ) : null}

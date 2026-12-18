@@ -71,7 +71,7 @@ import { useChatSettings } from "../chat/settings/hooks";
 import { parseSkillId } from "../chat/slugify";
 import { useProviderAvailability } from "../env-availability-store";
 import { getAvailableChatModelCount } from "../models/all-models";
-import { ModelCreditDisplay } from "../models/widget/model-credit-display";
+import { ViewerModelCreditDisplay } from "../models/widget/model-credit-display";
 import skillDetailDefinitions from "./[id]/definition";
 import { useSkillCreateActionRef } from "./create-action-context";
 import type definition from "./definition";
@@ -1270,11 +1270,12 @@ export function VariantRow({
 
             {/* Credits */}
             {char.modelId && (
-              <ModelCreditDisplay
+              <ViewerModelCreditDisplay
                 modelId={char.modelId}
                 variant="text"
                 className="text-xs text-muted-foreground"
                 locale={locale}
+                user={user}
               />
             )}
           </Div>
@@ -1560,11 +1561,12 @@ export function SkillCard({
                 <Span className="text-xs text-muted-foreground">
                   {t("get.response.skills.skill.separator.content")}
                 </Span>
-                <ModelCreditDisplay
+                <ViewerModelCreditDisplay
                   modelId={char.modelId}
                   variant="text"
                   className="text-xs text-muted-foreground"
                   locale={locale}
+                  user={user}
                 />
               </Span>
             )}
@@ -2285,6 +2287,7 @@ export function SkillFavoriteActions({
                 handleActivateFavorite={handleActivateFavorite}
                 isActivating={isActivating}
                 logger={logger}
+                user={user}
                 locale={locale}
               />
             </Div>
@@ -2313,6 +2316,7 @@ export function FavoritesList({
   handleActivateFavorite,
   isActivating,
   logger,
+  user,
   locale,
 }: {
   favoriteIds: string[];
@@ -2323,6 +2327,7 @@ export function FavoritesList({
   ) => Promise<void>;
   isActivating: boolean;
   logger: ReturnType<typeof useWidgetContext>["logger"];
+  user: ReturnType<typeof useWidgetContext>["user"];
   locale: ReturnType<typeof useWidgetContext>["locale"];
 }): React.JSX.Element {
   const { favorites } = useChatFavorites(logger, {
@@ -2409,11 +2414,12 @@ export function FavoritesList({
                 <Span className="truncate">{fav.modelInfo}</Span>
                 {fav.modelId && (
                   <>
-                    <ModelCreditDisplay
+                    <ViewerModelCreditDisplay
                       modelId={fav.modelId}
                       variant="text"
                       className="text-xs"
                       locale={locale}
+                      user={user}
                     />
                   </>
                 )}
