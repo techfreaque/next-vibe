@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { type WarmableTask, warmCronTasks } from "./boot-warmup";
+import {
+  type WarmableTask,
+  warmCronRouteHandlers,
+  warmCronTasks,
+} from "./boot-warmup";
 
 function cron(
   id: string,
@@ -75,5 +79,32 @@ describe("warmCronTasks", () => {
       "boot-warmup:meta",
       "boot-warmup:broken",
     ]);
+  });
+});
+
+describe("warmCronRouteHandlers", () => {
+  it("loads each enabled cron route once and names the ones that did not load", async () => {
+    const loaded: string[] = [];
+    const failed = await warmCronRouteHandlers(
+      async () => ["task-watchdog-sweep", "stale-run-reaper", "ai-run", "ai-run", "gone"],
+      async (routeId) => {
+        loaded.push(routeId);
+        if (routeId === "stale-run-reaper") {
+          throw new Error("import failed");
+        }
+        return routeId !== "gone";
+      },
+    );
+    expect(loaded).toEqual(["task-watchdog-sweep", "stale-run-reaper", "ai-run", "gone"]);
+    expect(failed).toEqual(["stale-run-reaper", "gone"]);
+  });
+
+  it("reports a warm-up's parts that were not warmed under its label", async () => {
+    const result = await warmCronTasks(
+      () => () => undefined,
+      async () => [],
+      [{ label: "cron-route-handlers", run: async () => ["gone"] }],
+    );
+    expect(result).toEqual({ warmed: [], failed: ["cron-route-handlers:gone"] });
   });
 });

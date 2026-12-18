@@ -11,7 +11,8 @@ export interface WarmableTask {
 /** A boot warm-up that belongs to no cron task but whose first use lands under traffic. */
 export interface BootWarmup {
   label: string;
-  run: () => Promise<void>;
+  /** Resolves with the parts that could not be warmed, if any. */
+  run: () => Promise<readonly string[] | void>;
 }
 
 /**
@@ -21,12 +22,75 @@ export interface BootWarmup {
  * (158 ms thread CPU, 4% steal, hot frame help-tool/repository.ts metadata
  * import), with HTTP and WS waiting behind it.
  */
+/**
+ * The first pulse after boot imports the route module of every DB cron task
+ * it runs (`cron-route-import:*`). Prod M6a3zrltE9lLTrr4 (2026-12-15 01:39,
+ * uptime 40 s, 10 s after warm-up): 114 ms stall inside
+ * cron-route-import:task-watchdog-sweep; T1d7Ynbz74TJEciU (2026-12-16 15:27,
+ * uptime 41 s): the stall's timer-aligned stack was the module evaluation of
+ * execute-tool/db.ts under stale-run-reaper. Import each enabled task's route
+ * once before the node serves, one module per event-loop turn.
+ * Returns the routes that could not be loaded.
+ */
+export async function warmCronRouteHandlers(
+  listRouteIds: () => Promise<readonly string[]> = enabledCronRouteIds,
+  load: (routeId: string) => Promise<boolean> = loadCronRouteHandler,
+): Promise<string[]> {
+  const failed: string[] = [];
+  for (const routeId of new Set(await listRouteIds())) {
+    const loaded = await load(routeId).catch(() => false);
+    if (!loaded) {
+      failed.push(routeId);
+    }
+    await yieldToEventLoop();
+  }
+  return failed;
+}
+
+async function enabledCronRouteIds(): Promise<string[]> {
+  const [{ db }, { cronTasks }, { eq }] = await Promise.all([
+    import("../../database"),
+    import("../cron/db"),
+    import("drizzle-orm"),
+  ]);
+  const rows = await db
+    .selectDistinct({ routeId: cronTasks.routeId })
+    .from(cronTasks)
+    .where(eq(cronTasks.enabled, true));
+  return rows.map(({ routeId }) => routeId);
+}
+
+async function loadCronRouteHandler(routeId: string): Promise<boolean> {
+  const [{ getFullPath }, { getRouteHandler }] = await Promise.all([
+    import("../../core/core-utils/path"),
+    import("@/generated/routes/handlers"),
+  ]);
+  const path = getFullPath(routeId);
+  return path !== null && (await getRouteHandler(path)) !== null;
+}
+
 export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [
   {
     label: "help-tool-metadata-en",
     run: async (): Promise<void> => {
       await import("@/generated/endpoints/meta/en");
     },
+  },
+  {
+    // The first scheduled AI run imports the 29 prompt fragment modules and
+    // their i18n (prod JdxuB3FTEkcAuMup 2026-12-15 01:39, uptime 48 s: 575 ms
+    // in cron:ai-run, hot frames loadAllPromptFragments and the module
+    // evaluation of platforms/web/health/i18n).
+    label: "prompt-fragment-modules",
+    run: async (): Promise<void> => {
+      await import("@/generated/prompt-fragments/server");
+    },
+  },
+  {
+    label: "cron-route-handlers",
+    // The pulse logs an unknown route or a missing handler itself when the
+    // task runs; the boot log names the routes that did not load here.
+    run: (): Promise<string[]> => warmCronRouteHandlers(),
   },
 ];
 
@@ -67,8 +131,12 @@ export async function warmCronTasks(
   for (const { label, run } of extraWarmups) {
     const endPhase = beginPhase(`boot-warmup:${label}`);
     try {
-      await run();
-      warmed.push(label);
+      const notWarmed = (await run()) ?? [];
+      if (notWarmed.length === 0) {
+        warmed.push(label);
+      } else {
+        failed.push(...notWarmed.map((part) => `${label}:${part}`));
+      }
     } catch {
       failed.push(label);
     } finally {
