@@ -157,7 +157,11 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   } finally {
     clearTimeout(deadline);
     closeConnection(instanceId);
-    await server.stop(true);
+    // Every socket is closed by now (server close handlers ran for all of
+    // them), but Bun 1.3 keeps pendingWebSockets at 1 for the socket the
+    // server closed from its own message handler, so awaiting stop() never
+    // resolves and the test timed out after its last assertion passed.
+    void server.stop(true);
     await pg.close();
   }
 }, 15_000);

@@ -139,7 +139,10 @@ async function loadConnectionConfig(
     syncCursors: row.syncCursors ?? null,
     pushCursors: row.pushCursors ?? null,
     // These CN tests exercise the WS lifecycle, so present as reverse-ws.
-    transportMode: row.transportMode ?? "reverse-ws",
+    // The column is NOT NULL and connectToHermes stores direct-http, so a
+    // `?? "reverse-ws"` fallback never applied: openConnection() then ran
+    // only the HTTP pull and never opened a socket (CN1-CN9 timed out).
+    transportMode: "reverse-ws",
     remoteTransportMode: row.remoteTransportMode ?? null,
   };
 }
