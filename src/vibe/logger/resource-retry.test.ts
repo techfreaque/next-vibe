@@ -10,6 +10,7 @@ import {
   recordExternalImageFallback,
 } from "./client-context";
 import {
+  isHiddenDecodeFailedSameOriginMedia,
   isImageRetryAwaitingLoad,
   isRetryableAttachmentImageBody,
   isRetryableUnansweredSameOriginMedia,
@@ -133,6 +134,52 @@ describe("isRetryableUnansweredSameOriginMedia", () => {
       isRetryableUnansweredSameOriginMedia({
         ...base,
         resourceSourceKind: "empty",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isHiddenDecodeFailedSameOriginMedia", () => {
+  // MWsF3uukeArgXUgJ: iPhone chat video, bytes from our edge, decode error
+  // while the tab was in the background
+  const base = {
+    tag: "video",
+    applicationBundle: false,
+    visibilityAtFailure: "hidden" as const,
+    resourceOrigin: "same-origin",
+    mediaErrorCode: 3,
+  };
+
+  it("reloads our own player that failed to decode in a hidden tab", () => {
+    expect(isHiddenDecodeFailedSameOriginMedia(base)).toBe(true);
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({ ...base, tag: "audio" }),
+    ).toBe(true);
+  });
+
+  it("keeps visible, foreign, unsupported and non-media failures", () => {
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({
+        ...base,
+        visibilityAtFailure: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({
+        ...base,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({ ...base, mediaErrorCode: 4 }),
+    ).toBe(false);
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({ ...base, tag: "img" }),
+    ).toBe(false);
+    expect(
+      isHiddenDecodeFailedSameOriginMedia({
+        ...base,
+        applicationBundle: true,
       }),
     ).toBe(false);
   });

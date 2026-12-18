@@ -1980,6 +1980,34 @@ export function isRetryableUnansweredSameOriginMedia(details: {
   );
 }
 
+/** HTMLMediaElement MEDIA_ERR_DECODE. */
+const MEDIA_ERR_DECODE = 3;
+
+/**
+ * One of our own `<video>`/`<audio>` files that failed to decode while the tab
+ * was hidden. iOS Safari suspends a background tab's media pipeline: prod
+ * MWsF3uukeArgXUgJ (2026-12-17, iPhone, chat video) got its bytes from our
+ * edge and still ended in MEDIA_ERR_DECODE with the document hidden. A failed
+ * media element never reloads by itself, so the player stays dead when the
+ * user returns. The listener loads it once more when the tab is visible and
+ * reports the outcome of that retry. Visible decode failures keep the warning.
+ */
+export function isHiddenDecodeFailedSameOriginMedia(details: {
+  tag: string;
+  applicationBundle: boolean;
+  visibilityAtFailure: DocumentVisibilityState | null;
+  resourceOrigin: string | null;
+  mediaErrorCode: number | null;
+}): boolean {
+  return (
+    (details.tag === "video" || details.tag === "audio") &&
+    !details.applicationBundle &&
+    details.visibilityAtFailure === "hidden" &&
+    details.resourceOrigin === "same-origin" &&
+    details.mediaErrorCode === MEDIA_ERR_DECODE
+  );
+}
+
 /**
  * On a hidden document (e.g. mobile in-app WebView background tab, prod
  * 3A6zoOu_8NZ8t4sE), a cross-origin badge fallback swapped onto the same
@@ -2497,6 +2525,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         ...details,
         src,
       });
+      const retryableHiddenMediaDecode = isHiddenDecodeFailedSameOriginMedia({
+        tag,
+        applicationBundle,
+        visibilityAtFailure,
+        resourceOrigin: details.resourceOrigin,
+        mediaErrorCode: mediaDiagnostics?.mediaErrorCode ?? null,
+      });
       const retryTarget = media instanceof HTMLMediaElement ? media : target;
       // A transport receipt describes the bytes. The browser's load and CSP
       // events can arrive after the element error, even with HTTP 200.
@@ -2506,7 +2541,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         details.responseSource === "never-sent" ||
         (applicationBundle && (details.responseStatus ?? 0) === 0) ||
         image !== null ||
-        retryableUnanswered;
+        retryableUnanswered ||
+        retryableHiddenMediaDecode;
       const scriptLifecycleMetadata = (): {
         browserTransportDetail?: {
           scriptLoadLifecycle: ReturnType<
@@ -2667,7 +2703,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           !lateHttpError &&
           (retryableUnanswered ||
             retryablePublicImageBody ||
-            retryableAttachmentBody) &&
+            retryableAttachmentBody ||
+            retryableHiddenMediaDecode) &&
           retryAfterFailure === null &&
           visibleRetryStartedAt === null &&
           retryTarget.isConnected &&
