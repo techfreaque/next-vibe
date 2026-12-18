@@ -226,6 +226,28 @@ export function recordBrowserTransportFailure(
   recordSample(failures[transport], { requestId, at });
 }
 
+/**
+ * What this page's HTTP traffic saw since `since`: the latest request that
+ * got no answer at all, and whether any request got an answer from our edge.
+ */
+export function browserHttpPathSince(since: number): {
+  edgeAnswered: boolean;
+  lastFailure: { requestId: string; afterMs: number } | null;
+} {
+  let lastFailure: Failure | null = null;
+  for (const failure of failures.http) {
+    if (failure.at >= since && (!lastFailure || failure.at > lastFailure.at)) {
+      lastFailure = failure;
+    }
+  }
+  return {
+    edgeAnswered: edgeResponses.some(({ at }) => at >= since),
+    lastFailure: lastFailure
+      ? { requestId: lastFailure.requestId, afterMs: lastFailure.at - since }
+      : null,
+  };
+}
+
 export function nearbyBrowserTransportFailure(
   transport: Transport,
   at: number,

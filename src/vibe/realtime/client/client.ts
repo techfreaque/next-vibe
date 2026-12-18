@@ -37,6 +37,7 @@ import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
+  browserHttpPathSince,
   browserTransportComparison,
   onBrowserEdgeResponse,
   recordBrowserTransportFailure,
@@ -1295,6 +1296,28 @@ function reportDrop(
   ) {
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;
+  }
+  if (dropReportTrigger === "deadline" && pendingDrop !== null) {
+    const httpPath = browserHttpPathSince(pendingDrop.closedAtMs);
+    if (
+      (pendingDrop.sawOfflineDuringDrop || !isOnline()) &&
+      !httpPath.edgeAnswered &&
+      httpPath.lastFailure !== null
+    ) {
+      // The browser reported itself offline during this outage, and since the
+      // close no HTTP request reached our edge while one failed outright: the
+      // visitor's own network was down, for HTTP as much as for the socket
+      // (prod `8YJqDpD3i5wDO2Mv` 12-18 05:01: Android went offline at the
+      // close, two upgrades failed locally in 24-64 ms, the third hung 15 s,
+      // and an HTTP request failed 1 s before the deadline with no edge
+      // answer since the close). Any edge answer keeps it the error
+      // (`1-C1bOyhFP3vY6Wb`: an HTTP request reached the edge 3.3 s in).
+      logger.info(OperationalOutcome.WS_OUTAGE_VISITOR_NETWORK_DOWN, {
+        ...evidence,
+        httpFailureSinceClose: httpPath.lastFailure,
+      });
+      return;
+    }
   }
   logger.error(
     dropReportTrigger === "deadline"
