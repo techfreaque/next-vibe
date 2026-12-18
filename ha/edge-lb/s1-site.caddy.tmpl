@@ -8,6 +8,9 @@
 #   docker exec caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile
 # Server 2 carries the mirror image as labels (docker-compose.s2-edge.yml).
 # Import /data/ha-routing/cleartext-options.caddy in S1's existing global options.
+# Also keep `servers { protocols h1 h2 }` there, as S2's carrier does: neither
+# box publishes UDP 443, so an HTTP/3 listener only advertises an Alt-Svc h3
+# that no browser can reach (S1 did until 2026-12-18).
 #
 # Both local listeners bind loopback inside Caddy. The remote lane uses
 # verified HTTPS to the peer's public IP and can survive a WireGuard outage.
