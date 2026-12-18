@@ -319,6 +319,10 @@ export const OperationalOutcome = {
     "[AI Stream] Provider attempt failed and the SDK retry succeeded",
   REMOTE_WAIT_UPGRADED_TO_WAKE_UP:
     "[RouteExecute] Remote inline wait ended, the parked thread resumes on the result",
+  // Our own media whose file went with a deleted thread: the image answered
+  // 404 and its component shows the "media unavailable" placeholder.
+  UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN:
+    "[media] Unavailable media placeholder shown for a deleted file",
   CHAT_ATTACHMENT_FILE_GONE:
     "[chat] Attachment file was gone before it could be read",
   // pdf.js rebuilt the xref and the file holds no document catalog anywhere:
@@ -378,6 +382,11 @@ export const OperationalOutcome = {
     "Endpoint write stored by the server, browser lost the response",
   HTTP_WRITE_RECOVERED_AFTER_LOSS:
     "Endpoint write lost before any response, delivered by its one resend",
+  // A write the browser never sent because the device was offline; its one
+  // retry, if any, got a refusal; the user was asked to try again
+  // (call-api.ts isOfflineUnsentWrite).
+  HTTP_WRITE_LOST_OFFLINE:
+    "Endpoint write not sent while the device was offline, user asked to retry",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
     "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
@@ -579,6 +588,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+  OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
@@ -602,6 +612,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
   OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+  OperationalOutcome.UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN,
   OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE,
   OperationalOutcome.CHAT_DELETE_ALREADY_GONE,
 ]);

@@ -79,6 +79,7 @@ import {
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
+  isUnavailableMediaFallback,
   pendingExternalFallbackImage,
 } from "./client-context";
 import type { ErrorSourceInput, ErrorSourceResult } from "./error-source";
@@ -667,6 +668,7 @@ const INJECTED_SNIPPET_HELPER_GLOBALS: ReadonlySet<string> = new Set([
 const INJECTED_SNIPPET_DECLARED_GLOBALS: ReadonlySet<string> = new Set([
   "JSInterface",
 ]);
+const OBFUSCATOR_HELPER_NAME = /^_0x[0-9a-f]{4,8}$/;
 // Chromium `at <anonymous>:1:1`, Firefox `@<anonymous code>:1:1`.
 const ANONYMOUS_EVAL_FRAME =
   /^\s*(?:at\s+|@)?<anonymous(?: code)?>:\d+:\d+\s*$/;
@@ -720,6 +722,14 @@ export function injectedSnippetGlobal(
         : undefined;
   if (!name) {
     return null;
+  }
+  // javascript-obfuscator names its helpers `_0x` + hex. Our build emits no
+  // such identifier (r1218p .next-prod: 0 files match /_0x[0-9a-f]{6}/), so
+  // an anonymous snippet missing one is a userscript or add-on (prod
+  // AzCI0xzoDybXLq7F + 6 siblings 12-18: `_0x26c802 is not defined` at
+  // `<anonymous>:1:202` on every page one visitor opened).
+  if (errorName === "ReferenceError" && OBFUSCATOR_HELPER_NAME.test(name)) {
+    return name;
   }
   const known =
     errorName === "ReferenceError"
@@ -2954,14 +2964,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               hiddenDecodedExternalFallback,
           })
         ) {
-          logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK, {
-            // Which third-party host failed and how: a slow badge host shows
-            // here instead of as a broken-image warning.
-            failedHost: externalHostOf(src),
-            responseStatus: details.responseStatus,
-            durationMs: details.durationMs,
-            resourceFailureKind: details.resourceFailureKind,
-          });
+          logger.info(
+            isUnavailableMediaFallback(event)
+              ? OperationalOutcome.UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN
+              : OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
+            {
+              // Which third-party host failed and how: a slow badge host shows
+              // here instead of as a broken-image warning.
+              failedHost: externalHostOf(src),
+              responseStatus: details.responseStatus,
+              durationMs: details.durationMs,
+              resourceFailureKind: details.resourceFailureKind,
+            },
+          );
           return;
         }
         const fallbackCopyTransfer =

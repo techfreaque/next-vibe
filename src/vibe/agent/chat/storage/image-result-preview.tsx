@@ -5,7 +5,10 @@ import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { type JSX, useState } from "react";
 
-import { DeletedMediaPlaceholder } from "./deleted-media-placeholder";
+import {
+  DeletedMediaPlaceholder,
+  useUnavailableMediaFallback,
+} from "./deleted-media-placeholder";
 
 export function ImageResultPreview({
   src,
@@ -19,9 +22,16 @@ export function ImageResultPreview({
   locale: CountryLanguage;
 }): JSX.Element {
   const [unavailable, setUnavailable] = useState(false);
+  const unavailableFallback = useUnavailableMediaFallback(src, unavailable);
   return (
     <>
-      {unavailable && <DeletedMediaPlaceholder locale={locale} unavailable />}
+      {unavailable && (
+        <DeletedMediaPlaceholder
+          locale={locale}
+          unavailable
+          id={unavailableFallback.fallbackId}
+        />
+      )}
       {/* Keep the element mounted so the browser's image recovery can finish. */}
       <ExternalLink
         href={src}
@@ -39,6 +49,7 @@ export function ImageResultPreview({
           loading={unavailable ? "eager" : undefined}
           className="max-h-[28rem] w-full object-contain"
           onError={() => setUnavailable(true)}
+          onErrorEvent={unavailableFallback.onErrorEvent}
           onLoad={() => setUnavailable(false)}
         />
       </ExternalLink>

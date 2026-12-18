@@ -121,9 +121,14 @@ function waitUntilOnlineOrUnload(): Promise<boolean> {
 function isRetryableFavoriteFailure(failure: {
   message: string;
   errorType: { errorKey: string; errorCode: number };
+  cause?: { message: string };
 }): boolean {
   return (
     isBrowserNetworkLossMessage(failure.message) ||
+    // callApi shows apiUtils.errors.connectionLost and keeps the browser's
+    // own message ("Failed to fetch") as the cause.
+    (failure.cause !== undefined &&
+      isBrowserNetworkLossMessage(failure.cause.message)) ||
     failure.errorType.errorKey === "errorTypes.http_error" ||
     failure.errorType.errorCode >= 500
   );

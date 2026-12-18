@@ -206,6 +206,8 @@ export const translations: typeof enTranslations = {
       malformedResponse: "Błędna odpowiedź z {{url}}",
       recordTimeout:
         "Wczytywanie tego wpisu trwa zbyt długo. Spróbuj ponownie.",
+      connectionLost:
+        "Połączenie zostało przerwane. Sprawdź je i spróbuj ponownie.",
       requestFailed: "Żądanie do {{path}} nie powiodło się: {{error}}",
       endpointFailed: "{{reason}} — {{path}}: {{error}}",
     },

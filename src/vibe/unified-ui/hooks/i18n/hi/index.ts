@@ -201,6 +201,7 @@ export const translations: typeof enTranslations = {
       responseValidation: "सर्वर रिस्पॉन्स वैलिडेशन में विफल रहा: {{error}}",
       malformedResponse: "{{url}} से रिस्पॉन्स ग़लत फ़ॉर्मेट में है",
       recordTimeout: "यह रिकॉर्ड लोड होने में बहुत समय लगा। दोबारा कोशिश करें।",
+      connectionLost: "आपका कनेक्शन टूट गया। उसे जाँचें और दोबारा कोशिश करें।",
       requestFailed: "{{path}} की रिक्वेस्ट विफल रही: {{error}}",
       endpointFailed: "{{reason}}, {{path}}: {{error}}",
     },

@@ -1773,6 +1773,28 @@ describe("isInjectedSnippetHelperException", () => {
     ).toBe(true);
   });
 
+  it("matches an obfuscated userscript helper (prod AzCI0xzoDybXLq7F)", () => {
+    expect(
+      isInjectedSnippetHelperException({
+        isTrusted: true,
+        errorName: "ReferenceError",
+        errorMessage: "_0x26c802 is not defined",
+        errorStack:
+          "ReferenceError: _0x26c802 is not defined\n    at <anonymous>:1:202\n    at <anonymous>:1:342",
+      }),
+    ).toBe(true);
+    // The same name thrown from one of our bundles stays an error.
+    expect(
+      isInjectedSnippetHelperException({
+        isTrusted: true,
+        errorName: "ReferenceError",
+        errorMessage: "_0x26c802 is not defined",
+        errorStack:
+          "ReferenceError: _0x26c802 is not defined\n    at f (https://unbottled.ai/_next/static/chunks/a.js:1:2)",
+      }),
+    ).toBe(false);
+  });
+
   it("rejects app frames, other globals and untrusted events", () => {
     expect(
       isInjectedSnippetHelperException({

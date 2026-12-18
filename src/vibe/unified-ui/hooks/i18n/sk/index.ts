@@ -204,6 +204,8 @@ export const translations: typeof enTranslations = {
       responseValidation: "Odpoveď servera neprešla overením: {{error}}",
       malformedResponse: "Odpoveď z {{url}} má nesprávny formát",
       recordTimeout: "Načítanie záznamu trvá príliš dlho. Skúste to znova.",
+      connectionLost:
+        "Spojenie sa prerušilo. Skontrolujte ho a skúste to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already

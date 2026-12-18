@@ -312,6 +312,25 @@ export function pendingExternalFallbackImage(
     : null;
 }
 
+/**
+ * Failures whose fallback is our own "media unavailable" placeholder (the
+ * file was deleted with its thread). Same visibility rules as an external
+ * fallback; the listener names the outcome after the placeholder.
+ */
+const unavailableMediaFallbackEvents = new WeakSet<Event>();
+
+export function recordUnavailableMediaFallback(
+  failure: Event,
+  placeholder: HTMLElement,
+): void {
+  unavailableMediaFallbackEvents.add(failure);
+  recordExternalImageFallback(failure, placeholder);
+}
+
+export function isUnavailableMediaFallback(failure: Event): boolean {
+  return unavailableMediaFallbackEvents.has(failure);
+}
+
 export function hasVisibleExternalImageFallback(
   failure: Event,
   failedUrl: string | null = null,

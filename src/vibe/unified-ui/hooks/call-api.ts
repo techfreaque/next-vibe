@@ -39,6 +39,7 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
+  failInline,
   type ResponseType,
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -1233,6 +1234,35 @@ export function isOfflineReadLoss(evidence: {
   );
 }
 
+/**
+ * A write lost on a device the browser proved offline that never left the
+ * browser (no request start), and whose one retry, if it ran, got a 4xx
+ * refusal: no attempt was stored by the server.
+ */
+export function isOfflineUnsentWrite(
+  evidence: {
+    online?: LoggerMetadata;
+    offlineEventDuringRequest?: LoggerMetadata;
+    preRequestFailure?: LoggerMetadata;
+  },
+  retry: { outcome: string; status?: number | null } | undefined,
+): boolean {
+  const offline =
+    evidence.online === false || evidence.offlineEventDuringRequest === true;
+  if (!offline || typeof evidence.preRequestFailure !== "string") {
+    return false;
+  }
+  if (retry === undefined) {
+    return true;
+  }
+  return (
+    retry.outcome === "failed" &&
+    typeof retry.status === "number" &&
+    retry.status >= 400 &&
+    retry.status < 500
+  );
+}
+
 /** Size of a request body without reading files (multipart = sum of parts). */
 function describeRequestBody(
   body: string | FormData | undefined,
@@ -1899,6 +1929,22 @@ function reportApiFailure(
         onTransportFailureReported?.(diag.requestId);
       })
     ) {
+      return;
+    }
+    // A write the browser never sent because the device was offline (offline
+    // at the failure or an offline event during the request, and no request
+    // start), whose one retry, if any, got a refusal: nothing was stored, and
+    // the caller got apiUtils.errors.connectionLost asking to try again (prod
+    // H--Lb9H34NFqWjdB 12-18: login on a phone that dropped its network; the
+    // retry after `online` got the server's 403 but its 152-byte body was lost
+    // again; the edge delivered it in 84 ms).
+    if (
+      networkLoss &&
+      endpoint.method !== Methods.GET &&
+      isOfflineUnsentWrite(failureEvidence, diag.retryOutcome)
+    ) {
+      logger.info(OperationalOutcome.HTTP_WRITE_LOST_OFFLINE, context);
+      onTransportFailureReported?.(diag.requestId);
       return;
     }
     logger.error(
@@ -3502,12 +3548,28 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         errorType: ErrorResponseTypes.HTTP_ERROR,
       });
     }
+    const thrownMessage = parseError(error).message;
+    // The network dropped the request or its answer: tell the user what to
+    // do, keep the browser's own message as the cause for callers that retry
+    // network losses (isNetworkLossFailure).
+    if (!signal?.aborted && isBrowserNetworkLossMessage(thrownMessage)) {
+      return fail({
+        message: hooksTranslation
+          .scopedT(locale)
+          .t("apiUtils.errors.connectionLost"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        cause: failInline({
+          message: thrownMessage,
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      });
+    }
     return fail({
       message: hooksTranslation
         .scopedT(locale)
         .t("apiUtils.errors.requestFailed", {
           path: endpoint.path.join("/"),
-          error: parseError(error).message,
+          error: thrownMessage,
         }),
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });

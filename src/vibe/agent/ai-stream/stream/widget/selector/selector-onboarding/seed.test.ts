@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
+  failInline,
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -28,14 +29,17 @@ const user: JwtPayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
+// What callApi returns for a network loss: the user-facing message, the
+// browser's own message as the cause.
 const networkLoss = fail({
   message: hooksTranslation
     .scopedT(defaultLocale)
-    .t("apiUtils.errors.requestFailed", {
-      path: "vibe/agent/skills/favorites/create",
-      error: "Failed to fetch",
-    }),
+    .t("apiUtils.errors.connectionLost"),
   errorType: ErrorResponseTypes.INTERNAL_ERROR,
+  cause: failInline({
+    message: "Failed to fetch",
+    errorType: ErrorResponseTypes.INTERNAL_ERROR,
+  }),
 });
 
 const variant = {

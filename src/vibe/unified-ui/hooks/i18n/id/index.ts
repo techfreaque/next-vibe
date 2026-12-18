@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
       responseValidation: "Respons server gagal divalidasi: {{error}}",
       malformedResponse: "Format respons dari {{url}} tidak valid",
       recordTimeout: "Pemuatan data ini terlalu lama. Coba lagi.",
+      connectionLost: "Koneksi terputus. Periksa koneksi Anda lalu coba lagi.",
       requestFailed: "Permintaan ke {{path}} gagal: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already

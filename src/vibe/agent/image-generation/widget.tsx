@@ -49,7 +49,10 @@ import { useContext, useMemo, useState } from "react";
 
 import creditsDefinitions from "@/credits/definition";
 
-import { DeletedMediaPlaceholder } from "../chat/storage/deleted-media-placeholder";
+import {
+  DeletedMediaPlaceholder,
+  useUnavailableMediaFallback,
+} from "../chat/storage/deleted-media-placeholder";
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { useProviderAvailability } from "../env-availability-store";
 import { mediaRefusalQuote } from "../models/media-refusal";
@@ -220,6 +223,10 @@ export function ImageGenerationContainer({
     : undefined;
   const imageUnavailable =
     imageUrl !== undefined && imageUrl === unavailableImageUrl;
+  const unavailableFallback = useUnavailableMediaFallback(
+    imageUrl,
+    imageUnavailable,
+  );
 
   const modelSelection: ImageGenModelSelection | undefined = currentModelId
     ? {
@@ -665,7 +672,11 @@ export function ImageGenerationContainer({
           imageUrl && (
             <Div className="flex flex-col gap-3">
               {imageUnavailable ? (
-                <DeletedMediaPlaceholder locale={locale} unavailable />
+                <DeletedMediaPlaceholder
+                  locale={locale}
+                  unavailable
+                  id={unavailableFallback.fallbackId}
+                />
               ) : (
                 <Div className="overflow-hidden rounded-lg border bg-muted/20">
                   <Image
@@ -676,6 +687,7 @@ export function ImageGenerationContainer({
                     height={realSize?.h ?? 1024}
                     className="w-full object-contain"
                     onError={() => setUnavailableImageUrl(imageUrl)}
+                    onErrorEvent={unavailableFallback.onErrorEvent}
                     onLoad={() => setUnavailableImageUrl(undefined)}
                   />
                 </Div>

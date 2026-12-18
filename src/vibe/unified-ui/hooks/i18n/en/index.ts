@@ -201,6 +201,7 @@ export const translations = {
       responseValidation: "Server response failed validation: {{error}}",
       malformedResponse: "Malformed response from {{url}}",
       recordTimeout: "This record took too long to load. Try again.",
+      connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already
