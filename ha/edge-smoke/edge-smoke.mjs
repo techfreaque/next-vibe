@@ -250,6 +250,9 @@ async function checkPage(browser, pg) {
   const t0 = Date.now();
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 900 },
+    // A real browser always sends Accept-Language; without it the middleware
+    // treats the request as a crawler and 308s /en-US to the canonical locale.
+    locale: "en-US",
     bypassCSP: false,
     serviceWorkers: "block",
   });
