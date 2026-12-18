@@ -88,7 +88,9 @@ describe("middleware static-file shortcut", () => {
   it("does not localize missing Vite source modules in development", async () => {
     const result = await statusFor("/src/moved-module.tsx?t=12");
     expect(result.status).toBe(
-      coreEnv.NODE_ENV === Environment.DEVELOPMENT ? 404 : 307,
+      // Outside development: a locale redirect, permanent without
+      // negotiation input (no cookie, Accept-Language or country).
+      coreEnv.NODE_ENV === Environment.DEVELOPMENT ? 404 : 308,
     );
   });
 });

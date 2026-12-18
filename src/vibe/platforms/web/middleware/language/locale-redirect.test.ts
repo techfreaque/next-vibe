@@ -8,7 +8,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import { AUTH_TOKEN_COOKIE_NAME, LOCALE_COOKIE_NAME } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { INDEXNOW_KEY_PATH } from "@/seo/indexnow/constants";
 
@@ -260,8 +260,9 @@ describe("middleware locale redirect", () => {
       ["/en-US/login?next=x", 308, "/en-US/user/login?next=x"],
       ["/en-US/story/models?tab=image", 308, "/en-GLOBAL/models?tab=image"],
       ["/en-US/story/login?next=x", 308, "/en-US/user/login?next=x"],
-      ["/login", 307, "/en-GLOBAL/user/login"],
-      ["/v1/audio", 307, "/en-GLOBAL/docs/api"],
+      // No cookie, Accept-Language or country: nothing to negotiate.
+      ["/login", 308, "/en-GLOBAL/user/login"],
+      ["/v1/audio", 308, "/en-GLOBAL/docs/api"],
       ["/de-GLOBAL/contact", 308, "/de-DE/help"],
     ];
     for (const [path, status, location] of cases) {
@@ -305,6 +306,25 @@ describe("middleware locale redirect", () => {
     expect(signedIn.headers.get("location")).toBeNull();
   });
 
+  it("redirects locale-less paths permanently only without negotiation input", async () => {
+    const path = "/story/blog/venice-ai-alternatives";
+    const crawler = await middleware(request(path), options);
+    expect(crawler.status).toBe(308);
+    expect(crawler.headers.get("location")).toBe(
+      `http://localhost:3000/en-GLOBAL${path}`,
+    );
+    const negotiated: Record<string, string>[] = [
+      { "accept-language": "en-US,en;q=0.9" },
+      { "accept-language": "es-ES" },
+      { "cf-ipcountry": "DE" },
+      { cookie: `${LOCALE_COOKIE_NAME}=de-DE` },
+    ];
+    for (const headers of negotiated) {
+      const res = await middleware(request(path, headers), options);
+      expect(res.status, JSON.stringify(headers)).toBe(307);
+    }
+  });
+
   it("passes the model changelog feed through to the root handler", async () => {
     const res = await middleware(
       request("/models-changelog.xml?locale=de-DE"),
@@ -320,7 +340,10 @@ describe("middleware locale redirect", () => {
       "/models-changelog.xml/child",
       "/user/models-changelog.xml",
     ]) {
-      const res = await middleware(request(path), options);
+      const res = await middleware(
+        request(path, { "accept-language": "en" }),
+        options,
+      );
       expect(res.status).toBe(307);
       expect(res.headers.get("location")).toBe(
         `http://localhost:3000/en-GLOBAL${path}`,

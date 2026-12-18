@@ -238,7 +238,8 @@ describe.skipIf(!origin)("public page SEO contract", () => {
         308,
         "/en-GLOBAL/story/framework",
       ],
-      ["/v1/audio", 307, "/en-GLOBAL/docs/api"],
+      // No cookie, Accept-Language or country: nothing to negotiate.
+      ["/v1/audio", 308, "/en-GLOBAL/docs/api"],
     ];
     for (const [path, status, location] of cases) {
       const response = await getPage(path);

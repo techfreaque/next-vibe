@@ -360,8 +360,26 @@ export function detectLocale(
       cookieName,
     ),
     replaceSegment: false,
-    permanent: false,
+    // Without cookie, Accept-Language or country the target is always the
+    // default locale: a permanent redirect. Crawlers send none of them, and a
+    // 307 made Google index locale-less URLs (/story/blog/x) as their own
+    // canonical next to /en-GLOBAL/story/blog/x. Browsers always send
+    // Accept-Language and keep the temporary, negotiated redirect.
+    permanent: !hasNegotiationInput(request, cookieName),
   };
+}
+
+/** Whether the request carries anything negotiateLocale can use. */
+function hasNegotiationInput(
+  request: NextRequest,
+  cookieName: string,
+): boolean {
+  return Boolean(
+    request.cookies.get(cookieName)?.value ||
+    request.headers.get("accept-language")?.trim() ||
+    request.headers.get("cf-ipcountry") ||
+    request.headers.get("x-vercel-ip-country"),
+  );
 }
 
 /**
