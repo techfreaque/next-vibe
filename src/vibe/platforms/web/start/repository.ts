@@ -119,6 +119,7 @@ import {
   hostCpuWindow,
   isHostCpuStealLag,
   isLagBeforeTraffic,
+  peakVcpuStealMs,
   readCgroupCpuSample,
   readCpuPressureSample,
   readHostCpuSample,
@@ -830,7 +831,8 @@ export class ServerStartRepository {
         const readStartedAt = performance.now();
         schedulerRead = Promise.all([
           readThreadSchedulerSample(),
-          readHostCpuSample(),
+          // Per vCPU: a steal burst on one vCPU is diluted VM-wide.
+          readHostCpuSample(true),
         ]).then(([counters, host]) => {
           const readElapsedMs = performance.now() - readStartedAt;
           precedingSchedulerSample = lastSchedulerSample;
@@ -864,6 +866,7 @@ export class ServerStartRepository {
           afterReadMs: number;
           afterStartedAfterStall: boolean;
           stallHostCpuStealPct: number | undefined;
+          stallPeakVcpuStealMs: number | undefined;
         }>;
         runningTasks: string[];
         taskTimings: string;
@@ -932,6 +935,9 @@ export class ServerStartRepository {
                   // can still reveal bursts diluted by the five-second average.
                   stallHostCpuStealPct: bracketed
                     ? hostCpuStealPercent(before?.host, sample.host)
+                    : undefined,
+                  stallPeakVcpuStealMs: bracketed
+                    ? peakVcpuStealMs(before?.host, sample.host)
                     : undefined,
                 };
               }),
@@ -1084,10 +1090,7 @@ export class ServerStartRepository {
               ? summarizePgResultDecodes(windowStartedAt, windowEndedAt)
               : undefined;
           const stallHostCpuStealPct = scheduler?.stallHostCpuStealPct;
-          const hostCpuStealEvidence = describeHostCpuSteal(
-            windowHostCpuStealPct,
-            stallHostCpuStealPct,
-          );
+          const stallPeakVcpuStealMs = scheduler?.stallPeakVcpuStealMs;
           const schedulerEvidence = stall
             ? describeSchedulerEvidence(
                 scheduler?.counters,
@@ -1095,6 +1098,22 @@ export class ServerStartRepository {
                 scheduler?.outsideStallMs,
               )
             : "no-timer-sample";
+          const stallCounters = scheduler?.counters;
+          const hostCpuStealEvidence = describeHostCpuSteal(
+            windowHostCpuStealPct,
+            stallHostCpuStealPct,
+            stall &&
+              stallCounters &&
+              schedulerEvidence === "outside-cpu-and-runnable-wait"
+              ? {
+                  offCpuMs:
+                    stall.ms -
+                    stallCounters.stallThreadCpuMs -
+                    (stallCounters.stallRunQueueMs ?? 0),
+                  peakVcpuStealMs: stallPeakVcpuStealMs,
+                }
+              : undefined,
+          );
           const hostCpuStealLag = isHostCpuStealLag(
             hostCpuStealEvidence,
             schedulerEvidence,
@@ -1164,6 +1183,7 @@ export class ServerStartRepository {
                   lagMs: Math.round(observedLagMs),
                   windowHostCpuStealPct,
                   stallHostCpuStealPct,
+                  stallPeakVcpuStealMs,
                   hostCpuStealEvidence,
                   schedulerEvidence,
                   stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
@@ -1186,6 +1206,7 @@ export class ServerStartRepository {
             windowHostCpuStealPct,
             windowHostCpu,
             stallHostCpuStealPct,
+            stallPeakVcpuStealMs,
             // The watchdog's own profiler close, when it fell inside the stall
             profilerCloses: stall
               ? PhaseProfiler.closesDuring(stall.startedAt, stall.endedAt)

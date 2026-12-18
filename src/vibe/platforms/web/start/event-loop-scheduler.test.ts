@@ -14,6 +14,7 @@ import {
   parseCgroupCpuStat,
   parseHostCpuSample,
   parseVoluntarySwitches,
+  peakVcpuStealMs,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
@@ -100,6 +101,46 @@ describe("describeHostCpuSteal", () => {
     );
     expect(describeHostCpuSteal(29, 49)).toBeUndefined();
     expect(describeHostCpuSteal(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe("steal while the main thread slept past its timer", () => {
+  const stat = (cpu1Steal: number): string =>
+    [
+      `cpu  1000 0 500 8000 10 0 0 ${String(100 + cpu1Steal)} 0 0`,
+      "cpu0 500 0 250 4000 5 0 0 100 0 0",
+      `cpu1 500 0 250 4000 5 0 0 ${String(cpu1Steal)} 0 0`,
+    ].join("\n");
+
+  it("measures the steal burst on the most affected vCPU", () => {
+    const before = parseHostCpuSample(stat(20), true);
+    const after = parseHostCpuSample(stat(29), true);
+    expect(peakVcpuStealMs(before, after)).toBe(90);
+    expect(peakVcpuStealMs(undefined, after)).toBeUndefined();
+  });
+
+  it("attributes off-CPU time outside the run queue to steal on one vCPU", () => {
+    // Prod Vf_xfDoo 12-18 23:27: 108 ms stall, 13 ms CPU, 0 ms run queue,
+    // 19-22% VM-wide steal (below the VM-wide thresholds).
+    const evidence = describeHostCpuSteal(19, 22, {
+      offCpuMs: 95,
+      peakVcpuStealMs: 90,
+    });
+    expect(evidence).toBe(
+      "90 ms stolen from one vCPU while the main thread was 95 ms off CPU outside the run queue",
+    );
+    expect(isHostCpuStealLag(evidence, "outside-cpu-and-runnable-wait")).toBe(
+      true,
+    );
+  });
+
+  it("keeps the lag in the application path when the burst is too small", () => {
+    expect(
+      describeHostCpuSteal(19, 22, { offCpuMs: 95, peakVcpuStealMs: 40 }),
+    ).toBeUndefined();
+    expect(
+      describeHostCpuSteal(19, 22, { offCpuMs: 95, peakVcpuStealMs: undefined }),
+    ).toBeUndefined();
   });
 });
 

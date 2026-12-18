@@ -126,11 +126,56 @@ export function hostCpuWindow(
 }
 
 /** Summarize the /proc/stat intervals that crossed the lag attribution thresholds. */
+/** /proc/stat counts in USER_HZ, which the kernel always exports as 100. */
+const PROC_STAT_TICK_MS = 10;
+
+/**
+ * Most time the hypervisor stole from any single vCPU between two samples.
+ * The VM-wide percentage spreads a burst on one vCPU over all of them.
+ */
+export function peakVcpuStealMs(
+  before: HostCpuSample | undefined,
+  after: HostCpuSample | undefined,
+): number | undefined {
+  let peak: number | undefined;
+  for (const [cpu, current] of after?.vcpus ?? []) {
+    const previous = before?.vcpus?.get(cpu);
+    if (!previous) {
+      continue;
+    }
+    const stolen = current.stealTicks - previous.stealTicks;
+    if (stolen >= 0) {
+      peak = Math.max(peak ?? 0, stolen * PROC_STAT_TICK_MS);
+    }
+  }
+  return peak;
+}
+
 export function describeHostCpuSteal(
   windowPct: number | undefined,
   bracketedStallPct: number | undefined,
+  sleptPastTimer?: {
+    /** The main thread was neither on CPU nor waiting runnable this long. */
+    offCpuMs: number;
+    /** Most steal on one vCPU in the scheduler sample bracketing the stall. */
+    peakVcpuStealMs: number | undefined;
+  },
 ): string | undefined {
   const evidence: string[] = [];
+  // A thread asleep in epoll wakes only when its vCPU runs. While the
+  // hypervisor holds that vCPU the guest counts neither CPU time nor run
+  // queue wait, so the stall shows as off-CPU time outside the run queue
+  // (prod Vf_xfDoo 12-18 23:27 S1: 108 ms stall, 13 ms thread CPU, 0 ms run
+  // queue, VM-wide steal only 19-22%, below the thresholds below).
+  if (
+    sleptPastTimer?.peakVcpuStealMs !== undefined &&
+    sleptPastTimer.offCpuMs > 0 &&
+    sleptPastTimer.peakVcpuStealMs >= sleptPastTimer.offCpuMs / 2
+  ) {
+    evidence.push(
+      `${String(sleptPastTimer.peakVcpuStealMs)} ms stolen from one vCPU while the main thread was ${String(Math.round(sleptPastTimer.offCpuMs))} ms off CPU outside the run queue`,
+    );
+  }
   if (windowPct !== undefined && windowPct >= 30) {
     evidence.push(`${String(windowPct)}% host CPU steal in the lag window`);
   }
