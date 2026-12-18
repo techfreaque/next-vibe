@@ -14,10 +14,14 @@
  * Never use the admin account for spend-bearing tests — its balance and
  * history are shared by every other agent/suite on the instance.
  */
-import { eq, like, or } from "drizzle-orm";
+import { and, eq, like, or } from "drizzle-orm";
 import { confirmedTestSignup } from "next-vibe/tooling/testing/testing-suite/confirmed-signup";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import {
+  publicCapSpenders,
+  publicFreeTierDailyCap,
+} from "@/credits/public-cap/db";
 import { CreditRepository } from "@/credits/repository";
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
@@ -149,13 +153,19 @@ export async function createE2ECreditUser(
 
   if (credits > 0) {
     const { t } = creditsScopedTranslation.scopedT(defaultLocale);
-    const balance = await CreditRepository.getCreditBalanceForUser(
-      user,
-      defaultLocale,
+    // Paid credits on the account's own wallet, not the total: the signup's
+    // free allowance alone used to cover small amounts, so no paid credits
+    // were added and the account stayed a free-tier pool. Spend then went
+    // through the platform-wide daily free cap, which the shared test DB
+    // exhausts late in the day (fetch-url-content e2e 402 "free quota for the
+    // whole platform is used up"). A paid balance leaves that gate out.
+    const pool = await CreditRepository.getUserPool(
+      user.id,
       logger,
       t,
+      defaultLocale,
     );
-    const current = balance.success ? balance.data.total : 0;
+    const current = pool.success ? (pool.data.userWallet?.balance ?? 0) : 0;
     if (current < credits) {
       await CreditRepository.addUserCredits(
         user.id,
@@ -257,8 +267,33 @@ export async function createE2EFundedGuest(
  * spend): the balance starts at exactly FREE_CREDIT_ALLOWANCE.guest.
  * Put `leadId` in the browser's lead cookie to browse as this guest.
  */
+/**
+ * Give the platform-wide daily free cap room again on the shared dev/test DB.
+ * Every agent's free-path test spends from the same cap row, so late in the
+ * day it reads "free quota for the whole platform is used up" (402) and
+ * decides tests that are about the free money path, not the cap (prod-like
+ * guest-chat e2e, 2026-12-18). Resets today's pool spend and hourly slots on
+ * that DB only; the cap's own tests set and restore their exact values.
+ */
+async function resetPlatformFreeCapForTests(): Promise<void> {
+  const now = new Date();
+  await db
+    .update(publicFreeTierDailyCap)
+    .set({ spendToday: 0, lastResetAt: now, updatedAt: now });
+  await db
+    .update(publicCapSpenders)
+    .set({ spend: 0 })
+    .where(
+      and(
+        eq(publicCapSpenders.day, now.toISOString().slice(0, 10)),
+        eq(publicCapSpenders.kind, "hour"),
+      ),
+    );
+}
+
 export async function createE2EFreeGuest(tag: string): Promise<E2EFundedGuest> {
   const logger = createEndpointLogger(false, defaultLocale);
+  await resetPlatformFreeCapForTests();
   const nonce = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
   const leadId = await createAnonymousLead(
     { userAgent: `e2e-guest-${tag}-${nonce}` },
