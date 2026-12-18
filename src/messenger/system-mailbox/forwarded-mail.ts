@@ -2,13 +2,14 @@ import "server-only";
 
 import type { ParsedMail } from "mailparser";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
+
 import { mailBodyText } from "./html-text";
 
 export const mailParserOptions = {
   skipTextToHtml: true,
   keepCidLinks: true,
   skipImageLinks: true,
-  ignoreEmbedded: true,
 };
 
 export function mailSender(mail: ParsedMail): string | null {
@@ -42,7 +43,7 @@ export async function forwardedOriginal(
   if (attached.length > 1) {
     return null;
   }
-  const { simpleParser } = await import("mailparser");
+
   let raw = attached[0]?.content;
   if (!raw) {
     const text = mailBodyText(mail).replaceAll("\r\n", "\n");
@@ -73,6 +74,6 @@ export async function forwardedOriginal(
       `${headers}\nContent-Type: text/plain; charset=utf-8\n\n${block.slice(separator + 2)}`,
     );
   }
-  const original = await simpleParser(raw, mailParserOptions);
+  const original = await parseMail(raw, mailParserOptions);
   return mailSender(original) && original.date ? original : null;
 }

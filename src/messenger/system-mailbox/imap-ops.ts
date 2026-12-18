@@ -11,6 +11,7 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import type Imap from "imap";
 import type { Attachment, ParsedMail } from "mailparser";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { SystemMailboxConfig } from "./config";
@@ -514,13 +515,9 @@ async function parseFull(
   uidValidity: number,
   forwarder?: string,
 ): Promise<InboxMessageFull> {
-  // Lazy: mailparser's module graph (libmime charsets, encoding tables,
-  // linkify TLD regex) costs ~80 ms of sync evaluation; loading it statically
-  // put that on the event loop of every process importing this module.
-  const { simpleParser } = await import("mailparser");
   // textAsHtml and inlined cid: data-URI images are never read; skipping both
   // avoids linkify and updateImageLinks base64-inlining on the event loop.
-  const parsed = await simpleParser(item.raw, mailParserOptions);
+  const parsed = await parseMail(item.raw, mailParserOptions);
   const isForward = Boolean(
     forwarder &&
     mailSender(parsed) === forwarder &&
@@ -696,8 +693,8 @@ export function readInboxMessageAttachments(
         return null;
       }
       phase = "parse";
-      const { simpleParser } = await import("mailparser");
-      const parsed = await simpleParser(message.raw, {
+
+      const parsed = await parseMail(message.raw, {
         skipTextToHtml: true,
         skipHtmlToText: true,
         keepCidLinks: true,
@@ -1083,9 +1080,7 @@ export async function parseMailHeaderInfo(
   raw: Buffer,
   receivedAt: Date,
 ): Promise<MailHeaderInfo> {
-  // Lazy: mailparser's module graph is heavy (see parseFull).
-  const { simpleParser } = await import("mailparser");
-  const parsed = await simpleParser(raw, {
+  const parsed = await parseMail(raw, {
     skipTextToHtml: true,
     skipHtmlToText: true,
     keepCidLinks: true,

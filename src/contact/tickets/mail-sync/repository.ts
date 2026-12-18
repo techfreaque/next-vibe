@@ -15,6 +15,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import {
   forwardedOriginal,
   mailParserOptions,
@@ -468,8 +469,7 @@ export class SupportTicketMailSyncRepository {
         outer: MailHeaderInfo,
         raw: Buffer,
       ): Promise<void> => {
-        const { simpleParser } = await import("mailparser");
-        const parsed = await simpleParser(raw, mailParserOptions);
+        const parsed = await parseMail(raw, mailParserOptions);
         const outerMail = customerMail(parsed, raw);
         if (outerMail.automated) {
           return;

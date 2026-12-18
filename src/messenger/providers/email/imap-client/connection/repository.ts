@@ -16,6 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { ImapAccountShape } from "../db";
@@ -540,12 +541,9 @@ export class ImapConnectionRepository {
                     const rawEmail = Buffer.concat(chunks);
                     void (async (): Promise<void> => {
                       try {
-                        // Lazy: mailparser's module graph costs ~80 ms of
-                        // sync evaluation; only IMAP sync needs it.
-                        const { simpleParser } = await import("mailparser");
                         // textAsHtml is never read; skipping it skips
                         // linkify over the whole text part.
-                        const parsed = await simpleParser(rawEmail, {
+                        const parsed = await parseMail(rawEmail, {
                           skipTextToHtml: true,
                         });
                         const rawMessageId = parsed.messageId || "";

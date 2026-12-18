@@ -10,6 +10,8 @@ import {
 import { identityEnv } from "next-vibe/identity/env";
 import { z } from "zod";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
+
 import { parseBillPdf } from "./pdf-text-worker";
 
 export const maxMessageBytes = 7 * 1024 * 1024;
@@ -176,8 +178,7 @@ export async function readSupplierMail(
   raw: Buffer,
   allowForwarded = true,
 ): Promise<SupplierMail> {
-  const { simpleParser } = await import("mailparser");
-  const message = await simpleParser(raw, {
+  const message = await parseMail(raw, {
     skipHtmlToText: true,
     skipTextToHtml: true,
     keepCidLinks: true,

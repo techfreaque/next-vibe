@@ -1,9 +1,18 @@
-import { expect, it } from "bun:test";
+import { afterAll, expect, it } from "bun:test";
 import { createRequire } from "node:module";
+
+import {
+  closeMailParserWorker,
+  parseMail,
+} from "@/messenger/mail-parser/parse-mail";
 
 import { warmMailParser } from "./mail-parser-warmup";
 
-it("warms the ESM mail parser and its charset tables in profiled slices", async () => {
+afterAll(async () => {
+  await closeMailParserWorker();
+});
+
+it("starts the parser thread without loading mailparser on the main thread", async () => {
   const phases: string[] = [];
   await warmMailParser((phase) => {
     phases.push(phase);
@@ -11,22 +20,11 @@ it("warms the ESM mail parser and its charset tables in profiled slices", async 
       phases.push(`end:${phase}`);
     };
   });
-  expect(phases).toEqual(
-    [
-      "encoding-japanese",
-      "iconv-lite",
-      "libmime",
-      "@zone-eu/mailsplit",
-      "mailparser-esm",
-    ].flatMap((step) => [
-      `mail-parser-import:${step}`,
-      `end:mail-parser-import:${step}`,
-    ]),
-  );
+  expect(phases).toEqual(["mail-parser-worker", "end:mail-parser-worker"]);
   const requireApp = createRequire(import.meta.url);
   expect(requireApp.cache[requireApp.resolve("mailparser")]).toBeUndefined();
-  const { simpleParser } = await import("mailparser");
-  const mail = await simpleParser("Subject: Warming check\r\n\r\nMessage body");
+  const mail = await parseMail("Subject: Warming check\r\n\r\nMessage body");
   expect(mail.subject).toBe("Warming check");
   expect(mail.text?.trim()).toBe("Message body");
+  expect(requireApp.cache[requireApp.resolve("mailparser")]).toBeUndefined();
 });

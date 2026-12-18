@@ -1,0 +1,80 @@
+import { afterAll, describe, expect, it } from "bun:test";
+
+import {
+  closeMailParserWorker,
+  MailParseError,
+  parseMail,
+  warmMailParserWorker,
+} from "./parse-mail";
+
+const raw = Buffer.from(
+  [
+    "From: Ada Example <ada@example.com>",
+    "To: help@example.com",
+    "Subject: =?utf-8?q?Gr=C3=BC=C3=9Fe?=",
+    "Date: Thu, 17 Dec 2026 04:19:03 +0000",
+    "Message-ID: <fixture-1@example.com>",
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="b1"',
+    "",
+    "--b1",
+    "Content-Type: text/plain; charset=utf-8",
+    "Content-Transfer-Encoding: quoted-printable",
+    "",
+    "Sch=C3=B6ne Gr=C3=BC=C3=9Fe",
+    "--b1",
+    "Content-Type: application/pdf; name=bill.pdf",
+    "Content-Disposition: attachment; filename=bill.pdf",
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from("%PDF-1.4 fixture").toString("base64"),
+    "--b1--",
+    "",
+  ].join("\r\n"),
+);
+
+afterAll(async () => {
+  await closeMailParserWorker();
+});
+
+describe("parseMail", () => {
+  it("parses in the worker and returns Buffers, Maps and Dates", async () => {
+    await warmMailParserWorker();
+    const mail = await parseMail(raw, { skipTextToHtml: true });
+    expect(mail.subject).toBe("Grüße");
+    expect(mail.text?.trim()).toBe("Schöne Grüße");
+    expect(mail.from?.value[0]?.address).toBe("ada@example.com");
+    expect(mail.date).toBeInstanceOf(Date);
+    expect(mail.date?.toISOString()).toBe("2026-12-17T04:19:03.000Z");
+    expect(mail.headers).toBeInstanceOf(Map);
+    expect(mail.headers.get("message-id")).toBe("<fixture-1@example.com>");
+    const [attachment] = mail.attachments;
+    expect(attachment?.filename).toBe("bill.pdf");
+    expect(Buffer.isBuffer(attachment?.content)).toBe(true);
+    expect(attachment?.content.toString("utf8")).toBe("%PDF-1.4 fixture");
+  });
+
+  it("serves concurrent parses by id and accepts strings", async () => {
+    const results = await Promise.all(
+      ["one", "two", "three"].map((subject) =>
+        parseMail(`Subject: ${subject}\r\n\r\nbody ${subject}`),
+      ),
+    );
+    expect(results.map((mail) => mail.subject)).toEqual([
+      "one",
+      "two",
+      "three",
+    ]);
+  });
+
+  it("rejects pending parses when the worker stops and restarts on the next", async () => {
+    const outcome = parseMail(raw).then(
+      () => null,
+      (error: Error) => error,
+    );
+    await closeMailParserWorker();
+    expect(await outcome).toBeInstanceOf(MailParseError);
+    const mail = await parseMail(raw);
+    expect(mail.subject).toBe("Grüße");
+  });
+});

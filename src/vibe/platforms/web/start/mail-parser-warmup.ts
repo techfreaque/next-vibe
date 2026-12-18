@@ -1,43 +1,23 @@
-import { createRequire } from "node:module";
-import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+import { warmMailParserWorker } from "@/messenger/mail-parser/parse-mail";
 
 import { startStartupPhase } from "./startup-phases";
 
 /**
- * Prime mailparser before the node serves traffic. Its cold load evaluates
- * encoding-japanese's tables and builds iconv-lite's GBK codec synchronously
- * (libmime charset.js), which stalled the first mail-bill-scan after every
- * deploy by 160-700 ms (prod [EventLoop] CusD5zUc/5UNrcYvC/GLYNoEjW).
- * Resolve each slice from the package that depends on it.
- *
- * The mailbox uses the ESM build. Warm the CommonJS charset dependencies
- * used by mailsplit, then the ESM parser. Loading the CommonJS parser as well
- * evaluates a second copy of the parser and compiles its linkifier a second time.
+ * Start the mail parser thread before the node serves traffic. Every mail
+ * parse runs there (src/messenger/mail-parser/parse-mail.ts); the main thread
+ * never loads mailparser. Its cold load evaluates encoding-japanese's tables
+ * and builds iconv-lite's GBK codec synchronously, which stalled the first
+ * mail-bill-scan after every deploy by 160-700 ms (prod [EventLoop]
+ * CusD5zUc/5UNrcYvC/GLYNoEjW); the parses themselves stalled mail sync by
+ * 200-340 ms (y37fecNU, K1gInkXs). Warming waits for the thread to load it.
  */
 export async function warmMailParser(
   beginPhase: (label: string) => () => void = startStartupPhase,
 ): Promise<void> {
-  const requireApp = createRequire(import.meta.url);
-  const requireParser = createRequire(requireApp.resolve("mailparser"));
-  const requireMime = createRequire(requireParser.resolve("libmime"));
-  for (const [step, load] of [
-    ["encoding-japanese", requireMime],
-    ["iconv-lite", requireMime],
-    ["libmime", requireParser],
-    ["@zone-eu/mailsplit", requireParser],
-  ] as const) {
-    const endPhase = beginPhase(`mail-parser-import:${step}`);
-    try {
-      load(step);
-    } finally {
-      endPhase();
-    }
-    await yieldToEventLoop();
-  }
-  const endEsm = beginPhase("mail-parser-import:mailparser-esm");
+  const endPhase = beginPhase("mail-parser-worker");
   try {
-    await import("mailparser");
+    await warmMailParserWorker();
   } finally {
-    endEsm();
+    endPhase();
   }
 }

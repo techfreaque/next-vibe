@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 
 import type { Headers, ParsedMail } from "mailparser";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import {
   mailParserOptions,
   mailSender,
@@ -138,13 +139,11 @@ function isAutomated(headers: Headers): boolean {
 }
 
 export async function parseCustomerMail(raw: Buffer): Promise<CustomerMail> {
-  // Lazy: mailparser's module graph is heavy (see imap-ops parseFull).
-  const { simpleParser } = await import("mailparser");
   // Nothing here reads textAsHtml or inlined cid: data-URI images. Skipping
   // both avoids linkify over long replies (prod 5UNrcYvC 2026-12-11) and
   // updateImageLinks base64-inlining on the event loop (prod lCRQ0fCh
   // 2026-12-14 03:46 UTC).
-  return customerMail(await simpleParser(raw, mailParserOptions), raw);
+  return customerMail(await parseMail(raw, mailParserOptions), raw);
 }
 
 export function customerMail(parsed: ParsedMail, raw: Buffer): CustomerMail {
