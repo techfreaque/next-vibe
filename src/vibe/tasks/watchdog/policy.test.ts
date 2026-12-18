@@ -216,6 +216,22 @@ describe("evaluateRunLimits", () => {
     }
   });
 
+  it("counts the duration ceiling from the last billed step", () => {
+    expect(
+      evaluateRunLimits({ ...base, ageMs: 928_000, idleMs: 16 }),
+    ).toEqual({ ok: true });
+    const verdict = evaluateRunLimits({
+      ...base,
+      ageMs: 928_000,
+      idleMs: 61_000,
+    });
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) {
+      expect(verdict.kind).toBe("duration");
+      expect(verdict.reason).toContain("No progress for 61s");
+    }
+  });
+
   it("flags a loop over the turn ceiling", () => {
     const verdict = evaluateRunLimits({ ...base, turns: maxTurns + 1 });
     expect(verdict.ok).toBe(false);

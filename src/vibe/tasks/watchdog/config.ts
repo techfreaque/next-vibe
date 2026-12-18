@@ -16,7 +16,9 @@ export const TASK_WATCHDOG_SELF_ID = "task-watchdog";
 
 export const TASK_WATCHDOG_CONFIG = {
   /**
-   * Max wall-clock time one run may take. The effective limit is
+   * Max time one run may go without progress: counted from its start, or
+   * from its last billed step once it has one (policy.ts evaluateRunLimits).
+   * The effective limit is
    * max(default, task.timeout + grace): the pulse enforces task.timeout, the
    * watchdog is the backstop for runs that ignore it (or whose process died).
    * Per-route overrides win over both.

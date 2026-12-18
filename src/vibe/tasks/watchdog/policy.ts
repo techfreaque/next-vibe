@@ -163,18 +163,32 @@ export type RunLimitVerdict =
   | { ok: true }
   | { ok: false; kind: "duration" | "turns" | "toolCalls"; reason: string };
 
+/**
+ * The duration ceiling catches runs that hang or whose process died. A run
+ * that billed a step recently is alive, so the ceiling counts from its last
+ * billed step, not from its start (prod wMa2FgYY / -2AapGA_ 2026-12-17: a
+ * 14-turn wake-up AI run was stopped at 928 s, 16 ms after its last billed
+ * step). Spend stays bounded by the budget caps and the turn and tool-call
+ * ceilings below. `idleMs` defaults to `ageMs` for runs that bill nothing.
+ */
 export function evaluateRunLimits(params: {
   ageMs: number;
+  /** Time since the run's last billed step (or its start, if none). */
+  idleMs?: number;
   maxDurationMs: number;
   turns: number;
   toolCalls: number;
 }): RunLimitVerdict {
   const { maxTurns, maxToolCalls } = TASK_WATCHDOG_CONFIG.loopCeilings;
-  if (params.ageMs > params.maxDurationMs) {
+  const idleMs = Math.min(params.idleMs ?? params.ageMs, params.ageMs);
+  if (idleMs > params.maxDurationMs) {
     return {
       ok: false,
       kind: "duration",
-      reason: `Ran ${Math.round(params.ageMs / 1000)}s, limit ${Math.round(params.maxDurationMs / 1000)}s`,
+      reason:
+        idleMs === params.ageMs
+          ? `Ran ${Math.round(params.ageMs / 1000)}s, limit ${Math.round(params.maxDurationMs / 1000)}s`
+          : `No progress for ${Math.round(idleMs / 1000)}s (ran ${Math.round(params.ageMs / 1000)}s), limit ${Math.round(params.maxDurationMs / 1000)}s`,
     };
   }
   if (params.turns > maxTurns) {

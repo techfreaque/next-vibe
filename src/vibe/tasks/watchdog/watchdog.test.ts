@@ -139,7 +139,7 @@ describe("task watchdog sweep", () => {
     const capture = { ...logger, error: (message: string): void => { alerts.push(message); } };
     const [before, after] = await Promise.all([
       TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1 }, capture),
-      TaskGuard.afterBilledStep({ taskId, threadId: null, kind: SpendKind.MODEL, amount: 1 }, capture),
+      TaskGuard.check(taskId, capture, new Date(), "sweep"),
     ]);
     expect(before).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
     expect(after).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
@@ -154,6 +154,25 @@ describe("task watchdog sweep", () => {
     await TaskGuard.check(taskId, capture);
     expect(await incidentsFor(taskId)).toHaveLength(2);
     expect(alerts).toHaveLength(2);
+  });
+
+  it("keeps a long run that is still billing steps", async () => {
+    const taskId = await insertRunningTask("long-progressing", {
+      startedMinutesAgo: TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS + 5,
+    });
+    const verdict = await TaskGuard.afterBilledStep(
+      { taskId, threadId: null, kind: SpendKind.MODEL, amount: 1 },
+      logger,
+    );
+    expect(verdict).toEqual({ ok: true });
+    expect(
+      await TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1 }, logger),
+    ).toEqual({ ok: true });
+    expect(await incidentsFor(taskId)).toHaveLength(0);
+    await db
+      .update(cronTasks)
+      .set({ lastExecutionStatus: CronTaskStatus.COMPLETED, runStartedAt: null })
+      .where(eq(cronTasks.id, taskId));
   });
 
   it("stops a task past its duration cap with a TIMEOUT incident", async () => {

@@ -432,8 +432,12 @@ export class TaskGuard {
         task?.routeId ?? "",
         configuredTimeoutMs,
       );
+      const lastBilledStepAgeMs = stats.lastBilledAt
+        ? Math.max(0, evaluatedAt.getTime() - stats.lastBilledAt.getTime())
+        : null;
       const limits = evaluateRunLimits({
         ageMs,
+        idleMs: lastBilledStepAgeMs ?? ageMs,
         maxDurationMs,
         turns: stats.turns,
         toolCalls: stats.toolCalls,
@@ -460,12 +464,7 @@ export class TaskGuard {
                 // Only the watchdog runs for these in-process tool calls.
                 configuredTimeoutMs: localAsyncMode ? null : configuredTimeoutMs,
                 ...(localAsyncMode && { localAsyncMode }),
-                lastBilledStepAgeMs: stats.lastBilledAt
-                  ? Math.max(
-                      0,
-                      evaluatedAt.getTime() - stats.lastBilledAt.getTime(),
-                    )
-                  : null,
+                lastBilledStepAgeMs,
               }),
               turns: stats.turns,
               toolCalls: stats.toolCalls,
