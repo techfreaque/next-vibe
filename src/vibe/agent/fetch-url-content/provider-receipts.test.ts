@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, mock } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { VibeMode } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../env";
 import {
@@ -104,6 +105,31 @@ it("uses the temporary Scrappey session when the response has no request ID head
     ownerType: "user",
     ownerId: user.id,
   });
+});
+
+it("says which identifiers a Scrappey answer lacked when none can be stored", async () => {
+  const warn = mock<EndpointLogger["warn"]>();
+  const watched: EndpointLogger = { ...logger, warn };
+  const fetchImpl = Object.assign(
+    mock(async () => new Response("not json", { status: 502 })),
+    { preconnect: globalThis.fetch.preconnect },
+  );
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  await service.fetchRawHtml(
+    "https://example.test/article",
+    withFetchProviderReceipts(fetchImpl, user, watched, false),
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "Fetch provider returned no request identifier",
+    {
+      provider: "scrappey",
+      upstreamStatus: 502,
+      requestIdHeader: "absent",
+      scrappeySession: "absent",
+      edgeRayHeader: false,
+    },
+  );
+  expect(set).not.toHaveBeenCalled();
 });
 
 it("records a secondary provider error against the incognito lead", async () => {

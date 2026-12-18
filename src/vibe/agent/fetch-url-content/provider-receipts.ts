@@ -114,12 +114,20 @@ export function withFetchProviderReceipts(
       }
       const requestedAt = Date.now();
       const response = await fetchImpl(input, init);
+      const requestId = response.headers.get(provider.requestIdHeader);
       const saveReceipt = async (
         id: string | null | undefined,
+        scrappeySession?: "returned" | "malformed" | "absent",
       ): Promise<void> => {
         if (!id || !REQUEST_ID.test(id)) {
+          // Which identifiers the answer carried (prod 2026-12-18
+          // MPw93Ibbt7cNxVMY: a Scrappey call left none to bill against).
           logger.warn("Fetch provider returned no request identifier", {
             provider: provider.name,
+            upstreamStatus: response.status,
+            requestIdHeader: requestId === null ? "absent" : "malformed",
+            ...(scrappeySession && { scrappeySession }),
+            edgeRayHeader: response.headers.has("cf-ray"),
           });
           return;
         }
@@ -139,13 +147,19 @@ export function withFetchProviderReceipts(
           });
         }
       };
-      const requestId = response.headers.get(provider.requestIdHeader);
       if (
         (!requestId || !REQUEST_ID.test(requestId)) &&
         provider.name === "scrappey"
       ) {
         pendingScrappeyReceipts.set(response, (sessionId) =>
-          saveReceipt(sessionId ?? response.headers.get("cf-ray")),
+          saveReceipt(
+            sessionId ?? response.headers.get("cf-ray"),
+            sessionId === undefined
+              ? "absent"
+              : REQUEST_ID.test(sessionId)
+                ? "returned"
+                : "malformed",
+          ),
         );
       } else {
         await saveReceipt(requestId);
