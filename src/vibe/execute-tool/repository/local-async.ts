@@ -41,6 +41,7 @@ import type {
 } from "../../identity/auth/types";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { cronTaskExecutions, cronTasks } from "../../tasks/cron/db";
+import { TASK_RUN_OWNER } from "../../tasks/cron/run-owner";
 import type { CronTaskStatusDB } from "../../tasks/enum";
 import {
   CronTaskPriority,
@@ -1034,6 +1035,7 @@ export class LocalExecutionAsync {
         timeout: null,
         lastExecutionStatus: CronTaskStatus.RUNNING,
         runStartedAt: new Date(),
+        runOwner: TASK_RUN_OWNER,
         taskInput: input ?? {},
         outputMode: TaskOutputMode.STORE_ONLY,
         notificationTargets: [],
@@ -1046,6 +1048,7 @@ export class LocalExecutionAsync {
           routeId: toolName,
           lastExecutionStatus: CronTaskStatus.RUNNING,
           runStartedAt: new Date(),
+          runOwner: TASK_RUN_OWNER,
           enabled: false,
           timeout: null,
           taskInput: input ?? {},

@@ -39,6 +39,7 @@ import { cronTasks, dbUserIdToOwner } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
 import { CronTasksRepository } from "../cron/repository";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
+import { TASK_RUN_OWNER } from "../cron/run-owner";
 import { translateTaskName } from "../cron/task-names";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../i18n";
@@ -135,6 +136,7 @@ export class TaskExecuteRepository {
           // spend and age piled up across "Run now" executions until the
           // per-run budget cap or the duration ceiling killed a fresh run.
           runStartedAt: new Date(),
+          runOwner: TASK_RUN_OWNER,
           ...(task.runOnce ? { enabled: false } : {}),
           updatedAt: new Date(),
         })

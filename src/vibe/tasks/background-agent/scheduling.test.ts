@@ -122,7 +122,7 @@ beforeAll(async () => {
     );
     CREATE TABLE chat_threads (
       id uuid PRIMARY KEY, user_id uuid REFERENCES users(id), lead_id uuid,
-      title text NOT NULL, root_folder_id text NOT NULL, folder_id uuid, status text,
+      title text NOT NULL, title_set_by_user boolean NOT NULL DEFAULT false, root_folder_id text NOT NULL, folder_id uuid, status text,
       default_model text, default_tone text, system_prompt text, sort_order integer,
       pinned boolean, archived boolean NOT NULL DEFAULT false, tags jsonb, description text,
       roles_view jsonb, roles_edit jsonb, roles_post jsonb, roles_moderate jsonb, roles_admin jsonb,
@@ -146,7 +146,7 @@ beforeAll(async () => {
       priority text, timeout integer DEFAULT 60000, retries integer DEFAULT 0, retry_delay integer DEFAULT 30000,
       task_input jsonb DEFAULT '{}', run_once boolean DEFAULT false, output_mode text,
       notification_targets jsonb DEFAULT '[]', last_executed_at timestamp, last_execution_status text,
-      last_execution_duration integer, run_started_at timestamp, next_execution_at timestamp,
+      last_execution_duration integer, run_started_at timestamp, run_owner text, next_execution_at timestamp,
       history_interval integer, last_history_logged_at timestamp, execution_count integer DEFAULT 0,
       success_count integer DEFAULT 0, error_count integer DEFAULT 0, average_execution_time integer DEFAULT 0,
       consecutive_failures integer DEFAULT 0, target_instance text, tags jsonb DEFAULT '[]', user_id uuid REFERENCES users(id),

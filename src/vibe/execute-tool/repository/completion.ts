@@ -41,6 +41,7 @@ import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { createTaskEmitters } from "../../tasks/cron/emitter";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { TASK_RUN_OWNER } from "../../tasks/cron/run-owner";
 import {
   CronTaskPriority,
   CronTaskStatus,
@@ -767,6 +768,7 @@ export class TaskCompletion {
       enabled: false,
       runOnce: true,
       lastExecutionStatus: CronTaskStatus.RUNNING,
+      runOwner: TASK_RUN_OWNER,
       taskInput: {},
       outputMode: TaskOutputMode.STORE_ONLY,
       notificationTargets: [],

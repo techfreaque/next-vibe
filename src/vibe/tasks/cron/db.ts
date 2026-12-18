@@ -99,6 +99,14 @@ export const cronTasks = pgTable("cron_tasks", {
    * completion). The task watchdog measures wall-clock age from this.
    */
   runStartedAt: timestamp("run_started_at"),
+  /**
+   * Process holding the CURRENT run: `<node hostname>|<process identity>`
+   * (see tasks/cron/run-owner.ts). A node that boots marks its own node's
+   * RUNNING rows whose process is gone as orphaned at once, instead of
+   * waiting for the watchdog's duration limit. Null for runs executed
+   * elsewhere (remote reports) or claimed before the column existed.
+   */
+  runOwner: text("run_owner"),
   nextExecutionAt: timestamp("next_execution_at"),
 
   // History logging throttle

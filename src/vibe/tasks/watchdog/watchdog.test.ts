@@ -17,6 +17,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
+import {
+  isOrphanedOnThisNode,
+  TASK_RUN_NODE_PREFIX,
+  TASK_RUN_OWNER,
+} from "../cron/run-owner";
 import { CronTaskPriority, CronTaskStatus, TaskCategory } from "../enum";
 import { TASK_WATCHDOG_CONFIG } from "./config";
 import { taskBudgetCaps, taskIncidents, taskSpendLedger } from "./db";
@@ -41,7 +46,12 @@ const created: string[] = [];
 
 async function insertRunningTask(
   suffix: string,
-  opts: { startedMinutesAgo: number; timeoutMs?: number; tags?: string[] },
+  opts: {
+    startedMinutesAgo: number;
+    timeoutMs?: number;
+    tags?: string[];
+    runOwner?: string;
+  },
 ): Promise<string> {
   const id = `wd-test-${suffix}-${stamp}`;
   const startedAt = new Date(Date.now() - opts.startedMinutesAgo * MINUTE_MS);
@@ -58,6 +68,7 @@ async function insertRunningTask(
     tags: opts.tags ?? [],
     lastExecutionStatus: CronTaskStatus.RUNNING,
     runStartedAt: startedAt,
+    runOwner: opts.runOwner ?? null,
   });
   created.push(id);
   return id;
@@ -291,5 +302,71 @@ describe("task budget guard", () => {
       expect(verdict.abortReason).toBe(AbortReason.TASK_WATCHDOG);
       expect(verdict.incidentType).toBe(TaskIncidentType.LOOP);
     }
+  });
+});
+
+describe("boot recovery of runs whose process ended", () => {
+  // Liveness is injected: only the fake identities below read as dead, so
+  // real RUNNING rows of the dev server on this host are never judged dead.
+  const deadIdentity = `dead-boot:${String(stamp)}:1`;
+  const probe = (identity: string): boolean => identity !== deadIdentity;
+
+  it("stops this node's run whose process is gone, at once", async () => {
+    const id = await insertRunningTask("orphan-own-node", {
+      startedMinutesAgo: 1,
+      runOwner: `${TASK_RUN_NODE_PREFIX}${deadIdentity}`,
+    });
+    const recovered = await TaskWatchdogRepository.recoverOrphanedRuns(
+      user,
+      logger,
+      new Date(),
+      probe,
+    );
+    expect(recovered).toBeGreaterThanOrEqual(1);
+    expect(await statusOf(id)).toBe(CronTaskStatus.FAILED);
+    const incidents = await incidentsFor(id);
+    expect(incidents.map((i) => i.type)).toEqual([
+      TaskIncidentType.WATCHDOG_CANCEL,
+    ]);
+    const [history] = await db
+      .select({ status: cronTaskExecutions.status })
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, id));
+    expect(history?.status).toBe(CronTaskStatus.FAILED);
+  });
+
+  it("never touches another node's run, a live process or this process", async () => {
+    const otherNode = await insertRunningTask("orphan-other-node", {
+      startedMinutesAgo: 1,
+      runOwner: `another-node-${String(stamp)}|${deadIdentity}`,
+    });
+    const liveProcess = await insertRunningTask("orphan-live", {
+      startedMinutesAgo: 1,
+      runOwner: `${TASK_RUN_NODE_PREFIX}live-boot:${String(stamp)}:2`,
+    });
+    const thisProcess = await insertRunningTask("orphan-self", {
+      startedMinutesAgo: 1,
+      runOwner: TASK_RUN_OWNER,
+    });
+    const unowned = await insertRunningTask("orphan-unowned", {
+      startedMinutesAgo: 1,
+    });
+    await TaskWatchdogRepository.recoverOrphanedRuns(
+      user,
+      logger,
+      new Date(),
+      probe,
+    );
+    for (const id of [otherNode, liveProcess, thisProcess, unowned]) {
+      expect(await statusOf(id)).toBe(CronTaskStatus.RUNNING);
+    }
+    // This process's own claim is never judged, whatever a probe says.
+    expect(isOrphanedOnThisNode(TASK_RUN_OWNER, () => false)).toBe(false);
+    expect(
+      isOrphanedOnThisNode(`another-node|${deadIdentity}`, () => false),
+    ).toBe(false);
+    expect(
+      isOrphanedOnThisNode(`${TASK_RUN_NODE_PREFIX}${deadIdentity}`, probe),
+    ).toBe(true);
   });
 });

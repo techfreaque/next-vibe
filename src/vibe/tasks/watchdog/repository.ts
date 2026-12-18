@@ -9,7 +9,18 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  like,
+  lt,
+  ne,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -24,6 +35,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cronTaskExecutions, type CronTaskRow, cronTasks } from "../cron/db";
+import { isOrphanedOnThisNode, TASK_RUN_NODE_PREFIX } from "../cron/run-owner";
 import { translateTaskNames } from "../cron/task-names";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../i18n";
@@ -86,6 +98,11 @@ export class TaskWatchdogRepository {
       reason: string;
       /** false when TaskGuard.check already opened the incident */
       incident: { type: typeof TaskIncidentTypeValue } | null;
+      /**
+       * Boot recovery of a run whose process ended: the crash is the error
+       * (logged where it happened); stopping its orphan is logged at info.
+       */
+      orphanRecovery?: boolean;
     },
     user: JwtPayloadType,
     logger: EndpointLogger,
@@ -183,14 +200,80 @@ export class TaskWatchdogRepository {
       executionStatusChanged: updated.length > 0,
       threadsCancelled: threadIds.length,
     };
-    logger.warn("[TaskWatchdog] Task stopped", {
+    const stopDetail = {
       taskId: row.id,
       taskName: row.routeId,
       status: params.status,
       reason: params.reason,
       ...outcome,
-    });
+    };
+    if (params.orphanRecovery) {
+      logger.info(
+        "[TaskWatchdog] Run of an ended process stopped at boot",
+        stopDetail,
+      );
+    } else {
+      logger.warn("[TaskWatchdog] Task stopped", stopDetail);
+    }
     return outcome;
+  }
+
+  // ─── Boot recovery ────────────────────────────────────────────────────────
+
+  /**
+   * Stop this node's RUNNING rows whose owning process is gone (a crash or a
+   * kill restarted the server). Prod 2026-12-18 17:21: a crash left the
+   * forum-host ai-run and an escalated tool task RUNNING until the watchdog's
+   * duration limits stopped them 16 and 34 minutes later. Only rows written
+   * by this node are judged (see run-owner.ts), so a peer node or the old
+   * container of a rolling deploy is never touched.
+   */
+  static async recoverOrphanedRuns(
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    now: Date = new Date(),
+    probe?: (identity: string) => boolean,
+  ): Promise<number> {
+    try {
+      const candidates = await db
+        .select()
+        .from(cronTasks)
+        .where(
+          and(
+            eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+            like(cronTasks.runOwner, `${TASK_RUN_NODE_PREFIX}%`),
+          ),
+        );
+      let recovered = 0;
+      for (const row of candidates) {
+        if (!isOrphanedOnThisNode(row.runOwner, probe)) {
+          continue;
+        }
+        const outcome = await TaskWatchdogRepository.stopTask(
+          row,
+          {
+            status: CronTaskStatus.FAILED,
+            reason:
+              "The server process running this task ended before it finished",
+            incident: { type: TaskIncidentType.WATCHDOG_CANCEL },
+            orphanRecovery: true,
+          },
+          user,
+          logger,
+          now,
+        );
+        if (outcome.executionStatusChanged) {
+          recovered++;
+        }
+      }
+      return recovered;
+    } catch (error) {
+      logger.error(
+        "[TaskWatchdog] Boot recovery of orphaned runs failed",
+        parseError(error),
+      );
+      return 0;
+    }
   }
 
   // ─── Sweep ────────────────────────────────────────────────────────────────

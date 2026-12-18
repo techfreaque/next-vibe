@@ -50,6 +50,7 @@ beforeAll(async () => {
       last_execution_status text,
       last_execution_duration integer,
       run_started_at timestamp,
+      run_owner text,
       next_execution_at timestamp,
       history_interval integer,
       last_history_logged_at timestamp,

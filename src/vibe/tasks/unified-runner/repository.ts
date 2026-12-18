@@ -202,6 +202,22 @@ export class UnifiedTaskRunnerRepository {
 
       UnifiedTaskRunnerRepository.isRunning = true;
 
+      // Runs this node's previous process held when it died (crash, kill)
+      // stop now instead of at the watchdog's duration limit.
+      void import("../watchdog/repository")
+        .then(({ TaskWatchdogRepository }) =>
+          TaskWatchdogRepository.recoverOrphanedRuns(
+            UnifiedTaskRunnerRepository.CRON_SYSTEM_USER,
+            logger,
+          ),
+        )
+        .catch((error: Error) => {
+          logger.error(
+            "[TaskWatchdog] Boot recovery of orphaned runs failed",
+            parseError(error),
+          );
+        });
+
       // Start all side tasks and task runners in background
       UnifiedTaskRunnerRepository.startTasksInBackground(
         tasks,
