@@ -25,6 +25,11 @@ export const translations = {
       description: "Short description or preview text for the thread",
       placeholder: "Enter preview text...",
     },
+    userRequested: {
+      label: "User asked for this title",
+      description:
+        "Set true only when the user explicitly asked for this title or named the thread in this chat. The title then stays until the user asks again. Leave it out for titles you choose yourself.",
+    },
     response: {
       threadId: {
         content: "Thread ID",
@@ -80,6 +85,8 @@ export const translations = {
       conflict: {
         title: "Conflict",
         description: "The thread was modified by someone else",
+        titleSetByUser:
+          "The user chose this title. Keep it. Rename only when the user asks for a new title, then set userRequested to true.",
       },
     },
     success: {

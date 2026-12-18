@@ -207,6 +207,11 @@ export const translations: typeof enTranslations = {
       label: "Pining",
       description: "Pin questo filo in alto",
     },
+    titleSetByUser: {
+      label: "Titolo scelto dall'utente",
+      description:
+        "Attivo: l'IA tiene questo titolo e non rinomina il thread. Un nuovo titolo lo attiva. Disattivalo per far tornare l'IA a dare il nome al thread.",
+    },
     archived: {
       label: "Archivio",
       description: "Archivio questo thread",
@@ -321,6 +326,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflitto",
         description: "Si è verificato un conflitto durante l'aggiornamento",
+        titleSetByUser:
+          "Questo titolo l'ha scelto l'utente. Lascialo così. Cambialo solo se l'utente chiede un nuovo titolo.",
       },
     },
     success: {

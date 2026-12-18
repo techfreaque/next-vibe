@@ -119,6 +119,8 @@ const syncedThreadSchema = z.object({
    */
   loopInstanceId: z.string().nullable().optional(),
   title: z.string(),
+  /** Optional on the wire: peers on an older build do not send it. */
+  titleSetByUser: z.boolean().optional(),
   status: z.enum(ThreadStatusDB),
   defaultModel: wireChatModelIdSchema,
   defaultSkill: z.string().nullable(),
@@ -790,6 +792,7 @@ export async function pushThreadSync(
       .select({
         rootFolderId: chatThreads.rootFolderId,
         title: chatThreads.title,
+        titleSetByUser: chatThreads.titleSetByUser,
         description: chatThreads.description,
         folderId: chatThreads.folderId,
         status: chatThreads.status,
@@ -853,6 +856,7 @@ export async function pushThreadSync(
         folderId: thread.folderId,
         status: thread.status,
         rootFolderId: thread.rootFolderId,
+        titleSetByUser: thread.titleSetByUser,
       },
       responseData: { updatedAt },
     });
@@ -1134,6 +1138,7 @@ export const threadsSyncProvider: SyncProvider = {
           folderId: origin.folderId,
           originRootFolderId: origin.originRootFolderId,
           title: thread.title,
+          titleSetByUser: thread.titleSetByUser,
           status: thread.status,
           defaultModel: thread.defaultModel ?? null,
           defaultSkill: thread.defaultSkill ?? null,
@@ -1456,6 +1461,12 @@ export const threadsSyncProvider: SyncProvider = {
               .update(chatThreads)
               .set({
                 title: remoteThread.title,
+                // Mirrors take the owner's flag; our own thread restored from
+                // a peer only ever gains it (never cleared automatically).
+                ...(remoteThread.titleSetByUser !== undefined &&
+                  (isForeignOrigin || remoteThread.titleSetByUser) && {
+                    titleSetByUser: remoteThread.titleSetByUser,
+                  }),
                 status: remoteThread.status,
                 defaultModel: remoteThread.defaultModel,
                 defaultSkill: remoteThread.defaultSkill,
@@ -1502,6 +1513,7 @@ export const threadsSyncProvider: SyncProvider = {
               ? remoteThread.originInstanceId
               : null,
             title: remoteThread.title,
+            titleSetByUser: remoteThread.titleSetByUser ?? false,
             status: remoteThread.status,
             defaultModel: remoteThread.defaultModel,
             defaultSkill: remoteThread.defaultSkill,

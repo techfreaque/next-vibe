@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "Pripnuté",
       description: "Pripni túto konverzáciu navrch",
     },
+    titleSetByUser: {
+      label: "Názov zvolil používateľ",
+      description:
+        "Zapnuté: AI tento názov ponechá a vlákno nepremenuje. Nový názov to zapne. Vypni, ak má AI vlákno znova pomenovať sama.",
+    },
     archived: {
       label: "Archivované",
       description: "Archivuj túto konverzáciu",
@@ -319,6 +324,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Pri úprave došlo ku konfliktu",
+        titleSetByUser:
+          "Tento názov zvolil používateľ. Nechaj ho. Zmeň ho len vtedy, keď používateľ požiada o nový názov.",
       },
     },
     success: {

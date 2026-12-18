@@ -12,13 +12,14 @@ export const { PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.PATCH]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, toolExecutionContext }) =>
+    handler: ({ data, user, locale, logger, toolExecutionContext, platform }) =>
       ThreadRenameRepository.renameThread(
         data,
         user,
         locale,
         logger,
         toolExecutionContext,
+        platform,
       ),
   },
 });

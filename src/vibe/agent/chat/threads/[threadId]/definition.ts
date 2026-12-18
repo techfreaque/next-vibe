@@ -422,6 +422,16 @@ const { PATCH: patchEndpoint } = createEndpoint({
         columns: 6,
         schema: z.boolean().optional(),
       }),
+      // True once the user chose the title (UI/CLI rename). Rides the
+      // thread-updated relay so mirror copies keep the owner's flag.
+      titleSetByUser: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.titleSetByUser.label" as const,
+        description: "patch.titleSetByUser.description" as const,
+        columns: 6,
+        schema: z.boolean().optional(),
+      }),
       archived: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -519,6 +529,7 @@ const { PATCH: patchEndpoint } = createEndpoint({
         "folderId",
         "status",
         "rootFolderId",
+        "titleSetByUser",
       ] as const,
       responseFields: ["updatedAt"] as const,
       urlPathParamsFields: ["threadId"] as const,

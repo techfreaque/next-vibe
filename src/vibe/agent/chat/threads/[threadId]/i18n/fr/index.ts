@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "Épinglé",
       description: "Épingler ce fil en haut",
     },
+    titleSetByUser: {
+      label: "Titre choisi par l'utilisateur",
+      description:
+        "Activé : l'IA garde ce titre et ne renomme pas le fil. Un nouveau titre l'active. Désactivez pour que l'IA nomme de nouveau le fil.",
+    },
     archived: {
       label: "Archivé",
       description: "Archiver ce fil",
@@ -319,6 +324,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflit",
         description: "Un conflit s'est produit pendant la modification",
+        titleSetByUser:
+          "L'utilisateur a choisi ce titre. Gardez-le. Changez-le seulement si l'utilisateur demande un nouveau titre.",
       },
     },
     success: {

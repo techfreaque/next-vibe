@@ -1076,6 +1076,7 @@ export async function createIncognitoThread(
     userId: "incognito",
     leadId: null,
     title,
+    titleSetByUser: false,
     originInstanceId: null,
     loopInstanceId: null,
     // Incognito never syncs — no server rows, viewer-local only.

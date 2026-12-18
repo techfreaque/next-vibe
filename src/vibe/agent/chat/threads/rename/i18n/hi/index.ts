@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "थ्रेड का छोटा विवरण या प्रीव्यू टेक्स्ट",
       placeholder: "प्रीव्यू टेक्स्ट लिखें...",
     },
+    userRequested: {
+      label: "यूज़र का चुना हुआ टाइटल",
+      description:
+        "true तभी दें जब यूज़र ने इस चैट में साफ़ तौर पर यही टाइटल माँगा हो या थ्रेड का नाम खुद रखा हो। फिर टाइटल तब तक नहीं बदलेगा जब तक यूज़र दोबारा न कहे। अपने चुने टाइटल के लिए इसे छोड़ दें।",
+    },
     response: {
       threadId: {
         content: "थ्रेड ID",
@@ -81,6 +86,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "टकराव",
         description: "किसी और ने यह थ्रेड बदल दिया है",
+        titleSetByUser:
+          "यह टाइटल यूज़र ने चुना है। इसे रहने दें। नाम तभी बदलें जब यूज़र नया टाइटल माँगे, और तब userRequested को true रखें।",
       },
     },
     success: {

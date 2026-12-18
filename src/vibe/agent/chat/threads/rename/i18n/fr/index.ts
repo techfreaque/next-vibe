@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Courte description ou texte d'aperçu du fil",
       placeholder: "Saisissez le texte d'aperçu...",
     },
+    userRequested: {
+      label: "Titre demandé par l'utilisateur",
+      description:
+        "Mettez true uniquement si l'utilisateur a explicitement demandé ce titre ou nommé le fil dans cette conversation. Le titre reste alors tel quel jusqu'à sa prochaine demande. À omettre pour les titres que vous choisissez vous-même.",
+    },
     response: {
       threadId: {
         content: "ID du fil",
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflit",
         description: "Le fil a été modifié par quelqu'un d'autre",
+        titleSetByUser:
+          "L'utilisateur a choisi ce titre. Gardez-le. Renommez seulement si l'utilisateur demande un nouveau titre, avec userRequested à true.",
       },
     },
     success: {

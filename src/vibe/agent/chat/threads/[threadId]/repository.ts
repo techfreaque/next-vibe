@@ -24,6 +24,7 @@ import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { chatFolders, chatThreads } from "../../db";
@@ -191,6 +192,7 @@ export class ThreadByIdRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     relayed: boolean,
+    platform: Platform,
   ): Promise<ResponseType<ThreadPatchResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -292,10 +294,35 @@ export class ThreadByIdRepository {
         }
       }
 
+      // Title ownership (see chatThreads.titleSetByUser). Relayed: the
+      // applier already reduced the wire value to what this copy may take.
+      // A model (AI/cron) never sets the flag and may not retitle a title the
+      // user chose; a UI/CLI/MCP title edit marks it as the user's.
+      const modelCaller =
+        platform === Platform.AI || platform === Platform.CRON;
+      if (
+        !relayed &&
+        modelCaller &&
+        existingThread.titleSetByUser &&
+        data.title !== undefined &&
+        data.title !== existingThread.title
+      ) {
+        return fail({
+          message: t("patch.errors.conflict.titleSetByUser"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const titleSetByUser = relayed
+        ? data.titleSetByUser
+        : modelCaller
+          ? undefined
+          : (data.titleSetByUser ??
+            (data.title !== undefined ? true : undefined));
+
       // Update the thread (user ownership already verified)
       const [updatedThread] = await db
         .update(chatThreads)
-        .set(data)
+        .set({ ...data, titleSetByUser })
         .where(eq(chatThreads.id, threadId))
         .returning();
 
@@ -316,6 +343,7 @@ export class ThreadByIdRepository {
             folderId: updatedThread.folderId,
             status: updatedThread.status,
             rootFolderId: updatedThread.rootFolderId,
+            titleSetByUser: updatedThread.titleSetByUser,
           },
           responseData: {
             updatedAt: updatedThread.updatedAt,
@@ -726,6 +754,15 @@ export class ThreadByIdRepository {
       ...parsed.data,
       folderId: undefined,
       rootFolderId: existingThread?.rootFolderId ?? parsed.data.rootFolderId,
+      // Mirrors take the owner's flag verbatim. On our OWN thread a peer may
+      // only mark the title as user-chosen, never clear it (no automatic
+      // clearing: a stale executor copy must not unlock the user's title).
+      titleSetByUser:
+        existingThread &&
+        existingThread.originInstanceId === null &&
+        parsed.data.titleSetByUser === false
+          ? undefined
+          : parsed.data.titleSetByUser,
     };
     const wireFolderExists = async (): Promise<boolean> => {
       if (!parsed.data.folderId) {
@@ -786,6 +823,7 @@ export class ThreadByIdRepository {
           rootFolderId: DefaultFolderId.REMOTE,
           folderId: mirrorFolderId,
           title: parsed.data.title ?? "",
+          titleSetByUser: parsed.data.titleSetByUser ?? false,
           status: parsed.data.status ?? undefined,
           originInstanceId: props.originInstanceId,
         })
@@ -830,6 +868,7 @@ export class ThreadByIdRepository {
       defaultLocale,
       logger,
       true,
+      Platform.AI,
     );
     if (!result.success) {
       logger.error("Failed to apply remote thread update", {

@@ -207,6 +207,11 @@ export const translations: typeof enTranslations = {
       label: "Pinned",
       description: "Pin este hilo en la parte superior",
     },
+    titleSetByUser: {
+      label: "Título elegido por el usuario",
+      description:
+        "Activado: la IA mantiene este título y no renombra el hilo. Un título nuevo lo activa. Desactívalo para que la IA vuelva a nombrar el hilo.",
+    },
     archived: {
       label: "Archivado",
       description: "Archivar este hilo",
@@ -321,6 +326,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflicto",
         description: "Se produjo un conflicto al tiempo que se actualizó",
+        titleSetByUser:
+          "Este título lo eligió el usuario. Mantenlo. Cámbialo solo cuando el usuario pida un título nuevo.",
       },
     },
     success: {

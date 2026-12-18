@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Breve descrição ou texto de prévia da conversa",
       placeholder: "Digite o texto da prévia…",
     },
+    userRequested: {
+      label: "Título pedido pelo usuário",
+      description:
+        "Use true só quando o usuário pediu explicitamente este título ou deu nome à conversa neste chat. O título fica assim até o usuário pedir outro. Deixe de fora nos títulos que você mesmo escolher.",
+    },
     response: {
       threadId: {
         content: "ID da conversa",
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflito",
         description: "Outra pessoa alterou a conversa",
+        titleSetByUser:
+          "Este título foi escolhido pelo usuário. Mantenha. Renomeie só quando o usuário pedir um título novo, e aí defina userRequested como true.",
       },
     },
     success: {

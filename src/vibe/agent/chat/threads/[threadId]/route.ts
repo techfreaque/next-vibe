@@ -23,7 +23,7 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   },
   [Methods.PATCH]: {
     email: undefined,
-    handler: ({ data, urlPathParams, user, locale, logger }) =>
+    handler: ({ data, urlPathParams, user, locale, logger, platform }) =>
       ThreadByIdRepository.updateThread(
         data,
         urlPathParams.threadId,
@@ -31,6 +31,7 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
         locale,
         logger,
         false,
+        platform,
       ),
     onRemoteEvent: {
       "thread-updated": (props) =>

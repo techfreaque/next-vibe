@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "Angepinnt",
       description: "Diesen Thread oben anheften",
     },
+    titleSetByUser: {
+      label: "Titel vom Nutzer festgelegt",
+      description:
+        "An: Die KI behält diesen Titel und benennt den Thread nicht um. Ein neuer Titel schaltet es ein. Ausschalten, damit die KI den Thread wieder selbst benennt.",
+    },
     archived: {
       label: "Archiviert",
       description: "Diesen Thread archivieren",
@@ -320,6 +325,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Ein Konflikt ist beim Aktualisieren aufgetreten",
+        titleSetByUser:
+          "Diesen Titel hat der Nutzer festgelegt. Behalte ihn. Ändere ihn nur, wenn der Nutzer einen neuen Titel verlangt.",
       },
     },
     success: {

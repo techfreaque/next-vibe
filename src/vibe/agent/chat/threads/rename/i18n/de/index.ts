@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Kurze Beschreibung oder Vorschautext für den Thread",
       placeholder: "Vorschautext eingeben...",
     },
+    userRequested: {
+      label: "Titel vom Nutzer gewünscht",
+      description:
+        "Nur auf true setzen, wenn der Nutzer in diesem Chat ausdrücklich diesen Titel verlangt oder den Thread so benannt hat. Der Titel bleibt dann, bis der Nutzer etwas anderes sagt. Bei selbst gewählten Titeln weglassen.",
+    },
     response: {
       threadId: {
         content: "Thread-ID",
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Der Thread wurde von jemand anderem geändert",
+        titleSetByUser:
+          "Diesen Titel hat der Nutzer festgelegt. Behalte ihn. Umbenennen nur, wenn der Nutzer einen neuen Titel verlangt, dann userRequested auf true setzen.",
       },
     },
     success: {

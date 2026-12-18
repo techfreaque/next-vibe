@@ -42,6 +42,7 @@ export async function executeTestRequest({
   user,
   instanceId,
   toolExecutionContext,
+  platform = Platform.NEXT_API,
 }: {
   endpoint: CreateApiEndpointAny;
   data?: WidgetData;
@@ -49,6 +50,7 @@ export async function executeTestRequest({
   user?: JwtPayloadType;
   instanceId?: string;
   toolExecutionContext: ToolExecutionContext | undefined;
+  platform?: Platform;
 }): Promise<ResponseType<WidgetData>> {
   // Use provided user or resolve the real admin user from DB
   let testUser: JwtPayloadType;
@@ -96,7 +98,7 @@ export async function executeTestRequest({
       user: testUser,
       locale: defaultLocale,
       logger,
-      platform: Platform.NEXT_API,
+      platform,
       toolExecutionContext:
         toolExecutionContext ??
         makeHeadlessContext(undefined, undefined, "UTC"),
@@ -163,10 +165,13 @@ export async function sendTestRequest<TEndpoint extends CreateApiEndpointAny>({
   user,
   instanceId,
   toolExecutionContext,
+  platform,
 }: {
   endpoint: TEndpoint;
   user?: JwtPayloadType;
   instanceId?: string;
+  /** Caller surface; default NEXT_API. Platform.AI acts as the model. */
+  platform?: Platform;
   /**
    * The execution's stream context — carries the fixture chain (threadId) so
    * the whole chain (AI providers, media tools, remote dispatch) records and
@@ -190,5 +195,6 @@ export async function sendTestRequest<TEndpoint extends CreateApiEndpointAny>({
     user,
     instanceId,
     toolExecutionContext,
+    platform,
   });
 }

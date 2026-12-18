@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Krátky opis alebo text náhľadu konverzácie",
       placeholder: "Zadaj text náhľadu...",
     },
+    userRequested: {
+      label: "Názov na želanie používateľa",
+      description:
+        "Nastav true, len ak používateľ v tomto chate výslovne požiadal o tento názov alebo vlákno sám pomenoval. Názov potom ostáva, kým používateľ nepovie inak. Pri názvoch, ktoré vyberáš sám, ho vynechaj.",
+    },
     response: {
       threadId: {
         content: "ID vlákna",
@@ -83,6 +88,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Konverzáciu medzitým upravil niekto iný",
+        titleSetByUser:
+          "Tento názov zvolil používateľ. Nechaj ho. Premenuj len vtedy, keď používateľ požiada o nový názov, a nastav userRequested na true.",
       },
     },
     success: {

@@ -207,6 +207,11 @@ export const translations: typeof enTranslations = {
       label: "Przypięty",
       description: "Przypnij ten wątek na górze",
     },
+    titleSetByUser: {
+      label: "Tytuł ustawiony przez użytkownika",
+      description:
+        "Włączone: AI zostawia ten tytuł i nie zmienia nazwy wątku. Nowy tytuł włącza tę opcję. Wyłącz, żeby AI znów nazywało wątek samo.",
+    },
     archived: {
       label: "Zarchiwizowany",
       description: "Zarchiwizuj ten wątek",
@@ -320,6 +325,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Wystąpił konflikt podczas aktualizacji",
+        titleSetByUser:
+          "Ten tytuł wybrał użytkownik. Zostaw go. Zmień go tylko, gdy użytkownik poprosi o nowy tytuł.",
       },
     },
     success: {

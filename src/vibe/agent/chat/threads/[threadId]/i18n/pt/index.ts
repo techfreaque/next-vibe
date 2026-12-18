@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "Fixada",
       description: "Fixe esta conversa no topo",
     },
+    titleSetByUser: {
+      label: "Título escolhido pelo usuário",
+      description:
+        "Ligado: a IA mantém este título e não renomeia a conversa. Um título novo liga a opção. Desligue para a IA voltar a dar nome à conversa.",
+    },
     archived: {
       label: "Arquivada",
       description: "Arquive esta conversa",
@@ -319,6 +324,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflito",
         description: "Ocorreu um conflito ao atualizar",
+        titleSetByUser:
+          "Este título foi escolhido pelo usuário. Mantenha. Mude só quando o usuário pedir um título novo.",
       },
     },
     success: {

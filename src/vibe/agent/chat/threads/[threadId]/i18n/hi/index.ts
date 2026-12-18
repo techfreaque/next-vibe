@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "पिन किया गया",
       description: "इस थ्रेड को सबसे ऊपर पिन करें",
     },
+    titleSetByUser: {
+      label: "यूज़र का चुना टाइटल",
+      description:
+        "चालू: AI यही टाइटल रखेगा और थ्रेड का नाम नहीं बदलेगा। नया टाइटल देने पर यह चालू हो जाता है। बंद करें ताकि AI फिर से थ्रेड का नाम रखे।",
+    },
     archived: {
       label: "आर्काइव किया गया",
       description: "इस थ्रेड को आर्काइव करें",
@@ -318,6 +323,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "टकराव",
         description: "अपडेट के दौरान टकराव हुआ",
+        titleSetByUser:
+          "यह टाइटल यूज़र ने चुना है। इसे रहने दें। इसे तभी बदलें जब यूज़र नया टाइटल माँगे।",
       },
     },
     success: {

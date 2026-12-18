@@ -203,6 +203,11 @@ export const translations = {
       label: "Pinned",
       description: "Pin this thread to the top",
     },
+    titleSetByUser: {
+      label: "Title chosen by user",
+      description:
+        "On: the AI keeps this title and does not rename the thread. A new title sets it on. Turn it off to let the AI name the thread again.",
+    },
     archived: {
       label: "Archived",
       description: "Archive this thread",
@@ -317,6 +322,8 @@ export const translations = {
       conflict: {
         title: "Conflict",
         description: "A conflict occurred while updating",
+        titleSetByUser:
+          "The user chose this title. Keep it. Change it only when the user asks for a new title.",
       },
     },
     success: {

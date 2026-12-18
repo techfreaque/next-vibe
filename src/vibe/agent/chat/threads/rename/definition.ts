@@ -94,6 +94,19 @@ const { PATCH } = createEndpoint({
         schema: z.string().max(1000).optional(),
       }),
 
+      // Model calls only: true when the user explicitly asked for this title
+      // in the chat. Marks the title as user-chosen (same as a UI rename);
+      // without it the tool refuses to retitle a user-chosen title. Non-AI
+      // callers (UI, CLI, MCP) are the user and always mark it.
+      userRequested: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.userRequested.label" as const,
+        description: "patch.userRequested.description" as const,
+        columns: 12,
+        schema: z.boolean().optional(),
+      }),
+
       // === RESPONSE FIELDS ===
       updatedThreadId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -189,6 +202,10 @@ const { PATCH } = createEndpoint({
       activeThread: {
         title: "Weekend plans",
         description: "Comparing train routes for a weekend trip.",
+      },
+      userAskedForTitle: {
+        title: "HHv2DIV build log",
+        userRequested: true,
       },
     },
     responses: {

@@ -15,6 +15,7 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { db } from "next-vibe/database";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
@@ -87,6 +88,7 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
         toolExecutionContext,
         user,
         data: { title, description },
+        platform: Platform.AI,
       });
     const title = "Comparing night trains to Rome";
     const description = "The user compares night train routes from Vienna to Rome.";

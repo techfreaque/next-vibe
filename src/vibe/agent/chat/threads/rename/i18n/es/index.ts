@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Descripción corta o texto de vista previa para el hilo",
       placeholder: "Introduzca el texto de vista previa...",
     },
+    userRequested: {
+      label: "Título pedido por el usuario",
+      description:
+        "Pon true solo si el usuario pidió expresamente este título o le puso nombre al hilo en este chat. El título se queda así hasta que el usuario pida otro. Omítelo en los títulos que elijas tú.",
+    },
     response: {
       threadId: {
         content: "Thread ID",
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflicto",
         description: "El hilo fue modificado por otra persona",
+        titleSetByUser:
+          "Este título lo eligió el usuario. Mantenlo. Cámbialo solo cuando el usuario pida un título nuevo, y entonces pon userRequested en true.",
       },
     },
     success: {

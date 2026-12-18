@@ -59,7 +59,9 @@ export const threadRenameFragment: SystemPromptFragment = {
       return null;
     }
 
-    let row: { title: string; description: string | null } | undefined;
+    let row:
+      | { title: string; description: string | null; titleSetByUser?: boolean }
+      | undefined;
     if (params.isIncognito) {
       // Incognito threads have no DB row. Prefer a rename recorded in this
       // process THIS turn (so the mid-loop prompt refresh sees the new title
@@ -103,6 +105,11 @@ export const threadRenameFragment: SystemPromptFragment = {
     }
 
     if (!row?.title) {
+      return null;
+    }
+    // The user chose this title (UI rename or an explicit request): no rename
+    // prompt at all, the rename tool refuses model retitles anyway.
+    if (row.titleSetByUser) {
       return null;
     }
     if (params.isIncognito) {

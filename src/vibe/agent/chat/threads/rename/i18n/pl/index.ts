@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Krótki opis lub tekst podglądu wątku",
       placeholder: "Wpisz tekst podglądu...",
     },
+    userRequested: {
+      label: "Tytuł na prośbę użytkownika",
+      description:
+        "Ustaw true tylko wtedy, gdy użytkownik wprost poprosił w tym czacie o ten tytuł albo sam nazwał wątek. Tytuł zostaje, dopóki użytkownik nie poprosi o inny. Pomiń przy tytułach wybranych przez ciebie.",
+    },
     response: {
       threadId: {
         content: "ID wątku",
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description: "Wątek został zmodyfikowany przez kogoś innego",
+        titleSetByUser:
+          "Ten tytuł wybrał użytkownik. Zostaw go. Zmień go tylko, gdy użytkownik poprosi o nowy tytuł, i ustaw wtedy userRequested na true.",
       },
     },
     success: {

@@ -19,6 +19,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { chatFolders, chatThreads } from "../../db";
@@ -40,10 +41,11 @@ export class ThreadRenameRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     toolExecutionContext: ToolExecutionContext,
+    platform: Platform,
   ): Promise<ResponseType<ThreadRenameResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const { title, description } = data;
+      const { title, description, userRequested } = data;
       if (title === undefined && description === undefined) {
         return fail({
           message: t("patch.errors.validation.description"),
@@ -186,9 +188,29 @@ export class ThreadRenameRepository {
         });
       }
 
+      // Title ownership: a UI/CLI/MCP rename is the user's own action; a model
+      // rename counts only when the user asked for it (userRequested). A model
+      // rename of a user-chosen title is refused so the next topic step can
+      // not overwrite it (prod 2026-12-18: 13 renames of one titled thread).
+      const titleChange = title !== undefined && title !== existingThread.title;
+      const byUser =
+        (platform !== Platform.AI && platform !== Platform.CRON) ||
+        userRequested === true;
+      if (titleChange && existingThread.titleSetByUser && !byUser) {
+        logger.debug("Model rename of a user-chosen title refused", {
+          threadId,
+        });
+        return fail({
+          message: t("patch.errors.conflict.titleSetByUser"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const titleSetByUser =
+        existingThread.titleSetByUser || (title !== undefined && byUser);
+
       const [updatedThread] = await db
         .update(chatThreads)
-        .set({ title, description })
+        .set({ title, description, titleSetByUser })
         .where(eq(chatThreads.id, threadId))
         .returning();
 
@@ -208,6 +230,7 @@ export class ThreadRenameRepository {
         status: updatedThread.status,
         rootFolderId: updatedThread.rootFolderId,
         updatedAt: updatedThread.updatedAt,
+        titleSetByUser: updatedThread.titleSetByUser,
       });
 
       if (!user.isPublic) {
@@ -253,6 +276,8 @@ function emitThreadRenamed(args: {
   status: (typeof chatThreads.$inferSelect)["status"] | null;
   rootFolderId: DefaultFolderId;
   updatedAt: Date;
+  /** Persisted threads only: rides the relay so mirrors keep the owner's flag. */
+  titleSetByUser?: boolean;
 }): void {
   const {
     logger,
@@ -264,6 +289,7 @@ function emitThreadRenamed(args: {
     status,
     rootFolderId,
     updatedAt,
+    titleSetByUser,
   } = args;
 
   createEndpointEmitter(threadsByIdDefinitions.PATCH, logger, user, {
@@ -275,6 +301,7 @@ function emitThreadRenamed(args: {
       folderId,
       status: status ?? undefined,
       rootFolderId,
+      titleSetByUser,
     },
     responseData: {
       updatedAt,

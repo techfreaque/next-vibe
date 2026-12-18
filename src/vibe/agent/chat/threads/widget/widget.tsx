@@ -768,6 +768,7 @@ export function ThreadsList({
         userId: null,
         leadId: null,
         title: thread.title,
+        titleSetByUser: false,
         rootFolderId: thread.rootFolderId,
         folderId: thread.folderId,
         status: thread.status,

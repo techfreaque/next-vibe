@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       description: "Deskripsi singkat atau teks pratinjau percakapan",
       placeholder: "Masukkan teks pratinjau…",
     },
+    userRequested: {
+      label: "Judul permintaan pengguna",
+      description:
+        "Isi true hanya jika pengguna secara tegas meminta judul ini atau menamai percakapan ini sendiri di chat ini. Judul lalu tetap sampai pengguna meminta lagi. Kosongkan untuk judul yang kamu pilih sendiri.",
+    },
     response: {
       threadId: {
         content: "ID percakapan",
@@ -83,6 +88,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflik",
         description: "Orang lain sudah mengubah percakapan ini",
+        titleSetByUser:
+          "Judul ini dipilih pengguna. Biarkan. Ganti nama hanya jika pengguna meminta judul baru, lalu isi userRequested dengan true.",
       },
     },
     success: {

@@ -205,6 +205,11 @@ export const translations: typeof enTranslations = {
       label: "Disematkan",
       description: "Sematkan utas ini di bagian atas",
     },
+    titleSetByUser: {
+      label: "Judul pilihan pengguna",
+      description:
+        "Aktif: AI mempertahankan judul ini dan tidak mengganti nama percakapan. Judul baru mengaktifkannya. Matikan agar AI kembali memberi nama percakapan.",
+    },
     archived: {
       label: "Diarsipkan",
       description: "Arsipkan utas ini",
@@ -319,6 +324,8 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflik",
         description: "Terjadi konflik saat memperbarui",
+        titleSetByUser:
+          "Judul ini dipilih pengguna. Biarkan. Ubah hanya jika pengguna meminta judul baru.",
       },
     },
     success: {

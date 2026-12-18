@@ -729,7 +729,7 @@ describe("model tool arguments", () => {
       "remote-dispatch",
     );
     expect(issues).toEqual([
-      "Unknown key 'name' in input. Expected { title?: string, description?: string }",
+      "Unknown key 'name' in input. Expected { title?: string, description?: string, userRequested?: boolean }",
     ]);
   });
 
