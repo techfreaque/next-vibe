@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
       "No se encontró la herramienta «{{toolName}}». Usa {{toolHelp}} para encontrar el nombre registrado de la herramienta y vuelve a intentarlo.",
     toolCatalogMissReadAlias:
       "La herramienta «{{toolName}}» no existe. La herramienta de lectura registrada es «{{suggestedTool}}».",
+    toolCatalogMissGluedAlias:
+      "La herramienta «{{toolName}}» no existe. El nombre empieza por la herramienta registrada «{{suggestedTool}}» y lleva texto de más. Llama a «{{suggestedTool}}».",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} no recibió ninguno de sus argumentos. Desconocidos: {{unknownKeys}}. Esperados: {{expectedKeys}}.",

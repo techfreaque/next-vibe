@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
       "L’outil « {{toolName}} » est introuvable. Utilisez {{toolHelp}} pour trouver le nom enregistré de l’outil, puis réessayez.",
     toolCatalogMissReadAlias:
       "L’outil « {{toolName}} » n’existe pas. L’outil de lecture enregistré s’appelle « {{suggestedTool}} ».",
+    toolCatalogMissGluedAlias:
+      "L’outil « {{toolName}} » n’existe pas. Le nom commence par l’outil enregistré « {{suggestedTool}} », suivi de texte en trop. Appelez « {{suggestedTool}} ».",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} n'a reçu aucun de ses arguments. Inconnus : {{unknownKeys}}. Attendus : {{expectedKeys}}.",

@@ -9,6 +9,8 @@ export const translations = {
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',
     toolCatalogMissReadAlias:
       'Tool "{{toolName}}" was not found. The registered read tool is "{{suggestedTool}}".',
+    toolCatalogMissGluedAlias:
+      'Tool "{{toolName}}" was not found. It starts with the registered tool "{{suggestedTool}}" followed by extra text. Call "{{suggestedTool}}".',
     unknownInputKeys: {
       noneReached:
         "{{toolName}} received none of its arguments. Unknown: {{unknownKeys}}. Expected: {{expectedKeys}}.",

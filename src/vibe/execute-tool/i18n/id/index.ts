@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
       "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",
     toolCatalogMissReadAlias:
       "Alat “{{toolName}}” tidak ditemukan. Alat baca yang terdaftar adalah “{{suggestedTool}}”.",
+    toolCatalogMissGluedAlias:
+      "Alat “{{toolName}}” tidak ditemukan. Namanya diawali alat terdaftar “{{suggestedTool}}” lalu ada teks tambahan. Panggil “{{suggestedTool}}”.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} tidak menerima satu pun argumen yang diharapkan. Tidak dikenal: {{unknownKeys}}. Diharapkan: {{expectedKeys}}.",

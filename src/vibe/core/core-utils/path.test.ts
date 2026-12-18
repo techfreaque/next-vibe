@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { getCanonicalMethodRouteHint, getReadAliasHint } from "./path";
+import {
+  getCanonicalMethodRouteHint,
+  getGluedSuffixAliasHint,
+  getReadAliasHint,
+} from "./path";
 
 describe("getReadAliasHint", () => {
   it("suggests the published API unlock read alias", () => {
@@ -36,6 +40,25 @@ describe("getCanonicalMethodRouteHint", () => {
       "constructor_POST",
     ]) {
       expect(getCanonicalMethodRouteHint(name)).toBeNull();
+    }
+  });
+});
+
+describe("getGluedSuffixAliasHint", () => {
+  it("names the registered alias a name starts with when text is glued on", () => {
+    expect(
+      getGluedSuffixAliasHint("support-ticket-admin-updateasconst"),
+    ).toBe("support-ticket-admin-update");
+  });
+
+  it("leaves registered names and dash or underscore tails without a hint", () => {
+    for (const name of [
+      "support-ticket-admin-update",
+      "support-ticket-admin-update-x",
+      "support-ticket-admin_x",
+      "zzz-not-a-tool",
+    ]) {
+      expect(getGluedSuffixAliasHint(name)).toBeNull();
     }
   });
 });

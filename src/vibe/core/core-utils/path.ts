@@ -202,3 +202,30 @@ export function getReadAliasHint(toolName: string): string | null {
     ? base
     : null;
 }
+
+/**
+ * Diagnostic for a registered alias with text glued to its end, e.g. a name
+ * copied out of source with its `as const` (prod 2026-12-18:
+ * "support-ticket-admin-updateasconst"). Returns the longest registered alias
+ * the name starts with when the rest starts with a letter or digit (a "-" or
+ * "_" tail is a different tool name, not glued text). Never used for dispatch.
+ */
+export function getGluedSuffixAliasHint(toolName: string): string | null {
+  const aliases = getAliasMap();
+  if (Object.hasOwn(aliases, toolName)) {
+    return null;
+  }
+  let best: string | null = null;
+  for (const name of Object.keys(aliases)) {
+    if (
+      name.length >= 3 &&
+      name.length < toolName.length &&
+      toolName.startsWith(name) &&
+      /^[a-z0-9]/iu.test(toolName.slice(name.length)) &&
+      (best === null || name.length > best.length)
+    ) {
+      best = name;
+    }
+  }
+  return best;
+}

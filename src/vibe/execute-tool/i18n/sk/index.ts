@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
       "Nástroj „{{toolName}}“ sa nenašiel. Použi {{toolHelp}} na vyhľadanie registrovaného názvu nástroja a skús to znova.",
     toolCatalogMissReadAlias:
       "Nástroj „{{toolName}}“ neexistuje. Registrovaný nástroj na čítanie je „{{suggestedTool}}“.",
+    toolCatalogMissGluedAlias:
+      "Nástroj „{{toolName}}“ neexistuje. Názov začína registrovaným nástrojom „{{suggestedTool}}“, za ním je text navyše. Zavolaj „{{suggestedTool}}“.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} nedostal žiadny zo svojich argumentov. Neznáme: {{unknownKeys}}. Očakávané: {{expectedKeys}}.",

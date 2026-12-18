@@ -26,6 +26,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import {
   getCanonicalMethodRouteHint,
   getFullPath,
+  getGluedSuffixAliasHint,
   getReadAliasHint,
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -185,6 +186,11 @@ export class RouteExecutionExecutor {
         // "<tool>-get" for a tool whose read alias is plain "<tool>": name it,
         // so the caller's next call lands (prod: support-ticket-admin-get).
         const readAliasHint = getReadAliasHint(trimmedToolName);
+        // "<alias>asconst": text glued onto a registered alias (a name copied
+        // out of source). Name the alias it starts with.
+        const gluedAliasHint = readAliasHint
+          ? null
+          : getGluedSuffixAliasHint(trimmedToolName);
         return withHttpFailureSource(
           params.logger,
           fail({
@@ -193,10 +199,15 @@ export class RouteExecutionExecutor {
                   toolName: params.toolName,
                   suggestedTool: readAliasHint,
                 })
-              : tCatalog("errors.toolCatalogMiss", {
-                  toolName: params.toolName,
-                  toolHelp: TOOL_HELP_ALIAS,
-                }),
+              : gluedAliasHint
+                ? tCatalog("errors.toolCatalogMissGluedAlias", {
+                    toolName: params.toolName,
+                    suggestedTool: gluedAliasHint,
+                  })
+                : tCatalog("errors.toolCatalogMiss", {
+                    toolName: params.toolName,
+                    toolHelp: TOOL_HELP_ALIAS,
+                  }),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",
@@ -217,6 +228,7 @@ export class RouteExecutionExecutor {
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),
             registeredReadAliasHint: readAliasHint,
+            gluedSuffixAliasHint: gluedAliasHint,
             catalogLookupAlias: TOOL_HELP_ALIAS,
           },
         );
