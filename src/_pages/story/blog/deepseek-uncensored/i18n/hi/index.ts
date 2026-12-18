@@ -78,8 +78,8 @@ export const translations: typeof enTranslations = {
   builds: {
     title: "{{count}} अनसेंसर्ड DeepSeek बिल्ड",
     intro: "एक ही बेस फ़ैमिली, अलग-अलग हाथ।",
-    venice:
-      "Venice.ai से सर्व किया गया, इनकार हटाए गए और टूल कॉल सही-सलामत। {{strengths}} के लिए टैग किया गया। एक स्टैंडर्ड मैसेज {{price}} का पड़ता है।",
+    flash:
+      "कई होस्ट से सर्व किया गया, इनकार हटाए गए और टूल कॉल सही-सलामत। {{strengths}} के लिए टैग किया गया। एक स्टैंडर्ड मैसेज {{price}} का पड़ता है।",
     csf: "इंडिपेंडेंट डेवलपर jcartu का abliterated बिल्ड, रीज़निंग और टूल कॉल के साथ। {{strengths}} के लिए टैग किया गया। एक स्टैंडर्ड मैसेज {{price}} का पड़ता है।",
     chatLink: "{{model}} से चैट करें",
     abliteration:

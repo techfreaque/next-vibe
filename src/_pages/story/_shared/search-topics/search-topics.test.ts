@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
-import { searchTopicCopy } from "./copy";
-import { scopedTranslation } from "./i18n";
+import { searchTopicCopy, searchTopicLinkLabel } from "./copy";
 import {
   isSearchTopicPath,
   SEARCH_TOPIC_LINKS,
@@ -14,13 +13,12 @@ const topics = Object.keys(SEARCH_TOPIC_PATHS).filter(isSearchTopicPath);
 describe("search landing pages", () => {
   for (const locale of SEO_LOCALES) {
     test(`renders compact, localized snippets and answers in ${locale}`, () => {
-      const { t } = scopedTranslation.scopedT(locale);
       for (const path of topics) {
         const { title, description, heading, answer } = searchTopicCopy(
           path,
           locale,
         );
-        const anchor = t(`topics.${SEARCH_TOPIC_PATHS[path]}.link`);
+        const anchor = searchTopicLinkLabel(path, locale);
         expect(title.length).toBeLessThanOrEqual(60);
         expect(description.length).toBeLessThanOrEqual(160);
         expect(description.length).toBeGreaterThan(110);

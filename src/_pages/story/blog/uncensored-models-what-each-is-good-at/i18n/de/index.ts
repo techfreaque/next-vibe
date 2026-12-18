@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Verweigerungen entfernt, Weltbild behalten. Die Basishaltung kann das düsterste Material entschärfen. Alles Analytische: ein Erzähler, kein Assistent.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (über Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, Verweigerungen entfernt. {{context}} Kontext, liest Bilder.",
       good: "Riesiger Kontext für ausufernde Welten zum kleinen Preis. Liest Bilder, nutzt Tools und schreibt Code, wenn die Geschichte Pause macht.",

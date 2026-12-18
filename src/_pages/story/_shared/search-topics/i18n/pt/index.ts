@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 é o modelo de raciocínio aberto de janeiro de 2025. Veja a ficha, quem atende os pedidos de R1 no {{appName}} e quando escolher o V4 Pro.",
       heading: "O que é o DeepSeek R1 e o que o substituiu?",
       answer:
-        "O modelo de raciocínio de pesos abertos que a DeepSeek lançou em janeiro de 2025: 671 bilhões de parâmetros, 164 mil tokens de contexto, só texto. No {{appName}} ele é um modelo legado: chats e chamadas de API que pedem o R1 rodam no DeepSeek V4.1 Flash, a opção barata para o dia a dia. Para raciocínios longos, escolha o DeepSeek V4 Pro, com 1 milhão de tokens de contexto. Para respostas sem recusas, use o DeepSeek V4.1 Flash Uncensored.",
+        "O modelo de raciocínio de pesos abertos que a DeepSeek lançou em janeiro de 2025: 671 bilhões de parâmetros, 164 mil tokens de contexto, só texto. No {{appName}} ele é um modelo legado: chats e chamadas de API que pedem o R1 rodam no {{successor}}, a opção barata para o dia a dia. Para raciocínios longos, escolha o DeepSeek V4 Pro, com 1 milhão de tokens de contexto. Para respostas sem recusas, use o {{uncensored}}.",
       link: "DeepSeek R1: ficha e substituto",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: contexto 1M e API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: abliterado e online",
+      title: "{{model}}: abliterado e online",
       description:
-        "Converse online com o DeepSeek V4.1 Flash Uncensored: DeepSeek abliterado, contexto 1M, lê imagens, ID de API venice-deepseek-v4.1-flash-uncensored.",
-      heading: "O que é o DeepSeek V4.1 Flash Uncensored?",
+        "Converse online com o {{model}}: DeepSeek abliterado, contexto 1M, lê imagens, ID de API {{apiId}}.",
+      heading: "O que é o {{model}}?",
       answer:
-        "A versão abliterada do DeepSeek V4.1 Flash feita pela Venice.ai: o modelo convencional, levemente alterado para parar de se esquivar. Mesmo treinamento, mesma visão de mundo: o enquadramento da DeepSeek ainda molda as respostas políticas. Ele lê imagens, chama ferramentas e aceita 1 milhão de tokens de contexto. ID de API: venice-deepseek-v4.1-flash-uncensored. Você confirma uma única vez que tem 18 anos ou mais. A alternativa sem censura mais barata é o GLM 5.3 Flash Uncensored.",
-      link: "DeepSeek V4.1 Flash Uncensored no navegador",
+        "A versão abliterada do {{base}}: o modelo convencional, levemente alterado para parar de se esquivar. Mesmo treinamento, mesma visão de mundo: o enquadramento da DeepSeek ainda molda as respostas políticas. Ele lê imagens, chama ferramentas e aceita 1 milhão de tokens de contexto. ID de API: {{apiId}}. Você confirma uma única vez que tem 18 anos ou mais. A alternativa sem censura mais barata é o {{alternative}}.",
+      link: "{{model}} no navegador",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: GLM abliterado, chat e API",

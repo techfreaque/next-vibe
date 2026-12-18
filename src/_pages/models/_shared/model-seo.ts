@@ -517,7 +517,7 @@ const HAND_PICKED_LINES: Partial<Record<ChatModelId, PickKey>> = {
   [ChatModelId.GEMINI_3_8_FLASH]: "geminiFlash",
   [ChatModelId.GROK_4_7]: "grok",
   [ChatModelId.DEEPSEEK_V4_PRO]: "deepseekPro",
-  [ChatModelId.DEEPSEEK_V4_1_FLASH]: "deepseekFlash",
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214]: "deepseekFlash",
   [ChatModelId.GLM_5_3]: "glm",
   [ChatModelId.KIMI_K3_1_PRO]: "kimi",
   [ChatModelId.QWEN_4_MAX]: "qwenMax",
@@ -526,8 +526,7 @@ const HAND_PICKED_LINES: Partial<Record<ChatModelId, PickKey>> = {
   [ChatModelId.UNCENSORED_LM_V1_2]: "uncensoredLm",
   [ChatModelId.GLM_5_3_UNCENSORED]: "glmUncensored",
   [ChatModelId.GLM_5_3_FLASH_UNCENSORED]: "glmFlashUncensored",
-  [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
-    "deepseekFlashUncensored",
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]: "deepseekFlashUncensored",
   [ChatModelId.VENICE_UNCENSORED]: "veniceUncensored",
 };
 

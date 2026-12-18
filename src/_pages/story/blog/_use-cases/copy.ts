@@ -16,6 +16,9 @@ import {
 import { CHAT_PICKS, subjectModelName, type UseCase } from "./catalog";
 import { scopedTranslation } from "./i18n";
 
+/** Current uncensored DeepSeek Flash, named in the copy by catalog name. */
+const DEEPSEEK_UNCENSORED = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+
 function contextWindow(id: ChatModelId): number {
   return chatModelDefinitions[id].contextWindow;
 }
@@ -31,9 +34,7 @@ export function buildUseCaseParams(
   const formatContext = (tokens: number): string =>
     formatContextWindow(tokens, locale);
   const kimiContext = contextWindow(ChatModelId.KIMI_K3_1_PRO_UNCENSORED);
-  const deepseekContext = contextWindow(
-    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-  );
+  const deepseekContext = contextWindow(DEEPSEEK_UNCENSORED);
   const roleplayContexts = [
     deepseekContext,
     contextWindow(ChatModelId.GLM_5_3_FLASH_ROLEPLAY),
@@ -43,6 +44,7 @@ export function buildUseCaseParams(
     ...getPricingParams(locale),
     model: subjectModelName(subject),
     kimiContext: formatContext(kimiContext),
+    deepseekUncensored: chatModelDefinitions[DEEPSEEK_UNCENSORED].name,
     deepseekContext: formatContext(deepseekContext),
     reasoningContext: formatContext(
       Math.min(kimiContext, contextWindow(ChatModelId.GLM_5_3_UNCENSORED)),

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Rifiuti tolti, visione del mondo conservata, quindi l'impostazione del modello base può attenuare il materiale più cupo. Tutto ciò che è analitico: è un narratore, non un assistente.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (tramite Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, rifiuti tolti. Contesto da {{context}}, legge le immagini.",
       good: "Un contesto enorme per mondi sterminati a basso prezzo. Legge le immagini, chiama gli strumenti e scrive codice quando la storia si prende una pausa.",

@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
   builds: {
     title: "Die {{count}} unzensierten DeepSeek-Builds",
     intro: "Gleiche Modellfamilie, andere Handschrift.",
-    venice:
-      "Läuft bei Venice.ai, Verweigerungen entfernt, Tool-Aufrufe intakt. Stark bei: {{strengths}}. Eine Referenznachricht kostet {{price}}.",
+    flash:
+      "Läuft bei mehreren Hosts, Verweigerungen entfernt, Tool-Aufrufe intakt. Stark bei: {{strengths}}. Eine Referenznachricht kostet {{price}}.",
     csf: "Ein abliterierter Build des unabhängigen Entwicklers jcartu, mit Reasoning und Tool-Aufrufen. Stark bei: {{strengths}}. Eine Referenznachricht kostet {{price}}.",
     chatLink: "Mit {{model}} chatten",
     abliteration:

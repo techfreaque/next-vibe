@@ -113,7 +113,7 @@ const MODELS: readonly { key: ModelKey; id: ChatModelId }[] = [
   { key: "veniceRoleplay", id: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
   {
     key: "deepseekFlash",
-    id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   },
   { key: "glmFlash", id: ChatModelId.GLM_5_3_FLASH_UNCENSORED },
   { key: "venice", id: ChatModelId.VENICE_UNCENSORED },

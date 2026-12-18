@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Sin negativas, pero con la misma visión del mundo, así que su enfoque de base puede suavizar el material más oscuro. Todo lo analítico: es un narrador, no un asistente.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (vía Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, sin negativas. {{context}} de contexto, lee imágenes.",
       good: "Un contexto enorme para mundos extensos a un precio bajo. Lee imágenes, usa herramientas y escribe código cuando la historia necesita un respiro.",

@@ -95,7 +95,7 @@ const CHAT_JOBS: readonly { key: ChatJob; prefer: readonly ChatModelId[] }[] = [
   {
     key: "coding",
     prefer: [
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
       ChatModelId.QWEN_3_6_PLUS_UNCENSORED,
     ],

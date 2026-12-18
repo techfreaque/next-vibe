@@ -76,8 +76,8 @@ const SOURCES_CHECKED = "2026-12-04";
 
 const R1 = ChatModelId.DEEPSEEK_R1;
 const PRO = ChatModelId.DEEPSEEK_V4_PRO;
-const FLASH = ChatModelId.DEEPSEEK_V4_1_FLASH;
-const FLASH_UNCENSORED = ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED;
+const FLASH = ChatModelId.DEEPSEEK_V4_1_FLASH_1214;
+const FLASH_UNCENSORED = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 const CSF = ChatModelId.DEEPSEEK_V4_1_FLASH_CSF;
 
 /** R1 first, then the current DeepSeek line, then the uncensored builds. */

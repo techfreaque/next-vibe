@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
   which: {
     title: "Qué build llamar",
     intro:
-      "Los dos salen del mismo modelo base. Cambia cómo se hicieron y qué aceptan.",
+      "Los dos son versiones abliteradas de DeepSeek V4.1 Flash, de dos lanzamientos distintos. Cambia cómo se hicieron y qué aceptan.",
     venice:
       "ID {{id}}. Lo sirven varios proveedores upstream, con llamadas a herramientas. Algunas de sus rutas aceptan imágenes y otras solo texto. {{price}} por mensaje de referencia.",
     csf: "ID {{id}}. Un build abliterado de DeepSeek V4.1 Flash 1017 del desarrollador jcartu: según su ficha de modelo, se eliminaron de los pesos las direcciones de rechazo, sin reentrenar nada. Solo texto, con llamadas a herramientas. {{price}} por mensaje de referencia.",
@@ -202,8 +202,6 @@ export const translations: typeof enTranslations = {
       "SDK de OpenAI para Python: configuración del cliente con base_url y api_key.",
     csfCard:
       "Ficha del build CSF: base DeepSeek-V4.1-Flash-1017, abliteración biproyectada que conserva la norma, sin reentrenar nada.",
-    veniceModels:
-      "Lista de modelos de texto de Venice: el ID propio de Venice para su DeepSeek V4.1 Flash Uncensored, distinto del nuestro.",
     own: "Nuestra parte: el registro de modelos, la puerta /v1 y los códigos de error, leídos en directo al cargar esta página.",
   },
   cta: {

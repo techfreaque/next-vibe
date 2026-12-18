@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 adalah model penalaran terbuka dari Januari 2025. Lihat spesifikasi, pengganti R1 di {{appName}}, dan kapan memilih V4 Pro.",
       heading: "Apa itu DeepSeek R1, dan apa penggantinya?",
       answer:
-        "Model penalaran open-weight dari DeepSeek yang rilis Januari 2025: 671 miliar parameter, konteks 164 ribu token, hanya teks. Di {{appName}} model ini sudah legacy: chat dan panggilan API yang memakai R1 kini dijalankan oleh DeepSeek V4.1 Flash, pilihan murah untuk sehari-hari. Untuk penalaran panjang, pilih DeepSeek V4 Pro dengan konteks 1 juta token. Untuk jawaban tanpa penolakan, pakai DeepSeek V4.1 Flash Uncensored.",
+        "Model penalaran open-weight dari DeepSeek yang rilis Januari 2025: 671 miliar parameter, konteks 164 ribu token, hanya teks. Di {{appName}} model ini sudah legacy: chat dan panggilan API yang memakai R1 kini dijalankan oleh {{successor}}, pilihan murah untuk sehari-hari. Untuk penalaran panjang, pilih DeepSeek V4 Pro dengan konteks 1 juta token. Untuk jawaban tanpa penolakan, pakai {{uncensored}}.",
       link: "DeepSeek R1: spesifikasi dan penggantinya",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: konteks 1M dan API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: Chat Online Tanpa Sensor",
+      title: "{{model}}: Chat Tanpa Sensor",
       description:
-        "Chat online dengan DeepSeek V4.1 Flash Uncensored: DeepSeek versi abliterated, konteks 1M, membaca gambar, ID API venice-deepseek-v4.1-flash-uncensored.",
-      heading: "Apa itu DeepSeek V4.1 Flash Uncensored?",
+        "Chat online dengan {{model}}: DeepSeek versi abliterated, konteks 1M, membaca gambar, ID API {{apiId}}.",
+      heading: "Apa itu {{model}}?",
       answer:
-        "Versi abliterated DeepSeek V4.1 Flash dari Venice.ai: model mainstream yang sedikit diubah agar berhenti mengelak. Pelatihan dan cara pandangnya sama: sudut pandang DeepSeek masih membentuk jawaban soal politik. Model ini membaca gambar, memanggil tool, dan menampung konteks 1 juta token. ID API: venice-deepseek-v4.1-flash-uncensored. Anda cukup sekali mengonfirmasi bahwa usia Anda 18 tahun ke atas. Alternatif tanpa sensor yang lebih murah: GLM 5.3 Flash Uncensored.",
-      link: "DeepSeek V4.1 Flash Uncensored di browser",
+        "Versi abliterated {{base}}: model mainstream yang sedikit diubah agar berhenti mengelak. Pelatihan dan cara pandangnya sama: sudut pandang DeepSeek masih membentuk jawaban soal politik. Model ini membaca gambar, memanggil tool, dan menampung konteks 1 juta token. ID API: {{apiId}}. Anda cukup sekali mengonfirmasi bahwa usia Anda 18 tahun ke atas. Alternatif tanpa sensor yang lebih murah: {{alternative}}.",
+      link: "{{model}} di browser",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: GLM Tanpa Sensor, Chat dan API",

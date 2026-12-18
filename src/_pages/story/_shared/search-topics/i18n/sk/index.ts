@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 je otvorený model na uvažovanie z januára 2025. Jeho parametre, ktorý model dnes na {{appName}} vybavuje dopyty na R1 a kedy zvoliť V4 Pro.",
       heading: "Čo je DeepSeek R1 a čo ho nahradilo?",
       answer:
-        "Otvorený model DeepSeek na uvažovanie z januára 2025: 671 miliárd parametrov, kontext 164 000 tokenov, len text. Na {{appName}} je to vyradený model: čety a volania API s R1 spracúva DeepSeek V4.1 Flash, lacná voľba na každý deň. Na dlhé uvažovanie zvoľte DeepSeek V4 Pro s kontextom 1 milión tokenov. Odpovede bez odmietania vám dá DeepSeek V4.1 Flash Uncensored.",
+        "Otvorený model DeepSeek na uvažovanie z januára 2025: 671 miliárd parametrov, kontext 164 000 tokenov, len text. Na {{appName}} je to vyradený model: čety a volania API s R1 spracúva {{successor}}, lacná voľba na každý deň. Na dlhé uvažovanie zvoľte DeepSeek V4 Pro s kontextom 1 milión tokenov. Odpovede bez odmietania vám dá {{uncensored}}.",
       link: "DeepSeek R1: parametre a nástupca",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: kontext 1M a API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: abliterovaný, online",
+      title: "{{model}}: abliterovaný, online",
       description:
-        "Četujte online s DeepSeek V4.1 Flash Uncensored: abliterovaný DeepSeek s kontextom 1M, vstupom obrázkov a API ID venice-deepseek-v4.1-flash-uncensored.",
-      heading: "Čo je DeepSeek V4.1 Flash Uncensored?",
+        "Četujte online s {{model}}: abliterovaný DeepSeek s kontextom 1M, vstupom obrázkov a API ID {{apiId}}.",
+      heading: "Čo je {{model}}?",
       answer:
-        "Abliterovaná verzia DeepSeek V4.1 Flash od Venice.ai: bežný model, mierne upravený tak, aby sa prestal vyhýbať odpovediam. Rovnaký tréning aj pohľad na svet: rámec DeepSeek stále formuje politické odpovede. Číta obrázky, volá nástroje a zvládne kontext 1 milión tokenov. API ID: venice-deepseek-v4.1-flash-uncensored. Raz potvrdíte, že máte aspoň 18 rokov. Lacnejšia alternatíva bez cenzúry je GLM 5.3 Flash Uncensored.",
-      link: "DeepSeek V4.1 Flash Uncensored v prehliadači",
+        "Abliterovaná verzia {{base}}: bežný model, mierne upravený tak, aby sa prestal vyhýbať odpovediam. Rovnaký tréning aj pohľad na svet: rámec DeepSeek stále formuje politické odpovede. Číta obrázky, volá nástroje a zvládne kontext 1 milión tokenov. API ID: {{apiId}}. Raz potvrdíte, že máte aspoň 18 rokov. Lacnejšia alternatíva bez cenzúry je {{alternative}}.",
+      link: "{{model}} v prehliadači",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: abliterovaný GLM, čet a API",

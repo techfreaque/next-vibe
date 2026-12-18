@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
   which: {
     title: "कौन-सा बिल्ड कॉल करें",
     intro:
-      "दोनों एक ही बेस मॉडल से बने हैं। फ़र्क़ इसमें है कि उन्हें कैसे बनाया गया और वे क्या इनपुट लेते हैं।",
+      "दोनों DeepSeek V4.1 Flash के एब्लिटरेटेड वर्शन हैं, पर अलग-अलग रिलीज़ से। फ़र्क़ इसमें है कि उन्हें कैसे बनाया गया और वे क्या इनपुट लेते हैं।",
     venice:
       "id {{id}}। कई upstream होस्ट इसे चलाते हैं, टूल कॉल के साथ। इसके कुछ रूट इमेज लेते हैं, कुछ सिर्फ़ टेक्स्ट। {{price}} प्रति रेफ़रेंस मैसेज।",
     csf: "id {{id}}। डेवलपर jcartu का DeepSeek V4.1 Flash 1017 का abliterated बिल्ड: इसके मॉडल कार्ड के मुताबिक़ इनकार वाली दिशाएँ वेट्स से हटाई गईं, कोई fine-tuning नहीं हुई। सिर्फ़ टेक्स्ट, टूल कॉल के साथ। {{price}} प्रति रेफ़रेंस मैसेज।",
@@ -198,8 +198,6 @@ export const translations: typeof enTranslations = {
     openaiSdk: "OpenAI Python SDK: base_url और api_key से क्लाइंट सेटअप।",
     csfCard:
       "CSF बिल्ड का मॉडल कार्ड: बेस DeepSeek-V4.1-Flash-1017, norm-preserving biprojected abliteration, कोई fine-tuning नहीं।",
-    veniceModels:
-      "Venice की टेक्स्ट मॉडल सूची: Venice के DeepSeek V4.1 Flash Uncensored की उसकी अपनी id, जो हमारी id से अलग है।",
     own: "हमारी तरफ़ से: मॉडल रजिस्ट्री, /v1 गेट और एरर कोड, जो यह पेज बनते समय लाइव पढ़े जाते हैं।",
   },
   cta: {

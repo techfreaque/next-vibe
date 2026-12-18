@@ -102,7 +102,7 @@ export const translations = {
       weak: "Refusals removed, worldview kept, so its base framing can soften the darkest material. Anything analytical: this is a storyteller, not an assistant.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (via Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, refusals removed. {{context}} context, reads images.",
       good: "Huge context for sprawling worlds at a low price. Reads images, calls tools, and writes code when the story needs a break.",

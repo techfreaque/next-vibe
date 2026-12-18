@@ -103,7 +103,7 @@ const JOBS: readonly Job[] = [
     key: "everyday",
     prefer: [
       ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
     ],
     strength: ModelUtility.FAST,
   },
@@ -117,10 +117,7 @@ const JOBS: readonly Job[] = [
   },
   {
     key: "fiction",
-    prefer: [
-      ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
-      ChatModelId.DRUMMER_ARTEMIS_31B,
-    ],
+    prefer: [ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
     strength: ModelUtility.ROLEPLAY_DARK,
   },
   {
@@ -130,7 +127,7 @@ const JOBS: readonly Job[] = [
   },
   {
     key: "vision",
-    prefer: [ChatModelId.GEMMA_4_UNCENSORED, ChatModelId.SUPERGEMMA_4_26B],
+    prefer: [ChatModelId.GEMMA_4_UNCENSORED],
     strength: ModelUtility.VISION,
   },
 ];
@@ -138,7 +135,7 @@ const JOBS: readonly Job[] = [
 /** The two abliterated flagships people compare most. */
 const HEAD_TO_HEAD: readonly [ChatModelId, ChatModelId] = [
   ChatModelId.GLM_5_3_UNCENSORED,
-  ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
 ];
 
 const FAQ_KEYS: readonly (

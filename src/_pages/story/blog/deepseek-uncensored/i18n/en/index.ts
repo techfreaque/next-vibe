@@ -78,8 +78,8 @@ export const translations = {
   builds: {
     title: "The {{count}} uncensored DeepSeek builds",
     intro: "Same base family, different hands.",
-    venice:
-      "Served by Venice.ai, with the refusals removed and tool calls intact. Tagged for {{strengths}}. One reference message costs {{price}}.",
+    flash:
+      "Served by several upstream hosts, with the refusals removed and tool calls intact. Tagged for {{strengths}}. One reference message costs {{price}}.",
     csf: "An abliterated build by the independent developer jcartu, with reasoning and tool calls. Tagged for {{strengths}}. One reference message costs {{price}}.",
     chatLink: "Chat with {{model}}",
     abliteration:

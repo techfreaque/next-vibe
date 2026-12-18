@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     gpt5: {
       title: "{{lab}} {{model}}: Technische Daten und aktueller Nachfolger",
       description:
-        "Du suchst {{model}}? Hier findest du die ursprünglichen Daten und siehst, wie {{successor}} alte Anfragen auf {{appName}} übernimmt. Prüf vor dem Test, welches Modell gerade aktiv ist.",
+        "Du suchst {{model}}? Hier stehen die ursprünglichen Daten, und du siehst, wie {{successor}} alte Anfragen auf {{appName}} übernimmt.",
       heading: "Was passiert, wenn du heute GPT-5 auswählst?",
       answer:
         "Alte GPT-5-Anfragen laufen auf {{appName}} über den hier genannten Nachfolger. Damit gelten dessen Preis, Kontextfenster und Tool-Funktionen. Öffne ihn, um das Modell zu sehen, das du heute nutzt. Die Daten unten zeigen das ursprüngliche GPT-5 nur zum Vergleich.",
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 ist das offene Reasoning-Modell vom Januar 2025. Daten, welches Modell R1-Anfragen bei {{appName}} heute beantwortet und wann V4 Pro passt.",
       heading: "Was ist DeepSeek R1, und was hat es abgelöst?",
       answer:
-        "DeepSeeks offenes Reasoning-Modell vom Januar 2025: 671B Parameter, 164K Tokens Kontext, nur Text. Bei {{appName}} ist es ein Altmodell: Chats und API-Aufrufe, die R1 nennen, laufen auf DeepSeek V4.1 Flash, der günstigen Wahl für den Alltag. Für langes Schlussfolgern nimmst du DeepSeek V4 Pro mit 1M Tokens Kontext. Für Antworten ohne Verweigerung wählst du DeepSeek V4.1 Flash Uncensored.",
+        "DeepSeeks offenes Reasoning-Modell vom Januar 2025: 671B Parameter, 164K Tokens Kontext, nur Text. Bei {{appName}} ist es ein Altmodell: Chats und API-Aufrufe, die R1 nennen, laufen auf {{successor}}, der günstigen Wahl für den Alltag. Für langes Schlussfolgern nimmst du DeepSeek V4 Pro mit 1M Tokens Kontext. Für Antworten ohne Verweigerung wählst du {{uncensored}}.",
       link: "DeepSeek R1: Daten und Nachfolger",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: 1M Kontext und API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: abliteriert, online",
+      title: "{{model}}: abliteriert, online",
       description:
-        "Chatte online mit DeepSeek V4.1 Flash Uncensored: abliteriertes DeepSeek mit 1M Kontext, Bildeingabe und der API-ID venice-deepseek-v4.1-flash-uncensored.",
-      heading: "Was ist DeepSeek V4.1 Flash Uncensored?",
+        "Chatte online mit {{model}}: abliteriertes DeepSeek mit 1M Kontext, Bildeingabe und der API-ID {{apiId}}.",
+      heading: "Was ist {{model}}?",
       answer:
-        "Die abliterierte Fassung von DeepSeek V4.1 Flash von Venice.ai: das Mainstream-Modell, leicht verändert, damit es nicht mehr ausweicht. Training und Weltbild bleiben gleich, DeepSeeks Sichtweise prägt politische Antworten weiterhin. Es liest Bilder, ruft Tools auf und hält 1M Tokens Kontext. API-ID: venice-deepseek-v4.1-flash-uncensored. Du bestätigst einmal, dass du mindestens 18 bist. Günstiger unzensiert geht es mit GLM 5.3 Flash Uncensored.",
-      link: "DeepSeek V4.1 Flash Uncensored im Browser",
+        "Die abliterierte Fassung von {{base}}: das Mainstream-Modell, leicht verändert, damit es nicht mehr ausweicht. Training und Weltbild bleiben gleich, DeepSeeks Sichtweise prägt politische Antworten weiterhin. Es liest Bilder, ruft Tools auf und hält 1M Tokens Kontext. API-ID: {{apiId}}. Du bestätigst einmal, dass du mindestens 18 bist. Günstiger unzensiert geht es mit {{alternative}}.",
+      link: "{{model}} im Browser",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: abliteriertes GLM, Chat und API",

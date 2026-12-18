@@ -88,7 +88,7 @@ const PICKS: readonly { key: PickGroup; models: readonly ChatModelId[] }[] = [
     models: [
       ChatModelId.CLAUDE_SONNET_5_5,
       ChatModelId.CLAUDE_OPUS_5_5,
-      ChatModelId.GPT_6_1_SOL,
+      ChatModelId.GPT_6_2_SOL,
       ChatModelId.KIMI_K3_1_PRO,
       ChatModelId.DEEPSEEK_V4_PRO,
     ],
@@ -106,7 +106,7 @@ const PICKS: readonly { key: PickGroup; models: readonly ChatModelId[] }[] = [
     key: "uncensored",
     models: [
       ChatModelId.GLM_5_3_UNCENSORED,
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ChatModelId.QWEN_3_6_PLUS_UNCENSORED,
       ChatModelId.VENICE_UNCENSORED,
     ],

@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 जनवरी 2025 का ओपन-वेट रीज़निंग मॉडल है। स्पेक्स देखें, जानें कि {{appName}} पर आज R1 की रिक्वेस्ट कौन-सा मॉडल चलाता है और V4 Pro कब चुनें।",
       heading: "DeepSeek R1 क्या है, और इसकी जगह क्या आया?",
       answer:
-        "DeepSeek का जनवरी 2025 का ओपन-वेट रीज़निंग मॉडल: 671B पैरामीटर, 164K टोकन का कॉन्टेक्स्ट, सिर्फ़ टेक्स्ट। {{appName}} पर यह लेगेसी मॉडल है: R1 वाली चैट और API कॉल अब DeepSeek V4.1 Flash पर चलती हैं, जो रोज़ के काम के लिए सस्ता विकल्प है। लंबी रीज़निंग के लिए 1M टोकन कॉन्टेक्स्ट वाला DeepSeek V4 Pro चुनें। बिना इनकार वाले जवाबों के लिए DeepSeek V4.1 Flash Uncensored चुनें।",
+        "DeepSeek का जनवरी 2025 का ओपन-वेट रीज़निंग मॉडल: 671B पैरामीटर, 164K टोकन का कॉन्टेक्स्ट, सिर्फ़ टेक्स्ट। {{appName}} पर यह लेगेसी मॉडल है: R1 वाली चैट और API कॉल अब {{successor}} पर चलती हैं, जो रोज़ के काम के लिए सस्ता विकल्प है। लंबी रीज़निंग के लिए 1M टोकन कॉन्टेक्स्ट वाला DeepSeek V4 Pro चुनें। बिना इनकार वाले जवाबों के लिए {{uncensored}} चुनें।",
       link: "DeepSeek R1: स्पेक्स और उसकी जगह आया मॉडल",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: 1M कॉन्टेक्स्ट और API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: एब्लिटरेटेड, ऑनलाइन",
+      title: "{{model}}: एब्लिटरेटेड, ऑनलाइन",
       description:
-        "DeepSeek V4.1 Flash Uncensored से ऑनलाइन चैट करें: एब्लिटरेटेड DeepSeek, 1M कॉन्टेक्स्ट, इमेज इनपुट और API ID venice-deepseek-v4.1-flash-uncensored।",
-      heading: "DeepSeek V4.1 Flash Uncensored क्या है?",
+        "{{model}} से ऑनलाइन चैट करें: एब्लिटरेटेड DeepSeek, 1M कॉन्टेक्स्ट, इमेज इनपुट और API ID {{apiId}}।",
+      heading: "{{model}} क्या है?",
       answer:
-        "Venice.ai का DeepSeek V4.1 Flash का एब्लिटरेटेड वर्शन: मेनस्ट्रीम मॉडल में हल्का बदलाव, ताकि वह सवाल टाले नहीं। ट्रेनिंग और नज़रिया वही है: राजनीतिक जवाबों पर DeepSeek की सोच अब भी दिखती है। यह इमेज पढ़ता है, टूल कॉल करता है और 1M टोकन कॉन्टेक्स्ट संभालता है। API ID: venice-deepseek-v4.1-flash-uncensored। एक बार पुष्टि करें कि आपकी उम्र 18 साल या उससे ज़्यादा है। सस्ता अनसेंसर्ड विकल्प GLM 5.3 Flash Uncensored है।",
-      link: "DeepSeek V4.1 Flash Uncensored ब्राउज़र में",
+        "{{base}} का एब्लिटरेटेड वर्शन: मेनस्ट्रीम मॉडल में हल्का बदलाव, ताकि वह सवाल टाले नहीं। ट्रेनिंग और नज़रिया वही है: राजनीतिक जवाबों पर DeepSeek की सोच अब भी दिखती है। यह इमेज पढ़ता है, टूल कॉल करता है और 1M टोकन कॉन्टेक्स्ट संभालता है। API ID: {{apiId}}। एक बार पुष्टि करें कि आपकी उम्र 18 साल या उससे ज़्यादा है। सस्ता अनसेंसर्ड विकल्प {{alternative}} है।",
+      link: "{{model}} ब्राउज़र में",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: एब्लिटरेटेड GLM, चैट और API",

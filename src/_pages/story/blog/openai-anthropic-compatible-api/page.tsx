@@ -118,7 +118,7 @@ const PICKS: readonly { key: PickGroup; models: readonly ChatModelId[] }[] = [
     key: "frontier",
     models: [
       ChatModelId.CLAUDE_SONNET_5_5,
-      ChatModelId.GPT_6_1_SOL,
+      ChatModelId.GPT_6_2_SOL,
       ChatModelId.GEMINI_4_ARGON,
       ChatModelId.KIMI_K3_1_PRO,
       ChatModelId.DEEPSEEK_V4_PRO,

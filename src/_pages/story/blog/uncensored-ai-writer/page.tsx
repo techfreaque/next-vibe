@@ -73,7 +73,6 @@ interface Props {
 /** Preferred model per writing job; the registry fills the gap if one is offline. */
 const DARK_PREFERENCE: readonly ChatModelId[] = [
   ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
-  ChatModelId.DRUMMER_ARTEMIS_31B,
 ];
 const POLISH_PREFERENCE: readonly ChatModelId[] = [
   ChatModelId.GLM_5_3_UNCENSORED,

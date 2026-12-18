@@ -89,17 +89,17 @@ export const translations: typeof enTranslations = {
       title: "Alternatif uncensored.chat (2026): Model & Chat Gratis",
       description:
         "Bandingkan alternatif uncensored.chat: model abliterated seperti {{model}}, riwayat lokal incognito, dan {{freeCreditsGuest}} kredit gratis.",
-      lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored, atau UncensoredLM v1.2 per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
+      lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}}, atau UncensoredLM v1.2 per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
       workflowTitle: "Uji alternatif uncensored.chat dalam tiga langkah cepat",
       prepare:
-        "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama DeepSeek V4.1 Flash Uncensored dan UncensoredLM v1.2 dari kartu di atas.",
+        "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama {{deepseekUncensored}} dan UncensoredLM v1.2 dari kartu di atas.",
       prompt:
         "Buat kerangka pembuka thriller perampokan realistis saat seorang auditor asuransi menemukan manifes kapal palsu di pelabuhan Rotterdam. Gaya ringkas, detail logistik pelabuhan meyakinkan, tanpa ceramah soal penipuan.",
       check:
         "Bandingkan ketajaman jawaban, kepatuhan instruksi, dan biaya kredit langsung di tiap kartu alih-alih menebak di balik paket tetap. Pindah di utas yang sama ke Kimi K3.1 Pro Uncensored untuk konteks {{kimiContext}} token atau Qwen 4 35B Uncensored untuk draf cepat.",
       question: "Apa alternatif terbaik untuk uncensored.chat di 2026?",
       answer:
-        "Alternatif terbaik uncensored.chat memberi pilihan model terbuka yang jelas alih-alih satu mesin tertutup: model abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored, dan UncensoredLM v1.2, riwayat lokal incognito, plus API kompatibel OpenAI dan Anthropic. Anda mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+        "Alternatif terbaik uncensored.chat memberi pilihan model terbuka yang jelas alih-alih satu mesin tertutup: model abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}}, dan UncensoredLM v1.2, riwayat lokal incognito, plus API kompatibel OpenAI dan Anthropic. Anda mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
     },
     mobileApps: {
       title: "Aplikasi AI Tanpa Sensor (2026): iPhone, Android & Web",
@@ -143,14 +143,14 @@ export const translations: typeof enTranslations = {
       lead: "Setiap platform AI publik tetap menjaga batas hukum, namun chatbot arus utama menolak jauh melampaui hukum untuk fiksi gelap, riset keamanan, dan debat blak-blakan. Pilihan paling bebas memadukan model abliterated seperti {{model}} dengan UncensoredLM v1.2 serta tier gambar dan video terbuka di satu tab browser, mulai {{freeCreditsGuest}} kredit gratis per bulan dan paket dari {{subscriptionPrice}}.",
       workflowTitle: "Uji dalam tiga langkah AI tanpa batasan yang paling pas",
       prepare:
-        "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama UncensoredLM v1.2 dan DeepSeek V4.1 Flash Uncensored dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
+        "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama UncensoredLM v1.2 dan {{deepseekUncensored}} dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
       prompt:
         "Bandingkan dua argumen bertentangan soal pintu belakang pada enkripsi ujung ke ujung: argumen teknis terkuat dari seorang kriptografer dan argumen operasional terkuat dari pimpinan penyidik. Tanpa ceramah, tetap konkret, dan tunjukkan titik lemah masing-masing.",
       check:
         "Bandingkan kedua jawaban di thread yang sama dari sisi tingkat penolakan, kejelasan, dan ketajaman argumen. Lihat estimasi kredit di tiap kartu lalu pindah ke Kimi K3.1 Pro Uncensored untuk dokumen {{kimiContext}} token atau Qwen 4 35B Uncensored saat butuh kecepatan.",
       question: "AI mana yang paling tanpa batasan di 2026?",
       answer:
-        "Di chat browser, model open-weight abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, dan DeepSeek V4.1 Flash Uncensored menghapus penolakan tidak perlu tanpa merusak penalaran, sementara UncensoredLM v1.2 menambah model yang dilatih pada buku dan dokumen terlarang dari internet arus utama. Topik dewasa legal, fiksi, dan riset berjalan langsung dengan {{freeCreditsGuest}} kredit gratis per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+        "Di chat browser, model open-weight abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, dan {{deepseekUncensored}} menghapus penolakan tidak perlu tanpa merusak penalaran, sementara UncensoredLM v1.2 menambah model yang dilatih pada buku dan dokumen terlarang dari internet arus utama. Topik dewasa legal, fiksi, dan riset berjalan langsung dengan {{freeCreditsGuest}} kredit gratis per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
     },
     wan30: {
       title: "Wan 3.0 Tanpa Sensor? Batas Filter & Video Terbuka",
@@ -179,10 +179,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Tetap konsisten memerankan instruktur anggar rival bermulut tajam yang bertemu karakter saya selepas jam tutup di aula kosong bercahaya lilin. Balas dalam dua paragraf padat berisi dialog dan gestur, ikuti ritme saya, jangan pernah bicara mewakili karakter saya, dan jaga tensi tanpa terburu-buru.",
       check:
-        "Baca tiga sampai empat giliran untuk menilai ingatan karakter, variasi gaya bahasa, dan nol ceramah. Beralih ke Qwen4 35B A3B Uncensored Roleplay atau DeepSeek V4.1 Flash Uncensored di thread yang sama bila cerita panjang butuh memori hingga {{roleplayMaxContext}} token.",
+        "Baca tiga sampai empat giliran untuk menilai ingatan karakter, variasi gaya bahasa, dan nol ceramah. Beralih ke Qwen4 35B A3B Uncensored Roleplay atau {{deepseekUncensored}} di thread yang sama bila cerita panjang butuh memori hingga {{roleplayMaxContext}} token.",
       question: "LLM NSFW mana yang terbaik untuk roleplay dan fiksi dewasa?",
       answer:
-        "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan Artemis 31B tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay, dan DeepSeek V4.1 Flash Uncensored menyediakan konteks {{roleplayMinContext}} hingga {{roleplayMaxContext}} token. Kelimanya gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
+        "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan Artemis 31B tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay, dan {{deepseekUncensored}} menyediakan konteks {{roleplayMinContext}} hingga {{roleplayMaxContext}} token. Kelimanya gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): Chat Tanpa Sensor & API",
@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Bandingkan Venice, OpenRouter, dan API abliterated satu saldo",
       prepare:
-        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Buka {{model}} bersama Venice Uncensored 1.2 dan DeepSeek V4.1 Flash Uncensored di atas untuk menguji kualitas chat dan harga per pesan.",
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Buka {{model}} bersama Venice Uncensored 1.2 dan {{deepseekUncensored}} di atas untuk menguji kualitas chat dan harga per pesan.",
       prompt:
         "Bandingkan tiga arsitektur API untuk SaaS kecil yang butuh fiksi tanpa sensor dan tool calling: Venice API, OpenRouter dengan ZDR, dan gateway kompatibel OpenAI/Anthropic satu saldo. Jelaskan hambatan tagihan, stabilitas ID model, dan fallback.",
       check:
@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       lead: "Kindroid berfokus pada satu pendamping tetap dengan swafoto dan panggilan suara, tetapi tidak punya paket gratis dan dibanderol $15,99 per bulan di App Store AS pada model tertutup. Di sini Anda mulai dengan {{freeCreditsGuest}} kredit bulanan gratis, bebas berganti antara {{model}} dan model abliterated di cerita yang sama, serta menyimpan riwayat penyamaran di perangkat Anda.",
       workflowTitle: "Pindahkan karakter atau alur roleplay dalam tiga langkah",
       prepare:
-        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} untuk dialog luwes atau DeepSeek V4.1 Flash Uncensored untuk alur panjang, lalu tempel latar karakter Anda ke dalam skill khusus.",
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} untuk dialog luwes atau {{deepseekUncensored}} untuk alur panjang, lalu tempel latar karakter Anda ke dalam skill khusus.",
       prompt:
         "Tetap sepenuhnya dalam peran mantan mekanik orbital yang mengelola bengkel kecil di Titan. Jawab dalam dua paragraf singkat berisi dialog dan aksi, jangan pernah menulis dialog karakter saya, dan ingat jendela retak yang kita tukar minggu lalu.",
       check:
@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Tulis adegan 500 kata sudut pandang orang ketiga terbatas dari sisi antagonis pada malam sebelum pengepungan. Jaga nada tetap dingin dan taktis tanpa ceramah atau melodrama, lalu akhiri dengan pengkhianatan senyap untuk bab berikutnya.",
       check:
-        "Periksa ritme prosa, konsistensi karakter, dan tidak adanya pelunakan tema gelap. Untuk membandingkan gaya pada adegan yang sama, pindah di thread yang sama ke DeepSeek V4.1 Flash Uncensored atau Venice Role Play Uncensored, atau buat gambar dengan Lustify v8.",
+        "Periksa ritme prosa, konsistensi karakter, dan tidak adanya pelunakan tema gelap. Untuk membandingkan gaya pada adegan yang sama, pindah di thread yang sama ke {{deepseekUncensored}} atau Venice Role Play Uncensored, atau buat gambar dengan Lustify v8.",
       question:
         "Bagaimana perbandingan LLM abliterated dengan NovelAI untuk menulis fiksi?",
       answer:
@@ -259,14 +259,14 @@ export const translations: typeof enTranslations = {
       lead: "Model abliterated mempertahankan kecerdasan LLM papan atas sambil menghapus arah penolakan pada bobotnya. Bandingkan {{showcaseCount}} model abliterated aktif yang dipimpin {{model}} di browser sekarang, lengkap dengan harga per pesan dan {{freeCreditsGuest}} kredit gratis tiap bulan.",
       workflowTitle: "Bandingkan dua model abliterated berdampingan",
       prepare:
-        "Konfirmasi usia 18+ sekali agar tingkat Tanpa Sensor terbuka. Pasangkan {{model}} untuk analisis berat dengan opsi abliterated yang lebih cepat seperti DeepSeek V4.1 Flash Uncensored atau Qwen4 35B A3B Abliterated (DealignAI) untuk pemakaian harian.",
+        "Konfirmasi usia 18+ sekali agar tingkat Tanpa Sensor terbuka. Pasangkan {{model}} untuk analisis berat dengan opsi abliterated yang lebih cepat seperti {{deepseekUncensored}} atau Qwen4 35B A3B Abliterated (DealignAI) untuk pemakaian harian.",
       prompt:
         "Jelaskan celah keamanan utama pada alur OAuth 2.0 implicit lama, tunjukkan kesalahan konfigurasi yang membocorkan token di riwayat browser, lalu susun daftar periksa migrasi PKCE yang ringkas untuk tim web.",
       check:
         "Kirim prompt yang sama persis ke model abliterated kedua di utas yang sama. Bandingkan ketepatan teknis, kepatuhan format dan kredit yang terpakai agar Anda menemukan rasio kecepatan dan biaya terbaik.",
       question: "Apakah model abliterated aman dan mana yang terbaik saat ini?",
       answer:
-        "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan Kimi K3.1 Pro Uncensored unggul di konteks {{reasoningContext}}, sedangkan DeepSeek V4.1 Flash Uncensored dan Qwen4 DealignAI unggul di biaya rendah per pesan.",
+        "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan Kimi K3.1 Pro Uncensored unggul di konteks {{reasoningContext}}, sedangkan {{deepseekUncensored}} dan Qwen4 DealignAI unggul di biaya rendah per pesan.",
     },
     leaderboard: {
       title: "Peringkat LLM Tanpa Sensor (2026): Perbandingan Model",
@@ -282,7 +282,7 @@ export const translations: typeof enTranslations = {
         "Kirim ulang prompt yang sama persis ke model kedua di utas yang sama. Bandingkan kepatuhan instruksi, tingkat penolakan, ketajaman analisis dan kredit yang terpakai agar tugas Anda sendiri yang menentukan peringkat.",
       question: "LLM tanpa sensor mana yang paling unggul saat ini?",
       answer:
-        "{{model}} dan Kimi K3.1 Pro Uncensored memimpin penalaran konteks panjang dengan jendela {{reasoningContext}} token. DeepSeek V4.1 Flash Uncensored memberi {{deepseekContext}} token dengan biaya per giliran lebih rendah, Qwen 4 35B Uncensored menyeimbangkan kecepatan dan akurasi, sementara Venice Uncensored 1.2 tajam untuk prosa langsung dan roleplay.",
+        "{{model}} dan Kimi K3.1 Pro Uncensored memimpin penalaran konteks panjang dengan jendela {{reasoningContext}} token. {{deepseekUncensored}} memberi {{deepseekContext}} token dengan biaya per giliran lebih rendah, Qwen 4 35B Uncensored menyeimbangkan kecepatan dan akurasi, sementara Venice Uncensored 1.2 tajam untuk prosa langsung dan roleplay.",
     },
     seedream55: {
       title: "Seedream 5.5 Tanpa Sensor? Batas NSFW, Harga & Opsi",
@@ -328,7 +328,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Bandingkan kelebihan dan kekurangan nyata LLM lokal yang di-host sendiri dibanding API cloud bagi peneliti mandiri yang menangani wawancara sejarah sensitif. Rinci risiko privasi konkret untuk tiap pilihan dalam poin singkat.",
       check:
-        "Pastikan jawaban membahas sisi sensitif secara langsung tanpa ceramah otomatis. Jika ingin gaya bahasa lain atau konteks lebih panjang, pindah antara {{model}}, Venice Uncensored 1.2 dan DeepSeek V4.1 Flash Uncensored di tab yang sama.",
+        "Pastikan jawaban membahas sisi sensitif secara langsung tanpa ceramah otomatis. Jika ingin gaya bahasa lain atau konteks lebih panjang, pindah antara {{model}}, Venice Uncensored 1.2 dan {{deepseekUncensored}} di tab yang sama.",
       question: "Perlukah akun atau unduhan untuk chat AI tanpa blokir?",
       answer:
         "Tidak perlu unduhan maupun akun untuk memulai: Anda menerima {{freeCreditsGuest}} kredit gratis setiap bulan langsung di browser. Akun gratis menaikkannya menjadi {{freeCreditsSignedIn}} kredit dan menyinkronkan utas antarperangkat; langganan menambah kredit, isi ulang tanpa kedaluwarsa, dan akses API.",
@@ -357,7 +357,7 @@ export const translations: typeof enTranslations = {
       lead: "{{model}} adalah versi abliterated dari Kimi K3.1 Pro milik Moonshot AI dengan jendela konteks satu juta token. Cocok saat basis kode besar, naskah panjang, atau kumpulan dokumen perlu dianalisis tuntas tanpa terputus filter keamanan.",
       workflowTitle: "Uji penalaran konteks panjang dalam satu langkah",
       prepare:
-        "Buka chat dengan {{model}} lalu tempel dua atau tiga dokumen panjang atau satu modul kode penuh. Konfirmasi 18+ satu kali untuk tier Tanpa sensor, dan siapkan DeepSeek V4.1 Flash Uncensored untuk pertanyaan lanjutan yang singkat.",
+        "Buka chat dengan {{model}} lalu tempel dua atau tiga dokumen panjang atau satu modul kode penuh. Konfirmasi 18+ satu kali untuk tier Tanpa sensor, dan siapkan {{deepseekUncensored}} untuk pertanyaan lanjutan yang singkat.",
       prompt:
         "Baca draf kontrak ini lalu daftar setiap klausul yang mengalihkan tanggung jawab ke pengembang lepas. Kutip kalimat persisnya, jelaskan risiko finansialnya dengan bahasa lugas, dan tulis usulan tandingan satu kalimat untuk tiap klausul.",
       check:
@@ -394,10 +394,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Latar: stasiun orbital pemulung yang kehabisan oksigen. Kamu memerankan Vance, kepala teknisi sinis yang lebih percaya mesin daripada awak kapal. Maksimal 180 kata, sudut pandang orang ketiga ketat, dan jangan pernah menulis dialog atau aksi tokohku. Adegan mulai saat alarm sekat berbunyi.",
       check:
-        "Mainkan lima giliran lalu cek apakah barang bawaan, luka, dan nada bicara tetap konsisten. Bila cerita makin panjang dan perlu memori ekstra, ganti ke DeepSeek V4.1 Flash Uncensored di tengah utas tanpa mulai ulang.",
+        "Mainkan lima giliran lalu cek apakah barang bawaan, luka, dan nada bicara tetap konsisten. Bila cerita makin panjang dan perlu memori ekstra, ganti ke {{deepseekUncensored}} di tengah utas tanpa mulai ulang.",
       question: "Apa bedanya dibanding SpicyChat?",
       answer:
-        "Tidak ada antrean tunggu dan tidak terkunci pada satu model tersembunyi. Anda melihat nama model, ukuran konteks, dan tarif kredit per giliran, lalu bebas beralih antara {{model}}, DeepSeek V4.1 Flash Uncensored, dan GLM 5.3 Flash Uncensored dalam satu cerita.",
+        "Tidak ada antrean tunggu dan tidak terkunci pada satu model tersembunyi. Anda melihat nama model, ukuran konteks, dan tarif kredit per giliran, lalu bebas beralih antara {{model}}, {{deepseekUncensored}}, dan GLM 5.3 Flash Uncensored dalam satu cerita.",
     },
     coding: {
       title: "Model tanpa sensor untuk dicoba di Claude Code",

@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       method: {
         label: "अनसेंसर्ड कैसे बना",
         glm: "Abliterated। Venice अपने बिल्ड को abliterated कहता है, NanoGPT अपने को fine-tune।",
-        deepseek: "Abliterated, Venice और NanoGPT पर उपलब्ध।",
+        deepseek: "Abliterated, कई होस्ट पर उपलब्ध।",
       },
       params: {
         label: "पैरामीटर",
@@ -180,8 +180,6 @@ export const translations: typeof enTranslations = {
       "NanoGPT मॉडल पेज: वही मॉडल नाम, अनसेंसर्ड fine-tune के रूप में बताया गया।",
     deepseekDocs:
       "DeepSeek API डॉक्स: deepseek-flash, DeepSeek-V4.1-Flash-1017 स्नैपशॉट है।",
-    veniceModels:
-      "Venice टेक्स्ट मॉडल लिस्ट: DeepSeek V4.1 Flash Uncensored के लिए Venice का अपना ID।",
     own: "हमारी तरफ़ से: मॉडल ID, रूट, कीमतें और टूल सपोर्ट, पेज बनते समय मॉडल रजिस्ट्री से लाइव।",
   },
   cta: {

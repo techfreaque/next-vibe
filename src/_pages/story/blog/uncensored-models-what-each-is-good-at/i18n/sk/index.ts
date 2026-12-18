@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Úprava potláča odmietanie, pôvodný tréning však môže najtemnejšie scény zjemňovať. Model je doladený na rozprávanie príbehov a pri analytických úlohách je slabší.",
     },
     deepseekFlash: {
-      maker: "DeepSeek cez Venice",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash s potlačeným odmietaním. Kontext {{context}}, spracúva obrázky.",
       good: "Rozsiahly kontext za nízku cenu sa hodí na veľké príbehové svety. Spracúva obrázky, volá nástroje a podľa potreby napíše aj kód.",

@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       method: {
         label: "Como perdeu a censura",
         glm: "Abliterado. A Venice chama sua versão de abliterada, a NanoGPT chama a dela de fine-tune.",
-        deepseek: "Abliterado, servido pela Venice e pela NanoGPT.",
+        deepseek: "Abliterado, servido por vários provedores.",
       },
       params: {
         label: "Parâmetros",
@@ -184,8 +184,6 @@ export const translations: typeof enTranslations = {
       "Página do modelo na NanoGPT: o mesmo nome de modelo, descrito como fine-tune sem censura.",
     deepseekDocs:
       "Documentação da API DeepSeek: deepseek-flash é o snapshot DeepSeek-V4.1-Flash-1017.",
-    veniceModels:
-      "Lista de modelos de texto da Venice: o ID próprio da Venice para o DeepSeek V4.1 Flash Uncensored.",
     own: "Do nosso lado: IDs de modelo, rotas, preços e suporte a ferramentas, lidos ao vivo do registro de modelos quando esta página é gerada.",
   },
   cta: {

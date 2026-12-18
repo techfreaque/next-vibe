@@ -79,7 +79,7 @@ type NeedKey = "edge" | "reasoning" | "cheap" | "contrary" | "roleplay";
 const NEEDS: readonly (readonly [NeedKey, ChatModelId])[] = [
   ["edge", ChatModelId.GLM_5_3_UNCENSORED],
   ["reasoning", ChatModelId.KIMI_K3_1_PRO_UNCENSORED],
-  ["cheap", ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED],
+  ["cheap", ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED],
   ["contrary", ChatModelId.UNCENSORED_LM_V1_2],
   ["roleplay", ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
 ];

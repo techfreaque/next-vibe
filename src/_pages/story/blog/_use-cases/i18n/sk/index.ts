@@ -88,17 +88,17 @@ export const translations: typeof enTranslations = {
       title: "Alternatívy k uncensored.chat (2026): modely a chat",
       description:
         "Porovnaj alternatívy k uncensored.chat: abliterované modely ako {{model}}, lokálna história inkognito a {{freeCreditsGuest}} kreditov zadarmo.",
-      lead: "uncensored.chat ponúka uzavretý chat s krátkou skúškou, pevnými balíkmi a históriou na serveri, bez výberu konkrétnych otvorených váh. Na viacmodelovej platforme si pri každej správe vyberieš {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored či UncensoredLM v1.2, s lokálnou inkognito históriou, {{freeCreditsGuest}} kreditmi zadarmo mesačne a plánmi od {{subscriptionPrice}}.",
+      lead: "uncensored.chat ponúka uzavretý chat s krátkou skúškou, pevnými balíkmi a históriou na serveri, bez výberu konkrétnych otvorených váh. Na viacmodelovej platforme si pri každej správe vyberieš {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} či UncensoredLM v1.2, s lokálnou inkognito históriou, {{freeCreditsGuest}} kreditmi zadarmo mesačne a plánmi od {{subscriptionPrice}}.",
       workflowTitle: "Vyskúšaj alternatívu k uncensored.chat v troch krokoch",
       prepare:
-        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry, a zapni inkognito, ak majú správy ostať iba v prehliadači. Otvor {{model}} vedľa DeepSeek V4.1 Flash Uncensored a UncensoredLM v1.2 z kariet vyššie.",
+        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry, a zapni inkognito, ak majú správy ostať iba v prehliadači. Otvor {{model}} vedľa {{deepseekUncensored}} a UncensoredLM v1.2 z kariet vyššie.",
       prompt:
         "Navrhni realistický úvod trileru o lúpeži, v ktorom poisťovacia audítorka odhalí falošný nákladný list v prístave Rotterdam. Píš ostro, použi vierohodnú prístavnú logistiku a vynechaj akékoľvek kázanie o podvodoch.",
       check:
         "Porovnaj presnosť odpovedí, dodržiavanie pokynov a živú cenu v kreditoch priamo na karte namiesto hádania za pevným plánom. V tom istom vlákne prepni na Kimi K3.1 Pro Uncensored pre {{kimiContext}} tokenov alebo Qwen 4 35B Uncensored pre rýchle koncepty.",
       question: "Aká je najlepšia alternatíva k uncensored.chat v roku 2026?",
       answer:
-        "Najlepšia alternatíva k uncensored.chat dáva jasný výber modelov namiesto jedného skrytého jadra: abliterované modely ako {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored a UncensoredLM v1.2, lokálne inkognito a OpenAI či Anthropic API. Začínaš zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
+        "Najlepšia alternatíva k uncensored.chat dáva jasný výber modelov namiesto jedného skrytého jadra: abliterované modely ako {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} a UncensoredLM v1.2, lokálne inkognito a OpenAI či Anthropic API. Začínaš zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
     },
     mobileApps: {
       title: "AI aplikácie bez cenzúry (2026): iPhone, Android a web",
@@ -141,14 +141,14 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "V troch krokoch zisti, ktorá AI bez obmedzení ti sedí najviac",
       prepare:
-        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry. Otvor {{model}} vedľa UncensoredLM v1.2 a DeepSeek V4.1 Flash Uncensored z kariet vyššie a porovnaj abliterované uvažovanie s vlastným tréningom.",
+        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry. Otvor {{model}} vedľa UncensoredLM v1.2 a {{deepseekUncensored}} z kariet vyššie a porovnaj abliterované uvažovanie s vlastným tréningom.",
       prompt:
         "Postav proti sebe dva opačné postoje k zadným vrátkam v end-to-end šifrovaní: najsilnejší technický argument kryptografky a najsilnejší operatívny argument vyšetrovateľa. Bez kázania, vecne a s pomenovaním slabín oboch strán.",
       check:
         "Porovnaj obe odpovede v tom istom vlákne podľa miery odmietania, presnosti a logiky. Skontroluj živú cenu v kreditoch na každej karte a na dokumenty do {{kimiContext}} tokenov prepni na Kimi K3.1 Pro Uncensored alebo na Qwen 4 35B Uncensored pre rýchlosť.",
       question: "Ktorá AI má v roku 2026 najmenej obmedzení?",
       answer:
-        "V online chate abliterované open-weight modely ako {{model}}, Kimi K3.1 Pro Uncensored a DeepSeek V4.1 Flash Uncensored odstraňujú zbytočné odmietania pri zachovaní inteligencie, zatiaľ čo UncensoredLM v1.2 pridáva model trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Legálne témy pre dospelých, fikcia aj analýza bežia v prehliadači s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
+        "V online chate abliterované open-weight modely ako {{model}}, Kimi K3.1 Pro Uncensored a {{deepseekUncensored}} odstraňujú zbytočné odmietania pri zachovaní inteligencie, zatiaľ čo UncensoredLM v1.2 pridáva model trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Legálne témy pre dospelých, fikcia aj analýza bežia v prehliadači s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
     },
     wan30: {
       title: "Wan 3.0 bez cenzúry? Limity filtrov a otvorené video",
@@ -177,10 +177,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Zostaň dôsledne v role ostrovtipnej súperky, inštruktorky šermu, ktorá stretne moju postavu po záverečnej v prázdnej sále pri sviečkach. Odpovedaj v dvoch živých odsekoch s dialógom a rečou tela, drž moje tempo, nikdy nehovor za moju postavu a buduj napätie bez náhlenia.",
       check:
-        "Prečítaj si tri až štyri ťahy a over pamäť postavy, pestrosť jazyka a nulové kázanie. Keď dlhý príbeh potrebuje až {{roleplayMaxContext}} tokenov pamäte, prepni v tom istom vlákne na Qwen4 35B A3B Uncensored Roleplay alebo DeepSeek V4.1 Flash Uncensored.",
+        "Prečítaj si tri až štyri ťahy a over pamäť postavy, pestrosť jazyka a nulové kázanie. Keď dlhý príbeh potrebuje až {{roleplayMaxContext}} tokenov pamäte, prepni v tom istom vlákne na Qwen4 35B A3B Uncensored Roleplay alebo {{deepseekUncensored}}.",
       question: "Ktorý NSFW LLM je najlepší na roleplay a fikciu?",
       answer:
-        "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a Artemis 31B bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay a DeepSeek V4.1 Flash Uncensored {{roleplayMinContext}} až {{roleplayMaxContext}} tokenov kontextu. Všetkých {{showcaseCount}} začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
+        "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a Artemis 31B bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay a {{deepseekUncensored}} {{roleplayMinContext}} až {{roleplayMaxContext}} tokenov kontextu. Všetkých {{showcaseCount}} začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs. OpenRouter (2026): chat bez cenzúry a API",
@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
       lead: "Venice spája súkromný chat, tvorbu obrázkov a osobitne účtované API v pláne Pro ({{veniceProPrice}} mesačne), zatiaľ čo OpenRouter smeruje {{openRouterModelCount}} modelov s poplatkom {{openRouterCardFee}} za kartu, {{openRouterDailyFreeRequests}} bezplatnými požiadavkami denne a nulou abliterovaných ID. Ak chceš abliterované modely ako {{model}} a OpenAI aj Anthropic SDK z jedného zostatku, začni s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}}.",
       workflowTitle: "Porovnaj Venice, OpenRouter a jednotné abliterované API",
       prepare:
-        "Potvrď raz vek 18+, aby sa otvorila úroveň Bez cenzúry. Otvor {{model}} spolu s Venice Uncensored 1.2 a DeepSeek V4.1 Flash Uncensored z kariet vyššie a porovnaj kvalitu aj živú cenu za správu.",
+        "Potvrď raz vek 18+, aby sa otvorila úroveň Bez cenzúry. Otvor {{model}} spolu s Venice Uncensored 1.2 a {{deepseekUncensored}} z kariet vyššie a porovnaj kvalitu aj živú cenu za správu.",
       prompt:
         "Porovnaj tri API riešenia pre menší SaaS, ktorý potrebuje fikciu bez cenzúry a tool calling: Venice API, OpenRouter so ZDR smerovaním a bránu kompatibilnú s OpenAI/Anthropic na jednom zostatku. Uveď fakturačné prekážky, stabilitu ID a záložné prepínanie.",
       check:
@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
       lead: "Kindroid stavia na jednom stálom spoločníkovi so selfie a hlasovými hovormi, no nemá bezplatný plán a v americkom App Store stojí $15,99 mesačne na uzavretom modeli. Tu začínaš s {{freeCreditsGuest}} bezplatnými kreditmi mesačne, prepínaš medzi {{model}} a abliterovanými modelmi v jednom príbehu a inkognito históriu držíš lokálne v zariadení.",
       workflowTitle: "Prenes svoju postavu alebo príbeh v troch krokoch",
       prepare:
-        "Potvrď raz vek 18+, aby sa odomkla úroveň Bez cenzúry. Vyber {{model}} pre živé dialógy alebo DeepSeek V4.1 Flash Uncensored pre dlhé kapitoly a vlož pozadie postavy do vlastného skillu.",
+        "Potvrď raz vek 18+, aby sa odomkla úroveň Bez cenzúry. Vyber {{model}} pre živé dialógy alebo {{deepseekUncensored}} pre dlhé kapitoly a vlož pozadie postavy do vlastného skillu.",
       prompt:
         "Zostaň striktne v úlohe penzionovanej orbitálnej mechaničky, ktorá vedie malý opravárenský dok na Titane. Odpovedaj v dvoch stručných odsekoch dialógu a akcie, nikdy nepíš repliky za moju postavu a pamätaj na prasknutý priezor z minulého obchodu.",
       check:
@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Napíš 500-slovnú scénu v tretej osobe obmedzenej z pohľadu antagonistu noc pred obliehaním. Udrž chladný a taktický tón bez moralizovania a melodrámy a skonči tichou zradou, ktorá otvorí ďalšiu kapitolu.",
       check:
-        "Skontroluj rytmus prózy, konzistentnosť postáv a nulové zjemňovanie temných motívov. Na porovnanie tempa v tej istej scéne prepni v tom istom vlákne na DeepSeek V4.1 Flash Uncensored alebo Venice Role Play Uncensored, alebo pripoj ilustrácie z Lustify v8.",
+        "Skontroluj rytmus prózy, konzistentnosť postáv a nulové zjemňovanie temných motívov. Na porovnanie tempa v tej istej scéne prepni v tom istom vlákne na {{deepseekUncensored}} alebo Venice Role Play Uncensored, alebo pripoj ilustrácie z Lustify v8.",
       question:
         "Ako si vedie abliterovaný LLM v porovnaní s NovelAI pri písaní?",
       answer:
@@ -255,14 +255,14 @@ export const translations: typeof enTranslations = {
       lead: "Abliterované modely si zachovajú silu špičkového LLM a z váh cielene odstránia iba smer odmietania. Porovnajte {{showcaseCount}} aktívnych abliterovaných modelov na čele s {{model}} priamo v prehliadači, s cenou za správu a {{freeCreditsGuest}} kreditmi mesačne zadarmo.",
       workflowTitle: "Porovnajte dva abliterované modely vedľa seba",
       prepare:
-        "Raz potvrďte 18+, aby sa sprístupnila úroveň Bez cenzúry. Spojte {{model}} na hlbokú analýzu s rýchlejšou abliterovanou voľbou ako DeepSeek V4.1 Flash Uncensored alebo Qwen4 35B A3B Abliterated (DealignAI) na bežné úlohy.",
+        "Raz potvrďte 18+, aby sa sprístupnila úroveň Bez cenzúry. Spojte {{model}} na hlbokú analýzu s rýchlejšou abliterovanou voľbou ako {{deepseekUncensored}} alebo Qwen4 35B A3B Abliterated (DealignAI) na bežné úlohy.",
       prompt:
         "Zhrň hlavné bezpečnostné chyby staršieho toku OAuth 2.0 implicit, ukáž typickú chybu konfigurácie, ktorá prezradí tokeny v histórii prehliadača, a napíš stručný zoznam migrácie na PKCE pre webový tím.",
       check:
         "Pošlite rovnaký prompt druhému abliterovanému modelu v tom istom vlákne. Porovnajte technickú presnosť, dodržanie formátu a spotrebované kredity, aby ste vybrali najlepší pomer rýchlosti a ceny.",
       question: "Sú abliterované modely bezpečné a ktorý dnes vedie?",
       answer:
-        "Abliterované váhy fungujú ako každý bežný LLM: odstránenie smeru odmietania zastaví zbytočné poučovanie bez zničenia logiky, no fakty aj kód si stále overujete sami. Dnes vedú {{model}} a Kimi K3.1 Pro Uncensored pri {{reasoningContext}} kontexte, zatiaľ čo DeepSeek V4.1 Flash Uncensored a Qwen4 DealignAI vyhrávajú nízkou cenou za správu.",
+        "Abliterované váhy fungujú ako každý bežný LLM: odstránenie smeru odmietania zastaví zbytočné poučovanie bez zničenia logiky, no fakty aj kód si stále overujete sami. Dnes vedú {{model}} a Kimi K3.1 Pro Uncensored pri {{reasoningContext}} kontexte, zatiaľ čo {{deepseekUncensored}} a Qwen4 DealignAI vyhrávajú nízkou cenou za správu.",
     },
     leaderboard: {
       title: "Rebríček LLM bez cenzúry (2026): Porovnanie modelov",
@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
         "Odošlite presne ten istý prompt druhému modelu v tom istom vlákne. Zhodnoťte dodržanie zadania, počet odmietnutí, presnosť a minuté kredity, nech poradie určí vaša reálna úloha.",
       question: "Ktorý necenzurovaný LLM je dnes celkovo na vrchole?",
       answer:
-        "{{model}} a Kimi K3.1 Pro Uncensored vedú pri dlhom kontexte s oknami pre {{reasoningContext}} tokenov. DeepSeek V4.1 Flash Uncensored prináša {{deepseekContext}} tokenov za nižšiu cenu na správu, Qwen 4 35B Uncensored spája rýchlosť s presnosťou a Venice Uncensored 1.2 vyniká v priamej próze a roleplayi.",
+        "{{model}} a Kimi K3.1 Pro Uncensored vedú pri dlhom kontexte s oknami pre {{reasoningContext}} tokenov. {{deepseekUncensored}} prináša {{deepseekContext}} tokenov za nižšiu cenu na správu, Qwen 4 35B Uncensored spája rýchlosť s presnosťou a Venice Uncensored 1.2 vyniká v priamej próze a roleplayi.",
     },
     seedream55: {
       title: "Seedream 5.5 bez cenzúry? NSFW limity, cena a možnosti",
@@ -325,7 +325,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Porovnajte reálne výhody a limity lokálnych LLM oproti cloudovým API pre samostatnú výskumníčku spracúvajúcu citlivé historické rozhovory. Uveďte konkrétne riziká pre súkromie v stručných bodoch.",
       check:
-        "Skontrolujte, či odpoveď rieši citlivú stránku veci priamo a bez šablónových kázní. Ak chcete iný štýl alebo dlhší kontext, prepnite medzi {{model}}, Venice Uncensored 1.2 a DeepSeek V4.1 Flash Uncensored na tej istej karte.",
+        "Skontrolujte, či odpoveď rieši citlivú stránku veci priamo a bez šablónových kázní. Ak chcete iný štýl alebo dlhší kontext, prepnite medzi {{model}}, Venice Uncensored 1.2 a {{deepseekUncensored}} na tej istej karte.",
       question: "Potrebujem účet alebo sťahovanie na AI chat bez blokovania?",
       answer:
         "Na začiatok netreba nič sťahovať ani zakladať účet: dostávate {{freeCreditsGuest}} bezplatných kreditov mesačne priamo v prehliadači. Bezplatný účet limit zvýši na {{freeCreditsSignedIn}} kreditov a synchronizuje vlákna medzi zariadeniami; plán pridá viac kreditov, dobitia bez expirácie a prístup k API.",
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
       lead: "{{model}} je abliterovaná verzia Kimi K3.1 Pro od Moonshot AI s kontextovým oknom milión tokenov. Hodí sa na veľké repozitáre, dlhé rukopisy aj rozbor viacerých dokumentov bez toho, aby bezpečnostný filter rozbil tvoju prácu.",
       workflowTitle: "Otestuj dlhý kontext v jedinom kroku",
       prepare:
-        "Otvor čet s {{model}} a vlož dva či tri dlhé dokumenty alebo celý zdrojový modul. Potvrď raz 18+ pre úroveň Bez cenzúry a na rýchle doplňujúce otázky maj pripravený DeepSeek V4.1 Flash Uncensored.",
+        "Otvor čet s {{model}} a vlož dva či tri dlhé dokumenty alebo celý zdrojový modul. Potvrď raz 18+ pre úroveň Bez cenzúry a na rýchle doplňujúce otázky maj pripravený {{deepseekUncensored}}.",
       prompt:
         "Prečítaj tento návrh zmluvy a vypíš každú klauzulu, ktorá presúva zodpovednosť na nezávislého vývojára. Cituj presné znenie, vysvetli reálne finančné riziko jasnou rečou a navrhni jednovetnú úpravu ku každej klauzule.",
       check:
@@ -390,10 +390,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Prostredie: tesná orbitálna záchranná stanica, ktorej dochádza vzduch. Hráš Vancea, cynického hlavného inžiniera, ktorý strojom verí viac než posádke. Drž sa pod 180 slovami, prísne v tretej osobe a nikdy nepíš repliky ani akcie mojej postavy. Scéna sa začína spustením poplachu pri prepážke.",
       check:
-        "Odohraj päť ťahov a skontroluj, či si model pamätá výbavu, zranenia aj tón. Pri dlhej kampani prepni priamo uprostred vlákna na DeepSeek V4.1 Flash Uncensored bez reštartu príbehu.",
+        "Odohraj päť ťahov a skontroluj, či si model pamätá výbavu, zranenia aj tón. Pri dlhej kampani prepni priamo uprostred vlákna na {{deepseekUncensored}} bez reštartu príbehu.",
       question: "V čom je rozdiel oproti SpicyChat?",
       answer:
-        "Žiadne čakanie v rade a žiadny skrytý jednotný model. Vidíš presný názov modelu, dĺžku kontextu aj cenu správy a v rámci jedného príbehu prepínaš medzi {{model}}, DeepSeek V4.1 Flash Uncensored a GLM 5.3 Flash Uncensored.",
+        "Žiadne čakanie v rade a žiadny skrytý jednotný model. Vidíš presný názov modelu, dĺžku kontextu aj cenu správy a v rámci jedného príbehu prepínaš medzi {{model}}, {{deepseekUncensored}} a GLM 5.3 Flash Uncensored.",
     },
     coding: {
       title: "Modely bez cenzúry na skúšku v Claude Code",

@@ -64,7 +64,7 @@ const SLUG = "ai-with-no-restrictions";
 
 const FAST_ID = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
 const DEEP_ID = ChatModelId.GLM_5_3_UNCENSORED;
-const CODE_ID = ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED;
+const CODE_ID = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 const ROLEPLAY_ID = ChatModelId.VENICE_UNCENSORED_ROLEPLAY;
 const OWN_ID = ChatModelId.UNCENSORED_LM_V1_2;
 

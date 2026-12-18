@@ -152,7 +152,7 @@ const PICKS: readonly { key: PickGroup; models: readonly ChatModelId[] }[] = [
     key: "cheap",
     models: [
       ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ChatModelId.GEMMA_4_UNCENSORED,
       ChatModelId.CLAUDE_HAIKU_5_5,
     ],

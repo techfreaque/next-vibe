@@ -86,12 +86,12 @@ const SLUG = "glm-flash-vs-deepseek-flash";
 const SOURCES_CHECKED = "2026-12-03";
 
 const GLM_ID = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
-const DEEPSEEK_ID = ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED;
+const DEEPSEEK_ID = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 
 const PAIRS: readonly (readonly [ChatModelId, ChatModelId])[] = [
   [GLM_ID, DEEPSEEK_ID],
   [ChatModelId.GLM_5_3_FLASH, GLM_ID],
-  [ChatModelId.DEEPSEEK_V4_1_FLASH, DEEPSEEK_ID],
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214, DEEPSEEK_ID],
 ];
 
 /** Rows of the side-by-side table: value cells come from live facts or copy. */
@@ -125,7 +125,6 @@ const SOURCES = [
     key: "deepseekDocs",
     url: "https://api-docs.deepseek.com/quick_start/pricing",
   },
-  { key: "veniceModels", url: "https://docs.venice.ai/models/text" },
 ] as const;
 
 interface Props {

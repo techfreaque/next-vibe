@@ -81,8 +81,8 @@ export const translations: typeof enTranslations = {
   builds: {
     title: "Necenzurované verzie DeepSeek: {{count}}",
     intro: "Rovnaká rodina modelov, rôzni autori úprav.",
-    venice:
-      "Verziu prevádzkuje Venice.ai. Odmietanie odpovedí je odstránené a volanie nástrojov zostalo zachované. Silné stránky: {{strengths}}. Referenčná správa stojí {{price}}.",
+    flash:
+      "Verziu prevádzkuje viacero hostiteľov. Odmietanie odpovedí je odstránené a volanie nástrojov zostalo zachované. Silné stránky: {{strengths}}. Referenčná správa stojí {{price}}.",
     csf: "Verziu upravil nezávislý vývojár jcartu. Podporuje uvažovanie aj volanie nástrojov. Silné stránky: {{strengths}}. Referenčná správa stojí {{price}}.",
     chatLink: "Četovať s {{model}}",
     abliteration:

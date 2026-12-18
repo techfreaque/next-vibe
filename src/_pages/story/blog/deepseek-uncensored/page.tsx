@@ -61,22 +61,22 @@ interface Props {
 
 /** Uncensored DeepSeek builds, most useful first. */
 const UNCENSORED_IDS: readonly ChatModelId[] = [
-  ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
 ];
 
 /** The stock DeepSeek models the builds are measured against. */
 const STOCK_IDS: readonly ChatModelId[] = [
-  ChatModelId.DEEPSEEK_V4_1_FLASH,
+  ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
   ChatModelId.DEEPSEEK_V4_PRO,
 ];
 
 /** Copy key per uncensored build (what makes each one different). */
-const BUILD_KEYS: ReadonlyMap<string, "venice" | "csf"> = new Map<
+const BUILD_KEYS: ReadonlyMap<string, "flash" | "csf"> = new Map<
   string,
-  "venice" | "csf"
+  "flash" | "csf"
 >([
-  [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, "venice"],
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED, "flash"],
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CSF, "csf"],
 ]);
 
@@ -149,8 +149,8 @@ export function TanstackPage({
     stockName: stock?.name ?? "",
     buildId: firstBuild?.id ?? "",
     flashName:
-      pickRow(rows, [ChatModelId.DEEPSEEK_V4_1_FLASH])?.name ??
-      chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH].name,
+      pickRow(rows, [ChatModelId.DEEPSEEK_V4_1_FLASH_1214])?.name ??
+      chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214].name,
     proName:
       pro?.name ?? chatModelDefinitions[ChatModelId.DEEPSEEK_V4_PRO].name,
     proTier: pro?.tier ?? "",

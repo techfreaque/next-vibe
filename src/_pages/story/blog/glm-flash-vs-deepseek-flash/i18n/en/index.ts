@@ -50,7 +50,7 @@ export const translations = {
       method: {
         label: "How it was uncensored",
         glm: "Abliterated. Venice calls its build abliterated, NanoGPT calls its own a fine-tune.",
-        deepseek: "Abliterated, served by Venice and NanoGPT.",
+        deepseek: "Abliterated, served by several upstream hosts.",
       },
       params: {
         label: "Parameters",
@@ -183,8 +183,6 @@ export const translations = {
       "NanoGPT model page: the same model name, described as an uncensored fine-tune.",
     deepseekDocs:
       "DeepSeek API docs: deepseek-flash is the DeepSeek-V4.1-Flash-1017 snapshot.",
-    veniceModels:
-      "Venice text model list: Venice's own ID for DeepSeek V4.1 Flash Uncensored.",
     own: "Our side: model IDs, routes, prices and tool support, read live from the model registry when this page renders.",
   },
   cta: {

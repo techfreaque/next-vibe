@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Odmowy usunięte, światopogląd zachowany, więc bazowe spojrzenie potrafi złagodzić najmroczniejszy materiał. Wszystko analityczne: to narrator, nie asystent.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (przez Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, odmowy usunięte. Kontekst {{context}}, czyta obrazy.",
       good: "Ogromny kontekst na rozległe światy za niską cenę. Czyta obrazy, korzysta z narzędzi i napisze kod, gdy historia robi przerwę.",

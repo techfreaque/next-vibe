@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
   builds: {
     title: "{{count}} buildy DeepSeeka bez cenzury",
     intro: "Ta sama rodzina, różne ręce.",
-    venice:
-      "Serwowany przez Venice.ai, odmowy usunięte, wywołania narzędzi działają. Mocne strony: {{strengths}}. Jedna wiadomość referencyjna kosztuje {{price}}.",
+    flash:
+      "Serwowany przez kilku dostawców, odmowy usunięte, wywołania narzędzi działają. Mocne strony: {{strengths}}. Jedna wiadomość referencyjna kosztuje {{price}}.",
     csf: "Abliterowany build niezależnego dewelopera jcartu, z rozumowaniem i wywołaniami narzędzi. Mocne strony: {{strengths}}. Jedna wiadomość referencyjna kosztuje {{price}}.",
     chatLink: "Czat z {{model}}",
     abliteration:

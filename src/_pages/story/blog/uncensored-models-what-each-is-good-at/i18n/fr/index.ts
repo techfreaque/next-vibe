@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Refus retirés, vision du monde conservée : son cadre d'origine peut adoucir les contenus les plus sombres. Tout ce qui est analytique : c'est un conteur, pas un assistant.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (via Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, refus retirés. {{context}} de contexte, lit les images.",
       good: "Un contexte énorme pour des univers tentaculaires, à petit prix. Lit les images, appelle des outils et écrit du code quand l'histoire fait une pause.",

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       weak: "Penolakan dihapus, pandangan dunia tetap, jadi cara pandang dasarnya bisa memperhalus materi paling kelam. Apa pun yang analitis: ini pencerita, bukan asisten.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (lewat Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, penolakan dihapus. Konteks {{context}}, bisa membaca gambar.",
       good: "Konteks raksasa untuk dunia cerita yang luas dengan harga murah. Bisa membaca gambar, memanggil tool, dan menulis kode saat cerita butuh jeda.",

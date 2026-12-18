@@ -55,7 +55,7 @@ export const RELATED_MODEL_SPECS: Partial<
   "crushon-ai-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED_ROLEPLAY] },
-    { pair: [ULM, ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED] },
+    { pair: [ULM, ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED] },
   ],
   "sillytavern-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
@@ -89,8 +89,8 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ChatModelId.GLM_5_3, ChatModelId.GLM_5_3_UNCENSORED] },
     {
       pair: [
-        ChatModelId.DEEPSEEK_V4_1_FLASH,
-        ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ],
     },
   ],
@@ -109,8 +109,8 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED] },
     {
       pair: [
-        ChatModelId.DEEPSEEK_V4_1_FLASH,
-        ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ],
     },
   ],
@@ -129,8 +129,8 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ChatModelId.GLM_5_3, ChatModelId.GLM_5_3_UNCENSORED] },
     {
       pair: [
-        ChatModelId.DEEPSEEK_V4_1_FLASH,
-        ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ],
     },
   ],
@@ -157,12 +157,12 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED_ROLEPLAY] },
   ],
   "deepseek-uncensored-api-quickstart": [
-    { model: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED },
+    { model: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED },
     { model: ChatModelId.DEEPSEEK_V4_1_FLASH_CSF },
     {
       pair: [
-        ChatModelId.DEEPSEEK_V4_1_FLASH,
-        ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
       ],
     },
   ],

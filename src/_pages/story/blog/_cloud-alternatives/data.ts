@@ -237,41 +237,6 @@ export const PRICE_GROUPS: readonly {
     ],
   },
   {
-    model: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    offers: [
-      {
-        provider: "OpenUncensored",
-        input: 0.12,
-        output: 0.45,
-        url: "https://openuncensored.com/models",
-      },
-      {
-        provider: "Refuseless",
-        input: 0.12,
-        output: 0.45,
-        url: "https://api.refuseless.com/v1/models",
-      },
-      {
-        provider: "NEAR AI Cloud",
-        input: 0.3,
-        output: 1.2,
-        url: "https://cloud-api.near.ai/v1/models",
-      },
-      {
-        provider: "Venice",
-        input: 0.33,
-        output: 1.32,
-        url: "https://api.venice.ai/api/v1/models",
-      },
-      {
-        provider: "NanoGPT",
-        input: 0.33,
-        output: 1.32,
-        url: "https://nano-gpt.com/api/v1/models?detailed=true",
-      },
-    ],
-  },
-  {
     model: ChatModelId.GLM_5_3_UNCENSORED,
     offers: [
       {

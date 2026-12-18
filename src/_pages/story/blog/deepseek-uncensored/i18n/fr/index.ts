@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
   builds: {
     title: "Les {{count}} versions non censurées de DeepSeek",
     intro: "Même famille, d'autres mains.",
-    venice:
-      "Servie par Venice.ai, refus retirés, appels d'outils intacts. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
+    flash:
+      "Servie par plusieurs hébergeurs, refus retirés, appels d'outils intacts. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
     csf: "Une version ablitérée du développeur indépendant jcartu, avec raisonnement et appels d'outils. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
     chatLink: "Discuter avec {{model}}",
     abliteration:

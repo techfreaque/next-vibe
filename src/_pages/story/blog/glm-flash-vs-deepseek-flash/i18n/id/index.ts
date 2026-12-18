@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       method: {
         label: "Cara sensornya dihapus",
         glm: "Abliterated. Venice menyebut build-nya abliterated, NanoGPT menyebut miliknya fine-tune.",
-        deepseek: "Abliterated, dilayani oleh Venice dan NanoGPT.",
+        deepseek: "Abliterated, dilayani oleh beberapa host.",
       },
       params: {
         label: "Parameter",
@@ -184,8 +184,6 @@ export const translations: typeof enTranslations = {
       "Halaman model NanoGPT: nama model yang sama, disebut fine-tune tanpa sensor.",
     deepseekDocs:
       "Dokumentasi API DeepSeek: deepseek-flash adalah snapshot DeepSeek-V4.1-Flash-1017.",
-    veniceModels:
-      "Daftar model teks Venice: ID milik Venice untuk DeepSeek V4.1 Flash Uncensored.",
     own: "Dari sisi kami: ID model, rute, harga, dan dukungan tool, dibaca live dari registri model saat halaman ini dirender.",
   },
   cta: {

@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
   which: {
     title: "Build mana yang dipanggil",
     intro:
-      "Keduanya berasal dari model dasar yang sama. Bedanya ada di cara pembuatan dan input yang diterima.",
+      "Keduanya build abliterated dari DeepSeek V4.1 Flash, dari dua rilis yang berbeda. Bedanya ada di cara pembuatan dan input yang diterima.",
     venice:
       "ID {{id}}. Dilayani beberapa host upstream, dengan tool call. Sebagian rutenya menerima gambar, sebagian hanya teks. {{price}} per pesan acuan.",
     csf: "ID {{id}}. Build abliterated dari DeepSeek V4.1 Flash 1017 oleh developer jcartu: menurut model card-nya, arah penolakan dihapus dari bobot, tanpa fine-tune sama sekali. Hanya teks, dengan tool call. {{price}} per pesan acuan.",
@@ -204,8 +204,6 @@ export const translations: typeof enTranslations = {
     openaiSdk: "OpenAI Python SDK: setup client dengan base_url dan api_key.",
     csfCard:
       "Model card build CSF: dasar DeepSeek-V4.1-Flash-1017, abliteration biprojected yang mempertahankan norm, tanpa fine-tune.",
-    veniceModels:
-      "Daftar model teks Venice: ID milik Venice untuk DeepSeek V4.1 Flash Uncensored mereka, yang berbeda dari ID kami.",
     own: "Dari sisi kami: registri model, gerbang /v1, dan kode error, dibaca live saat halaman ini dirender.",
   },
   cta: {

@@ -109,7 +109,7 @@ const CARD_MODEL: Record<CardKey, ChatModelId> = {
   veniceRoleplay: ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
   gemma: ChatModelId.GEMMA_4_UNCENSORED,
   qwen: ChatModelId.QWEN_3_6_PLUS_UNCENSORED,
-  deepseekFlash: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  deepseekFlash: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   mimo: ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
   glm53: ChatModelId.GLM_5_3_UNCENSORED,
   glm53Flash: ChatModelId.GLM_5_3_FLASH_UNCENSORED,

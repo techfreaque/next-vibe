@@ -76,7 +76,7 @@ const PICKS: readonly (readonly [PickKey, ChatModelId])[] = [
   ["fast", ChatModelId.GLM_5_3_UNCENSORED],
   ["contrary", ChatModelId.UNCENSORED_LM_V1_2],
   ["roleplay", ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
-  ["cheap", ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED],
+  ["cheap", ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED],
 ];
 
 const SWITCH_STEPS: readonly ("draft" | "switch" | "back" | "compare")[] = [

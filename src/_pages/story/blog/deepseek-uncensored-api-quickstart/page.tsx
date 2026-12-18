@@ -99,12 +99,12 @@ interface Props {
 
 /** Uncensored DeepSeek builds, default first. */
 const BUILD_IDS: readonly ChatModelId[] = [
-  ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
 ];
 
 /** Stock DeepSeek on the same API, for the "wrong model" mistake. */
-const STOCK_ID = ChatModelId.DEEPSEEK_V4_1_FLASH;
+const STOCK_ID = ChatModelId.DEEPSEEK_V4_1_FLASH_1214;
 
 const MISTAKE_KEYS: readonly (
   | "modelName"
@@ -138,7 +138,7 @@ const FAQ_KEYS: readonly (
 )[] = ["official", "id", "free", "anthropic", "which", "refuse"];
 
 const SOURCES: readonly {
-  key: "deepseekPricing" | "openaiSdk" | "csfCard" | "veniceModels";
+  key: "deepseekPricing" | "openaiSdk" | "csfCard";
   url: string;
 }[] = [
   {
@@ -150,7 +150,6 @@ const SOURCES: readonly {
     key: "csfCard",
     url: "https://huggingface.co/jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF",
   },
-  { key: "veniceModels", url: "https://docs.venice.ai/models/text" },
 ];
 
 export interface DeepseekApiQuickstartPageData {
@@ -261,7 +260,7 @@ export function TanstackPage({
   const first = builds[0];
   const csf = pickRow(builds, [ChatModelId.DEEPSEEK_V4_1_FLASH_CSF]);
   const venice = pickRow(builds, [
-    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   ]);
   const stats = {
     appName,

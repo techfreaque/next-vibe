@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
       weak: "Recusas removidas, visão de mundo mantida, então o enquadramento da base pode suavizar o material mais sombrio. Qualquer coisa analítica: ele é um contador de histórias, não um assistente.",
     },
     deepseekFlash: {
-      maker: "DeepSeek (via Venice)",
+      maker: "DeepSeek",
       basis:
         "DeepSeek V4.1 Flash, recusas removidas. {{context}} de contexto, lê imagens.",
       good: "Contexto enorme para mundos extensos a preço baixo. Lê imagens, chama ferramentas e escreve código quando a história precisa de uma pausa.",

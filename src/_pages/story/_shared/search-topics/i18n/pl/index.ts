@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
         "DeepSeek R1 to otwarty model rozumujący ze stycznia 2025. Sprawdź dane, który model obsługuje dziś zapytania do R1 w {{appName}} i kiedy wziąć V4 Pro.",
       heading: "Czym jest DeepSeek R1 i co go zastąpiło?",
       answer:
-        "Otwarty model rozumujący DeepSeek ze stycznia 2025: 671 mld parametrów, kontekst 164 tys. tokenów, tylko tekst. W {{appName}} to model wycofany: czaty i wywołania API z R1 trafiają do DeepSeek V4.1 Flash, taniego modelu na co dzień. Do długiego rozumowania weź DeepSeek V4 Pro z kontekstem 1 mln tokenów. Odpowiedzi bez odmów da ci DeepSeek V4.1 Flash Uncensored.",
+        "Otwarty model rozumujący DeepSeek ze stycznia 2025: 671 mld parametrów, kontekst 164 tys. tokenów, tylko tekst. W {{appName}} to model wycofany: czaty i wywołania API z R1 trafiają do {{successor}}, taniego modelu na co dzień. Do długiego rozumowania weź DeepSeek V4 Pro z kontekstem 1 mln tokenów. Odpowiedzi bez odmów da ci {{uncensored}}.",
       link: "DeepSeek R1: dane i następca",
     },
     deepseekV4Pro: {
@@ -148,13 +148,13 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek V4 Pro: kontekst 1 mln i API",
     },
     deepseekFlashUncensored: {
-      title: "DeepSeek V4.1 Flash Uncensored: po abliteracji, online",
+      title: "{{model}}: po abliteracji, online",
       description:
-        "Czatuj online z DeepSeek V4.1 Flash Uncensored: DeepSeek po abliteracji, kontekst 1 mln, obsługa obrazów i ID API venice-deepseek-v4.1-flash-uncensored.",
-      heading: "Czym jest DeepSeek V4.1 Flash Uncensored?",
+        "Czatuj online z {{model}}: DeepSeek po abliteracji, kontekst 1 mln, obsługa obrazów i ID API {{apiId}}.",
+      heading: "Czym jest {{model}}?",
       answer:
-        "To wersja DeepSeek V4.1 Flash po abliteracji od Venice.ai: model z głównego nurtu lekko zmieniony tak, żeby przestał się wykręcać. Trening i światopogląd zostają te same, więc ujęcie DeepSeek nadal kształtuje odpowiedzi o polityce. Czyta obrazy, wywołuje narzędzia i mieści 1 mln tokenów kontekstu. ID API: venice-deepseek-v4.1-flash-uncensored. Raz potwierdzasz, że masz ukończone 18 lat. Taniej bez cenzury: GLM 5.3 Flash Uncensored.",
-      link: "DeepSeek V4.1 Flash Uncensored w przeglądarce",
+        "To wersja {{base}} po abliteracji: model z głównego nurtu lekko zmieniony tak, żeby przestał się wykręcać. Trening i światopogląd zostają te same, więc ujęcie DeepSeek nadal kształtuje odpowiedzi o polityce. Czyta obrazy, wywołuje narzędzia i mieści 1 mln tokenów kontekstu. ID API: {{apiId}}. Raz potwierdzasz, że masz ukończone 18 lat. Taniej bez cenzury: {{alternative}}.",
+      link: "{{model}} w przeglądarce",
     },
     glmFlashUncensored: {
       title: "GLM 5.3 Flash Uncensored: GLM po abliteracji, czat i API",

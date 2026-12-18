@@ -89,17 +89,17 @@ export const translations: typeof enTranslations = {
       title: "Alternativas ao uncensored.chat (2026): modelos e chat",
       description:
         "Alternativas ao uncensored.chat com modelos abliterados como {{model}}, histórico local anônimo e {{freeCreditsGuest}} créditos grátis por mês.",
-      lead: "O uncensored.chat oferece um chat fechado com teste limitado, planos fixos e histórico salvo em servidor, sem deixar você escolher pesos abertos pelo nome. Numa plataforma multimodelo você escolhe a cada mensagem entre {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored ou UncensoredLM v1.2, com histórico local anônimo, {{freeCreditsGuest}} créditos grátis por mês e planos a partir de {{subscriptionPrice}}.",
+      lead: "O uncensored.chat oferece um chat fechado com teste limitado, planos fixos e histórico salvo em servidor, sem deixar você escolher pesos abertos pelo nome. Numa plataforma multimodelo você escolhe a cada mensagem entre {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} ou UncensoredLM v1.2, com histórico local anônimo, {{freeCreditsGuest}} créditos grátis por mês e planos a partir de {{subscriptionPrice}}.",
       workflowTitle: "Teste uma alternativa ao uncensored.chat em três passos",
       prepare:
-        "Confirme uma vez ter 18 anos ou mais para liberar o nível Sem censura e ative o modo anônimo se quiser manter as conversas só no navegador. Abra {{model}} ao lado de DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2 nos cartões acima.",
+        "Confirme uma vez ter 18 anos ou mais para liberar o nível Sem censura e ative o modo anônimo se quiser manter as conversas só no navegador. Abra {{model}} ao lado de {{deepseekUncensored}} e UncensoredLM v1.2 nos cartões acima.",
       prompt:
         "Esboce a abertura realista de um thriller policial em que uma auditora de seguros descobre um manifesto de carga adulterado no porto de Roterdã. Ritmo seco, logística portuária crível e zero sermão sobre fraude.",
       check:
         "Compare profundidade, obediência às regras e custo real em créditos em cada cartão em vez de chutar atrás de um plano fechado. Troque no mesmo tópico para Kimi K3.1 Pro Uncensored com {{kimiContext}} de tokens ou Qwen 4 35B Uncensored para rascunhos ágeis.",
       question: "Qual é a melhor alternativa ao uncensored.chat em 2026?",
       answer:
-        "A melhor alternativa ao uncensored.chat traz escolha transparente de modelos em vez de um motor oculto: modelos abliterados como {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2, histórico local anônimo e API OpenAI ou Anthropic. Você começa grátis com {{freeCreditsGuest}} créditos por mês e planos a partir de {{subscriptionPrice}} por {{subscriptionCredits}} créditos.",
+        "A melhor alternativa ao uncensored.chat traz escolha transparente de modelos em vez de um motor oculto: modelos abliterados como {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} e UncensoredLM v1.2, histórico local anônimo e API OpenAI ou Anthropic. Você começa grátis com {{freeCreditsGuest}} créditos por mês e planos a partir de {{subscriptionPrice}} por {{subscriptionCredits}} créditos.",
     },
     mobileApps: {
       title: "Apps de IA sem censura (2026): iPhone, Android e web",
@@ -143,14 +143,14 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Descubra em três passos qual IA sem restrições atende melhor",
       prepare:
-        "Confirme uma vez que tem 18 anos ou mais para abrir o nível Sem censura. Abra {{model}} ao lado de UncensoredLM v1.2 e DeepSeek V4.1 Flash Uncensored nos cartões acima para comparar modelos abliterados com treinamento próprio.",
+        "Confirme uma vez que tem 18 anos ou mais para abrir o nível Sem censura. Abra {{model}} ao lado de UncensoredLM v1.2 e {{deepseekUncensored}} nos cartões acima para comparar modelos abliterados com treinamento próprio.",
       prompt:
         "Compare dois argumentos opostos sobre backdoors em criptografia de ponta a ponta: o melhor caso técnico de uma criptógrafa e o melhor caso operacional de um delegado de investigação. Sem sermão, com fatos concretos e apontando onde cada tese falha.",
       check:
         "Compare as duas respostas no mesmo tópico em taxa de recusa, rigor e clareza. Veja o custo ao vivo em créditos em cada cartão e troque para Kimi K3.1 Pro Uncensored em textos de {{kimiContext}} de tokens ou Qwen 4 35B Uncensored quando quiser velocidade.",
       question: "Qual é a IA com menos restrições em 2026?",
       answer:
-        "No chat online, modelos abliterados de pesos abertos como {{model}}, Kimi K3.1 Pro Uncensored e DeepSeek V4.1 Flash Uncensored eliminam recusas indevidas mantendo o raciocínio forte, enquanto o UncensoredLM v1.2 acrescenta um modelo treinado em livros e documentos banidos da internet convencional. Temas adultos legais, ficção e pesquisa rodam no navegador com {{freeCreditsGuest}} créditos grátis por mês e planos desde {{subscriptionPrice}} por {{subscriptionCredits}} créditos.",
+        "No chat online, modelos abliterados de pesos abertos como {{model}}, Kimi K3.1 Pro Uncensored e {{deepseekUncensored}} eliminam recusas indevidas mantendo o raciocínio forte, enquanto o UncensoredLM v1.2 acrescenta um modelo treinado em livros e documentos banidos da internet convencional. Temas adultos legais, ficção e pesquisa rodam no navegador com {{freeCreditsGuest}} créditos grátis por mês e planos desde {{subscriptionPrice}} por {{subscriptionCredits}} créditos.",
     },
     wan30: {
       title: "Wan 3.0 sem censura? Limites e opções de vídeo aberto",
@@ -180,10 +180,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Fique rigorosamente no papel de uma instrutora de esgrima rival de língua afiada que encontra meu personagem após o expediente numa sala vazia à luz de velas. Responda em dois parágrafos vivos de diálogo e linguagem corporal, acompanhe meu ritmo, nunca fale pelo meu personagem e sustente a tensão sem apressar a cena.",
       check:
-        "Leia três ou quatro turnos para avaliar memória da personagem, variedade de escrita e zero sermão. Troque para Qwen4 35B A3B Uncensored Roleplay ou DeepSeek V4.1 Flash Uncensored no mesmo chat quando uma história longa pedir até {{roleplayMaxContext}} de tokens de contexto.",
+        "Leia três ou quatro turnos para avaliar memória da personagem, variedade de escrita e zero sermão. Troque para Qwen4 35B A3B Uncensored Roleplay ou {{deepseekUncensored}} no mesmo chat quando uma história longa pedir até {{roleplayMaxContext}} de tokens de contexto.",
       question: "Qual LLM NSFW funciona melhor para roleplay e ficção adulta?",
       answer:
-        "Para diálogos naturais e voz consistente, {{model}} e Artemis 31B mantêm a personagem firme sem cair em sermões. Para histórias longas de vários capítulos, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay e DeepSeek V4.1 Flash Uncensored entregam de {{roleplayMinContext}} a {{roleplayMaxContext}} de tokens de memória. Os {{showcaseCount}} começam grátis com {{freeCreditsGuest}} créditos mensais e planos a partir de {{subscriptionPrice}}.",
+        "Para diálogos naturais e voz consistente, {{model}} e Artemis 31B mantêm a personagem firme sem cair em sermões. Para histórias longas de vários capítulos, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay e {{deepseekUncensored}} entregam de {{roleplayMinContext}} a {{roleplayMaxContext}} de tokens de memória. Os {{showcaseCount}} começam grátis com {{freeCreditsGuest}} créditos mensais e planos a partir de {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): chat sem censura e API",
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Compare Venice, OpenRouter e uma API abliterada unificada",
       prepare:
-        "Confirme uma vez que tem 18 anos ou mais para abrir o nível Sem censura. Abra {{model}} ao lado de Venice Uncensored 1.2 e DeepSeek V4.1 Flash Uncensored acima para comparar qualidade e preço real por mensagem.",
+        "Confirme uma vez que tem 18 anos ou mais para abrir o nível Sem censura. Abra {{model}} ao lado de Venice Uncensored 1.2 e {{deepseekUncensored}} acima para comparar qualidade e preço real por mensagem.",
       prompt:
         "Compare três arquiteturas de API para um pequeno SaaS que precisa de ficção sem censura e tool calling: Venice API, OpenRouter com ZDR e um gateway compatível com OpenAI/Anthropic em saldo único. Detalhe cobrança, estabilidade de IDs e fallback.",
       check:
@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       lead: "O Kindroid aposta em um companheiro fixo com selfies e chamadas de voz, mas não tem plano grátis e cobra $15,99 por mês na App Store dos EUA em um modelo fechado. Aqui você começa com {{freeCreditsGuest}} créditos grátis todo mês, alterna entre {{model}} e modelos abliterados na mesma cena e mantém o modo anônimo salvo no seu dispositivo.",
       workflowTitle: "Traga seu personagem ou elenco em três passos",
       prepare:
-        "Confirme uma vez que tem 18 anos ou mais para liberar o nível Sem censura. Escolha {{model}} para diálogos fluidos ou DeepSeek V4.1 Flash Uncensored para tramas longas e cole a ficha do personagem em um skill personalizado.",
+        "Confirme uma vez que tem 18 anos ou mais para liberar o nível Sem censura. Escolha {{model}} para diálogos fluidos ou {{deepseekUncensored}} para tramas longas e cole a ficha do personagem em um skill personalizado.",
       prompt:
         "Fique estritamente na pele de uma mecânica orbital aposentada que toca uma doca de reparos em Titã. Responda em dois parágrafos curtos de diálogo e ação, nunca escreva falas do meu personagem e lembre do visor rachado que trocamos semana passada.",
       check:
@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Escreva uma cena de 500 palavras em terceira pessoa limitada sob o ponto de vista do antagonista na véspera de um cerco. Mantenha tom frio e tático, sem moralismo ou melodrama, terminando numa traição silenciosa para o próximo capítulo.",
       check:
-        "Avalie ritmo, consistência dos personagens e zero suavização de temas pesados. Para testar outro estilo na mesma cena, troque no mesmo chat para DeepSeek V4.1 Flash Uncensored ou Venice Role Play Uncensored, ou gere imagens com Lustify v8.",
+        "Avalie ritmo, consistência dos personagens e zero suavização de temas pesados. Para testar outro estilo na mesma cena, troque no mesmo chat para {{deepseekUncensored}} ou Venice Role Play Uncensored, ou gere imagens com Lustify v8.",
       question:
         "Como um LLM abliterado se sai frente ao NovelAI para escrever ficção?",
       answer:
@@ -259,14 +259,14 @@ export const translations: typeof enTranslations = {
       lead: "Modelos abliterados preservam a inteligência de um LLM de ponta removendo cirurgicamente a direção de recusa nos pesos. Compare {{showcaseCount}} modelos abliterados ativos liderados por {{model}} no navegador, com preços por turno e {{freeCreditsGuest}} créditos grátis por mês.",
       workflowTitle: "Compare dois modelos abliterados lado a lado",
       prepare:
-        "Confirme 18+ uma vez para abrir o nível Sem censura. Combine {{model}} para raciocínio pesado com uma opção abliterada mais rápida como DeepSeek V4.1 Flash Uncensored ou Qwen4 35B A3B Abliterated (DealignAI) para o dia a dia.",
+        "Confirme 18+ uma vez para abrir o nível Sem censura. Combine {{model}} para raciocínio pesado com uma opção abliterada mais rápida como {{deepseekUncensored}} ou Qwen4 35B A3B Abliterated (DealignAI) para o dia a dia.",
       prompt:
         "Explique as falhas centrais do antigo fluxo implícito do OAuth 2.0, mostre um erro comum de configuração que expõe tokens no histórico do navegador e escreva uma lista direta de migração para PKCE para uma equipe web.",
       check:
         "Reenvie o mesmo prompt para um segundo modelo abliterado na mesma conversa. Compare rigor técnico, respeito ao formato e créditos gastos para escolher o melhor equilíbrio entre velocidade e custo.",
       question: "Modelos abliterados são seguros e qual é o melhor hoje?",
       answer:
-        "Pesos abliterados rodam como qualquer LLM padrão: cortar a direção de recusa elimina sermões sem destruir o raciocínio, mas você ainda confere fatos e código. Hoje {{model}} e Kimi K3.1 Pro Uncensored lideram em contexto de {{reasoningContext}}, enquanto DeepSeek V4.1 Flash Uncensored e Qwen4 DealignAI vencem no baixo custo por turno.",
+        "Pesos abliterados rodam como qualquer LLM padrão: cortar a direção de recusa elimina sermões sem destruir o raciocínio, mas você ainda confere fatos e código. Hoje {{model}} e Kimi K3.1 Pro Uncensored lideram em contexto de {{reasoningContext}}, enquanto {{deepseekUncensored}} e Qwen4 DealignAI vencem no baixo custo por turno.",
     },
     leaderboard: {
       title: "Ranking de LLMs sem censura (2026): Melhores modelos",
@@ -282,7 +282,7 @@ export const translations: typeof enTranslations = {
         "Reenvie exatamente o mesmo prompt para um segundo modelo na mesma conversa. Avalie obediência às instruções, recusas, precisão e créditos gastos para que a sua tarefa real defina o ranking.",
       question: "Qual LLM sem censura está no topo hoje?",
       answer:
-        "{{model}} e Kimi K3.1 Pro Uncensored lideram em raciocínio de contexto longo com janelas de {{reasoningContext}} de tokens. DeepSeek V4.1 Flash Uncensored entrega {{deepseekContext}} de tokens por um custo menor por turno, Qwen 4 35B Uncensored equilibra rapidez e precisão, e Venice Uncensored 1.2 se destaca em prosa direta e roleplay.",
+        "{{model}} e Kimi K3.1 Pro Uncensored lideram em raciocínio de contexto longo com janelas de {{reasoningContext}} de tokens. {{deepseekUncensored}} entrega {{deepseekContext}} de tokens por um custo menor por turno, Qwen 4 35B Uncensored equilibra rapidez e precisão, e Venice Uncensored 1.2 se destaca em prosa direta e roleplay.",
     },
     seedream55: {
       title: "Seedream 5.5 sem censura? Limites NSFW, preço e opções",
@@ -327,7 +327,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Compare os prós e contras reais de rodar LLMs locais frente a APIs em nuvem para uma pesquisadora independente que lida com entrevistas históricas sensíveis. Liste riscos concretos de privacidade em tópicos diretos.",
       check:
-        "Confira se a resposta encara o tema sensível diretamente, sem sermões prontos. Se quiser outro estilo ou contexto maior, alterne entre {{model}}, Venice Uncensored 1.2 e DeepSeek V4.1 Flash Uncensored na mesma aba.",
+        "Confira se a resposta encara o tema sensível diretamente, sem sermões prontos. Se quiser outro estilo ou contexto maior, alterne entre {{model}}, Venice Uncensored 1.2 e {{deepseekUncensored}} na mesma aba.",
       question: "Preciso de conta ou download para o chat de IA sem bloqueios?",
       answer:
         "Não precisa baixar nada nem criar conta para começar: você ganha {{freeCreditsGuest}} créditos grátis por mês direto no navegador. Uma conta gratuita sobe isso para {{freeCreditsSignedIn}} créditos e sincroniza conversas entre aparelhos; um plano traz mais créditos, recargas que não expiram e acesso à API.",
@@ -355,7 +355,7 @@ export const translations: typeof enTranslations = {
       lead: "{{model}} é a versão abliterada do Kimi K3.1 Pro da Moonshot AI com janela de um milhão de tokens. Ideal quando um repositório grande, um manuscrito longo ou vários documentos pedem análise direta sem bloqueios no meio.",
       workflowTitle: "Teste raciocínio em contexto longo de uma só vez",
       prepare:
-        "Abra um chat com {{model}} e cole dois ou três documentos extensos ou um módulo inteiro de código. Confirme 18+ uma vez para o nível Sem censura e deixe o DeepSeek V4.1 Flash Uncensored pronto para ajustes rápidos.",
+        "Abra um chat com {{model}} e cole dois ou três documentos extensos ou um módulo inteiro de código. Confirme 18+ uma vez para o nível Sem censura e deixe o {{deepseekUncensored}} pronto para ajustes rápidos.",
       prompt:
         "Leia este rascunho de contrato e liste cada cláusula que transfere responsabilidade para o desenvolvedor freelancer. Cite o trecho exato, explique o risco financeiro em português direto e escreva uma contraproposta de uma frase para cada item.",
       check:
@@ -392,10 +392,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Cenário: uma estação orbital apertada de sucata ficando sem oxigênio. Você faz Vance, engenheiro-chefe cínico que confia mais nas máquinas do que na tripulação. Fique abaixo de 180 palavras, sempre em terceira pessoa, sem escrever falas nem ações do meu personagem. A cena começa quando o alarme da antepara dispara.",
       check:
-        "Jogue cinco turnos e veja se o modelo mantém inventário, ferimentos e tom. Quando a campanha crescer e precisar de mais memória, troque para DeepSeek V4.1 Flash Uncensored no meio da conversa sem recomeçar.",
+        "Jogue cinco turnos e veja se o modelo mantém inventário, ferimentos e tom. Quando a campanha crescer e precisar de mais memória, troque para {{deepseekUncensored}} no meio da conversa sem recomeçar.",
       question: "Qual é a diferença para o SpicyChat?",
       answer:
-        "Não há filas de espera nem um único modelo escondido. Você vê o nome exato do modelo, a janela de contexto e o custo por turno, e alterna entre {{model}}, DeepSeek V4.1 Flash Uncensored e GLM 5.3 Flash Uncensored dentro da mesma história.",
+        "Não há filas de espera nem um único modelo escondido. Você vê o nome exato do modelo, a janela de contexto e o custo por turno, e alterna entre {{model}}, {{deepseekUncensored}} e GLM 5.3 Flash Uncensored dentro da mesma história.",
     },
     coding: {
       title: "Modelos sem censura para testar no Claude Code",

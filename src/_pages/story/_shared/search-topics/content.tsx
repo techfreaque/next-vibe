@@ -5,13 +5,9 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { CardLink, PageSection } from "../marketing";
-import { searchTopicCopy } from "./copy";
+import { searchTopicCopy, searchTopicLinkLabel } from "./copy";
 import { scopedTranslation } from "./i18n";
-import {
-  isSearchTopicPath,
-  SEARCH_TOPIC_LINKS,
-  SEARCH_TOPIC_PATHS,
-} from "./paths";
+import { isSearchTopicPath, SEARCH_TOPIC_LINKS } from "./paths";
 
 interface Props {
   path: string;
@@ -32,7 +28,7 @@ export function SearchTopicLinks({ path, locale }: Props): JSX.Element | null {
         <CardLink
           key={target}
           href={`/${targetLocale}${target}`}
-          label={t(`topics.${SEARCH_TOPIC_PATHS[target]}.link`)}
+          label={searchTopicLinkLabel(target, locale)}
         />
       ))}
     </Div>
