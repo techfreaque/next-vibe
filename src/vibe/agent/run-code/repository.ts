@@ -50,6 +50,7 @@ import {
   RUN_CODE_INCLUDED_CPU_SECONDS,
 } from "@/products/repository-client";
 
+import { isFixtureRun } from "../ai-stream/testing/fixture-run";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_CWD,
@@ -63,6 +64,12 @@ import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
 
 const LOG_TAG = "[RunCode]";
+
+/**
+ * Wall clock of a fixture run's sandbox (2026-01-01T00:00:00Z): files that
+ * stamp the current time come out byte-identical on every recording and replay.
+ */
+const FIXTURE_SANDBOX_CLOCK_MS = Date.UTC(2026, 0, 1);
 
 /** Credits for CPU time past the included seconds (2 decimals). */
 export function runCodeOvertimeCredits(cpuSeconds: number): number {
@@ -234,6 +241,7 @@ export class RunCodeRepository {
       : undefined;
     const sandboxStartedAt = performance.now();
     let initialQueuePosition: number | null = null;
+    const fixedClock = await isFixtureRun(toolExecutionContext);
     const outcome = await runInSandbox(
       {
         code,
@@ -246,6 +254,7 @@ export class RunCodeRepository {
         ...(toolExecutionContext.detachFromClient && {
           answerBy: Date.now() + RUN_CODE_LIMITS.httpAnswerSeconds * 1000,
         }),
+        ...(fixedClock && { fixedClockMs: FIXTURE_SANDBOX_CLOCK_MS }),
       },
       logger,
       (position) => {

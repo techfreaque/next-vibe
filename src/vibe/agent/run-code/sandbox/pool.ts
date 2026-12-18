@@ -97,6 +97,13 @@ export interface SandboxRunRequest {
    * 2026-12-15: two run-code calls cut at 254 s). Absent: only the wall limit.
    */
   answerBy?: number;
+  /**
+   * Epoch ms the interpreter's wall clock reads for the whole run. Set only
+   * for fixture runs: writers stamp the current time into their files (an
+   * xlsx's docProps/core.xml created/modified), which changed the compressed
+   * size run to run and with it the content-addressed embedding recording.
+   */
+  fixedClockMs?: number;
 }
 
 /** Why a run ended without a result from the interpreter. */
@@ -672,6 +679,9 @@ function executeOnce(
       maxOutputFileBytes: RUN_CODE_LIMITS.outputFileBytes,
       maxOutputTotalBytes: RUN_CODE_LIMITS.outputTotalBytes,
       maxOutputFiles: RUN_CODE_LIMITS.outputFiles,
+      ...(request.fixedClockMs !== undefined && {
+        fixedClockMs: request.fixedClockMs,
+      }),
     };
     child.stdin?.write(`${JSON.stringify(payload)}\n`);
   });

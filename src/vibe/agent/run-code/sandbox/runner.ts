@@ -39,6 +39,8 @@ interface RunRequest {
   maxOutputFileBytes: number;
   maxOutputTotalBytes: number;
   maxOutputFiles: number;
+  /** Fixture runs: the wall clock (time.time(), datetime.now()) reads this. */
+  fixedClockMs?: number;
 }
 
 interface OutputFile {
@@ -291,6 +293,12 @@ async function run(
     });
     for (const pkg of loaded) {
       packages.push(pkg.name);
+    }
+    // CLOCK_REALTIME in Pyodide is Date.now(); CLOCK_MONOTONIC stays real,
+    // so sleeps and the parent's limits keep working.
+    const fixedClockMs = request.fixedClockMs;
+    if (fixedClockMs !== undefined) {
+      Date.now = (): number => fixedClockMs;
     }
     runtime.runPython(PREAMBLE);
     await runtime.runPythonAsync(request.code);

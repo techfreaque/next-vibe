@@ -140,6 +140,45 @@ print(checks)
     }
   }, 120_000);
 
+  it("writes byte-identical xlsx files under a fixture run's fixed clock", async () => {
+    // openpyxl stamps created/modified into docProps/core.xml; with the real
+    // clock the compressed size drifted (5309/5310/5311 bytes) and the
+    // content-addressed embedding recording of the file missed on replay.
+    const fixedClockMs = Date.UTC(2026, 0, 1);
+    const writeXlsx = async (): Promise<string> => {
+      const outcome = await runInSandbox(
+        {
+          code: [
+            "import time, pandas as pd",
+            'pd.DataFrame({"state": ["Lagos", "Kano"], "shops": [2, 1]}).to_excel("/documents/t.xlsx", index=False)',
+            "print(time.time())",
+          ].join("\n"),
+          cwd: "/work",
+          files: [],
+          writableRoots: ["/documents"],
+          fixedClockMs,
+        },
+        logger,
+      );
+      expect(outcome.ok).toBe(true);
+      if (!outcome.ok) {
+        return "";
+      }
+      expect(outcome.result.stdout.trim()).toBe(`${fixedClockMs / 1000}.0`);
+      const [file] = outcome.result.files;
+      expect(file?.path).toBe("/documents/t.xlsx");
+      return file?.data ?? "";
+    };
+    const first = await writeXlsx();
+    // Cross a second boundary: the core.xml stamp has second resolution.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 1_100);
+    });
+    const second = await writeXlsx();
+    expect(first.length).toBeGreaterThan(0);
+    expect(second).toBe(first);
+  }, 120_000);
+
   it("stops a run past the memory limit", async () => {
     const outcome = await runInSandbox(
       {
