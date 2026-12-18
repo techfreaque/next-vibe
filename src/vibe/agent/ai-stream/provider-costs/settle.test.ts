@@ -234,6 +234,8 @@ describe("ProviderCostsRepository.settle", () => {
     }
   });
 
+  // Two credit writes, a test user and seven attempts on the shared dev
+  // database: 5 s timed out in half of the full-file runs (zero-ai-1218g).
   it("prices unledgered attempts and leaves the user's ledger alone", async () => {
     const created = await createTestUser(`provider-costs-${stamp}@example.com`);
     expect(created.success).toBe(true);
@@ -421,7 +423,7 @@ describe("ProviderCostsRepository.settle", () => {
     } finally {
       await deleteTestUser(user.id);
     }
-  });
+  }, 30_000);
 
   it("keeps an unknown NanoGPT cost an error and names what the turn charged", async () => {
     const created = await createTestUser(`provider-costs-turn-${stamp}@example.com`);
