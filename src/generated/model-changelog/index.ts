@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1490
+ * events: 1495
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,57 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-18",
+    commit: "ef3bccb38b",
+    type: "repriced",
+    modelId: "musicgen-stereo",
+    modelType: "audio",
+    name: "MusicGen Stereo",
+    content: "open",
+    priceChanges: [
+      { metric: "clip", from: 8.17797, to: 8.01762 },
+    ],
+  },
+  {
+    date: "2026-12-18",
+    commit: "ef3bccb38b",
+    type: "repriced",
+    modelId: "seedance-2-5-flash",
+    modelType: "video",
+    name: "Seedance 2.5 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 30.4581, to: 21.3529 },
+    ],
+  },
+  {
+    date: "2026-12-18",
+    commit: "3072bdc68b",
+    type: "added",
+    modelId: "wan-2-2-enhanced-uncensored",
+    modelType: "video",
+    name: "Wan 2.2 Enhanced Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "3072bdc68b",
+    type: "added",
+    modelId: "wan-3-0-uncensored",
+    modelType: "video",
+    name: "Wan 3.0 Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "3195d6295c",
+    type: "removed",
+    modelId: "orpheus-zoe",
+    modelType: "tts",
+    name: "Zoe (Orpheus)",
+    content: "open",
+  },
   {
     date: "2026-12-18",
     commit: "77b4fc5e6e",
