@@ -395,7 +395,11 @@ export function ModelsListWidget({
     logger,
     user,
   });
-  const value = appliedFilters ? filteredRead.data : initialData;
+  // A chat tool card hands this widget its stored result without parsing it:
+  // a task envelope or an older stored shape has no model list (prod
+  // K1YUq9xfZPvuz8WD crashed on `models.some`). Render those as not loaded.
+  const loaded = appliedFilters ? filteredRead.data : initialData;
+  const value = loaded && Array.isArray(loaded.models) ? loaded : undefined;
 
   const filtered = useMemo(() => {
     if (!value) {
