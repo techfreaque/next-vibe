@@ -1363,7 +1363,16 @@ export function createLargeStorage(
   const retainedValues = new Map<string, string | null>();
   const pendingHiddenWrites = new Map<
     string,
-    { value: string; logger: EndpointLogger; version: number }
+    {
+      value: string;
+      logger: EndpointLogger;
+      version: number;
+      /**
+       * The put request lost its transaction while the tab was hidden.
+       * Reported only if the page leaves before the foreground retry.
+       */
+      lostTransaction?: LargeStoreFailure;
+    }
   >();
   const writeVersions = new Map<string, number>();
   let resumeListenersAttached = false;
@@ -1386,6 +1395,7 @@ export function createLargeStorage(
     }
     if (typeof window !== "undefined") {
       window.removeEventListener("pageshow", onPageResume);
+      window.removeEventListener("pagehide", onPageLeave);
     }
   };
 
@@ -1496,6 +1506,31 @@ export function createLargeStorage(
     }
   };
 
+  /**
+   * The page unloads with writes whose request lost its transaction while
+   * hidden and that never got their foreground retry: those values are lost,
+   * so report them now (a back-forward cache pagehide keeps them queued).
+   */
+  function onPageLeave(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      return;
+    }
+    const backend = getBackend();
+    for (const [key, pending] of pendingHiddenWrites) {
+      if (!pending.lostTransaction || !backend) {
+        continue;
+      }
+      void reportIdb(
+        backend,
+        "set",
+        key,
+        { ...pending.lostTransaction, retainedForPage: true },
+        pending.logger,
+        pending.value.length,
+      );
+    }
+  }
+
   function onPageResume(): void {
     if (
       typeof document !== "undefined" &&
@@ -1520,6 +1555,7 @@ export function createLargeStorage(
     }
     if (typeof window !== "undefined") {
       window.addEventListener("pageshow", onPageResume);
+      window.addEventListener("pagehide", onPageLeave);
     }
   };
 
@@ -1756,18 +1792,18 @@ export function createLargeStorage(
           return;
         }
         if (!superseded && typeof document !== "undefined") {
-          pendingHiddenWrites.set(key, { value, logger, version });
+          // A request that lost its transaction on a hidden tab (iOS
+          // WebKit suspends it: "delete range ... without an in-progress
+          // transaction", prod M0R6EE2tiQE0zur0) is retried in the
+          // foreground like an aborted commit: recovered = counted, failed
+          // again or page left first = reported.
+          pendingHiddenWrites.set(key, {
+            value,
+            logger,
+            version,
+            ...(requestLostTransaction && { lostTransaction: written }),
+          });
           ensureResumeListeners();
-          if (requestLostTransaction) {
-            await reportIdb(
-              backend,
-              "set",
-              key,
-              { ...written, retainedForPage: true },
-              logger,
-              value.length,
-            );
-          }
           if (document.visibilityState === "visible") {
             void flushPendingHiddenWrites();
           }

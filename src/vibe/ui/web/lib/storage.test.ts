@@ -201,7 +201,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     });
   });
 
-  it("reports the inactive write request with its transaction evidence", async () => {
+  it("reports a hidden write request that lost its transaction when the page leaves before the retry (prod M0R6EE2tiQE0zur0)", async () => {
     const open = new EventTarget();
     const request = new EventTarget();
     const transaction = new EventTarget();
@@ -233,9 +233,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     });
     const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
     const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalWin = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const winTarget = new EventTarget();
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: Object.assign(new EventTarget(), { visibilityState: "hidden" }),
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: winTarget,
     });
     Object.defineProperty(globalThis, "indexedDB", {
       configurable: true,
@@ -250,6 +256,18 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       const backend = createIndexedDbBackend();
       const store = createLargeStorage(() => backend);
       await store.setItem("incognito_messages", "{}", logger);
+      // Queued for the foreground retry, not reported yet.
+      expect(calls).toHaveLength(0);
+      // A back-forward cache pagehide keeps it queued.
+      winTarget.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: true }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(calls).toHaveLength(0);
+      winTarget.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(calls).toHaveLength(1);
       expect(calls[0]?.level).toBe("error");
       expect(calls[0]?.context).toMatchObject({
@@ -262,12 +280,18 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         indexedDbConnectionState: "open",
         indexedDbVersion: 1,
         indexedDbPageVisibility: "hidden",
+        indexedDbRetainedForPage: true,
       });
     } finally {
       if (originalDoc) {
         Object.defineProperty(globalThis, "document", originalDoc);
       } else {
         Reflect.deleteProperty(globalThis, "document");
+      }
+      if (originalWin) {
+        Object.defineProperty(globalThis, "window", originalWin);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
       }
       if (original) {
         Object.defineProperty(globalThis, "indexedDB", original);
@@ -1329,16 +1353,8 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
       expect(writes).toBe(2);
       expect(data.has("incognito_threads")).toBe(false);
-      expect(calls).toHaveLength(2);
-      expect(calls[0]).toMatchObject({
-        level: "error",
-        message: "[storage] indexedDB.set failed",
-        context: {
-          indexedDbStage: "write-request",
-          indexedDbRequestSucceeded: false,
-          indexedDbRetainedForPage: true,
-        },
-      });
+      // Queued for the foreground retry: nothing reported yet.
+      expect(calls).toHaveLength(0);
 
       visibilityState = "visible";
       docTarget.dispatchEvent(new Event("visibilitychange"));
@@ -1349,9 +1365,16 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       expect(data.has("incognito_threads")).toBe(false);
       expect(data.get("incognito_folders")).toBe("[folder]");
       expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
-      expect(calls.at(-1)).toMatchObject({
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
         level: "error",
-        context: { indexedDbForegroundWriteRetry: true },
+        message: "[storage] indexedDB.set failed",
+        context: {
+          indexedDbStage: "write-request",
+          indexedDbRequestSucceeded: false,
+          indexedDbRetainedForPage: true,
+          indexedDbForegroundWriteRetry: true,
+        },
       });
 
       firstKeyCanCommit = true;
