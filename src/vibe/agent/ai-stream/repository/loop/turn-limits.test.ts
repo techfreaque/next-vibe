@@ -3439,6 +3439,13 @@ it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", 
       worstCaseOutputCredits(modelConfig, request.max_tokens),
     ).toBeLessThan(10);
   }
+  // An empty answer row says the allowance, not the route, set the budget.
+  const lastRequest = z
+    .object({ max_tokens: z.number() })
+    .parse(JSON.parse(requestBodies.at(-1) ?? "{}"));
+  expect(loop.p.ctx.outputBudgetSource?.freeAllowanceCap).toBe(
+    lastRequest.max_tokens,
+  );
 });
 
 it("refuses the first request before inference when other requests hold the balance", async () => {

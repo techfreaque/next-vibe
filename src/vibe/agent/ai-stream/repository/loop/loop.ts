@@ -738,6 +738,7 @@ export class StreamLoop implements StreamLoopState {
       ),
     };
     if (this.p.freeTierReservationId && cap.kind === "capped") {
+      this.p.ctx.outputBudgetSource.freeAllowanceCap = cap.maxOutputTokens;
       return Math.min(modelLimit ?? Infinity, cap.maxOutputTokens);
     }
     return modelLimit;
