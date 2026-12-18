@@ -22,8 +22,14 @@ import {
   parseError,
 } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { preWarmChannel } from "next-vibe/realtime/client/client";
-import { buildWsChannel } from "next-vibe/realtime/core/channel";
+import {
+  hasChannelListener,
+  preWarmChannel,
+} from "next-vibe/realtime/client/client";
+import {
+  buildUserWsChannel,
+  buildWsChannel,
+} from "next-vibe/realtime/core/channel";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -40,6 +46,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import {
   addErrorMessageToChat,
@@ -201,6 +208,11 @@ export interface ExecuteCancelStreamParams {
   stopAudio: () => void;
   getOnline?: () => boolean;
   getVisibility?: () => string;
+  /**
+   * Whether a mounted view listens on the thread's messages channel. Without
+   * one, stream-finished has no receiver on this page.
+   */
+  hasThreadListener?: (threadId: string) => boolean;
 }
 
 /**
@@ -226,6 +238,7 @@ export async function executeCancelStream({
   stopAudio,
   getOnline = isOnline,
   getVisibility = getVisibilityState,
+  hasThreadListener = (): boolean => true,
 }: ExecuteCancelStreamParams): Promise<void> {
   logger.info("Cancel stream requested by user", { threadId });
   const pendingAtStart = isPending(threadId);
@@ -303,6 +316,28 @@ export async function executeCancelStream({
         });
         clearThread(threadId);
       });
+      return;
+    }
+    // The user left the thread (new chat, another thread) after pressing
+    // Stop: its messages channel has no listener on this page, so the
+    // server's stream-finished has no receiver here by design. The
+    // acknowledged cancel settles it (prod M8jsmzA1 / e3IQmtPa: timeout on
+    // /threads/incognito/new for another thread).
+    if (!hasThreadListener(threadId)) {
+      logger.info(
+        "Cancel settled from the acknowledged cancel after leaving the thread",
+        {
+          threadId,
+          requestId: attempt.resend
+            ? attempt.resend.requestId
+            : attempt.requestId,
+          cancelOutcome: attempt.resend
+            ? attempt.resend.outcome
+            : attempt.outcome,
+          elapsedMs: Date.now() - cancelStartedAt,
+        },
+      );
+      clearThread(threadId);
       return;
     }
     const resend = attempt.resend;
@@ -1052,8 +1087,27 @@ export function useAIStream(): UseAIStreamReturn {
         isIncognito: (id) =>
           useAIStreamStore.getState().incognitoStreams.has(id),
         stopAudio: () => getAudioQueue(logger).stop(),
+        hasThreadListener: (id) => {
+          // Same channel the messages view subscribes and the emitter uses.
+          const ownerId = user.isPublic ? user.leadId : user.id;
+          return Object.values(DefaultFolderId).some((rootFolderId) => {
+            const params = { threadId: id };
+            const scope = { rootFolderId };
+            return hasChannelListener(
+              messagesUseResourceChannel(rootFolderId)
+                ? buildWsChannel(messagesDefinitions.GET, params, scope, logger)
+                : buildUserWsChannel(
+                    messagesDefinitions.GET,
+                    ownerId,
+                    params,
+                    scope,
+                    logger,
+                  ),
+            );
+          });
+        },
       }),
-    [logger, storeSetAborting, storeClearThread, cancelMutation],
+    [logger, user, storeSetAborting, storeClearThread, cancelMutation],
   );
 
   return {

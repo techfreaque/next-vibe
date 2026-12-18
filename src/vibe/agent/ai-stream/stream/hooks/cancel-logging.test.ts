@@ -388,6 +388,56 @@ describe("executeCancelStream hidden tab", () => {
       }),
     );
   });
+
+  it("settles an acknowledged cancel without a warning once the user left the thread", async () => {
+    jest.useFakeTimers();
+    const { logger, infos, warnings, errors } = createTestLogger();
+    const threadId = "53d30f51-4e8c-4812-8034-ce3e30968ba5";
+    let aborting = false;
+    let listening = true;
+
+    await executeCancelStream({
+      threadId,
+      logger,
+      postAtCancel: null,
+      sendCancel: ({ onRequestId }) => {
+        onRequestId("22222222-2222-4222-8222-222222222222");
+        return Promise.resolve(success({ cancelled: true }));
+      },
+      setAborting: (_id, value) => {
+        aborting = value;
+      },
+      clearThread: () => {
+        aborting = false;
+      },
+      isAborting: () => aborting,
+      isPending: () => false,
+      isIncognito: () => false,
+      stopAudio: () => undefined,
+      getOnline: () => true,
+      getVisibility: () => "visible",
+      hasThreadListener: (id) => id === threadId && listening,
+    });
+
+    // Prod M8jsmzA1: Stop, then "new chat" before stream-finished arrived.
+    listening = false;
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS);
+
+    expect(aborting).toBe(false);
+    expect(warnings).toHaveLength(0);
+    expect(errors).toHaveLength(0);
+    expect(infos).toContainEqual(
+      expect.objectContaining({
+        message:
+          "Cancel settled from the acknowledged cancel after leaving the thread",
+        context: expect.objectContaining({
+          threadId,
+          requestId: "22222222-2222-4222-8222-222222222222",
+          cancelOutcome: "cancelled",
+        }),
+      }),
+    );
+  });
 });
 
 describe("executeCancelStream pre-request resend", () => {

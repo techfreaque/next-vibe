@@ -26,6 +26,13 @@ import {
 } from "./cancel-signal";
 
 const logger = createEndpointLogger(false, defaultLocale);
+/** Account-scoped roots a rowless cancel without an owned run unlocks. */
+const ACCOUNT_ROOTS = [
+  DefaultFolderId.PRIVATE,
+  DefaultFolderId.INCOGNITO,
+  DefaultFolderId.BACKGROUND,
+  DefaultFolderId.REMOTE,
+];
 const LEAD_ID = "00000000-0000-4000-8000-0000000000c1";
 const publicUser: JwtPayloadType = {
   isPublic: true,
@@ -298,23 +305,27 @@ describe("cancelRowlessStream", () => {
     });
     await sleep(60);
     expect(controller.signal.aborted).toBe(false);
-    expect(folders).toEqual([DefaultFolderId.INCOGNITO]);
+    expect(folders).toEqual(ACCOUNT_ROOTS);
   });
 
-  it("emits the fallback when no local run owns the thread", async () => {
-    let emitted = 0;
+  it("emits the fallback on every account root when no local run owns the thread", async () => {
+    // A private thread still pending creation has no row and no local run
+    // on this node: its client listens on the private channel.
+    const folders: DefaultFolderId[] = [];
     cancelRowlessStream({
       threadId: crypto.randomUUID(),
       user: publicUser,
       logger,
-      emitFinished: () => {
-        emitted += 1;
-      },
+      emitFinished: (folder) => folders.push(folder),
       deliver: noopDeliver,
       reapDelayMs: 20,
     });
     await sleep(60);
-    expect(emitted).toBe(1);
+    expect(folders).toEqual(ACCOUNT_ROOTS);
+    expect(folders).toContain(DefaultFolderId.PRIVATE);
+    expect(folders).toContain(DefaultFolderId.INCOGNITO);
+    expect(folders).not.toContain(DefaultFolderId.PUBLIC);
+    expect(folders).not.toContain(DefaultFolderId.SHARED);
   });
 
   it("does not unlock a newer stream started after the cancel", async () => {

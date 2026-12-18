@@ -20,6 +20,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { messagesUseResourceChannel } from "../../chat/threads/[threadId]/messages/constants";
 import {
   type LocalCancelResult,
   type LocalStreamRun,
@@ -125,6 +126,19 @@ export function cancelRowlessStream(params: {
       const current = LocalStreamRuns.get(threadId);
       const owned = current?.ownerKey === ownerKey ? current : null;
       const rootFolderId = owned?.rootFolderId ?? DefaultFolderId.INCOGNITO;
+      // Without an owned local run the cancel names only the thread id. A
+      // stored thread still pending creation (private, background, remote:
+      // its row is written after the stream POST was accepted) listens on
+      // its own root's channel, not incognito's: unlock every account-scoped
+      // root of the requester. Shared/public channels are resource channels
+      // other viewers share, never unlocked from a rowless cancel. Prod
+      // e3IQmtPa/M8jsmzA1: rowless non-incognito threads, cancel acknowledged,
+      // stream-finished never arrived and the client's safety timeout fired.
+      const fallbackRoots = owned
+        ? [owned.rootFolderId]
+        : Object.values(DefaultFolderId).filter(
+            (root) => !messagesUseResourceChannel(root),
+          );
       const decision = decideIncognitoReap({
         cancelled: local.run,
         current: owned,
@@ -164,7 +178,9 @@ export function cancelRowlessStream(params: {
           { threadId, reapDelayMs },
         );
       }
-      emitFinished(rootFolderId);
+      for (const root of fallbackRoots) {
+        emitFinished(root);
+      }
     } catch (error) {
       logger.error("[Cancel] Rowless reap failed", {
         threadId,

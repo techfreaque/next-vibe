@@ -2627,6 +2627,20 @@ export function getChannelCursor(channel: string): number | null {
   return channels.get(channel)?.lastSeq ?? null;
 }
 
+/** A mounted listener (not only a pre-warm) handles events of this channel. */
+export function hasChannelListener(channel: string): boolean {
+  const state = channels.get(channel);
+  if (!state) {
+    return false;
+  }
+  for (const handlers of state.listeners.values()) {
+    if (handlers.size > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The socket used a newer guest cookie than the page's rendered identity. */
 export function onGuestSocketIdentityChange(handler: () => void): () => void {
   guestIdentityChangeHandlers.add(handler);
