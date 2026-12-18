@@ -1269,6 +1269,68 @@ it("counts cookie-less Android Dalvik attachment fetches instead of warning", as
   ).toEqual([]);
 });
 
+it("counts cookie-less browser-internal attachment revalidations instead of warning", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const internal = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.png`,
+  );
+  internal.headers.delete("cookie");
+  internal.headers.set(
+    "user-agent",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 OPR/116.0.0.0",
+  );
+  internal.headers.set("sec-fetch-site", "none");
+  internal.headers.set("sec-fetch-mode", "no-cors");
+  internal.headers.set("sec-fetch-dest", "empty");
+  internal.headers.set("if-none-match", '"fixture-private-etag"');
+  internal.headers.set("x-forwarded-for", "192.0.2.63");
+  const refused = await middleware(internal, options);
+  expect(refused.status).toBe(401);
+  expect(refused.headers.get("cache-control")).toBe("private, no-store");
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+      expect.objectContaining({ method: "GET", fetcher: "browser-internal" }),
+    ],
+  ]);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
+
+  // A person opening the link in a tab (navigate) keeps the warning.
+  warn.mockClear();
+  info.mockClear();
+  const opened = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.png`,
+  );
+  opened.headers.delete("cookie");
+  opened.headers.set("sec-fetch-site", "none");
+  opened.headers.set("sec-fetch-mode", "navigate");
+  opened.headers.set("sec-fetch-dest", "document");
+  opened.headers.set("x-forwarded-for", "192.0.2.64");
+  expect((await middleware(opened, options)).status).toBe(401);
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    ),
+  ).toEqual([]);
+});
+
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
   const report = captureErrors();
   const create = spyOn(leadOps, "createAnonymousLead");

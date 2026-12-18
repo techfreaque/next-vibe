@@ -1439,6 +1439,25 @@ export async function middleware(
         // sends no browser fetch metadata (prod 2026-12-14 01:22, j0n461orP0hAqWSU).
         return refuseExternalAttachmentFetcher("android-dalvik");
       }
+      if (
+        attachment &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        referer === null &&
+        origin === null &&
+        fetchSite === "none" &&
+        fetchMode !== null &&
+        fetchMode !== "navigate"
+      ) {
+        // No page started this request: a browser sends Sec-Fetch-Site
+        // "none" with a non-navigation mode only for its own features and
+        // extensions, and with no Cookie header at all it holds no identity of
+        // ours (prod j0n461orP0hAqWSU 2026-12-18 20:38: Opera, no-cors, empty
+        // destination, a conditional revalidation of a cached thread file).
+        return refuseExternalAttachmentFetcher("browser-internal");
+      }
       const telemetryEndpoint = getVisitorTelemetryEndpoint(
         request.method,
         path,
