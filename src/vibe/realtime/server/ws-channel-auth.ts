@@ -28,6 +28,7 @@ import {
 } from "../../core/i18n/core/config";
 import type { EndpointAccessDenial } from "../../core/permissions/types";
 import type { ChannelDecision } from "../../core/route/handler-realtime";
+import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
@@ -674,6 +675,47 @@ function readLegacyChatDescriptor(
   };
 }
 
+/** Lead ids already proven to exist. Bounded; leads are never re-keyed. */
+const knownLeads = new Set<string>();
+const KNOWN_LEADS_MAX = 10_000;
+
+async function isKnownLead(
+  leadId: string,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  if (knownLeads.has(leadId)) {
+    return true;
+  }
+  if (!z.uuid().safeParse(leadId).success) {
+    return false;
+  }
+  try {
+    const [{ db }, { leads }, { eq }] = await Promise.all([
+      import("../../database"),
+      import("../../identity/lead/db"),
+      import("drizzle-orm"),
+    ]);
+    const [row] = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .where(eq(leads.id, leadId))
+      .limit(1);
+    if (!row) {
+      return false;
+    }
+    if (knownLeads.size >= KNOWN_LEADS_MAX) {
+      knownLeads.clear();
+    }
+    knownLeads.add(leadId);
+    return true;
+  } catch (error) {
+    logger.warn("[WS] Guest lead lookup failed - user channel denied", {
+      error: parseError(error).message,
+    });
+    return false;
+  }
+}
+
 type WsChannelAccess =
   | { allowed: true; publicFolderRestricted?: true }
   | {
@@ -729,6 +771,12 @@ export async function authorizeWsChannel(
   let legacyDescriptor: WsChannelDescriptor | undefined;
   if (userChannel) {
     if (!channel.startsWith(`user/${userId}/`)) {
+      return { allowed: false, reason: "identity-mismatch" };
+    }
+    // A guest socket's lead id is whatever the upgrade's cookie or query
+    // named; nothing signed it. Only a real lead row owns `user/{leadId}/…`,
+    // so an account id (author ids are public) never passes as a lead.
+    if (user.isPublic && !(await isKnownLead(user.leadId, logger))) {
       return { allowed: false, reason: "identity-mismatch" };
     }
     const entries = await getEndpointChannels();

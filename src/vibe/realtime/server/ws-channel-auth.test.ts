@@ -687,6 +687,53 @@ describe("WebSocket browser session authorization", () => {
     });
   });
 
+  it("never lets an unsigned guest lead id stand in for an account id", async () => {
+    // Cookie or query lead ids are unsigned. An account id (public as a
+    // message author id) named as the lead must not open that account's
+    // user channels.
+    const forged = await authenticateWsRequest(
+      new Request(`http://localhost/ws?leadId=${USER}`),
+      logger,
+    );
+    expect(forged?.user.isPublic).toBe(true);
+    if (!forged) {
+      return;
+    }
+    for (const target of [
+      `user/${USER}/ws-credits-GET`,
+      `user/${USER}/ws-vibe-agent-ai-stream-run-POST`,
+    ]) {
+      expect(
+        await authorizeWsChannel(
+          forged.user,
+          target,
+          undefined,
+          logger,
+          defaultLocale,
+        ),
+      ).toEqual({ allowed: false, reason: "identity-mismatch" });
+    }
+    expect(
+      await authorizeWsChannel(
+        forged.user,
+        "user/not-a-uuid/ws-credits-GET",
+        undefined,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ allowed: false });
+    // A real lead keeps its own user channel.
+    expect(
+      await authorizeWsChannel(
+        guest,
+        `user/${LEAD}/ws-credits-GET`,
+        undefined,
+        logger,
+        defaultLocale,
+      ),
+    ).toEqual({ allowed: true });
+  });
+
   it("describes a guest socket whose lead differs from the rendered one without logging the IP", async () => {
     const BOT_LEAD = "2b0f7c1e-5d0e-4c55-9d43-0f5a8e7b6a10";
     const RENDERED_LEAD = "9a3c1f2e-7b44-4c1a-8f6e-2d5b9c0e1a77";
