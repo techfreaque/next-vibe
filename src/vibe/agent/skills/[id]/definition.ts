@@ -945,16 +945,20 @@ const { GET } = createEndpoint({
         emphasis: "bold",
         schema: z.string().min(1).max(100).nullable(),
       }),
+      // No length cap on the way out: the 500-character limit guards what a
+      // user types, while system skills ship translated texts that may run
+      // longer (prod 2026-12-18: the pt and de contract-reviewer descriptions,
+      // 522 and 546 characters, made GET fail and the skill page error out).
       tagline: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         size: "sm",
         variant: "muted",
-        schema: z.string().min(1).max(500).nullable(),
+        schema: z.string().min(1).nullable(),
       }),
       description: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         size: "base",
-        schema: z.string().min(1).max(500).nullable(),
+        schema: z.string().min(1).nullable(),
       }),
       internalId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
