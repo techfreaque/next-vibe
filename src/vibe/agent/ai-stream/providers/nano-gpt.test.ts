@@ -18,6 +18,7 @@ import {
   isRouteStalled,
   PROVIDER_BALANCE_REPROBE_MS,
 } from "./route-stall-breaker";
+import { isProviderFailureLogged } from "./shared/provider-failure-receipt";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
 
 const rateLimitBody = JSON.stringify({
@@ -744,9 +745,14 @@ describe("NanoGPT upstream errors", () => {
       );
       const model = createNanoGPT(reporter, fetchImpl).chat(modelId);
 
-      await expect(
-        generateText({ model, prompt: "Offline fixture" }),
-      ).rejects.toMatchObject({
+      const rejection = await generateText({
+        model,
+        prompt: "Offline fixture",
+      }).then(
+        () => null,
+        (failure: Error) => failure,
+      );
+      expect(rejection).toMatchObject({
         lastError: {
           statusCode: 503,
           isRetryable: true,
@@ -754,6 +760,9 @@ describe("NanoGPT upstream errors", () => {
           responseHeaders: { "retry-after": "30" },
         },
       });
+      // The row below is the event's error row: the chat loop's error part
+      // for this rejection is info (prod 12-17: receipt + loop row per event).
+      expect(isProviderFailureLogged(rejection)).toBe(true);
       // One row per failed request: the three SDK attempts of one outage.
       expect(error).toHaveBeenCalledTimes(1);
       const attempt = {
@@ -816,6 +825,7 @@ describe("NanoGPT upstream errors", () => {
       maxRetries: 0,
     }).then(() => null, (failure: Error) => failure);
     expect(result).toMatchObject({ statusCode: 502 });
+    expect(isProviderFailureLogged(result)).toBe(true);
     expect(error.mock.calls[0]?.[0]).toBe("[NanoGPT] API Error");
     const loggedFailure = error.mock.calls[0]?.[1];
     expect(loggedFailure).toMatchObject({

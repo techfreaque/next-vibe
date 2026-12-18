@@ -78,6 +78,10 @@ import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
+  markResponseFailureLogged,
+  PROVIDER_FAILURE_LOGGED_HEADER,
+} from "./shared/provider-failure-receipt";
+import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
@@ -773,21 +777,26 @@ export function createNanoGPT(
       });
       heldFailures = [];
     };
+    /**
+     * Logs the failure now (returns true) or holds it for the SDK's retry.
+     * A logged failure's response carries the receipt mark, so the chat
+     * loop's error part for it is info (one provider event, one error row).
+     */
     const holdOrLogFailure = (
       attempt: FailedAttempt,
       retried: boolean,
       signal: AbortSignal | null | undefined,
-    ): void => {
+    ): boolean => {
       if (!retried || signal?.aborted) {
         logFailedRequest(
           attempt,
           signal?.aborted ? "request-aborted" : "not-retried",
         );
-        return;
+        return true;
       }
       if (heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST) {
         logFailedRequest(attempt, "retries-exhausted");
-        return;
+        return true;
       }
       heldFailures.push(attempt);
       clearTimeout(retryArrivalTimer);
@@ -812,6 +821,7 @@ export function createNanoGPT(
         },
         { once: true },
       );
+      return false;
     };
     return async (
       input: RequestInfo | URL,
@@ -1002,7 +1012,7 @@ export function createNanoGPT(
           }
           // The supplier can reject several SDK attempts for the same model.
           // Keep the request and retry evidence outside the outage fingerprint.
-          holdOrLogFailure(
+          const unavailableLogged = holdOrLogFailure(
             {
               summary: {
                 ...gatewayTiming,
@@ -1031,7 +1041,13 @@ export function createNanoGPT(
             unavailableWillRetry,
             init?.signal,
           );
-          return upstreamErrorResponse(response, upstreamError);
+          const unavailableResponse = upstreamErrorResponse(
+            response,
+            upstreamError,
+          );
+          return unavailableLogged
+            ? markResponseFailureLogged(unavailableResponse)
+            : unavailableResponse;
         }
         const spendCap =
           response.status === 429 && !upstreamError.isHtmlPage
@@ -1333,7 +1349,7 @@ export function createNanoGPT(
             },
           );
         }
-        holdOrLogFailure(
+        const failureLogged = holdOrLogFailure(
           {
             shapeKey: emptyShapeKey,
             emptyGateway,
@@ -1408,6 +1424,9 @@ export function createNanoGPT(
         const errorResponse = upstreamErrorResponse(response, upstreamError);
         if (body.interrupted) {
           errorResponse.headers.delete("content-length");
+        }
+        if (failureLogged) {
+          errorResponse.headers.set(PROVIDER_FAILURE_LOGGED_HEADER, "1");
         }
         if (repeatedEmptyResponse || repeatedBareGateway502) {
           const headers = new Headers(errorResponse.headers);

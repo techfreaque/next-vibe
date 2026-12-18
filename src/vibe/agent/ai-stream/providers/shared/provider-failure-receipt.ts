@@ -8,9 +8,30 @@
  * "transient error part" and the turn's "Stream error").
  */
 
-import { RetryError } from "ai";
+import { APICallError, RetryError } from "ai";
 
 const receipted = new WeakSet<Error>();
+
+/**
+ * Internal response header for wrappers that log an HTTP failure as its
+ * error row and hand the failed Response (not an error) to the AI SDK: the
+ * SDK builds the APICallError itself, so the mark rides on the response
+ * headers it copies (prod 2026-12-17: every NanoGPT outage was a
+ * "[NanoGPT] API Error" receipt plus the loop's "Provider emitted transient
+ * error part" for the same request). Never sent to a client.
+ */
+export const PROVIDER_FAILURE_LOGGED_HEADER = "x-vibe-provider-failure-logged";
+
+/** `response` with the logged-failure mark (same status, body, headers). */
+export function markResponseFailureLogged(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set(PROVIDER_FAILURE_LOGGED_HEADER, "1");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 /** Records that `error`'s failure is already logged as an error row. */
 export function markProviderFailureLogged<E extends Error>(error: E): E {
@@ -27,7 +48,11 @@ export function isProviderFailureLogged(
 ): boolean {
   let current: Error | null | undefined = error;
   for (let depth = 0; current && depth < 6; depth += 1) {
-    if (receipted.has(current)) {
+    if (
+      receipted.has(current) ||
+      (APICallError.isInstance(current) &&
+        current.responseHeaders?.[PROVIDER_FAILURE_LOGGED_HEADER] !== undefined)
+    ) {
       return true;
     }
     const next: Error | null | undefined = RetryError.isInstance(current)
