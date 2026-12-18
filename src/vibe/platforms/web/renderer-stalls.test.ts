@@ -121,6 +121,8 @@ describe("renderer stalls", () => {
           arrayBuffersMb: expect.any(Number),
         }),
       );
+      // Bun emits no gc performance entries: no false "0 ms of GC".
+      expect(onStall.mock.calls[0]?.[1]).not.toHaveProperty("gcMs");
       expect(rendererStallsBetween(7_500)).toMatchObject([
         { stallMs: 2_500, cpu: { cpuUserMs: 1_950, minorFaults: 11 } },
       ]);

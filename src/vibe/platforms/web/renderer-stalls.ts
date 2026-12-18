@@ -142,6 +142,12 @@ export function summarizeGcBetween(
 }
 
 function observeGc(events: GcEvent[]): (() => void) | undefined {
+  // Bun accepts the "gc" entry type but never emits an entry, so every prod
+  // stall row read gcMs 0 / gcCount 0 as if no collection ran. Report no
+  // collector evidence there instead of a false zero.
+  if (process.versions.bun !== undefined) {
+    return undefined;
+  }
   try {
     const timeOrigin = performance.timeOrigin;
     const record = (list: { getEntries: () => PerformanceEntry[] }): void => {
