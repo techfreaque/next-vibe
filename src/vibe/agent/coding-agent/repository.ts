@@ -307,7 +307,7 @@ function spawnInTerminal(
 
   logger.info("Spawning terminal", { bin: terminal.bin, args: termArgs });
 
-  spawn(terminal.bin, termArgs, {
+  const child = spawn(terminal.bin, termArgs, {
     cwd,
     env: {
       ...externalProcessEnv(process.env),
@@ -316,15 +316,24 @@ function spawnInTerminal(
     },
     stdio: "ignore",
     detached: true,
-  }).unref();
+  });
+  // A missing binary emits "error"; unheard it crashes the whole server.
+  child.on("error", (error) => {
+    logger.error("Terminal spawn failed", {
+      bin: terminal.bin,
+      error: error.message,
+    });
+  });
+  child.unref();
 }
 
 function spawnDetached(
   provider: ProviderConfig,
   cliArgs: string[],
   cwd: string,
+  logger: EndpointLogger,
 ): void {
-  spawn(provider.bin, cliArgs, {
+  const child = spawn(provider.bin, cliArgs, {
     cwd,
     env: {
       ...externalProcessEnv(process.env),
@@ -333,7 +342,15 @@ function spawnDetached(
     },
     stdio: "ignore",
     detached: true,
-  }).unref();
+  });
+  // A missing binary emits "error"; unheard it crashes the whole server.
+  child.on("error", (error) => {
+    logger.error("Coding agent spawn failed", {
+      bin: provider.bin,
+      error: error.message,
+    });
+  });
+  child.unref();
 }
 
 // ── Batch execution (Claude Code / OpenCode) ───────────────────────────────────
@@ -487,7 +504,7 @@ export async function runCodingAgent(
       }
     } else {
       logger.warn("No terminal found, spawning detached via escalateToTask");
-      spawnDetached(provider, finalArgs, cwd);
+      spawnDetached(provider, finalArgs, cwd, logger);
       logger.info("Interactive: launched detached via escalateToTask", {
         trackingTaskId,
         callbackMode,
@@ -538,7 +555,7 @@ export async function runCodingAgent(
         });
       }
     } else {
-      spawnDetached(provider, finalArgs, cwd);
+      spawnDetached(provider, finalArgs, cwd, logger);
     }
 
     logger.info("Interactive (goroutine): session launched", {
@@ -587,7 +604,7 @@ export async function runCodingAgent(
       });
     }
   } else {
-    spawnDetached(provider, args, cwd);
+    spawnDetached(provider, args, cwd, logger);
   }
 
   return success({

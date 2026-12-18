@@ -107,6 +107,8 @@ export class LinuxUserCreateRepository {
           proc.stderr.on("data", (d: Buffer) => {
             stderr += d.toString();
           });
+          // A missing sudo binary emits "error"; unheard it crashes the server.
+          proc.on("error", reject);
           proc.on("close", (code) => {
             if (code === 0) {
               resolve();

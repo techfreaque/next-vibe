@@ -294,6 +294,19 @@ function createMCPProcess(logger: EndpointLogger): MCPProcess {
     }
   });
 
+  // A missing command emits "error" and, under Bun, no "exit": unheard it
+  // crashes the whole server, so log it and fail the pending calls here.
+  proc.on("error", (spawnErr) => {
+    logger.error("[Browser] chrome-devtools-mcp failed to start", {
+      command: config.command,
+      error: spawnErr.message,
+    });
+    for (const cb of mcp.pending.values()) {
+      cb.reject(new Error("chrome-devtools-mcp failed to start"));
+    }
+    mcp.pending.clear();
+  });
+
   proc.on("exit", (code) => {
     logger.warn("[Browser] chrome-devtools-mcp exited", { code });
     for (const cb of mcp.pending.values()) {

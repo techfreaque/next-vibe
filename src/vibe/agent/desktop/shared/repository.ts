@@ -199,11 +199,16 @@ async function ensureYdotool(logger: EndpointLogger): Promise<boolean> {
   } catch {
     try {
       const { spawn } = await import("node:child_process");
-      spawn("ydotoold", [], {
+      const daemon = spawn("ydotoold", [], {
         detached: true,
         stdio: "ignore",
         env: sessionEnv(),
-      }).unref();
+      });
+      // A missing binary emits "error"; unheard it crashes the server.
+      daemon.on("error", (err) => {
+        logger.warn(`[Desktop] Failed to start ydotoold: ${String(err)}`);
+      });
+      daemon.unref();
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 1000);
       });
