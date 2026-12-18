@@ -3,6 +3,7 @@ import { expect, it, mock } from "bun:test";
 import {
   fetchNanoGptDayUsage,
   judgeDayTotal,
+  nanoGptCatalogLabel,
   type NanoGptDayUsage,
 } from "./nano-gpt-day-total";
 
@@ -39,6 +40,32 @@ it("charges the billed share of the model-day's net cost", () => {
   expect(judgeDayTotal(usage, "x/unknown", 0, 1)).toEqual({
     kind: "unknown-model",
     providerModel: "x/unknown",
+  });
+});
+
+it("judges a model NanoGPT delisted by the catalog name its rollup still uses", () => {
+  // Prod 2026-12-18 9XY6QkACgjyOao39: lyber/ling-3.2-flash-abliterated left
+  // /models on 12-17; the 12-14 rollup bills it as our catalog name.
+  const label = nanoGptCatalogLabel("lyber/ling-3.2-flash-abliterated");
+  expect(label).toBe("Ling 3.2 Flash Uncensored (Lyber)");
+  const delisted: NanoGptDayUsage = {
+    byLabel: new Map([
+      ["Ling 3.2 Flash Uncensored (Lyber)", { requests: 24, netCostUsd: 0.10684777 }],
+      ["GLM 5.3 Uncensored", { requests: 10, netCostUsd: 1 }],
+    ]),
+    labels: new Map([["z-ai/glm-5.3-uncensored", "GLM 5.3 Uncensored"]]),
+  };
+  expect(
+    judgeDayTotal(delisted, "lyber/ling-3.2-flash-abliterated", 23, 1, label),
+  ).toMatchObject({ kind: "billed", billableRequests: 24, billedRows: 1 });
+  // A catalog name another listed model claims, or one absent from the day,
+  // proves nothing.
+  expect(
+    judgeDayTotal(delisted, "x/other", 0, 1, "GLM 5.3 Uncensored"),
+  ).toEqual({ kind: "unknown-model", providerModel: "x/other" });
+  expect(judgeDayTotal(delisted, "x/other", 0, 1, "Missing")).toEqual({
+    kind: "unknown-model",
+    providerModel: "x/other",
   });
 });
 

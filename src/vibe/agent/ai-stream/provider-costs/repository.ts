@@ -71,7 +71,11 @@ import type {
   ProviderCostsPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
-import { fetchNanoGptDayUsage, judgeDayTotal } from "./nano-gpt-day-total";
+import {
+  fetchNanoGptDayUsage,
+  judgeDayTotal,
+  nanoGptCatalogLabel,
+} from "./nano-gpt-day-total";
 import {
   lookupNanoGptReceipt,
   NANO_GPT_FINAL_LOOKUP_AGE_MS,
@@ -689,6 +693,7 @@ export class ProviderCostsRepository {
           providerModel,
           known?.count ?? 0,
           rows.length,
+          nanoGptCatalogLabel(providerModel),
         );
         if (verdict.kind === "unknown-model") {
           await retryLater(rows, `model ${providerModel} has no NanoGPT label`);
