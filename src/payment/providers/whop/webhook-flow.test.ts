@@ -39,7 +39,7 @@ import {
 } from "../../enum";
 import { PaymentRepository } from "../../repository";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
-import { whopCardFingerprint } from "../../risk/card-identity/whop";
+import { whopCardFingerprint, whopCardNumberKey } from "../../risk/card-identity/whop";
 import { cardholderComparisonKey } from "./attempt-evidence";
 import { switchDelayedWhopCheckout } from "./card-switch";
 import { getWhopCredentials } from "./config";
@@ -337,6 +337,13 @@ it.skipIf(!secret)(
         providerAccount: "user_retry_fixture",
         attemptedAt,
         cardFingerprint: whopCardFingerprint({
+          brand: "visa",
+          issuer_identification_number: "42424299",
+          last4: "3456",
+          exp_month: 8,
+          exp_year: 2030,
+        }),
+        cardNumberKey: whopCardNumberKey({
           brand: "visa",
           issuer_identification_number: "42424299",
           last4: "3456",

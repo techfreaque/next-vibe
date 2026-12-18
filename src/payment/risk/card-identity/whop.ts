@@ -25,19 +25,29 @@ export function cardIdentityKey(namespace: string, value: string): string {
   return `v2:${digest}`;
 }
 
-export function whopCardFingerprint(
+/**
+ * Whop reports the issuer number as 8 digits in every stored payload
+ * (payment_webhooks, Dec 2026); a 6-digit BIN is accepted for the same card
+ * shape. The key keeps the digits as sent, so stored 8-digit keys stay stable.
+ */
+const WHOP_BIN = /^\d{6}(?:\d{2})?$/u;
+
+interface WhopCardNumber {
+  brand: string;
+  bin: string;
+  last4: string;
+  month: number | null | undefined;
+  year: number | null | undefined;
+}
+
+function whopCardNumber(
   card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
-): string | undefined {
+): WhopCardNumber | undefined {
   const parsed = whopFingerprintCardSchema.safeParse(card);
   if (!parsed.success) {
     return undefined;
   }
-  const {
-    issuer_identification_number: bin,
-    last4,
-    exp_month: month,
-    exp_year: year,
-  } = parsed.data;
+  const { issuer_identification_number: bin, last4 } = parsed.data;
   const brand = parsed.data.brand
     ?.trim()
     .toLowerCase()
@@ -45,9 +55,35 @@ export function whopCardFingerprint(
   if (
     !brand ||
     !bin ||
-    !/^\d{8}$/u.test(bin) ||
+    !WHOP_BIN.test(bin) ||
     !last4 ||
-    !/^\d{4}$/u.test(last4) ||
+    !/^\d{4}$/u.test(last4)
+  ) {
+    return undefined;
+  }
+  return {
+    brand,
+    bin,
+    last4,
+    month: parsed.data.exp_month,
+    year: parsed.data.exp_year,
+  };
+}
+
+/**
+ * The full instrument (number parts + expiry). Account linking and stored
+ * card identities use this key, so it never links two cards that only share
+ * issuer number and last four digits.
+ */
+export function whopCardFingerprint(
+  card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
+): string | undefined {
+  const number = whopCardNumber(card);
+  if (!number) {
+    return undefined;
+  }
+  const { brand, bin, last4, month, year } = number;
+  if (
     !month ||
     month < 1 ||
     month > 12 ||
@@ -61,4 +97,22 @@ export function whopCardFingerprint(
     "whop-card",
     JSON.stringify([brand, bin, last4, month, year]),
   );
+}
+
+/**
+ * The card number parts only (brand, issuer number, last four). Whop leaves
+ * exp_month/exp_year null on most declined attempts while it still sends the
+ * issuer number, so payment-attempt rules judge cards by this key: a decline
+ * without expiry and the paid retry with expiry count as the same card.
+ */
+export function whopCardNumberKey(
+  card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
+): string | undefined {
+  const number = whopCardNumber(card);
+  return number
+    ? cardIdentityKey(
+        "whop-card-number",
+        JSON.stringify([number.brand, number.bin, number.last4]),
+      )
+    : undefined;
 }

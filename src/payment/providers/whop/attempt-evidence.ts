@@ -9,11 +9,16 @@ import { identityEnv } from "next-vibe/identity/env";
 import { z } from "zod";
 
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
-import { whopCardFingerprint } from "../../risk/card-identity/whop";
+import {
+  whopCardFingerprint,
+  whopCardNumberKey,
+} from "../../risk/card-identity/whop";
 import { type WhopPayment, whopPaymentSchema } from "./api";
 
 export const whopAttemptEvidenceSchema = z.object({
   cardFingerprint: z.string().optional(),
+  /** Card number parts only; set on declines that carry no expiry too. */
+  cardNumberKey: z.string().optional(),
   cardholderTokens: z.array(z.string()).optional(),
   providerAccount: z.string().optional(),
   cardholderKey: z.string().optional(),
@@ -53,6 +58,7 @@ export function whopAttemptEvidence(
   ].find((value) => value && Number.isFinite(Date.parse(value)));
   return {
     cardFingerprint: whopCardFingerprint(card),
+    cardNumberKey: whopCardNumberKey(card),
     cardholderTokens: cardholderTokenKeys(payment.billing_address?.name),
     providerAccount: payment.user?.id || undefined,
     cardholderKey: cardholderComparisonKey(payment.billing_address?.name),

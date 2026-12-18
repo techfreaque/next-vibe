@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
@@ -19,7 +19,7 @@ import {
 } from "../provider-evidence";
 import { cardholderTokenKeys } from "./name-tokens";
 import { countCardholderNames } from "./names";
-import { whopCardFingerprint, whopFingerprintCardSchema } from "./whop";
+import { whopCardNumberKey, whopFingerprintCardSchema } from "./whop";
 
 const signedRowSchema = z.object({
   card: whopFingerprintCardSchema,
@@ -29,14 +29,29 @@ const signedRowSchema = z.object({
   paid: z.string().nullish(),
 });
 
+function sameCard(
+  attempt: SQL,
+  numberKey: string,
+  fingerprint: string | null | undefined,
+): SQL {
+  const byNumber = sql`${attempt}->>'cardNumberKey' = ${numberKey}`;
+  return fingerprint
+    ? sql`(${byNumber} or ${attempt}->>'cardFingerprint' = ${fingerprint})`
+    : byNumber;
+}
+
 export async function loadWhopCardholderNameCount(
   evidence: CardPaymentEvidence | undefined,
   observedAt: Date,
 ): Promise<number> {
+  // Same card number: declines often arrive without expiry, so the full
+  // instrument key would miss them. Rows stored before cardNumberKey existed
+  // still match by their full fingerprint.
+  const numberKey = evidence?.attemptCardIdentity;
   const fingerprint = evidence?.cardIdentity;
   const instrument = evidence?.whopCard;
   if (
-    !fingerprint ||
+    !numberKey ||
     !instrument?.issuer_identification_number ||
     !instrument.last4
   ) {
@@ -68,7 +83,7 @@ export async function loadWhopCardholderNameCount(
       .where(
         and(
           eq(paymentTransactions.provider, PaymentProvider.WHOP),
-          sql`${attempt}->>'cardFingerprint' = ${fingerprint}`,
+          sameCard(attempt, numberKey, fingerprint),
         ),
       )
       .unionAll(
@@ -82,7 +97,7 @@ export async function loadWhopCardholderNameCount(
                 "payment_intent.payment_failed",
                 "invoice.payment_failed",
               ]),
-              sql`${signedAttempt}->>'cardFingerprint' = ${fingerprint}`,
+              sameCard(signedAttempt, numberKey, fingerprint),
             ),
           ),
       ),
@@ -96,7 +111,7 @@ export async function loadWhopCardholderNameCount(
     const { card, name, created, attempted, paid } = parsed.data;
     const at =
       paymentEvidenceDate(paid ?? attempted ?? created) ?? row.receivedAt;
-    if (at <= observedAt && whopCardFingerprint(card) === fingerprint) {
+    if (at <= observedAt && whopCardNumberKey(card) === numberKey) {
       names.push(cardholderTokenKeys(name));
     }
   }

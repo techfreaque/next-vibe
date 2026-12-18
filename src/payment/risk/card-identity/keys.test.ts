@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { stripeCardLinkKeys, whopCardLinkKeys } from "./keys";
 import { cardholderTokenKeys } from "./name-tokens";
 import { areDifferentCardholderNames, countCardholderNames } from "./names";
+import { whopCardFingerprint, whopCardNumberKey } from "./whop";
 
 const card = {
   brand: "visa",
@@ -91,5 +92,72 @@ describe("card identity evidence", () => {
     expect(areDifferentCardholderNames(shorter, longer)).toBe(false);
     expect(areDifferentCardholderNames(longer, different)).toBe(true);
     expect(countCardholderNames([shorter, longer, different])).toBe(2);
+  });
+});
+
+// Card shapes as Whop sends them in stored payment_webhooks rows (keys and
+// value types only; numbers here are fixtures).
+describe("Whop card keys from stored payload shapes", () => {
+  const paid = {
+    brand: "visa",
+    exp_month: 8,
+    exp_year: 2030,
+    issuer_identification_number: "42424200",
+    issuing_country: "US",
+    last4: "4588",
+    network_transaction_id: "fixture_ntid",
+  };
+  // payment_intent.payment_failed: issuer number and last4, expiry null.
+  const decline = { ...paid, exp_month: null, exp_year: null };
+  // Some rows carry expiry but no issuer number, or neither.
+  const noBin = { ...paid, issuer_identification_number: null };
+  const lastFourOnly = { ...decline, issuer_identification_number: null };
+
+  it("keys a decline without expiry by card number, equal to the paid retry", () => {
+    expect(whopCardFingerprint(decline)).toBeUndefined();
+    expect(whopCardNumberKey(decline)).toMatch(/^v2:[a-f0-9]{64}$/u);
+    expect(whopCardNumberKey(decline)).toBe(whopCardNumberKey(paid));
+    expect(whopCardNumberKey({ ...paid, brand: "Visa " })).toBe(
+      whopCardNumberKey(paid),
+    );
+    expect(whopCardNumberKey({ ...paid, last4: "4589" })).not.toBe(
+      whopCardNumberKey(paid),
+    );
+    expect(whopCardNumberKey({ ...paid, brand: "mastercard" })).not.toBe(
+      whopCardNumberKey(paid),
+    );
+    expect(whopCardNumberKey(paid)).not.toBe(whopCardFingerprint(paid));
+  });
+
+  it("keeps the full fingerprint stable and accepts 6-digit issuer numbers", () => {
+    expect(whopCardFingerprint(paid)).toBe(
+      whopCardFingerprint({ ...paid, exp_month: "08", exp_year: "2030" }),
+    );
+    const sixDigit = { ...paid, issuer_identification_number: "424242" };
+    expect(whopCardFingerprint(sixDigit)).toMatch(/^v2:[a-f0-9]{64}$/u);
+    expect(whopCardNumberKey(sixDigit)).toMatch(/^v2:[a-f0-9]{64}$/u);
+    expect(whopCardNumberKey(sixDigit)).not.toBe(whopCardNumberKey(paid));
+    for (const bin of ["4242420", "424242001", "4242 4200", ""]) {
+      const card = { ...paid, issuer_identification_number: bin };
+      expect(whopCardNumberKey(card)).toBeUndefined();
+      expect(whopCardFingerprint(card)).toBeUndefined();
+    }
+  });
+
+  it("gives no card key without the issuer number", () => {
+    for (const card of [noBin, lastFourOnly, null, undefined]) {
+      expect(whopCardNumberKey(card)).toBeUndefined();
+      expect(whopCardFingerprint(card)).toBeUndefined();
+    }
+  });
+
+  it("links accounts only on the full instrument, never on a decline's number key", () => {
+    const keys = whopCardLinkKeys({ payment_instrument: { card: paid } });
+    const fingerprint = whopCardFingerprint(paid);
+    expect(fingerprint).toBeDefined();
+    expect(keys).toEqual(fingerprint ? [fingerprint] : []);
+    expect(whopCardLinkKeys({ payment_instrument: { card: decline } })).toEqual(
+      [],
+    );
   });
 });

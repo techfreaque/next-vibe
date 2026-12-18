@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { PaymentProvider, PaymentStatus } from "../enum";
 import { cardholderComparisonKey, encryptWhopAttemptMailEvidence } from "../providers/whop/attempt-evidence";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
-import { whopCardFingerprint } from "./card-identity/whop";
+import { whopCardFingerprint, whopCardNumberKey } from "./card-identity/whop";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -86,6 +86,7 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
           whopAttempt: {
             attemptedAt: failedAt,
             cardFingerprint: whopCardFingerprint(card2),
+            cardNumberKey: whopCardNumberKey(card2),
             providerAccount: "whop_user_2",
             cardholderTokens: cardholderTokenKeys("Daniel Brooks"),
             cardholderKey: cardholderComparisonKey("Daniel Brooks"),
@@ -95,6 +96,7 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
           whopAttempt: {
             attemptedAt: openAt,
             cardFingerprint: whopCardFingerprint(card3),
+            cardNumberKey: whopCardNumberKey(card3),
             providerAccount: "whop_user_3",
             cardholderTokens: cardholderTokenKeys("Martin Reid"),
             cardholderKey: cardholderComparisonKey("Martin Reid"),
@@ -235,10 +237,13 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
     [paidId, "pay_fixture_captured", same, "กวิน ศิลารมย์", PaymentStatus.SUCCEEDED, null],
   ] as const) {
     const time = code ? failedAt : paidAt;
+    // Whop's stored declines carry the issuer number and last4 but null expiry.
+    const attemptCard = code ? { ...card, exp_month: null, exp_year: null } : card;
     const whopAttempt = {
       attemptedAt: time,
       providerAccount: account,
-      cardFingerprint: whopCardFingerprint(card),
+      cardFingerprint: whopCardFingerprint(attemptCard),
+      cardNumberKey: whopCardNumberKey(attemptCard),
       cardholderTokens: cardholderTokenKeys(name),
       cardholderKey: cardholderComparisonKey(name),
     };
@@ -251,7 +256,7 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
     const providerData = {
       id: intent,
       paid_at: code ? null : paidAt,
-      payment_instrument: { card },
+      payment_instrument: { card: attemptCard },
       user: { id: account },
       billing_address: { name, country: "TH" },
     };

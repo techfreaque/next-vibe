@@ -263,9 +263,9 @@ export async function loadPaymentAttemptActivity({
       const obs: PaymentAttemptObservation = {
         // Creation snapshots recover names, but do not prove which card was declined.
         cardIdentity:
-          whop.cardFingerprint ??
+          whop.cardNumberKey ??
           (isOpenStatus && !row.failureCode
-            ? whopSource?.cardIdentity
+            ? whopSource?.attemptCardIdentity
             : undefined),
         cardholderName:
           whop.cardholderKey &&
@@ -304,7 +304,7 @@ export async function loadPaymentAttemptActivity({
         attemptedAt: row.updatedAt,
         cardIdentity:
           row.provider === PaymentProvider.STRIPE
-            ? failureSource?.cardIdentity
+            ? failureSource?.attemptCardIdentity
             : null,
         providerAccount: failureSource?.providerAccount ?? null,
         cardholderName: failureSource?.cardholderName,
@@ -320,7 +320,7 @@ export async function loadPaymentAttemptActivity({
     } else if (isOpenStatus && source) {
       const obs: PaymentAttemptObservation = {
         attemptedAt: paymentEvidenceDate(source.paidAt) ?? row.updatedAt,
-        cardIdentity: source.cardIdentity,
+        cardIdentity: source.attemptCardIdentity,
         providerAccount: source.providerAccount,
         cardholderName: source.cardholderName,
         cardholderTokens: source.cardholderTokens,
@@ -339,8 +339,8 @@ export async function loadPaymentAttemptActivity({
         if (
           isSubjectProvider &&
           earlyWindow &&
-          currentEvidence?.cardIdentity &&
-          source.cardIdentity === currentEvidence.cardIdentity &&
+          currentEvidence?.attemptCardIdentity &&
+          source.attemptCardIdentity === currentEvidence.attemptCardIdentity &&
           source.avsZipFailed &&
           attemptedAt >= earlyWindow.signedUpAt &&
           attemptedAt.getTime() <= earlyEnd
@@ -348,7 +348,7 @@ export async function loadPaymentAttemptActivity({
           sameCardAvsFailures.add(key);
         }
         const paidObs: PaymentAttemptObservation = {
-          cardIdentity: source.cardIdentity,
+          cardIdentity: source.attemptCardIdentity,
           providerAccount: source.providerAccount,
           cardholderName: source.cardholderName,
           cardholderKey: source.cardholderKey,
@@ -381,7 +381,7 @@ export async function loadPaymentAttemptActivity({
     (!currentEvidence.method || isCardPaymentMethod(currentEvidence.method))
   ) {
     const currentObs: PaymentAttemptObservation = {
-      cardIdentity: currentEvidence.cardIdentity,
+      cardIdentity: currentEvidence.attemptCardIdentity,
       providerAccount: currentEvidence.providerAccount,
       cardholderName: currentEvidence.cardholderName,
       cardholderKey: currentEvidence.cardholderKey,

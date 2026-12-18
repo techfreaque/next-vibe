@@ -14,6 +14,7 @@ import { billingNameIssueSchema, classifyBillingName } from "./billing-name";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import {
   whopCardFingerprint,
+  whopCardNumberKey,
   whopFingerprintCardSchema,
 } from "./card-identity/whop";
 import { stripeChargeIntent, webhookPayload } from "./provider-payload";
@@ -51,6 +52,8 @@ const cardEvidenceSchema = z.object({
   paidAt: textField,
   method: textField,
   cardIdentity: textField,
+  /** Same card across attempts: Whop card number key, Stripe fingerprint. */
+  attemptCardIdentity: textField,
   /** In-memory only for spelling/prefix name comparison; never persisted. */
   cardholderName: textField,
   cardholderTokens: z.array(z.string()).optional(),
@@ -215,6 +218,7 @@ function whopEvidenceFromRow(
   return {
     ...cardEvidence,
     cardIdentity: whopCardFingerprint(cardEvidence.whopCard),
+    attemptCardIdentity: whopCardNumberKey(cardEvidence.whopCard),
     cardholderName,
     cardholderTokens: cardholderTokenKeys(cardholderName),
     cardholderKey: cardholderComparisonKey(cardholderName),
@@ -337,6 +341,7 @@ export function stripeCardEvidence(
     cardCountry: card?.country,
     last4: card?.last4?.match(/^\d{4}$/u)?.[0],
     cardIdentity: card?.fingerprint,
+    attemptCardIdentity: card?.fingerprint,
     cardholderName: billing_details?.name,
     cardholderTokens: cardholderTokenKeys(billing_details?.name),
     cardholderKey: cardholderComparisonKey(billing_details?.name),
