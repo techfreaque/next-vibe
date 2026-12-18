@@ -105,3 +105,36 @@ export function observeRootMutations(
   mo.observe(document.documentElement, options);
   return (): void => mo.disconnect();
 }
+
+/**
+ * Fetch one same-origin asset into the HTTP cache without running it
+ * (`<link rel="prefetch">`, no "preloaded but not used" console notice).
+ * Resolves on the link's load/error or after `limitMs`; the asset's
+ * ResourceTiming entry (initiator "link") carries the evidence.
+ */
+export function prefetchAsset(
+  href: string,
+  as: string,
+  limitMs: number,
+): Promise<"load" | "error" | "limit" | "unsupported"> {
+  return new Promise((resolve) => {
+    const head = typeof document === "undefined" ? null : document.head;
+    if (!head) {
+      resolve("unsupported");
+      return;
+    }
+    const link = document.createElement("link");
+    const finish = (outcome: "load" | "error" | "limit"): void => {
+      clearTimeout(limit);
+      link.remove();
+      resolve(outcome);
+    };
+    const limit = setTimeout(() => finish("limit"), limitMs);
+    link.rel = "prefetch";
+    link.as = as;
+    link.href = href;
+    link.addEventListener("load", () => finish("load"), { once: true });
+    link.addEventListener("error", () => finish("error"), { once: true });
+    head.append(link);
+  });
+}

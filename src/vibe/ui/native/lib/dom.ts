@@ -75,3 +75,11 @@ export const observeRootMutations: (
   callback: MutationCallback,
   options: MutationObserverInit,
 ) => () => void = (): (() => void) => (): void => undefined;
+
+export const prefetchAsset: (
+  href: string,
+  as: string,
+  limitMs: number,
+) => Promise<"load" | "error" | "limit" | "unsupported"> = (): Promise<
+  "load" | "error" | "limit" | "unsupported"
+> => Promise.resolve("unsupported");

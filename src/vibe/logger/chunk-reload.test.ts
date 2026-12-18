@@ -1424,6 +1424,119 @@ describe("handleChunkLoadFailure", () => {
     },
   );
 
+  it.each([
+    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-probed-chunk"],
+    [0, "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
+  ] as const)(
+    "probes a lazy chunk the recovered navigate document never asked for (prod lh2PROmsHqwLNwuQ, body %d bytes)",
+    async (bodyBytes, level, message, recoveryEvidence) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const original = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "PerformanceResourceTiming",
+      );
+      const chunkPath = "/_next/static/chunks/4521-abc.js";
+      class Sample extends StubResourceTiming {
+        override readonly name = `https://unbottled.ai${chunkPath}`;
+        override readonly initiatorType = "link";
+        override readonly responseStatus = 200;
+        override readonly startTime = 200;
+        override readonly requestStart = 210;
+        override readonly responseStart = 260;
+        override readonly responseEnd = 300;
+        override readonly duration = 100;
+        override readonly decodedBodySize = bodyBytes;
+        override readonly encodedBodySize = bodyBytes;
+        override readonly transferSize = bodyBytes;
+      }
+      Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+        configurable: true,
+        value: Sample,
+      });
+      // The recovered document has no entry for the lazy chunk until the
+      // probe's <link rel="prefetch"> fetched it.
+      const entries: Sample[] = [];
+      const probes: { rel: string; href: string }[] = [];
+      Object.assign(document, {
+        head: {
+          append: (link: {
+            rel: string;
+            href: string;
+            dispatch: (type: string) => void;
+          }): void => {
+            probes.push({ rel: link.rel, href: link.href });
+            entries.push(new Sample());
+            link.dispatch("load");
+          },
+        },
+        createElement: () => {
+          const events = new EventTarget();
+          return {
+            rel: "",
+            as: "",
+            href: "",
+            addEventListener: events.addEventListener.bind(events),
+            dispatch: (type: string): void => {
+              events.dispatchEvent(new Event(type));
+            },
+            remove: (): void => undefined,
+          };
+        },
+      });
+      const page = Object.assign(new StubNavigationTiming(), {
+        name: "https://unbottled.ai/en-US/chat",
+        type: "navigate",
+      });
+      const byType = spyOn(performance, "getEntriesByType").mockImplementation(
+        (kind: string) =>
+          kind === "navigation" ? [page] : kind === "resource" ? [...entries] : [],
+      );
+      const byName = spyOn(performance, "getEntriesByName").mockImplementation(
+        (name: string) => (name.includes(chunkPath) ? [...entries] : []),
+      );
+      const clock = spyOn(Date, "now").mockReturnValue(
+        Math.floor(performance.timeOrigin) - 4_000,
+      );
+      const monotonic = spyOn(performance, "now").mockReturnValue(180_000);
+      try {
+        expect(
+          handleChunkLoadFailure(logger, { source: "mutation-executor", error: chunkError() }),
+        ).toBe(true);
+        await waitForReload();
+        expect(reloads).toBe(1);
+        expect(entries).toHaveLength(0);
+        resetChunkReloadForTests();
+        clock.mockReturnValue(Math.floor(performance.timeOrigin) + 3_000);
+        observeChunkReloadOutcome(logger);
+        await waitForReload();
+        expect(probes).toEqual([{ rel: "prefetch", href: chunkPath }]);
+        expect(calls).toMatchObject([
+          {
+            level,
+            message,
+            context: {
+              chunkId: "4521",
+              observedNavigationType: "navigate",
+              retriedAssetMatch: "exact",
+              recoveryEvidence,
+            },
+          },
+        ]);
+      } finally {
+        monotonic.mockRestore();
+        clock.mockRestore();
+        byName.mockRestore();
+        byType.mockRestore();
+        if (original) {
+          Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+        } else {
+          Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+        }
+      }
+    },
+  );
+
   it("measures the guard window from a reload deferred until the tab returned (prod 9gFTcFESkn8cU1hw)", async () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);

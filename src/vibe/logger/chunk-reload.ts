@@ -30,6 +30,7 @@ import {
   getReadyState,
   getReferrer,
   getVisibilityState,
+  prefetchAsset,
 } from "next-vibe/ui/lib/dom";
 import {
   getCurrentPathname,
@@ -69,6 +70,12 @@ import {
   retriedChunkResourceTiming,
 } from "./resource-diagnostics";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
+
+/**
+ * Bound for the recovered document's single prefetch of a lazy chunk: past it
+ * the failure is reported without asset evidence, as before the probe.
+ */
+const LAZY_CHUNK_PROBE_LIMIT_MS = 15_000;
 
 /** webpack's default chunkLoadTimeout (next.config sets none). */
 const CHUNK_LOADER_TIMEOUT_MS = 120_000;
@@ -839,94 +846,126 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const onLoaded = (): void => {
     // Let startup errors already queued by hydration reach their handlers.
     setTimeout(() => {
+      void settleLaterDocument();
+    }, CHUNK_RELOAD_DELAY_MS);
+  };
+  const settleLaterDocument = async (): Promise<void> => {
+    if (failedAfterReloadAt === previous.at) {
+      return;
+    }
+    let { evidence: retriedAsset, assetMatch } = retriedChunkResourceTiming(
+      previous.chunkUrl,
+    );
+    // A lazy chunk (a mutation's or dialog's code) is not part of the
+    // recovered document's startup, so the page that the reload started
+    // never asks for it and gives no asset evidence (prod lh2PROmsHqwLNwuQ
+    // 2026-12-18: chat settings POST chunk timed out at 30 s with two
+    // siblings, the "navigate" document started 1.6 s after the reload
+    // request, no timing for the chunk). Ask for it once on this document:
+    // a body received proves the reload's document can load it.
+    const probedLazyChunk =
+      !reloaded &&
+      navigationType === "navigate" &&
+      previous.reloadRequestedAt !== null &&
+      performance.timeOrigin >= previous.reloadRequestedAt &&
+      assetMatch === "unavailable" &&
+      previous.chunkUrl !== null &&
+      isApplicationBundlePath(previous.chunkUrl);
+    if (probedLazyChunk && previous.chunkUrl !== null) {
+      await prefetchAsset(
+        previous.chunkUrl,
+        "script",
+        LAZY_CHUNK_PROBE_LIMIT_MS,
+      );
       if (failedAfterReloadAt === previous.at) {
         return;
       }
-      const { evidence: retriedAsset, assetMatch } = retriedChunkResourceTiming(
+      ({ evidence: retriedAsset, assetMatch } = retriedChunkResourceTiming(
         previous.chunkUrl,
+      ));
+    }
+    const navigationEvidence = navigationTimingEvidence();
+    // Chromium and WebKit can start the document after location.reload()
+    // as a "navigate" (Next's hard-navigation fallback for a failed route
+    // races the reload). It is still the recovery when it started after
+    // the reload was asked for and downloaded the failed chunk (prod
+    // `q-UmDEnyjkzLM87C`, `z4talw_Fcujik1Ao`: 3.5 s / 6.9 s later, chunk
+    // body received). Without the asset evidence it stays actionable.
+    const navigatedAfterReload =
+      !reloaded &&
+      navigationType === "navigate" &&
+      previous.reloadRequestedAt !== null &&
+      performance.timeOrigin >= previous.reloadRequestedAt &&
+      retriedAsset.resourceFailureKind === "body-received" &&
+      (assetMatch === "exact" || assetMatch === "public-asset-path");
+    const context = {
+      // The stored failure describes the old document. Keep the receipt
+      // for the later document distinct from that and the retried asset.
+      outcomeDocumentEdgeRequestId: navigationEvidence.documentEdgeRequestId,
+      outcomeDocumentEdgeTimingNode: navigationEvidence.documentEdgeTimingNode,
+      outcomeDocumentStartedAfterFailureMs: Math.round(
+        performance.timeOrigin - previous.at,
+      ),
+      retriedAssetStatus: retriedAsset.responseStatus,
+      retriedAssetMediaType: retriedAsset.responseMediaType,
+      retriedAssetDeliveryType: retriedAsset.deliveryType,
+      retriedAssetEdgeTimingNode: retriedAsset.edgeTimingNode,
+      retriedAssetFailureKind: retriedAsset.resourceFailureKind,
+      retriedAssetEdgeRequestId: retriedAsset.edgeRequestId,
+      retriedAssetMatch: assetMatch,
+      source: previous.source,
+      chunkId: previous.chunkId,
+      chunkUrl: previous.chunkUrl,
+      chunkFailKind: previous.failKind,
+      responseStatus: previous.responseStatus,
+      firstEdgeRequestId: previous.edgeRequestId,
+      firstEdgeTimingNode: previous.edgeTimingNode,
+      firstResourceStartedAtMs: previous.resourceStartedAtMs,
+      chunkReloadAt: previous.at,
+      reloadRequestedAt: previous.reloadRequestedAt,
+      buildIdBefore: previous.buildId,
+      buildIdAfter: currentBuildId(),
+      recoveredByReload: reloaded ? true : null,
+      recoveryEvidence: reloaded
+        ? "page-startup"
+        : navigatedAfterReload
+          ? probedLazyChunk
+            ? "navigation-after-reload-probed-chunk"
+            : "navigation-after-reload-loaded-chunk"
+          : hardNavigationFallback
+            ? "hard-navigation-fallback"
+            : "later-navigation",
+      observedNavigationType: navigationType,
+    };
+    if (
+      reloaded ||
+      previous.reported ||
+      navigatedAfterReload ||
+      hardNavigationFallback
+    ) {
+      logger.info(
+        reloaded
+          ? OperationalOutcome.CHUNK_RELOAD
+          : OperationalOutcome.CHUNK_LATER_NAVIGATION,
+        {
+          ...parseStoredReport(previous),
+          ...context,
+          ...navigationEvidence,
+        },
       );
-      const navigationEvidence = navigationTimingEvidence();
-      // Chromium and WebKit can start the document after location.reload()
-      // as a "navigate" (Next's hard-navigation fallback for a failed route
-      // races the reload). It is still the recovery when it started after
-      // the reload was asked for and downloaded the failed chunk (prod
-      // `q-UmDEnyjkzLM87C`, `z4talw_Fcujik1Ao`: 3.5 s / 6.9 s later, chunk
-      // body received). Without the asset evidence it stays actionable.
-      const navigatedAfterReload =
-        !reloaded &&
-        navigationType === "navigate" &&
-        previous.reloadRequestedAt !== null &&
-        performance.timeOrigin >= previous.reloadRequestedAt &&
-        retriedAsset.resourceFailureKind === "body-received" &&
-        (assetMatch === "exact" || assetMatch === "public-asset-path");
-      const context = {
-        // The stored failure describes the old document. Keep the receipt
-        // for the later document distinct from that and the retried asset.
-        outcomeDocumentEdgeRequestId: navigationEvidence.documentEdgeRequestId,
-        outcomeDocumentEdgeTimingNode:
-          navigationEvidence.documentEdgeTimingNode,
-        outcomeDocumentStartedAfterFailureMs: Math.round(
-          performance.timeOrigin - previous.at,
-        ),
-        retriedAssetStatus: retriedAsset.responseStatus,
-        retriedAssetMediaType: retriedAsset.responseMediaType,
-        retriedAssetDeliveryType: retriedAsset.deliveryType,
-        retriedAssetEdgeTimingNode: retriedAsset.edgeTimingNode,
-        retriedAssetFailureKind: retriedAsset.resourceFailureKind,
-        retriedAssetEdgeRequestId: retriedAsset.edgeRequestId,
-        retriedAssetMatch: assetMatch,
-        source: previous.source,
-        chunkId: previous.chunkId,
-        chunkUrl: previous.chunkUrl,
-        chunkFailKind: previous.failKind,
-        responseStatus: previous.responseStatus,
-        firstEdgeRequestId: previous.edgeRequestId,
-        firstEdgeTimingNode: previous.edgeTimingNode,
-        firstResourceStartedAtMs: previous.resourceStartedAtMs,
-        chunkReloadAt: previous.at,
-        reloadRequestedAt: previous.reloadRequestedAt,
-        buildIdBefore: previous.buildId,
-        buildIdAfter: currentBuildId(),
-        recoveredByReload: reloaded ? true : null,
-        recoveryEvidence: reloaded
-          ? "page-startup"
-          : navigatedAfterReload
-            ? "navigation-after-reload-loaded-chunk"
-            : hardNavigationFallback
-              ? "hard-navigation-fallback"
-              : "later-navigation",
-        observedNavigationType: navigationType,
-      };
-      if (
-        reloaded ||
-        previous.reported ||
-        navigatedAfterReload ||
-        hardNavigationFallback
-      ) {
-        logger.info(
-          reloaded
-            ? OperationalOutcome.CHUNK_RELOAD
-            : OperationalOutcome.CHUNK_LATER_NAVIGATION,
-          {
-            ...parseStoredReport(previous),
-            ...context,
-            ...navigationEvidence,
-          },
-        );
-        setSessionItem(
-          CHUNK_RELOAD_KEY,
-          JSON.stringify({ ...previous, reported: true, outcome: "started" }),
-          logger,
-        );
-        return;
-      }
-      reportStoredFailure(
+      setSessionItem(
+        CHUNK_RELOAD_KEY,
+        JSON.stringify({ ...previous, reported: true, outcome: "started" }),
         logger,
-        { ...previous, outcome: "started" },
-        "[chunk] Load failed, page started on a later navigation",
-        context,
       );
-    }, CHUNK_RELOAD_DELAY_MS);
+      return;
+    }
+    reportStoredFailure(
+      logger,
+      { ...previous, outcome: "started" },
+      "[chunk] Load failed, page started on a later navigation",
+      context,
+    );
   };
   if (getReadyState() === "complete") {
     onLoaded();
