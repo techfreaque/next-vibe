@@ -16,6 +16,7 @@ import {
   mediaMarkdownLink,
   mediaUrlSchema,
   parseStorageFileRef,
+  repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrl,
   repairMangledStorageUrlsInText,
   rewriteStorageUrlsInText,
@@ -265,5 +266,38 @@ describe("withMediaMarkdownLink", () => {
     expect(withMediaMarkdownLink(external)).toBe(external);
     expect(withMediaMarkdownLink("text")).toBe("text");
     expect(mediaMarkdownLink("data:image/png;base64,xx", "image")).toBeNull();
+  });
+});
+
+describe("repairGarbledStorageThreadIdsInText", () => {
+  const FILE = "9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp";
+  const OTHER = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+  it("points a link with a garbled thread segment at the turn's thread", () => {
+    for (const segment of [
+      "b992b758-ab44-4a39-9ae1-f81d4f6a69zq", // non-hex letters, 36 chars
+      "b992b758-ab44-4a39-9ae1-f81d4f6a69f", // 35 chars
+      "b992b758-ab44-4a39-9ae1-f81d4f6a69fbaa", // 38 chars
+    ]) {
+      const text = `Here: [image](https://unbottled.example/api/en-GLOBAL/vibe/agent/chat/threads/files/${segment}/${FILE}) done`;
+      expect(repairGarbledStorageThreadIdsInText(text, THREAD)).toBe(
+        `Here: [image](${buildStorageFilePath(THREAD, FILE)}) done`,
+      );
+    }
+  });
+
+  it("leaves links to other threads, non-file names and bad turn ids alone", () => {
+    const otherThread = buildStorageFilePath(OTHER, FILE);
+    expect(repairGarbledStorageThreadIdsInText(otherThread, THREAD)).toBe(
+      otherThread,
+    );
+    const plainName = `${STORAGE_FILES_ROUTE}/not-a-uuid/notes.txt`;
+    expect(repairGarbledStorageThreadIdsInText(plainName, THREAD)).toBe(
+      plainName,
+    );
+    const garbled = `${STORAGE_FILES_ROUTE}/not-a-uuid/${FILE}`;
+    expect(repairGarbledStorageThreadIdsInText(garbled, "incognito")).toBe(
+      garbled,
+    );
   });
 });

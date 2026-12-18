@@ -78,6 +78,35 @@ export function repairMangledStorageUrlsInText(text: string): string {
   );
 }
 
+const UUID_EXACT = new RegExp(`^${UUID_SOURCE}$`);
+const FILE_ID_NAME_EXACT = new RegExp(`^${UUID_SOURCE}\\.[A-Za-z0-9]+$`);
+
+/**
+ * Storage links in an answer whose thread segment is not a UUID while the
+ * filename is a `{fileId}.{ext}`: the model garbled the thread id while
+ * copying a tool result's link (prod Ggx4MJnwx2V3obRc 2026-12-18, a 36-char
+ * non-hex segment; earlier groups 35 and 38 chars). The click then failed URL
+ * validation. Files a turn links to are stored in that turn's own thread, so
+ * the segment becomes `threadId`. Valid UUID segments (links to files of
+ * other threads) are left alone; so is everything when `threadId` itself is
+ * not a UUID.
+ */
+export function repairGarbledStorageThreadIdsInText(
+  text: string,
+  threadId: string,
+): string {
+  if (!UUID_EXACT.test(threadId)) {
+    return text;
+  }
+  return text.replace(
+    new RegExp(STORAGE_URL_SOURCE, "g"),
+    (match: string, segment: string, filename: string): string =>
+      UUID_EXACT.test(segment) || !FILE_ID_NAME_EXACT.test(filename)
+        ? match
+        : buildStorageFilePath(threadId, filename),
+  );
+}
+
 /** Root-relative, host-free storage path: the form to persist. */
 export function buildStorageFilePath(
   threadId: string,

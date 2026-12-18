@@ -18,7 +18,10 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { UsageUpstreamCost } from "@/credits/db";
 import { formatCreditAmount } from "@/products/credit-money";
 
-import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
+import {
+  repairGarbledStorageThreadIdsInText,
+  repairMangledStorageUrlsInText,
+} from "../../../chat/storage/storage-url";
 import {
   ApiProvider,
   creditsWithoutPlatformMarkup,
@@ -106,10 +109,12 @@ export async function finalizeAssistant(
   } = params;
 
   // Models rebuilding a media link from a tool result's bare URL drop the
-  // /files segment: repair exactly that pattern before it is persisted
-  // (CONTENT_DONE carries the repaired content to the client too).
-  let currentAssistantContent = repairMangledStorageUrlsInText(
-    params.currentAssistantContent,
+  // /files segment or garble the thread id: repair exactly those patterns
+  // before it is persisted (CONTENT_DONE carries the repaired content to the
+  // client too).
+  let currentAssistantContent = repairGarbledStorageThreadIdsInText(
+    repairMangledStorageUrlsInText(params.currentAssistantContent),
+    state.p.threadId,
   );
 
   // If reasoning block is still open, close it
