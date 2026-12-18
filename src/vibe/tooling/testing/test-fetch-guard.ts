@@ -168,7 +168,11 @@ export function createSeoContractRedirectTransport(
   allowedPaths: readonly string[],
 ): (path: string) => Promise<Response> {
   for (const path of allowedPaths) {
-    if (!path.startsWith("/") || path.startsWith("//") || isApiRoutePath(path)) {
+    if (
+      !path.startsWith("/") ||
+      path.startsWith("//") ||
+      isApiRoutePath(path)
+    ) {
       return abortTest(
         "SEO contract redirect allowlist holds page paths only.",
       );
