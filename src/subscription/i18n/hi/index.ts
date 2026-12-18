@@ -620,7 +620,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "अपने-आप नवीनीकरण",
       turnOff: "अपने-आप नवीनीकरण बंद करें",
       title: "अपने-आप नवीनीकरण बंद करना है?",
       description:
@@ -690,7 +691,7 @@ export const translations: typeof enTranslations = {
       button: "सब्सक्रिप्शन मैनेज करें",
     },
     whop: {
-      button: "Whop पोर्टल खोलें",
+      button: "भुगतान का तरीका और इनवॉइस",
     },
     portal: {
       error: "कस्टमर पोर्टल नहीं खुल सका। दोबारा कोशिश करें।",

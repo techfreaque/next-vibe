@@ -7,8 +7,11 @@ import {
   AlertDescription,
   AlertTitle,
 } from "next-vibe/ui/components/alert";
+import { Button } from "next-vibe/ui/components/button";
 import { Container } from "next-vibe/ui/components/container";
+import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
+import { Link } from "next-vibe/ui/components/link";
 import { H1 } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRouter, useSearchParams } from "next-vibe/ui/hooks/use-navigation";
@@ -22,6 +25,7 @@ import { CreditsOverview } from "@/credits/widget";
 import { CheckoutRetry } from "@/subscription/checkout-retry";
 import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
 
+import { scopedTranslation as storyScopedTranslation } from "../../story/_components/i18n";
 import { scopedTranslation } from "../i18n";
 
 interface Props {
@@ -40,6 +44,7 @@ function PaymentResultBanner({
 }): JSX.Element | null {
   const searchParams = useSearchParams();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: storyT } = storyScopedTranslation.scopedT(locale);
 
   // Whop returns a payment reference and checkout status. The checkout can
   // complete while the payment itself still needs to clear.
@@ -127,11 +132,23 @@ function PaymentResultBanner({
         (checkoutProvider === "whop" || searchParams.get("provider") === "whop")
       }
       success={
-        <Alert variant="success" icon={CheckCircle} className="mx-4 mb-2">
-          <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
-          <AlertDescription>
-            {t(`subscription.payment.success.${paymentType}`)}
-          </AlertDescription>
+        <Alert variant="success" icon={CheckCircle} className="mx-4 mb-4">
+          <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Div className="min-w-0">
+              <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
+              <AlertDescription>
+                {t(`subscription.payment.success.${paymentType}`)}
+              </AlertDescription>
+            </Div>
+            <Button
+              asChild
+              className="h-auto min-h-9 w-full shrink-0 whitespace-normal sm:w-auto"
+            >
+              <Link href={`/${locale}/threads/private/new`}>
+                {storyT("nav.goToApp")}
+              </Link>
+            </Button>
+          </Div>
         </Alert>
       }
     />

@@ -652,7 +652,8 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Perpanjangan otomatis",
       turnOff: "Nonaktifkan perpanjangan otomatis",
       title: "Nonaktifkan perpanjangan otomatis?",
       description:
@@ -724,7 +725,7 @@ export const translations: typeof enTranslations = {
       button: "Kelola langganan",
     },
     whop: {
-      button: "Buka portal Whop",
+      button: "Metode pembayaran & invoice",
     },
     portal: {
       error: "Portal pelanggan gagal dibuka. Coba lagi.",

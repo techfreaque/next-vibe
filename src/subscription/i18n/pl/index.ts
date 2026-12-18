@@ -652,7 +652,8 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Automatyczne odnawianie",
       turnOff: "Wyłącz automatyczne odnawianie",
       title: "Wyłączyć automatyczne odnawianie?",
       description:
@@ -724,7 +725,7 @@ export const translations: typeof enTranslations = {
       button: "Zarządzaj subskrypcją",
     },
     whop: {
-      button: "Otwórz portal Whop",
+      button: "Metoda płatności i faktury",
     },
     portal: {
       error: "Nie udało się otworzyć portalu klienta. Spróbuj ponownie.",

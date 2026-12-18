@@ -44,7 +44,7 @@ import {
   getTierProductForPlan,
 } from "@/products/repository-client";
 
-import { WhopSubscriptionCancel } from "./cancel/widget";
+import { SubscriptionAutoRenewSwitch } from "./cancel/widget";
 import { CheckoutProcessing } from "./checkout-processing";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
@@ -176,7 +176,9 @@ export function SubscriptionOverviewContainer(_props: {
   const isCanceling =
     !isCanceled && (subscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
-  const showEndDate = isCanceling || !isPastDue;
+  const canTurnOffRenewal =
+    isWhop && !isCanceling && Boolean(subscription.providerSubscriptionId);
+  const showEndDate = isCanceling || !isPastDue || canTurnOffRenewal;
 
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
@@ -345,6 +347,16 @@ export function SubscriptionOverviewContainer(_props: {
                         ? formatDate(subscription.currentPeriodEnd, locale)
                         : t("notAvailable")}
                   </Div>
+                  {canTurnOffRenewal && (
+                    <Div className="mt-2">
+                      <SubscriptionAutoRenewSwitch
+                        locale={locale}
+                        user={user}
+                        logger={logger}
+                        platform={platform}
+                      />
+                    </Div>
+                  )}
                 </Div>
               )}
             </Div>
@@ -407,16 +419,6 @@ export function SubscriptionOverviewContainer(_props: {
                   {switchT("manage.moveFirst")}
                 </P>
               )}
-              {isWhop &&
-                !isCanceling &&
-                subscription.providerSubscriptionId && (
-                  <WhopSubscriptionCancel
-                    locale={locale}
-                    user={user}
-                    logger={logger}
-                    platform={platform}
-                  />
-                )}
               <Button
                 type="button"
                 onClick={() => {

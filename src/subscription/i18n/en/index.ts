@@ -648,7 +648,8 @@ export const translations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Auto-renew",
       turnOff: "Turn off auto-renew",
       title: "Turn off auto-renew?",
       description:
@@ -719,7 +720,7 @@ export const translations = {
       button: "Manage Subscription",
     },
     whop: {
-      button: "Open Whop portal",
+      button: "Payment method & invoices",
     },
     portal: {
       error: "Failed to open customer portal. Please try again.",

@@ -661,7 +661,8 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Automatisch verlängern",
       turnOff: "Automatische Verlängerung ausschalten",
       title: "Automatische Verlängerung ausschalten?",
       description:
@@ -734,7 +735,7 @@ export const translations: typeof enTranslations = {
       button: "Abonnement verwalten",
     },
     whop: {
-      button: "Whop-Portal öffnen",
+      button: "Zahlungsmethode & Rechnungen",
     },
     portal: {
       error: "Das Kundenportal ließ sich nicht öffnen. Versuch es noch mal.",

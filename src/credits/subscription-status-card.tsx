@@ -36,7 +36,7 @@ import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
-import { WhopSubscriptionCancel } from "@/subscription/cancel/widget";
+import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
@@ -109,7 +109,11 @@ export function SubscriptionStatusCard({
   const isCanceling =
     !isCanceled && (initialSubscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
-  const showEndDate = isCanceling || !isPastDue;
+  const canTurnOffRenewal =
+    isWhop &&
+    !isCanceling &&
+    Boolean(initialSubscription.providerSubscriptionId);
+  const showEndDate = isCanceling || !isPastDue || canTurnOffRenewal;
   const checkoutVisibility = resolveCheckoutMethodVisibility({
     checkoutProviders: initialSubscription.checkoutProviders,
     nowPaymentsAcceptsCards:
@@ -290,6 +294,16 @@ export function SubscriptionStatusCard({
                           )
                         : appT("common.notAvailable")}
                   </Div>
+                  {canTurnOffRenewal && (
+                    <Div className="mt-2">
+                      <SubscriptionAutoRenewSwitch
+                        locale={locale}
+                        user={user}
+                        logger={logger}
+                        platform={Platform.NEXT_PAGE}
+                      />
+                    </Div>
+                  )}
                 </Div>
               )}
             </Div>
@@ -349,16 +363,6 @@ export function SubscriptionStatusCard({
                   {switchT("manage.moveFirst")}
                 </P>
               )}
-              {isWhop &&
-                !isCanceling &&
-                initialSubscription.providerSubscriptionId && (
-                  <WhopSubscriptionCancel
-                    locale={locale}
-                    user={user}
-                    logger={logger}
-                    platform={Platform.NEXT_PAGE}
-                  />
-                )}
               <Button
                 type="button"
                 onClick={handleManageSubscription}

@@ -653,7 +653,8 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Renovación automática",
       turnOff: "Desactivar la renovación automática",
       title: "¿Desactivar la renovación automática?",
       description:
@@ -725,7 +726,7 @@ export const translations: typeof enTranslations = {
       button: "Gestionar suscripción",
     },
     whop: {
-      button: "Abrir el portal de Whop",
+      button: "Método de pago y facturas",
     },
     portal: {
       error: "No pudimos abrir el portal del cliente. Vuelve a intentarlo.",

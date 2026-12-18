@@ -653,7 +653,8 @@ export const translations: typeof enTranslations = {
 
   // Widget-specific keys (cancel confirmation dialog, etc.)
   widget: {
-    whopRenewal: {
+    renewal: {
+      label: "Automatické obnovenie",
       turnOff: "Vypnúť automatické obnovenie",
       title: "Vypnúť automatické obnovenie?",
       description:
@@ -725,7 +726,7 @@ export const translations: typeof enTranslations = {
       button: "Spravovať predplatné",
     },
     whop: {
-      button: "Otvoriť portál Whop",
+      button: "Spôsob platby a faktúry",
     },
     portal: {
       error: "Zákaznícky portál sa nepodarilo otvoriť. Skús znova.",

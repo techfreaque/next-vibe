@@ -29,13 +29,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
+import { Switch } from "next-vibe/ui/components/switch";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetIsSubmitting,
@@ -50,7 +51,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
 import definition from "./definition";
@@ -99,7 +100,7 @@ function CancelRenewalForm(): JSX.Element {
             className="h-auto min-h-9 whitespace-normal"
             disabled={submitting}
           >
-            {t("widget.whopRenewal.keep")}
+            {t("widget.renewal.keep")}
           </Button>
         </DialogClose>
         <Button
@@ -109,14 +110,18 @@ function CancelRenewalForm(): JSX.Element {
           disabled={!submit || submitting}
           onClick={() => submit?.()}
         >
-          {t("widget.whopRenewal.turnOff")}
+          {t("widget.renewal.turnOff")}
         </Button>
       </DialogFooter>
     </Div>
   );
 }
 
-export function WhopSubscriptionCancel({
+/**
+ * Small auto-renew switch for the plan card. Turning it off opens the
+ * explanatory dialog; nothing changes until the buyer confirms there.
+ */
+export function SubscriptionAutoRenewSwitch({
   locale,
   user,
   logger,
@@ -129,23 +134,35 @@ export function WhopSubscriptionCancel({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
+  const switchId = useId();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-auto min-h-9 w-full whitespace-normal"
+      <Div
+        className="flex items-center gap-2"
+        data-testid="subscription-auto-renew"
+      >
+        <Switch
+          id={switchId}
+          checked={!open}
+          onCheckedChange={(checked) => {
+            if (!checked) {
+              setOpen(true);
+            }
+          }}
+        />
+        <Label
+          htmlFor={switchId}
+          className="cursor-pointer font-normal text-muted-foreground"
         >
-          {t("widget.whopRenewal.turnOff")}
-        </Button>
-      </DialogTrigger>
+          {t("widget.renewal.label")}
+        </Label>
+      </Div>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("widget.whopRenewal.title")}</DialogTitle>
+          <DialogTitle>{t("widget.renewal.title")}</DialogTitle>
           <DialogDescription>
-            {t("widget.whopRenewal.description")}
+            {t("widget.renewal.description")}
           </DialogDescription>
         </DialogHeader>
         <EndpointsPage

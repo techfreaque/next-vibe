@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PaymentProvider } from "@/payment/enum";
+import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
 import {
   BillingInterval,
   SubscriptionPlan,
@@ -39,6 +40,7 @@ void mock.module("next-vibe/unified-ui/renderers/web/EndpointsPage", () => ({
 function renderActivePlan(
   SubscriptionStatusCard: typeof StatusCard,
   provider: typeof PaymentProvider.STRIPE | typeof PaymentProvider.WHOP,
+  overrides?: Partial<SubscriptionGetResponseOutput>,
 ): string {
   return renderToStaticMarkup(
     <SubscriptionStatusCard
@@ -56,10 +58,73 @@ function renderActivePlan(
         billingInterval: BillingInterval.MONTHLY,
         plan: SubscriptionPlan.SUBSCRIPTION,
         provider,
+        ...overrides,
       }}
     />,
   );
 }
+
+it("puts the Whop auto-renew switch next to the next billing date", async () => {
+  const { SubscriptionStatusCard } = await import("./subscription-status-card");
+  const { scopedTranslation } = await import("@/subscription/i18n");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { scopedTranslation: pageTranslation } =
+    await import("@/_pages/subscription/i18n");
+  const { t: pageT } = pageTranslation.scopedT(defaultLocale);
+  const recurring = {
+    currentPeriodEnd: new Date(2027, 0, 17, 12),
+    providerSubscriptionId: "fixture-membership",
+  };
+  const whop = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.WHOP,
+    recurring,
+  );
+  const switchAt = whop.indexOf('data-testid="subscription-auto-renew"');
+  expect(switchAt).toBeGreaterThan(
+    whop.indexOf(pageT("subscription.nextBillingDate")),
+  );
+  expect(whop).toContain(t("widget.renewal.label"));
+  expect(whop).toContain('role="switch"');
+  expect(whop).toContain('aria-checked="true"');
+  expect(whop).not.toContain(t("widget.renewal.turnOff"));
+  // The switch sits in the plan details, above the billing portal action.
+  expect(switchAt).toBeLessThan(whop.indexOf(t("manage.whop.button")));
+
+  const ending = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.WHOP,
+    { ...recurring, cancelAtPeriodEnd: true },
+  );
+  expect(ending).not.toContain("subscription-auto-renew");
+  expect(ending).toContain(pageT("subscription.endsOn"));
+
+  const stripe = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.STRIPE,
+    recurring,
+  );
+  expect(stripe).not.toContain("subscription-auto-renew");
+});
+
+it("translates the auto-renew label in every locale", async () => {
+  const { scopedTranslation } = await import("@/subscription/i18n");
+  const { t: enT } = scopedTranslation.scopedT(defaultLocale);
+  for (const locale of [
+    "de-DE",
+    "pl-PL",
+    "fr-FR",
+    "it-IT",
+    "es-ES",
+    "sk-SK",
+    "hi-IN",
+    "id-ID",
+    "pt-BR",
+  ] as const) {
+    const { t } = scopedTranslation.scopedT(locale);
+    expect(t("widget.renewal.label")).not.toBe(enT("widget.renewal.label"));
+  }
+});
 
 it("mounts the move-plan card for Stripe plans and puts it before the Stripe portal", async () => {
   const { SubscriptionStatusCard } = await import("./subscription-status-card");
