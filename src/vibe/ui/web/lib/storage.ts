@@ -1506,10 +1506,15 @@ export function createLargeStorage(
       // could not open: move the localStorage copy over.
       const legacy = getLocalItem(key, logger);
       if (legacy === null) {
-        if (deferred) {
+        if (!deferred) {
+          return stored.value;
+        }
+        // Removed while IndexedDB could not open: finish that removal so
+        // the older IndexedDB copy does not come back.
+        if (stored.value === null || (await backend.delete(key)).ok) {
           clearDeferredToLocal(key, logger);
         }
-        return stored.value;
+        return null;
       }
       const moved = await backend.put(key, legacy);
       if (moved.ok) {
@@ -1676,6 +1681,7 @@ export function createLargeStorage(
         detachResumeListeners();
       }
       const backend = getBackend();
+      let keepDeferred = false;
       if (backend) {
         let removed = await backend.delete(key);
         if (
@@ -1768,6 +1774,19 @@ export function createLargeStorage(
           });
         } else if (
           !removed.ok &&
+          isPersistentFileFailure(removed) &&
+          writeVersions.get(key) === version
+        ) {
+          // IndexedDB failed to open twice in a row: the removal of the
+          // localStorage copy below is the truth until IndexedDB opens again.
+          retainedValues.delete(key);
+          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+            operation: "remove",
+            cause: "database-file-unavailable",
+          });
+          keepDeferred = true;
+        } else if (
+          !removed.ok &&
           (isIndexedDbFileUnavailable(removed) ||
             isReadOnlyOpenFailure(removed)) &&
           writeVersions.get(key) === version
@@ -1789,7 +1808,11 @@ export function createLargeStorage(
       }
       if (writeVersions.get(key) === version) {
         removeLocalItem(key, logger);
-        clearDeferredToLocal(key, logger);
+        if (keepDeferred) {
+          markDeferredToLocal(key, logger);
+        } else {
+          clearDeferredToLocal(key, logger);
+        }
       }
     },
   };

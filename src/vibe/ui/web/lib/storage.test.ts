@@ -901,6 +901,34 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         logger,
       ),
     ).toBe("[new chat]");
+
+    // zca0NX1rhFZkxwhN: a delete while IndexedDB cannot open stays deleted
+    // after IndexedDB opens again with the old copy.
+    const remove = backend.delete;
+    backend.delete = async () => persistent;
+    backend.get = async () => persistent;
+    await createLargeStorage(() => backend).removeItem(
+      "incognito_threads",
+      logger,
+    );
+    expect(calls).toHaveLength(0);
+    expect(
+      await createLargeStorage(() => backend).getItem(
+        "incognito_threads",
+        logger,
+      ),
+    ).toBeNull();
+    backend.delete = remove;
+    backend.get = get;
+    expect(data.get("incognito_threads")).toBe("[new chat]");
+    expect(
+      await createLargeStorage(() => backend).getItem(
+        "incognito_threads",
+        logger,
+      ),
+    ).toBeNull();
+    expect(data.has("incognito_threads")).toBe(false);
+    expect(local.items.has("vibe-idb-deferred:incognito_threads")).toBe(false);
   });
 
   it("keeps incognito changes readable after an open fails before any upgrade", async () => {
