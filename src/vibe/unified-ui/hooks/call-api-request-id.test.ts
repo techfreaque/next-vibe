@@ -2506,6 +2506,84 @@ describe("request id propagation", () => {
     }
   });
 
+  it("holds a lost signup status poll until the next poll reads it (prod eDqyNBxqhB46DNNZ)", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: (): void => {},
+        removeEventListener: (): void => {},
+      },
+    });
+    globalThis.__vibeLostReadReports = undefined;
+    try {
+      const { executeMutation } = await import("./mutation-executor");
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
+      const rows: LogRow[] = [];
+      const poll = (): ReturnType<
+        typeof executeMutation<typeof signupDefinition.PATCH>
+      > =>
+        executeMutation({
+          endpoint: signupDefinition.PATCH,
+          logger: recordingLogger(rows),
+          user: {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          locale: "en-GLOBAL",
+          requestData: {
+            pendingId: "00000000-0000-4000-8000-000000000001",
+            includeConfirmedStatus: true,
+          },
+          pathParams: undefined,
+          options: {
+            retryIdempotentTransport: true,
+            refetchesOnReconnect: true,
+          },
+        });
+
+      // The poll and its own resend both lost before any response.
+      fetchFailures = 2;
+      const lost = await poll();
+      expect(lost.success).toBe(false);
+      expect(
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: PATCH request",
+        ),
+      ).toHaveLength(0);
+
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { address: "fixture@example.test", message: "Check your email." },
+        }),
+      );
+      expect((await poll()).success).toBe(true);
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+        }),
+      );
+    } finally {
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      globalThis.__vibeLostReadReports = undefined;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
   it("retries only opted-in signup status reads and logs the interrupted request", async () => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,

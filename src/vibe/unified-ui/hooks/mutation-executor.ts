@@ -25,6 +25,11 @@ interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
   retryPreRequestTransport?: boolean;
   /** Identifies an attempt whose canonical error row was already logged by callApi. */
   onTransportFailureReported?: (requestId: string) => void;
+  /**
+   * The caller sends this same read-only payload again on its own (a status
+   * poll): a network loss waits for that next read (see callApi).
+   */
+  refetchesOnReconnect?: boolean;
   /** Proves a write that lost its response was stored (see callApi). */
   confirmLostWrite?: (requestId: string) => Promise<boolean>;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
@@ -194,6 +199,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
         retryIdempotentTransport: options.retryIdempotentTransport,
         retryPreRequestTransport: options.retryPreRequestTransport,
         onTransportFailureReported: options.onTransportFailureReported,
+        refetchesOnReconnect: options.refetchesOnReconnect,
         confirmLostWrite: options.confirmLostWrite,
         signal: options.signal,
       },

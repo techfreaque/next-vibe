@@ -195,6 +195,9 @@ export function SignupConfirmationStep({
           }),
           options: {
             retryIdempotentTransport: statusPoll,
+            // The poll reads again every 15 s and on return to the tab: a
+            // lost poll waits for that read instead of reporting at once.
+            refetchesOnReconnect: statusPoll,
             retryPreRequestTransport: Boolean(data.token),
             // A code the server accepted while the browser lost the answer
             // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was

@@ -1714,8 +1714,8 @@ function reportApiFailure(
     return;
   }
   if (
-    refetchesOnReconnect &&
-    endpoint.method === Methods.GET &&
+    (readKey !== null ||
+      (refetchesOnReconnect && endpoint.method === Methods.GET)) &&
     noHttpResponse &&
     diag.thrown !== undefined &&
     isBrowserNetworkLossMessage(diag.thrown.message) &&
@@ -1725,13 +1725,14 @@ function reportApiFailure(
     return;
   }
   // A query read lost before any HTTP response is read again by its hook
-  // (reconnect, mount, next HTTP answer): report it once that read settled
-  // (lost-read-report.ts). Recovered = counted; failed or page hidden first =
-  // the error row below, with how the loss ended.
+  // (reconnect, mount, next HTTP answer), and a caller's repeated read-only
+  // poll by its next poll (prod eDqyNBxqhB46DNNZ / ewcoFKdhwNHS5FCe: signup
+  // status PATCH lost right after a resume, the next poll 15 s later): report
+  // it once that read settled (lost-read-report.ts). Recovered = counted;
+  // failed or page hidden first = the error row below, with how it ended.
   const lostThrown = diag.thrown;
   if (
     readKey !== null &&
-    endpoint.method === Methods.GET &&
     noHttpResponse &&
     lostThrown !== undefined &&
     !isAbort &&
@@ -1866,7 +1867,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     /**
      * The caller reads this GET again when the network returns (query hooks:
      * a `noHttpResponse` failure is stale, so reconnect and mount refetch it).
-     * Lets a read the browser proved offline count as an outcome.
+     * Lets a read the browser proved offline count as an outcome. With
+     * retryIdempotentTransport it marks a read-only write the caller repeats
+     * on its own (the signup status poll PATCH, every 15 s and on return).
      */
     refetchesOnReconnect?: boolean;
     /**
@@ -1881,7 +1884,8 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   // Identity of this query read, to hold a lost read's report until the
   // hook's next read of it settles (lost-read-report.ts).
   const readKey =
-    refetchesOnReconnect && endpoint.method === Methods.GET
+    refetchesOnReconnect &&
+    (endpoint.method === Methods.GET || retryIdempotentTransport)
       ? lostReadKey(
           `${endpoint.path.join("/")}/${endpoint.method}`,
           requestData,
