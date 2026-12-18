@@ -298,6 +298,10 @@ export const OperationalOutcome = {
     "[RouteExecute] Remote inline wait ended, the parked thread resumes on the result",
   CHAT_ATTACHMENT_FILE_GONE:
     "[chat] Attachment file was gone before it could be read",
+  // pdf.js rebuilt the xref and the file holds no document catalog anywhere:
+  // a broken upload, the model tells the user it could not be read.
+  PDF_WITHOUT_DOCUMENT_ROOT:
+    "[DocumentExtractor] PDF upload has no document root to read",
   OPENUNCENSORED_FAILED_STREAM_ESTIMATE:
     "[OpenUncensored] Stream the provider ended with an error billed from estimated usage",
   OPENUNCENSORED_FAILED_STEP_ESTIMATE:

@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../../chat/db";
@@ -266,36 +267,75 @@ export class FileUploadEventHandler {
 // ============================================================================
 
 /**
+ * What a document gave: its text, or null with why. "unreadable" = the
+ * extractor already logged the failure (error row or broken-upload outcome);
+ * "empty" = the file parsed and holds no text (e.g. a scanned PDF).
+ */
+export type DocumentText =
+  | { text: string }
+  | { text: null; reason: "empty" | "unreadable" };
+
+const EMPTY_DOCUMENT: DocumentText = { text: null, reason: "empty" };
+const UNREADABLE_DOCUMENT: DocumentText = { text: null, reason: "unreadable" };
+
+function documentText(text: string | null | undefined): DocumentText {
+  const trimmed = text?.trim();
+  return trimmed ? { text: trimmed } : EMPTY_DOCUMENT;
+}
+
+/**
  * Extract text from a PDF buffer.
  */
 async function extractPdfText(
   buffer: Buffer,
   logger: EndpointLogger,
-): Promise<string | null> {
+): Promise<DocumentText> {
   const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data: new Uint8Array(buffer) });
   try {
     const result = await parser.getText();
-    return result.text?.trim() || null;
+    return documentText(result.text);
   } catch (error) {
     // "Invalid Root reference" and similar come from the file itself (no
     // PDF header, cut off before the trailer). Record what the bytes are so
     // the row tells a renamed or truncated upload from a parser fault
     // (prod 2026-12-18 l_wktqFA1bx9wIPw carried only the parser message).
+    const head = buffer.subarray(0, 1024).toString("latin1");
     const tail = buffer
       .subarray(Math.max(0, buffer.length - 1024))
       .toString("latin1");
-    logger.error("[DocumentExtractor] PDF extraction failed", {
+    const raw = buffer.toString("latin1");
+    const evidence = {
       error: error instanceof Error ? error.message : String(error),
+      errorName: error instanceof Error ? error.name : null,
       sizeBytes: buffer.length,
-      startsWithPdfHeader: buffer
-        .subarray(0, 1024)
-        .toString("latin1")
-        .includes("%PDF-"),
+      startsWithPdfHeader: head.includes("%PDF-"),
       endsWithEofMarker: tail.includes("%%EOF"),
       leadingBytes: buffer.subarray(0, 8).toString("hex"),
-    });
-    return null;
+      // Where a catalog could live: plain in the file, or packed in object
+      // streams pdf.js has to unpack. Neither present = nothing to recover.
+      hasCatalog: /\/Type\s*\/Catalog/.test(raw),
+      hasObjectStreams: /\/Type\s*\/ObjStm/.test(raw),
+      hasEncrypt: /\/Encrypt\b/.test(raw),
+      objectCount: raw.match(/\d+\s+\d+\s+obj\b/g)?.length ?? 0,
+    };
+    // pdf.js only throws InvalidPDFException("Invalid Root reference") after
+    // its recovery pass rebuilt the xref from every object in the file. A
+    // file that also holds no catalog anywhere (not plain, no object
+    // streams) has no document root to read: the upload is broken, the
+    // model tells the user the file could not be read, nothing on our side
+    // failed (prod 2026-12-18 zyfb-DMIxZ5m6xBd: 99 KB, header and %%EOF,
+    // re-read on every turn of the thread).
+    if (
+      evidence.errorName === "InvalidPDFException" &&
+      !evidence.hasCatalog &&
+      !evidence.hasObjectStreams
+    ) {
+      logger.info(OperationalOutcome.PDF_WITHOUT_DOCUMENT_ROOT, evidence);
+      return UNREADABLE_DOCUMENT;
+    }
+    logger.error("[DocumentExtractor] PDF extraction failed", evidence);
+    return UNREADABLE_DOCUMENT;
   } finally {
     await parser.destroy().catch(() => undefined);
   }
@@ -307,16 +347,16 @@ async function extractPdfText(
 async function extractDocxText(
   buffer: Buffer,
   logger: EndpointLogger,
-): Promise<string | null> {
+): Promise<DocumentText> {
   try {
     const mammoth = await import("mammoth");
     const result = await mammoth.extractRawText({ buffer });
-    return result.value?.trim() || null;
+    return documentText(result.value);
   } catch (error) {
     logger.error("[DocumentExtractor] DOCX extraction failed", {
       error: error instanceof Error ? error.message : String(error),
     });
-    return null;
+    return UNREADABLE_DOCUMENT;
   }
 }
 
@@ -326,7 +366,7 @@ async function extractDocxText(
 async function extractXlsxText(
   buffer: Buffer,
   logger: EndpointLogger,
-): Promise<string | null> {
+): Promise<DocumentText> {
   try {
     const XLSX = await import("xlsx");
     const workbook = XLSX.read(buffer, { type: "buffer" });
@@ -340,12 +380,12 @@ async function extractXlsxText(
         }
       }
     }
-    return sheets.length > 0 ? sheets.join("\n\n") : null;
+    return sheets.length > 0 ? { text: sheets.join("\n\n") } : EMPTY_DOCUMENT;
   } catch (error) {
     logger.error("[DocumentExtractor] XLSX extraction failed", {
       error: error instanceof Error ? error.message : String(error),
     });
-    return null;
+    return UNREADABLE_DOCUMENT;
   }
 }
 
@@ -374,7 +414,7 @@ export async function extractDocumentText(
   buffer: Buffer,
   mimeType: string,
   logger: EndpointLogger,
-): Promise<string | null> {
+): Promise<DocumentText> {
   switch (mimeType) {
     case "application/pdf":
       return extractPdfText(buffer, logger);
@@ -384,6 +424,6 @@ export async function extractDocumentText(
     case "application/vnd.ms-excel":
       return extractXlsxText(buffer, logger);
     default:
-      return null;
+      return EMPTY_DOCUMENT;
   }
 }

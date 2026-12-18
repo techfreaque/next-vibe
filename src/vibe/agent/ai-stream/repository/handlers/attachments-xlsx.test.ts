@@ -37,7 +37,7 @@ describe("chat attachment XLSX extraction", () => {
       write(workbook, { type: "buffer", bookType: "xlsx" }),
     );
 
-    const text = await extractDocumentText(buffer, XLSX_MIME, logger);
+    const { text } = await extractDocumentText(buffer, XLSX_MIME, logger);
 
     expect(text).toBe("[Sheet: Costs]\nname,amount\ncoffee,3");
     expect(Object.hasOwn(Object.prototype, "Costs")).toBe(false);

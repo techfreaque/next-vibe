@@ -626,20 +626,26 @@ export async function toAiSdkMessage(
                   attachment.mimeType,
                   logger,
                 );
-                if (extracted) {
+                if (extracted.text !== null) {
                   contentParts.push({
                     type: "text",
-                    text: `\n\n[File: ${attachment.filename}]\n${stripPromptUnsafeControls(extracted)}\n[End of file]`,
+                    text: `\n\n[File: ${attachment.filename}]\n${stripPromptUnsafeControls(extracted.text)}\n[End of file]`,
                   });
                 } else {
-                  logger.warn(
-                    "[MessageConverter] No text extracted from document",
-                    {
-                      attachmentId: attachment.id,
-                      filename: attachment.filename,
-                      mimeType: attachment.mimeType,
-                    },
-                  );
+                  // An unreadable file was already logged by its extractor
+                  // (error row, or the broken-upload outcome); this warning is
+                  // for files that parsed and hold no text (prod 12-18: one
+                  // broken PDF added a second row on every turn).
+                  if (extracted.reason === "empty") {
+                    logger.warn(
+                      "[MessageConverter] No text extracted from document",
+                      {
+                        attachmentId: attachment.id,
+                        filename: attachment.filename,
+                        mimeType: attachment.mimeType,
+                      },
+                    );
+                  }
                   // The model must SEE that a file was attached and unreadable
                   // — silently dropping it makes the AI deny the upload ever
                   // happened instead of telling the user what went wrong.
