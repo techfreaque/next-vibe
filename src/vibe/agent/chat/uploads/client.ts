@@ -2,7 +2,16 @@
  * Browser side of large chat uploads: start, send each part, complete.
  * Parts go one after another; a part that fails on the network is sent once
  * more before the upload gives up.
+ *
+ * A request the browser never sent because the page was hidden (Android
+ * Chrome holds background fetches; prod lYsf5_NsrBCaeom7 2026-12-18: a part
+ * PUT 58 s after the user switched apps, both tries unsent, the new thread
+ * reverted) waits for the page to be visible and goes out then
+ * (retryPreRequestTransport: only when no byte left the browser).
  */
+
+/** Calls whose request never left the browser are sent once visible. */
+const UNSENT_RETRY = { retryPreRequestTransport: true } as const;
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -39,6 +48,7 @@ export async function uploadLargeChatFile(params: {
     },
     undefined,
     locale,
+    UNSENT_RETRY,
   );
   if (!started.success) {
     return started;
@@ -60,6 +70,7 @@ export async function uploadLargeChatFile(params: {
         { uploadToken, partNumber, chunk },
         undefined,
         locale,
+        UNSENT_RETRY,
       );
     let stored = await putPart();
     if (!stored.success) {
@@ -83,6 +94,7 @@ export async function uploadLargeChatFile(params: {
     { uploadToken, parts },
     undefined,
     locale,
+    UNSENT_RETRY,
   );
   if (completed.success) {
     logger.debug("Large chat upload finished", {
