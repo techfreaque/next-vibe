@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Combien coûte un chat IA sans censure ?",
-    a: "Les formules démarrent à {{subPrice}} par mois : {{planList}}. 1 crédit vaut {{creditValue}}, et chaque page de modèle affiche son prix par message. Les abonnés peuvent recharger avec des packs de crédits ({{packPrice}} pour {{packCredits}} crédits) qui n'expirent jamais.",
+    a: "Les formules démarrent à {{subPrice}} par mois : {{planList}}. Les crédits de la formule restent valables jusqu'à la fin de leur période de facturation. 1 crédit vaut {{creditValue}}, et chaque page de modèle affiche son prix par message. Les abonnés peuvent recharger avec des packs de crédits ({{packPrice}} pour {{packCredits}} crédits) qui n'expirent jamais.",
     colPlan: "Formule",
     colPrice: "Prix",
     colCredits: "Crédits",

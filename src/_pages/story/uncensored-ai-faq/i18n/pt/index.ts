@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Quanto custa um chat de IA sem censura?",
-    a: "Os planos começam em {{subPrice}} por mês: {{planList}}. 1 crédito vale {{creditValue}}, e a página de cada modelo mostra o preço por mensagem. Assinantes podem recarregar com pacotes de créditos ({{packPrice}} por {{packCredits}} créditos) que nunca expiram.",
+    a: "Os planos começam em {{subPrice}} por mês: {{planList}}. Os créditos do plano valem até o fim do período de cobrança. 1 crédito vale {{creditValue}}, e a página de cada modelo mostra o preço por mensagem. Assinantes podem recarregar com pacotes de créditos ({{packPrice}} por {{packCredits}} créditos) que nunca expiram.",
     colPlan: "Plano",
     colPrice: "Preço",
     colCredits: "Créditos",

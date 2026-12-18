@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Di halaman ini",
   printButton: "Cetak",
   title: "Ketentuan Layanan",
-  lastUpdated: "Terakhir diperbarui: 8 Desember 2026",
+  lastUpdated: "Terakhir diperbarui: 18 Desember 2026",
   bindingVersionNotice:
     "Terjemahan ini hanya untuk informasi. Versi bahasa Jerman dari dokumen ini adalah versi yang mengikat secara hukum.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Paket Langganan",
         content:
-          "Kami menawarkan langganan dalam beberapa tingkat serta paket kredit. Paket kredit tidak pernah kedaluwarsa, bahkan setelah langganan berakhir.",
+          "Kami menawarkan langganan dalam beberapa tingkat serta paket kredit. Kredit yang termasuk dalam langganan berlaku sampai akhir periode tagihan saat kredit itu diberikan. Pada paket tahunan, kredit setiap bulan berlaku sampai akhir bulan tersebut. Kredit langganan yang tidak terpakai tidak dibawa ke periode berikutnya. Paket kredit tidak pernah kedaluwarsa, bahkan setelah langganan berakhir.",
       },
       billing: {
         title: "Penagihan",

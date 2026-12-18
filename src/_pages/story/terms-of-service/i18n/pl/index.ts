@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Warunki korzystania z usługi",
-  lastUpdated: "Ostatnia aktualizacja: 8 grudnia 2026",
+  lastUpdated: "Ostatnia aktualizacja: 18 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Plany subskrypcji",
         content:
-          "Oferujemy subskrypcje w kilku wariantach oraz pakiety kredytów. Pakiety kredytów nigdy nie wygasają, nawet po zakończeniu subskrypcji.",
+          "Oferujemy subskrypcje w kilku wariantach oraz pakiety kredytów. Kredyty zawarte w subskrypcji są ważne do końca okresu rozliczeniowego, w którym zostały przyznane. W planach rocznych kredyty z danego miesiąca są ważne do końca tego miesiąca. Niewykorzystane kredyty z subskrypcji nie przechodzą na kolejny okres. Pakiety kredytów nigdy nie wygasają, nawet po zakończeniu subskrypcji.",
       },
       billing: {
         title: "Rozliczenia",

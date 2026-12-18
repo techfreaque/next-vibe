@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Nesta página",
   printButton: "Imprimir",
   title: "Termos de Uso",
-  lastUpdated: "Última atualização: 8 de dezembro de 2026",
+  lastUpdated: "Última atualização: 18 de dezembro de 2026",
   bindingVersionNotice:
     "Esta tradução serve apenas para informação. A versão em alemão deste documento é a juridicamente vinculante.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Planos de Assinatura",
         content:
-          "Oferecemos assinaturas em vários níveis e pacotes de créditos. Os pacotes de créditos nunca expiram, nem depois do fim da assinatura.",
+          "Oferecemos assinaturas em vários níveis e pacotes de créditos. Os créditos incluídos em uma assinatura valem até o fim do período de cobrança em que foram concedidos. Nos planos anuais, os créditos de cada mês valem até o fim daquele mês. Créditos da assinatura não usados não passam para o período seguinte. Os pacotes de créditos nunca expiram, nem depois do fim da assinatura.",
       },
       billing: {
         title: "Cobrança",

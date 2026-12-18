@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Conditions d'utilisation",
-  lastUpdated: "Dernière mise à jour : 8 décembre 2026",
+  lastUpdated: "Dernière mise à jour : 18 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Formules d'abonnement",
         content:
-          "Nous proposons des abonnements à plusieurs niveaux et des packs de crédits. Les packs de crédits n'expirent jamais, même après la fin de l'abonnement.",
+          "Nous proposons des abonnements à plusieurs niveaux et des packs de crédits. Les crédits inclus dans un abonnement sont valables jusqu'à la fin de la période de facturation au cours de laquelle ils ont été attribués. Pour les formules annuelles, les crédits de chaque mois restent valables jusqu'à la fin de ce mois. Les crédits d'abonnement non utilisés ne sont pas reportés. Les packs de crédits n'expirent jamais, même après la fin de l'abonnement.",
       },
       billing: {
         title: "Facturation",

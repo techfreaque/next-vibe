@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Koľko stojí čet s AI bez cenzúry?",
-    a: "Programy začínajú na {{subPrice}} mesačne: {{planList}}. 1 kredit má hodnotu {{creditValue}} a každá stránka modelu uvádza cenu za správu. Predplatitelia si môžu dokúpiť balíky kreditov ({{packPrice}} za {{packCredits}} kreditov), ktoré neprepadnú.",
+    a: "Programy začínajú na {{subPrice}} mesačne: {{planList}}. Kredity z programu platia do konca zúčtovacieho obdobia. 1 kredit má hodnotu {{creditValue}} a každá stránka modelu uvádza cenu za správu. Predplatitelia si môžu dokúpiť balíky kreditov ({{packPrice}} za {{packCredits}} kreditov), ktoré neprepadnú.",
     colPlan: "Program",
     colPrice: "Cena",
     colCredits: "Kredity",

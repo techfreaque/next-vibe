@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Podmienky používania",
-  lastUpdated: "Posledná aktualizácia: 8. decembra 2026",
+  lastUpdated: "Posledná aktualizácia: 18. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Plány predplatného",
         content:
-          "Ponúkame predplatné v niekoľkých úrovniach a balíky kreditov. Balíky kreditov nemajú obmedzenú platnosť a zachovajú sa aj po skončení predplatného.",
+          "Ponúkame predplatné v niekoľkých úrovniach a balíky kreditov. Kredity zahrnuté v predplatnom platia do konca zúčtovacieho obdobia, za ktoré boli pripísané. Pri ročných plánoch platia kredity za daný mesiac do konca tohto mesiaca. Nevyčerpané kredity z predplatného sa neprenášajú do ďalšieho obdobia. Balíky kreditov nemajú obmedzenú platnosť a zachovajú sa aj po skončení predplatného.",
       },
       billing: {
         title: "Vyúčtovanie",

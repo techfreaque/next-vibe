@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "En esta página",
   printButton: "Imprimir",
   title: "Condiciones del servicio",
-  lastUpdated: "Última actualización: 8 de diciembre de 2026",
+  lastUpdated: "Última actualización: 18 de diciembre de 2026",
   bindingVersionNotice:
     "Esta traducción se facilita a título informativo. La versión en alemán es la jurídicamente vinculante.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Planes de suscripción",
         content:
-          "Ofrecemos suscripciones de varios niveles y paquetes de créditos. Los paquetes de créditos nunca vencen, ni siquiera cuando termina la suscripción.",
+          "Ofrecemos suscripciones de varios niveles y paquetes de créditos. Los créditos incluidos en una suscripción son válidos hasta el final del periodo de facturación en el que se otorgaron. En los planes anuales, los créditos de cada mes valen hasta el final de ese mes. Los créditos de suscripción no usados no se acumulan para el periodo siguiente. Los paquetes de créditos nunca vencen, ni siquiera cuando termina la suscripción.",
       },
       billing: {
         title: "Facturación",

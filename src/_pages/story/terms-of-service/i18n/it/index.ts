@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Condizioni di servizio",
-  lastUpdated: "Ultimo aggiornamento: 8 dicembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 18 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Piani di abbonamento",
         content:
-          "Offriamo abbonamenti su più livelli e pacchetti di crediti. I pacchetti di crediti non scadono mai, neppure al termine dell’abbonamento.",
+          "Offriamo abbonamenti su più livelli e pacchetti di crediti. I crediti inclusi in un abbonamento valgono fino alla fine del periodo di fatturazione in cui sono stati accreditati. Nei piani annuali, i crediti di ogni mese valgono fino alla fine di quel mese. I crediti dell’abbonamento non usati non passano al periodo successivo. I pacchetti di crediti non scadono mai, neppure al termine dell’abbonamento.",
       },
       billing: {
         title: "Fatturazione",

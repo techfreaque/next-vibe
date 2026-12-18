@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Nutzungsbedingungen",
-  lastUpdated: "Zuletzt aktualisiert: 8. Dezember 2026",
+  lastUpdated: "Zuletzt aktualisiert: 18. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       plans: {
         title: "Abonnements",
         content:
-          "Wir bieten Abonnements in mehreren Stufen sowie Credit-Pakete an. Credit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
+          "Wir bieten Abonnements in mehreren Stufen sowie Credit-Pakete an. Die in einem Abonnement enthaltenen Credits gelten bis zum Ende des Abrechnungszeitraums, für den sie gutgeschrieben wurden. Bei Jahrestarifen gelten die Credits eines Monats bis zum Ende dieses Monats. Nicht verbrauchte Abo-Credits werden nicht übertragen. Credit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
       },
       billing: {
         title: "Abrechnung",

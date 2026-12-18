@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Terms of Service",
-  lastUpdated: "Last updated: 8 December 2026",
+  lastUpdated: "Last updated: 18 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -46,7 +46,7 @@ export const translations = {
       plans: {
         title: "Subscription Plans",
         content:
-          "We offer subscriptions in several tiers and credit packs. Credit packs never expire, even after the subscription ends.",
+          "We offer subscriptions in several tiers and credit packs. Credits included in a subscription are valid until the end of the billing period in which they were granted. On yearly plans, each month's credits are valid until the end of that month. Unused subscription credits do not carry over. Credit packs never expire, even after the subscription ends.",
       },
       billing: {
         title: "Billing",

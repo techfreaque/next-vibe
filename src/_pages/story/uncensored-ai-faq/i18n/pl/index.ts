@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Ile kosztuje czat AI bez cenzury?",
-    a: "Plany zaczynają się od {{subPrice}} miesięcznie: {{planList}}. 1 kredyt jest wart {{creditValue}}, a każda strona modelu podaje cenę za wiadomość. Subskrybenci mogą dokupić pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów), które nigdy nie wygasają.",
+    a: "Plany zaczynają się od {{subPrice}} miesięcznie: {{planList}}. Kredyty z planu są ważne do końca okresu rozliczeniowego. 1 kredyt jest wart {{creditValue}}, a każda strona modelu podaje cenę za wiadomość. Subskrybenci mogą dokupić pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów), które nigdy nie wygasają.",
     colPlan: "Plan",
     colPrice: "Cena",
     colCredits: "Kredyty",

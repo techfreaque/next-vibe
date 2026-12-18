@@ -119,7 +119,7 @@ export const translations = {
   },
   price: {
     q: "How much does uncensored AI chat cost?",
-    a: "Plans start at {{subPrice}} a month: {{planList}}. 1 credit is worth {{creditValue}}, and every model page shows its price per message. Subscribers can top up with credit packs ({{packPrice}} for {{packCredits}} credits) that never expire.",
+    a: "Plans start at {{subPrice}} a month: {{planList}}. Plan credits are valid until the end of their billing period. 1 credit is worth {{creditValue}}, and every model page shows its price per message. Subscribers can top up with credit packs ({{packPrice}} for {{packCredits}} credits) that never expire.",
     colPlan: "Plan",
     colPrice: "Price",
     colCredits: "Credits",

@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Berapa biaya chat AI tanpa sensor?",
-    a: "Paket mulai {{subPrice}} per bulan: {{planList}}. 1 kredit bernilai {{creditValue}}, dan setiap halaman model menampilkan harganya per pesan. Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit) yang tidak pernah kedaluwarsa.",
+    a: "Paket mulai {{subPrice}} per bulan: {{planList}}. Kredit paket berlaku sampai akhir periode tagihannya. 1 kredit bernilai {{creditValue}}, dan setiap halaman model menampilkan harganya per pesan. Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit) yang tidak pernah kedaluwarsa.",
     colPlan: "Paket",
     colPrice: "Harga",
     colCredits: "Kredit",

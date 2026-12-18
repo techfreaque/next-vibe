@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Was kostet unzensierter KI-Chat?",
-    a: "Tarife starten bei {{subPrice}} im Monat: {{planList}}. 1 Credit ist {{creditValue}} wert, und jede Modellseite zeigt ihren Preis pro Nachricht. Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits), die nie verfallen.",
+    a: "Tarife starten bei {{subPrice}} im Monat: {{planList}}. Abo-Credits gelten bis zum Ende ihres Abrechnungszeitraums. 1 Credit ist {{creditValue}} wert, und jede Modellseite zeigt ihren Preis pro Nachricht. Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits), die nie verfallen.",
     colPlan: "Tarif",
     colPrice: "Preis",
     colCredits: "Credits",
