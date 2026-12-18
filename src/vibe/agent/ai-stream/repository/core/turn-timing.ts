@@ -395,10 +395,11 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
  */
 /**
  * Normal time of a video job whose model has no measured baseline above.
- * Every completed video model on prod needs about 60 s or more (see the
- * Seedance 2.5 Flash entry): the flat SLOW_PHASE_MS reported a Veo 3.1 Fast
- * job that Google refused after 23 s as a slow AI/ML API wait (prod
- * 2026-12-18 cBhadXFBYXOHnjVb).
+ * The measured video P99s sit at 70-79 s (Seedance 2.5 Flash, Grok Imagine
+ * Video 1.5 Lite), and OpenRouter's Veo 3.1 Fast runs take 69-75 s
+ * (provider_generation_attempts, 21 days to 2026-12-18). The flat
+ * SLOW_PHASE_MS reported a Veo 3.1 Fast job that Google refused after 23 s
+ * as a slow AI/ML API wait (prod 2026-12-18 cBhadXFBYXOHnjVb).
  */
 const VIDEO_JOB_FLOOR_MS = 70_000;
 
