@@ -5,7 +5,7 @@ import { Image } from "next-vibe/ui/components/icons/Image";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Video } from "next-vibe/ui/components/icons/Video";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
@@ -210,7 +210,14 @@ export function UseCaseArticle({
                   key={model.id}
                   className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
                 >
-                  <ArticleH3>{model.name}</ArticleH3>
+                  <ArticleH3>
+                    <Link
+                      href={model.pageHref}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {model.name}
+                    </Link>
+                  </ArticleH3>
                   <ArticleP>{model.tier}</ArticleP>
                   {model.price !== null && (
                     <ArticleP>

@@ -20,6 +20,8 @@ interface UseCaseModel {
   name: string;
   tier: string;
   href: string;
+  /** The model's own public page (/models/<slug>). */
+  pageHref: string;
   price: string | null;
   kind: "chat" | "image" | "video";
 }
@@ -45,6 +47,7 @@ export async function loadUseCasePage(
       name: row.name,
       tier: row.tier,
       href: row.chatHref,
+      pageHref: `/${locale}/models/${row.slug}`,
       price: row.messagePrice,
       kind: "chat",
     }));
@@ -75,6 +78,7 @@ export async function loadUseCasePage(
         name: model.name,
         tier: tierName(model.content, locale),
         href: createPageHref(locale, model),
+        pageHref: `/${locale}/models/${model.slug}`,
         price:
           model.price === null
             ? null

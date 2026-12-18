@@ -850,6 +850,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "gab-ai-alternatives",
+      "freedomgpt-alternatives",
+      "nofiltergpt-alternatives",
       "ask-uncensored-ai",
       "best-uncensored-llm",
     ],
@@ -857,6 +859,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-chat-no-sign-up": {
     hub: "uncensored",
     related: [
+      "free-uncensored-ai",
       "my-uncensored-ai-alternatives",
       "private-uncensored-ai",
       "uncensored-chat-alternatives",
@@ -899,6 +902,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-ai-pricing-guide",
       "venice-vs-nanogpt",
       "venice-uncensored-1-2-guide",
+      "free-uncensored-ai",
     ],
   },
   "janitor-ai-alternatives": {
@@ -954,6 +958,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-ai-apps",
       "spicychat-alternatives",
       "character-ai-alternatives",
+      "uncensored-ai-writer",
     ],
   },
   "model-refresh-uncensored-providers": {
@@ -970,6 +975,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "seedream-5-5-uncensored",
       "lustify-v8-image-guide",
       "seedream-uncensored-guide",
+      "z-image-turbo-uncensored",
     ],
   },
   "ai-video-generators-compared": {
