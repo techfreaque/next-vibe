@@ -2049,3 +2049,23 @@ it("groups run_code stops by stop kind, not by per-run measurements", () => {
   ).not.toBe(key);
   expect(fingerprintFromEvidence("error", null, message, [sample])).not.toBe(key);
 });
+
+it("groups one provider mail block across alerts with changing counts", () => {
+  const message = "Email delivery blocked by outlook.com";
+  const alert = (affectedRecipients: number, firstBounceAgeMs: number): string | undefined =>
+    fingerprintFromEvidence("error", null, message, [
+      { locale: "en-GLOBAL" },
+      {
+        reason: "5.7.1 S3150",
+        smtpPolicyBlock: "S3150",
+        affectedRecipients,
+        firstBounceAgeMs,
+        reportAgeMs: firstBounceAgeMs / 10,
+      },
+    ]);
+  expect(alert(9, 151_368_361)).toBeDefined();
+  expect(alert(9, 151_368_361)).toBe(alert(12, 192_521_831));
+  expect(
+    fingerprintFromEvidence("error", null, message, [{ reason: "5.7.1 S3140" }]),
+  ).not.toBe(alert(12, 192_521_831));
+});

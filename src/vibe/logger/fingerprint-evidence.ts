@@ -87,6 +87,8 @@ const IMAGE_ROUTE_FAILOVER =
   "[ImageGen] Provider route failed - same model retried on the next route";
 const TOOL_PERMISSION_REFUSAL =
   "[RouteExecute] execute-tool denied by permission cascade";
+/** provider-block.ts: `Email delivery blocked by ${provider}`. */
+const MAIL_DELIVERY_POLICY_BLOCK = "Email delivery blocked by ";
 const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
 const GUEST_LEAD_ATTRIBUTION_REPORT = "Guest attribution failed in middleware";
 const GUEST_LEAD_DEADLINE_REPORTS = new Set([
@@ -1748,6 +1750,28 @@ export function fingerprintFromEvidence(
       )
       .digest("base64url")
       .slice(0, 16);
+  }
+  if (message.startsWith(MAIL_DELIVERY_POLICY_BLOCK)) {
+    const reason = evidenceValue(
+      fingerprintFields(metadata).get("reason"),
+    );
+    if (typeof reason === "string") {
+      // One alert per provider block. Recipient counts and bounce ages
+      // change on every alert and split one S3150 block into a new group
+      // per alert (prod Z5Q6Q8hsOxRduSPX, OZQRQBRZmtwilvPG, eykBXYKItfJeFv7b).
+      return createHash("sha256")
+        .update(
+          JSON.stringify([
+            "evidence",
+            "mail-delivery-policy",
+            level,
+            message,
+            reason,
+          ]),
+        )
+        .digest("base64url")
+        .slice(0, 16);
+    }
   }
   if (message.startsWith("[TTS] ")) {
     const fields = fingerprintFields(metadata);
