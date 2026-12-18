@@ -259,11 +259,21 @@ async function boot(): Promise<PyodideRuntime> {
   return runtime;
 }
 
+/**
+ * Where the run was when a fatal error ended the process (crash receipt).
+ * Prod dnlHTQCyC5KkvBt_ 2026-12-18 13:54: an unhandled PythonError ended a
+ * run with 20 input files (44 MB) after 632 ms; nothing said whether it
+ * came from mounting the files, loading packages or the submitted code.
+ */
+type RunnerPhase = "boot" | "files" | "packages" | "code" | "collect";
+let runnerPhase: RunnerPhase = "boot";
+
 async function run(
   runtime: PyodideRuntime,
   request: RunRequest,
 ): Promise<RunResult> {
   const startedAt = performance.now();
+  runnerPhase = "files";
   const fs = runtime.FS;
   const stdout = createStream(request.maxStreamChars);
   const stderr = createStream(request.maxStreamChars);
@@ -287,6 +297,7 @@ async function run(
   const packages: string[] = [];
   let error: string | null = null;
   try {
+    runnerPhase = "packages";
     const loaded = await runtime.loadPackagesFromImports(request.code, {
       messageCallback: () => undefined,
       errorCallback: (message) => stderr.push(message),
@@ -300,11 +311,13 @@ async function run(
     if (fixedClockMs !== undefined) {
       Date.now = (): number => fixedClockMs;
     }
+    runnerPhase = "code";
     runtime.runPython(PREAMBLE);
     await runtime.runPythonAsync(request.code);
   } catch (caught) {
     error = errorText(caught instanceof Error ? caught : String(caught));
   }
+  runnerPhase = "collect";
 
   // Changed or new files under the writable roots go back to the caller.
   const files: OutputFile[] = [];
@@ -431,6 +444,18 @@ void main().catch((error) => {
   reportFatal(error, "main");
 });
 
+/**
+ * The exception class from a PythonError's traceback ("MemoryError"), never
+ * its message: the message can quote submitted data.
+ */
+function pythonExceptionType(error: Error | undefined): string | undefined {
+  const lines = (error?.message ?? "").trimEnd().split("\n");
+  const last = lines.at(-1)?.trim() ?? "";
+  return /^([A-Za-z_][A-Za-z0-9_.]{0,79}(?:Error|Exception|Exit|Interrupt|Warning))(?::|$)/.exec(
+    last,
+  )?.[1];
+}
+
 function reportFatal(
   error: Error | undefined,
   origin: "main" | "uncaughtException" | "unhandledRejection",
@@ -450,6 +475,9 @@ function reportFatal(
     errorName: /^[A-Za-z][A-Za-z0-9]{0,47}$/.test(name) ? name : "Error",
     errorCode: /^[A-Z][A-Z0-9_]{0,47}$/.test(code) ? code : undefined,
     runnerLocation,
+    runnerPhase,
+    pythonExceptionType:
+      name === "PythonError" ? pythonExceptionType(error) : undefined,
   });
   process.exitCode = 1;
   process.stderr.write(`[RunCode] Sandbox runner failed ${detail}\n`, () => {
