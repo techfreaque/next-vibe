@@ -344,6 +344,11 @@ type FetchResult<T> =
       isCallerError?: boolean;
       urlRejection?: NonNullable<ReturnType<typeof fetchUrlRejection>>;
       blockedByPolicy?: true;
+      /**
+       * Our own fetch, started when the hedged request lane failed at the
+       * supplier while the browser lane was still running.
+       */
+      directStandIn?: DirectLaneResult;
       htmlConversionDetail?: {
         status: "parser-failed" | "worker-failed" | "deadline";
         elapsedMs: number;
@@ -1303,8 +1308,31 @@ class FetchUrlService {
         return this.policyBlocked();
       }
       const tryScrappey = useScrappey && !accountHoldDirect;
+      // Same budget as the direct lane after both scraper lanes failed.
+      const directStandIn = (): Promise<DirectLaneResult> => {
+        const budgetMs = Math.min(
+          this.REQUEST_MODE_DEADLINE_MS,
+          Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+        );
+        return budgetMs > 0
+          ? fetchDirect(url, fetchImpl, budgetMs)
+          : Promise.resolve({
+              ok: false,
+              evidence: {
+                outcome: "no-budget",
+                deadlineMs: budgetMs,
+                elapsedMs: 0,
+              },
+            });
+      };
       scrappeyResult = tryScrappey
-        ? await this.fetchFromScrappey(url, fetchImpl, false, preferRequest)
+        ? await this.fetchFromScrappey(
+            url,
+            fetchImpl,
+            false,
+            preferRequest,
+            directStandIn,
+          )
         : {
             ok: false,
             error: "Primary render provider unavailable",
@@ -1365,7 +1393,11 @@ class FetchUrlService {
           this.rememberRequestMode(urlKey);
           requestModePreference.saved = true;
         }
-        if (useScrapingBee && this.secondaryProviderEligible(scrappeyResult)) {
+        if (
+          useScrapingBee &&
+          scrappeyResult.directStandIn?.ok !== true &&
+          this.secondaryProviderEligible(scrappeyResult)
+        ) {
           const alternate = await this.fetchAlternatePage(
             url,
             fetchImpl,
@@ -1386,35 +1418,25 @@ class FetchUrlService {
       if (scrappeyResult.ok) {
         scrappeyResponse = scrappeyResult.data;
       } else {
+        const { directStandIn: standIn, ...scraped } = scrappeyResult;
+        if (standIn?.evidence.outcome === "policy-blocked") {
+          return this.policyBlocked();
+        }
         if (
-          scrappeyResult.blockedByPolicy ||
-          (tryScrappey && !this.directLaneEligible(url, scrappeyResult))
+          scraped.blockedByPolicy ||
+          (tryScrappey &&
+            standIn?.ok !== true &&
+            !this.directLaneEligible(url, scraped))
         ) {
-          return { ...scrappeyResult, cacheLookup, requestModePreference };
+          return { ...scraped, cacheLookup, requestModePreference };
         }
         // The direct lane gets what is left of the scraper budget, capped
-        // like the request lane, so the tool still answers in time.
-        const directDeadlineMs = Math.min(
-          this.REQUEST_MODE_DEADLINE_MS,
-          Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
-        );
-        const direct: DirectLaneResult =
-          directDeadlineMs > 0
-            ? await fetchDirect(url, fetchImpl, directDeadlineMs)
-            : {
-                ok: false,
-                evidence: {
-                  outcome: "no-budget",
-                  deadlineMs: directDeadlineMs,
-                  elapsedMs: 0,
-                },
-              };
+        // like the request lane, so the tool still answers in time. A
+        // stand-in that already ran during the hedge is that lane's answer.
+        const direct: DirectLaneResult = standIn ?? (await directStandIn());
         if (!direct.ok) {
-          if (direct.evidence.outcome === "policy-blocked") {
-            return this.policyBlocked();
-          }
           return {
-            ...scrappeyResult,
+            ...scraped,
             cacheLookup,
             requestModePreference,
             directLane: direct.evidence,
@@ -1668,6 +1690,7 @@ class FetchUrlService {
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
     preferRequest = false,
+    directStandIn?: () => Promise<DirectLaneResult>,
   ): Promise<FetchResult<ScrappeyResponse>> {
     // GitHub serves raw repository files from its download origin. The
     // browser lane took 50 s to time out on a saved production sample that
@@ -1706,6 +1729,7 @@ class FetchUrlService {
             allowTargetErrorHtml,
             quietBrowserHost,
             kept,
+            directStandIn,
           )),
           laneMemory,
         },
@@ -1823,6 +1847,7 @@ class FetchUrlService {
     allowTargetErrorHtml: boolean,
     quietBrowserHost: boolean,
     kept: KeptStatuslessPage,
+    directStandIn?: () => Promise<DirectLaneResult>,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const browserAttempts: ScrapeAttempt[] = [];
     const requestAttempts: ScrapeAttempt[] = [];
@@ -1893,6 +1918,36 @@ class FetchUrlService {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
       return { ...first.result, scraperAttempts: ordered() };
     }
+    // The request lane failed at the supplier while the browser still runs.
+    // Our own plain fetch reads the same unrendered page the request lane
+    // would have, so it stands in for it now instead of after the browser
+    // deadline (prod cWfOefSy / yM6fG744 2026-12-18 12:45: request lane
+    // CODE-0004 at 10 s, browser quiet until its 50 s deadline, then our own
+    // fetch answered 200 in 577 ms). A challenge page or refusal from the
+    // site fails the stand-in and the browser keeps its chance.
+    const directRun =
+      first.lane === "request" &&
+      directStandIn !== undefined &&
+      this.directStandInEligible(url, first.result)
+        ? directStandIn()
+        : undefined;
+    if (directRun) {
+      const next = await Promise.race([
+        browserRun.then(() => "browser" as const),
+        directRun.then(() => "direct" as const),
+      ]);
+      if (next === "direct") {
+        const standIn = await directRun;
+        if (standIn.ok || standIn.evidence.outcome === "policy-blocked") {
+          browserCancel.abort();
+          return {
+            ...first.result,
+            scraperAttempts: ordered(),
+            directStandIn: standIn,
+          };
+        }
+      }
+    }
     const [browser, request] =
       first.lane === "browser"
         ? [first.result, await requestRun]
@@ -1929,7 +1984,35 @@ class FetchUrlService {
     // Same final result as the sequential fallback: a browser failure that
     // the other mode cannot recover stays the reported one.
     const final = shouldRetryScrapeMode(browser) ? request : browser;
-    return { ...final, scraperAttempts: ordered() };
+    return {
+      ...final,
+      scraperAttempts: ordered(),
+      ...(directRun && { directStandIn: await directRun }),
+    };
+  }
+
+  /**
+   * A hedged request-lane failure the direct lane may stand in for: the
+   * supplier failed without verifying a site status (same rule as the
+   * fallback direct lane), and the host did not just refuse us.
+   */
+  private directStandInEligible(
+    url: string,
+    result: FetchResult<ScrappeyResponse>,
+  ): boolean {
+    return (
+      !result.ok &&
+      result.blockedByPolicy !== true &&
+      result.isCallerError !== true &&
+      result.urlRejection === undefined &&
+      result.failureStage?.startsWith("proxy-") === true &&
+      !(
+        result.solutionVerified === true &&
+        result.targetStatusCode !== undefined &&
+        result.targetStatusCode !== 407
+      ) &&
+      this.recentHostRefusal(url) === undefined
+    );
   }
 
   private async timedScrappeyAttempt(

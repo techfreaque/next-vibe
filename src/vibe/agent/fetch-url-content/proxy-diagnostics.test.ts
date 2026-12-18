@@ -3521,9 +3521,15 @@ function laneFetch(
   request: () => Promise<Response>,
   browser: (signal: AbortSignal | null | undefined) => Promise<Response>,
   seen: ScrapeAttempt["mode"][],
+  direct: (target: URL) => Promise<Response> = () =>
+    Promise.resolve(new Response("Forbidden", { status: 403 })),
 ): typeof fetch {
   return Object.assign(
-    (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+    (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+      const target = new URL(String(input));
+      if (target.hostname !== "publisher.scrappey.com") {
+        return direct(target);
+      }
       const lane = String(init?.body).includes('"requestType":"request"')
         ? "request"
         : "browser";
@@ -3858,6 +3864,112 @@ describe("Quiet browser hedge", () => {
         { mode: "request", ok: true, hedgeStartedAtMs: expect.any(Number) },
       ]);
     } finally {
+      restore();
+    }
+  });
+
+  it("lets our own fetch stand in for a hedged request lane that failed at the supplier, without waiting for the quiet browser (prod cWfOefSy 12:49)", async () => {
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const directPaths: string[] = [];
+    const browserAborted = Promise.withResolvers<void>();
+    const url = `https://stand-in-${crypto.randomUUID()}.test/thread/1`;
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        url,
+        laneFetch(
+          () =>
+            Promise.resolve(
+              Response.json(
+                {
+                  data: "error",
+                  error:
+                    "Cloudflare was not solved on requestType request, cookies invalid, solve again: ",
+                  solution: { verified: false },
+                },
+                { status: 500 },
+              ),
+            ),
+          (signal) => {
+            signal?.addEventListener("abort", () => browserAborted.resolve(), {
+              once: true,
+            });
+            return hanging(signal);
+          },
+          seen,
+          (target) => {
+            directPaths.push(target.pathname);
+            return Promise.resolve(
+              target.pathname === "/robots.txt"
+                ? new Response("User-agent: *\nAllow: /\n", {
+                    headers: { "content-type": "text/plain" },
+                  })
+                : new Response("<main><p>Forum thread body</p></main>", {
+                    headers: { "content-type": "text/html; charset=utf-8" },
+                  }),
+            );
+          },
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: true,
+        directLane: { outcome: "recovered", status: 200 },
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+          { mode: "request", ok: false, failureStage: "proxy-status" },
+        ],
+      });
+      expect(result.ok && result.data.content).toContain("Forum thread body");
+      expect(seen).toEqual(["browser", "request"]);
+      expect(directPaths).toEqual(["/robots.txt", "/thread/1"]);
+      await browserAborted.promise;
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
+  it("keeps waiting for the browser when the site answers our stand-in fetch with a refusal", async () => {
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const directPaths: string[] = [];
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://stand-in-refused-${crypto.randomUUID()}.test/page`,
+        laneFetch(
+          () =>
+            Promise.resolve(
+              Response.json(
+                { error: "Scrappey failure", code: "CODE-0004" },
+                { status: 500 },
+              ),
+            ),
+          () => browserAfterHedge("rendered by browser"),
+          seen,
+          (target) => {
+            directPaths.push(target.pathname);
+            return Promise.resolve(
+              target.pathname === "/robots.txt"
+                ? new Response("", { status: 404 })
+                : new Response("Forbidden", { status: 403 }),
+            );
+          },
+        ),
+      );
+      expect(result.ok && result.data.content).toContain("rendered by browser");
+      expect(result).toMatchObject({
+        scraperAttempts: [
+          { mode: "browser", ok: true },
+          { mode: "request", ok: false },
+        ],
+      });
+      expect(result.ok && result.directLane).toBeUndefined();
+      expect(seen).toEqual(["browser", "request"]);
+      expect(directPaths).toEqual(["/robots.txt", "/page"]);
+    } finally {
+      list.mockRestore();
       restore();
     }
   });
