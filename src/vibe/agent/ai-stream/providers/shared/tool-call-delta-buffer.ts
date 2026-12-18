@@ -49,6 +49,7 @@ import type {
   LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { type JSONValue, wrapLanguageModel } from "ai";
+import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -1348,6 +1349,13 @@ async function* transformEvents(
           next.name === "AbortError" &&
           abortReason === AbortReason.CLIENT_DISCONNECTED &&
           abort?.cancelSource === "request-signal";
+        // The tool call that made this request was stopped through its
+        // control channel (the user's per-call Stop, or a remote caller):
+        // the read ends with that reason itself. Prod 2026-12-18 03:48
+        // (OH2iRakSWveyWugG): OpenRouter Kimi K3 read ended "tool_cancelled"
+        // and was reported as an upstream body-read failure.
+        const toolCancelled =
+          upstreamAborted && isToolCallCancelled(next, retry?.signal);
         const upstreamFailure =
           !upstreamAborted && !signal.aborted && next.name !== "AbortError";
         // After a failover the body is the next route's: its own provider
@@ -1378,7 +1386,9 @@ async function* transformEvents(
               ? `[${opts.provider}] Repetition-loop stop ended upstream response body read`
               : clientDisconnected
                 ? `[${opts.provider}] Client disconnected during upstream response body read`
-                : `[${opts.provider}] Upstream response body read failed`;
+                : toolCancelled
+                  ? `[${opts.provider}] Tool call stop ended upstream response body read`
+                  : `[${opts.provider}] Upstream response body read failed`;
         const evidence = {
           model,
           host,
@@ -1429,7 +1439,8 @@ async function* transformEvents(
           userCancelled ||
           replaced ||
           loopStopped ||
-          clientDisconnected
+          clientDisconnected ||
+          toolCancelled
         ) {
           opts.logger.info(message, evidence);
         } else {

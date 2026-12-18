@@ -12,6 +12,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { jsonSchema, type JSONValue, streamText, tool } from "ai";
 import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -909,6 +910,57 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       );
     },
   );
+
+  it("reports a tool call stop that ended the read as a deliberate stop", async () => {
+    // Prod 2026-12-18 03:48 (OH2iRakSWveyWugG): an OpenRouter read ended
+    // with the tool's own "tool_cancelled" reason and was logged as an
+    // upstream body-read failure.
+    const abort = new AbortController();
+    const cancel = toolCancelledError();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const upstream = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller): void {
+          controller.enqueue(encoder.encode(text("Partial answer.")));
+          abort.signal.addEventListener(
+            "abort",
+            () => controller.error(abort.signal.reason),
+            { once: true },
+          );
+        },
+      }),
+      {
+        headers: {
+          "content-type": "text/event-stream",
+          "x-request-id": "req_partial",
+        },
+      },
+    );
+    const buffered = withBufferedToolCalls(upstream, {
+      provider: "OpenRouter",
+      logger: { ...logger, info, warn, error },
+      retry: { resend, replaceVisible: true, signal: abort.signal },
+    });
+    const reader = buffered.body?.getReader();
+    await reader?.read();
+    abort.abort(cancel);
+    await expect(reader?.read()).rejects.toBe(cancel);
+    expect(resend).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[OpenRouter] Tool call stop ended upstream response body read",
+      expect.objectContaining({
+        errorMessage: "tool_cancelled",
+        streamFailureEvidence: expect.objectContaining({
+          upstreamAborted: true,
+        }),
+      }),
+    );
+  });
 
   it("records an interrupted attempt as an error after its retry delivers an answer", async () => {
     const error = mock<typeof logger.error>(() => undefined);
