@@ -416,28 +416,9 @@ export function createPromptEngineeredProvider(
     logProviderRequest(config.logTag, bodyString);
 
     const requestStartedAt = new Date();
-    const fetched = await fetchImpl(input, { ...init, body: bodyString }).catch(
-      (error: Error) => {
-        // Cancelled while the provider still read the prompt (no headers
-        // yet): the provider bills the request, the turn bills nothing.
-        // Prod 2026-12-18 22:43 (hhTicXzYjZua7LNC): a user stop during a
-        // 26 s Venice prefill of a ~420k-token Kimi prompt left ~$1 of
-        // Venice spend without any ledger or attempt row.
-        if (init?.signal?.aborted) {
-          config.recordUnreportedAttempt?.({
-            endedBy: "cancelled",
-            finishReason: null,
-            outputChars: 0,
-            requestChars: estimateChatRequestChars(
-              bodyString.length,
-              nativeTools ? parsedBody.messages : modifiedMessages,
-            ),
-            startedAt: requestStartedAt,
-          });
-        }
-        return Promise.reject(error);
-      },
-    );
+    // A cancel before response headers is recorded for every provider by
+    // the factory's fetch (provider-costs/cancelled-before-headers.ts).
+    const fetched = await fetchImpl(input, { ...init, body: bodyString });
     // A model's `refusal` field (dropped by the SDK) ends as the
     // content-filter refusal it is (refusal-field.ts).
     const response = await surfaceRefusalField(fetched, {

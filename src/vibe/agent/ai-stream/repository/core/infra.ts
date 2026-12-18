@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
+import { withCancelledBeforeHeadersEstimate } from "../../provider-costs/cancelled-before-headers";
 import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import {
   type AbsorbedChargeRecorder,
@@ -131,7 +132,18 @@ export class ProviderFactory {
         toolExecutionContext.parentThreadId ??
         `request:${crypto.randomUUID()}`,
     );
-    const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    // Every HTTP attempt of this provider (and of the routes its client
+    // fails over to): a cancel before response headers is stored as an
+    // estimated attempt (cancelled-before-headers.ts).
+    const rawFetchImpl = withCancelledBeforeHeadersEstimate(
+      createFixtureFetch(toolExecutionContext, logger),
+      [modelOption, failoverRoute],
+      logger,
+      {
+        threadId: toolExecutionContext.threadId,
+        messageId: toolExecutionContext.aiMessageId,
+      },
+    );
     // Requests a provider billed that no wallet pays (rejections, provider
     // cuts) are stored as absorbed provider cost.
     const recordAbsorbedCharge: AbsorbedChargeRecorder = (charge) =>

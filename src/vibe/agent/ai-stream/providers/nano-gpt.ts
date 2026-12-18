@@ -976,8 +976,12 @@ export function createNanoGPT(
               upstreamError.isHtmlPage,
             );
           const unavailableRetryDelayMs = nanoGptRetryDelayMs(response.headers);
+          // An exhausted supplier chain holds the route too when the turn
+          // fails over: prod 2026-12-18 20:28-23:05 every Kimi turn paid a
+          // NanoGPT 503 round trip before Venice answered. The hold ends with
+          // the route-stall breaker's re-probe.
           if (
-            (!unavailableWillRetry && !supplierExhaustedRoutes) ||
+            !unavailableWillRetry ||
             heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST
           ) {
             const holdMs =

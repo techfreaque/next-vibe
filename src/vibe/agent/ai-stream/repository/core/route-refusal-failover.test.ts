@@ -666,7 +666,9 @@ describe("NanoGPT paused model family", () => {
     expect(await result.text).toBe("Answer after 503 failover.");
     expect(served).toEqual([ApiProvider.GAB_AI]);
     expect(unavailable).toHaveBeenCalledTimes(1);
-    expect(isRouteStalled(nanoRoute)).toBe(!preferAlternate);
+    // Held either way: with an alternate, new turns skip the exhausted
+    // route until the re-probe instead of paying a 503 round trip each.
+    expect(isRouteStalled(nanoRoute)).toBe(true);
     expect(error).toHaveBeenCalledWith(
       "[Route failover] Provider overloaded on route",
       expect.objectContaining({

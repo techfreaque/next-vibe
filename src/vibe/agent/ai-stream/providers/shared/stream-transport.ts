@@ -33,7 +33,7 @@ const providerHosts: ReadonlyArray<readonly [string, ApiProvider]> = [
   ["compute.cheap", ApiProvider.COMPUTE_CHEAP],
 ];
 
-function requestApiProvider(
+export function requestApiProvider(
   input: RequestInfo | URL,
   fallback: ApiProvider | undefined,
 ): ApiProvider | undefined {

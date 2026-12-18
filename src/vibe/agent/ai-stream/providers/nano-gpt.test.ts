@@ -73,6 +73,33 @@ it("keeps an exhausted NanoGPT source chain visible and holds only the affected 
   clearRouteStalls();
 });
 
+it("holds the route on an exhausted supplier chain when the turn fails over (prod 2026-12-18 Kimi 503s)", async () => {
+  clearRouteStalls();
+  const reporter = createEndpointLogger(false, "en-US");
+  spyOn(reporter, "error").mockImplementation(() => undefined);
+  const send = mock(async () =>
+    Response.json(
+      { error: { message: "Upstream unavailable", type: "service_unavailable", code: "all_fallbacks_failed" } },
+      { status: 503, headers: { "x-request-id": "nano-exhausted-fixture" } },
+    ),
+  );
+  const model = "fixture-exhausted-with-alternate";
+  const provider = createNanoGPT(
+    reporter,
+    Object.assign(send, { preconnect: fetch.preconnect }),
+    undefined,
+    model,
+    undefined,
+    true,
+  );
+  const response = await provider.chatCompletionRequest(model, JSON.stringify({ model, stream: true }), undefined);
+  expect(response.status).toBe(503);
+  // No SDK retry: the turn moves to the alternate route at once.
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: model })).toBe(true);
+  clearRouteStalls();
+});
+
 it("uses the request header for JSON and the replacement receipt for a streamed retry", async () => {
   const reporter = createEndpointLogger(false, "en-US");
   const error = spyOn(reporter, "error").mockImplementation(() => undefined);
