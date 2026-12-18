@@ -46,6 +46,7 @@ import { runCompactingLLM } from "../compacting/core";
 import { ProviderFactory } from "./infra";
 import {
   activeFamilyHoldForModel,
+  isLoggedUncensoredRouteFilter,
   modelFamilyPausedMessage,
   withRouteRefusalFailover,
 } from "./route-refusal-failover";
@@ -840,5 +841,93 @@ describe("Gab AI 402 low-balance failover", () => {
     );
     warn.mockRestore();
     error.mockRestore();
+  });
+});
+
+/**
+ * Prod 2026-12-17 06:03 (IDDepH8IVg_TdrDO): NanoGPT answered the DealignAI
+ * Qwen4 abliterated route (its only provider) with 400
+ * content_policy_violation "Your prompt was blocked by safety filters". An
+ * uncensored model's route is listed as unfiltered, so the filter is the
+ * route failing: one ERROR per provider and route. A mainstream model's
+ * content refusal stays info.
+ */
+describe("safety filter on an uncensored route", () => {
+  const safetyFilterBody = JSON.stringify({
+    error: {
+      message: "Your prompt was blocked by safety filters. Please revise and try again.",
+      status: 400,
+      type: "content_policy_violation",
+      param: null,
+      code: "content_policy_violation",
+    },
+  });
+  const safetyFiltered = (): Response =>
+    new Response(safetyFilterBody, {
+      status: 400,
+      statusText: "Bad Request",
+      headers: { "content-type": "application/json" },
+    });
+
+  async function refuse(option: (typeof chatModelOptionsPool)[number]): Promise<{
+    error: ReturnType<typeof spyOn>;
+    info: ReturnType<typeof spyOn>;
+    served: ApiProvider[];
+  }> {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const served: ApiProvider[] = [];
+    const model = withRouteRefusalFailover(
+      createNanoGPT(logger, fetchOf(safetyFiltered)).chat(option.providerModel),
+      option,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (next) => {
+        served.push(next.apiProvider);
+      },
+    );
+    await generateText({ model, prompt: "Offline fixture" }).catch(() => undefined);
+    return { error, info, served };
+  }
+
+  it("logs the DealignAI Qwen4 route's filter as an ERROR with no other route", async () => {
+    const dealign = chatModelOptionsPool.find(
+      (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
+    );
+    if (!dealign) {
+      return expect.unreachable("DealignAI Qwen4 route is required");
+    }
+    expect(dealign.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(isLoggedUncensoredRouteFilter(dealign)).toBe(true);
+    const { error, served } = await refuse(dealign);
+    expect(served).toEqual([]);
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider filtered an uncensored route",
+      expect.objectContaining({
+        kind: "content-policy",
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+        recovered: false,
+        ending: "no-other-route",
+      }),
+    );
+  });
+
+  it("keeps a mainstream model's content refusal at info", async () => {
+    availability.mockResolvedValue(nanoOnly);
+    const sonnet = route(ApiProvider.NANO_GPT);
+    expect(isLoggedUncensoredRouteFilter(sonnet)).toBe(false);
+    const { error, info } = await refuse(sonnet);
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[Route failover] Content-policy refusal outcome",
+      expect.objectContaining({ kind: "content-policy", ending: "no-other-route" }),
+    );
   });
 });

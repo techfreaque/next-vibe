@@ -119,7 +119,10 @@ import {
   estimatedContextOutputRoom,
   stepOutputTokenLimit,
 } from "../core/output-token-limit";
-import { withRouteRefusalFailover } from "../core/route-refusal-failover";
+import {
+  isLoggedUncensoredRouteFilter,
+  withRouteRefusalFailover,
+} from "../core/route-refusal-failover";
 import {
   claimResultToolCallId,
   type PendingToolData,
@@ -2678,6 +2681,20 @@ export class StreamLoop implements StreamLoopState {
         // bubble; this line keeps the provider detail next to it.
         logger.info(
           "[AI Stream] Provider refused the request under its content rules",
+          errorMeta,
+        );
+      } else if (
+        upstreamReason === "errors.contentFiltered" &&
+        errorMeta.errorPartPhase === "before-output" &&
+        isLoggedUncensoredRouteFilter(this.p.modelConfig)
+      ) {
+        // A safety filter on an uncensored model's route after earlier steps
+        // of the turn (prod 2026-12-17 IDDepH8IVg_TdrDO: NanoGPT DealignAI
+        // Qwen4, step 2 after a tool call): the refusal failover logged the
+        // ERROR per provider and route and sent the request to the next route
+        // if the model has one; this line keeps the turn's detail next to it.
+        logger.info(
+          "[AI Stream] Provider filtered an uncensored route",
           errorMeta,
         );
       } else if (

@@ -8,7 +8,9 @@
  * recovered the request; the row is grouped per provider, route and refusal
  * kind and says whether it recovered. Content-policy refusals keep their
  * existing info-level outcome (the provider refused this prompt, not the
- * route).
+ * route), except on an uncensored model: its routes are chosen because they
+ * serve it unfiltered, so a filter there is the route failing (see
+ * `logRouteRefusalOutcome`).
  */
 
 import "server-only";
@@ -24,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import { ContentLevel } from "../../../skills/enum";
 import {
   type ChatModelId,
   type ChatModelOption,
@@ -162,7 +165,14 @@ export async function resolveRouteRefusalFailover(
  * One row per refused request. A paused model family is a provider failure:
  * ERROR, recovered or not. A content-policy refusal stays info (the provider
  * refused this prompt under its rules; the chat turn maps it to its
- * content-filter outcome when no route took it).
+ * content-filter outcome when no route took it), except on an uncensored
+ * model: we add no filter and list those routes as unfiltered, so a safety
+ * filter there is the route failing, an ERROR grouped per provider and route.
+ * Prod 2026-12-17 06:03 (IDDepH8IVg_TdrDO): NanoGPT answered the DealignAI
+ * Qwen4 abliterated route with 400 content_policy_violation "Your prompt was
+ * blocked by safety filters" (we never send NanoGPT's opt-in `moderation`
+ * header). NanoGPT is the only provider listing that checkpoint, so there was
+ * no next route; a model with another route continues there.
  */
 export function logRouteRefusalOutcome(
   refused: ChatModelOption,
@@ -236,9 +246,41 @@ export function logRouteRefusalOutcome(
     );
     return;
   }
+  if (refused.content === ContentLevel.UNCENSORED) {
+    context.logger.error(
+      "[Route failover] Provider filtered an uncensored route",
+      metadata,
+    );
+    return;
+  }
   context.logger.info(
     "[Route failover] Content-policy refusal outcome",
     metadata,
+  );
+}
+
+/** Routes whose refusals go through `withRouteRefusalFailover`. */
+export function hasRouteRefusalFailover(
+  route: Pick<ChatModelOption, "apiProvider">,
+): boolean {
+  return (
+    route.apiProvider === ApiProvider.NANO_GPT ||
+    route.apiProvider === ApiProvider.GAB_AI ||
+    route.apiProvider === ApiProvider.VENICE_AI ||
+    route.apiProvider === ApiProvider.AIMLAPI
+  );
+}
+
+/**
+ * A content refusal on an uncensored model's route that the refusal failover
+ * already logged as an ERROR ("Provider filtered an uncensored route"): the
+ * chat turn's own error-part line is evidence next to it, not a second row.
+ */
+export function isLoggedUncensoredRouteFilter(
+  route: Pick<ChatModelOption, "apiProvider" | "content">,
+): boolean {
+  return (
+    route.content === ContentLevel.UNCENSORED && hasRouteRefusalFailover(route)
   );
 }
 
@@ -254,12 +296,7 @@ export function withRouteRefusalFailover(
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): LanguageModelV4 {
-  if (
-    refused.apiProvider !== ApiProvider.NANO_GPT &&
-    refused.apiProvider !== ApiProvider.GAB_AI &&
-    refused.apiProvider !== ApiProvider.VENICE_AI &&
-    refused.apiProvider !== ApiProvider.AIMLAPI
-  ) {
+  if (!hasRouteRefusalFailover(refused)) {
     return routeModel;
   }
   let nextRoute: ChatModelOption | undefined;
