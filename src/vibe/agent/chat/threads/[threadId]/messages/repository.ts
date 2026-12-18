@@ -636,61 +636,104 @@ export class MessagesRepository {
     // Verify parent exists - the client may reference an optimistic message that was never
     // committed (e.g. stream interrupted mid-flight). Fall back to the actual last committed
     // message in the thread so the conversation stays connected.
-    let resolvedParentId = params.parentId;
-    if (resolvedParentId) {
+    const resolveParent = async (
+      requestedParentId: string | null,
+    ): Promise<string | null> => {
+      if (!requestedParentId) {
+        return null;
+      }
       const [parent] = await db
         .select({ id: chatMessages.id })
         .from(chatMessages)
         .where(
           and(
-            eq(chatMessages.id, resolvedParentId),
+            eq(chatMessages.id, requestedParentId),
             eq(chatMessages.threadId, params.threadId),
           ),
         )
         .limit(1);
-      if (!parent) {
-        // Parent wasn't committed - find the actual last message in this thread
-        const [lastCommitted] = await db
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(eq(chatMessages.threadId, params.threadId))
-          .orderBy(desc(chatMessages.createdAt))
-          .limit(1);
-        params.logger.warn(
-          "createUserMessage: parent not committed (interrupted stream?), using last committed message",
-          {
-            ...(await describeParentMiss(params.threadId, resolvedParentId)),
-            requestedParentId: resolvedParentId,
-            resolvedParentId: lastCommitted?.id ?? null,
-            messageId: params.messageId,
-            threadId: params.threadId,
-          },
-        );
-        resolvedParentId = lastCommitted?.id ?? null;
+      if (parent) {
+        return requestedParentId;
       }
-    }
+      // Parent wasn't committed - find the actual last message in this thread
+      const [lastCommitted] = await db
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(eq(chatMessages.threadId, params.threadId))
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(1);
+      params.logger.warn(
+        "createUserMessage: parent not committed (interrupted stream?), using last committed message",
+        {
+          ...(await describeParentMiss(params.threadId, requestedParentId)),
+          requestedParentId,
+          resolvedParentId: lastCommitted?.id ?? null,
+          messageId: params.messageId,
+          threadId: params.threadId,
+        },
+      );
+      return lastCommitted?.id ?? null;
+    };
 
+    const insertUserRow = async (
+      parentId: string | null,
+    ): Promise<
+      | {
+          inserted:
+            | { authorId: string | null; authorName: string | null }
+            | undefined;
+        }
+      | { error: Error }
+    > => {
+      try {
+        const [row] = await db
+          .insert(chatMessages)
+          .values({
+            id: params.messageId,
+            threadId: params.threadId,
+            role: params.role,
+            content: params.content,
+            parentId,
+            authorId: params.userId ?? null,
+            authorName: params.authorName ?? null,
+            isAI: false,
+            metadata: hasMetadata ? metadata : undefined,
+          })
+          // Queue processor already inserted + updated this message before calling
+          // createAiStream — skip the duplicate rather than failing the stream.
+          .onConflictDoNothing()
+          .returning({
+            authorId: chatMessages.authorId,
+            authorName: chatMessages.authorName,
+          });
+        return { inserted: row };
+      } catch (error) {
+        return { error: parseError(error) };
+      }
+    };
+
+    let resolvedParentId = await resolveParent(params.parentId);
+    let insertResult = await insertUserRow(resolvedParentId);
+    // The parent passed the check and was deleted before the insert landed
+    // (prod 12-18 09:35:24 HTlhYBDMWhrjujnK: the run died on the parent FK
+    // before its first step and the user saw "the answer could not finish").
+    // Resolve again - the parent is missing now - and retry once.
+    if (
+      "error" in insertResult &&
+      resolvedParentId &&
+      isParentDeletedBeforeInsert(insertResult.error)
+    ) {
+      resolvedParentId = await resolveParent(resolvedParentId);
+      insertResult = await insertUserRow(resolvedParentId);
+    }
+    if ("error" in insertResult) {
+      // Same contract as before: the caller's stream error path reports it
+      // with databaseFailure diagnostics.
+      // eslint-disable-next-line restricted/restricted-syntax -- preserves the existing failure propagation into the stream error handler
+      throw insertResult.error;
+    }
+    const insertedMessage = insertResult.inserted;
     const now = new Date();
-    const [insertedMessage] = await db
-      .insert(chatMessages)
-      .values({
-        id: params.messageId,
-        threadId: params.threadId,
-        role: params.role,
-        content: params.content,
-        parentId: resolvedParentId,
-        authorId: params.userId ?? null,
-        authorName: params.authorName ?? null,
-        isAI: false,
-        metadata: hasMetadata ? metadata : undefined,
-      })
-      // Queue processor already inserted + updated this message before calling
-      // createAiStream — skip the duplicate rather than failing the stream.
-      .onConflictDoNothing()
-      .returning({
-        authorId: chatMessages.authorId,
-        authorName: chatMessages.authorName,
-      });
 
     // A resumed queue item can belong to a different participant than the
     // stream runner. Its existing row is authoritative.
@@ -893,6 +936,9 @@ export class MessagesRepository {
       // cancellation can point at an assistant placeholder that never flushed.
       // Fall back to the thread's last committed message so the chain stays
       // connected without violating chat_messages_parent_id_chat_messages_id_fk.
+      // The key-share lock holds a found parent until this insert commits, so
+      // a concurrent message delete cannot void it in between (the parent FK
+      // race the tool and user writes retry on).
       let resolvedParentId = params.parentId;
       if (resolvedParentId) {
         const [parent] = await tx
@@ -904,7 +950,8 @@ export class MessagesRepository {
               eq(chatMessages.threadId, params.threadId),
             ),
           )
-          .limit(1);
+          .limit(1)
+          .for("key share");
         if (!parent) {
           const [lastCommitted] = await tx
             .select({ id: chatMessages.id })
@@ -1009,87 +1056,114 @@ export class MessagesRepository {
     // Verify parent exists — a streamed assistant message can race against its
     // own parent commit, causing an FK violation. Fall back to the last committed
     // message in the thread so the chain stays connected.
-    let resolvedParentId = params.parentId;
-    if (resolvedParentId) {
+    const resolveParent = async (
+      requestedParentId: string | null,
+    ): Promise<string | null> => {
+      if (!requestedParentId) {
+        return null;
+      }
       const [parent] = await db
         .select({ id: chatMessages.id })
         .from(chatMessages)
         .where(
           and(
-            eq(chatMessages.id, resolvedParentId),
+            eq(chatMessages.id, requestedParentId),
             eq(chatMessages.threadId, params.threadId),
           ),
         )
         .limit(1);
-      if (!parent) {
-        const parentMiss = await describeParentMiss(
-          params.threadId,
-          resolvedParentId,
-        );
-        const parentCommitted =
-          parentMiss.parentLookup === "committed-after-first-read";
-        const fallback = parentCommitted
-          ? { parentId: resolvedParentId, fallback: "requested" as const }
-          : await resolveMissingParent(
-              params.threadId,
-              parentMiss.lastCommittedId,
-              params.parentEvidence,
-            );
-        const deletedMidRun = parentDeletedMidRun(
-          params.parentEvidence,
-          parentMiss.parentLookup,
-        );
-        const missMeta = {
-          ...parentMiss,
-          streamFailureEvidence: {
-            ...parentMiss.streamFailureEvidence,
-            writePhase: params.writePhase,
-            priorLandedWrites: params.priorLandedWrites,
-            sequencePresent: params.sequenceId !== null,
-          },
-          parentEvidence: params.parentEvidence
-            ? { ...params.parentEvidence }
-            : null,
-          fallback: fallback.fallback,
-          requestedParentId: resolvedParentId,
-          resolvedParentId: fallback.parentId,
-          messageId: params.messageId,
-          threadId: params.threadId,
-        };
-        if (deletedMidRun) {
-          params.logger.info(
-            OperationalOutcome.CHAT_RUN_PARENT_DELETED,
-            missMeta,
-          );
-        } else {
-          params.logger.warn(
-            parentCommitted
-              ? "createTextMessage: parent committed during the write"
-              : "createTextMessage: parent not found, using last committed message",
-            missMeta,
-          );
-        }
-        resolvedParentId = fallback.parentId;
+      if (parent) {
+        return requestedParentId;
       }
+      const parentMiss = await describeParentMiss(
+        params.threadId,
+        requestedParentId,
+      );
+      const parentCommitted =
+        parentMiss.parentLookup === "committed-after-first-read";
+      const fallback = parentCommitted
+        ? { parentId: requestedParentId, fallback: "requested" as const }
+        : await resolveMissingParent(
+            params.threadId,
+            parentMiss.lastCommittedId,
+            params.parentEvidence,
+          );
+      const deletedMidRun = parentDeletedMidRun(
+        params.parentEvidence,
+        parentMiss.parentLookup,
+      );
+      const missMeta = {
+        ...parentMiss,
+        streamFailureEvidence: {
+          ...parentMiss.streamFailureEvidence,
+          writePhase: params.writePhase,
+          priorLandedWrites: params.priorLandedWrites,
+          sequencePresent: params.sequenceId !== null,
+        },
+        parentEvidence: params.parentEvidence
+          ? { ...params.parentEvidence }
+          : null,
+        fallback: fallback.fallback,
+        requestedParentId: requestedParentId,
+        resolvedParentId: fallback.parentId,
+        messageId: params.messageId,
+        threadId: params.threadId,
+      };
+      if (deletedMidRun) {
+        params.logger.info(
+          OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+          missMeta,
+        );
+      } else {
+        params.logger.warn(
+          parentCommitted
+            ? "createTextMessage: parent committed during the write"
+            : "createTextMessage: parent not found, using last committed message",
+          missMeta,
+        );
+      }
+      return fallback.parentId;
+    };
+
+    const insertTextRow = async (
+      parentId: string | null,
+    ): Promise<Error | null> => {
+      try {
+        await db.insert(chatMessages).values({
+          id: params.messageId,
+          threadId: params.threadId,
+          role: ChatMessageRole.ASSISTANT,
+          content: params.content.trim() || null, // Save null if content is empty/whitespace
+          parentId,
+          authorId: params.userId ?? null,
+          sequenceId: params.sequenceId,
+          isAI: true,
+          model: params.model,
+          skill: params.skill,
+          ...(params.createdAt
+            ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+            : {}),
+        });
+        return null;
+      } catch (error) {
+        return parseError(error);
+      }
+    };
+
+    let resolvedParentId = await resolveParent(params.parentId);
+    let insertError = await insertTextRow(resolvedParentId);
+    // The parent passed the check and was deleted before the insert landed:
+    // resolve again (now a classified miss) and retry once, like tool rows.
+    if (
+      insertError &&
+      resolvedParentId &&
+      isParentDeletedBeforeInsert(insertError)
+    ) {
+      resolvedParentId = await resolveParent(resolvedParentId);
+      insertError = await insertTextRow(resolvedParentId);
     }
 
-    try {
-      await db.insert(chatMessages).values({
-        id: params.messageId,
-        threadId: params.threadId,
-        role: ChatMessageRole.ASSISTANT,
-        content: params.content.trim() || null, // Save null if content is empty/whitespace
-        parentId: resolvedParentId,
-        authorId: params.userId ?? null,
-        sequenceId: params.sequenceId,
-        isAI: true,
-        model: params.model,
-        skill: params.skill,
-        ...(params.createdAt
-          ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-          : {}),
-      });
-
+    if (!insertError) {
       params.logger.debug("Created text message", {
         messageId: params.messageId,
         threadId: params.threadId,
@@ -1098,32 +1172,29 @@ export class MessagesRepository {
       });
 
       return success();
-    } catch (error) {
-      const parsed = parseError(error);
-      // Postgres driver errors carry code/constraint/detail on the raw
-      // cause - surface them explicitly instead of only the flattened
-      // message, so a NOT NULL vs FK vs unique violation is unambiguous.
-      const pgCause = pgErrorDetailsSchema.safeParse(
-        error instanceof Error ? error.cause : undefined,
-      ).data;
-      params.logger.error("Failed to insert chat message", {
-        error: parsed.message,
-        errorStack: parsed.stack,
-        pgCode: pgCause?.code,
-        pgDetail: pgCause?.detail,
-        pgConstraint: pgCause?.constraint_name ?? pgCause?.constraint,
-        messageId: params.messageId,
-        threadId: params.threadId,
-        parentId: params.parentId,
-        skill: params.skill,
-        model: params.model,
-      });
-      const { t } = scopedTranslation.scopedT(params.locale);
-      return fail({
-        message: t("post.errors.createFailed.title"),
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-      });
     }
+    const parsed = insertError;
+    // Postgres driver errors carry code/constraint/detail on the raw
+    // cause - surface them explicitly instead of only the flattened
+    // message, so a NOT NULL vs FK vs unique violation is unambiguous.
+    const pgCause = pgErrorDetailsSchema.safeParse(parsed.cause).data;
+    params.logger.error("Failed to insert chat message", {
+      error: parsed.message,
+      errorStack: parsed.stack,
+      pgCode: pgCause?.code,
+      pgDetail: pgCause?.detail,
+      pgConstraint: pgCause?.constraint_name ?? pgCause?.constraint,
+      messageId: params.messageId,
+      threadId: params.threadId,
+      parentId: params.parentId,
+      skill: params.skill,
+      model: params.model,
+    });
+    const { t } = scopedTranslation.scopedT(params.locale);
+    return fail({
+      message: t("post.errors.createFailed.title"),
+      errorType: ErrorResponseTypes.DATABASE_ERROR,
+    });
   }
 
   static async updateMessageContent(params: {

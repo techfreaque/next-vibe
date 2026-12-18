@@ -2,7 +2,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
@@ -10,6 +14,7 @@ import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { chatMessages, type ToolCall } from "../../../../chat/db";
+import { ChatMessageRole } from "../../../../chat/enum";
 import { ChatModelId } from "../../../models";
 
 const pg = new PGlite();
@@ -41,6 +46,7 @@ beforeAll(async () => {
     CREATE TABLE chat_threads (
       id uuid PRIMARY KEY, root_folder_id text DEFAULT 'private',
       streaming_state text DEFAULT 'streaming', streaming_run_id text,
+      folder_id uuid,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
     CREATE TABLE chat_messages (
@@ -321,4 +327,49 @@ it("re-resolves the parent when it is deleted between the check and the insert",
     resolvedParentId: userMessageId,
     fallback: "run-ancestor",
   });
+});
+
+it("re-resolves a user message's parent deleted between the check and the insert", async () => {
+  warn.mockClear();
+  const { MessagesRepository } =
+    await import("../../../../chat/threads/[threadId]/messages/repository");
+  const { threadId, userMessageId } = await newRun();
+  const assistantId = crypto.randomUUID();
+  const nextUserId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO chat_messages (id, thread_id, role, parent_id) VALUES ($1, $2, 'assistant', $3)",
+    [assistantId, threadId, userMessageId],
+  );
+  // The user deletes the answer they are replying to while the send writes.
+  const realInsert = db.insert.bind(db);
+  spyOn(db, "insert").mockImplementationOnce((table) => {
+    void pg.query("DELETE FROM chat_messages WHERE id = $1", [assistantId]);
+    return realInsert(table);
+  });
+
+  const result = await MessagesRepository.createUserMessage({
+    messageId: nextUserId,
+    threadId,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    role: ChatMessageRole.USER,
+    content: "next question",
+    parentId: assistantId,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000001",
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    authorName: null,
+    logger,
+    toolExecutionContext: undefined,
+  });
+
+  expect(result.landed).toBe(true);
+  expect(result.resolvedParentId).toBe(userMessageId);
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, nextUserId));
+  expect(row?.parentId).toBe(userMessageId);
 });
