@@ -121,9 +121,14 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
  * app sends okhttp or CFNetwork, the CLI and remote instances send Bun's.
  * Coding agents' own HTTP clients count too (prod _tYrq77lkma1gUnS
  * 2026-12-18: `codex_cli_rs/0.44.0` posting api-keys with no credentials).
+ * Node's built-in fetch sends the bare user agent `node` (undici outside
+ * Node: `undici`) and `Sec-Fetch-Mode: cors` without `Sec-Fetch-Site`, a pair
+ * no browser sends; every server-side client of ours runs on Bun (prod
+ * S1jEY-9Q0LnIFrGN 2026-12-18: an ai-stream POST with a Firefox user's copied
+ * cookies, Origin and Referer but no CSRF header).
  */
 const HTTP_TOOL_USER_AGENT =
-  /^(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby|codex_cli_rs)\//i;
+  /^(?:(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby|codex_cli_rs|axios|node-fetch|undici)\/|(?:node|undici)$)/i;
 
 /**
  * A caller that reports browser fetch metadata for a same-origin script

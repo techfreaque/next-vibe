@@ -282,6 +282,10 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
     "python-requests/2.32.3",
     "Go-http-client/2.0",
     "codex_cli_rs/0.44.0",
+    "node",
+    "undici",
+    "axios/1.13.2",
+    "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)",
   ]) {
     expect(
       foreignScriptRejectionOutcome(describe({ "user-agent": userAgent })),
@@ -291,6 +295,8 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   // (okhttp), the iOS app (CFNetwork), a page of ours, a real browser.
   const ownClients: Record<string, string>[] = [
     { "user-agent": "Bun/1.4.4", authorization: "Bearer fixture" },
+    { "user-agent": "Bun/1.4.4", cookie: "lead_id=fixture" },
+    { "user-agent": "nodejs-app/2.0" },
     { "user-agent": "okhttp/4.12.0", cookie: "lead_id=fixture" },
     { "user-agent": "unbottled/1 CFNetwork/1568.100.1 Darwin/24.0.0" },
     { "user-agent": "curl/8.22.0", "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740" },
