@@ -514179,7 +514179,8 @@
                                     "PRIOR_REFUNDS": "signal.priorRefunds",
                                     "PRIOR_DISPUTES": "signal.priorDisputes",
                                     "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                    "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                    "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                    "STOLEN_CARD": "signal.stolenCard"
                                   }
                                 },
                                 "type": "enum",
@@ -514208,7 +514209,8 @@
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
                                   "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                  "STOLEN_CARD": "signal.stolenCard"
                                 },
                                 "options": [
                                   "signal.processor",
@@ -514235,7 +514237,8 @@
                                   "signal.priorRefunds",
                                   "signal.priorDisputes",
                                   "signal.confirmedFraud",
-                                  "signal.packUnusedSubscription"
+                                  "signal.packUnusedSubscription",
+                                  "signal.stolenCard"
                                 ]
                               },
                               "points": {
@@ -514449,7 +514452,8 @@
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
                                   "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                  "STOLEN_CARD": "signal.stolenCard"
                                 }
                               },
                               "type": "enum",
@@ -514478,7 +514482,8 @@
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
                                 "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                "STOLEN_CARD": "signal.stolenCard"
                               },
                               "options": [
                                 "signal.processor",
@@ -514505,7 +514510,8 @@
                                 "signal.priorRefunds",
                                 "signal.priorDisputes",
                                 "signal.confirmedFraud",
-                                "signal.packUnusedSubscription"
+                                "signal.packUnusedSubscription",
+                                "signal.stolenCard"
                               ]
                             },
                             "points": {
@@ -515475,7 +515481,8 @@
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
                                   "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                  "STOLEN_CARD": "signal.stolenCard"
                                 }
                               },
                               "type": "enum",
@@ -515504,7 +515511,8 @@
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
                                 "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                "STOLEN_CARD": "signal.stolenCard"
                               },
                               "options": [
                                 "signal.processor",
@@ -515531,7 +515539,8 @@
                                 "signal.priorRefunds",
                                 "signal.priorDisputes",
                                 "signal.confirmedFraud",
-                                "signal.packUnusedSubscription"
+                                "signal.packUnusedSubscription",
+                                "signal.stolenCard"
                               ]
                             },
                             "points": {
@@ -515745,7 +515754,8 @@
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
                                 "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                "STOLEN_CARD": "signal.stolenCard"
                               }
                             },
                             "type": "enum",
@@ -515774,7 +515784,8 @@
                               "PRIOR_REFUNDS": "signal.priorRefunds",
                               "PRIOR_DISPUTES": "signal.priorDisputes",
                               "CONFIRMED_FRAUD": "signal.confirmedFraud",
-                              "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
+                              "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                              "STOLEN_CARD": "signal.stolenCard"
                             },
                             "options": [
                               "signal.processor",
@@ -515801,7 +515812,8 @@
                               "signal.priorRefunds",
                               "signal.priorDisputes",
                               "signal.confirmedFraud",
-                              "signal.packUnusedSubscription"
+                              "signal.packUnusedSubscription",
+                              "signal.stolenCard"
                             ]
                           },
                           "points": {
