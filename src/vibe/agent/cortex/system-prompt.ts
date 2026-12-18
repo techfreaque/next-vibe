@@ -454,6 +454,7 @@ ${treeStr}
 
 **Tools:** \`${CORTEX_WRITE_ALIAS}\` (create/overwrite) · \`cortex-edit\` (targeted edits — prefer over write) · \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\` (+ move/delete/mkdir/tree - \`tool-help query="cortex"\`)
 **Write proactively:** After learning something new about the user, write it. After completing a task, document it. After spotting a stale memory, update it. Use \`cortex-edit\` to update existing files, \`${CORTEX_WRITE_ALIAS}\` only for new files or full rewrites.
+**Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded.
 **Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. Use \`startLine\` only for line replacement with \`cortex-edit\`.
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. For a full write send \`{"path":"${documentsPath}/notes.md","content":"New file text"}\`. For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive (\`archived: true\` frontmatter) over deleting. Pin critical files (\`pinned: true\`) - always shown.
@@ -641,6 +642,19 @@ const CHAR_BUDGET = {
   skills: 25000,
   tasks: 8000,
 } as const;
+
+/**
+ * Pinned memory excerpt size. A memory file follows the "<200 words" rule
+ * (~1,200-1,400 chars), so 1,500 shows a whole pinned file, which is what
+ * pinning promises: standing rules (preferences.md) cut at 300 chars were
+ * invisible past their first lines (prod 2026-12-18). Pinned files together
+ * may use at most half the memories budget (15k of 30k chars, ~10 full files);
+ * past that a pinned file falls back to the short excerpt so relevant and
+ * recent memories keep their room.
+ */
+const PINNED_MEMORY_EXCERPT_CHARS = 1500;
+const PINNED_MEMORY_SHORT_EXCERPT_CHARS = 300;
+const PINNED_MEMORY_BUDGET_SHARE = 0.5;
 
 // ─── Shared Vector Search ─────────────────────────────────────────────────────
 
@@ -1481,7 +1495,8 @@ async function loadFavoritesForCortex(
 
 // ─── Tree Builders ────────────────────────────────────────────────────────────
 
-function buildMemoriesDir(
+/** Exported for the excerpt-budget unit tests. */
+export function buildMemoriesDir(
   memCtx: Awaited<ReturnType<typeof loadMemoryContext>>,
   relevant: RelevantNode[],
   budgetChars: number,
@@ -1527,6 +1542,8 @@ function buildMemoriesDir(
   // Assign content budget
   const children: CortexFileEntry[] = [];
   let usedChars = 0;
+  let pinnedChars = 0;
+  const pinnedBudget = Math.floor(budgetChars * PINNED_MEMORY_BUDGET_SHARE);
   let remainingRecentItems = orderedForContent.filter(
     (x) => x.kind === "recent",
   ).length;
@@ -1538,7 +1555,18 @@ function buildMemoriesDir(
     const remaining = budgetChars - usedChars;
     let excerpt = "";
     if (item.kind === "pinned") {
-      excerpt = cleanExcerpt(item.content).slice(0, Math.min(300, remaining));
+      const perFile =
+        pinnedChars < pinnedBudget
+          ? Math.min(PINNED_MEMORY_EXCERPT_CHARS, pinnedBudget - pinnedChars)
+          : 0;
+      excerpt = cleanExcerpt(item.content).slice(
+        0,
+        Math.min(
+          Math.max(perFile, PINNED_MEMORY_SHORT_EXCERPT_CHARS),
+          remaining,
+        ),
+      );
+      pinnedChars += excerpt.length;
     } else if (item.kind === "relevant") {
       excerpt = cleanExcerpt(item.content).slice(0, Math.min(200, remaining));
     } else {
