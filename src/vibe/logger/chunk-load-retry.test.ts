@@ -458,6 +458,50 @@ describe("chunk load retry", () => {
     expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
   });
 
+  it("retries a 504 from a gateway outside our edges once with a cache-busting URL (prod dHsTHhN_HuniknE9)", async () => {
+    const gateway = {
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "error",
+      responseStatus: 504,
+      responseSource: null,
+      resourceOrigin: "same-origin",
+      edgeRequestId: null,
+    } satisfies ReturnType<typeof diagnostics.chunkLoadDiagnostics>;
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue(
+      gateway,
+    );
+    try {
+      const urls: string[] = [];
+      let calls = 0;
+      const runtime: WebpackChunkRuntime = {
+        u: (chunkId) => `static/chunks/${String(chunkId)}.js?dpl=abc`,
+        e: async (chunkId): Promise<void> => {
+          // webpack reads the script URL synchronously inside ensureChunk.
+          urls.push(runtime.u?.(chunkId) ?? "");
+          calls += 1;
+          if (calls === 1) {
+            throw chunkError("error");
+          }
+        },
+      };
+      installChunkLoadRetry(runtime, readyEnvironment());
+      await expect(runtime.e(111787)).resolves.toBeUndefined();
+      expect(urls[0]).toBe("static/chunks/111787.js?dpl=abc");
+      expect(urls[1]).toMatch(/^static\/chunks\/111787\.js\?dpl=abc&vibe-retry=[0-9a-z]+$/);
+      // Only that one download was busted.
+      expect(runtime.u?.(111787)).toBe("static/chunks/111787.js?dpl=abc");
+      expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
+
+      // A 5xx our edge answered is a server error chunk-reload owns.
+      timings.mockReturnValue({ ...gateway, edgeRequestId: "e1", responseSource: "edge" });
+      expect(retryableChunkPath(chunkError("error"))).toBeNull();
+      timings.mockReturnValue({ ...gateway, responseStatus: 404 });
+      expect(retryableChunkPath(chunkError("error"))).toBeNull();
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
   it("wraps a webpack runtime once even if instrumentation runs again", async () => {
     const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
     const runtime: WebpackChunkRuntime = { e: flaky.ensureChunk };

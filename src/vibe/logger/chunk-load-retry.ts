@@ -14,7 +14,12 @@
  * waits for both first. After a nearby transport loss or a download the
  * browser never dispatched, it gives the browser time to reconnect unless
  * an API response proves recovery. It never retries an HTTP
- * error (>= 400: stale tab after a deploy, chunk-reload owns that). A visible
+ * error (>= 400: stale tab after a deploy, chunk-reload owns that), except a
+ * 502/503/504 that never reached our edges (no edge request id or timing):
+ * a gateway in the visitor's path timed it out (prod dHsTHhN_HuniknE9,
+ * 2026-12-18 20:41: 504 after exactly 30 s over HTTP/1.1 while the document
+ * came through our edge). That retry uses a cache-busting query so the
+ * gateway cannot answer from a cached error. A visible
  * loader timeout can retry when a unique timing shows no request started.
  * If a browser suspends the retry, let it make one foreground attempt.
  */
@@ -35,6 +40,29 @@ type EnsureChunk = (chunkId: string | number) => Promise<void>;
 /** The part of the webpack runtime (`__webpack_require__`) this module wraps. */
 export interface WebpackChunkRuntime {
   e: EnsureChunk;
+  /** Script file name of a chunk (relative to the public path). */
+  u?: (chunkId: string | number) => string;
+}
+
+/** Query parameter that only changes the URL a gateway sees; edges ignore it. */
+export const CHUNK_RETRY_BUST_PARAM = "vibe-retry";
+
+/** A 5xx no edge of ours answered: a gateway in the visitor's path. */
+export function isGatewayChunkFailure(
+  diagnostics: ReturnType<typeof chunkLoadDiagnostics>,
+): boolean {
+  const status = diagnostics.responseStatus ?? null;
+  return (
+    (status === 502 || status === 503 || status === 504) &&
+    diagnostics.resourceOrigin === "same-origin" &&
+    (diagnostics.edgeRequestId ?? null) === null &&
+    (diagnostics.responseSource ?? null) === null
+  );
+}
+
+/** Append the cache-busting query to a chunk file name. */
+export function bustChunkUrl(url: string, at: number): string {
+  return `${url}${url.includes("?") ? "&" : "?"}${CHUNK_RETRY_BUST_PARAM}=${at.toString(36)}`;
 }
 
 export interface ChunkRetryEnvironment {
@@ -178,6 +206,9 @@ function pathForRetry(
   readyAtFailure: boolean,
 ): string | null {
   const status = diagnostics.responseStatus ?? null;
+  if (diagnostics.chunkUrl && isGatewayChunkFailure(diagnostics)) {
+    return diagnostics.chunkUrl;
+  }
   if (!diagnostics.chunkUrl || (status !== null && status >= 400)) {
     return null;
   }
@@ -242,6 +273,8 @@ function waitUntilReady(environment: ChunkRetryEnvironment): Promise<void> {
 export function withChunkLoadRetry(
   ensureChunk: EnsureChunk,
   environment: ChunkRetryEnvironment = browserEnvironment,
+  /** Makes the next synchronous script URL for this chunk cache-busting. */
+  bustNextLoad?: (chunkKey: string) => () => void,
 ): EnsureChunk {
   const pending = new Map<string, Promise<void>>();
   // webpack's contract is a promise that rejects with the ChunkLoadError, so
@@ -314,7 +347,18 @@ export function withChunkLoadRetry(
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
         const visibilityAtRetry = environment.getLastVisibilityChangeAt?.();
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
-        const retry = ensureChunk(chunkId).catch(async (retryError: Error) => {
+        // webpack computes the script URL synchronously inside ensureChunk,
+        // so the busting query applies to exactly this one download.
+        const restoreUrl = isGatewayChunkFailure(diagnostics)
+          ? bustNextLoad?.(key)
+          : undefined;
+        let retryLoad: Promise<void>;
+        try {
+          retryLoad = ensureChunk(chunkId);
+        } finally {
+          restoreUrl?.();
+        }
+        const retry = retryLoad.catch(async (retryError: Error) => {
           // A retry that starts in the foreground can still be cut by a tab
           // switch. A suspended browser can deliver the rejection after the
           // page is visible again, so also check for a transition in flight.
@@ -371,5 +415,24 @@ export function installChunkLoadRetry(
     trackingVisibility = true;
   }
   wrappedRuntimes.add(runtime);
-  runtime.e = withChunkLoadRetry(runtime.e, environment);
+  const chunkFileName = runtime.u;
+  const busting = new Set<string>();
+  if (chunkFileName) {
+    runtime.u = (chunkId): string => {
+      const url = chunkFileName(chunkId);
+      return busting.has(String(chunkId)) ? bustChunkUrl(url, Date.now()) : url;
+    };
+  }
+  runtime.e = withChunkLoadRetry(
+    runtime.e,
+    environment,
+    chunkFileName
+      ? (chunkKey): (() => void) => {
+          busting.add(chunkKey);
+          return (): void => {
+            busting.delete(chunkKey);
+          };
+        }
+      : undefined,
+  );
 }
