@@ -4,6 +4,7 @@ import { coreEnv } from "next-vibe/core/env";
 import {
   describeOwnMediaPath,
   directShareMediaUrl,
+  sharePageImageUrl,
 } from "./remote-media-reference";
 
 test("identifies a malformed app upload link without retaining private path segments", () => {
@@ -38,4 +39,23 @@ test("fetches the file behind a Drive or Dropbox share page and leaves other lin
     "https://media.example.invalid/photo.png",
   );
   expect(directShareMediaUrl(null)).toBeNull();
+});
+
+test("finds the preview image a share page names, in any attribute order", () => {
+  const page = new URL("https://share.example/v/abc123");
+  const html = (head: string): Uint8Array =>
+    new TextEncoder().encode(`<!doctype html><html><head>${head}</head><body>viewer</body></html>`);
+  expect(
+    sharePageImageUrl(
+      html('<meta property="og:image" content="https://cdn.share.example/abc123.png?x=1&amp;y=2">'),
+      page,
+    )?.href,
+  ).toBe("https://cdn.share.example/abc123.png?x=1&y=2");
+  expect(
+    sharePageImageUrl(html("<meta content='/thumb/abc123.jpg' name='twitter:image'>"), page)?.href,
+  ).toBe("https://share.example/thumb/abc123.jpg");
+  // No preview image, a non-http one, or the page itself: nothing to follow.
+  expect(sharePageImageUrl(html('<meta name="description" content="x">'), page)).toBeNull();
+  expect(sharePageImageUrl(html('<meta property="og:image" content="javascript:alert(1)">'), page)).toBeNull();
+  expect(sharePageImageUrl(html(`<meta property="og:image" content="${page.href}">`), page)).toBeNull();
 });

@@ -55,6 +55,8 @@ export type FixtureDownloadEvidence = {
    * redirects on its way to the Google sign-in).
    */
   signInRequired?: true;
+  /** The URL answered an HTML share page; this download is the image it named. */
+  sharePageFollowed?: true;
 };
 
 /** Hosts whose pages are sign-in forms: a media link redirected there is private. */

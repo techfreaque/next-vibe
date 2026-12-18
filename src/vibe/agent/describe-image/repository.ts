@@ -73,6 +73,7 @@ import {
   describeOwnMediaPath,
   directShareMediaUrl,
   isDeadLinkKind,
+  sharePageImageUrl,
 } from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
@@ -220,11 +221,31 @@ export class DescribeImageRepository {
     const attempts: MediaProviderAttempt[] = [];
     try {
       const downloadStartedAt = performance.now();
-      const downloaded = remoteUrl
+      let downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger, {
             deadlineMs: DescribeImageRepository.MEDIA_DOWNLOAD_TIMEOUT_MS,
           })
         : undefined;
+      // A share link answers its viewer page. When that page names its
+      // preview image, describe that image (one follow, same URL guard).
+      const pageImage =
+        remoteUrl &&
+        downloaded?.ok &&
+        downloaded.mediaType?.toLowerCase().startsWith("text/html")
+          ? sharePageImageUrl(downloaded.data, remoteUrl)
+          : null;
+      if (pageImage) {
+        const followed = await downloadVisionMedia(
+          pageImage,
+          toolExecutionContext,
+          logger,
+          { deadlineMs: DescribeImageRepository.MEDIA_DOWNLOAD_TIMEOUT_MS },
+        );
+        downloaded = {
+          ...followed,
+          evidence: { ...followed.evidence, sharePageFollowed: true },
+        };
+      }
       downloadMs = Math.round(performance.now() - downloadStartedAt);
       if (downloaded?.evidence.signInRequired) {
         return rejectPrivateRemoteMedia(

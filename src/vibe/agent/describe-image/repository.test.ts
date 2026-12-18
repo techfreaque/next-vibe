@@ -796,6 +796,77 @@ it("rejects a downloaded HTML webpage before calling any vision model", async ()
   );
 });
 
+it("follows the preview image a share page names (one hop)", async () => {
+  // Prod oDGvxY3W1VelAV4j 2026-12-18: a jumpshare.com share link answered its
+  // 197 KB viewer page and was refused as non-image content.
+  const logger = createEndpointLogger(false, "en-US");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const page = (body: string): Awaited<
+    ReturnType<typeof fixtureDownload.downloadVisionMedia>
+  > => ({
+    ok: true,
+    data: new Uint8Array(Buffer.from(body)),
+    mediaType: "text/html",
+    evidence: {
+      host: "share.example",
+      status: 200,
+      mimeType: "text/html",
+      container: "unrecognized",
+      elapsedMs: 50,
+      byteLength: body.length,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  const download = spyOn(fixtureDownload, "downloadVisionMedia")
+    .mockResolvedValueOnce(
+      page('<html><head><meta property="og:image" content="https://cdn.share.example/pic.png"></head></html>'),
+    )
+    .mockResolvedValueOnce(page("<html>still a page</html>"));
+  await DescribeImageRepository.describeImage(
+    { fileUrl: "https://share.example/v/abc123" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(download).toHaveBeenCalledTimes(2);
+  expect(download.mock.calls[1]?.[0].href).toBe(
+    "https://cdn.share.example/pic.png",
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "[DescribeImage] Remote media could not be loaded",
+    expect.objectContaining({
+      mediaDownload: expect.objectContaining({ sharePageFollowed: true }),
+    }),
+  );
+});
+
 it("refuses an ICO favicon with format guidance before paying for any vision call", async () => {
   // Prod 1JTd6PIgpVczBD83 2026-12-15: a favicon.ico (image/x-icon) went to
   // NanoGPT and the Venice fallback; both 400'd and the user got a raw 500.

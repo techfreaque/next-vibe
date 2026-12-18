@@ -71,3 +71,55 @@ export function directShareMediaUrl(url: URL | null): URL | null {
   }
   return url;
 }
+
+const PAGE_IMAGE_SCAN_BYTES = 256 * 1024;
+const META_TAG = /<meta\b[^>]*>/gi;
+const PAGE_IMAGE_KEYS = new Set([
+  "og:image",
+  "og:image:url",
+  "og:image:secure_url",
+  "twitter:image",
+  "twitter:image:src",
+]);
+
+function metaAttribute(tag: string, name: string): string | null {
+  const match = new RegExp(
+    `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
+    "i",
+  ).exec(tag);
+  return match ? (match[1] ?? match[2] ?? match[3] ?? null) : null;
+}
+
+/**
+ * The image an HTML share page names for previews (og:image / twitter:image),
+ * resolved against the page URL; null when the page names none or it is not
+ * http(s). A share link (prod oDGvxY3W1VelAV4j 2026-12-18 jumpshare.com: 200
+ * text/html, 197 KB) answers the viewer page, not the file; the page's
+ * preview image is the shared picture.
+ */
+export function sharePageImageUrl(html: Uint8Array, pageUrl: URL): URL | null {
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(
+    html.subarray(0, PAGE_IMAGE_SCAN_BYTES),
+  );
+  for (const tag of text.match(META_TAG) ?? []) {
+    const key = (
+      metaAttribute(tag, "property") ?? metaAttribute(tag, "name")
+    )?.toLowerCase();
+    const content = metaAttribute(tag, "content");
+    if (!key || !PAGE_IMAGE_KEYS.has(key) || !content) {
+      continue;
+    }
+    const resolved = URL.parse(
+      content.replaceAll("&amp;", "&").trim(),
+      pageUrl,
+    );
+    if (
+      resolved &&
+      (resolved.protocol === "https:" || resolved.protocol === "http:") &&
+      resolved.href !== pageUrl.href
+    ) {
+      return resolved;
+    }
+  }
+  return null;
+}
