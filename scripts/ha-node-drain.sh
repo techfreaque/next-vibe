@@ -215,6 +215,45 @@ cmd_status() {
 }
 
 # Run on BOTH boxes before draining <target>: each box vouches for itself.
+# The image arrives right before the preflight: the S1 -> S2 relay (gunzip,
+# then containerd unpacking and writing several GB next to the live app) can
+# freeze the renderer for seconds after the load returns (prod 2026-12-18
+# 12:56:23, r1218j try 1: S2 /_ha/ready answered renderer-deadline 4 s after
+# the relay finished; the one-shot canary refused the deploy). Traffic moves
+# only onto an app that passed the DB-backed probe PREFLIGHT_STEADY times in a
+# row (PREFLIGHT_POLL s apart) and then the edge canary. A failure restarts the
+# run; with no steady run after PREFLIGHT_SETTLE_MAX s the preflight refuses
+# (nothing changed yet).
+PREFLIGHT_STEADY="${HA_PREFLIGHT_STEADY:-3}"
+PREFLIGHT_POLL="${HA_PREFLIGHT_POLL:-2}"
+PREFLIGHT_SETTLE_MAX="${HA_PREFLIGHT_SETTLE_MAX:-120}"
+settle_ready() {
+  local start=$SECONDS streak=0 probes_failed=0 canaries_failed=0
+  while :; do
+    if local_probe; then
+      streak=$((streak + 1))
+    else
+      streak=0
+      probes_failed=$((probes_failed + 1))
+    fi
+    if [ "$streak" -ge "$PREFLIGHT_STEADY" ]; then
+      if bash scripts/ha-edge-canary.sh; then
+        if [ $((probes_failed + canaries_failed)) -gt 0 ]; then
+          log "app: steadily ready after $((SECONDS - start)) s ($probes_failed failed probes, $canaries_failed failed canaries first)"
+        fi
+        return 0
+      fi
+      streak=0
+      canaries_failed=$((canaries_failed + 1))
+    fi
+    if [ $((SECONDS - start)) -ge "$PREFLIGHT_SETTLE_MAX" ]; then
+      log "app: no steady readiness within ${PREFLIGHT_SETTLE_MAX} s ($probes_failed failed probes, $canaries_failed failed canaries)"
+      return 1
+    fi
+    sleep "$PREFLIGHT_POLL"
+  done
+}
+
 cmd_preflight() {
   local target="$1" other
   check_node "$target"
@@ -223,8 +262,7 @@ cmd_preflight() {
   [ -f "$ZONE_DIR/drain.$other" ] && die "$other is drained in DNS on this box: never drain both nodes"
   if [ "$other" = "$NODE" ]; then
     [ -f "$CADDY_DRAIN_DIR/$NODE" ] && die "this box ($NODE) is drained at Caddy: never drain both nodes"
-    local_probe || die "this box's app ($APP_URL) fails the DB-backed probe: refusing to move traffic onto it"
-    bash scripts/ha-edge-canary.sh || die "peer edge preflight failed"
+    settle_ready || die "this box's app ($APP_URL) is not steadily ready (DB-backed probe and edge canary): refusing to move traffic onto it"
     log "preflight OK: $NODE healthy and serving, ready to take $target's traffic"
   else
     log "preflight OK: no conflicting drain on $NODE"

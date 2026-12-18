@@ -12,7 +12,7 @@
  *    index, Docker manifest, image config, and all changed layers intact.
  *  - Uses multi-threaded `zstd` when both ends support it (local -> S1 and
  *    direct `--primary=false` -> S2), and `pigz` -> `gunzip` for the S1 -> S2
- *    public SSH relay so S2's restricted `command="gunzip | docker load"` key
+ *    public SSH relay so S2's restricted `command="nice -n 19 gunzip | docker load"` key
  *    stays completely unchanged.
  */
 
@@ -381,7 +381,7 @@ function splitCommaList(raw: string): string[] {
 /**
  * Picks the fastest mutually supported stream compressor.
  * - `forceGzipOnly`: required when the receiver's restricted SSH key forces
- *   `command="gunzip | docker load"` (S1 -> S2 public relay). Uses `pigz -1`
+ *   `command="nice -n 19 gunzip | docker load"` (S1 -> S2 public relay). Uses `pigz -1`
  *   when the sender has `pigz` (standard gzip stream, multi-core), else `gzip -1`.
  * - Otherwise prefers `zstd -T4 -3` when both ends have `zstd` (~35-44% fewer
  *   wire bytes and ~8x faster CPU than `gzip -1`), then `pigz -1`, then `gzip -1`.
@@ -523,7 +523,7 @@ export function buildSecondaryLoadCmd(decompressCmd: string): string {
 /**
  * Builds the box-to-box S1 -> S2 public SSH relay pipeline executed on S1.
  * Targets S2's public IP/host (`relayAddr`, never WireGuard) with S1's
- * restricted `/root/.ssh/ha-image-relay` key (pinned to `gunzip | docker load`
+ * restricted `/root/.ssh/ha-image-relay` key (pinned to `nice -n 19 gunzip | docker load`
  * on S2) and `-T` to avoid unnecessary PTY allocation.
  */
 export function buildSecondaryRelayCmd(params: {

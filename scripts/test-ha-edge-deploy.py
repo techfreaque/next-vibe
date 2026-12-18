@@ -127,6 +127,47 @@ def verify_swap_steal_window():
         assert p.returncode == 0 and p.stdout.strip() == str(wait), (second, wait, p.stdout, p.stderr)
 
 
+def verify_preflight_settles():
+    """Traffic moves only onto an app that is steadily ready after the image load."""
+    for scenario, probe_failures, canary_failures, settle_max, ok, probes, canaries in (
+        # r1218j try 1: the probe passed once, the canary then hit a renderer
+        # stall 4 s after the S2 image load and refused the deploy.
+        ("steady", 0, 0, "120", True, 3, 1),
+        ("stall-after-load", 2, 0, "120", True, 5, 1),
+        ("canary-stall", 0, 1, "120", True, 6, 2),
+        ("never-ready", 99, 0, "0", False, 1, 0),
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "bin").mkdir()
+            for name in ("zones", "caddy-drain"):
+                (root / name).mkdir()
+            write(root / "bin/curl", f"""
+n=$(( $(cat probes 2>/dev/null || echo 0) + 1 )); echo $n > probes
+if [ $n -le {probe_failures} ]; then printf 'renderer-deadline\\n503'; exit 22; fi
+printf 'ready\\n200'
+""")
+            write(root / "scripts/ha-edge-canary.sh", f"""
+[ "${{1:-}}" = --rollout-config ] && exit 0
+n=$(( $(cat canaries 2>/dev/null || echo 0) + 1 )); echo $n > canaries
+[ $n -gt {canary_failures} ]
+""")
+            env = {
+                **os.environ, "PATH": str(root / "bin") + ":" + os.environ["PATH"],
+                "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s2", "HA_PEER": "s1",
+                "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
+                "HA_ZONE_DIR": str(root / "zones"), "HA_CADDY_DRAIN_DIR": str(root / "caddy-drain"),
+                "HA_PREFLIGHT_POLL": "0", "HA_PREFLIGHT_SETTLE_MAX": settle_max,
+            }
+            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), "preflight", "s1"], cwd=root,
+                               env=env, capture_output=True, text=True, timeout=10)
+            count = lambda name: int((root / name).read_text()) if (root / name).exists() else 0
+            assert (p.returncode == 0) == ok, (scenario, p.stdout, p.stderr)
+            assert (count("probes"), count("canaries")) == (probes, canaries), (scenario, p.stdout)
+
+
+verify_preflight_settles()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):

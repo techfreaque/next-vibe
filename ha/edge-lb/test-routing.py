@@ -846,6 +846,21 @@ https://:{h2_ingress} {{
             response, _ = request("/_next/static/chunks/app/page-1f1e2d3c4b5a6978.js")
             assert response.status == 404 and "immutable" not in (response.getheader("Cache-Control") or "")
             own.page_status, peer.page_status, warm.page_status = statuses
+            # A drained peer edge answers a relayed miss with 404 without
+            # dialing its own app (the deploy may be recreating it, prod
+            # 2026-12-18 r1218l); this edge then serves its own app's copy.
+            drained_miss = "/_next/static/chunks/app/page-2f1e2d3c4b5a6978.js"
+            (work / "s1").touch()
+            own.calls.clear()
+            peer.calls.clear()
+            response, _ = request(drained_miss)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == "own", (
+                response.status, response.getheader("X-HA-Upstream"))
+            assert ("GET", drained_miss) in own.calls and not peer.calls, (own.calls, peer.calls)
+            (work / "s1").rename(work / "peer-asset-drain-finished")
+            # Not drained, the peer edge still asks its own app first.
+            response, _ = request(drained_miss)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
             for server in (own, peer, warm):
                 server.calls.clear()
             response, _ = request(asset_path, port=peer_ingress, headers={
