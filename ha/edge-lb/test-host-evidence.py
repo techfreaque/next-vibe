@@ -1975,7 +1975,7 @@ class Evidence(unittest.TestCase):
             {
                 "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
                 "__REALTIME_TIMESTAMP": str(106 * 1_000_000),
-                "MESSAGE": "2026-12-14T07:23:57.194Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local dbProbe=ready dbProbeMs=4 rendererProbeMs=852 hostCpuStealPct=9",
+                "MESSAGE": "2026-12-14T07:23:57.194Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local dbProbe=ready dbProbeMs=4 rendererProbeMs=852 hostCpuStealPct=9 rendererCpuPct=97",
             },
             {
                 "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
@@ -2079,6 +2079,9 @@ class Evidence(unittest.TestCase):
             ],
         )
         self.assertEqual(len(archived), len(reports))
+        renderer_miss = reports[3]
+        self.assertIn('"rendererCpuPct": "97"', json.dumps(renderer_miss))
+        self.assertIn('"hostCpuStealPct": "9"', json.dumps(renderer_miss))
         serialized = json.dumps(reports)
         for private in ("192.0.2.1", "198.51.100.20", "private-host", "secret url", "12345"):
             self.assertNotIn(private, serialized)

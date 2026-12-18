@@ -1,7 +1,7 @@
 // Runs inside the existing app container with its own DATABASE_URL and network
 // namespace. One bounded sample for all readers, including both nameservers.
 const { writeFileSync } = require("node:fs");
-const { readFile } = require("node:fs/promises");
+const { readFile, readdir } = require("node:fs/promises");
 const { createServer, get } = require("node:http");
 const { Pool } = require("pg");
 
@@ -47,6 +47,40 @@ async function readHostCpu() {
     // The readiness check still works when procfs is unavailable.
   }
   return undefined;
+}
+
+// A renderer miss without host CPU steal needs the renderer's own CPU time:
+// near one full core means it was busy rendering (event-loop work under the
+// stall monitor's 1 s record floor), near zero means it waited on something.
+let rendererPid;
+async function readRendererCpuTicks() {
+  try {
+    if (rendererPid === undefined) {
+      for (const entry of await readdir("/proc")) {
+        if (!/^[0-9]+$/.test(entry)) {
+          continue;
+        }
+        const cmdline = await readFile(`/proc/${entry}/cmdline`, "utf8").catch(
+          () => "",
+        );
+        if (cmdline.includes("next/dist/bin/next\0start")) {
+          rendererPid = entry;
+          break;
+        }
+      }
+    }
+    if (rendererPid === undefined) {
+      return undefined;
+    }
+    const stat = await readFile(`/proc/${rendererPid}/stat`, "utf8");
+    // Fields after "(comm) ": index 11 is utime, 12 is stime (clock ticks).
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    const ticks = Number(fields[11]) + Number(fields[12]);
+    return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : undefined;
+  } catch {
+    rendererPid = undefined;
+    return undefined;
+  }
 }
 
 function localAppAnswers() {
@@ -113,11 +147,23 @@ async function sample() {
     elapsedMs: Math.round(performance.now() - dbStartedAt),
   }));
   const before = await readHostCpu();
+  const rendererBefore = await readRendererCpuTicks();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
   const probeMs = Math.round(performance.now() - probeStartedAt);
   const after =
     app.state === "unavailable" && before ? await readHostCpu() : undefined;
+  const rendererAfter =
+    app.state === "unavailable" && rendererBefore !== undefined
+      ? await readRendererCpuTicks()
+      : undefined;
+  // Linux USER_HZ is 100 on every supported kernel: 1 tick = 10 ms.
+  const rendererCpuPct =
+    rendererAfter !== undefined &&
+    rendererAfter >= rendererBefore &&
+    probeMs > 0
+      ? Math.round(((rendererAfter - rendererBefore) * 1000) / probeMs)
+      : undefined;
   let cpuStealPct;
   if (before && after) {
     const total = after.total - before.total;
@@ -154,6 +200,9 @@ async function sample() {
       `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
       `hostCpuStealPct=${cpuStealPct ?? "unmeasured"}`,
+      ...(app.state === "unavailable"
+        ? [`rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`]
+        : []),
       ...(cpuStealDuringProbe
         ? ["evidence=hypervisor-cpu-steal-during-renderer-probe"]
         : []),

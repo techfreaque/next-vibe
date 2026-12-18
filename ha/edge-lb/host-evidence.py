@@ -1743,6 +1743,11 @@ def journal_diagnostic_receipt(entry, app_container):
                 ("readiness", "readiness"),
                 ("rendererProbe", "rendererProbe"),
                 ("dbPath", "dbPath"),
+                # Busy renderer (~100) vs one waiting on I/O (~0) during a
+                # miss without host steal; numbers stay out of fingerprints.
+                ("rendererProbeMs", "rendererProbeMs"),
+                ("hostCpuStealPct", "hostCpuStealPct"),
+                ("rendererCpuPct", "rendererCpuPct"),
             ):
                 val = kv.get(src, "")
                 if READINESS_TOKEN.fullmatch(val):

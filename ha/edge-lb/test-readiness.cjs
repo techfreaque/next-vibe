@@ -22,6 +22,7 @@ async function run() {
   let cpuSteal = false;
   let totalTicks = 1000;
   let stealTicks = 0;
+  let rendererTicks = 0;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
@@ -45,7 +46,22 @@ async function run() {
       },
     },
     "node:fs/promises": {
+      async readdir(path) {
+        assert.equal(path, "/proc");
+        return ["self", "1", "55"];
+      },
       async readFile(path) {
+        if (path === "/proc/1/cmdline") {
+          return "bun\0src/vibe/platforms/cli/vibe-runtime.ts\0start\0";
+        }
+        if (path === "/proc/55/cmdline") {
+          return "bun\0--bun\0/app/node_modules/next/dist/bin/next\0start\0--port\x003100\x00";
+        }
+        if (path === "/proc/55/stat") {
+          // A busy renderer: 9 ticks (90 ms CPU) per read.
+          rendererTicks += 9;
+          return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererTicks} 0 0 0 20 0 30 0\n`;
+        }
         assert.equal(path, "/proc/stat");
         totalTicks += 100;
         stealTicks += cpuSteal ? 63 : 0;
@@ -137,6 +153,15 @@ async function run() {
         line.includes("hostCpuStealPct=63") &&
         line.includes("evidence=hypervisor-cpu-steal-during-renderer-probe"),
     ),
+  );
+  // A renderer miss names the renderer's own CPU share during the probe.
+  assert.ok(
+    diagnostics.some(
+      (line) =>
+        line.includes("rendererProbe=deadline") &&
+        /rendererCpuPct=[0-9]+$/.test(line.replace(/ evidence=\S+$/, "")),
+    ),
+    diagnostics.join("\n"),
   );
   rendererReady = true;
   await until(() => state(200, "v1-ready", null));
