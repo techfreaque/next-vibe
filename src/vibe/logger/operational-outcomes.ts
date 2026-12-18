@@ -80,6 +80,8 @@ export const OperationalOutcome = {
     "[WS Client] Reconnect paused after session cookies were cleared",
   WS_BACKGROUND_OUTAGE_HELD:
     "[WS Client] Background outage held until the tab returns",
+  WS_POST_WAKE_OUTAGE_HELD:
+    "[WS Client] Outage after a device wake held: the device slept again",
   WS_BACKGROUND_OUTAGE_LEFT_UNSEEN:
     "[WS Client] Page left during a background outage the browser held",
   WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN:
@@ -563,6 +565,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
+  OperationalOutcome.WS_POST_WAKE_OUTAGE_HELD,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN,
   OperationalOutcome.WS_OUTAGE_VISITOR_NETWORK_DOWN,

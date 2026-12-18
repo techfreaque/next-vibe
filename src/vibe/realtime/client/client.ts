@@ -707,6 +707,13 @@ interface DropInfo {
    * (a gap in the liveness timer). Neither deadline clock counts it.
    */
   deviceSuspendedDuringDropMs: number;
+  /**
+   * The outage began right after a device wake and its deadline passed:
+   * when the report started to wait for the device to stay awake.
+   */
+  postWakeConfirmStartedAt: number | null;
+  /** The device slept again during that wait (a brief or dark wake). */
+  postWakeOutageHeld: boolean;
 }
 // The current outage: its first close, whether it was reported, and how long
 // it lasted while the user could notice it (tab visible + browser online).
@@ -1533,7 +1540,10 @@ function startDropCheck(logger: EndpointLogger): void {
     if (
       dropDeadlineElapsedMs(disconnectedAt, Date.now()) >= DROP_REPORT_AFTER_MS
     ) {
-      if (holdHiddenOutageForWake(logger, disconnectedAt)) {
+      if (
+        holdHiddenOutageForWake(logger, disconnectedAt) ||
+        holdPostWakeOutage(logger, disconnectedAt)
+      ) {
         return;
       }
       reportDrop(logger, "deadline");
@@ -1571,6 +1581,53 @@ function holdHiddenOutageForWake(
     dropEvidence(Date.now(), droppedAt),
   );
   return true;
+}
+
+/**
+ * An outage that began within DROP_REPORT_AFTER_MS of a device wake waits
+ * until the device stayed awake that long past the deadline. A Mac in a
+ * brief (dark) wake runs the page as visible with no network, then sleeps
+ * again (prod `76VcMk1v9iafeBT3` 12-18: resumed 10 s before the silent
+ * socket closed, three upgrades without a server receipt, and the error
+ * report itself reached us 18 minutes later). If the device sleeps again
+ * during the wait, nobody saw the outage: count it and give the next real
+ * wake the full visible-online budget. An outage that persists while the
+ * device stays awake is reported as the error it is.
+ */
+function holdPostWakeOutage(
+  logger: EndpointLogger,
+  droppedAt: number,
+): boolean {
+  const drop = pendingDrop;
+  if (drop === null || drop.postWakeOutageHeld) {
+    return false;
+  }
+  const now = Date.now();
+  if (drop.postWakeConfirmStartedAt === null) {
+    if (
+      lastDeviceResumeAt === null ||
+      lastDeviceResumeAt < drop.closedAtMs - DROP_REPORT_AFTER_MS
+    ) {
+      return false;
+    }
+    drop.postWakeConfirmStartedAt = now;
+    return true;
+  }
+  if (
+    lastDeviceResumeAt !== null &&
+    lastDeviceResumeAt > drop.postWakeConfirmStartedAt
+  ) {
+    drop.postWakeOutageHeld = true;
+    drop.foregroundWakeRecoveryGranted = true;
+    logger.info(
+      OperationalOutcome.WS_POST_WAKE_OUTAGE_HELD,
+      dropEvidence(now, droppedAt),
+    );
+    noticeableDownMs = 0;
+    noticeableSince = isTabVisible() && isOnline() ? now : null;
+    return true;
+  }
+  return now - drop.postWakeConfirmStartedAt < DROP_REPORT_AFTER_MS;
 }
 
 function sendToServer(msg: WsClientMessage): void {
@@ -2458,6 +2515,8 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
         foregroundWakeRecoveryGranted: false,
         edgeProvenRetry: null,
         deviceSuspendedDuringDropMs: 0,
+        postWakeConfirmStartedAt: null,
+        postWakeOutageHeld: false,
         sawOfflineDuringDrop: !onlineAtClose,
         channelCount: channels.size,
         connectedForMs:
