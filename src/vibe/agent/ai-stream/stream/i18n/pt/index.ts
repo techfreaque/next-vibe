@@ -659,6 +659,8 @@ export const translations: typeof enTranslations = {
       "Este modelo não conseguiu ler uma imagem na conversa. Envie a imagem de novo em JPEG ou PNG ou abra um novo chat.",
     imageTooLarge:
       "Esta imagem ultrapassa o limite de tamanho do modelo. Envie uma imagem menor e tente de novo.",
+    tooManyImages:
+      "Este chat tem mais imagens do que o modelo aceita por pedido. Clique em Continuar: as mais recentes vão como imagem e as mais antigas como descrição em texto.",
     malformedToolCall:
       "O modelo enviou uma chamada inválida e a ferramenta não rodou. Clique em Continuar para tentar de novo.",
     providerBusy:

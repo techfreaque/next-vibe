@@ -655,6 +655,8 @@ export const translations: typeof enTranslations = {
       "Model ini gagal membaca gambar di obrolan ini. Unggah ulang dalam format JPEG atau PNG, atau mulai obrolan baru.",
     imageTooLarge:
       "Ukuran gambar ini melebihi batas model. Kirim gambar yang lebih kecil lalu coba lagi.",
+    tooManyImages:
+      "Chat ini berisi lebih banyak gambar daripada yang diterima model dalam satu permintaan. Tekan Lanjutkan: gambar terbaru dikirim apa adanya, gambar lama sebagai deskripsi teks.",
     malformedToolCall:
       "Model mengirim panggilan alat yang tidak valid sehingga alat tidak dijalankan. Tekan Lanjutkan agar model mencobanya lagi.",
     providerBusy:

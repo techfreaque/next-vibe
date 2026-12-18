@@ -25,6 +25,18 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("Input exceeds 3000 tokens")).toBeNull();
   });
 
+  it("names the per-request image count limit instead of a generic stream error", () => {
+    expect(
+      providerErrorTranslationKey(
+        'This request includes 18 image inputs. A maximum of 10 image inputs is allowed per request. Reduce the number of images and try again. HTTP 400 {"error":{"type":"invalid_request_error","code":"image_input_limit_exceeded"}}',
+        400,
+      ),
+    ).toBe("errors.tooManyImages");
+    expect(
+      providerErrorTranslationKey('{"error":{"code":"image_input_limit_exceeded"}}'),
+    ).toBe("errors.tooManyImages");
+  });
+
   it("distinguishes the HTTP request byte limit from a context token limit", () => {
     expect(
       providerErrorTranslationKey(

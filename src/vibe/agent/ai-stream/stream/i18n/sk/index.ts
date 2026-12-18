@@ -642,6 +642,8 @@ export const translations: typeof enTranslations = {
       "Tento model nedokázal prečítať obrázok v chate. Nahrajte ho znova vo formáte JPEG alebo PNG, prípadne začnite nový chat.",
     imageTooLarge:
       "Obrázok presahuje limit modelu. Pošli menší obrázok a skús znova.",
+    tooManyImages:
+      "Tento chat obsahuje viac obrázkov, než model prijme v jednej požiadavke. Stlač „Pokračovať“: najnovšie obrázky dostane priamo, staršie ako textový popis.",
     malformedToolCall:
       "Model odoslal neplatné volanie nástroja a nástroj sa nespustil. Stlač „Pokračovať“ a model to skúsi znova.",
     providerBusy:

@@ -110,6 +110,17 @@ const MALFORMED_TOOL_CALL_PATTERN =
 const REASONING_BUDGET_EXHAUSTED_PATTERN =
   /\bresponse_budget_exhausted\b|\bused (?:its|the) (?:whole |entire )?output budget (?:for|on) reasoning\b/i;
 
+/**
+ * The request carried more images than the route takes in one request
+ * (NanoGPT 400 `image_input_limit_exceeded`, "This request includes 18 image
+ * inputs. A maximum of 10 image inputs is allowed per request", prod
+ * 2026-12-18 on obliterated Kimi). Used to read the generic stream error;
+ * the route's cap is remembered (rememberAnnouncedImageCap), so Continue
+ * sends the newest images natively and bridges the older ones.
+ */
+const IMAGE_INPUT_LIMIT_PATTERN =
+  /\bimage_input_limit_exceeded\b|\bmaximum of \d+ image inputs?\b|\btoo many (?:images|image inputs)\b/i;
+
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
   upstreamStatus?: number,
@@ -127,6 +138,9 @@ export function providerErrorTranslationKey(
     )
   ) {
     return "errors.imageTooLarge";
+  }
+  if (IMAGE_INPUT_LIMIT_PATTERN.test(providerErrorText)) {
+    return "errors.tooManyImages";
   }
   if (REASONING_BUDGET_EXHAUSTED_PATTERN.test(providerErrorText)) {
     return "errors.reasoningBudgetExhausted";

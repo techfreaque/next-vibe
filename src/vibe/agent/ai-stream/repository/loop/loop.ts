@@ -98,6 +98,7 @@ import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repet
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
+import { rememberAnnouncedImageCap } from "../context/attachments";
 import { estimatePromptOverheadTokens } from "../context/token-budget";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
@@ -2556,6 +2557,12 @@ export class StreamLoop implements StreamLoopState {
         errorText,
         upstreamError?.statusCode ?? explicitUpstreamHttpStatus(errorText),
       );
+      // The route named its image cap in the rejection: later requests of
+      // this process keep the newest images within it (context/attachments).
+      const announcedImageCap =
+        upstreamReason === "errors.tooManyImages"
+          ? rememberAnnouncedImageCap(this.p.modelConfig, errorText)
+          : null;
       const lastHttpAttempt = upstreamError
         ? upstreamHttpAttempt(upstreamError)
         : null;
@@ -2639,6 +2646,7 @@ export class StreamLoop implements StreamLoopState {
         providerModel: this.p.modelConfig.providerModel,
         offeredToolCount: Object.keys(this.p.tools ?? {}).length,
         promptImageCount: promptImages.count,
+        announcedImageCap,
         promptImageUrlCount: promptImages.urlCount,
         threadId,
         transient,

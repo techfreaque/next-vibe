@@ -31,6 +31,7 @@ import {
 import {
   supportsAttachmentNatively,
   attachmentsOverNativeCap,
+  rememberAnnouncedImageCap,
 } from "./attachments";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
@@ -504,3 +505,48 @@ it.each([
     expect(serialized).toContain("Description of image-19.png");
   },
 );
+
+describe("a route that announces its image cap in a rejection (prod 2026-12-18)", () => {
+  const capped = new Set([
+    `${ApiProvider.VENICE_AI}:qwen-3-6-plus`,
+    `${ApiProvider.VENICE_AI}:obliteratus-kimi-k3-1-pro`,
+    `${ApiProvider.NANO_GPT}:obliteratus/kimi-k3.1-pro-obliterated`,
+    `${ApiProvider.NANO_GPT}:google/gemini-4-argon`,
+    `${ApiProvider.NANO_GPT}:google/gemini-4-neon`,
+    `${ApiProvider.AIMLAPI}:google/gemini-4-neon`,
+  ]);
+  const model = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.OPENROUTER &&
+      option.inputs.includes("image") &&
+      !capped.has(`${option.apiProvider}:${option.providerModel}`),
+  );
+  const images = Array.from({ length: 15 }, (_, index) =>
+    imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
+  );
+
+  it("keeps the newest images within the announced cap on the next request", () => {
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    expect(attachmentsOverNativeCap([userMessage(images, [])], model).size).toBe(0);
+    expect(
+      rememberAnnouncedImageCap(
+        model,
+        "This request includes 15 image inputs. A maximum of 10 image inputs is allowed per request. Reduce the number of images and try again. HTTP 400",
+      ),
+    ).toBe(10);
+    expect([...attachmentsOverNativeCap([userMessage(images, [])], model)]).toEqual(
+      images.slice(0, 5).map(({ id }) => id),
+    );
+  });
+
+  it("ignores a rejection that names no number", () => {
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    expect(rememberAnnouncedImageCap(model, "image_input_limit_exceeded")).toBeNull();
+  });
+});

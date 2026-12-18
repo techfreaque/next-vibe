@@ -607,6 +607,8 @@ export const translations: typeof enTranslations = {
       "Ten model nie mógł odczytać obrazu w rozmowie. Prześlij go ponownie w formacie JPEG lub PNG albo rozpocznij nowy czat.",
     imageTooLarge:
       "Ten obraz jest za duży dla tego modelu. Zmniejsz go i wyślij ponownie.",
+    tooManyImages:
+      "W tym czacie jest więcej obrazów, niż model przyjmuje w jednym zapytaniu. Kliknij „Kontynuuj”: najnowsze obrazy dostanie bez zmian, starsze jako opisy tekstowe.",
     malformedToolCall:
       "Model wysłał uszkodzone wywołanie narzędzia, więc nie zostało wykonane. Kliknij „Kontynuuj”, a spróbuje ponownie.",
     providerBusy:

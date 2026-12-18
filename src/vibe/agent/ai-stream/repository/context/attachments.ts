@@ -33,6 +33,52 @@ const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
 };
 
 /**
+ * Image caps a route announced in its own rejection, keyed
+ * `${apiProvider}:${providerModel}`. A route missing from the table above
+ * fails the first over-cap request with 400 `image_input_limit_exceeded`
+ * ("A maximum of 10 image inputs is allowed per request", NanoGPT 2026-12-18);
+ * every later request of this process keeps the newest images within the
+ * announced cap and bridges older ones as text, so a Continue succeeds instead
+ * of repeating the same rejected request. The rejection itself stays an error
+ * so the route gets its table entry.
+ */
+const announcedImageCaps = new Map<string, number>();
+
+const ANNOUNCED_IMAGE_CAP_PATTERN =
+  /\bmaximum of (\d+) image inputs?\b|\bup to (\d+) image inputs?\b|\bat most (\d+) image inputs?\b/i;
+
+/**
+ * Remember the image cap a provider named when it rejected a request for
+ * carrying too many images. Returns the cap, or null when the text names none.
+ */
+export function rememberAnnouncedImageCap(
+  model: Pick<ChatModelOption, "apiProvider" | "providerModel">,
+  providerErrorText: string,
+): number | null {
+  const match = ANNOUNCED_IMAGE_CAP_PATTERN.exec(providerErrorText);
+  const cap = Number(match?.[1] ?? match?.[2] ?? match?.[3]);
+  if (!Number.isInteger(cap) || cap < 1) {
+    return null;
+  }
+  const route = `${model.apiProvider}:${model.providerModel}`;
+  const known = announcedImageCaps.get(route);
+  announcedImageCaps.set(
+    route,
+    known === undefined ? cap : Math.min(known, cap),
+  );
+  return cap;
+}
+
+function nativeImageCap(route: string): number | undefined {
+  const configured = NATIVE_IMAGE_PARTS_PER_REQUEST[route];
+  const announced = announcedImageCaps.get(route);
+  if (configured === undefined) {
+    return announced;
+  }
+  return announced === undefined ? configured : Math.min(configured, announced);
+}
+
+/**
  * Most image parts a route accepts in a request that also carries a native
  * video, keyed `${apiProvider}:${providerModel}`. NanoGPT's Gemini 4 Argon
  * answers 400 "Invalid request parameters" once such a request holds more
@@ -66,7 +112,7 @@ export function attachmentsOverNativeCap(
   }
   const route = `${model.apiProvider}:${model.providerModel}`;
   const videoLimit = NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider];
-  const imageLimit = NATIVE_IMAGE_PARTS_PER_REQUEST[route];
+  const imageLimit = nativeImageCap(route);
   const mixedImageLimit = NATIVE_IMAGE_PARTS_WITH_VIDEO[route];
   const imageWireBudget = NATIVE_IMAGE_WIRE_BUDGET[route];
   if (

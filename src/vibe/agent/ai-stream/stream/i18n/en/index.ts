@@ -648,6 +648,8 @@ export const translations = {
       "This model could not read an image in this chat. Re-upload the image as a JPEG or PNG, or start a new chat.",
     imageTooLarge:
       "This image exceeds the model’s size limit. Send a smaller image and try again.",
+    tooManyImages:
+      "This chat holds more images than this model takes in one request. Press Continue: the newest images go to it as images, older ones as text descriptions.",
     malformedToolCall:
       "The model sent a broken tool call, so it was not run. Press Continue and it will try again.",
     providerBusy:
