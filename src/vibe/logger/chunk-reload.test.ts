@@ -1209,6 +1209,47 @@ describe("handleChunkLoadFailure", () => {
     }
   });
 
+  it("counts a chunk cancelled by the page's own navigation away, without a reload", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const { assignUrl } = await import("next-vibe/ui/lib/location");
+    const pageWindow = globalThis.window;
+    const assigned: string[] = [];
+    Object.defineProperty(pageWindow.location, "assign", {
+      value: (url: string): void => {
+        assigned.push(url);
+      },
+      configurable: true,
+    });
+    // An hour back: the recorded navigation stays out of later tests' window.
+    const past = Date.now() - 3_600_000;
+    const wall = spyOn(Date, "now").mockReturnValue(past);
+    try {
+      // Prod 7VDiqfI0: /track redirected 12 ms after its tracking GET
+      // answered; a chunk failed right after with no response.
+      assignUrl("/en-GLOBAL");
+      wall.mockReturnValue(past + 12);
+      expect(
+        handleChunkLoadFailure(logger, { source: "test", error: chunkError("298017") }),
+      ).toBe(true);
+    } finally {
+      wall.mockRestore();
+    }
+    expect(assigned).toEqual(["/en-GLOBAL"]);
+    expect(reloads).toBe(0);
+    expect(isChunkReloadPending()).toBe(false);
+    expect(calls).toMatchObject([
+      {
+        level: "info",
+        message: OperationalOutcome.CHUNK_ABORTED_BY_PAGE_NAVIGATION,
+        context: {
+          chunkId: "298017",
+          navigationRequestedBeforeFailureMs: 12,
+        },
+      },
+    ]);
+  });
+
   it("keeps a late loader timeout (real 120 s elapsed, or a slept device) on the reload path", () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);

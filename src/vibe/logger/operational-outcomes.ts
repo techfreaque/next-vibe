@@ -6,6 +6,8 @@ export const OperationalOutcome = {
   CHUNK_RELOAD: "[chunk] Page started after reload",
   CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
   CHUNK_ABORTED_ON_PAGEHIDE: "[chunk] Load aborted during page unload",
+  CHUNK_ABORTED_BY_PAGE_NAVIGATION:
+    "[chunk] Load cancelled by the page's own navigation away",
   CHUNK_RETRY_RECOVERED: "[chunk] Load recovered on retry",
   // webpack's 120 s chunk timer fired while both page clocks read under
   // 120 s: only a headless renderer that fast-forwards virtual time does that
@@ -475,6 +477,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CHUNK_RELOAD,
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
   OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.CHUNK_ABORTED_BY_PAGE_NAVIGATION,
   OperationalOutcome.CHUNK_RETRY_RECOVERED,
   OperationalOutcome.CHUNK_VIRTUAL_CLOCK_TIMEOUT,
   OperationalOutcome.CHUNK_LEFT_UNSEEN,

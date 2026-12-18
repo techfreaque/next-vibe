@@ -48,8 +48,19 @@ export function openInNewTab(url: string, logger: EndpointLogger): void {
   }
 }
 
+let pageNavigationRequestedAt: number | null = null;
+
 export function assignUrl(url: string): void {
+  pageNavigationRequestedAt = Date.now();
   window.location.assign(url);
+}
+
+/**
+ * When this document last asked the browser to navigate away (assignUrl).
+ * Loads still in flight are cancelled by that navigation, not failed.
+ */
+export function getPageNavigationRequestedAt(): number | null {
+  return pageNavigationRequestedAt;
 }
 
 export function reloadPage(): void {

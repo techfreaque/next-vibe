@@ -31,7 +31,11 @@ import {
   getReferrer,
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
-import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
+import {
+  getCurrentPathname,
+  getPageNavigationRequestedAt,
+  reloadPage,
+} from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import {
   getSessionItem,
@@ -117,6 +121,12 @@ const handledChunkUrls = new Map<string, number>();
 let detectedBuildId: string | null | undefined;
 
 /** Test hook: forget the reload scheduled on this page. */
+/**
+ * A chunk that fails this soon after the page asked to navigate away was
+ * cancelled by that navigation.
+ */
+const PAGE_NAVIGATION_ABORT_WINDOW_MS = 5_000;
+
 export function resetChunkReloadForTests(): void {
   pendingReload = null;
   pendingReloadBrowserEntry = null;
@@ -1047,6 +1057,26 @@ export function handleChunkLoadFailure(
       comparison: browserTransportComparison("http", now) ?? null,
     },
   };
+  const navigationRequestedAt = getPageNavigationRequestedAt();
+  if (
+    navigationRequestedAt !== null &&
+    now >= navigationRequestedAt &&
+    now - navigationRequestedAt <= PAGE_NAVIGATION_ABORT_WINDOW_MS &&
+    diagnostics.chunkFailKind === "error" &&
+    diagnostics.edgeRequestId === null &&
+    (diagnostics.responseStatus ?? 0) === 0
+  ) {
+    // This document itself asked to navigate away (assignUrl) just before
+    // the chunk failed with no response: the browser cancelled the load for
+    // the navigation (prod 7VDiqfI0: /track redirect 12 ms after its
+    // tracking GET answered, chunk failed 47 ms after it started, no
+    // resource timing, iOS Safari). The page is leaving; no reload.
+    logger.info(OperationalOutcome.CHUNK_ABORTED_BY_PAGE_NAVIGATION, {
+      ...details,
+      navigationRequestedBeforeFailureMs: now - navigationRequestedAt,
+    });
+    return true;
+  }
   if (
     diagnostics.chunkFailKind === "timeout" &&
     pageAgeMs !== null &&

@@ -48,6 +48,11 @@ export function assignUrl(url: string): void {
   Linking.openURL(url).catch(() => undefined);
 }
 
+/** No document here: assignUrl opens the URL outside this process. */
+export function getPageNavigationRequestedAt(): number | null {
+  return null;
+}
+
 export function reloadPage(): void {
   // no-op on native
 }
