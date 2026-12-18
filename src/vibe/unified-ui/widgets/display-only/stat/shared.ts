@@ -5,6 +5,7 @@
  */
 
 import type { StatFormat } from "./types";
+import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
 
 /**
  * Format stat value based on format type and locale
@@ -22,7 +23,7 @@ export function formatStatValue(
 ): string {
   if (format === "percentage") {
     // Assume value is 0-1 range, convert to percentage
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(stableIntlLocale(locale), {
       style: "percent",
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
@@ -30,7 +31,7 @@ export function formatStatValue(
   }
 
   if (format === "currency") {
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(stableIntlLocale(locale), {
       style: "currency",
       currency: "USD",
       minimumFractionDigits: 0,
@@ -39,14 +40,14 @@ export function formatStatValue(
   }
 
   if (format === "compact") {
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(stableIntlLocale(locale), {
       notation: "compact",
       compactDisplay: "short",
     }).format(value);
   }
 
   // Default number formatting with locale
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 2,
   }).format(value);
 }

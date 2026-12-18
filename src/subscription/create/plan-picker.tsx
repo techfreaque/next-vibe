@@ -13,6 +13,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -190,7 +191,7 @@ export function PlanPicker({
 
   const yearlyMonthly =
     isYearly && tier.yearlyPrice !== null
-      ? new Intl.NumberFormat(locale, {
+      ? new Intl.NumberFormat(toIntlLocale(locale), {
           style: "currency",
           currency: tier.currency,
         }).format(tier.yearlyPrice / 12)

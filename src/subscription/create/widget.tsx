@@ -3,6 +3,10 @@
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import {
+  stableIntlLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -98,7 +102,10 @@ import { PricingFaq } from "./pricing-faq";
 const MIN_QTY = 1;
 
 function formatPrice(price: number, locale: string, currency: string): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
+    style: "currency",
+    currency,
+  }).format(
     price,
   );
 }
@@ -470,7 +477,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
             <Span className="flex items-center gap-1.5 text-sm font-medium text-primary">
               <Sparkles className="h-4 w-4" />
               {tPurchase("post.pack.features.credits", {
-                count: packCredits.toLocaleString(locale),
+                count: packCredits.toLocaleString(toIntlLocale(locale)),
               })}
             </Span>
           </Div>
@@ -493,7 +500,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
               </Span>
               <Span className="text-xs text-muted-foreground">
                 {tPurchase("post.pack.qtyCredits", {
-                  count: totalCredits.toLocaleString(locale),
+                  count: totalCredits.toLocaleString(toIntlLocale(locale)),
                 })}
               </Span>
             </Div>
@@ -521,7 +528,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
             {packIsSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {packQty > 1
               ? tPurchase("post.pack.totalSummary", {
-                  totalCredits: totalCredits.toLocaleString(locale),
+                  totalCredits: totalCredits.toLocaleString(toIntlLocale(locale)),
                   totalPrice: formatPrice(
                     totalPrice,
                     locale,
@@ -760,13 +767,13 @@ export function SubscriptionCreateContainer(): JSX.Element {
                   <Span className="text-muted-foreground">
                     {tCap("get.spendToday.content")}:{" "}
                     <Span className="font-semibold text-foreground">
-                      {spendToday.toLocaleString()}
+                      {spendToday.toLocaleString(toIntlLocale(locale))}
                     </Span>
                   </Span>
                   <Span className="text-muted-foreground">
                     {tCap("get.capAmount.content")}:{" "}
                     <Span className="font-semibold text-foreground">
-                      {capAmount.toLocaleString()}
+                      {capAmount.toLocaleString(toIntlLocale(locale))}
                     </Span>
                   </Span>
                 </Div>
@@ -781,7 +788,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
                   ) : (
                     <Span>
                       {tCap("get.remainingToday.content")}:{" "}
-                      {remainingToday.toLocaleString()}
+                      {remainingToday.toLocaleString(toIntlLocale(locale))}
                     </Span>
                   )}
                 </Div>
@@ -790,19 +797,19 @@ export function SubscriptionCreateContainer(): JSX.Element {
                 {[
                   {
                     label: tCap("get.spendToday.content"),
-                    value: spendToday.toLocaleString(),
+                    value: spendToday.toLocaleString(toIntlLocale(locale)),
                     color: "text-warning",
                     bg: "bg-warning/10",
                   },
                   {
                     label: tCap("get.remainingToday.content"),
-                    value: remainingToday.toLocaleString(),
+                    value: remainingToday.toLocaleString(toIntlLocale(locale)),
                     color: "text-success",
                     bg: "bg-success/10",
                   },
                   {
                     label: tCap("get.capAmount.content"),
-                    value: capAmount.toLocaleString(),
+                    value: capAmount.toLocaleString(toIntlLocale(locale)),
                     color: "text-info",
                     bg: "bg-info/10",
                   },
@@ -856,7 +863,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
                   </Button>
                   <Div className="flex-1 flex flex-col items-center justify-center h-14 select-none">
                     <Span className="text-2xl font-bold tabular-nums">
-                      {capAmount2.toLocaleString(locale)}
+                      {capAmount2.toLocaleString(toIntlLocale(locale))}
                     </Span>
                     <Span className="text-xs text-muted-foreground">
                       {tCap("get.perDayUnit")}

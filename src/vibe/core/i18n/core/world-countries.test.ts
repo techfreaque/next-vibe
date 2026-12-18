@@ -453,7 +453,8 @@ describe("routing, SEO, defaults and ERP profiles remain unchanged", () => {
       expect(info.symbol).toBe("$");
       expect(info.timezone).toBe("UTC");
       expect(getDefaultTimezone(`en-${code}`)).toBe("UTC");
-      expect(toIntlLocale(`en-${code}`)).toBe(`en-${code}`);
+      // No countryInfo: formats as the bare language, like GLOBAL.
+      expect(toIntlLocale(`en-${code}`)).toBe("en");
       expect(formatCurrency(8, info.currency, `en-${code}`)).toContain("8");
       const sub = productsRepository.getProduct(
         ProductIds.SUBSCRIPTION,

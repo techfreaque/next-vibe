@@ -269,13 +269,47 @@ export function languageForCountry(
 }
 
 /**
- * BCP 47 tag for Intl formatters. Keeps the region so regional conventions
- * apply (en-IN and hi-IN group digits as 12,34,567). GLOBAL is not a region,
- * so a GLOBAL locale formats as the bare language. Hindi pins Western digits.
+ * BCP 47 tag for Intl formatters. Keeps the region only where the country
+ * speaks the language (en-IN and hi-IN group digits as 12,34,567, de-AT,
+ * fr-CA). A cross pair such as en-FR, en-PL or es-DE formats as the bare
+ * language: Bun's ICU has no data for those tags and falls back to the
+ * language, while Chrome ships them (en-FR: "12 345,67"), so SSR and
+ * hydration rendered different numbers and dates (React #418, prod
+ * Dq8rChOlQ17sETPL). Countries without countryInfo and GLOBAL format as the
+ * bare language too. Hindi pins Western digits.
  */
 export function toIntlLocale(locale: CountryLanguage): string {
-  const tag = htmlLang(locale);
-  return getLanguageFromLocale(locale) === "hi" ? `${tag}-u-nu-latn` : tag;
+  const { language, country } = getLanguageAndCountryFromLocale(locale);
+  const tag =
+    hasCountryInfo(country) &&
+    country !== "GLOBAL" &&
+    countryInfoLanguages(country).includes(language)
+      ? locale
+      : language;
+  return language === "hi" ? `${tag}-u-nu-latn` : tag;
+}
+
+/**
+ * toIntlLocale for helpers typed as plain `string`: an app locale
+ * (`en-FR`, `de-GLOBAL`) gets the stable tag, any other BCP 47 tag passes
+ * through unchanged.
+ */
+export function stableIntlLocale(locale: string): string {
+  const [languagePart, countryPart, ...rest] = locale.split("-");
+  const language =
+    languagePart === undefined ? undefined : LANGUAGE_MAP.get(languagePart);
+  const country =
+    countryPart === undefined ? undefined : COUNTRY_MAP.get(countryPart);
+  return rest.length === 0 && language && country
+    ? toIntlLocale(`${language}-${country}`)
+    : locale;
+}
+
+const COUNTRY_LANGUAGES: ReadonlyMap<Countries, readonly Languages[]> =
+  new Map(availableCountries.map((info) => [info.code, info.languages]));
+
+function countryInfoLanguages(country: Countries): readonly Languages[] {
+  return COUNTRY_LANGUAGES.get(country) ?? [];
 }
 
 /** `<html lang>` value: hi-IN, en-IN, de-DE; a GLOBAL locale is the bare language. */

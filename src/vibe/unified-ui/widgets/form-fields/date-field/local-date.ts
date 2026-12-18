@@ -1,11 +1,12 @@
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { parseFormDate } from "../_shared/date-value";
 
 /** Numeric calendar date in the viewer's locale (26.11.2026, 11/26/2026). */
 export function createCalendarDateFormatter(
   locale: CountryLanguage,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -20,7 +21,7 @@ export function createCalendarDateFormatter(
 export function createCalendarDateDisplayFormatter(
   locale: string,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -42,14 +43,14 @@ function monthNamesFor(locale: string): Map<string, number> {
   for (let month = 0; month < 12; month++) {
     const date = new Date(2026, month, 15);
     for (const style of styles) {
-      const inDate = new Intl.DateTimeFormat(locale, {
+      const inDate = new Intl.DateTimeFormat(stableIntlLocale(locale), {
         day: "numeric",
         month: style,
         year: "numeric",
       })
         .formatToParts(date)
         .find(({ type }) => type === "month")?.value;
-      const standalone = new Intl.DateTimeFormat(locale, {
+      const standalone = new Intl.DateTimeFormat(stableIntlLocale(locale), {
         month: style,
       }).format(date);
       for (const name of [inDate, standalone]) {

@@ -4,6 +4,7 @@
  */
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { formatMoney } from "../_shared/format-money";
 import type { AnalyticsBucket } from "./enum";
 
@@ -27,7 +28,7 @@ export interface AnalyticsFormatOptions {
 }
 
 function intlLocale(locale: CountryLanguage): string {
-  return locale;
+  return toIntlLocale(locale);
 }
 
 /** Format a metric value. `percent` expects a ratio (0.25 = 25%). */

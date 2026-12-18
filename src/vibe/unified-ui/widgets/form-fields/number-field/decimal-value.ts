@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { exactNumberFormat } from "../../../_shared/format-number";
 
 export type DecimalPresentation = "quantity" | "money" | "percent";
@@ -21,12 +22,12 @@ export function decimalInputText(
     // The edit view always exposes the full stored number.
     const digits =
       currency && /^[a-z]{3}$/i.test(currency)
-        ? new Intl.NumberFormat(locale, {
+        ? new Intl.NumberFormat(toIntlLocale(locale), {
             style: "currency",
             currency,
           }).resolvedOptions().maximumFractionDigits
         : 2;
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(toIntlLocale(locale), {
       useGrouping: false,
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
@@ -48,7 +49,7 @@ export function parseDecimalInput(
   locale: CountryLanguage,
   presentation: DecimalPresentation,
 ): number {
-  const formatter = new Intl.NumberFormat(locale);
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale));
   const parts = formatter.formatToParts(-1_234_567.5);
   const separator = parts.find(({ type }) => type === "decimal")?.value ?? ".";
   const group = parts.find(({ type }) => type === "group")?.value;
