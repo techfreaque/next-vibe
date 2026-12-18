@@ -149,6 +149,58 @@ describe("buildSkewedBundleAsset", () => {
     ).toBe("/_next/static/chunks/274293-44eaf09fcde8c13f.js");
   });
 
+  const missingFactory = Object.assign(
+    new TypeError("Cannot read properties of undefined (reading 'call')"),
+    {
+      stack:
+        "TypeError: Cannot read properties of undefined (reading 'call')\n    at o (https://unbottled.ai/_next/static/chunks/webpack-c941f9ab8f887b8e.js:1:169)\n    at https://unbottled.ai/_next/static/chunks/514818-2cd9c5ec512c1b0a.js:1:29243\n    at https://unbottled.ai/_next/static/chunks/983366-17a40114f686c48a.js:1:4657\n    at o.a (https://unbottled.ai/_next/static/chunks/webpack-c941f9ab8f887b8e.js:1:721)",
+    },
+  );
+  const r1218nRuntime = (id: string): string =>
+    id === "983366"
+      ? "static/chunks/983366-217665c05fc5b686.js"
+      : "static/chunks/514818-2cd9c5ec512c1b0a.js";
+
+  it("names a live-build chunk whose module the old runtime has no factory for (prod oyy4WrY6gAfJW6hU)", () => {
+    expect(buildSkewedBundleAsset(missingFactory, r1218nRuntime)).toBe(
+      "/_next/static/chunks/983366-17a40114f686c48a.js",
+    );
+    expect(
+      buildSkewedBundleAsset(
+        Object.assign(
+          new TypeError("undefined is not an object (evaluating 'e[t].call')"),
+          {
+            stack:
+              "o@https://unbottled.ai/_next/static/chunks/webpack-c941f9ab8f887b8e.js:1:169\n@https://unbottled.ai/_next/static/chunks/983366-17a40114f686c48a.js:1:4657",
+          },
+        ),
+        r1218nRuntime,
+      ),
+    ).toBe("/_next/static/chunks/983366-17a40114f686c48a.js");
+  });
+
+  it("keeps a missing factory in the page's own chunks or outside webpack's require", () => {
+    expect(
+      buildSkewedBundleAsset(
+        missingFactory,
+        (id) =>
+          `static/chunks/${id === "983366" ? "983366-17a40114f686c48a" : "514818-2cd9c5ec512c1b0a"}.js`,
+      ),
+    ).toBeNull();
+    expect(
+      buildSkewedBundleAsset(
+        Object.assign(
+          new TypeError("Cannot read properties of undefined (reading 'call')"),
+          {
+            stack:
+              "TypeError: Cannot read properties of undefined (reading 'call')\n    at f (https://unbottled.ai/_next/static/chunks/983366-17a40114f686c48a.js:1:4657)",
+          },
+        ),
+        r1218nRuntime,
+      ),
+    ).toBeNull();
+  });
+
   it("leaves real bugs in the page's own chunks and unknown runtimes alone", () => {
     expect(
       buildSkewedBundleAsset(skew, () => "static/chunks/274293-44eaf09fcde8c13f.js"),
