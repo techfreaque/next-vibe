@@ -385457,7 +385457,7 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}, {}]
+                  "checks": [{}]
                 },
                 "type": "string"
               }
@@ -385478,7 +385478,7 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}, {}]
+                  "checks": [{}]
                 },
                 "type": "string"
               }

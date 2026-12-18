@@ -799,6 +799,8 @@ export const templateMetadataMap: Record<
     path: "src/payment/risk/protective-refund/email.tsx",
     exampleProps: {
       cryptoUrl: "https://example.test/en-GB/subscription/buy",
+      appealUrl:
+        "https://example.test/en-GB/subscription/history#protective-refund-appeals",
       refundAmountMinor: 1250,
       refundCurrency: "GBP",
     },

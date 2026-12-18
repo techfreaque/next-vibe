@@ -514159,7 +514159,8 @@
                                     "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                     "PRIOR_REFUNDS": "signal.priorRefunds",
                                     "PRIOR_DISPUTES": "signal.priorDisputes",
-                                    "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                    "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                    "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                                   }
                                 },
                                 "type": "enum",
@@ -514187,7 +514188,8 @@
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
-                                  "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                  "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                                 },
                                 "options": [
                                   "signal.processor",
@@ -514213,7 +514215,8 @@
                                   "signal.relatedAccounts",
                                   "signal.priorRefunds",
                                   "signal.priorDisputes",
-                                  "signal.confirmedFraud"
+                                  "signal.confirmedFraud",
+                                  "signal.packUnusedSubscription"
                                 ]
                               },
                               "points": {
@@ -514426,7 +514429,8 @@
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
-                                  "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                  "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                                 }
                               },
                               "type": "enum",
@@ -514454,7 +514458,8 @@
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
-                                "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                               },
                               "options": [
                                 "signal.processor",
@@ -514480,7 +514485,8 @@
                                 "signal.relatedAccounts",
                                 "signal.priorRefunds",
                                 "signal.priorDisputes",
-                                "signal.confirmedFraud"
+                                "signal.confirmedFraud",
+                                "signal.packUnusedSubscription"
                               ]
                             },
                             "points": {
@@ -515449,7 +515455,8 @@
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                   "PRIOR_REFUNDS": "signal.priorRefunds",
                                   "PRIOR_DISPUTES": "signal.priorDisputes",
-                                  "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                  "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                  "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                                 }
                               },
                               "type": "enum",
@@ -515477,7 +515484,8 @@
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
-                                "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                               },
                               "options": [
                                 "signal.processor",
@@ -515503,7 +515511,8 @@
                                 "signal.relatedAccounts",
                                 "signal.priorRefunds",
                                 "signal.priorDisputes",
-                                "signal.confirmedFraud"
+                                "signal.confirmedFraud",
+                                "signal.packUnusedSubscription"
                               ]
                             },
                             "points": {
@@ -515716,7 +515725,8 @@
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
                                 "PRIOR_REFUNDS": "signal.priorRefunds",
                                 "PRIOR_DISPUTES": "signal.priorDisputes",
-                                "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                                "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                               }
                             },
                             "type": "enum",
@@ -515744,7 +515754,8 @@
                               "RELATED_ACCOUNTS": "signal.relatedAccounts",
                               "PRIOR_REFUNDS": "signal.priorRefunds",
                               "PRIOR_DISPUTES": "signal.priorDisputes",
-                              "CONFIRMED_FRAUD": "signal.confirmedFraud"
+                              "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                              "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription"
                             },
                             "options": [
                               "signal.processor",
@@ -515770,7 +515781,8 @@
                               "signal.relatedAccounts",
                               "signal.priorRefunds",
                               "signal.priorDisputes",
-                              "signal.confirmedFraud"
+                              "signal.confirmedFraud",
+                              "signal.packUnusedSubscription"
                             ]
                           },
                           "points": {
@@ -750298,7 +750310,7 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}, {}]
+                  "checks": [{}]
                 },
                 "type": "string"
               }
@@ -750319,7 +750331,7 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}, {}]
+                  "checks": [{}]
                 },
                 "type": "string"
               }
