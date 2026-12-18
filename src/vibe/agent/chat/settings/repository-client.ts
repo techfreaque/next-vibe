@@ -16,6 +16,7 @@ import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import type { ChatModelId } from "../../ai-stream/models";
 import {
   getBestChatModel,
+  pickedChatModelId,
   resolveChatModelForUser,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
@@ -491,8 +492,13 @@ export class ChatSettingsRepositoryClient {
     if (!variant) {
       return null;
     }
+    // The variant's own pick, even when this client cannot serve it: the
+    // stream must name that model so the server refuses it by name instead
+    // of the send going out without a model (and running another one).
     return (
-      getBestChatModel(variant.modelSelection, user, availability)?.id ?? null
+      pickedChatModelId(variant.modelSelection, user, availability) ??
+      getBestChatModel(variant.modelSelection, user, availability)?.id ??
+      null
     );
   }
 

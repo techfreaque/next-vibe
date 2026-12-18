@@ -66,6 +66,19 @@ describe("ChatSettingsRepositoryClient.resolveVariantModelId", () => {
     ).toBe(ChatModelId.UNCENSORED_LM_V1_2);
   });
 
+  it("keeps the Uncensored variant's own pick where this client cannot serve it", () => {
+    // Local dev has no uncensored.ai key: the send must still name the pick
+    // so the server refuses it by name instead of running another model.
+    expect(
+      ChatSettingsRepositoryClient.resolveVariantModelId({
+        favoriteId: "thea-uncensored",
+        skillId: "thea__uncensored",
+        user,
+        availability: { ...allProviders, uncensoredAI: false },
+      }),
+    ).toBe(ChatModelId.UNCENSORED_LM_V1_2);
+  });
+
   it.each(["thea", "hermes"])(
     "resolves the %s All-Seeing favorite to Neon",
     (skill) => {

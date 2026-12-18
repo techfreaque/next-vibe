@@ -40,6 +40,8 @@ import {
   chatModelSelectionSchema,
   filterChatModels,
   type getBestChatModel,
+  getChatModelById,
+  pickedChatModelId,
 } from "../../../ai-stream/models";
 import { ChatModelId, compactTriggerSchema } from "../../../ai-stream/models";
 import {
@@ -1502,6 +1504,17 @@ export function getBestChatModelForFavorite(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): ReturnType<typeof getBestChatModel> {
+  // A MANUAL pick is the model the favorite runs, even where this instance
+  // cannot serve it: the send names it and is refused by name, never run as
+  // the selection's filter match (Max 2026-12-18: never substitute).
+  const picked = pickedChatModelId(
+    favoriteModelSelection ?? skillModelSelection,
+    user,
+    availability,
+  );
+  if (picked) {
+    return getChatModelById(picked);
+  }
   return (
     filterChatModelsForFavorite(
       favoriteModelSelection,

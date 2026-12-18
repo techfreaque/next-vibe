@@ -71,6 +71,7 @@ import {
   type ChatModelId,
   getBestChatModel,
   isRetiredChatModel,
+  pickedChatModelId,
   resolveChatModelForUser,
   resolveChatModelSuccessor,
 } from "../../models";
@@ -185,6 +186,18 @@ export function resolveChatModelId(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): ChatModelId | null {
+  // A MANUAL pick is that model (or its successor), never a filter match:
+  // the stream refuses an unservable pick by name before any charge (prod
+  // e2e 2026-12-18: the Uncensored variant's uncensored-lm pick ran as
+  // glm-5.3-uncensored where uncensored.ai had no key).
+  const favoritePick = pickedChatModelId(
+    favoriteModelSelection,
+    user,
+    availability,
+  );
+  if (favoritePick) {
+    return favoritePick;
+  }
   // Try favorite's modelSelection first
   if (favoriteModelSelection) {
     const best = getBestChatModel(favoriteModelSelection, user, availability);
@@ -193,6 +206,14 @@ export function resolveChatModelId(
     }
   }
 
+  const variantPick = pickedChatModelId(
+    skillVariantModelSelection,
+    user,
+    availability,
+  );
+  if (variantPick) {
+    return variantPick;
+  }
   // Fall back to skill variant's modelSelection
   if (skillVariantModelSelection) {
     const best = getBestChatModel(

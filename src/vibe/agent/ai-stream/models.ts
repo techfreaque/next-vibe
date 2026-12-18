@@ -781,6 +781,27 @@ export function filterChatModels(
   );
 }
 
+/**
+ * The model a MANUAL selection names: the pick, or its catalog successor when
+ * that one is servable (resolveChatModelForUser). Never another model: a
+ * pick that cannot run here is refused downstream by name, not replaced by
+ * the selection's filter match (Max 2026-12-18: never substitute). Null for
+ * FILTER selections and ids that are not chat models.
+ */
+export function pickedChatModelId(
+  selection: ChatModelSelection | null | undefined,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ChatModelId | null {
+  if (selection?.selectionType !== ModelSelectionType.MANUAL) {
+    return null;
+  }
+  const picked = z.enum(ChatModelId).safeParse(selection.manualModelId);
+  return picked.success
+    ? resolveChatModelForUser(picked.data, user, availability)
+    : null;
+}
+
 /** Get best chat model from a selection. */
 export function getBestChatModel(
   selection: ChatModelSelection,

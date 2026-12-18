@@ -1,0 +1,90 @@
+/**
+ * A MANUAL model pick resolves to that model (or its successor), never to the
+ * selection's filter match. The stream then refuses an unservable pick by name
+ * before any charge (Max 2026-12-18: never substitute a different model).
+ *
+ * Prod-like e2e 2026-12-18: the Uncensored variant's uncensored-lm pick ran as
+ * glm-5.3-uncensored on an instance without an uncensored.ai key.
+ */
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { describe, expect, it } from "vitest";
+
+import type { AgentEnvAvailability } from "../../../env-availability";
+import { ContentLevel, ModelSelectionType } from "../../../skills/enum";
+import { ChatModelId } from "../../models";
+import { resolveChatModelId } from "./modality-resolver";
+
+const guest: JWTPublicPayloadType = {
+  isPublic: true,
+  leadId: "00000000-0000-4000-8000-000000000001",
+  roles: [UserPermissionRole.PUBLIC],
+};
+
+/** No uncensored.ai key, OpenUncensored configured (GLM 5.3 Uncensored servable). */
+const noUncensoredAi: AgentEnvAvailability = {
+  openRouter: true,
+  claudeCode: false,
+  voice: false,
+  braveSearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
+  kagiSearch: false,
+  anySearch: false,
+  uncensoredAI: false,
+  freedomGPT: false,
+  gabAI: false,
+  veniceAI: true,
+  nanoGPT: true,
+  openUncensored: true,
+  scrappey: false,
+  openAiImages: false,
+  openAiStt: false,
+  replicate: false,
+  falAi: false,
+  modelsLab: false,
+  edenAiStt: false,
+  deepgram: false,
+  openAiTts: false,
+  edenAiTts: false,
+  elevenlabs: false,
+  unbottledSystem: false,
+  unbottledForce: false,
+};
+
+const uncensoredPick = {
+  selectionType: ModelSelectionType.MANUAL,
+  manualModelId: ChatModelId.UNCENSORED_LM_V1_2,
+  contentRange: { min: ContentLevel.UNCENSORED, max: ContentLevel.UNCENSORED },
+};
+
+describe("resolveChatModelId: manual picks", () => {
+  it("keeps a favorite's unservable pick instead of the filter's best match", () => {
+    expect(
+      resolveChatModelId(uncensoredPick, undefined, guest, noUncensoredAi),
+    ).toBe(ChatModelId.UNCENSORED_LM_V1_2);
+  });
+
+  it("keeps a skill variant's unservable pick instead of the filter's best match", () => {
+    expect(
+      resolveChatModelId(undefined, uncensoredPick, guest, noUncensoredAi),
+    ).toBe(ChatModelId.UNCENSORED_LM_V1_2);
+  });
+
+  it("still resolves a FILTER selection to its best servable match", () => {
+    expect(
+      resolveChatModelId(
+        {
+          selectionType: ModelSelectionType.FILTERS,
+          contentRange: {
+            min: ContentLevel.UNCENSORED,
+            max: ContentLevel.UNCENSORED,
+          },
+        },
+        undefined,
+        guest,
+        noUncensoredAi,
+      ),
+    ).not.toBeNull();
+  });
+});
