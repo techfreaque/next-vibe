@@ -20,6 +20,7 @@ import {
   type LanguageModelV4,
   type LanguageModelV4CallOptions,
 } from "@ai-sdk/provider";
+import { isAbortError } from "@ai-sdk/provider-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -53,6 +54,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import type { AiStreamT } from "../../stream/i18n";
 import { upstreamHttpAttempt } from "../errors/error-utils";
+import { isStreamAbort } from "./constants";
 import { ProviderFactory } from "./infra";
 import type { TurnTiming } from "./turn-timing";
 
@@ -280,7 +282,10 @@ export function logRouteRefusalOutcome(
     outcome.ending === "next-route-failed" &&
     outcome.nextError !== null &&
     outcome.replacementStream === undefined &&
-    !APICallError.isInstance(outcome.nextError)
+    !APICallError.isInstance(outcome.nextError) &&
+    // A stop or closed client while the next route started is no failure.
+    !isAbortError(outcome.nextError) &&
+    !isStreamAbort(outcome.nextError)
   ) {
     context.logger.error(
       "[Route failover] Next route failed before its provider answered",

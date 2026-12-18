@@ -1040,5 +1040,23 @@ describe("next route that fails before its provider answers", () => {
       expect.objectContaining({ kind: "content-policy" }),
     );
     expect(info).not.toHaveBeenCalled();
+
+    error.mockClear();
+    const abort = new Error("aborted");
+    abort.name = "AbortError";
+    logRouteRefusalOutcome(
+      sonnet,
+      {
+        kind: "content-policy",
+        recovered: false,
+        ending: "next-route-failed",
+        error: new Error("Provider content filter before any output"),
+        nextError: abort,
+      },
+      context,
+      aiml,
+    );
+    // A stop while the next route started is not a failover failure.
+    expect(error).not.toHaveBeenCalled();
   });
 });
