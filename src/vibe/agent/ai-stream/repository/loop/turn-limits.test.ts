@@ -27,6 +27,7 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1072,6 +1073,41 @@ it("counts a discovered tool's refusal once the model's next request carried it"
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
     expect.objectContaining({ toolName: "generate_image", errorCode: 400 }),
+  );
+});
+
+it("counts an unknown tool name once the model's next request carried the catalog miss", async () => {
+  // Prod 2026-12-18 XUwrUQfnqxm3WfFy: UncensoredLM called a tool "upload";
+  // the result told it to look the name up with tool-help.
+  const timing = new TurnTiming(performance.now());
+  const { loop } = makeToolLoop({
+    creditBalance: 100_000,
+    timing,
+    recording: [{ toolName: "generate_image", args: { prompt: "A goldfinch." } }],
+  });
+  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    withRouteFailureSource(
+      fail({
+        message: t("errors.toolExecutionErrorDetail", {
+          error: 'Tool "upload" was not found. Use tool-help to find the registered tool name and try again.',
+        }),
+        errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+      }),
+      "handler-result",
+      "tool-route-not-in-local-catalog",
+    ),
+  );
+  const warn = spyOn(loop.p.logger, "warn");
+  const info = spyOn(loop.p.logger, "info");
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
+    expect.objectContaining({ errorCode: 400 }),
   );
 });
 

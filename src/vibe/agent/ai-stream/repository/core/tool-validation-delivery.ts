@@ -133,12 +133,16 @@ export function wireToolValidationReceipts(
       }
       const error = errorResponseSchema.safeParse(decoded.data).data;
       // Argument refusals: schema validation, or a handler's bad request
-      // (e.g. a reference image sent to a text-only image model), and the
-      // credits layer's refusal of a paid tool call.
+      // (e.g. a reference image sent to a text-only image model), a tool
+      // name the catalog does not know (invalid request, names tool-help),
+      // and the credits layer's refusal of a paid tool call. Only receipts
+      // the loop registered for the call are ever matched.
       if (
         error?.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
         error?.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey ||
+        error?.errorType.errorKey ===
+          ErrorResponseTypes.INVALID_REQUEST_ERROR.errorKey ||
         error?.errorType.errorKey ===
           ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
       ) {

@@ -1807,10 +1807,14 @@ async function executeFallbackTool(
       // A refused argument (e.g. a reference image for a text-only model)
       // reaches the model as its tool result (fallback-tool-outputs.ts), like
       // a native call's. Count it once the next request carried it.
+      // A tool name the catalog does not know is the same kind of mistake:
+      // the result names tool-help, and the model reads it on its next step.
+      // Prod 2026-12-18 XUwrUQfnqxm3WfFy: UncensoredLM called "upload".
       const argumentRefusal =
         result.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey ||
         result.errorType.errorKey ===
-          ErrorResponseTypes.VALIDATION_ERROR.errorKey;
+          ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
+        failureSource?.denialCode === "tool-route-not-in-local-catalog";
       // A credit refusal its endpoint decided and recorded (route credit
       // precheck, media hold: the turn's own model hold stays reserved for
       // its next step) reaches the model the same way. Prod NfGuLa
