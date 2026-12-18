@@ -14,10 +14,15 @@
 
 import {
   createEventStreamParser,
+  EVENT_STREAM_ACK_PARAM,
   EVENT_STREAM_CLOSE_EVENT,
   EVENT_STREAM_ID_PARAM,
+  EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_OPEN_EVENT,
   EVENT_STREAM_PATH,
+  LONG_POLL_HOLD_MS,
+  type LongPollResponse,
+  longPollResponseSchema,
   MAX_EVENT_STREAM_FRAMES_PER_POST,
   parseEventStreamClose,
   parseEventStreamOpen,
@@ -27,6 +32,12 @@ const CONNECTING = 0;
 const OPEN = 1;
 const CLOSING = 2;
 const CLOSED = 3;
+
+/**
+ * An open event still missing after this long is held by the path, not slow:
+ * our hub writes it (with 2 KB padding) as soon as the request arrives.
+ */
+const BUFFERED_STREAM_MIN_WAIT_MS = 4_000;
 
 /** Browser close code for a connection that ended without a close frame. */
 const ABNORMAL_CLOSE_CODE = 1006;
@@ -134,17 +145,30 @@ export class EventStreamSocket implements RealtimeSocket {
     if (this.state === CLOSING || this.state === CLOSED) {
       return;
     }
+    if (
+      this.state === CONNECTING &&
+      this.requestedAt !== null &&
+      Date.now() - this.requestedAt >= BUFFERED_STREAM_MIN_WAIT_MS
+    ) {
+      // The page gave up waiting for the open event of a stream it asked
+      // for: something on the path holds streaming bodies.
+      noteBufferedEventStream();
+    }
     this.state = CLOSING;
     this.abort.abort();
     // A WebSocket reports its own close() asynchronously too.
     setTimeout(() => this.finish(code, reason, true), 0);
   }
 
+  /** When the stream request went out (null before). */
+  private requestedAt: number | null = null;
+
   private async read(): Promise<void> {
     if (this.state !== CONNECTING) {
       return;
     }
     let response: Response;
+    this.requestedAt = Date.now();
     try {
       // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's HTTP fallback), not an endpoint call
       response = await fetch(this.url, {
@@ -205,6 +229,10 @@ export class EventStreamSocket implements RealtimeSocket {
       this.finish(closeFrame.code, closeFrame.reason, true);
       return;
     }
+    if (this.state !== OPEN) {
+      // The body ended before the open event: held and then cut.
+      noteBufferedEventStream();
+    }
     this.fail(
       this.state === OPEN ? "event-stream-ended" : "event-stream-no-open",
     );
@@ -217,27 +245,12 @@ export class EventStreamSocket implements RealtimeSocket {
     }
     this.posting = true;
     const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
-    const target = new URL(this.url);
-    target.pathname = EVENT_STREAM_PATH;
-    target.search = "";
-    target.searchParams.set(EVENT_STREAM_ID_PARAM, this.streamId);
-    let status: number | null = null;
-    try {
-      // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's send() over HTTP), not an endpoint call
-      const response = await fetch(target.toString(), {
-        method: "POST",
-        // text/plain keeps the same-origin request free of a preflight.
-        headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body: JSON.stringify(frames),
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: this.abort.signal,
-      });
-      status = response.status;
-      void response.body?.cancel().catch(() => undefined);
-    } catch {
-      status = null;
-    }
+    const status = await postStreamFrames(
+      this.url,
+      this.streamId,
+      frames,
+      this.abort.signal,
+    );
     this.posting = false;
     if (this.state !== OPEN) {
       return;
@@ -275,5 +288,296 @@ export class EventStreamSocket implements RealtimeSocket {
   }
 }
 
+/** POST frames to a stream's sink; the HTTP status, or null on no answer. */
+async function postStreamFrames(
+  streamUrl: string,
+  streamId: string,
+  frames: string[],
+  signal: AbortSignal,
+): Promise<number | null> {
+  const target = new URL(streamUrl);
+  target.pathname = EVENT_STREAM_PATH;
+  target.search = "";
+  target.searchParams.set(EVENT_STREAM_ID_PARAM, streamId);
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's send() over HTTP), not an endpoint call
+    const response = await fetch(target.toString(), {
+      method: "POST",
+      // text/plain keeps the same-origin request free of a preflight.
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify(frames),
+      credentials: "same-origin",
+      cache: "no-store",
+      signal,
+    });
+    void response.body?.cancel().catch(() => undefined);
+    return response.status;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// LONG-POLL MODE
+// ============================================================================
+
+/**
+ * Set once a streaming `/ws/events` response never delivered its open event
+ * (the page closed it while connecting, or the body ended first). Every
+ * later event stream of this page polls instead: UC Browser's speed-mode
+ * proxy holds a streaming body until it ends, while short complete
+ * responses pass (prod kFmo4rJKgq-5Ab6F / G4sEpYjef4Bkwej8, 2026-12-18).
+ */
+let bufferedEventStreamSeen = false;
+
+function noteBufferedEventStream(): void {
+  bufferedEventStreamSeen = true;
+}
+
+/** Test seam: which mode the next event stream uses, and a reset. */
+export function describeEventStreamMode(): "stream" | "long-poll" {
+  return bufferedEventStreamSeen ? "long-poll" : "stream";
+}
+
+export function resetEventStreamModeForTests(): void {
+  bufferedEventStreamSeen = false;
+}
+
+/** A poll answer lost on the way is asked again once before giving up. */
+const LONG_POLL_RETRY_DELAY_MS = 1_000;
+/** Longest one poll may take: the hub's hold plus the round trip. */
+const LONG_POLL_REQUEST_LIMIT_MS = LONG_POLL_HOLD_MS + 15_000;
+
+/**
+ * The same WebSocket look-alike over short complete responses: open with
+ * `GET /ws/events?…&lp=1`, then poll with the highest sequence applied.
+ * Frames go out by the same POST as the streaming mode.
+ */
+export class LongPollEventStreamSocket implements RealtimeSocket {
+  private state = CONNECTING;
+  private streamId: string | null = null;
+  private ack = 0;
+  private readonly abort = new AbortController();
+  private readonly outbox: string[] = [];
+  private posting = false;
+  private readonly listeners = new Map<
+    "open" | "error" | "message" | "close",
+    Set<(event: AnyRealtimeEvent) => void>
+  >();
+
+  constructor(private readonly url: string) {
+    queueMicrotask(() => {
+      void this.run();
+    });
+  }
+
+  get readyState(): number {
+    return this.state;
+  }
+
+  addEventListener(type: "open" | "error", listener: () => void): void;
+  addEventListener(
+    type: "message",
+    listener: (event: RealtimeMessageEvent) => void,
+  ): void;
+  addEventListener(
+    type: "close",
+    listener: (event: RealtimeCloseEvent) => void,
+  ): void;
+  addEventListener(
+    type: "open" | "error" | "message" | "close",
+    listener: (event: AnyRealtimeEvent) => void,
+  ): void {
+    const set = this.listeners.get(type) ?? new Set();
+    set.add(listener);
+    this.listeners.set(type, set);
+  }
+
+  private emit(
+    type: "open" | "error" | "message" | "close",
+    event: Partial<AnyRealtimeEvent> = {},
+  ): void {
+    const full: AnyRealtimeEvent = {
+      data: event.data ?? "",
+      code: event.code ?? 0,
+      reason: event.reason ?? "",
+      wasClean: event.wasClean ?? true,
+    };
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener(full);
+    }
+  }
+
+  send(data: string): void {
+    if (this.state !== OPEN) {
+      return;
+    }
+    this.outbox.push(data);
+    void this.flush();
+  }
+
+  close(code = 1000, reason = ""): void {
+    if (this.state === CLOSING || this.state === CLOSED) {
+      return;
+    }
+    this.state = CLOSING;
+    this.abort.abort();
+    setTimeout(() => this.finish(code, reason, true), 0);
+  }
+
+  private pollUrl(): string {
+    const target = new URL(this.url);
+    target.search = "";
+    target.searchParams.set(EVENT_STREAM_LONG_POLL_PARAM, "1");
+    target.searchParams.set(EVENT_STREAM_ID_PARAM, this.streamId ?? "");
+    target.searchParams.set(EVENT_STREAM_ACK_PARAM, String(this.ack));
+    return target.toString();
+  }
+
+  /** One request; the parsed answer, an HTTP status, or "network". */
+  private async request(
+    url: string,
+  ): Promise<LongPollResponse | number | "network"> {
+    const limit = new AbortController();
+    const timer = setTimeout(() => limit.abort(), LONG_POLL_REQUEST_LIMIT_MS);
+    const stop = (): void => limit.abort();
+    this.abort.signal.addEventListener("abort", stop, { once: true });
+    try {
+      // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (long-poll fallback of the WebSocket), not an endpoint call
+      const response = await fetch(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: limit.signal,
+      });
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => undefined);
+        return response.status;
+      }
+      const parsed = longPollResponseSchema.safeParse(await response.json());
+      return parsed.success ? parsed.data : "network";
+    } catch {
+      return "network";
+    } finally {
+      clearTimeout(timer);
+      this.abort.signal.removeEventListener("abort", stop);
+    }
+  }
+
+  private async run(): Promise<void> {
+    if (this.state !== CONNECTING) {
+      return;
+    }
+    const opening = new URL(this.url);
+    opening.searchParams.set(EVENT_STREAM_LONG_POLL_PARAM, "1");
+    const first = await this.request(opening.toString());
+    if (this.state !== CONNECTING) {
+      return;
+    }
+    if (typeof first !== "object") {
+      this.fail(
+        first === "network"
+          ? "long-poll-network"
+          : `long-poll-http-${String(first)}`,
+      );
+      return;
+    }
+    this.streamId = first.streamId;
+    this.state = OPEN;
+    this.emit("open");
+    let answer: LongPollResponse | number | "network" = first;
+    let retried = false;
+    while (this.state === OPEN) {
+      if (typeof answer === "object") {
+        retried = false;
+        this.deliver(answer);
+        if (answer.close !== null) {
+          this.finish(answer.close.code, answer.close.reason, true);
+          return;
+        }
+      } else if (answer === "network" && !retried) {
+        // The hub keeps every unacknowledged frame: asking again is safe.
+        retried = true;
+        await new Promise((resolve) => {
+          setTimeout(resolve, LONG_POLL_RETRY_DELAY_MS);
+        });
+      } else {
+        this.fail(
+          answer === "network"
+            ? "long-poll-network"
+            : `long-poll-http-${String(answer)}`,
+        );
+        return;
+      }
+      if (this.state !== OPEN) {
+        return;
+      }
+      answer = await this.request(this.pollUrl());
+    }
+  }
+
+  private deliver(answer: LongPollResponse): void {
+    for (const frame of answer.frames) {
+      if (this.state !== OPEN) {
+        return;
+      }
+      if (frame.seq <= this.ack) {
+        continue; // already applied: an answer that was lost and resent
+      }
+      this.ack = frame.seq;
+      this.emit("message", { data: frame.data });
+    }
+  }
+
+  private async flush(): Promise<void> {
+    if (this.posting || this.outbox.length === 0 || this.streamId === null) {
+      return;
+    }
+    this.posting = true;
+    const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
+    const status = await postStreamFrames(
+      this.url,
+      this.streamId,
+      frames,
+      this.abort.signal,
+    );
+    this.posting = false;
+    if (this.state !== OPEN) {
+      return;
+    }
+    if (status === null || status < 200 || status >= 300) {
+      this.abort.abort();
+      this.fail(
+        status === null
+          ? "long-poll-post-network"
+          : `long-poll-post-http-${String(status)}`,
+      );
+      return;
+    }
+    void this.flush();
+  }
+
+  private fail(reason: string): void {
+    if (this.state === CLOSED) {
+      return;
+    }
+    this.emit("error");
+    this.finish(ABNORMAL_CLOSE_CODE, reason, false);
+  }
+
+  private finish(code: number, reason: string, wasClean: boolean): void {
+    if (this.state === CLOSED) {
+      return;
+    }
+    this.state = CLOSED;
+    this.abort.abort();
+    this.emit("close", { code, reason, wasClean });
+  }
+}
+
+/** Streams by default; polls once this page saw a stream held back. */
 export const createEventStreamSocket: EventStreamSocketFactory = (url) =>
-  new EventStreamSocket(url);
+  bufferedEventStreamSeen
+    ? new LongPollEventStreamSocket(url)
+    : new EventStreamSocket(url);

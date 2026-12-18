@@ -8,6 +8,9 @@
  * SSE-2 blocks the WebSocket on the "visitor's path": the client must move
  * to the event stream after two failed handshakes, receive every event, and
  * move back once a WebSocket opens again, with no event lost or doubled.
+ * LP-1 runs the long-poll mode (a path that holds streaming bodies until
+ * they end): the real long-poll socket opens, subscribes, receives every
+ * event in order, a lost answer is resent, and the drain's 1012 arrives.
  */
 
 import { createServer } from "node:net";
@@ -27,6 +30,7 @@ import type { EndpointLogger } from "../../logger/types";
 import {
   createEventStreamParser,
   EVENT_STREAM_PATH,
+  longPollResponseSchema,
   parseEventStreamOpen,
 } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
@@ -369,4 +373,67 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       unregister();
     }
   }, 40_000);
+
+  it("LP-1: long-poll mode delivers every event in order, resends a lost answer, closes 1012 on drain", async () => {
+    const channel = `user/${LEAD_ID}/ws-event-stream-long-poll`;
+    const { LongPollEventStreamSocket } = await import("../client/event-stream-socket");
+    const base = `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=long-poll-test-0001&rf=1&hb=1`;
+
+    // Raw: the first answer opens the stream with the heartbeat; an unknown
+    // stream answers 404; a poll that did not acknowledge gets the frame again.
+    const opened = await withLeadCookie(`${base}&lp=1`, {
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect(opened.status).toBe(200);
+    const first = longPollResponseSchema.parse(await opened.json());
+    expect(first.frames).toEqual([{ seq: 1, data: '{"type":"heartbeat"}' }]);
+    const again = await withLeadCookie(
+      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?lp=1&streamId=${first.streamId}&ack=0`,
+    );
+    expect(longPollResponseSchema.parse(await again.json()).frames[0]?.seq).toBe(1);
+    const unknown = await withLeadCookie(
+      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?lp=1&streamId=nope-nope-nope-nope&ack=0`,
+    );
+    expect(unknown.status).toBe(404);
+    server?.closeClients();
+    await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);
+
+    const socket = new LongPollEventStreamSocket(base);
+    const frames: string[] = [];
+    const closes: { code: number; reason: string }[] = [];
+    let opens = 0;
+    socket.addEventListener("open", () => {
+      opens++;
+      socket.send(subscribeFrame(channel));
+    });
+    socket.addEventListener("message", (event) => {
+      frames.push(String(event.data));
+    });
+    socket.addEventListener("close", (event) => {
+      closes.push({ code: event.code, reason: event.reason });
+    });
+    await waitFor(
+      () => frames.some((f) => f.startsWith('{"type":"subscribed"')),
+      5_000,
+    );
+    expect(opens).toBe(1);
+    expect(frames[0]).toBe('{"type":"heartbeat"}');
+    for (let token = 0; token < 40; token++) {
+      getLocalBroadcast()?.broadcastToAll(channel, "__event__", tokenEnvelope(channel, token));
+      if (token % 10 === 0) {
+        await delay(30);
+      }
+    }
+    const tokens = (): number[] =>
+      frames
+        .filter((f) => f.includes('"token"'))
+        .map((f) => Number(/"token":(\d+)/.exec(f)?.[1] ?? -1));
+    await waitFor(() => tokens().length >= 40, 5_000);
+    expect(tokens()).toEqual([...Array.from({ length: 40 }).keys()]);
+
+    expect(server?.closeClients()).toBe(1);
+    await waitFor(() => closes.length > 0, 5_000);
+    expect(frames.at(-1)).toBe('{"type":"server-restart","reason":"server-draining"}');
+    expect(closes).toEqual([{ code: 1012, reason: "server-draining" }]);
+  }, 20_000);
 });

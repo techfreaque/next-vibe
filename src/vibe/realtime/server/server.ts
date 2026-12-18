@@ -62,10 +62,15 @@ import {
   touchPeerSockets,
 } from "../../remote-connection/peer-presence";
 import {
+  EVENT_STREAM_ACK_PARAM,
   EVENT_STREAM_ID_PARAM,
+  EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_PATH,
   EVENT_STREAM_UNKNOWN,
   eventStreamPostBodySchema,
+  LONG_POLL_HOLD_MS,
+  LONG_POLL_IDLE_MS,
+  type LongPollResponse,
 } from "../core/event-stream";
 import {
   wsHandshakeRefusalCookie,
@@ -99,6 +104,7 @@ import {
 } from "./activity";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
+import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import { getPubSubAdapter } from "./pubsub/index";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
@@ -893,7 +899,45 @@ async function handleClientFrame(
 // ============================================================================
 
 /** Open /ws/events streams by id: a frame POST finds its stream here. */
-const eventStreams = new Map<string, EventStreamPeer>();
+const eventStreams = new Map<string, EventStreamPeer | LongPollPeer>();
+
+function longPollResponse(streamId: string, result: LongPollResult): Response {
+  const body: LongPollResponse = { streamId, ...result };
+  return Response.json(body, {
+    status: 200,
+    headers: { "Cache-Control": "no-store, no-transform" },
+  });
+}
+
+/** One poll of an open long-poll stream (`lp=1&streamId=…&ack=N`). */
+async function pollLongPollStream(
+  req: Request,
+  url: URL,
+  suspendIdleTimeout: () => void,
+): Promise<Response> {
+  if (isCrossSiteStreamRequest(req, url)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const streamId = url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "";
+  const peer = eventStreams.get(streamId);
+  if (!(peer instanceof LongPollPeer)) {
+    // Another node holds the stream, or it already ended: the page
+    // reconnects and resubscribes from its cursors.
+    return Response.json(
+      { error: EVENT_STREAM_UNKNOWN },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const ack = Number(url.searchParams.get(EVENT_STREAM_ACK_PARAM) ?? "0");
+  peer.data.lastInboundAt = Date.now();
+  // The hold can outlast Bun's request idle timer.
+  suspendIdleTimeout();
+  const result = await peer.poll(
+    Number.isSafeInteger(ack) && ack >= 0 ? ack : 0,
+    req.signal,
+  );
+  return longPollResponse(streamId, result);
+}
 
 const EVENT_STREAM_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
@@ -1006,45 +1050,79 @@ async function openEventStream(
   }
   const connectedAt = Date.now();
   const streamId = newEventStreamId();
+  const longPoll = url.searchParams.get(EVENT_STREAM_LONG_POLL_PARAM) === "1";
+  const peerData: EventStreamPeer["data"] = {
+    user: auth.user,
+    socketAuthSource: auth.source,
+    channels: new Set<string>(),
+    connectedAt,
+    lastInboundAt: connectedAt,
+    pongCount: 0,
+    requestId,
+    restartFrame: url.searchParams.get("rf") === "1" || undefined,
+    browserHeartbeat: true,
+    browserHandshake: true,
+    eventStream: true,
+    upgradeEvidence: {
+      documentBuildId,
+      ingressRequestId,
+      previousSocketRequestId: firstDropRequestId,
+      initialChannelRequested: false,
+      clientRetried: clientRetry,
+      originRelation: eventStreamOriginRelation(req, url),
+    },
+    transportPeerPort: transportPeer?.port,
+    securityIp: securityClientIp(req.headers, transportPeer?.address),
+    userAgent: req.headers.get("user-agent") ?? undefined,
+  };
+  const onClosed = (
+    closed: EventStreamPeer | LongPollPeer,
+    code: number,
+    reason: string,
+  ): void => {
+    eventStreams.delete(closed.streamId);
+    wsClients.delete(closed);
+    const channelCount = closed.data.channels.size;
+    unsubscribeFromAll(closed);
+    logger.debug("[WS] Event stream closed", {
+      requestId: closed.data.requestId,
+      longPoll: closed instanceof LongPollPeer,
+      code,
+      reason,
+      connectedForMs: Date.now() - closed.data.connectedAt,
+      channelCount,
+    });
+  };
+  if (longPoll) {
+    const pollPeer = new LongPollPeer({
+      streamId,
+      data: peerData,
+      holdMs: LONG_POLL_HOLD_MS,
+      idleMs: LONG_POLL_IDLE_MS,
+      onClosed,
+    });
+    eventStreams.set(streamId, pollPeer);
+    wsClients.add(pollPeer);
+    recordWsOpen();
+    recordWsBrowserHeartbeatWrite(
+      pollPeer.data,
+      pollPeer.send(WS_BROWSER_HEARTBEAT_FRAME),
+      connectedAt,
+    );
+    logger.debug("[WS] Long-poll event stream opened", {
+      requestId,
+      firstDropRequestId,
+      documentBuildId,
+      ingressRequestId,
+      socketAuthSource: auth.source,
+    });
+    // The first answer opens the stream and carries the heartbeat.
+    return longPollResponse(streamId, await pollPeer.poll(0, req.signal));
+  }
   const peer = new EventStreamPeer({
     streamId,
-    data: {
-      user: auth.user,
-      socketAuthSource: auth.source,
-      channels: new Set<string>(),
-      connectedAt,
-      lastInboundAt: connectedAt,
-      pongCount: 0,
-      requestId,
-      restartFrame: url.searchParams.get("rf") === "1" || undefined,
-      browserHeartbeat: true,
-      browserHandshake: true,
-      eventStream: true,
-      upgradeEvidence: {
-        documentBuildId,
-        ingressRequestId,
-        previousSocketRequestId: firstDropRequestId,
-        initialChannelRequested: false,
-        clientRetried: clientRetry,
-        originRelation: eventStreamOriginRelation(req, url),
-      },
-      transportPeerPort: transportPeer?.port,
-      securityIp: securityClientIp(req.headers, transportPeer?.address),
-      userAgent: req.headers.get("user-agent") ?? undefined,
-    },
-    onClosed: (closed, code, reason): void => {
-      eventStreams.delete(closed.streamId);
-      wsClients.delete(closed);
-      const channelCount = closed.data.channels.size;
-      unsubscribeFromAll(closed);
-      logger.debug("[WS] Event stream closed", {
-        requestId: closed.data.requestId,
-        code,
-        reason,
-        connectedForMs: Date.now() - closed.data.connectedAt,
-        channelCount,
-      });
-    },
+    data: peerData,
+    onClosed,
   });
   eventStreams.set(streamId, peer);
   wsClients.add(peer);
@@ -1266,6 +1344,16 @@ export function startWebSocketServer(
       }
 
       // ── HTTP event stream: the fallback when the upgrade cannot pass ─────
+      if (
+        url.pathname === EVENT_STREAM_PATH &&
+        req.method === "GET" &&
+        url.searchParams.get(EVENT_STREAM_LONG_POLL_PARAM) === "1" &&
+        url.searchParams.has(EVENT_STREAM_ID_PARAM)
+      ) {
+        return await pollLongPollStream(req, url, () => {
+          bunServer.timeout(req, 0);
+        });
+      }
       if (url.pathname === EVENT_STREAM_PATH && req.method === "GET") {
         return await openEventStream(
           req,

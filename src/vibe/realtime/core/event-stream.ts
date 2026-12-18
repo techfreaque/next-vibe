@@ -25,6 +25,23 @@ export const EVENT_STREAM_OPEN_EVENT = "open";
 /** SSE event that carries the close code and reason before the body ends. */
 export const EVENT_STREAM_CLOSE_EVENT = "close";
 
+/**
+ * Long-poll mode of the same stream, for a path that buffers a streaming
+ * response until it ends (UC Browser's speed-mode proxy, prod kFmo4rJKgq-5Ab6F
+ * / G4sEpYjef4Bkwej8 2026-12-18: the open event never arrived within the
+ * page's 15 s deadline, short complete responses passed). `GET /ws/events`
+ * with `lp=1` opens a stream and answers at once; `lp=1&streamId=…&ack=N`
+ * waits up to LONG_POLL_HOLD_MS for frames after sequence N. The hub keeps
+ * unacknowledged frames, so a lost poll response loses nothing.
+ */
+export const EVENT_STREAM_LONG_POLL_PARAM = "lp";
+/** Highest frame sequence the page has applied (long-poll mode). */
+export const EVENT_STREAM_ACK_PARAM = "ack";
+/** How long one poll waits for a frame before answering empty. */
+export const LONG_POLL_HOLD_MS = 10_000;
+/** A long-poll stream with no poll for this long has lost its page. */
+export const LONG_POLL_IDLE_MS = 35_000;
+
 /** Frames one POST may carry (a reconnect resubscribes every channel). */
 export const MAX_EVENT_STREAM_FRAMES_PER_POST = 64;
 
@@ -50,6 +67,16 @@ export const eventStreamPostBodySchema = z
   .array(z.string().min(1))
   .min(1)
   .max(MAX_EVENT_STREAM_FRAMES_PER_POST);
+
+export const longPollResponseSchema = z.object({
+  streamId: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+  frames: z.array(
+    z.object({ seq: z.number().int().positive(), data: z.string() }),
+  ),
+  close: closePayloadSchema.nullable(),
+});
+
+export type LongPollResponse = z.infer<typeof longPollResponseSchema>;
 
 export type EventStreamOpenPayload = z.infer<typeof openPayloadSchema>;
 export type EventStreamClosePayload = z.infer<typeof closePayloadSchema>;
