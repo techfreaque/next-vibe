@@ -268,6 +268,13 @@ export const scrappeyEnvelopeSchema = z.object({
       "other-type",
     ])
     .optional(),
+  /**
+   * The out-of-range number itself (prod MKo8oQpjsbu4hhcg 2026-12-18: a
+   * Cloudflare-protected target, 200 from Scrappey with a full body, but a
+   * status outside 100-599). A bare number, safe to record; it tells a
+   * supplier sentinel (0) from an edge code (e.g. Cloudflare's 1xxx).
+   */
+  invalidTargetStatusValue: z.number().optional(),
 });
 
 export type ScrappeyEnvelope = z.infer<typeof scrappeyEnvelopeSchema>;
@@ -308,6 +315,10 @@ export function parseScrappeyBody(
       ({ path }) => path.join(".") === "solution.statusCode",
     );
     const invalidTargetStatusShape = issue ? statusShape(issue) : undefined;
+    const invalidTargetStatusValue =
+      typeof issue?.input === "number" && Number.isFinite(issue.input)
+        ? issue.input
+        : undefined;
     const statuslessPage =
       invalidTargetStatusShape === "missing" && parsed.error.issues.length === 1
         ? statuslessPageSchema.safeParse(body).data
@@ -320,6 +331,9 @@ export function parseScrappeyBody(
         ({ path }) => path.join(".") || "envelope",
       ),
       invalidTargetStatusShape,
+      ...(invalidTargetStatusValue !== undefined && {
+        invalidTargetStatusValue,
+      }),
     };
   } catch {
     return { outcome: "invalid-json" };

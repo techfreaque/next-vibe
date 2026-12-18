@@ -153,6 +153,7 @@ interface ScrapeResponseEvidence {
     | "other-string"
     | "number-outside-schema"
     | "other-type";
+  invalidTargetStatusValue?: number;
   solutionVerified?: boolean;
   proxyErrorCode?: string;
   supplierError?: ReturnType<typeof describeSupplierError>;
@@ -2352,6 +2353,7 @@ class FetchUrlService {
         evidence.solutionVerified = status?.solution?.verified;
         evidence.targetNetworkFailure = targetNetworkFailure(status?.error);
         evidence.invalidTargetStatusShape = envelope?.invalidTargetStatusShape;
+        evidence.invalidTargetStatusValue = envelope?.invalidTargetStatusValue;
         if (
           response.ok &&
           evidence.solutionVerified === true &&
