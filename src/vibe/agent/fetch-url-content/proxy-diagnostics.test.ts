@@ -3977,6 +3977,64 @@ describe("Quiet browser hedge", () => {
     }
   });
 
+  it("stops waiting for the quiet browser when our stand-in fetch reads a robots disallow (prod yM6fG744 20:43)", async () => {
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const directPaths: string[] = [];
+    const browserAborted = Promise.withResolvers<void>();
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://stand-in-robots-${crypto.randomUUID()}.test/land/offer`,
+        laneFetch(
+          () =>
+            Promise.resolve(
+              Response.json(
+                { error: "Scrappey failure", code: "CODE-0004" },
+                { status: 500 },
+              ),
+            ),
+          (signal) => {
+            signal?.addEventListener("abort", () => browserAborted.resolve(), {
+              once: true,
+            });
+            return hanging(signal);
+          },
+          seen,
+          (target) => {
+            directPaths.push(target.pathname);
+            return Promise.resolve(
+              target.pathname === "/robots.txt"
+                ? new Response("User-agent: *\nAllow: /\nDisallow: /land/\n", {
+                    headers: { "content-type": "text/plain" },
+                  })
+                : new Response("<main>should not be read</main>", {
+                    headers: { "content-type": "text/html" },
+                  }),
+            );
+          },
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        directLane: {
+          outcome: "robots-disallowed",
+          robotsPolicy: { decision: "disallow-pattern" },
+        },
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+          { mode: "request", ok: false },
+        ],
+      });
+      expect(seen).toEqual(["browser", "request"]);
+      expect(directPaths).toEqual(["/robots.txt"]);
+      await browserAborted.promise;
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("keeps waiting for the browser when the site answers our stand-in fetch with a refusal", async () => {
     const restore = withShortHedge();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);

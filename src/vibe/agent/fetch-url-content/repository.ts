@@ -200,6 +200,20 @@ function robotsPolicyTimedOut(
   );
 }
 
+/**
+ * The site's retrieved robots.txt disallows this path: the site's own answer
+ * to the request, the same one the direct-first lane returns.
+ */
+function isRetrievedRobotsDisallow(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "robots-disallowed" &&
+    (evidence.robotsPolicy?.decision === "disallow-all" ||
+      evidence.robotsPolicy?.decision === "disallow-pattern")
+  );
+}
+
 function scraperFailureKind(
   evidence: ScrapeResponseEvidence,
   timedOut: boolean,
@@ -1424,6 +1438,7 @@ class FetchUrlService {
         if (
           useScrapingBee &&
           scrappeyResult.directStandIn?.ok !== true &&
+          !isRetrievedRobotsDisallow(scrappeyResult.directStandIn?.evidence) &&
           this.secondaryProviderEligible(scrappeyResult)
         ) {
           const alternate = await this.fetchAlternatePage(
@@ -1453,7 +1468,8 @@ class FetchUrlService {
         const standInAnswered =
           standIn !== undefined &&
           (standIn.ok ||
-            standIn.evidence.outcome === "unsupported-content-type");
+            standIn.evidence.outcome === "unsupported-content-type" ||
+            isRetrievedRobotsDisallow(standIn.evidence));
         if (
           scraped.blockedByPolicy ||
           (tryScrappey &&
@@ -1977,10 +1993,16 @@ class FetchUrlService {
         // A file the page reader cannot open is the site's answer too
         // (prod b-eDW_6IS9ASqxXX 14:17: browser quiet to 50 s, our fetch
         // saw the binary file in 958 ms).
+        // A retrieved robots.txt disallow settles it as well: our lane will
+        // not read the page, so the caller gets the failure now (prod
+        // yM6fG744NllD3z5M 2026-12-18 20:43: request lane deadline at 37 s,
+        // our lane read the disallow in 502 ms, the browser lane then held
+        // the caller to its 50 s deadline).
         if (
           standIn.ok ||
           standIn.evidence.outcome === "policy-blocked" ||
-          standIn.evidence.outcome === "unsupported-content-type"
+          standIn.evidence.outcome === "unsupported-content-type" ||
+          isRetrievedRobotsDisallow(standIn.evidence)
         ) {
           browserCancel.abort();
           return {
@@ -3121,9 +3143,7 @@ export class FetchUrlContentRepository {
       if (
         phases.length === 0 &&
         failureStage === "direct-fetch" &&
-        result.directLane?.outcome === "robots-disallowed" &&
-        (result.directLane.robotsPolicy?.decision === "disallow-all" ||
-          result.directLane.robotsPolicy?.decision === "disallow-pattern")
+        isRetrievedRobotsDisallow(result.directLane)
       ) {
         // A retrieved policy answered this request before any supplier or
         // target content was requested. Keep the refusal as the tool result.
