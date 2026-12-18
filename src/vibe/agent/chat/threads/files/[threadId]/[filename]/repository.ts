@@ -7,7 +7,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { S3ServiceException } from "@aws-sdk/client-s3";
-import { eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -21,7 +21,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { leads } from "next-vibe/identity/lead/db";
+import { leadLeadLinks, leads } from "next-vibe/identity/lead/db";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -346,6 +346,45 @@ function nearestStemDistance(
 }
 
 export class ChatFileRepository {
+  /**
+   * How a guest caller's lead relates to the file's lead (the lead-to-lead
+   * link reason, or "none"). Diagnostic only: it never grants access.
+   */
+  private static async describeGuestFileLeadRelation(
+    fileLeadId: string | undefined,
+    callerLeadId: string | undefined,
+  ): Promise<string | null> {
+    if (
+      !fileLeadId ||
+      !callerLeadId ||
+      !isThreadNamespaceCandidate(fileLeadId) ||
+      !isThreadNamespaceCandidate(callerLeadId)
+    ) {
+      return null;
+    }
+    try {
+      const [link] = await db
+        .select({ reason: leadLeadLinks.linkReason })
+        .from(leadLeadLinks)
+        .where(
+          or(
+            and(
+              eq(leadLeadLinks.leadId1, callerLeadId),
+              eq(leadLeadLinks.leadId2, fileLeadId),
+            ),
+            and(
+              eq(leadLeadLinks.leadId1, fileLeadId),
+              eq(leadLeadLinks.leadId2, callerLeadId),
+            ),
+          ),
+        )
+        .limit(1);
+      return link?.reason ?? "none";
+    } catch {
+      return "lookup-failed";
+    }
+  }
+
   private static async describeFileLeadAccountState(
     fileLeadId: string | undefined,
     callerId: string,
@@ -723,6 +762,15 @@ export class ChatFileRepository {
                   user.id,
                 )
               : null;
+          // Guest denials: which tool asked in-process and how the two leads
+          // relate (prod kTfbC3Xuyu28M6Q6 2026-12-18: an in-process guest
+          // read of another lead's image, with neither recorded).
+          const guestFileLeadRelation = user.isPublic
+            ? await ChatFileRepository.describeGuestFileLeadRelation(
+                fileMetadata.leadId,
+                user.leadId,
+              )
+            : null;
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
@@ -742,6 +790,16 @@ export class ChatFileRepository {
                 : null,
               linkedLeadMatchesFile,
               ...(fileLeadAccountState ? { fileLeadAccountState } : {}),
+              ...(guestFileLeadRelation ? { guestFileLeadRelation } : {}),
+              ...(request
+                ? {}
+                : {
+                    inProcessCaller:
+                      inProcessCaller
+                        ?.replace(/[^a-z0-9._:/ -]/gi, "")
+                        .trim()
+                        .slice(0, 64) || null,
+                  }),
               accountMatchesFile:
                 user.isPublic || !fileMetadata.uploadedBy
                   ? null
