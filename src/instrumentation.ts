@@ -299,12 +299,19 @@ export async function register(): Promise<void> {
       inFlight,
       { isRendererAdmitted },
       { rendererWarmupDuring },
+      { PhaseProfiler, describeStallProfile },
     ] = await Promise.all([
       import("@/vibe/platforms/web/renderer-stalls"),
       import("@/vibe/platforms/web/in-flight-requests"),
       import("@/vibe/platforms/web/renderer-admission"),
       import("@/vibe/platforms/web/start/renderer-listeners"),
+      import("@/vibe/tasks/watchdog/phase-profiler"),
     ]);
+    // Sample the renderer's JS thread in back-to-back windows (Bun only), so
+    // a pause row names the frames that held the loop. Prod 2026-12-18 23:06
+    // (S2): a 1.3 s busy pause with +510 MB RSS during an AI turn and two
+    // threads renders, and nothing in the row said which code ran.
+    PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
       (stall, cpu) => {
@@ -314,6 +321,7 @@ export async function register(): Promise<void> {
         const listening = [...(globalThis.__vibeRendererListeners ?? [])].some(
           (server) => server.listening,
         );
+        const admitted = listening && isRendererAdmitted();
         const warmup = rendererWarmupDuring(stall.startedAt, stall.endedAt);
         const details = {
           stallMs: stall.stallMs,
@@ -325,25 +333,34 @@ export async function register(): Promise<void> {
           rendererUptimeMs: Math.round(process.uptime() * 1000),
           ...cpu,
         };
-        if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
-          // Under 2 s: long enough to miss the edge's 850 ms readiness probe.
-          // Info only (container log), the evidence for that probe's row.
-          logger.info("[Renderer] Event loop paused", details);
-          return;
-        }
-        // Only a stall after `vibe start` opened the public proxy held user
-        // requests. Before that (boot, warm-up) the node was not admitted.
-        if (listening && isRendererAdmitted()) {
-          logger.error(
-            "[Renderer] Event loop stalled while taking traffic",
-            details,
+        // Close the sampling window that covers the pause, then log the row
+        // with the frames that held the loop.
+        void (async (): Promise<void> => {
+          await PhaseProfiler.flush(stall.startedAt, stall.endedAt);
+          const profiled = {
+            ...details,
+            ...describeStallProfile(stall.stallMs, stall.startedAt),
+          };
+          if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
+            // Under 2 s: long enough to miss the edge's 850 ms readiness
+            // probe. Info only (container log), the evidence for that row.
+            logger.info("[Renderer] Event loop paused", profiled);
+            return;
+          }
+          // Only a stall after `vibe start` opened the public proxy held user
+          // requests. Before that (boot, warm-up) the node was not admitted.
+          if (admitted) {
+            logger.error(
+              "[Renderer] Event loop stalled while taking traffic",
+              profiled,
+            );
+            return;
+          }
+          logger.warn(
+            "[Renderer] Event loop stalled during boot, before the node took traffic",
+            profiled,
           );
-          return;
-        }
-        logger.warn(
-          "[Renderer] Event loop stalled during boot, before the node took traffic",
-          details,
-        );
+        })();
       },
     );
     void import("@/leads/geo/lookup")

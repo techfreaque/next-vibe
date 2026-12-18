@@ -12,7 +12,7 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { Environment } from "../../env/env-util";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { PhaseProfiler } from "./phase-profiler";
+import { describeStallProfile, PhaseProfiler } from "./phase-profiler";
 import { RunningTaskRegistry } from "./registry";
 
 function blockTheLoopForProfilerTest(ms: number): number {
@@ -320,6 +320,31 @@ describe("PhaseProfiler", () => {
       PhaseProfiler.stopContinuous();
       sampler.restore();
       coreEnv.NODE_ENV = previousEnv;
+    }
+  });
+
+  it("describes a renderer pause with the frame that held the loop", async () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
+    try {
+      await Bun.sleep(50);
+      const stallStartedAt = Date.now();
+      blockTheLoopForProfilerTest(300);
+      const stallEndedAt = Date.now();
+      await PhaseProfiler.flush(stallStartedAt, stallEndedAt);
+      const described = describeStallProfile(
+        stallEndedAt - stallStartedAt,
+        stallStartedAt,
+      );
+      expect(described?.profileEvidence).toBe("matching-streak");
+      expect(described?.profiledHotFrames).toContain(
+        "blockTheLoopForProfilerTest",
+      );
+      expect(
+        describeStallProfile(300, stallStartedAt - 60_000)?.profileEvidence,
+      ).toBe("no-covering-sample");
+    } finally {
+      PhaseProfiler.stopContinuous();
     }
   });
 

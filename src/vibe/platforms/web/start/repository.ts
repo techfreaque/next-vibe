@@ -74,7 +74,10 @@ import {
   summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "../../../realtime/server/http-proxy";
-import { PhaseProfiler } from "../../../tasks/watchdog/phase-profiler";
+import {
+  describeStallProfile,
+  PhaseProfiler,
+} from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
 import { ServerFramework } from "../enum";
 import {
@@ -258,90 +261,6 @@ const EL_LAG_CRITICAL_MS = 2000;
  * Strips any large --max-old-space-size inherited from the parent environment.
  */
 const SUPERVISOR_MAX_HEAP_MB = 256;
-
-/**
- * Sampled stack for a lag row. A low-activity sample and a missing profile
- * provide different evidence, so report which one the profiler returned.
- */
-function describeStallProfile(
-  stallMs: number,
-  stallStartedAt: number,
-):
-  | {
-      profiledHotFrames: string;
-      hotStacks?: string;
-      hotNative?: string;
-      gcSamples?: number;
-      totalSamples?: number;
-      windowSampleCount?: number;
-      sampledSpanMs?: number;
-      phases?: string;
-      streakMs?: number;
-      earliestStreakStartMs?: number | null;
-      latestStreakEndMs?: number | null;
-      profileEvidence:
-        | "streak-outside-stall"
-        | "matching-streak"
-        | "short-streak"
-        | "no-js-samples"
-        | "no-covering-sample";
-      timerStallSamples?: number;
-      timerStallHotStacks?: string;
-      timerStallAlignment?: {
-        possibleSamples: number;
-        uncertaintyMs?: number;
-      };
-      profileWindowStartedAt?: string;
-      profileWindowEndedAt?: string;
-    }
-  | undefined {
-  const profile = PhaseProfiler.profileCovering(stallStartedAt);
-  if (!profile) {
-    return PhaseProfiler.isContinuous()
-      ? {
-          profileEvidence: "no-covering-sample",
-          profiledHotFrames:
-            "no completed profiler sample covered the start of the stall",
-        }
-      : undefined;
-  }
-  const timer =
-    profile.timerStall?.startedAt === stallStartedAt
-      ? profile.timerStall
-      : undefined;
-  return {
-    timerStallSamples: timer?.samples,
-    timerStallHotStacks: timer?.hotStacks || undefined,
-    timerStallAlignment: timer && {
-      possibleSamples: timer.possibleSamples,
-      uncertaintyMs: timer.alignmentUncertaintyMs,
-    },
-    profileEvidence:
-      profile.totalSamples === 0
-        ? "no-js-samples"
-        : (profile.latestStreakEndMs !== null &&
-              profile.latestStreakEndMs < stallStartedAt) ||
-            (profile.earliestStreakStartMs !== null &&
-              profile.earliestStreakStartMs > stallStartedAt + stallMs)
-          ? "streak-outside-stall"
-          : profile.streakMs >= stallMs / 2
-            ? "matching-streak"
-            : "short-streak",
-    profileWindowStartedAt: new Date(profile.sessionStartedAt).toISOString(),
-    profileWindowEndedAt: new Date(profile.sessionEndedAt).toISOString(),
-    profiledHotFrames: profile.hotFrames || "(no app frames)",
-    hotStacks: profile.hotStacks || undefined,
-    hotNative: profile.hotNative || undefined,
-    gcSamples: profile.gcSamples,
-    totalSamples: profile.totalSamples,
-    windowSampleCount: profile.windowSampleCount,
-    sampledSpanMs: profile.sampledSpanMs,
-    phases: profile.phases || undefined,
-    streakMs: profile.streakMs,
-    earliestStreakStartMs: profile.earliestStreakStartMs,
-    latestStreakEndMs: profile.latestStreakEndMs,
-  };
-}
 
 export class ServerStartRepository {
   private static taskRunnerStarted = false;
