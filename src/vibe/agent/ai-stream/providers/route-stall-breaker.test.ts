@@ -295,7 +295,11 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
       .text()
       .catch(() => "");
     expect(resend).toHaveBeenCalledTimes(1);
+    // The first attempt's explicit assembly failure is evidence on its own
+    // (4bda76abf9, tool-call-delta-buffer.test "malformed-before-output"
+    // even when the retry recovers); the re-send adds its own.
     expect(seen.map((evidence) => evidence.kind)).toEqual([
+      "malformed-before-output",
       "malformed-on-retry",
     ]);
   });
