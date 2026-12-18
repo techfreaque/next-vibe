@@ -19,6 +19,7 @@ import {
   resetWebStorageFallbackForTests,
   setIndexedDbBackendForTests,
   setLocalItem,
+  storage,
   type WebStorageEnvironment,
 } from "./storage";
 
@@ -1620,6 +1621,53 @@ describe("setLocalItem quota failure", () => {
       usedCharsAfterCleanup: 22,
       fallback: "memory",
     });
+  });
+
+  it("moves another thread's large text draft to IndexedDB and keeps it readable (prod c6j1fLLr6CEcS91e)", async () => {
+    const big = 120_000;
+    const local = new FakeLocalStorage(big * 2);
+    local.items.set("chat-draft:old-thread", "o".repeat(big + 10));
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    setIndexedDbBackendForTests(backend);
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+
+    setLocalItem("chat-draft:incognito:new", "n".repeat(big), logger);
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+    }
+
+    expect(local.items.has("chat-draft:old-thread")).toBe(false);
+    expect(data.get("chat-draft:old-thread")).toBe("o".repeat(big + 10));
+    expect(local.items.get("chat-draft:incognito:new")).toBe("n".repeat(big));
+    expect(await storage.getItem("chat-draft:old-thread", logger)).toBe(
+      "o".repeat(big + 10),
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.context).toMatchObject({
+      key: "chat-draft:incognito:new",
+      recoveredAfterCleanup: true,
+    });
+
+    await storage.removeItem("chat-draft:old-thread", logger);
+    expect(data.has("chat-draft:old-thread")).toBe(false);
+  });
+
+  it("leaves small text drafts in localStorage", async () => {
+    const local = new FakeLocalStorage(100);
+    local.items.set("chat-draft:old-thread", "o".repeat(80));
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    setIndexedDbBackendForTests(backend);
+    const logger = createCapturingLogger([]);
+
+    setLocalItem("chat-draft:incognito:new", "n".repeat(50), logger);
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+    }
+    expect(local.items.get("chat-draft:old-thread")).toBe("o".repeat(80));
+    expect(data.has("chat-draft:old-thread")).toBe(false);
   });
 
   it("moves a stale large value to IndexedDB and restores the overflowed write", async () => {

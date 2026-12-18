@@ -19,7 +19,12 @@ export interface Storage {
 // Platform-specific storage for Web using localStorage
 export const storage: Storage = {
   getItem: (key: string, logger: EndpointLogger): Promise<string | null> => {
-    return Promise.resolve(getLocalItem(key, logger));
+    const local = getLocalItem(key, logger);
+    // A large text draft the quota cleanup moved to IndexedDB.
+    if (local === null && SPILLABLE_TEXT_DRAFT_KEY.test(key)) {
+      return largeStorage.getItem(key, logger);
+    }
+    return Promise.resolve(local);
   },
 
   setItem: (
@@ -33,6 +38,9 @@ export const storage: Storage = {
 
   removeItem: (key: string, logger: EndpointLogger): Promise<void> => {
     removeLocalItem(key, logger);
+    if (SPILLABLE_TEXT_DRAFT_KEY.test(key)) {
+      return largeStorage.removeItem(key, logger);
+    }
     return Promise.resolve();
   },
 };
@@ -274,6 +282,17 @@ const LARGE_VALUE_KEY = /^incognito_|^chat-draft:.+-attachments$/;
 export const PAGE_OR_INDEXED_DB_ONLY_KEY = /^chat-draft:.+-attachments$/;
 
 /**
+ * Text drafts (`chat-draft:<context>`, not their attachments) are read through
+ * `storage`, which falls back to IndexedDB. A large one in localStorage can
+ * take most of the ~5 MB origin quota: prod c6j1fLLr6CEcS91e 12-18 (Firefox),
+ * a 2.9 M char draft of another thread left no room for the next 2.9 M char
+ * draft, and the cleanup moved nothing. The cleanup now moves text drafts of
+ * at least SPILL_TEXT_DRAFT_MIN_CHARS to IndexedDB.
+ */
+const SPILLABLE_TEXT_DRAFT_KEY = /^chat-draft:(?!.*-attachments$)/;
+const SPILL_TEXT_DRAFT_MIN_CHARS = 100_000;
+
+/**
  * A quota failure while everything else stored is under 1% of the value:
  * freeing the rest could never make room for it.
  */
@@ -318,11 +337,18 @@ function freeLocalQuota(
   quotaCleanup = (async (): Promise<void> => {
     const backend = getIndexedDbBackend();
     const candidates: string[] = [];
+    const spillDrafts: string[] = [];
     try {
       for (let i = 0; i < store.length; i++) {
         const storedKey = store.key(i);
         if (storedKey !== null && LARGE_VALUE_KEY.test(storedKey)) {
           candidates.push(storedKey);
+        } else if (
+          storedKey !== null &&
+          SPILLABLE_TEXT_DRAFT_KEY.test(storedKey) &&
+          (store.getItem(storedKey)?.length ?? 0) >= SPILL_TEXT_DRAFT_MIN_CHARS
+        ) {
+          spillDrafts.push(storedKey);
         }
       }
     } catch {
@@ -385,6 +411,34 @@ function freeLocalQuota(
         }
       }
     }
+    if (backend) {
+      // storage.getItem reads these from IndexedDB once localStorage has none.
+      for (const draftKey of spillDrafts) {
+        const draft = store.getItem(draftKey);
+        if (draft === null) {
+          continue;
+        }
+        const put = await backend.put(draftKey, draft);
+        if (!put.ok) {
+          await reportIdb(
+            backend,
+            "migrate",
+            draftKey,
+            put,
+            logger,
+            draft.length,
+          );
+          continue;
+        }
+        try {
+          store.removeItem(draftKey);
+          moved.push(draftKey);
+          freedChars += draftKey.length + draft.length;
+        } catch {
+          // Still readable from localStorage; the next cleanup retries
+        }
+      }
+    }
     const restored: string[] = [];
     for (const [overflowKey, value] of quotaOverflow) {
       try {
@@ -398,6 +452,7 @@ function freeLocalQuota(
     logger.info("[storage] localStorage quota cleanup", {
       hasIndexedDb: backend !== null,
       candidates: candidates.join(", ").slice(0, 300),
+      textDrafts: spillDrafts.length,
       movedToIndexedDb: moved.join(", ").slice(0, 300),
       droppedAttachmentDrafts: dropped.length,
       freedChars,
