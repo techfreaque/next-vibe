@@ -1789,6 +1789,43 @@ describe("isInjectedSnippetHelperException", () => {
       isInjectedSnippetHelperException({ ...sample, isTrusted: false }),
     ).toBe(false);
   });
+
+  it("matches a host bridge snippet that ran twice (prod OwcW58FOsTWrf_KA)", () => {
+    const firefox = {
+      isTrusted: true,
+      errorName: "SyntaxError",
+      errorMessage: "redeclaration of let JSInterface",
+      errorStack: "@<anonymous code>:1:1\n",
+    };
+    expect(isInjectedSnippetHelperException(firefox)).toBe(true);
+    expect(
+      isInjectedSnippetHelperException({
+        ...firefox,
+        errorMessage: "Identifier 'JSInterface' has already been declared",
+        errorStack:
+          "SyntaxError: Identifier 'JSInterface' has already been declared\n    at <anonymous>:1:1",
+      }),
+    ).toBe(true);
+    expect(
+      isInjectedSnippetHelperException({
+        ...firefox,
+        errorMessage: "redeclaration of let appState",
+      }),
+    ).toBe(false);
+    expect(
+      isInjectedSnippetHelperException({
+        ...firefox,
+        errorStack:
+          "@<anonymous code>:1:1\nfn@https://unbottled.ai/_next/static/chunks/a.js:1:2",
+      }),
+    ).toBe(false);
+    expect(
+      isInjectedSnippetHelperException({
+        ...firefox,
+        errorName: "ReferenceError",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isHandledLocalMediaFormatFailure", () => {

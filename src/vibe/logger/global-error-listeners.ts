@@ -656,7 +656,18 @@ export function isBraveWalletInjectionException(
 const INJECTED_SNIPPET_HELPER_GLOBALS: ReadonlySet<string> = new Set([
   "LIDNotifyId",
 ]);
-const ANONYMOUS_EVAL_FRAME = /^\s*(?:at\s+)?<anonymous>:\d+:\d+\s*$/;
+/**
+ * Bridge globals a host app's injected snippet declares with `let`. Running
+ * the snippet twice in one page throws a redeclaration SyntaxError (prod
+ * OwcW58FOsTWrf_KA: Firefox Android, `redeclaration of let JSInterface` at
+ * `@<anonymous code>:1:1`). None of our bundles declare these names.
+ */
+const INJECTED_SNIPPET_DECLARED_GLOBALS: ReadonlySet<string> = new Set([
+  "JSInterface",
+]);
+// Chromium `at <anonymous>:1:1`, Firefox `@<anonymous code>:1:1`.
+const ANONYMOUS_EVAL_FRAME =
+  /^\s*(?:at\s+|@)?<anonymous(?: code)?>:\d+:\d+\s*$/;
 
 /**
  * A ReferenceError for a helper global none of our bundles define, thrown from
@@ -670,18 +681,49 @@ export function isInjectedSnippetHelperException(params: {
   errorMessage: string;
   errorStack: string | undefined;
 }): boolean {
-  if (!params.isTrusted || params.errorName !== "ReferenceError") {
+  if (!params.isTrusted) {
     return false;
   }
-  const match = /^([A-Za-z_$][\w$]*) is not defined$/.exec(params.errorMessage);
-  if (!match?.[1] || !INJECTED_SNIPPET_HELPER_GLOBALS.has(match[1])) {
+  const helperGlobal = injectedSnippetGlobal(
+    params.errorName,
+    params.errorMessage,
+  );
+  if (helperGlobal === null) {
     return false;
   }
   const frames = (params.errorStack ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("ReferenceError"));
+    .filter(
+      (line) => line.length > 0 && !line.startsWith(`${params.errorName}:`),
+    );
   return frames.length > 0 && frames.every((f) => ANONYMOUS_EVAL_FRAME.test(f));
+}
+
+/** The injected global an anonymous snippet's error names, if it is one. */
+export function injectedSnippetGlobal(
+  errorName: string,
+  errorMessage: string,
+): string | null {
+  const name =
+    errorName === "ReferenceError"
+      ? /^([A-Za-z_$][\w$]*) is not defined$/.exec(errorMessage)?.[1]
+      : errorName === "SyntaxError"
+        ? (/^redeclaration of (?:let|const|class) ([A-Za-z_$][\w$]*)$/.exec(
+            errorMessage,
+          )?.[1] ??
+          /^Identifier '([A-Za-z_$][\w$]*)' has already been declared$/.exec(
+            errorMessage,
+          )?.[1])
+        : undefined;
+  if (!name) {
+    return null;
+  }
+  const known =
+    errorName === "ReferenceError"
+      ? INJECTED_SNIPPET_HELPER_GLOBALS
+      : INJECTED_SNIPPET_DECLARED_GLOBALS;
+  return known.has(name) ? name : null;
 }
 
 // WebKit words the same failure two ways: the window's message names the
@@ -3248,7 +3290,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     ) {
       logger.info(OperationalOutcome.INJECTED_SNIPPET_EXCEPTION, {
         source: "window.onerror",
-        helperGlobal: error.message.replace(/ is not defined$/, ""),
+        helperGlobal: injectedSnippetGlobal(error.name, error.message),
       });
       return;
     }
