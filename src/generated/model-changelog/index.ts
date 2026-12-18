@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1476
+ * events: 1478
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,30 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-18",
+    commit: "1c38cfddec",
+    type: "repriced",
+    modelId: "grok-imagine-video-1.5-lite",
+    modelType: "video",
+    name: "Grok Imagine Video 1.5 Lite",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 5.6156, to: 5.45519 },
+    ],
+  },
+  {
+    date: "2026-12-18",
+    commit: "1c38cfddec",
+    type: "repriced",
+    modelId: "grok-imagine-video-1.5",
+    modelType: "video",
+    name: "Grok Imagine Video 1.5",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 26.2061, to: 25.4575 },
+    ],
+  },
   {
     date: "2026-12-17",
     commit: "1ff011728c",
