@@ -79,7 +79,31 @@ export function canResendUnadmittedSend(
 ): boolean {
   return (
     canProveSendAdmission(data, isThreadPendingCreate) ||
-    isResendableIncognitoSend(data)
+    isResendableIncognitoSend(data) ||
+    isResendableNewThreadSend(data, isThreadPendingCreate)
+  );
+}
+
+/**
+ * The first send of a new stored thread creates the thread. A copy with the
+ * same userMessageId is answered as accepted once that message is stored
+ * (runAutoQueueBranch "Duplicate send ignored"), and the message id is the
+ * row's primary key, so a late first copy never starts a second run. Without
+ * the resend the composer came back and the user sent the text again into a
+ * second new thread (prod MC8EMYt1tqiS9GYk 12-18 08:09: Android tab hidden
+ * 4.6 s into an 854-byte send, the edge received it, the app never did, no
+ * thread exists; lostWriteSettledBy "not-resendable").
+ */
+export function isResendableNewThreadSend(
+  data: AiStreamPostRequestOutput,
+  isThreadPendingCreate: (threadId: string) => boolean,
+): boolean {
+  return (
+    data.operation === "send" &&
+    !!data.threadId &&
+    !!data.userMessageId &&
+    data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+    isThreadPendingCreate(data.threadId)
   );
 }
 
@@ -344,8 +368,8 @@ export async function confirmSendAdmitted({
   // 2026-12-18: thread and user message stored 13.7 s after the POST
   // started, "Load failed" at 21.9 s, the user sent the text again into a
   // second new thread). Its exact message answers it: found = stored. Not
-  // found = no proof, and still no resend (the thread may be created a
-  // moment later, canResendUnadmittedSend).
+  // found = no proof; the send is sent again once the page is back
+  // (isResendableNewThreadSend), and the server ignores a copy of a stored id.
   if (canProveSendAdmission(data, isThreadPendingCreate)) {
     const response = await apiClient.fetch(
       messagesDefinitions.GET,

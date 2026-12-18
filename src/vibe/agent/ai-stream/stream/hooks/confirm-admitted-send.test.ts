@@ -456,8 +456,9 @@ describe("sendWithOneResend", () => {
         readMessage: async () => false,
       }),
     ).toBe(false);
-    // Found or not, a thread still being created is never resent.
-    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);
+    // Not found: the send is sent again with its id; the server ignores a
+    // copy of a stored message (runAutoQueueBranch).
+    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(true);
   });
 
   it("never reads a lost incognito send from the server", async () => {
@@ -482,8 +483,36 @@ describe("sendWithOneResend", () => {
     expect(reads).toBe(0);
   });
 
-  it("never resends a thread still being created", async () => {
-    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);
+  it("resends the first send of a new stored thread once (prod MC8EMYt1tqiS9GYk)", async () => {
+    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(true);
+    expect(
+      canResendUnadmittedSend(
+        { ...send, rootFolderId: DefaultFolderId.INCOGNITO },
+        () => true,
+      ),
+    ).toBe(true);
+    expect(
+      canResendUnadmittedSend({ ...send, userMessageId: null }, () => true),
+    ).toBe(false);
+    const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
+    let calls = 0;
+    const result = await sendWithOneResend({
+      data: send,
+      attempt,
+      signal: new AbortController().signal,
+      logger,
+      isThreadPendingCreate: (id) => id === threadId,
+      sendPost: async () => {
+        calls++;
+        if (calls === 1) {
+          attempt.lostResponseAdmitted = false;
+          return { success: false, noHttpResponse: true };
+        }
+        return { success: true };
+      },
+    });
+    expect(calls).toBe(2);
+    expect(result.success).toBe(true);
   });
 
   it("keeps a replay admitted while its second HTTP response was lost", async () => {
