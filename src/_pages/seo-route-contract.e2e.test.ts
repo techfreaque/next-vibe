@@ -332,7 +332,16 @@ async function checkIndexablePage(
   expect(head.alternates, route).toEqual(
     seoLanguageAlternates(canonicalOrigin, path, editionLocales),
   );
+  // Model pages list only their editions with search demand in the sitemap
+  // (modelPageSitemapLocales); the other editions stay served and indexable.
+  const isModelPage =
+    pathType(path) === "/models/:id" && path !== "/models/changelog";
   for (const alternate of Object.values(head.alternates)) {
+    if (isModelPage && !sitemapUrls.has(alternate)) {
+      const edition = await getPage(new URL(alternate).pathname);
+      expect(edition.status, alternate).toBe(200);
+      continue;
+    }
     expect(sitemapUrls.has(alternate), alternate).toBe(true);
   }
   expect(head.robots, route).toHaveLength(1);
