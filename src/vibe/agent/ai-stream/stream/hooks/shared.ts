@@ -16,7 +16,10 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import chatSettingsDefinition from "../../../chat/settings/definition";
-import { upsertMessage } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import {
+  patchMessage,
+  upsertMessage,
+} from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
@@ -68,6 +71,23 @@ export interface MessageOperationDeps {
 }
 
 /**
+ * User-message sends whose stream POST has not settled yet, per thread.
+ *
+ * The server stores a user message under the parent the client names, and
+ * the optimistic row of an earlier send is that parent while its POST is
+ * still out (slow upload, a resend after a hidden-tab transport failure).
+ * A second send that overtakes it names an id the server does not have yet:
+ * the server re-parents it to the newest committed row ("parent not
+ * committed") and the earlier message lands later as a queued turn, out of
+ * order. Sends in one thread therefore go out one after another.
+ */
+const userSendsInFlight = new Map<
+  string,
+  { messageId: string; parentId: string | null; settled: Promise<boolean> }
+>();
+const settledAlready: (started: boolean) => void = () => undefined;
+
+/**
  * Create and send a new user message
  * Used by send, retry, and branch - all work identically
  */
@@ -101,6 +121,8 @@ export async function createAndSendUserMessage(
   });
 
   let phase = "prepare-message";
+  // Settles this send's userSendsInFlight entry exactly once, on every exit.
+  let settleOwnSend = settledAlready;
   try {
     // For tool confirmations, we don't create a new user message
     // We're just confirming existing tool calls
@@ -301,6 +323,50 @@ export async function createAndSendUserMessage(
     // Get user's timezone from browser
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+    // Wait for an earlier send in this thread so the server commits it
+    // before this message names it as parent (see userSendsInFlight).
+    let effectiveParentId = parentMessageId;
+    if (newMessageId) {
+      const earlierSend = userSendsInFlight.get(threadId);
+      const ownMessageId = newMessageId;
+      let resolveOwn = settledAlready;
+      const settled = new Promise<boolean>((resolve) => {
+        resolveOwn = resolve;
+      });
+      userSendsInFlight.set(threadId, {
+        messageId: ownMessageId,
+        parentId: parentMessageId,
+        settled,
+      });
+      settleOwnSend = (started): void => {
+        settleOwnSend = settledAlready;
+        if (userSendsInFlight.get(threadId)?.messageId === ownMessageId) {
+          userSendsInFlight.delete(threadId);
+        }
+        resolveOwn(started);
+      };
+      if (earlierSend) {
+        phase = "wait-earlier-send";
+        const waitStartedAt = Date.now();
+        const earlierStarted = await earlierSend.settled;
+        // The earlier message never reached the server (its failure bubble
+        // replaced it): hang this one under that message's own parent.
+        if (!earlierStarted && parentMessageId === earlierSend.messageId) {
+          effectiveParentId = earlierSend.parentId;
+          patchMessage(threadId, currentRootFolderId, logger, newMessageId, {
+            parentId: effectiveParentId,
+          });
+        }
+        logger.debug("Send waited for an earlier send in the same thread", {
+          threadId,
+          earlierMessageId: earlierSend.messageId,
+          earlierStarted,
+          waitedMs: Date.now() - waitStartedAt,
+          reparented: effectiveParentId !== parentMessageId,
+        });
+      }
+    }
+
     // Start AI stream (all model types go through ai-stream, including image/audio)
     // POST is fire-and-forget - WS events handled by useMessagesSubscription
     // If the thread is already streaming, the server auto-queues the message.
@@ -313,7 +379,7 @@ export async function createAndSendUserMessage(
       subFolderId: currentSubFolderId ?? null,
       threadId: threadId ?? null,
       userMessageId: newMessageId,
-      parentMessageId: parentMessageId ?? null,
+      parentMessageId: effectiveParentId ?? null,
       content,
       role: ChatMessageRole.USER,
       model: settings.selectedModel,
@@ -335,6 +401,8 @@ export async function createAndSendUserMessage(
       executionContext: { mode: "local" as const },
     });
 
+    settleOwnSend(streamStarted);
+
     if (!streamStarted) {
       // addErrorMessageToChat (called inside startStream on failure) already
       // reverts the optimistic user message and adds an error message in its place.
@@ -347,6 +415,7 @@ export async function createAndSendUserMessage(
     // message is confirmed persisted (or saved to incognito localStorage).
     return true;
   } catch (error) {
+    settleOwnSend(false);
     const cause = parseError(error);
     if (
       phase === "read-incognito-attachment" &&
