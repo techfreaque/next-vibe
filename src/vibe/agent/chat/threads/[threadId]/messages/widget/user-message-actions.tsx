@@ -15,6 +15,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type React from "react";
 
+import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../text-to-speech/constants";
 import { useTTSAudio } from "../../../../../text-to-speech/hooks";
@@ -83,6 +84,9 @@ export function UserMessageActions({
     messageId: message.id,
   });
 
+  // Editing or retrying starts a model turn; a guest outside incognito gets
+  // the sign-up card in the composer instead of a refused request.
+  const canStream = mayStreamInRoot(user, rootFolderId);
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,
@@ -158,7 +162,7 @@ export function UserMessageActions({
         />
       )}
 
-      {onBranch && (
+      {onBranch && canStream && (
         <MessageActionButton
           icon={GitBranch}
           onClick={() => onBranch(message.id)}
@@ -166,7 +170,7 @@ export function UserMessageActions({
         />
       )}
 
-      {onRetry && (
+      {onRetry && canStream && (
         <MessageActionButton
           icon={RotateCcw}
           onClick={(): void => {

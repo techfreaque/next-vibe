@@ -11,6 +11,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { DefaultFolderId } from "../../../core/execution-context";
 import type { Platform } from "../../../platforms/platforms";
+import { mayStreamInRoot } from "../guest-stream-roots";
 import type { AiStreamT } from "../stream/i18n";
 import { isGuestDirectBackgroundRun } from "./index";
 
@@ -43,11 +44,7 @@ export function checkStreamRootAccess(
   t: AiStreamT,
 ): ErrorResponseType | null {
   // Existing lead-owned Background threads still pass the ownership check.
-  if (
-    !isPublic ||
-    rootFolderId === DefaultFolderId.INCOGNITO ||
-    rootFolderId === DefaultFolderId.BACKGROUND
-  ) {
+  if (mayStreamInRoot({ isPublic }, rootFolderId)) {
     return null;
   }
   logRootRefusal(logger, "[AiStream] Guest stream root refused", {

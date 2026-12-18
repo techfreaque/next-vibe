@@ -24,6 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../../text-to-speech/constants";
 import type { TtsModelId } from "../../../../../../text-to-speech/models";
@@ -110,6 +111,7 @@ export function ThreadedMessageActions({
   const rootFolderId = useChatNavigationStore(
     (s: ChatNavigationState) => s.currentRootFolderId,
   );
+  const canStream = mayStreamInRoot(user, rootFolderId);
 
   // Editor actions from Zustand store
   const startEdit = useMessageEditorStore((s) => s.startEdit);
@@ -302,57 +304,63 @@ export function ThreadedMessageActions({
         </Button>
       )}
 
-      {/* Reply - sends a user message as child, then AI responds */}
-      <Button
-        variant="ghost"
-        size="unset"
-        onClick={(): void => startReply(message.id)}
-        className="flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all"
-        title={t("widget.threadedView.actions.replyToMessage")}
-      >
-        <MessageSquare className="h-3.5 w-3.5" />
-        <Span>{t("widget.threadedView.actions.reply")}</Span>
-      </Button>
+      {/* Reply, branch, retry and answer start a model turn: a guest outside
+          incognito gets the composer's sign-up card instead. */}
+      {canStream && (
+        <>
+          {/* Reply - sends a user message as child, then AI responds */}
+          <Button
+            variant="ghost"
+            size="unset"
+            onClick={(): void => startReply(message.id)}
+            className="flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all"
+            title={t("widget.threadedView.actions.replyToMessage")}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <Span>{t("widget.threadedView.actions.reply")}</Span>
+          </Button>
 
-      {/* Branch - For user messages: creates sibling with edited content */}
-      {message.role === ChatMessageRole.USER && (
-        <Button
-          variant="ghost"
-          size="unset"
-          onClick={(): void => startEdit(message.id)}
-          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-success/10 text-muted-foreground hover:text-success transition-all"
-          title={t("widget.threadedView.actions.branchMessage")}
-        >
-          <GitBranch className="h-3.5 w-3.5" />
-          <Span>{t("widget.threadedView.actions.branch")}</Span>
-        </Button>
+          {/* Branch - For user messages: creates sibling with edited content */}
+          {message.role === ChatMessageRole.USER && (
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={(): void => startEdit(message.id)}
+              className="flex items-center gap-1 px-2 py-1 rounded hover:bg-success/10 text-muted-foreground hover:text-success transition-all"
+              title={t("widget.threadedView.actions.branchMessage")}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              <Span>{t("widget.threadedView.actions.branch")}</Span>
+            </Button>
+          )}
+
+          {/* Retry - For user messages: creates sibling with same content, different model */}
+          {message.role === ChatMessageRole.USER && (
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={(): void => {
+                onStartRetry(message);
+              }}
+              className="flex items-center gap-1 px-2 py-1 rounded hover:bg-warning/10 text-muted-foreground hover:text-warning transition-all"
+              title={t("widget.threadedView.actions.retryWithDifferent")}
+            >
+              <Span>{t("widget.threadedView.actions.retry")}</Span>
+            </Button>
+          )}
+
+          {/* Answer as AI - For both user and assistant messages */}
+          <Button
+            variant="ghost"
+            size="unset"
+            onClick={(): void => startAnswer(message.id)}
+            className="flex items-center gap-1 px-2 py-1 rounded hover:bg-purple-500/10 text-muted-foreground hover:text-purple-400 transition-all"
+            title={t("widget.threadedView.actions.generateAIResponse")}
+          >
+            <Span>{t("widget.threadedView.actions.answerAsAI")}</Span>
+          </Button>
+        </>
       )}
-
-      {/* Retry - For user messages: creates sibling with same content, different model */}
-      {message.role === ChatMessageRole.USER && (
-        <Button
-          variant="ghost"
-          size="unset"
-          onClick={(): void => {
-            onStartRetry(message);
-          }}
-          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-warning/10 text-muted-foreground hover:text-warning transition-all"
-          title={t("widget.threadedView.actions.retryWithDifferent")}
-        >
-          <Span>{t("widget.threadedView.actions.retry")}</Span>
-        </Button>
-      )}
-
-      {/* Answer as AI - For both user and assistant messages */}
-      <Button
-        variant="ghost"
-        size="unset"
-        onClick={(): void => startAnswer(message.id)}
-        className="flex items-center gap-1 px-2 py-1 rounded hover:bg-purple-500/10 text-muted-foreground hover:text-purple-400 transition-all"
-        title={t("widget.threadedView.actions.generateAIResponse")}
-      >
-        <Span>{t("widget.threadedView.actions.answerAsAI")}</Span>
-      </Button>
 
       {/* Share/Permalink */}
       <Button

@@ -33,6 +33,7 @@ import {
   type CreditUsageChannelValue,
 } from "@/credits/usage-channel";
 
+import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../text-to-speech/constants";
 import {
@@ -301,7 +302,7 @@ export function AssistantMessageActions({
         disabled={readOnly}
       />
 
-      {onAnswerAsModel && (
+      {onAnswerAsModel && mayStreamInRoot(user, rootFolderId) && (
         <MessageActionButton
           icon={Bot}
           onClick={() => onAnswerAsModel(messageId)}
