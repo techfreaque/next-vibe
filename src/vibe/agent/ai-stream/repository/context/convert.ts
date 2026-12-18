@@ -387,7 +387,12 @@ export async function toAiSdkMessage(
             } else if (attachment.data && !attachment.url) {
               contentParts.push({
                 type: "text",
-                text: "[Image attached below.] Use the image input when available. For a tool's fileUrl, use a complete path returned by storage or an upload listing. Do not construct /uploads/<filename>.",
+                // Sent inline (incognito keeps it in the browser): no link
+                // exists, so an image tool cannot open it. Prod 2026-12-18
+                // 00:01 TdbQIKsST0hZmhOs: DeepSeek V4.1 Flash invented an
+                // unbottled.ai link for such an image and called
+                // generate_image with it four times (HTTP 404 each).
+                text: "[Image attached below.] Use the image input when available. This image has no link: image tools (edit, crop, upscale) cannot open it, so never make one up. To use it with a tool, ask the user for a public image link or to send it in a regular chat.",
               });
             }
           }

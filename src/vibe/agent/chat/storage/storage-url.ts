@@ -160,8 +160,12 @@ export const mediaUrlSchema = z
       parseUrl(value) !== null ||
       isCortexUploadLink(value),
     {
+      // A bare file name ("reference.png") is the usual model mistake (prod
+      // 2026-12-08 6rxeCp, 2026-12-18 T3WgBpmNrUKzS7oA: UncensoredLM sent
+      // generate_image the same non-link four times): say so, and how to
+      // fix it, so the next call can be right.
       message:
-        "Expected an absolute URL, a storage file path or a Cortex upload path",
+        "Expected an absolute URL, a storage file path or a Cortex upload path. A file name alone is not a link: copy the exact fileUrl or imageUrl shown in the chat",
     },
   );
 

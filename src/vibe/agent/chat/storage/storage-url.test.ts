@@ -187,6 +187,14 @@ describe("mediaUrlSchema", () => {
   it("rejects garbage", () => {
     expect(mediaUrlSchema.safeParse("not a url").success).toBe(false);
   });
+
+  it("tells the caller a bare file name is not a link (prod 12-18 T3WgBpmNrUKzS7oA)", () => {
+    const parsed = mediaUrlSchema.safeParse("reference.png");
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toContain(
+      "A file name alone is not a link",
+    );
+  });
 });
 
 /**

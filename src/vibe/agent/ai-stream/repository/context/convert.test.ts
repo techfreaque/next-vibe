@@ -12,6 +12,7 @@ import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
+import { chatModelOptionsPool } from "../../models";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
 const threadId = "00000000-0000-4000-8000-000000000001";
@@ -424,6 +425,39 @@ describe("toAiSdkMessage oversized inline image compaction", () => {
     expect(dataUri.startsWith("data:image/jpeg;base64,")).toBe(true);
     expect(dataUri.length).toBeLessThan(bigPng.toString("base64").length / 2);
   });
+});
+
+it("tells a tool model that an inline image has no link (prod 12-18 TdbQIKsST0hZmhOs)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const toolModel = chatModelOptionsPool.find(
+    (option) => option.supportsTools && option.inputs.includes("image"),
+  );
+  if (!toolModel) {
+    expect.unreachable("no tool-calling vision route in the catalog");
+    return;
+  }
+  const userMsg: ChatMessage = {
+    ...chatMessage(ChatMessageRole.USER, "make the sky purple"),
+    metadata: {
+      attachments: [
+        {
+          id: "att-inline-1",
+          url: "",
+          filename: "sky.png",
+          mimeType: "image/png",
+          size: 68,
+          data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        },
+      ],
+    },
+  };
+  const converted = await toAiSdkMessage(userMsg, logger, toolModel);
+  const single = Array.isArray(converted) ? converted[0] : converted;
+  const texts = Array.isArray(single?.content)
+    ? single.content.flatMap((part) => (part.type === "text" ? [part.text] : []))
+    : [];
+  expect(texts.join("\n")).toContain("This image has no link");
+  expect(texts.join("\n")).toContain("never make one up");
 });
 
 it("preserves the message text and gives the model a localized marker for a removed image", async () => {
