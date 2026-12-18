@@ -54,6 +54,8 @@ type TransportFailure = ReturnType<typeof describeProviderTransportError> & {
   aborted: boolean;
   abortReason?: AbortReason | "signal_timeout";
   cancelSource?: StreamAbortError["cancelSource"];
+  /** Class and name of an abort reason that is neither ours nor a timeout. */
+  abortReasonName?: string;
 };
 type WireOutputTiming = {
   first: { receivedAtMs: number; kind: WireOutputKind };

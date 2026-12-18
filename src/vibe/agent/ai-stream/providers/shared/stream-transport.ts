@@ -352,6 +352,8 @@ export function waitForProviderStream(
             : undefined;
           const streamAbort =
             reason instanceof Error && isStreamAbort(reason) ? reason : null;
+          const timedOut =
+            reason instanceof DOMException && reason.name === "TimeoutError";
           attempt.end("request-failed", {
             ...describeProviderTransportError(error),
             aborted: init.signal?.aborted ?? false,
@@ -359,9 +361,20 @@ export function waitForProviderStream(
               abortReason: streamAbort.reason,
               cancelSource: streamAbort.cancelSource,
             }),
-            ...(reason instanceof DOMException &&
-              reason.name === "TimeoutError" && {
-                abortReason: "signal_timeout",
+            ...(timedOut && { abortReason: "signal_timeout" }),
+            // An abort that is neither ours nor a timeout (a plain
+            // controller.abort() somewhere in the chain) left prod 59quY4SV
+            // with only `aborted: true`. Name the reason so the next one
+            // points at its source.
+            ...(init.signal?.aborted &&
+              !streamAbort &&
+              !timedOut && {
+                abortReasonName:
+                  reason === undefined
+                    ? "non-error-reason"
+                    : (`${reason.constructor.name}:${reason.name}`.match(
+                        /^[a-z0-9_.:-]{1,96}$/i,
+                      )?.[0] ?? "unnamed"),
               }),
           });
           return Promise.reject(error);

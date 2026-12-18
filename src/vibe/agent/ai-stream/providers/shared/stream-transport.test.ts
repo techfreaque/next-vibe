@@ -679,6 +679,48 @@ it("keeps the typed cause of a slow request cancelled before headers", async () 
   }
 });
 
+it("names an abort reason that is neither ours nor a timeout", async () => {
+  // Prod 2026-12-17 59quY4SV2MZFrzMq: aborted after 23 s with no reason kept.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const abort = new AbortController();
+    const fetcher = fixtureFetch(() => {
+      now = 23_353;
+      abort.abort();
+      return Promise.reject(new DOMException("Aborted", "AbortError"));
+    });
+    const attempt = waitForProviderStream(fetcher, timing, ApiProvider.NANO_GPT);
+    await expect(
+      attempt(input, {
+        method: "POST",
+        body: '{"stream":true,"model":"fixture"}',
+        signal: abort.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    timing.sdkStepEnded(0, now, now, {});
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, ApiProvider.NANO_GPT, undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [expect.objectContaining({
+            transportFailure: expect.objectContaining({
+              aborted: true,
+              abortReasonName: "DOMException:AbortError",
+            }),
+          })],
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("attributes preparation after an SDK step to the pending step and isolates its provider attempts", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
