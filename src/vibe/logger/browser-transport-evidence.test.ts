@@ -1,8 +1,11 @@
 import { expect, it } from "bun:test";
 
 import {
+  browserRequestAbortEvidence,
   browserTransportComparison,
+  foreignFetchWrapperEvidence,
   recordBrowserEdgeResponse,
+  recordBrowserRequestAbort,
   recordBrowserTransportFailure,
 } from "./browser-transport-evidence";
 
@@ -70,3 +73,49 @@ it("relates a historical socket failure to the closest distinct HTTP observation
   });
   expect(browserTransportComparison("http", closeAt + 13_001)).toBeUndefined();
 });
+
+it("links an unhandled abort to the request callApi aborted and spots a replaced fetch", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const reason = controller.signal.reason;
+  if (!(reason instanceof Error)) {
+    throw new Error("expected an abort reason");
+  }
+  recordBrowserRequestAbort(reason, {
+    endpoint: "vibe/agent/text-to-speech/voices/GET",
+    requestId: "voices-read",
+    phase: "fetch",
+    responseStatus: null,
+  });
+  expect(browserRequestAbortEvidence(reason)).toEqual([
+    {
+      endpoint: "vibe/agent/text-to-speech/voices/GET",
+      requestId: "voices-read",
+      phase: "fetch",
+      responseStatus: null,
+    },
+  ]);
+  expect(browserRequestAbortEvidence(new Error("other"))).toBeUndefined();
+
+  // The test preload guards fetch itself; a bound function prints as native.
+  const nativeFetch = Object.assign(fetch.bind(globalThis), {
+    preconnect: fetch.preconnect,
+  });
+  expect(foreignFetchWrapperEvidence(nativeFetch)).toBeNull();
+  // The shape extensions inject: chain on the native promise, return it.
+  const wrapped = Object.assign(
+    function fetch(
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> {
+      const pending = nativeFetch(input, init);
+      void pending.then((response) => response.status).catch(() => null);
+      return pending;
+    },
+    { preconnect: nativeFetch.preconnect },
+  );
+  const evidence = foreignFetchWrapperEvidence(wrapped);
+  expect(evidence?.name).toBe("fetch");
+  expect(evidence?.sourceLength).toBeGreaterThan(0);
+});
+

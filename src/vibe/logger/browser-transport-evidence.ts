@@ -58,6 +58,31 @@ export function browserRequestAbortEvidence(
   return requestAborts.get(reason);
 }
 
+export type ForeignFetchWrapperEvidence = {
+  /** `fetch.name` of the replacement ("" for an anonymous wrapper). */
+  name: string;
+  /** Length of the replacement's source text; the text itself is not sent. */
+  sourceLength: number;
+};
+
+const NATIVE_FUNCTION_SOURCE = /\{\s*\[native code\]\s*\}\s*$/;
+
+/**
+ * Describes `fetch` when something other than the browser replaced it (an
+ * extension or injected script), else null. A wrapper that chains on the
+ * fetch promise without a rejection handler turns every caller abort into an
+ * unhandled AbortError with the caller's own abort reason: callApi already
+ * handled the fetch rejection itself (prod MkrV_qfEfLYeskfN, voices GET).
+ */
+export function foreignFetchWrapperEvidence(
+  fetchFn: typeof fetch = globalThis.fetch,
+): ForeignFetchWrapperEvidence | null {
+  const source = Function.prototype.toString.call(fetchFn);
+  return NATIVE_FUNCTION_SOURCE.test(source)
+    ? null
+    : { name: fetchFn.name, sourceLength: source.length };
+}
+
 function recordSample<T extends Failure>(samples: T[], sample: T): void {
   const previous = samples.findIndex(
     ({ requestId }) => requestId === sample.requestId,

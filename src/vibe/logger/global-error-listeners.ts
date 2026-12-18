@@ -55,6 +55,7 @@ import {
 import {
   browserRequestAbortEvidence,
   browserTransportComparison,
+  foreignFetchWrapperEvidence,
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
@@ -4377,6 +4378,20 @@ function handleUnhandledRejection(
     }
     // Keep cancellation evidence even when Chromium omits the abort stack.
     if (reason.name === "AbortError") {
+      const linkedRequestAbort = browserRequestAbortEvidence(reason) ?? null;
+      const fetchWrapper = foreignFetchWrapperEvidence();
+      // callApi aborted this request on purpose and handled the fetch
+      // rejection for this exact reason. With `fetch` replaced, the only
+      // other holder of that rejection is the wrapper's own promise chain.
+      if (linkedRequestAbort && fetchWrapper) {
+        logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+          source: "unhandledrejection",
+          extensionFailureKind: "foreign-fetch-wrapper-abort",
+          linkedRequestAbort,
+          fetchWrapper,
+        });
+        return;
+      }
       logger.warn(`Unhandled promise rejection (abort): ${reason.message}`, {
         source: "unhandledrejection",
         errorName: reason.name,
@@ -4384,7 +4399,8 @@ function handleUnhandledRejection(
           ...navigationTimingEvidence(),
           ...routeRenderTransportEvidence(Date.now()),
           exceptionStackShape: readExceptionStackShape(reason.stack),
-          linkedRequestAbort: browserRequestAbortEvidence(reason) ?? null,
+          linkedRequestAbort,
+          fetchWrapper,
           lastTrustedInteraction: readOpaqueInteraction(),
         },
       });
