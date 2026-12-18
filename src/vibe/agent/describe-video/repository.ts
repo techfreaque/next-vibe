@@ -359,7 +359,9 @@ export class DescribeVideoRepository {
       const outcome =
         videoOutcome.ok ||
         videoOutcome.creditRefusal ||
-        videoOutcome.cancelledByUser
+        videoOutcome.cancelledByUser ||
+        // A stop or drain ended the video attempt: no frames either.
+        toolExecutionContext.abortSignal?.aborted
           ? videoOutcome
           : await DescribeVideoRepository.describeFromFrames({
               videoBytes: rawBytes,
