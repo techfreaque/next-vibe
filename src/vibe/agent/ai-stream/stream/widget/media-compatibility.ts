@@ -11,6 +11,8 @@ import {
   type ChatModelOption,
   filterChatModels,
   getChatModelForUser,
+  getChatModelInputs,
+  getChatModelInputsForUser,
 } from "../../models";
 
 type MediaInput = "image" | "audio" | "video";
@@ -59,7 +61,8 @@ export function assessMediaRequest(params: {
     params;
   const attachedMedia = getAttachmentMedia(attachments);
   const needsAttachmentSupport =
-    !!model && attachedMedia.some((media) => !model.inputs.includes(media));
+    !!model &&
+    attachedMedia.some((media) => !getChatModelInputs(model).includes(media));
   const canBridgeAttachments = attachedMedia.every(
     (media) => acceptedMedia[media],
   );
@@ -108,7 +111,11 @@ export function recommendMediaModel(params: {
           (imageOutput
             ? candidate.outputs.includes("image")
             : candidate.outputs.includes("text")) &&
-          media.every((input) => candidate.inputs.includes(input)),
+          media.every((input) =>
+            getChatModelInputsForUser(candidate, user, availability).includes(
+              input,
+            ),
+          ),
       )
       .toSorted(
         (a, b) =>

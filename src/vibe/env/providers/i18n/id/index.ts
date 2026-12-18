@@ -29,12 +29,16 @@ export const translations: typeof enTranslations = {
       "UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
     OPENUNCENSORED_API_KEY:
       "Jalur tambahan untuk model abliterated, dipakai jika biayanya paling rendah.",
+    COMPUTE_CHEAP_API_KEY:
+      "Jalur termurah untuk DeepSeek V4.1 Flash Uncensored. Hanya teks.",
     GAB_AI_API_KEY: "Gab AI dan model tanpa sensor buatannya sendiri.",
     FREEDOMGPT_API_KEY: "Jajaran model tanpa sensor dari FreedomGPT.",
     OPENAI_API_KEY: "Buat gambar dengan gpt-image dan DALL-E.",
     REPLICATE_API_TOKEN: "Flux Pro, SDXL, dan model untuk membuat video.",
     FAL_AI_API_KEY: "Buat gambar dan video dengan cepat.",
     MODELSLAB_API_KEY: "Buat musik dan ubah teks menjadi video.",
+    AIMLAPI_API_KEY:
+      "Video Seedance dan gambar Seedream tanpa sensor, plus model chat terdepan.",
     ELEVENLABS_API_KEY: "Ubah teks menjadi suara yang terdengar alami.",
     DEEPGRAM_API_KEY: "Ubah ucapan menjadi teks dengan cepat dan akurat.",
     EDEN_AI_API_KEY: "Ubah teks menjadi ucapan lewat berbagai mesin suara.",

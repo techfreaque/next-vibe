@@ -30,6 +30,7 @@ const providerHosts: ReadonlyArray<readonly [string, ApiProvider]> = [
   ["gab.ai", ApiProvider.GAB_AI],
   ["freedomgpt.com", ApiProvider.FREEDOMGPT],
   ["aimlapi.com", ApiProvider.AIMLAPI],
+  ["compute.cheap", ApiProvider.COMPUTE_CHEAP],
 ];
 
 function requestApiProvider(

@@ -214,6 +214,18 @@ const baseFields = {
       group: "uncensored",
     },
   },
+  COMPUTE_CHEAP_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-compute-cheap-key",
+    comment:
+      "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash 1214 Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
+    commented: true,
+    sensitive: true,
+    provider: {
+      name: "compute.cheap",
+      group: "uncensored",
+    },
+  },
   EDEN_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-eden-ai-key",
@@ -618,6 +630,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(agentEnv.VENICE_AI_API_KEY),
   NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(agentEnv.NANO_GPT_API_KEY),
   NEXT_PUBLIC_AGENT_OPENUNCENSORED: Boolean(agentEnv.OPENUNCENSORED_API_KEY),
+  NEXT_PUBLIC_AGENT_COMPUTE_CHEAP: Boolean(agentEnv.COMPUTE_CHEAP_API_KEY),
   NEXT_PUBLIC_AGENT_SCRAPPEY: Boolean(agentEnv.SCRAPPEY_API_KEY),
   NEXT_PUBLIC_AGENT_OPEN_AI_IMAGES: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),

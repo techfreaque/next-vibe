@@ -36,6 +36,7 @@ import {
   getChatModelForUser,
 } from "../../models";
 import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
+import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
 import {
   classifyGabRouteRefusalPart,
   classifyRouteRefusalPart,
@@ -332,7 +333,8 @@ export function hasRouteRefusalFailover(
     route.apiProvider === ApiProvider.NANO_GPT ||
     route.apiProvider === ApiProvider.GAB_AI ||
     route.apiProvider === ApiProvider.VENICE_AI ||
-    route.apiProvider === ApiProvider.AIMLAPI
+    route.apiProvider === ApiProvider.AIMLAPI ||
+    route.apiProvider === ApiProvider.COMPUTE_CHEAP
   );
 }
 
@@ -350,10 +352,11 @@ export function isLoggedUncensoredRouteFilter(
 }
 
 /**
- * Wrap NanoGPT, Gab AI, Venice and AI/ML API with the shared refusal
- * failover; any other route is returned unchanged. AI/ML API fails over by
- * HTTP status (402, 429, 5xx), a network failure or a model refusal before
- * any output (the `refusal` field, surfaced as a content-filter finish).
+ * Wrap NanoGPT, Gab AI, Venice, AI/ML API and compute.cheap with the shared
+ * refusal failover; any other route is returned unchanged. AI/ML API fails
+ * over by HTTP status (402, 429, 5xx), a network failure or a model refusal
+ * before any output (the `refusal` field, surfaced as a content-filter
+ * finish); compute.cheap the same way plus 401/403 (key or balance refused).
  */
 export function withRouteRefusalFailover(
   routeModel: LanguageModelV4,
@@ -391,12 +394,15 @@ export function withRouteRefusalFailover(
       ),
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
-      : undefined,
+      : refused.apiProvider === ApiProvider.COMPUTE_CHEAP
+        ? classifyComputeCheapRouteRefusal
+        : undefined,
     // NanoGPT also sends refusals as the first event of an HTTP 200 stream;
     // both answer a model's `refusal` field as a content-filter finish
     // (shared/refusal-field.ts), which fails over before any output.
     refused.apiProvider === ApiProvider.NANO_GPT ||
-      refused.apiProvider === ApiProvider.AIMLAPI
+      refused.apiProvider === ApiProvider.AIMLAPI ||
+      refused.apiProvider === ApiProvider.COMPUTE_CHEAP
       ? classifyRouteRefusalPart
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart

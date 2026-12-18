@@ -121,6 +121,14 @@ export const {
     value: process.env.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
     example: false,
   },
+  NEXT_PUBLIC_AGENT_COMPUTE_CHEAP: {
+    schema: z
+      .string()
+      .optional()
+      .transform((v) => v === "true"),
+    value: process.env.NEXT_PUBLIC_AGENT_COMPUTE_CHEAP,
+    example: false,
+  },
   NEXT_PUBLIC_AGENT_SCRAPPEY: {
     schema: z
       .string()

@@ -879,6 +879,10 @@ function getSetupRequiredMessage(
       return availability.openUncensored === true
         ? null
         : `${t("selector.addEnvKey")}: OPENUNCENSORED_API_KEY → openuncensored.com/credits`;
+    case ApiProvider.COMPUTE_CHEAP:
+      return availability.computeCheap === true
+        ? null
+        : `${t("selector.addEnvKey")}: COMPUTE_CHEAP_API_KEY → compute.cheap`;
     case ApiProvider.CLAUDE_CODE:
       return availability.claudeCode
         ? null

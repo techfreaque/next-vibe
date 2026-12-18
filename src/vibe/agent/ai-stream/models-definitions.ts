@@ -9905,6 +9905,19 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text", "image"],
     outputs: ["text"],
     providers: [
+      // Cheapest route (list price, compute.cheap/pricing 2026-12-18). Text
+      // only: it drops image parts silently (2026-12-18 probe), so image
+      // turns run on the routes below (getChatModelForUser image filter).
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.COMPUTE_CHEAP,
+        providerModel: "deepseek-v4.1-flash",
+        inputs: ["text"],
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.0938, // updated: 2026-12-18 from compute.cheap
+        outputTokenCost: 0.375, // updated: 2026-12-18 from compute.cheap
+        cacheReadTokenCost: 0.003, // updated: 2026-12-18 from compute.cheap
+      },
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
         apiProvider: ApiProvider.NANO_GPT,

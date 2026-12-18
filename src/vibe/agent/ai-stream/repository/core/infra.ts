@@ -22,6 +22,7 @@ import {
   recordAbsorbedProviderCharge,
 } from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
+import { createComputeCheap } from "../../providers/compute-cheap";
 import { createFreedomGPT } from "../../providers/freedomgpt";
 import { createGabAI } from "../../providers/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt";
@@ -114,6 +115,7 @@ export class ProviderFactory {
         | typeof createNanoGPT
         | typeof createOpenUncensored
         | typeof createAimlApi
+        | typeof createComputeCheap
         | typeof createNativeAgent
       >
     | {
@@ -260,6 +262,9 @@ export class ProviderFactory {
           recordAbsorbedCharge,
           modelOption.id,
         );
+
+      case ApiProvider.COMPUTE_CHEAP:
+        return createComputeCheap(logger, fetchImpl);
 
       default: {
         // Records every chat-completion attempt (resends included) the

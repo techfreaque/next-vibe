@@ -3,7 +3,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
 import type { AgentEnvAvailability } from "../env-availability";
-import { ModelUtility } from "../models/enum";
+import { type Modality, ModelUtility } from "../models/enum";
 import {
   ApiProvider,
   filterRoleModels,
@@ -353,7 +353,11 @@ function buildChatModelOptions(): Record<string, ChatModelOption> {
       }
       const option = buildChatOption(modelId, def, provider);
       if (option) {
-        result[modelId] = option;
+        // The entry describes the MODEL: a text-only route leading on price
+        // (compute.cheap for DeepSeek V4.1 Flash Uncensored) does not make a
+        // vision model text-only, since image requests run on its image
+        // routes (routeLacksImageInput).
+        result[modelId] = { ...option, inputs: def.inputs };
       }
     }
   }
@@ -521,6 +525,55 @@ export function getChatModelForUser(
     usable[0] ??
     getChatModelById(modelId)
   );
+}
+
+/**
+ * Route filter for a request that carries images: true for a text-only route
+ * of a vision model (it drops image parts). Passed to getChatModelForUser so
+ * an image request runs on the model's image routes, never on another model.
+ */
+export function routeLacksImageInput(
+  option: Pick<ChatModelOption, "inputs">,
+): boolean {
+  return !option.inputs.includes("image");
+}
+
+/**
+ * What the model takes on the routes this user can reach. A text-only route
+ * that leads text requests on price does not make the model text-only: image
+ * requests move to its image routes (routeLacksImageInput).
+ */
+export function getChatModelInputsForUser(
+  option: Pick<ChatModelOption, "id" | "inputs">,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): Modality[] {
+  const isAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const inputs = new Set<Modality>(option.inputs);
+  for (const route of chatModelOptionsPool) {
+    if (
+      route.id === option.id &&
+      (route.adminOnly !== true || isAdmin) &&
+      isModelProviderAvailable(route, availability)
+    ) {
+      for (const input of route.inputs) {
+        inputs.add(input);
+      }
+    }
+  }
+  return [...inputs];
+}
+
+/**
+ * What the model takes on any of its routes (the catalog entry), for a route
+ * option: a text-only route leading text requests on price still belongs to
+ * a vision model whose image requests run on its image routes.
+ */
+export function getChatModelInputs(
+  option: Pick<ChatModelOption, "id" | "inputs">,
+): Modality[] {
+  return chatModelOptionsIndex[option.id]?.inputs ?? option.inputs;
 }
 
 /** True for an id of the chat model catalog. */

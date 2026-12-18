@@ -32,6 +32,7 @@ import {
   type ChatModelOption,
   getChatModelForUser,
   isChatModelServable,
+  routeLacksImageInput,
 } from "../../models";
 import {
   estimateQuotaTurn,
@@ -142,6 +143,10 @@ export function getMissingProviderKeyMessage(
       return agentEnv.OPENUNCENSORED_API_KEY
         ? null
         : buildMissingKeyMessage("openUncensored");
+    case ApiProvider.COMPUTE_CHEAP:
+      return agentEnv.COMPUTE_CHEAP_API_KEY
+        ? null
+        : buildMissingKeyMessage("computeCheap");
     case ApiProvider.AIMLAPI:
       return agentEnv.AIMLAPI_API_KEY
         ? null
@@ -227,7 +232,19 @@ export async function runModelCreditPhase(params: {
   // Routes only THIS thread saw fail are skipped for it, not for others.
   const stallRequester =
     toolExecutionContext?.threadId ?? toolExecutionContext?.parentThreadId;
-  const primaryRoute = getChatModelForUser(data.model, user, availability);
+  // An image attachment needs a route that takes images: a text-only route
+  // of the same model (compute.cheap drops image parts) is passed over for
+  // this turn, never the model itself.
+  const needsImageInput =
+    data.attachments?.some((file) => file.type.startsWith("image/")) ?? false;
+  const skipsImageRoute = (option: ChatModelOption): boolean =>
+    needsImageInput && routeLacksImageInput(option);
+  const primaryRoute = getChatModelForUser(
+    data.model,
+    user,
+    availability,
+    skipsImageRoute,
+  );
   const fixtureReplay = await hasActiveFixtureReplay(toolExecutionContext);
   // Context size of the turn for the plan quota's reserve guard: read only
   // while a plan route could lead at all.
@@ -240,6 +257,7 @@ export async function runModelCreditPhase(params: {
   // A plan route whose balance cannot cover its authorization is a certain
   // refusal: passed over like a stalled route (quota-routes.ts).
   const isRouteSkipped = (option: ChatModelOption): boolean =>
+    skipsImageRoute(option) ||
     isRouteStalled(option, undefined, stallRequester) ||
     isQuotaRouteShort(option, quotaPromptTokens);
   const failoverRoute = getChatModelForUser(
@@ -419,6 +437,7 @@ export async function runModelCreditPhase(params: {
           availability,
           (option) =>
             !failoverProviders.includes(option.apiProvider) ||
+            skipsImageRoute(option) ||
             isRouteStalled(option, undefined, stallRequester),
         )
       : undefined;

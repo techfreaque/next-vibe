@@ -14,6 +14,7 @@ import type { ModelMessage, ProviderMetadata } from "ai";
 import {
   type ChatModelOption,
   getChatModelForUser,
+  routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
@@ -296,6 +297,28 @@ export async function prepareV1Call(
           (part.type === "file" && part.mediaType.startsWith("image/")),
       ),
   );
+  if (needsImageInput && routeLacksImageInput(model)) {
+    // A text-only route of a vision model (compute.cheap drops image parts):
+    // the same model's image route takes the call, never another model.
+    const imageRoute = getChatModelForUser(
+      model.id,
+      payer,
+      await getEnvAvailability(),
+      (option) =>
+        routeLacksImageInput(option) ||
+        isRouteStalled(option) ||
+        isQuotaRouteShort(option, null),
+    );
+    if (!routeLacksImageInput(imageRoute)) {
+      logger.info(`[${input.logTag}] Image request moved to an image route`, {
+        model: model.id,
+        textOnlyProvider: model.apiProvider,
+        servingProvider: imageRoute.apiProvider,
+        servingProviderModel: imageRoute.providerModel,
+      });
+      return prepareV1Call({ ...input, model: imageRoute }, allowFailover);
+    }
+  }
   if (needsImageInput && !model.inputs.includes("image")) {
     // The client's request, not our failure: /v1/models lists this model's
     // input_modalities without "image", and the caller gets the explicit

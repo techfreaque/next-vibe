@@ -29,12 +29,16 @@ export const translations: typeof enTranslations = {
       "UncensoredLM, entraîné sur des livres et documents bannis de l'internet grand public.",
     OPENUNCENSORED_API_KEY:
       "Route en plus pour les modèles ablitérés, utilisée quand elle coûte le moins.",
+    COMPUTE_CHEAP_API_KEY:
+      "L’accès le moins cher à DeepSeek V4.1 Flash Uncensored. Texte uniquement.",
     GAB_AI_API_KEY: "Gab AI et ses propres modèles non censurés.",
     FREEDOMGPT_API_KEY: "La gamme de modèles non censurés de FreedomGPT.",
     OPENAI_API_KEY: "Génération d'images avec gpt-image et DALL-E.",
     REPLICATE_API_TOKEN: "Flux Pro, SDXL et modèles vidéo.",
     FAL_AI_API_KEY: "Génération rapide d'images et de vidéos.",
     MODELSLAB_API_KEY: "Génération de musique et texte en vidéo.",
+    AIMLAPI_API_KEY:
+      "Vidéos Seedance et images Seedream sans censure, plus les grands modèles de chat.",
     ELEVENLABS_API_KEY: "Voix naturelles pour lire le texte.",
     DEEPGRAM_API_KEY: "Transcription vocale rapide et précise.",
     EDEN_AI_API_KEY: "Lecture vocale avec de nombreux moteurs de voix.",
