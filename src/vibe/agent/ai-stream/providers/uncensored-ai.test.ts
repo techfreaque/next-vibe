@@ -23,6 +23,7 @@ import {
   clearRouteStalls,
 } from "./route-stall-breaker";
 import { withContextOverflowRetry } from "./shared/context-overflow-retry";
+import { isProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   CONCURRENCY_RETRY,
   createUncensoredAI,
@@ -195,6 +196,9 @@ it("stops after the retry budget with one error and no SDK retry round", async (
   );
   expect(upstream?.statusCode).toBe(429);
   expect(upstream?.isRetryable).toBe(false);
+  // The receipt above is the event's error row: the loop and the turn's
+  // error handler read this mark and log their detail at info.
+  expect(isProviderFailureLogged(upstream)).toBe(true);
   const text = [upstream?.message, upstream?.responseBody].join(" ");
   expect(providerErrorTranslationKey(text)).toBe("errors.providerBusy");
 });

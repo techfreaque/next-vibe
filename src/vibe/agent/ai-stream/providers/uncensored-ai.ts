@@ -43,6 +43,7 @@ import {
 } from "./shared/context-overflow-retry";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { indexPromptTools } from "./shared/prompt-tool-call-parser";
+import { markProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   type OpenAIResponse as StreamingChunk,
   processStreamingResponseWithToolCalls,
@@ -324,18 +325,22 @@ async function retryConcurrencyRefusals<T>(
         budgetMs: CONCURRENCY_RETRY.maxTotalWaitMs,
       },
     );
+    // The line above is this failure's error row: the chat loop and the
+    // turn's error handler log their detail at info.
     return Promise.reject(
-      new APICallError({
-        message: refusal.message,
-        url: refusal.url,
-        requestBodyValues: refusal.requestBodyValues,
-        statusCode: refusal.statusCode,
-        responseHeaders: refusal.responseHeaders,
-        responseBody: refusal.responseBody,
-        cause: refusal,
-        isRetryable: false,
-        data: refusal.data,
-      }),
+      markProviderFailureLogged(
+        new APICallError({
+          message: refusal.message,
+          url: refusal.url,
+          requestBodyValues: refusal.requestBodyValues,
+          statusCode: refusal.statusCode,
+          responseHeaders: refusal.responseHeaders,
+          responseBody: refusal.responseBody,
+          cause: refusal,
+          isRetryable: false,
+          data: refusal.data,
+        }),
+      ),
     );
   }
   await waitMs(delay, context.abortSignal);

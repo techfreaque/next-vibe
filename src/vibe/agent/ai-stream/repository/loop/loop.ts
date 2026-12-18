@@ -95,6 +95,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repetition";
+import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
@@ -2697,7 +2698,15 @@ export class StreamLoop implements StreamLoopState {
       this.lastProviderHttpError = upstreamError
         ? (retryError ?? upstreamError)
         : null;
-      if (transient) {
+      if (isProviderFailureLogged(upstreamError)) {
+        // The provider wrapper already wrote this failure's error row (e.g.
+        // "[UncensoredAI] Upstream concurrency limit persisted after
+        // retries"): one provider event, one error row.
+        logger.info(
+          "[AI Stream] Provider error part already logged by the provider",
+          errorMeta,
+        );
+      } else if (transient) {
         logger.error(
           "[AI Stream] Provider emitted transient error part",
           errorMeta,

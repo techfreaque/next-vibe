@@ -69,6 +69,7 @@ import { createNanoGPT } from "../../providers/nano-gpt";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
+import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
@@ -390,6 +391,9 @@ it.each([null, 429, 503])(
     const loggedError = spyOn(logger, "error").mockImplementation(
       () => undefined,
     );
+    const loggedInfo = spyOn(logger, "info").mockImplementation(
+      () => undefined,
+    );
     const provider = createNanoGPT(
       logger,
       Object.assign(async () => new Response(null, { status: 500 }), {
@@ -449,20 +453,83 @@ it.each([null, 429, 503])(
         ? "errors.providerBusy"
         : "errors.upstreamConnectionClosed",
     );
-    if (statusCode !== null) {
-      expect(loggedError).toHaveBeenCalledWith(
-        "Stream error",
-        upstream,
-        expect.objectContaining({
-          streamFailureEvidence: expect.objectContaining({
-            upstreamStatus: statusCode,
-            upstreamRetryable: false,
-          }),
+    // One provider event, one error row: the error part's row. The turn
+    // ending on it is an info line that keeps the run and message ids.
+    const errorRows = loggedError.mock.calls.map(([message]) => message);
+    expect(errorRows).not.toContain("Stream error");
+    expect(
+      errorRows.filter((message) =>
+        String(message).startsWith("[AI Stream] Provider emitted"),
+      ),
+    ).toHaveLength(1);
+    expect(loggedInfo).toHaveBeenCalledWith(
+      "[AI Stream] Turn ended on the provider failure logged above",
+      expect.objectContaining({
+        streamFailureEvidence: expect.objectContaining({
+          upstreamStatus: statusCode,
+          upstreamRetryable: statusCode === null ? null : false,
         }),
-      );
-    }
+      }),
+    );
   },
 );
+
+it("logs one error row when the provider wrapper already logged the failure", async () => {
+  const { loop, notice } = makeToolLoop({ creditBalance: 100_000 });
+  const { ctx, logger, model, modelConfig, threadId, user } = loop.p;
+  const loggedError = spyOn(logger, "error").mockImplementation(
+    () => undefined,
+  );
+  const loggedInfo = spyOn(logger, "info").mockImplementation(
+    () => undefined,
+  );
+  const provider = createNanoGPT(
+    logger,
+    Object.assign(async () => new Response(null, { status: 500 }), {
+      preconnect: fetch.preconnect,
+    }),
+  );
+  const modelFixture = provider.chat("fixture");
+  spyOn(provider, "chat").mockReturnValue(modelFixture);
+  // Prod 2026-12-17 17:01: Uncensored AI's wrapper logged "Upstream
+  // concurrency limit persisted after retries" for a Parasail 429; the loop
+  // and the turn's handler added two more error rows for the same request.
+  const upstream = markProviderFailureLogged(
+    new APICallError({
+      message: "Parasail API error: 429 - Concurrent request limit reached.",
+      url: "https://provider.example/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 429,
+      isRetryable: false,
+    }),
+  );
+  spyOn(modelFixture, "doStream").mockRejectedValue(upstream);
+  loop.p.provider = provider;
+
+  await loop.run().catch((error: Error) =>
+    StreamErrorCatchHandler.handleError({
+      error,
+      ctx,
+      model,
+      modelConfig,
+      threadId,
+      user,
+      logger,
+      t,
+    }),
+  );
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice.mock.calls[0]?.[0].causeKey).toBe("errors.providerBusy");
+  expect(loggedError).not.toHaveBeenCalled();
+  expect(loggedInfo).toHaveBeenCalledWith(
+    "[AI Stream] Provider error part already logged by the provider",
+    expect.objectContaining({ upstreamStatus: 429 }),
+  );
+  expect(loggedInfo).toHaveBeenCalledWith(
+    "[AI Stream] Turn ended on the provider failure logged above",
+    expect.objectContaining({ providerErrorKey: "errors.providerBusy" }),
+  );
+});
 
 const rename = {
   toolName: "rename-thread",

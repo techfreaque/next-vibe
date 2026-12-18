@@ -106,7 +106,13 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(true);
       expect(isRouteStalled(route)).toBe(false);
     } else {
-      expect(error).toHaveBeenCalled();
+      // The loop logged the refusal after billed steps as its error part's
+      // error row; the turn ending on it adds no second error row.
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[AI Stream] Turn ended on the provider failure logged above",
+        expect.objectContaining({ providerErrorKey: "errors.contentFiltered" }),
+      );
       expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }
@@ -117,6 +123,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
 it("preserves the provider failure when the SDK result has no completed step", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+  const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
   const dbWriter = makeWriter();
   const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
   const runId = crypto.randomUUID();
@@ -147,9 +154,11 @@ it("preserves the provider failure when the SDK result has no completed step", a
   });
   const emitted = emit.mock.calls[0]?.[0];
   expect(emitted?.messageId).toBeString();
-  expect(logError).toHaveBeenCalledWith(
-    "Stream error",
-    undefined,
+  // The loop logged the error part as this event's error row; the turn
+  // ending on it is info and keeps the run and displayed message ids.
+  expect(logError).not.toHaveBeenCalled();
+  expect(logInfo).toHaveBeenCalledWith(
+    "[AI Stream] Turn ended on the provider failure logged above",
     expect.objectContaining({
       providerError: "Upstream closed the connection",
       providerErrorKey: "errors.upstreamConnectionClosed",
