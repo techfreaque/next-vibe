@@ -817,6 +817,18 @@ function isHiddenTabTransactionAbort(failure: LargeStoreFailure): boolean {
   );
 }
 
+/** WebKit rolled back a commit whose put succeeded on a visible page. */
+function isVisibleCommitAbort(failure: LargeStoreFailure): boolean {
+  return (
+    failure.stage === "transaction-abort" &&
+    failure.transaction?.pageVisibility === "visible" &&
+    failure.transaction.requestSucceeded &&
+    (typeof failure.error === "string"
+      ? failure.error
+      : failure.error.message) === "transaction aborted"
+  );
+}
+
 function isHiddenTabWriteRequestWithoutTransaction(
   failure: LargeStoreFailure,
 ): boolean {
@@ -1457,9 +1469,13 @@ export function createLargeStorage(
               {
                 key,
                 valueLength: pending.value.length,
+                lostWhileVisible:
+                  pending.lostTransaction?.transaction?.pageVisibility ===
+                  "visible",
               },
             );
           } else if (
+            isVisibleCommitAbort(retried) ||
             isHiddenTabWriteRequestWithoutTransaction(retried) ||
             isReadOnlyOpenFailure(retried) ||
             (quotaOverflow.get(key) === pending.value &&
@@ -1475,6 +1491,14 @@ export function createLargeStorage(
             );
             // This entry stays queued for a later resume. Other keys can
             // still commit in their own transactions during the current pass.
+            // It is reported now, so a later page leave does not report it again.
+            if (pending.lostTransaction) {
+              pendingHiddenWrites.set(key, {
+                value: pending.value,
+                logger: pending.logger,
+                version: pending.version,
+              });
+            }
             continue;
           } else if (isHiddenTabTransactionAbort(retried)) {
             // The tab went hidden again during the retry. Wait for the next resume.
@@ -1819,13 +1843,7 @@ export function createLargeStorage(
       }
       // WebKit can abort the commit after a successful put request even on
       // a visible page. The stored value remains older until another save.
-      const visibleCommitAborted =
-        written.stage === "transaction-abort" &&
-        written.transaction?.pageVisibility === "visible" &&
-        written.transaction.requestSucceeded &&
-        (typeof written.error === "string"
-          ? written.error
-          : written.error.message) === "transaction aborted";
+      const visibleCommitAborted = isVisibleCommitAbort(written);
       if (currentWrite && isPersistentFileFailure(written)) {
         // IndexedDB failed to open twice in a row: keep the value across
         // reloads in localStorage, like a missing backing store.
@@ -1841,6 +1859,26 @@ export function createLargeStorage(
         });
         markDeferredToLocal(key, logger);
         setLocalItem(key, value, logger);
+        return;
+      }
+      if (
+        currentWrite &&
+        visibleCommitAborted &&
+        typeof document !== "undefined"
+      ) {
+        // WebKit rolled back a commit on a visible page (prod
+        // BLJ3Ray5Lq6jVpFN: iOS, 3.4 MB incognito history, put succeeded
+        // after 9 ms, commit aborted at 13 ms). Retry it now: a retry that
+        // commits is a recovered write; a retry that fails again, or a page
+        // that leaves before it ran, is reported.
+        pendingHiddenWrites.set(key, {
+          value,
+          logger,
+          version,
+          lostTransaction: written,
+        });
+        ensureResumeListeners();
+        void flushPendingHiddenWrites();
         return;
       }
       if (

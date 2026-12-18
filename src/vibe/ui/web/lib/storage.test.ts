@@ -1527,6 +1527,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         const store = createLargeStorage(() => backend);
 
         await store.setItem(key, uncommitted, logger);
+        for (let tick = 0; tick < 10; tick++) {
+          await Promise.resolve();
+        }
         expect(await store.getItem(key, logger)).toBe(uncommitted);
         expect(data.get(key)).toBe("committed");
         expect(calls).toHaveLength(1);
@@ -1540,6 +1543,8 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
                 : "transaction-abort",
             ...(failure === "aborted commit" && {
               indexedDbRequestSucceeded: true,
+              // Reported only after the immediate retry failed too.
+              indexedDbForegroundWriteRetry: true,
             }),
             indexedDbRetainedForPage: true,
           },
@@ -1569,6 +1574,59 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       }
     },
   );
+
+  it("retries a commit WebKit aborted on a visible page and reports nothing once it commits", async () => {
+    const docTarget = new EventTarget();
+    Object.defineProperty(docTarget, "visibilityState", { value: "visible" });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    try {
+      installLocalStorage(new FakeLocalStorage());
+      const { backend, data } = createMemoryBackend();
+      const key = "incognito_messages:00000000-0000-4000-8000-000000000002";
+      const realPut = backend.put;
+      let putCount = 0;
+      backend.put = async (k, v) => {
+        putCount += 1;
+        if (putCount === 1) {
+          return {
+            ok: false,
+            error: new DOMException("transaction aborted", "UnknownError"),
+            stage: "transaction-abort",
+            transaction: {
+              requestSucceeded: true,
+              elapsedMs: 13,
+              durability: "default",
+              connectionAgeMs: 99_424,
+              connectionState: "open",
+              databaseVersion: 1,
+              pageVisibility: "visible",
+            },
+          };
+        }
+        return realPut(k, v);
+      };
+      const store = createLargeStorage(() => backend);
+
+      await store.setItem(key, "[v1]", logger);
+      for (let tick = 0; tick < 10; tick++) {
+        await Promise.resolve();
+      }
+
+      expect(putCount).toBe(2);
+      expect(data.get(key)).toBe("[v1]");
+      expect(calls.filter((call) => call.level === "error")).toEqual([]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
 
   it("drops a queued hidden write if removeItem supersedes it before resume", async () => {
     installLocalStorage(new FakeLocalStorage());
