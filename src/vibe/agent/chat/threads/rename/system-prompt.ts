@@ -145,6 +145,11 @@ export const threadRenameFragment: SystemPromptFragment = {
       params.isIncognito && params.relayCallerInstanceId
         ? "If only the summary changed, send the description and repeat the current title."
         : "If only the summary changed, send the description and omit the title.";
-    return `[RENAME IF STALE] Current title "${row.title}"${desc}. Rename only if the topic has shifted or the summary no longer fits. ${timing} ${fields} ${previewOnly}`;
+    // A title the user named in this chat is theirs (prod 2026-12-18: a user
+    // asked for a title, and later turns renamed it again on every version
+    // bump because this fragment called each new step a topic shift).
+    const userTitle =
+      "If the user asked for this title or named it, keep it and change it only when the user asks again.";
+    return `[RENAME IF STALE] Current title "${row.title}"${desc}. ${userTitle} Otherwise rename only if the topic has shifted or the summary no longer fits. ${timing} ${fields} ${previewOnly}`;
   },
 };
