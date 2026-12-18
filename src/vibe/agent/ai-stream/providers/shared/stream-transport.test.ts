@@ -635,7 +635,9 @@ it("names transport failure details when a slow request fails before headers", a
   }
 });
 
-it("keeps the typed cause of a slow request cancelled before headers", async () => {
+// Prod 2026-12-18 59qu: NanoGPT sent no headers for 47 s, then the user
+// stopped. The wait was the provider's, so the row names the vendor.
+it("keeps the typed cause of a slow request cancelled before headers and names the vendor", async () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -660,9 +662,10 @@ it("keeps the typed cause of a slow request cancelled before headers", async () 
     const warn = mock<typeof logger.warn>(() => undefined);
     timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, ApiProvider.NANO_GPT, undefined);
     expect(warn).toHaveBeenCalledWith(
-      "[AI Stream] Slow turn phase",
+      `[AI Stream] Slow upstream wait: ${ApiProvider.NANO_GPT}`,
       expect.objectContaining({
         slowPhase: "provider-request-failed",
+        upstreamMs: 23_353,
         slowTurnTiming: expect.objectContaining({
           providerAttempts: [expect.objectContaining({
             transportFailure: expect.objectContaining({

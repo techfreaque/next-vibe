@@ -35,7 +35,7 @@ import type {
 import { AI_RUN_ALIAS } from "../../run/constants";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
-import type { AbortReason, StreamAbortError } from "./constants";
+import { AbortReason, type StreamAbortError } from "./constants";
 import type {
   LedgerTurnTiming,
   TurnTimingMetadata,
@@ -1897,9 +1897,23 @@ export class TurnTiming {
               ? firstByteThreshold
               : SLOW_PHASE_MS;
           hasSlowProviderWait ||= elapsedMs >= minimumMs;
+          // A request still waiting for the provider's headers when the
+          // user stopped (or the client left) ended on that wait: the time
+          // is the provider's (prod 2026-12-18 59qu: NanoGPT Qwen4 TEE sent
+          // nothing for 47 s, then the user stopped).
+          const waitFailure = this.providerTransportFailures.get(
+            timedStep?.attempts[attemptIndex] ?? attempt,
+          );
+          const abortedWaiting =
+            waitFailure?.aborted === true &&
+            (waitFailure.abortReason === AbortReason.USER_CANCELLED ||
+              waitFailure.abortReason === AbortReason.CLIENT_DISCONNECTED ||
+              waitFailure.abortReason ===
+                AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT);
           const answered =
             attempt.firstByteAtMs !== undefined ||
-            attempt.headersAtMs !== undefined;
+            attempt.headersAtMs !== undefined ||
+            abortedWaiting;
           consider(
             attempt.firstByteAtMs !== undefined
               ? "provider-first-byte"
@@ -1910,8 +1924,9 @@ export class TurnTiming {
             step.index,
             attemptIndex,
             minimumMs,
-            // Request sent to first answer, all of it the provider's time. A
-            // request that ended with no answer at all stays our warning.
+            // Request sent to first answer (or to the stop that ended the
+            // wait), all of it the provider's time. A request that failed
+            // with no answer on its own stays our warning.
             answered ? elapsedMs : undefined,
             attempt.apiProvider ?? provider,
           );
