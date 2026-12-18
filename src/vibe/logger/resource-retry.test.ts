@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 
 import {
   describeExternalImageFallback,
+  externalFallbackCopyDecoded,
   hasVisibleExternalImageFallback,
   pendingExternalFallbackImage,
   recordExternalImageFallback,
@@ -365,6 +366,53 @@ describe("external image fallback keyed by the failed element", () => {
         } else {
           Reflect.deleteProperty(globalThis, key);
         }
+      }
+    }
+  });
+});
+
+describe("externalFallbackCopyDecoded (prod 3A6zoOu_8NZ8t4sE)", () => {
+  it("accepts a decoded sibling copy even when the footer is not displayed", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const win = dom.window;
+    const saved = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "HTMLImageElement",
+    );
+    Object.defineProperty(globalThis, "HTMLImageElement", {
+      configurable: true,
+      writable: true,
+      value: win.HTMLImageElement,
+    });
+    try {
+      const badgeUrl = "https://badges.example.net/badge.png";
+      const footer = win.document.createElement("div");
+      footer.style.display = "none";
+      const hotlink = win.document.createElement("img");
+      hotlink.src = badgeUrl;
+      const copy = win.document.createElement("img");
+      copy.src = "https://app.example.com/images/badges/copy.png";
+      footer.append(hotlink, copy);
+      win.document.body.append(footer);
+      const failure = new win.Event("error");
+      hotlink.dispatchEvent(failure);
+      recordExternalImageFallback(failure, copy, badgeUrl);
+      // Copy still loading
+      expect(externalFallbackCopyDecoded(failure, badgeUrl)).toBe(false);
+      Object.defineProperty(copy, "complete", { value: true });
+      Object.defineProperty(copy, "currentSrc", { value: copy.src });
+      Object.defineProperty(copy, "naturalWidth", { value: 175 });
+      expect(externalFallbackCopyDecoded(failure, badgeUrl)).toBe(true);
+      expect(describeExternalImageFallback(failure, badgeUrl)).toBe(
+        "fallback-without-layout-box",
+      );
+      copy.remove();
+      expect(externalFallbackCopyDecoded(failure, badgeUrl)).toBe(false);
+    } finally {
+      if (saved) {
+        Object.defineProperty(globalThis, "HTMLImageElement", saved);
+      } else {
+        Reflect.deleteProperty(globalThis, "HTMLImageElement");
       }
     }
   });

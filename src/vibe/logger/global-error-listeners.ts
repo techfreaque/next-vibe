@@ -73,6 +73,7 @@ import {
   claimErrorReport,
   describeExternalImageFallback,
   describeMarkdownImageFallback,
+  externalFallbackCopyDecoded,
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
@@ -2052,7 +2053,10 @@ export function isHiddenDecodeFailedSameOriginMedia(details: {
  * `<img>` can load and decode cleanly (`complete && naturalWidth > 0`) while
  * the hidden wrapper has zero layout boxes (`fallback-without-layout-box`).
  * Require all four proofs so visible collapsed fallbacks and undecoded swaps
- * keep warning.
+ * keep warning. The copy can also be a separate preloaded image that decoded
+ * (FeaturedOnBadgeImage `preloadLight`): prod 3A6zoOu_8NZ8t4sE 2026-12-18 on a
+ * visible desktop /story, where the home keeps the whole site footer
+ * `display: none` until a tab is picked, so neither image had a layout box.
  */
 export function isHiddenDecodedExternalImageFallback(params: {
   completed: boolean;
@@ -2062,14 +2066,15 @@ export function isHiddenDecodedExternalImageFallback(params: {
   imageConnected: boolean;
   imageSourceChanged: boolean;
   imageDecoded: boolean;
+  copyDecoded?: boolean;
   externalImageFallback: string;
 }): boolean {
   return (
     params.completed &&
     !params.imageHadLayoutBox &&
     params.imageConnected &&
-    params.imageSourceChanged &&
-    params.imageDecoded &&
+    ((params.imageSourceChanged && params.imageDecoded) ||
+      params.copyDecoded === true) &&
     params.externalImageFallback === "fallback-without-layout-box"
   );
 }
@@ -2841,6 +2846,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             imageConnected: image.isConnected,
             imageSourceChanged: (image.currentSrc || image.src) !== src,
             imageDecoded: image.complete && image.naturalWidth > 0,
+            copyDecoded: externalFallbackCopyDecoded(event, src),
             externalImageFallback: describeExternalImageFallback(event, src),
           });
         if (

@@ -222,6 +222,27 @@ function externalImageFallback(
   return externalImageFallbacks.get(failure) ?? byUrl;
 }
 
+/**
+ * The recorded fallback is a separate copy image that decoded. Its own
+ * visibility is the page's business (a footer the story home keeps hidden
+ * until a tab is picked): once shown, it shows the copy, not a broken badge.
+ */
+export function externalFallbackCopyDecoded(
+  failure: Event,
+  failedUrl: string | null,
+): boolean {
+  const replacement = externalImageFallback(
+    failure,
+    failedUrl,
+  )?.replacementImage;
+  return (
+    replacement !== undefined &&
+    replacement.element !== failure.target &&
+    replacement.element.isConnected &&
+    replacementImageIsDecoded(replacement)
+  );
+}
+
 export function pendingExternalFallbackImage(
   failure: Event,
   failedUrl: string,

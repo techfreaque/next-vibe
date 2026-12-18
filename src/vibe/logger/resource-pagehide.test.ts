@@ -1088,6 +1088,29 @@ describe("external image preview fallback attribution", () => {
         externalImageFallback: "not-recorded",
       }),
     ).toBe(false);
+    // 3A6zoOu 12-18: the hotlink keeps its src and hides, a preloaded copy
+    // decoded, the whole footer is display:none on the story home
+    const siblingCopy = {
+      ...base,
+      visibilityAtFailure: "visible" as const,
+      visibilityAtRecheck: "visible" as const,
+      imageSourceChanged: false,
+      imageDecoded: false,
+      copyDecoded: true,
+    };
+    expect(isHiddenDecodedExternalImageFallback(siblingCopy)).toBe(true);
+    expect(
+      isHiddenDecodedExternalImageFallback({
+        ...siblingCopy,
+        copyDecoded: false,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenDecodedExternalImageFallback({
+        ...siblingCopy,
+        imageHadLayoutBox: true,
+      }),
+    ).toBe(false);
   });
 
   it("counts Android WebViewAssetLoader opaque script errors when document.currentScript proves the origin (prod dakEG_-nzvpXye-m)", () => {
