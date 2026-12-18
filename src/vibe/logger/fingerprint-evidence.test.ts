@@ -794,6 +794,37 @@ it("groups the NanoGPT key quota across models and keeps API and edge limits dis
   ).not.toBe(key);
 });
 
+it("groups a coded NanoGPT request rejection by route, not by request id or count", () => {
+  const message = "[NanoGPT] API Error";
+  const body = (images: number, requestId: string): string =>
+    `{"error":{"message":"This request includes ${images} image inputs. A maximum of 10 image inputs is allowed per request.","type":"invalid_request_error","param":"messages","code":"image_input_limit_exceeded","request_id":"${requestId}"}}`;
+  const sample = {
+    status: 400,
+    model: "obliteratus/kimi-k3.1-pro-obliterated",
+    body: body(18, "req_a"),
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, body: body(35, "req_b") },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, model: "other" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        body: '{"error":{"message":"No available route for this model supports remote image URLs.","code":"unsupported_parameter"}}',
+      },
+    ]),
+  ).not.toBe(key);
+});
+
 it.each(["empty_response", "malformed_tool_call"])(
   "groups NanoGPT %s by route and keeps other 502s distinct",
   (code) => {

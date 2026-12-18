@@ -129,6 +129,14 @@ const WS_IDENTITY_MISSING =
   "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
+
+/** The `code` an OpenAI-style error body names (`{"error":{"code":"..."}}`). */
+function bodyErrorCode(body: LoggerMetadata): string | undefined {
+  if (typeof body !== "string") {
+    return undefined;
+  }
+  return /"code"\s*:\s*"([\w.-]{1,64})"/.exec(body)?.[1];
+}
 const PROVIDER_ERROR_PARTS = new Set([
   "[AI Stream] Provider emitted error part",
   "[AI Stream] Provider emitted transient error part",
@@ -1184,6 +1192,17 @@ function getEvidence(
         return ["malformed-tool-call", field("model")];
       }
     }
+    // A coded request rejection (4xx) is one cause per route: the body also
+    // carries the per-request id and counts, which split every occurrence
+    // into its own group (prod 2026-12-18: six one-hit groups of NanoGPT 400
+    // image_input_limit_exceeded on one Kimi route).
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      const code =
+        field("upstreamErrorCode") ?? bodyErrorCode(fields.get("body"));
+      if (typeof code === "string") {
+        return [status, code, field("model")];
+      }
+    }
     const failure =
       typeof status === "number" ? upstreamHttpFailureClass(status) : null;
     return failure ? [failure, field("model")] : undefined;
@@ -1752,9 +1771,7 @@ export function fingerprintFromEvidence(
       .slice(0, 16);
   }
   if (message.startsWith(MAIL_DELIVERY_POLICY_BLOCK)) {
-    const reason = evidenceValue(
-      fingerprintFields(metadata).get("reason"),
-    );
+    const reason = evidenceValue(fingerprintFields(metadata).get("reason"));
     if (typeof reason === "string") {
       // One alert per provider block. Recipient counts and bounce ages
       // change on every alert and split one S3150 block into a new group
