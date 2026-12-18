@@ -1235,6 +1235,31 @@ function reportDrop(
     logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN, evidence);
     return;
   }
+  const wakeHandshake = pendingHandshake;
+  if (
+    dropReportTrigger === "pagehide" &&
+    pendingDrop !== null &&
+    pendingDrop.hiddenAtClose &&
+    reconnectHeldForVisibility &&
+    failedHandshakesDuringDrop === 0 &&
+    wakeHandshake !== null &&
+    wakeHandshake.visibleAtStart &&
+    !wakeHandshake.timedOut &&
+    reportedAt - wakeHandshake.startedAt < FIRST_WAKE_HANDSHAKE_MS &&
+    currentNoticeableDownMs() < FIRST_WAKE_HANDSHAKE_MS
+  ) {
+    // Same held background outage, but the user came back and left again
+    // while the first wake upgrade was still inside its budget: no attempt
+    // failed, so nothing shows the connection could not recover (prod
+    // `VU0sKgSl7Ak0Lh7s` 12-18 17:07: closed hidden, retry held, wake upgrade
+    // pending 706 ms, page left after 1.1 s visible). A wake upgrade that
+    // times out, or a user who stays, still reaches the error.
+    logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN, {
+      ...evidence,
+      leftDuringWakeHandshakeMs: reportedAt - wakeHandshake.startedAt,
+    });
+    return;
+  }
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
