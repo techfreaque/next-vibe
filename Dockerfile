@@ -61,11 +61,8 @@ COPY --exclude=scripts/pack-next-client-manifests.ts --exclude=scripts/pack-next
 # Bypass the Node compiler cache to reduce peak RSS. The client and edge
 # compilers still use the cache mount.
 ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
-# No NEXT_DEPLOYMENT_ID: with webpack, Next appends it as ?dpl= to every asset
-# URL (supportsImmutableAssets is Turbopack-only), so each deploy re-addressed
-# every unchanged content-hashed chunk and crawlers spent most requests on JS.
-# Asset URLs stay stable; navigation skew is still detected through the build
-# ID in the RSC payload, and both HA edges serve the union of staged builds.
+ARG VIBE_IMAGE_REVISION
+ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
 # Bound V8 old space and the native Tailwind/SWC worker pools separately;
 # the heap limit does not cover them.
 # Start with compact route-handler keys from the patched Next loader.
@@ -74,11 +71,9 @@ RUN --mount=type=cache,target=/app/.next-prod/cache,id=next-vibe-next-cache-v3,s
     RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=16384 VIBE_BUILD_PLACEHOLDER_ENV=true bun src/vibe/platforms/cli/vibe-runtime.ts build --migrate=false --seed=false --db-setup=false --webpack=true && \
     test -f .next-prod/BUILD_ID || (echo "ERROR: .next-prod/BUILD_ID missing - Next.js build failed" && exit 1)
 
-# Recorded after compilation so revision metadata can be read at runtime.
-# No .vibe-next-deployment-id: the edge asset stager then stages this build
-# into the shared stable-URL cache instead of a ?dpl= release directory.
-ARG VIBE_IMAGE_REVISION
-RUN printf '%s\n' "$VIBE_IMAGE_REVISION" > .vibe-image-revision
+# Record the deployment ID used by Next and the edge asset stager.
+RUN printf '%s\n' "$VIBE_IMAGE_REVISION" > .vibe-image-revision && \
+    printf '%s\n' "$NEXT_DEPLOYMENT_ID" > .vibe-next-deployment-id
 
 # The connector and sync endpoints read these JSON values from the source
 # tree. Compact the image copy while preserving every locale and version.ts.
@@ -140,6 +135,8 @@ RUN --mount=type=bind,source=scripts/pack-next-client-manifests.ts,target=/app/p
 # loads server, task, CLI and migration modules from source at runtime.
 FROM runtime-base AS next
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+ARG VIBE_IMAGE_REVISION
+ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
 # The local outreach CLI coordinates its file lock with existing Python runners.
 RUN apk add --no-cache python3
 
@@ -174,7 +171,7 @@ COPY --from=next-build --link --exclude=meta/*_snapshot.json /app/drizzle ./driz
 COPY --from=next-build --link /app/public ./public
 COPY --from=next-build --link /app/docs ./docs
 COPY --from=next-build --link /app/scripts ./scripts
-COPY --from=next-build /app/.vibe-image-revision ./
+COPY --from=next-build /app/.vibe-image-revision /app/.vibe-next-deployment-id ./
 COPY --from=next-build /app/package.json /app/bun.lock /app/bunfig.toml /app/tsconfig.json \
     /app/next.config.ts /app/drizzle.config.ts /app/build.config.ts /app/.env.example \
     /app/LICENSE /app/LICENSE-MIT /app/LICENSE-GPL-3.0 /app/README.md ./
