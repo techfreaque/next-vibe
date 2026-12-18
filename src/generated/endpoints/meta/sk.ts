@@ -52051,6 +52051,7 @@ const chunk5: EndpointMeta[] = [
                 targetPercent: 14.29,
               },
               fiveHour: null,
+              probeError: null,
               policy: {
                 enabled: true,
                 reservePercent: 10,

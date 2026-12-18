@@ -727496,6 +727496,129 @@
                 },
                 "schemaType": "primitive"
               },
+              "probeError": {
+                "type": "text",
+                "label": "Posledná kontrola kvóty zlyhala",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "reason": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "binary-unavailable": "binary-unavailable",
+                                    "binary-override-invalid": "binary-override-invalid",
+                                    "command-aborted": "command-aborted",
+                                    "command-timed-out": "command-timed-out",
+                                    "command-failed": "command-failed",
+                                    "report-empty": "report-empty",
+                                    "report-unusable": "report-unusable"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "binary-unavailable": "binary-unavailable",
+                                  "binary-override-invalid": "binary-override-invalid",
+                                  "command-aborted": "command-aborted",
+                                  "command-timed-out": "command-timed-out",
+                                  "command-failed": "command-failed",
+                                  "report-empty": "report-empty",
+                                  "report-unusable": "report-unusable"
+                                },
+                                "options": [
+                                  "binary-unavailable",
+                                  "binary-override-invalid",
+                                  "command-aborted",
+                                  "command-timed-out",
+                                  "command-failed",
+                                  "report-empty",
+                                  "report-unusable"
+                                ]
+                              },
+                              "commandCode": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "detail": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "at": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "policy": {
                 "type": "text",
                 "label": "Politika tempa",
