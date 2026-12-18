@@ -16,6 +16,7 @@ import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import * as core from "./core";
 import { MidStreamCompactingHandler } from "./mid-stream";
+import { describeSummaryShape } from "./summary-shape";
 
 const locale = "en-US";
 const THRESHOLD = 4_000;
@@ -194,5 +195,88 @@ it.each([
         }),
       );
     }
+  },
+);
+
+// A summary that never arrived (no text output, or an interrupted stream)
+// ends the turn only when the prompt does not fit without it.
+it.each([
+  ["no text output", "fits", 200_000],
+  ["no text output", "over the hard cap", 1_000],
+  ["an interrupted summary stream", "fits", 200_000],
+  ["an interrupted summary stream", "over the hard cap", 1_000],
+] as const)(
+  "%s: original context %s",
+  async (kind, _label, hardCapTokens) => {
+    const { ctx, logger, emitFailed } = setup();
+    spyOn(logger, "warn").mockImplementation(() => undefined);
+    spyOn(logger, "error").mockImplementation(() => undefined);
+    const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
+    spyOn(core, "runCompactingLLM").mockResolvedValue(
+      kind === "no text output"
+        ? {
+            status: "empty",
+            inputTokens: 9_000,
+            outputTokens: 0,
+            reasoningTokens: null,
+            reasoningChars: 0,
+            finishReason: "stop",
+            apiProvider: modelConfig.apiProvider,
+            providerModel: modelConfig.providerModel,
+            toolCallCount: 0,
+          }
+        : {
+            status: "no-finish",
+            compactedSummary: "Partial summ",
+            interruption: "stream-abort",
+            diagnostics: {
+              model: ChatModelId.META_MUSE_EMBER_1_1,
+              apiProvider: modelConfig.apiProvider,
+              providerModel: modelConfig.providerModel,
+              streamFailureEvidence: {
+                compactingMessageId: crypto.randomUUID(),
+                elapsedMs: 900,
+                lastPartType: "abort",
+                sdkProvider: null,
+                sdkModelId: modelConfig.providerModel,
+                reasoningDeltaCount: 0,
+                reasoningChars: 0,
+                summaryChars: 12,
+                summaryShape: describeSummaryShape("Partial summ"),
+              },
+            },
+          },
+    );
+    const stepMessages = toolTurn();
+    const streamAbortController = new AbortController();
+    const result = await MidStreamCompactingHandler.compact({
+      stepMessages,
+      threshold: THRESHOLD,
+      promptTokens: estimateModelMessageTokens(stepMessages),
+      hardCapTokens,
+      ctx,
+      model: ChatModelId.META_MUSE_EMBER_1_1,
+      modelConfig,
+      remainingCredits: 1_000,
+      skill: "",
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      userId: undefined,
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      providerModel: new MockLanguageModelV4(),
+      abortSignal: streamAbortController.signal,
+      streamAbortController,
+      logger,
+      t: aiStreamScopedTranslation.scopedT(locale).t,
+    });
+    expect(result).toBeNull();
+    expect(emitFailed).toHaveBeenCalledTimes(1);
+    expect(streamAbortController.signal.aborted).toBe(
+      hardCapTokens <= THRESHOLD,
+    );
   },
 );

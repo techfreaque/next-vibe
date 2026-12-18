@@ -411,9 +411,22 @@ export class MidStreamCompactingHandler {
         });
         return null;
       }
+      if (originalContextFits) {
+        // No summary at all, but the prompt fits without one: the step runs
+        // on the original context instead of ending the user's turn.
+        logger.warn(
+          "[MidStreamCompacting] LLM produced no text output - continuing with the original context",
+          { ...diagnostics, ...contextFitEvidence },
+        );
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage: "Compacting LLM produced no text output",
+        });
+        return null;
+      }
       logger.error(
         "[MidStreamCompacting] LLM produced no text output - treating as compacting failure",
-        diagnostics,
+        { ...diagnostics, ...contextFitEvidence },
       );
       await MidStreamCompactingHandler.handleFailure({
         compactingMessageId,
@@ -584,8 +597,20 @@ export class MidStreamCompactingHandler {
           outcome.interruption === null
             ? "[MidStreamCompacting] Stream ended without finish part and no summary"
             : "[MidStreamCompacting] Summarizer stream interrupted before finish",
-          { interruption: outcome.interruption, ...outcome.diagnostics },
+          {
+            interruption: outcome.interruption,
+            ...outcome.diagnostics,
+            ...contextFitEvidence,
+          },
         );
+        if (originalContextFits) {
+          // The prompt fits without the summary: the step runs on it.
+          await ctx.dbWriter.emitCompactingFailed({
+            messageId: compactingMessageId,
+            errorMessage: "Stream ended before producing a complete summary",
+          });
+          return null;
+        }
         await MidStreamCompactingHandler.handleFailure({
           compactingMessageId,
           errorMessage: "Stream ended before producing a complete summary",
