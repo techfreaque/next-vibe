@@ -674,6 +674,18 @@ export class TurnTiming {
     Map<string, string | null>
   >();
   private readonly slowestToolCallIds = new Map<number, string>();
+  /**
+   * Tools the loop ran itself after the SDK refused the call (a tool name
+   * the model was not offered, tool-parts.ts executeFallbackTool). The SDK
+   * times them as 0 ms; their run happened inside the tool-error persistence
+   * (prod u9h65j7L90EUXHEN 2026-12-18: three direct fetch-url calls, 17-34 s
+   * of Scrappey each, reported as 35 s of our own "tool-persistence").
+   */
+  private readonly fallbackTools = new Map<
+    number,
+    { toolCallId: string; toolName: string; ms: number }
+  >();
+  private fallbackToolMsTotal = 0;
   private readonly mediaToolTimings = new Map<number, MediaToolTiming>();
   private readonly stepSpeechAttempts = new Map<
     number,
@@ -980,6 +992,7 @@ export class TurnTiming {
       step.toolExecutionMs = times
         .slice(0, MAX_TIMED_TOOL_CALLS)
         .map((ms) => Math.round(ms));
+      this.applyFallbackTool(index, step);
       if (step.longestToolMs >= SLOW_PHASE_MS) {
         const slowest = result?.toolCalls.find(
           (call) =>
@@ -1107,15 +1120,67 @@ export class TurnTiming {
     };
   }
 
+  /** Time a tool the loop runs itself after the SDK refused the call. */
+  fallbackToolExecution(toolCallId: string, toolName: string): () => void {
+    const index = this.consumerStep;
+    const start = performance.now();
+    return (): void => {
+      const ms = Math.round(performance.now() - start);
+      this.fallbackToolMsTotal += ms;
+      const previous = this.fallbackTools.get(index);
+      if (!previous || ms > previous.ms) {
+        this.fallbackTools.set(index, { toolCallId, toolName, ms });
+      }
+      const step = this.steps[index];
+      if (step?.sdkEndedAtMs !== undefined) {
+        this.applyFallbackTool(index, step);
+      }
+    };
+  }
+
+  /** The step's slowest tool, counting tools the loop ran itself. */
+  private applyFallbackTool(index: number, step: Step): void {
+    const fallback = this.fallbackTools.get(index);
+    if (!fallback || fallback.ms <= (step.longestToolMs ?? -1)) {
+      return;
+    }
+    step.longestToolMs = fallback.ms;
+    step.toolExecutionMs = [...(step.toolExecutionMs ?? []), fallback.ms].slice(
+      0,
+      MAX_TIMED_TOOL_CALLS,
+    );
+    step.longestToolName = loggedToolName(fallback.toolName);
+    step.longestToolTarget = undefined;
+    if (fallback.ms < SLOW_PHASE_MS) {
+      return;
+    }
+    this.slowestToolCallIds.set(index, fallback.toolCallId);
+    if (
+      fallback.toolName === FETCH_URL_ALIAS ||
+      fallback.toolName === FETCH_URL_SHORT_ALIAS
+    ) {
+      const observed = takeFetchUrlTurnTiming(fallback.toolCallId);
+      if (observed) {
+        step.longestToolFetchUrl = { lanes: observed };
+      }
+    }
+  }
+
   toolPersistence(
     stage: "call" | "error" | "result",
     toolName: string,
   ): () => void {
     const step = this.steps[this.consumerStep];
     const start = performance.now();
+    const fallbackBefore = this.fallbackToolMsTotal;
     return (): void => {
       if (step) {
-        const elapsed = Math.round(performance.now() - start);
+        // A fallback tool run inside this window is tool execution.
+        const elapsed = Math.max(
+          0,
+          Math.round(performance.now() - start) -
+            (this.fallbackToolMsTotal - fallbackBefore),
+        );
         step.toolPersistenceMs = (step.toolPersistenceMs ?? 0) + elapsed;
         if (elapsed > (step.longestToolPersistence?.ms ?? -1)) {
           step.longestToolPersistence = { stage, toolName, ms: elapsed };

@@ -2105,3 +2105,67 @@ it("counts a bridge description under the vendor threshold written at a model ra
     expect.objectContaining({ slowPhase: "attachmentBridge" }),
   );
 });
+
+it("times a tool the loop ran after the SDK refused the call as tool execution, not persistence", () => {
+  // Prod u9h65j7L90EUXHEN 2026-12-18: the model called fetch-url directly
+  // (not offered); the loop's fallback ran it for 34 s inside the tool-error
+  // persistence, reported as our own 35.6 s "tool-persistence".
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    now = 3_000;
+    timing.sdkStepEnded(0, 3_000, 2_900, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: "tool-calls",
+        outputTokens: 50,
+        reasoningTokens: 0,
+        hasText: false,
+        firstOutputMs: 800,
+        longestOutputGapMs: 300,
+      },
+    });
+    recordFetchUrlTurnTiming("fallback-call", {
+      winningLane: "browser",
+      laneMemory: "none",
+      fetchMs: 34_000,
+      ownMs: 100,
+      waitBeforeWinningLaneMs: 1,
+      supplierMs: 33_000,
+      supplierTransitMs: 500,
+      directLaneMs: 0,
+      otherLane: { mode: "request", outcome: "failed" },
+    });
+    const endPersistence = timing.toolPersistence("error", "fetch-url");
+    const endFallback = timing.fallbackToolExecution(
+      "fallback-call",
+      "fetch-url",
+    );
+    now = 37_000;
+    endFallback();
+    now = 37_050;
+    endPersistence();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    timing.log(
+      { ...logger, warn, info },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "nano-gpt",
+      "run-fixture",
+    );
+    // 33.9 s at Scrappey is inside its normal time: no row at all.
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.anything(),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: scrappey",
+      expect.anything(),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});

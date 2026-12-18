@@ -1451,13 +1451,17 @@ export async function onToolError(
     };
   }
 
-  // Step 4: Execute the tool (same as regular tool execution)
+  // Step 4: Execute the tool (same as regular tool execution). Timed as
+  // tool execution: the SDK saw only its own refusal (turn-timing.ts).
+  const endFallbackTiming = invalidConfirmation
+    ? undefined
+    : state.p.timing?.fallbackToolExecution(part.toolCallId, part.toolName);
   const fallbackResult = invalidConfirmation
     ? { error: invalidConfirmation }
     : await executeFallbackTool(state, part.toolName, args, part.toolCallId, {
         toolMessageId,
         leafMessageId: toolCallData.parentId,
-      });
+      }).finally(() => endFallbackTiming?.());
 
   if (fallbackResult && "data" in fallbackResult) {
     applyEndLoop(state, toolCallData.toolCall);
