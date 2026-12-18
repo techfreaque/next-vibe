@@ -68,6 +68,8 @@ class App(BaseHTTPRequestHandler):
             payload = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             body = json.dumps([self.command, self.path, payload.decode(), self.headers.get("Cookie")]).encode()
             server.calls.append((self.command, self.path))
+            # Caddy sends the header empty when no lane decision set it.
+            server.last_lane.append((self.path, self.headers.get("X-Vibe-Edge-Last-Lane") or None))
             status = server.page_status
             if self.path == "/fixture-incomplete-response":
                 server.incomplete_edge_id = self.headers.get("X-Vibe-Edge-Request-Id")
@@ -131,6 +133,7 @@ def backend(name):
     server.pre_dispatch = False
     server.capacity_retry_after = None
     server.calls = []
+    server.last_lane = []
     server.probes = []
     server.stream_started = threading.Event()
     server.stream_release = threading.Event()
@@ -366,6 +369,10 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, response.getheaders(), body, own.calls, peer.calls)
             assert json.loads(body) == ["POST", "/checkout?q=12", "signed-payload", "fixture=1"]
             assert own.calls == [("POST", "/checkout?q=12")] and not peer.calls
+            # A first attempt keeps the app's fail-fast refusals (the edge can
+            # still move it); a public client cannot claim the last lane.
+            response, _ = request("/checkout?forged-last-lane", "POST", "x", headers={"X-Vibe-Edge-Last-Lane": "1"})
+            assert response.status == 200 and own.last_lane[-1] == ("/checkout?forged-last-lane", None), own.last_lane
             for path, error_class, outcome in (
                 ("fixture-dial-failure", "upstream-dial", "pre-dispatch"),
                 ("fixture-reset", "upstream-connection-break", None),
@@ -392,6 +399,9 @@ https://:{h2_ingress} {{
             )
             drained_marker.unlink()
             assert response.status == 200 and json.loads(body)[2] == "swap-race", (response.status, body, own.calls)
+            # The peer edge already chose this origin: nothing is left to
+            # retry, so the app is told not to refuse (prod 2026-12-18 04:00).
+            assert own.last_lane[-1] == ("/api/en-GLOBAL/user/public/signup", "1"), own.last_lane
             own.calls.clear()
             print("PASS: a user request relayed to a drained peer edge before its marker is served; probes and sockets are still refused.")
             for path in ("/api/en-US/credits", "/robots.txt"):
@@ -404,6 +414,7 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
             assert json.loads(body)[2] == "local-once"
             assert own.calls == [("POST", "/checkout?peer-unavailable")] and not peer.calls
+            assert own.last_lane[-1] == ("/checkout?peer-unavailable", "1"), own.last_lane
             peer.ready = True
             preference.rename(work / "disabled-prefer-peer.s1")
             # Caddy shares upstream health across the two route fixtures.
@@ -411,6 +422,7 @@ https://:{h2_ingress} {{
             own.calls.clear()
             response, _ = request("/peer-preference-disabled", port=s1_ingress)
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            assert own.last_lane[-1] == ("/peer-preference-disabled", None), own.last_lane
             own.calls.clear()
             print("PASS: optional peer preference sends the write once, falls back to the local origin, and can be removed without reload.")
             own.ready, own.failure_status, own.reason = False, 503, "v1-renderer-not-listening"
@@ -418,6 +430,8 @@ https://:{h2_ingress} {{
             response, body = request("/checkout?renderer-starting", "POST", "signed-once")
             assert response.status == 200 and json.loads(body) == ["POST", "/checkout?renderer-starting", "signed-once", "fixture=1"]
             assert not own.calls and peer.calls == [("POST", "/checkout?renderer-starting")]
+            # Dispatched to the other origin after this one refused admission.
+            assert peer.last_lane[-1] == ("/checkout?renderer-starting", "1"), peer.last_lane
             peer.calls.clear()
             own.reason = "v1-renderer-cpu-steal"
             response, _ = request("/_ha/admit", port=origin)
@@ -588,6 +602,8 @@ https://:{h2_ingress} {{
             response, body = request("/story?peer-drained")
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, body)
             assert own.calls == [("GET", "/story?peer-drained")] * 2 and peer.calls == [("GET", "/story?peer-drained")]
+            # Only the retry after the drained peer refused is the last lane.
+            assert own.last_lane[-2:] == [("/story?peer-drained", None), ("/story?peer-drained", "1")], own.last_lane
             own.capacity_retry_after = "5"
             own.page_failures = 1
             own.calls.clear()

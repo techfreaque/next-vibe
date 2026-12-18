@@ -275,6 +275,36 @@ cmd_edge_off() {
   return 1
 }
 
+# Both Hostinger boxes see hypervisor CPU steal bursts right after :00:00 UTC
+# (peaks :00:02-:00:11, gone by :00:25; ha/README.md "Top-of-hour CPU
+# steal"). The swap makes a freshly started renderer the only origin, still
+# rendering its first pages. 2026-12-18 r1218b swapped at 03:59:46: from
+# 03:59:59 to 04:00:11 its renderer froze 1.1-4.4 s at a time (39-88 % steal)
+# and the guest-lead lookups behind it answered 57 users with 503. Hand over
+# only once the burst is over, and not in the last minutes before it: the new
+# renderer stalled up to 27 s after that handoff. Prints the seconds to wait
+# for a given second of the hour (0-3599).
+SWAP_QUIET_BEFORE="${HA_SWAP_QUIET_BEFORE:-180}"
+SWAP_QUIET_AFTER="${HA_SWAP_QUIET_AFTER:-30}"
+hourly_steal_wait() {
+  local s="$1"
+  if (( s >= 3600 - SWAP_QUIET_BEFORE )); then
+    echo $(( 3600 - s + SWAP_QUIET_AFTER ))
+  elif (( s < SWAP_QUIET_AFTER )); then
+    echo $(( SWAP_QUIET_AFTER - s ))
+  else
+    echo 0
+  fi
+}
+
+wait_past_hourly_steal() {
+  local wait
+  wait="$(hourly_steal_wait $(( $(date -u +%s) % 3600 )))"
+  (( wait > 0 )) || return 0
+  log "swap: waiting ${wait}s so the new app does not become the only origin in the top-of-hour CPU-steal burst"
+  sleep "$wait"
+}
+
 # Hand the traffic from <to> back to <from> in one step (between the two node
 # rolls): <from> runs the new build, <to> still the old one. Run on <from>'s
 # box first, then on <to>'s, so the mixed-build window is one SSH round trip.
@@ -289,6 +319,7 @@ cmd_swap() {
     bash scripts/ha-edge-canary.sh || die "edge canary failed; refusing the swap"
     warm_up || die "required warm-up page failed; refusing the swap"
     stage_running_assets || die "running release assets could not be staged; refusing the swap"
+    wait_past_hourly_steal
     local_probe || die "this box's app fails the DB-backed probe after warm-up; refusing the swap"
     rm -f "$CADDY_DRAIN_DIR/$NODE"
     log "caddy: $NODE serves its own traffic again"
@@ -450,10 +481,11 @@ stage-assets) nice -n 19 python3 scripts/ha-stage-next-assets.py "$APP" "${1:?re
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
+steal-wait) hourly_steal_wait "${1:-$(( $(date -u +%s) % 3600 ))}" ;;
 local-probe) if local_probe; then echo ok; else echo fail; exit 1; fi ;;
 app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

@@ -30,6 +30,8 @@ route {
 	request_header -X-HA-DB-Path
 	request_header -X-HA-First
 	request_header -X-HA-Relayed-Data
+	# Set below (and by select/attempt) only where no other lane is left.
+	request_header -X-Vibe-Edge-Last-Lane
 	@direct not vars edge_verified_relay 1
 	request_header @direct X-HA-Client {remote_host}
 	request_header @direct X-HA-Host {host}
@@ -169,6 +171,10 @@ route {
 				# beats an error. Admission probes keep the real readiness.
 				@relayed_data not path /_ha/admit /_ha/ready
 				request_header @relayed_data X-HA-Relayed-Data 1
+				# The app must not refuse it either: a 503 here is the user's
+				# answer (prod 2026-12-18 04:00, r1218b: 44 relayed requests
+				# answered 503 by the guest-lead budget during a renderer stall).
+				request_header @relayed_data X-Vibe-Edge-Last-Lane 1
 				reverse_proxy 127.0.0.1:19381 {
 					stream_close_delay 10m
 				}

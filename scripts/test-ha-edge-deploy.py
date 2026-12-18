@@ -113,6 +113,18 @@ printf 'X-HA-Readiness: %s\\r\\n\\r\\n%s\\n%s' "$reason" "$body" "$status"
             assert (p.returncode == 0) == (scenario == "healthy"), (scenario, p.stdout, p.stderr)
 
 
+def verify_swap_steal_window():
+    """The swap never makes a fresh node the only origin around :00 UTC."""
+    env = {**os.environ, "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s1", "HA_PEER": "s2",
+           "HA_SELF_PUBLIC": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.2"}
+    # 2026-12-18 r1218b swapped at 03:59:46 (second 3586 of the hour).
+    for second, wait in ((3586, 44), (3420, 210), (3419, 0), (0, 30), (29, 1), (30, 0), (1800, 0)):
+        p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), "steal-wait", str(second)],
+                           env=env, capture_output=True, text=True, timeout=5)
+        assert p.returncode == 0 and p.stdout.strip() == str(wait), (second, wait, p.stdout, p.stderr)
+
+
+verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
     for outcome in ("baseline", "success", "reject", "same"):

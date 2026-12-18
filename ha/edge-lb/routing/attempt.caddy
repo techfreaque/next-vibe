@@ -2,6 +2,9 @@
 # successful round trip to Caddy, so lb_retries alone cannot replay it.
 reverse_proxy {args[0]} {
 	header_up X-HA-First 1
+	# Set when the other lane already refused admission (select.caddy,
+	# probe-admission.caddy): the app must not answer a fail-fast 503.
+	header_up X-Vibe-Edge-Last-Lane {http.vars.edge_last_lane}
 	stream_close_delay 10m
 	@failed status 500 502 503 504
 	handle_response @failed {
@@ -47,6 +50,8 @@ reverse_proxy {args[0]} {
 						copy_response @capacity_cooldown
 						reverse_proxy {args[0]} {
 							header_up -X-HA-First
+							# The other lane is closed: this attempt is the last.
+							header_up X-Vibe-Edge-Last-Lane 1
 							stream_close_delay 10m
 						}
 					}

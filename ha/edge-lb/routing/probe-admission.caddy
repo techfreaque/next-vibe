@@ -15,6 +15,8 @@ reverse_proxy {args[0]} {
 	}
 	handle_response {
 		vars edge_admission_rejected {rp.status_code}
+		# The next probe's lane is the last one (attempt.caddy header).
+		vars edge_last_lane 1
 		vars edge_fresh_readiness {rp.header.X-Ha-Readiness}
 		vars edge_fresh_readiness_detail {rp.header.X-Ha-Readiness-Detail}
 	}

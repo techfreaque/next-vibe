@@ -40,6 +40,7 @@ import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../platforms";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
+  EDGE_LAST_LANE_HEADER,
   LEAD_CONGESTION_DELAY_MS,
 } from "../../../realtime/core/proxy-timing";
 import { serverSystemEnv } from "../env";
@@ -1483,6 +1484,42 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   expect(normal.headers.get("Server-Timing")).toContain(
     'vibe-document-lead;desc="cookie-present"',
   );
+});
+
+it("serves a guest lookup past its budget when the edge has no other lane", async () => {
+  // Prod 2026-12-18 04:00 (r1218b): the peer was draining, so each guest
+  // lookup refused during a renderer stall reached the user as a 503.
+  const report = captureErrors();
+  spyOn(leadOps, "validateLeadIdExists").mockRejectedValue(
+    new leadDatabase.GuestLeadDatabaseDeadlineError("checkout", null),
+  );
+  const create = spyOn(leadOps, "createAnonymousLead");
+  const cookie = `${LEAD_ID_COOKIE_NAME}=${crypto.randomUUID()}`;
+  for (const lastLane of [false, true]) {
+    const incoming = request(`/api/${defaultLocale}/credits`, "GET", cookie);
+    if (lastLane) {
+      incoming.headers.set(EDGE_LAST_LANE_HEADER, "1");
+    }
+    const response = await middleware(incoming, options);
+    expect(response.status === 503).toBe(!lastLane);
+    expect(response.headers.get("X-HA-Lead-Failure")).toBe(
+      lastLane ? null : "lookup:checkout",
+    );
+    // The failure stays in the error log either way, marked as served.
+    expect(report).toHaveBeenLastCalledWith(
+      "Anonymous lead lookup failed in middleware",
+      expect.objectContaining({
+        databaseDeadlinePhase: "checkout",
+        status: lastLane ? 200 : 503,
+        servedOnLastLane: lastLane ? true : undefined,
+      }),
+    );
+  }
+  // Any other header value is no claim.
+  const forged = request(`/api/${defaultLocale}/credits`, "GET", cookie);
+  forged.headers.set(EDGE_LAST_LANE_HEADER, "true");
+  expect((await middleware(forged, options)).status).toBe(503);
+  expect(create).not.toHaveBeenCalled();
 });
 
 it("bootstraps the lead and CSRF cookies before the first document POST", async () => {

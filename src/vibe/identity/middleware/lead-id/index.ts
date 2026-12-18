@@ -55,6 +55,7 @@ import {
 import { shouldSkipPath } from "../../../platforms/web/middleware/utils";
 import { rendererStallsBetween } from "../../../platforms/web/renderer-stalls";
 import {
+  EDGE_LAST_LANE_HEADER,
   GUEST_LEAD_DB_BUDGET_MS,
   LEAD_CONGESTION_DELAY_MS,
   LEAD_DATABASE_PHASE_HEADER,
@@ -241,24 +242,60 @@ type LeadCreationBudget = {
 };
 const GUEST_GEO_BUDGET_MS = 150;
 
-export function leadFailureResponse(
+/**
+ * The edge marks a request it can no longer move to another origin: the peer
+ * edge already chose this one (relay), or the other origin refused it. A
+ * fail-fast 503 then is the user's final answer, not a cue to retry
+ * elsewhere (prod 2026-12-18 04:00, r1218b: 57 user-facing 503s from guest
+ * lookups during renderer stalls while the peer was draining). Caddy strips
+ * the header from public requests (ha/edge-lb/routing/ingress.caddy).
+ */
+export function isEdgeLastLane(request: NextRequest): boolean {
+  return request.headers.get(EDGE_LAST_LANE_HEADER) === "1";
+}
+
+/**
+ * A lookup of a well-formed lead cookie missed its budget on the edge's last
+ * lane. Only a confirmed miss invalidates a cookie (checkLeadId), so the
+ * request continues with it: slower, never refused. The failure is logged
+ * exactly like a refused lookup, marked as served.
+ */
+export function logLeadLookupServedOnLastLane(
   request: NextRequest,
   logger: EndpointLogger,
   error: Error,
   deadlineMs: number,
-  locale: CountryLanguage,
+): void {
+  logLeadFailure(request, logger, error, deadlineMs, "lookup", {
+    status: 200,
+    renderWithoutLead: false,
+    servedOnLastLane: true,
+  });
+}
+
+function leadFailureRequestId(request: NextRequest): string | undefined {
+  const incomingRequestId = request.headers.get(REQUEST_ID_HEADER_NAME);
+  return incomingRequestId && /^[A-Za-z0-9_-]{8,64}$/.test(incomingRequestId)
+    ? incomingRequestId
+    : undefined;
+}
+
+function logLeadFailure(
+  request: NextRequest,
+  logger: EndpointLogger,
+  error: Error,
+  deadlineMs: number,
   operation: "create" | "lookup",
+  outcome: {
+    status: number;
+    renderWithoutLead: boolean;
+    servedOnLastLane?: true;
+  },
   creationStage?: LeadCreationStage,
   creationBudget?: LeadCreationBudget,
-): NextResponse {
+): ReturnType<typeof rendererStallsBetween> {
   const details = databaseFailureDiagnostics(error);
-  const renderPublic = !!details.driverFailure && canRenderWithoutLead(request);
-  const status = renderPublic ? 200 : details.driverFailure ? 503 : 500;
-  const incomingRequestId = request.headers.get(REQUEST_ID_HEADER_NAME);
-  const requestId =
-    incomingRequestId && /^[A-Za-z0-9_-]{8,64}$/.test(incomingRequestId)
-      ? incomingRequestId
-      : undefined;
+  const requestId = leadFailureRequestId(request);
   const databaseDeadline =
     error instanceof GuestLeadDatabaseDeadlineError ? error : undefined;
   const databaseAttempt = getLeadDriverFailure(error);
@@ -319,12 +356,43 @@ export function leadFailureResponse(
         : undefined,
       method: request.method,
       path: sanitizeRoutePath(request.nextUrl.pathname),
-      status,
-      renderWithoutLead: renderPublic,
+      status: outcome.status,
+      renderWithoutLead: outcome.renderWithoutLead,
+      servedOnLastLane: outcome.servedOnLastLane,
       lookupHadExistingLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
       fetchMode: request.headers.get("sec-fetch-mode"),
       flight: request.headers.get("rsc") === "1",
     },
+  );
+  return overlappingStalls;
+}
+
+export function leadFailureResponse(
+  request: NextRequest,
+  logger: EndpointLogger,
+  error: Error,
+  deadlineMs: number,
+  locale: CountryLanguage,
+  operation: "create" | "lookup",
+  creationStage?: LeadCreationStage,
+  creationBudget?: LeadCreationBudget,
+): NextResponse {
+  const details = databaseFailureDiagnostics(error);
+  const renderPublic = !!details.driverFailure && canRenderWithoutLead(request);
+  const status = renderPublic ? 200 : details.driverFailure ? 503 : 500;
+  const requestId = leadFailureRequestId(request);
+  const databaseDeadline =
+    error instanceof GuestLeadDatabaseDeadlineError ? error : undefined;
+  const databaseAttempt = getLeadDriverFailure(error);
+  const overlappingStalls = logLeadFailure(
+    request,
+    logger,
+    error,
+    deadlineMs,
+    operation,
+    { status, renderWithoutLead: renderPublic },
+    creationStage,
+    creationBudget,
   );
   if (renderPublic) {
     return leadlessPublicDocument();

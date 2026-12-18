@@ -30,11 +30,19 @@ reverse_proxy {args[0]} {args[1]} {
 	}
 	handle_response @own {
 		vars edge_selection_pending 0
+		# Peer-first selection chose this origin only because the preferred
+		# peer refused admission (drained or unready): no lane is left
+		# (prod 2026-12-18 04:00, r1218b, peer-first-selection 503s on S1).
+		@peer_refused vars edge_phase peer-first-selection
+		vars @peer_refused edge_last_lane 1
 		import /data/ha-routing/attempt.caddy 127.0.0.1:19381 127.0.0.1:19382
 	}
 	@other status 200
 	handle_response @other {
 		vars edge_selection_pending 0
+		# Local-first selection chose the peer because this origin refused.
+		@local_refused vars edge_phase local-first-selection
+		vars @local_refused edge_last_lane 1
 		import /data/ha-routing/attempt.caddy 127.0.0.1:19382 127.0.0.1:19381
 	}
 	# An origin failed since the most recent active check. Dispatch to the
@@ -44,6 +52,9 @@ reverse_proxy {args[0]} {args[1]} {
 		vars edge_selection_pending 0
 		vars edge_admission_rejected {rp.status_code}
 		reverse_proxy 127.0.0.1:19382 {
+			# No lane is left after this one: the app serves slowly
+			# instead of refusing (X-Vibe-Edge-Last-Lane, lead middleware).
+			header_up X-Vibe-Edge-Last-Lane 1
 			stream_close_delay 10m
 		}
 	}
@@ -51,6 +62,7 @@ reverse_proxy {args[0]} {args[1]} {
 		vars edge_selection_pending 0
 		vars edge_admission_rejected {rp.status_code}
 		reverse_proxy 127.0.0.1:19381 {
+			header_up X-Vibe-Edge-Last-Lane 1
 			stream_close_delay 10m
 		}
 	}

@@ -2,6 +2,12 @@ export const PROXY_TIMING_METRIC = "vibe-proxy";
 export const EDGE_TIMING_METRIC = "vibe-edge";
 export const EDGE_REQUEST_TIMING_METRIC = "vibe-edge-request";
 export const DOCUMENT_EDGE_REQUEST_HEADER = "x-vibe-document-edge-request";
+/**
+ * Set by the HA edge (ha/edge-lb/routing) on a request it cannot move to
+ * another origin any more; stripped from public requests at ingress. The app
+ * then serves slowly instead of answering a fail-fast 503 meant for a retry.
+ */
+export const EDGE_LAST_LANE_HEADER = "x-vibe-edge-last-lane";
 const LEAD_TIMING_METRIC = "vibe-lead";
 
 /** Time the middleware may spend on a guest lead's database work. */

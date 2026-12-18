@@ -59,9 +59,11 @@ import {
   checkLeadId,
   createLeadId,
   getLeadIdFromRequest,
+  isEdgeLastLane,
   isLeadIdValid,
   leadFailureResponse,
   LeadIdCheckResult,
+  logLeadLookupServedOnLastLane,
   redeemExchangeToken,
   updateLeadLocale,
   UUID_REGEX,
@@ -487,7 +489,19 @@ export async function middleware(
   try {
     leadIdCheck = await checkLeadId(request, deadlineMs);
   } catch (error) {
-    return lookupFailure(error instanceof Error ? error : parseError(error));
+    const failure = error instanceof Error ? error : parseError(error);
+    if (!isEdgeLastLane(request)) {
+      return lookupFailure(failure);
+    }
+    // checkLeadId only queries for a well-formed cookie. No other origin is
+    // left to retry this request, so an unconfirmed cookie is not a refusal.
+    logLeadLookupServedOnLastLane(
+      request,
+      createEndpointLogger(false, locale),
+      failure,
+      deadlineMs,
+    );
+    leadIdCheck = LeadIdCheckResult.VALID;
   }
 
   if (leadIdCheck === LeadIdCheckResult.SKIP) {
