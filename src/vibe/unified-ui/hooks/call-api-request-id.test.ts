@@ -1095,6 +1095,70 @@ describe("request id propagation", () => {
     }
   });
 
+  it("holds a lost write's report while its caller resends it", async () => {
+    const { callApi } = await import("./call-api");
+    const { armLostWriteHold, settleLostWrite } =
+      await import("./lost-write-report");
+    const { OperationalOutcome } = await import("../../logger/operational-outcomes");
+    const user = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JWTPublicPayloadType;
+    const lose = async (rows: LogRow[], signal: AbortSignal): Promise<void> => {
+      fetchFailures = 1;
+      try {
+        await callApi<CreateApiEndpointAny>(
+          funnelDefinition.POST,
+          recordingLogger(rows),
+          user,
+          "en-US",
+          { metric: "clicked", stage: "limited", prompt: "signup" },
+          undefined,
+          undefined,
+          { signal },
+        );
+      } finally {
+        fetchFailures = 0;
+      }
+    };
+    const transportRow = (rows: LogRow[]): LogRow | undefined =>
+      rows.find(
+        ({ message }) =>
+          message === "Endpoint transport failed: POST request" ||
+          message === OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+      );
+
+    const recovered: LogRow[] = [];
+    const recoveredSignal = new AbortController().signal;
+    armLostWriteHold(recoveredSignal);
+    await lose(recovered, recoveredSignal);
+    expect(transportRow(recovered)).toBeUndefined();
+    settleLostWrite(recoveredSignal, {
+      recovered: true,
+      settledBy: "resend-succeeded",
+    });
+    expect(transportRow(recovered)?.level).toBe("info");
+
+    const failed: LogRow[] = [];
+    const failedSignal = new AbortController().signal;
+    armLostWriteHold(failedSignal);
+    await lose(failed, failedSignal);
+    expect(transportRow(failed)).toBeUndefined();
+    settleLostWrite(failedSignal, {
+      recovered: false,
+      settledBy: "resend-failed",
+    });
+    const failure = transportRow(failed);
+    expect(failure?.level).toBe("error");
+    expect(failure?.metadata).toContainEqual(
+      expect.objectContaining({
+        lostWriteAttempts: 1,
+        lostWriteSettledBy: "resend-failed",
+      }),
+    );
+  });
+
   it("reports overlapping keepalive POST dispatches without the body", async () => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");

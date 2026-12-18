@@ -4,6 +4,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
 import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/call-api";
+import {
+  holdLostWriteReport,
+  type LostWriteSettlement,
+} from "next-vibe/unified-ui/hooks/lost-write-report";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -490,5 +494,81 @@ describe("sendWithOneResend", () => {
       },
     });
     expect(calls).toBe(1);
+  });
+});
+
+describe("sendWithOneResend lost-send report", () => {
+  const logger: EndpointLogger = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    vibe: () => undefined,
+    isDebugEnabled: false,
+  };
+  const lost = { success: false, noHttpResponse: true } as const;
+  const ok = { success: true } as const;
+
+  // Each lost attempt holds its report the way callApi does.
+  const run = async (
+    data: typeof send,
+    admitted: boolean | undefined,
+    second: typeof lost | typeof ok,
+  ): Promise<{ calls: number; settlements: LostWriteSettlement[] }> => {
+    const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
+    const signal = new AbortController().signal;
+    const settlements: LostWriteSettlement[] = [];
+    let calls = 0;
+    await sendWithOneResend({
+      data,
+      attempt,
+      signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls++;
+        const outcome = calls === 1 ? lost : second;
+        if (outcome === lost) {
+          expect(
+            holdLostWriteReport(signal, (s) => settlements.push(s)),
+          ).toBe(true);
+        }
+        if (calls === 1) {
+          attempt.lostResponseAdmitted = admitted;
+        }
+        return outcome;
+      },
+    });
+    return { calls, settlements };
+  };
+
+  it("counts a loss the one resend delivered, never an error", async () => {
+    const { calls, settlements } = await run(send, false, ok);
+    expect(calls).toBe(2);
+    expect(settlements).toEqual([
+      { recovered: true, settledBy: "resend-succeeded", lostAttempts: 1 },
+    ]);
+  });
+
+  it("reports one loss when the resend is lost too", async () => {
+    const { settlements } = await run(send, false, lost);
+    expect(settlements).toEqual([
+      { recovered: false, settledBy: "resend-failed", lostAttempts: 2 },
+    ]);
+  });
+
+  it("reports at once when the send cannot be resent", async () => {
+    const { calls, settlements } = await run(send, undefined, ok);
+    expect(calls).toBe(1);
+    expect(settlements).toEqual([
+      { recovered: false, settledBy: "not-resendable", lostAttempts: 1 },
+    ]);
+  });
+
+  it("holds nothing for a write nobody resends", () => {
+    expect(
+      holdLostWriteReport(new AbortController().signal, () => undefined),
+    ).toBe(false);
+    expect(holdLostWriteReport(undefined, () => undefined)).toBe(false);
   });
 });

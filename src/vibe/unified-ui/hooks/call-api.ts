@@ -107,6 +107,7 @@ import {
   lostReadKey,
   settleLostRead,
 } from "./lost-read-report";
+import { holdLostWriteReport } from "./lost-write-report";
 import {
   classifyRequestTrigger,
   createNetworkEventClock,
@@ -1317,6 +1318,7 @@ function reportApiFailure(
   onTransportFailureReported: ((requestId: string) => void) | undefined,
   refetchesOnReconnect = false,
   readKey: string | null = null,
+  writeSignal?: AbortSignal,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged) {
@@ -1716,6 +1718,38 @@ function reportApiFailure(
       (noHttpResponse || diag.phase === "response-body") &&
       diag.thrown !== undefined &&
       isBrowserNetworkLossMessage(diag.thrown.message);
+    // A write lost before any response whose caller sends it once more
+    // (chat send, lost-write-report.ts): report it once that resend settled.
+    // Recovered = counted; no resend, a failed resend or a cancel = this row.
+    const lostWrite = diag.thrown;
+    if (
+      networkLoss &&
+      noHttpResponse &&
+      endpoint.method !== Methods.GET &&
+      lostWrite !== undefined &&
+      holdLostWriteReport(writeSignal, (settlement) => {
+        const settled = {
+          ...context,
+          lostWriteAttempts: settlement.lostAttempts,
+          lostWriteSettledBy: settlement.settledBy,
+        };
+        if (settlement.recovered) {
+          logger.info(
+            OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+            settled,
+          );
+          return;
+        }
+        logger.error(
+          `Endpoint transport failed: ${endpoint.method} request`,
+          lostWrite,
+          settled,
+        );
+        onTransportFailureReported?.(diag.requestId);
+      })
+    ) {
+      return;
+    }
     logger.error(
       networkLoss
         ? `Endpoint transport failed: ${endpoint.method} request`
@@ -1804,6 +1838,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         onTransportFailureReported,
         refetchesOnReconnect,
         readKey,
+        signal,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.

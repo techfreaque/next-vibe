@@ -14,6 +14,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/call-api";
+import {
+  armLostWriteHold,
+  settleLostWrite,
+} from "next-vibe/unified-ui/hooks/lost-write-report";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
@@ -148,6 +152,57 @@ export async function sendWithOneResend<
   logger: EndpointLogger;
   isThreadPendingCreate?: (threadId: string) => boolean;
 }): Promise<R> {
+  // callApi holds the report of a send lost on the wire until this resend
+  // settles (lost-write-report.ts): only a loss nothing recovered is an error.
+  armLostWriteHold(signal);
+  let settled = false;
+  const settle = (outcome: Parameters<typeof settleLostWrite>[1]): void => {
+    settled = true;
+    settleLostWrite(signal, outcome);
+  };
+  try {
+    return await resendOnce({
+      data,
+      attempt,
+      signal,
+      sendPost,
+      logger,
+      isThreadPendingCreate,
+      settle,
+    });
+  } finally {
+    if (!settled) {
+      settleLostWrite(signal, {
+        recovered: false,
+        settledBy: signal.aborted ? "caller-aborted" : "not-resendable",
+      });
+    }
+  }
+}
+
+async function resendOnce<
+  R extends {
+    success: boolean;
+    noHttpResponse?: boolean;
+    interruptedWriteResponse?: boolean;
+  },
+>({
+  data,
+  attempt,
+  signal,
+  sendPost,
+  logger,
+  isThreadPendingCreate,
+  settle,
+}: {
+  data: AiStreamPostRequestOutput;
+  attempt: { requestId?: string; lostResponseAdmitted?: boolean };
+  signal: AbortSignal;
+  sendPost: () => Promise<R>;
+  logger: EndpointLogger;
+  isThreadPendingCreate?: (threadId: string) => boolean;
+  settle: (outcome: Parameters<typeof settleLostWrite>[1]) => void;
+}): Promise<R> {
   const startedAt = Date.now();
   const first = await sendPost();
   if (
@@ -160,6 +215,7 @@ export async function sendWithOneResend<
   }
   if (hasCachedAdmission(data, logger)) {
     attempt.lostResponseAdmitted = true;
+    settle({ recovered: true, settledBy: "send-admitted" });
     return first;
   }
   if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
@@ -172,10 +228,15 @@ export async function sendWithOneResend<
       signal,
     );
     if (!retry || signal.aborted) {
+      settle({
+        recovered: false,
+        settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
+      });
       return first;
     }
     if (hasCachedAdmission(data, logger)) {
       attempt.lostResponseAdmitted = true;
+      settle({ recovered: true, settledBy: "send-admitted" });
       return first;
     }
   }
@@ -185,6 +246,7 @@ export async function sendWithOneResend<
     isResendableIncognitoSend(data) &&
     Date.now() - startedAt >= INCOGNITO_SEND_CLAIM_TTL_MS
   ) {
+    settle({ recovered: false, settledBy: "resend-not-started" });
     return first;
   }
   logger.info("Stream send lost on the wire, sending again once", {
@@ -203,6 +265,17 @@ export async function sendWithOneResend<
     // The reply can arrive after the replay's HTTP confirmation read finishes.
     // Keep the accepted turn instead of restoring the composer for a third send.
     attempt.lostResponseAdmitted = true;
+  }
+  if (second.success || attempt.lostResponseAdmitted) {
+    settle({
+      recovered: true,
+      settledBy: second.success ? "resend-succeeded" : "send-admitted",
+    });
+  } else {
+    settle({
+      recovered: false,
+      settledBy: signal.aborted ? "caller-aborted" : "resend-failed",
+    });
   }
   return second;
 }

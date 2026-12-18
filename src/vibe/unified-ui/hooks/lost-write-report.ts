@@ -1,0 +1,103 @@
+/**
+ * Failure reports of writes the network lost before any HTTP response, held
+ * while their caller sends the same write once more.
+ *
+ * A chat send whose upload died on the wire (mobile tab hidden mid-upload,
+ * Android 20 MB upload cut after 932 s, prod lwG-7Hk1lo3i5Cti / p8jkhGbpP2IoS0Ok
+ * / MC8EMYt1tqiS9GYk 2026-12-17) is sent again once when the page is visible
+ * and online (sendWithOneResend, confirm-admitted-send.ts). callApi reported
+ * the first loss as an error row before that resend ran, so a send the resend
+ * delivered still left an error. Now the caller arms a hold on the send's
+ * AbortSignal (shared by both attempts) and settles it once the resend ended:
+ * - the resend succeeded or the server proved it stored the send: the loss is
+ *   counted as a recovered write;
+ * - no resend was possible, it failed too, or the page left first: the last
+ *   held loss is reported as the error row, with how the hold ended.
+ */
+
+export type LostWriteSettlement =
+  | {
+      recovered: true;
+      settledBy: "resend-succeeded" | "send-admitted";
+      lostAttempts: number;
+    }
+  | {
+      recovered: false;
+      settledBy:
+        | "not-resendable"
+        | "resend-not-started"
+        | "resend-failed"
+        | "caller-aborted";
+      lostAttempts: number;
+    };
+
+type HeldFlush = (settlement: LostWriteSettlement) => void;
+
+interface WriteHold {
+  flushes: HeldFlush[];
+}
+
+declare global {
+  var __vibeLostWriteHolds: WeakMap<AbortSignal, WriteHold> | undefined;
+}
+
+function holds(): WeakMap<AbortSignal, WriteHold> {
+  globalThis.__vibeLostWriteHolds ??= new WeakMap();
+  return globalThis.__vibeLostWriteHolds;
+}
+
+/** The caller of a write with this signal resends it once after a loss. */
+export function armLostWriteHold(signal: AbortSignal): void {
+  if (!holds().has(signal)) {
+    holds().set(signal, { flushes: [] });
+  }
+}
+
+/**
+ * Hold the report of a write lost before any HTTP response. Returns false
+ * when nobody armed a hold for this signal: the caller reports it now.
+ */
+export function holdLostWriteReport(
+  signal: AbortSignal | undefined,
+  flush: HeldFlush,
+): boolean {
+  if (!signal) {
+    return false;
+  }
+  const hold = holds().get(signal);
+  if (!hold) {
+    return false;
+  }
+  hold.flushes.push(flush);
+  return true;
+}
+
+/**
+ * The write with this signal settled: the last held loss (it carries the
+ * final attempt's evidence; earlier losses are counted in `lostAttempts`) is
+ * counted as recovered or reported. Ends the hold either way.
+ */
+export function settleLostWrite(
+  signal: AbortSignal,
+  outcome:
+    | { recovered: true; settledBy: "resend-succeeded" | "send-admitted" }
+    | {
+        recovered: false;
+        settledBy:
+          | "not-resendable"
+          | "resend-not-started"
+          | "resend-failed"
+          | "caller-aborted";
+      },
+): void {
+  const hold = holds().get(signal);
+  if (!hold) {
+    return;
+  }
+  holds().delete(signal);
+  const lostAttempts = hold.flushes.length;
+  if (lostAttempts === 0) {
+    return;
+  }
+  hold.flushes[lostAttempts - 1]?.({ ...outcome, lostAttempts });
+}
