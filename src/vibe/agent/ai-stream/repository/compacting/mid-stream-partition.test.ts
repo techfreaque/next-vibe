@@ -6,6 +6,7 @@ import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
   buildMidStreamCompactedMessages,
   buildMidStreamSummaryMessages,
+  MID_STREAM_SUMMARY_NOTE,
   MID_STREAM_SUMMARY_PREFIX,
   partitionForMidStreamCompacting,
   unansweredAfterCompacting,
@@ -81,8 +82,50 @@ describe("partitionForMidStreamCompacting", () => {
     ...step("s2", 7),
   ];
 
-  it("keeps the tool results of a head message that carries tool calls", () => {
+  it("keeps the current request verbatim and summarizes the history before it", () => {
+    // T-122 (prod 2026-12-17): the head was the thread's first message, so
+    // the current request was summarized away and the model answered the
+    // first question again or re-acknowledged the request after every
+    // compacting.
     const partition = partitionForMidStreamCompacting(history);
+    expect(partition.head).toEqual([
+      { role: "user", content: "next question" },
+    ]);
+    expect(partition.earlierHistory).toEqual(history.slice(1, 6));
+    expect(unansweredAfterCompacting(partition)).toEqual([]);
+    const compacted = buildMidStreamCompactedMessages(partition, "summary");
+    expect(compacted.slice(0, 3)).toEqual([
+      history[0],
+      { role: "user", content: "next question" },
+      {
+        role: "system",
+        content: `${MID_STREAM_SUMMARY_PREFIX}summary${MID_STREAM_SUMMARY_NOTE}`,
+      },
+    ]);
+    expect(
+      compacted.some(
+        (message) =>
+          typeof message.content !== "string" &&
+          message.content.some(
+            (part) => part.type === "text" && part.text === "Previous summary",
+          ),
+      ),
+    ).toBe(false);
+    expect(findUnansweredToolCalls(compacted)).toEqual([]);
+    expect(buildMidStreamSummaryMessages(partition, "Summarize")).toEqual([
+      ...history.slice(1, 6),
+      { role: "user", content: "next question" },
+      ...partition.middleTurns,
+      { role: "user", content: "Summarize" },
+    ]);
+  });
+
+  it("keeps the tool results of a head message that carries tool calls", () => {
+    // A continuation turn has no user message: the first message stays.
+    const partition = partitionForMidStreamCompacting(
+      history.filter((message) => message.role !== "user"),
+    );
+    expect(partition.earlierHistory).toEqual([]);
     expect(partition.head).toHaveLength(2);
     expect(partition.head[1]?.role).toBe("tool");
     expect(partition.middleTurns.length).toBeGreaterThan(0);
@@ -153,11 +196,13 @@ describe("mid-stream compacting of a long turn", () => {
     expect(second.priorSummaries).toEqual([
       {
         role: "system",
-        content: `${MID_STREAM_SUMMARY_PREFIX}summary one`,
+        content: `${MID_STREAM_SUMMARY_PREFIX}summary one${MID_STREAM_SUMMARY_NOTE}`,
       },
     ]);
     const summarizerInput = buildMidStreamSummaryMessages(second, "Summarize");
+    expect(second.head).toEqual([{ role: "user", content: "task" }]);
     expect(summarizerInput).toEqual([
+      ...second.earlierHistory,
       ...second.head,
       ...second.priorSummaries,
       ...second.middleTurns,
@@ -172,7 +217,7 @@ describe("mid-stream compacting of a long turn", () => {
     );
     expect(summaries).toHaveLength(1);
     expect(summaries[0]?.content).toBe(
-      `${MID_STREAM_SUMMARY_PREFIX}summary two`,
+      `${MID_STREAM_SUMMARY_PREFIX}summary two${MID_STREAM_SUMMARY_NOTE}`,
     );
     expect(findUnansweredToolCalls(afterSecond)).toEqual([]);
   });

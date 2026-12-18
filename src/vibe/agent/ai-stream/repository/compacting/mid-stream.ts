@@ -115,12 +115,20 @@ export class MidStreamCompactingHandler {
       ),
       estimateTokens,
     });
-    const { systemMessages, head, priorSummaries, middleTurns, recentTurns } =
-      partition;
+    const {
+      systemMessages,
+      earlierHistory,
+      head,
+      priorSummaries,
+      middleTurns,
+      recentTurns,
+    } = partition;
+    // Earlier turns before the current request are summarized with the middle.
+    const summarizedTurns = [...earlierHistory, ...middleTurns];
 
     // Nothing to compact — token pressure comes from system messages or a single huge
     // recent turn, neither of which we can safely summarize. Continue without compacting.
-    if (middleTurns.length === 0) {
+    if (summarizedTurns.length === 0) {
       logger.debug(
         "[MidStreamCompacting] No middle turns to compact - skipping",
         {
@@ -136,7 +144,7 @@ export class MidStreamCompactingHandler {
     // crosses the trigger again and pays for another one (prod 2026-12-04:
     // 22 compactings in one 32-step turn, ~72 credits on top of the turn).
     // Wait until the middle holds enough to make the summary worth it.
-    const middleTokens = middleTurns.reduce(
+    const middleTokens = summarizedTurns.reduce(
       (sum, message) => sum + estimateTokens(message),
       0,
     );
@@ -205,6 +213,8 @@ export class MidStreamCompactingHandler {
       threadId,
       totalMessages: stepMessages.length,
       systemMessageCount: systemMessages.length,
+      earlierHistoryCount: earlierHistory.length,
+      headCount: head.length,
       middleTurnsCount: middleTurns.length,
       recentTurnsCount: recentTurns.length,
       compactingMessageId,
@@ -351,7 +361,7 @@ export class MidStreamCompactingHandler {
         providerRequestId: outcome.providerRequestId,
         streamFailureEvidence: {
           compactionInputMessages: compactingMessages.length,
-          attemptedCompactedTurns: middleTurns.length,
+          attemptedCompactedTurns: summarizedTurns.length,
           originalContextRetained: true,
           reasoningChars,
           toolCallCount: outcome.toolCallCount,
@@ -548,8 +558,8 @@ export class MidStreamCompactingHandler {
     }
 
     // Build the compacted message array for the SDK.
-    // Structure: system messages → original user task (always preserved) →
-    //            summary of middle turns → recent turns verbatim.
+    // Structure: system messages → current request (always preserved) →
+    //            summary of earlier history + middle turns → recent turns verbatim.
     const compacted = buildMidStreamCompactedMessages(
       partition,
       compactedSummary,

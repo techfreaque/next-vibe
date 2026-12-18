@@ -20,9 +20,22 @@ export const RECENT_TURNS_TO_KEEP = 8;
  */
 export const MID_STREAM_SUMMARY_PREFIX = "Previous conversation summary:\n\n";
 
+/**
+ * Appended to every mid-stream summary in the prompt. The summary replaces
+ * replies the user already read in this turn; without this the model
+ * re-acknowledged the request after each compacting ("Logged! ..." then
+ * "Gold version locked in." for the same user message, T-122 2026-12-17).
+ */
+export const MID_STREAM_SUMMARY_NOTE =
+  "\n\n[The user already read every reply summarized above. Continue the current task from where it stopped. Do not repeat, restate or re-acknowledge those replies.]";
+
 export interface MidStreamPartition {
   systemMessages: ModelMessage[];
-  /** Original task prompt, plus the tool results its tool calls need. */
+  /** Conversation before the current request (earlier turns, a stored
+   *  summary). Summarized, never kept verbatim ahead of the request. */
+  earlierHistory: ModelMessage[];
+  /** The current request (the newest user message), or when the turn has no
+   *  user message the first message plus the tool results its calls need. */
   head: ModelMessage[];
   /** Summaries of earlier mid-stream compactings in this turn. They are
    *  summarized again with the middle turns and replaced by ONE new summary. */
@@ -48,6 +61,7 @@ export function buildMidStreamSummaryMessages(
   // The parent receives its system messages again after compaction. The
   // summarizer needs the task, previous summaries, and turns being replaced.
   return [
+    ...partition.earlierHistory,
     ...partition.head,
     ...partition.priorSummaries,
     ...partition.middleTurns,
@@ -85,18 +99,30 @@ export function partitionForMidStreamCompacting(
   );
   const nonSystemMessages = stepMessages.filter((m) => m.role !== "system");
 
-  // Always preserve the first non-system message (the original task prompt)
-  // verbatim. After an earlier compacting it is NOT a user message: history
-  // starts at the stored summary (an assistant text), and the next turn's
-  // tool calls get merged into it by toAiSdkMessages - so it can carry tool
-  // calls whose results are the following `tool` messages. Keep those results
-  // with it, never summarize them away (prod 2026-11-25: a kept head call
-  // without its result killed the turn with AI_MissingToolResultsError).
-  let headEnd = Math.min(1, nonSystemMessages.length);
+  // Keep the CURRENT request verbatim: the newest user message. Step
+  // messages carry the whole thread history before it, so the first
+  // non-system message is the thread's first question or a stored summary.
+  // Keeping that one instead summarized the actual request away, and the
+  // model answered the thread's first question again or re-acknowledged the
+  // request after every compacting (T-122, prod 2026-12-17). Everything
+  // before the request is summarized with the middle turns.
+  const requestIndex = nonSystemMessages.findLastIndex(
+    (message) => message.role === "user",
+  );
+  const headStart = Math.max(requestIndex, 0);
+  const earlierHistory = nonSystemMessages.slice(0, headStart);
+  // A turn without a user message (continuation) keeps its first message.
+  // After an earlier compacting that is the stored summary (an assistant
+  // text) and the next turn's tool calls get merged into it by
+  // toAiSdkMessages - so it can carry tool calls whose results are the
+  // following `tool` messages. Keep those results with it, never summarize
+  // them away (prod 2026-11-25: a kept head call without its result killed
+  // the turn with AI_MissingToolResultsError).
+  let headEnd = Math.min(headStart + 1, nonSystemMessages.length);
   while (nonSystemMessages[headEnd]?.role === "tool") {
     headEnd++;
   }
-  const head = nonSystemMessages.slice(0, headEnd);
+  const head = nonSystemMessages.slice(headStart, headEnd);
   const afterHead = nonSystemMessages.slice(headEnd);
 
   // Take the last RECENT_TURNS_TO_KEEP messages as the "recent" tail. The cut
@@ -145,6 +171,7 @@ export function partitionForMidStreamCompacting(
 
   return {
     systemMessages,
+    earlierHistory,
     head,
     priorSummaries,
     middleTurns: afterHead.slice(0, cutIndex),
@@ -162,7 +189,7 @@ export function buildMidStreamCompactedMessages(
     ...partition.head,
     {
       role: "system" as const,
-      content: `${MID_STREAM_SUMMARY_PREFIX}${compactedSummary}`,
+      content: `${MID_STREAM_SUMMARY_PREFIX}${compactedSummary}${MID_STREAM_SUMMARY_NOTE}`,
     },
     ...partition.recentTurns,
   ];
