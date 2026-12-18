@@ -73,6 +73,18 @@ interface RendererCpuSample {
   externalMb?: number;
   arrayBuffersMb?: number;
   /**
+   * Host-wide memory reclaim inside the stalled window, from /proc/vmstat:
+   * allocations that had to reclaim memory themselves (direct reclaim), the
+   * page cache they freed (MB), and direct compactions. A page-fault burst
+   * with much more system CPU than zero-filling explains (prod 12-18 11:56
+   * and 12:55 on S2: +620 MB in 2.3-2.8 s, 1.5-2.4 s system CPU, ~1 GB free
+   * next to 10 GB page cache) points at the kernel reclaiming in the fault
+   * path when these are non-zero.
+   */
+  hostAllocStalls?: number;
+  hostDirectReclaimMb?: number;
+  hostCompactStalls?: number;
+  /**
    * Garbage collection inside the stalled window: total pause, count and the
    * longest kind. Tells a collector pause from synchronous module loading
    * (prod 2026-12-15: two 2.1-2.6 s stalls 5 and 8 minutes after boot, RSS
@@ -185,6 +197,76 @@ function readRendererHost(): ReturnType<typeof parseHostCpuSample> {
   }
 }
 
+interface HostReclaimCounters {
+  allocStalls: number;
+  directReclaimPages: number;
+  compactStalls: number;
+}
+
+/** Direct-reclaim counters from /proc/vmstat text (sums every zone kind). */
+export function parseHostReclaim(
+  vmstat: string,
+): HostReclaimCounters | undefined {
+  let allocStalls = 0;
+  let directReclaimPages = 0;
+  let compactStalls = 0;
+  let seen = false;
+  for (const line of vmstat.split("\n")) {
+    const [key, raw] = line.split(" ");
+    if (!key || raw === undefined) {
+      continue;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      continue;
+    }
+    if (key.startsWith("allocstall_")) {
+      allocStalls += value;
+      seen = true;
+    } else if (key === "pgsteal_direct") {
+      directReclaimPages += value;
+      seen = true;
+    } else if (key === "compact_stall") {
+      compactStalls += value;
+      seen = true;
+    }
+  }
+  return seen ? { allocStalls, directReclaimPages, compactStalls } : undefined;
+}
+
+/** Reclaim between two samples; pages are 4 KiB on our x86_64 hosts. */
+export function hostReclaimDelta(
+  before: HostReclaimCounters | undefined,
+  after: HostReclaimCounters | undefined,
+): Pick<
+  RendererCpuSample,
+  "hostAllocStalls" | "hostDirectReclaimMb" | "hostCompactStalls"
+> {
+  if (!before || !after) {
+    return {};
+  }
+  return {
+    hostAllocStalls: after.allocStalls - before.allocStalls,
+    hostDirectReclaimMb: Math.round(
+      ((after.directReclaimPages - before.directReclaimPages) * 4096) /
+        1_048_576,
+    ),
+    hostCompactStalls: after.compactStalls - before.compactStalls,
+  };
+}
+
+function readHostReclaim(): HostReclaimCounters | undefined {
+  if (process.platform !== "linux") {
+    return undefined;
+  }
+  try {
+    return parseHostReclaim(readFileSync("/proc/vmstat", "utf8"));
+  } catch {
+    // Host memory counters may be unavailable in restricted containers.
+    return undefined;
+  }
+}
+
 interface RendererStallState {
   stalls: RendererStall[];
   timer: ReturnType<typeof setInterval> | null;
@@ -257,6 +339,7 @@ export function startRendererStallMonitor(
   let previousThread = readRendererThread();
   let previousThreadCpu = process.threadCpuUsage?.();
   let previousHost = readRendererHost();
+  let previousReclaim = readHostReclaim();
   const gcEvents: GcEvent[] = [];
   const flushGc = observeGc(gcEvents);
   current.timer = setInterval(() => {
@@ -272,6 +355,8 @@ export function startRendererStallMonitor(
     const threadCpuBefore = previousThreadCpu;
     const host = readRendererHost();
     const hostBefore = previousHost;
+    const reclaim = readHostReclaim();
+    const reclaimBefore = previousReclaim;
     const elapsedMs = now - previousTickAt;
     previousTickAt = now;
     previousUsage = usage;
@@ -279,6 +364,7 @@ export function startRendererStallMonitor(
     previousThread = thread;
     previousThreadCpu = threadCpu;
     previousHost = host;
+    previousReclaim = reclaim;
     const stall = recordRendererTick(wallNow, elapsedMs, inFlight);
     if (stall) {
       flushGc?.();
@@ -310,6 +396,7 @@ export function startRendererStallMonitor(
         rssMb: Math.round(rssBytes / 1_048_576),
         rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
         ...memoryBreakdownMb(),
+        ...hostReclaimDelta(reclaimBefore, reclaim),
         ...(flushGc
           ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
           : {}),

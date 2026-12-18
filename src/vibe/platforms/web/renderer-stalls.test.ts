@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, jest, mock, spyOn } from "bun:test";
 
 import {
+  hostReclaimDelta,
+  parseHostReclaim,
   recordRendererTick,
   rendererStallsBetween,
   resetRendererStallsForTests,
@@ -11,6 +13,28 @@ import {
 describe("renderer stalls", () => {
   afterEach(() => {
     resetRendererStallsForTests();
+  });
+
+  it("reads host direct reclaim around a stall from /proc/vmstat", () => {
+    // prod 12-18 S2 counters: allocstall_* summed, pgsteal_direct in 4 KiB pages
+    const before = parseHostReclaim(
+      "nr_free_pages 160000\nallocstall_dma 0\nallocstall_normal 13390\nallocstall_movable 90669\npgsteal_direct 29446635\ncompact_stall 166977\n",
+    );
+    const after = parseHostReclaim(
+      "nr_free_pages 20000\nallocstall_dma 0\nallocstall_normal 13402\nallocstall_movable 90700\npgsteal_direct 29606635\ncompact_stall 166979\n",
+    );
+    expect(before).toEqual({
+      allocStalls: 104059,
+      directReclaimPages: 29446635,
+      compactStalls: 166977,
+    });
+    expect(hostReclaimDelta(before, after)).toEqual({
+      hostAllocStalls: 43,
+      hostDirectReclaimMb: 625,
+      hostCompactStalls: 2,
+    });
+    expect(parseHostReclaim("nr_free_pages 1\n")).toBeUndefined();
+    expect(hostReclaimDelta(undefined, after)).toEqual({});
   });
 
   it("ignores ordinary tick jitter", () => {
