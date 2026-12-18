@@ -2,6 +2,7 @@ import { describe, expect, it, mock } from "bun:test";
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ChatModelId } from "../../models-definitions";
@@ -63,17 +64,18 @@ class UnreadableFullFile extends File {
   }
 }
 
-it("prompts reattachment and keeps the send error when only the full read fails", async () => {
+it("prompts reattachment and counts the gone file when only the full read fails (prod 0msL4rkjSbkMSeUo)", async () => {
   const { createAndSendUserMessage } = await import("./shared");
   const attachment = new UnreadableFullFile(["draft"], "draft.txt", {
     type: "text/plain",
   });
   const startStream = mock(() => Promise.resolve(true));
   const error = mock<EndpointLogger["error"]>(() => undefined);
+  const info = mock<EndpointLogger["info"]>(() => undefined);
   const logger: EndpointLogger = {
     isDebugEnabled: false,
     debug: () => undefined,
-    info: () => undefined,
+    info,
     warn: () => undefined,
     vibe: () => undefined,
     error,
@@ -110,10 +112,13 @@ it("prompts reattachment and keeps the send error when only the full read fails"
 
   expect(result).toBe(false);
   expect(startStream).not.toHaveBeenCalled();
-  expect(error).toHaveBeenCalledWith(
-    "Failed to send message",
-    expect.objectContaining({ name: "NotReadableError" }),
-    expect.objectContaining({ phase: "read-incognito-attachment" }),
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE,
+    expect.objectContaining({
+      phase: "read-incognito-attachment",
+      errorName: "NotReadableError",
+    }),
   );
   expect(toast).toHaveBeenCalledWith(
     expect.objectContaining({

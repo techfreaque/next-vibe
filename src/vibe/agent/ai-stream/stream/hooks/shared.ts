@@ -5,6 +5,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
@@ -417,17 +418,21 @@ export async function createAndSendUserMessage(
   } catch (error) {
     settleOwnSend(false);
     const cause = parseError(error);
-    if (
-      phase === "read-incognito-attachment" &&
-      isBackingFileGone(cause.name)
-    ) {
+    // The picked file itself is gone (deleted, moved, Android content
+    // permission lapsed) between the pre-send check and this full read
+    // (prod 0msL4rkjSbkMSeUo: NotReadableError on a 62 KB incognito
+    // attachment). The user gets the toast and keeps the draft; counted
+    // like the same case before send (CHAT_ATTACHMENT_FILE_GONE).
+    const backingFileGone =
+      phase === "read-incognito-attachment" && isBackingFileGone(cause.name);
+    if (backingFileGone) {
       const { t } = scopedTranslation.scopedT(deps.locale);
       toast({
         description: t("input.attachments.unreadable"),
         variant: "destructive",
       });
     }
-    logger.error(`Failed to ${operation} message`, cause, {
+    const failureContext = {
       phase,
       rootFolderId: currentRootFolderId,
       refusalDetail: {
@@ -437,7 +442,15 @@ export async function createAndSendUserMessage(
           attachments?.reduce((bytes, file) => bytes + file.size, 0) ?? 0,
         hasAudioInput: audioInput !== undefined,
       },
-    });
+    };
+    if (backingFileGone) {
+      logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, {
+        ...failureContext,
+        errorName: cause.name,
+      });
+      return false;
+    }
+    logger.error(`Failed to ${operation} message`, cause, failureContext);
     return false;
   }
 }
