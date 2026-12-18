@@ -401,6 +401,10 @@ export class ExecuteToolGuards {
         isPublic: user.isPublic,
         hasFavorite: Boolean(toolExecutionContext.favoriteId),
         hasSkill: Boolean(toolExecutionContext.skillId),
+        // Which skill's whitelist missed: tells a prompt fragment naming a
+        // tool the skill leaves out from a model guessing one (prod
+        // 2026-12-18 RmQEpIvCykGcXWwQ: fetch-url asked 12 times in a minute).
+        skillId: toolExecutionContext.skillId ?? null,
         deniedToolIds: [...permissions.deniedToolIds],
         whitelistSize: permissions.availableTools?.length ?? null,
       };
