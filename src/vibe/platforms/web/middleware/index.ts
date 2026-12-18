@@ -115,7 +115,11 @@ import {
   verifyGuestDocumentProof,
 } from "./guest-document-proof";
 import type { LanguageMiddlewareOptions } from "./language/index";
-import { buildLocaleRedirectPath, detectLocale } from "./language/index";
+import {
+  buildLocaleRedirectPath,
+  crawlerCanonicalLocale,
+  detectLocale,
+} from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
 import { matchRegisteredApiRoute } from "./registered-api-route";
 import {
@@ -397,19 +401,33 @@ export async function middleware(
     return response;
   }
 
+  // Crawlers on a non-indexed locale (/en-US/x, /pl-DE/x) go to the declared
+  // canonical locale; browsers keep the locale they asked for. Folded into the
+  // old-route and compare-pair hops below, so a crawler always needs one hop.
+  const crawlerLocale =
+    !isApiPath && extractedLocale
+      ? crawlerCanonicalLocale(
+          request,
+          locale,
+          AUTH_TOKEN_COOKIE_NAME,
+          options.cookieName,
+        )
+      : null;
+  const targetLocale = crawlerLocale ?? locale;
+
   // Old routes (/<locale>/about-us, /<locale>/login, /<locale>/story/compare)
   // and bare locale roots (/de-DE, /en-US -> canonical /story): one permanent
   // hop to the canonical target.
   const restAfterLocale = pathAfterLocale(path, locale);
   const legacyTarget = isApiPath
     ? null
-    : legacyRedirectPath(locale, restAfterLocale, redirectOptions);
+    : legacyRedirectPath(targetLocale, restAfterLocale, redirectOptions);
   if (legacyTarget !== null && legacyTarget !== path) {
     const response = NextResponseClass.redirect(
       new URL(`${legacyTarget}${request.nextUrl.search}`, publicOrigin),
       308,
     );
-    const canonicalPrefix = `/${canonicalSeoLocale(locale)}/`;
+    const canonicalPrefix = `/${canonicalSeoLocale(targetLocale)}/`;
     return legacyTarget.startsWith(canonicalPrefix)
       ? withCanonicalHeader(response, legacyTarget)
       : response;
@@ -418,7 +436,17 @@ export async function middleware(
   if (!isApiPath) {
     const compareTarget = await compareCanonicalRedirectPath(restAfterLocale);
     if (compareTarget !== null) {
-      return redirectComparePair(locale, compareTarget, 301);
+      return redirectComparePair(targetLocale, compareTarget, 301);
+    }
+    if (crawlerLocale !== null) {
+      const target = `/${crawlerLocale}${restAfterLocale ? `/${restAfterLocale}` : ""}`;
+      return withCanonicalHeader(
+        NextResponseClass.redirect(
+          new URL(`${target}${request.nextUrl.search}`, publicOrigin),
+          308,
+        ),
+        target,
+      );
     }
   }
 

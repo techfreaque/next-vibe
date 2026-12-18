@@ -257,9 +257,11 @@ describe("middleware locale redirect", () => {
       ["/en-US/pricing", 308, "/en-GLOBAL/subscription/overview"],
       ["/en-GB/pricing", 308, "/en-GB/subscription/overview"],
       ["/de-US/subscription", 308, "/de-DE/subscription/overview"],
-      ["/en-US/login?next=x", 308, "/en-US/user/login?next=x"],
+      // Without negotiation input a non-indexed locale lands on its
+      // canonical locale in the same hop (browsers keep /en-US/, see below).
+      ["/en-US/login?next=x", 308, "/en-GLOBAL/user/login?next=x"],
       ["/en-US/story/models?tab=image", 308, "/en-GLOBAL/models?tab=image"],
-      ["/en-US/story/login?next=x", 308, "/en-US/user/login?next=x"],
+      ["/en-US/story/login?next=x", 308, "/en-GLOBAL/user/login?next=x"],
       // No cookie, Accept-Language or country: nothing to negotiate.
       ["/login", 308, "/en-GLOBAL/user/login"],
       ["/v1/audio", 308, "/en-GLOBAL/docs/api"],
@@ -304,6 +306,72 @@ describe("middleware locale redirect", () => {
       options,
     );
     expect(signedIn.headers.get("location")).toBeNull();
+  });
+
+  it("sends crawlers from non-indexed locales to the canonical locale and leaves browsers alone", async () => {
+    const { t } = configScopedTranslation.scopedT("en-GLOBAL");
+    const base = t("websiteUrl").replace(/\/+$/, "");
+    const crawlerCases = [
+      [
+        "/en-US/story/blog/nofiltergpt-alternatives?ref=x",
+        "/en-GLOBAL/story/blog/nofiltergpt-alternatives",
+      ],
+      ["/en-US/models/z-image-turbo", "/en-GLOBAL/models/z-image-turbo"],
+      [
+        "/pl-DE/story/blog/abliterated-vs-uncensored-models",
+        "/pl-PL/story/blog/abliterated-vs-uncensored-models",
+      ],
+      ["/en-PL/user/login", "/en-GLOBAL/user/login"],
+      ["/en-US/login?next=x", "/en-GLOBAL/user/login"],
+    ] as const;
+    for (const [path, canonical] of crawlerCases) {
+      const res = await middleware(request(path), options);
+      expect(res.status, path).toBe(308);
+      const search = path.includes("?") ? path.slice(path.indexOf("?")) : "";
+      expect(res.headers.get("location"), path).toBe(
+        `http://localhost:3000${canonical}${search}`,
+      );
+      expect(res.headers.get("link"), path).toBe(
+        `<${base}${canonical}>; rel="canonical"`,
+      );
+    }
+
+    const createLead = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      "00000000-0000-4000-8000-000000000001",
+    );
+    try {
+      const path = "/en-US/story/blog/nofiltergpt-alternatives";
+      const kept: Record<string, string>[] = [
+        { "accept-language": "en-US,en;q=0.9" },
+        { "cf-ipcountry": "US" },
+        { cookie: `${LOCALE_COOKIE_NAME}=en-US` },
+        { cookie: `${AUTH_TOKEN_COOKIE_NAME}=session` },
+      ];
+      for (const headers of kept) {
+        const res = await middleware(request(path, headers), options);
+        expect(res.status, JSON.stringify(headers)).not.toBe(308);
+        expect(res.headers.get("location"), JSON.stringify(headers)).toBeNull();
+      }
+      for (const path of [
+        "/en-GLOBAL/story/blog/nofiltergpt-alternatives",
+        "/en-GB/models/z-image-turbo",
+        "/pl-PL/story",
+      ]) {
+        const res = await middleware(request(path), options);
+        expect(res.headers.get("location"), path).toBeNull();
+      }
+      const api = await middleware(request("/api/en-US/credits"), options);
+      expect(api.status).not.toBe(308);
+      const post = await middleware(
+        new NextRequest(new URL("/en-US/user/login", "http://localhost:3000"), {
+          method: "POST",
+        }),
+        options,
+      );
+      expect(post.headers.get("location")).toBeNull();
+    } finally {
+      createLead.mockRestore();
+    }
   });
 
   it("redirects locale-less paths permanently only without negotiation input", async () => {
@@ -443,7 +511,10 @@ describe("middleware locale redirect", () => {
         "/en-GLOBAL/models/compare/gpt-5/gpt-5",
         "/en-GLOBAL/models/compare/%E0%A4%A/gpt-5",
       ]) {
-        const res = await middleware(request(path), options);
+        const res = await middleware(
+          request(path, { "accept-language": "de-CH" }),
+          options,
+        );
         expect(res.status, path).toBe(200);
         expect(res.headers.get("location"), path).toBeNull();
       }

@@ -330,15 +330,15 @@ describe("lead-id middleware verified crawler bypass", () => {
     };
 
     const paths = [
-      "/en-US/story",
-      "/en-US/models/claude-opus-5-5",
-      "/en-US/skills",
-      "/en-US/skill/uncensored",
-      "/en-US/create/image",
-      "/en-US/subscription/overview",
-      "/en-US/threads/public",
-      "/en-US/threads/incognito/new",
-      "/en-US/user/login",
+      "/en-GLOBAL/story",
+      "/en-GLOBAL/models/claude-opus-5-5",
+      "/en-GLOBAL/skills",
+      "/en-GLOBAL/skill/uncensored",
+      "/en-GLOBAL/create/image",
+      "/en-GLOBAL/subscription/overview",
+      "/en-GLOBAL/threads/public",
+      "/en-GLOBAL/threads/incognito/new",
+      "/en-GLOBAL/user/login",
     ];
 
     for (const path of paths) {
@@ -366,7 +366,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     // HEAD and prefetch requests skip lead creation without double-counting visits.
     recordVisitSpy.mockClear();
     const headResp = await proxy(
-      new NextRequest("https://example.test/en-US/story", {
+      new NextRequest("https://example.test/en-GLOBAL/story", {
         method: "HEAD",
         headers: crawlerHeaders,
       }),
@@ -399,7 +399,7 @@ describe("lead-id middleware verified crawler bypass", () => {
       ],
     ] as const;
     for (const [userAgent, path, family] of cases) {
-      const request = new NextRequest(`https://example.test/en-US/${path}`, {
+      const request = new NextRequest(`https://example.test/en-GLOBAL/${path}`, {
         headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
       });
       const response = await proxy(request);
@@ -415,7 +415,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     }
 
     const head = await proxy(
-      new NextRequest("https://example.test/en-US/story", {
+      new NextRequest("https://example.test/en-GLOBAL/story", {
         method: "HEAD",
         headers: { "user-agent": "GPTBot/1.2" },
       }),
@@ -437,7 +437,7 @@ describe("lead-id middleware verified crawler bypass", () => {
       "sec-fetch-mode": "navigate",
       "sec-fetch-dest": "document",
     };
-    const root = "/en-US/threads/public";
+    const root = "/en-GLOBAL/threads/public";
     for (const path of [
       root,
       `${root}/00000000-0000-4000-8000-000000000456/00000000-0000-4000-8000-000000000789`,
@@ -501,13 +501,13 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Andi-User/1.0; +https://andiai.com/bot) Chrome/150 Safari/537.36", BotFamily.OTHER_BOT],
     ] as const;
     const paths = [
-      "/en-US/threads/incognito/new",
+      "/en-GLOBAL/threads/incognito/new",
       "/fr-FR/user/login",
-      "/en-US/user/signup",
-      "/en-US/subscription/overview",
-      "/en-US/subscription/buy",
-      "/en-US/help",
-      "/en-US/threads/private/new",
+      "/en-GLOBAL/user/signup",
+      "/en-GLOBAL/subscription/overview",
+      "/en-GLOBAL/subscription/buy",
+      "/en-GLOBAL/help",
+      "/en-GLOBAL/threads/private/new",
     ];
     for (const [userAgent, family] of crawlers) {
       for (const path of paths) {
@@ -538,7 +538,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     for (const userAgent of browsers) {
       expect(matchDeclaredCrawler(userAgent)).toBeNull();
       const response = await createLeadId(
-        new NextRequest("https://example.test/en-US/threads/incognito/new", {
+        new NextRequest("https://example.test/en-GLOBAL/threads/incognito/new", {
           headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
         }),
         defaultLocale,
@@ -554,14 +554,14 @@ describe("lead-id middleware verified crawler bypass", () => {
       "00000000-0000-4000-8000-000000000123",
     );
     const cases = [
-      ["/en-US/story", "POST", {}],
-      ["/en-US/story", "GET", { "next-action": "1" }],
-      ["/en-US/story", "GET", { authorization: "Bearer fixture" }],
-      ["/en-US/story", "GET", { cookie: `${AUTH_TOKEN_COOKIE_NAME}=fixture` }],
-      ["/en-US/story", "GET", { cookie: `${LEAD_ID_COOKIE_NAME}=fixture` }],
-      ["/en-US/story?id=fixture", "GET", {}],
+      ["/en-GLOBAL/story", "POST", {}],
+      ["/en-GLOBAL/story", "GET", { "next-action": "1" }],
+      ["/en-GLOBAL/story", "GET", { authorization: "Bearer fixture" }],
+      ["/en-GLOBAL/story", "GET", { cookie: `${AUTH_TOKEN_COOKIE_NAME}=fixture` }],
+      ["/en-GLOBAL/story", "GET", { cookie: `${LEAD_ID_COOKIE_NAME}=fixture` }],
+      ["/en-GLOBAL/story?id=fixture", "GET", {}],
       ["/api/en-US/user/public/login", "GET", {}],
-      ["/en-US/models", "GET", { "user-agent": "Chrome/156.0.0.0" }],
+      ["/en-GLOBAL/models", "GET", { "user-agent": "Chrome/156.0.0.0" }],
     ] as const;
     for (const [path, method, headers] of cases) {
       const request = new NextRequest(`https://example.test${path}`, {
@@ -589,7 +589,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     // A browser UA with a forged internal header: the header must be
     // stripped and normal lead creation must run. (A spoofed crawler UA only
     // gets a leadless page, which grants nothing.)
-    const spoofed = new NextRequest("https://example.test/en-US/story", {
+    const spoofed = new NextRequest("https://example.test/en-GLOBAL/story", {
       headers: {
         "user-agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -608,7 +608,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     // POST from a verified Googlebot IP must not bypass.
     createSpy.mockClear();
     const postResp = await proxy(
-      new NextRequest("https://example.test/en-US/story", {
+      new NextRequest("https://example.test/en-GLOBAL/story", {
         method: "POST",
         headers: {
           "user-agent": "Googlebot/2.1",
@@ -622,7 +622,7 @@ describe("lead-id middleware verified crawler bypass", () => {
     // Authenticated request with Googlebot UA/IP must not bypass.
     createSpy.mockClear();
     const authedResp = await proxy(
-      new NextRequest("https://example.test/en-US/story", {
+      new NextRequest("https://example.test/en-GLOBAL/story", {
         headers: {
           "user-agent": "Googlebot/2.1",
           "x-forwarded-for": "66.249.64.192",

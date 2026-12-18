@@ -369,6 +369,41 @@ export function detectLocale(
   };
 }
 
+/**
+ * Canonical locale a crawler should be sent to from a served-but-not-indexed
+ * locale URL (/en-US/x -> /en-GLOBAL/x, /pl-DE/x -> /pl-PL/x), or null.
+ *
+ * Only for page GETs that carry nothing to negotiate: no locale cookie, no
+ * Accept-Language, no country header and no session. Googlebot sends none of
+ * them; every browser sends Accept-Language and keeps the URL it asked for, so
+ * a US visitor still browses /en-US/... with the US flag. Those URLs already
+ * declare the target as rel=canonical, but Google kept indexing /en-US/...
+ * (shared and linked by US visitors) and never crawled the canonical twins
+ * (2026-12-18 URL Inspection: /en-GLOBAL/story/blog/nofiltergpt-alternatives
+ * "URL is unknown to Google" while /en-US/... ranked with ~5.7k impressions in
+ * 28 days). A redirect is the signal Google follows. Same content, same rule as
+ * the permanent locale-less redirect.
+ */
+export function crawlerCanonicalLocale(
+  request: NextRequest,
+  locale: CountryLanguage,
+  sessionCookieName: string,
+  cookieName: string = LOCALE_COOKIE_NAME,
+): CountryLanguage | null {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return null;
+  }
+  const canonical = canonicalSeoLocale(locale);
+  if (
+    canonical === locale ||
+    request.cookies.has(sessionCookieName) ||
+    hasNegotiationInput(request, cookieName)
+  ) {
+    return null;
+  }
+  return canonical;
+}
+
 /** Whether the request carries anything negotiateLocale can use. */
 function hasNegotiationInput(
   request: NextRequest,

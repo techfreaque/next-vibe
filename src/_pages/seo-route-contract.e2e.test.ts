@@ -231,8 +231,9 @@ describe.skipIf(!origin)("public page SEO contract", () => {
       ["/en-US/terms-of-service", 308, "/en-GLOBAL/story/terms-of-service"],
       ["/en-PL/imprint", 308, "/en-GLOBAL/story/imprint"],
       ["/de-DE/contact", 308, "/de-DE/help"],
-      ["/en-US/login", 308, "/en-US/user/login"],
-      ["/en-DE/reset-password", 308, "/en-DE/user/reset-password"],
+      // Nothing to negotiate on a non-indexed locale: its canonical locale.
+      ["/en-US/login", 308, "/en-GLOBAL/user/login"],
+      ["/en-DE/reset-password", 308, "/en-GLOBAL/user/reset-password"],
       [
         "/en-PL/story/docs/patterns/database.md",
         308,
@@ -255,13 +256,16 @@ describe.skipIf(!origin)("public page SEO contract", () => {
         expect(location, path).toMatch(/\/(?:user|threads)\//);
       }
     }
-    // en-US serves, but canonicalizes to en-GLOBAL and is not an alternate.
+    // en-US is served to browsers (Accept-Language), but a crawler without
+    // negotiation input is sent to the canonical en-GLOBAL URL, and en-US is
+    // never an alternate.
     const enUs = await getPage("/en-US/story/uncensored-ai");
-    expect(enUs.status).toBe(200);
-    const head = await inspectHtml(await enUs.text());
-    expect(head.canonicals.map((url) => new URL(url).pathname)).toEqual([
-      "/en-GLOBAL/story/uncensored-ai",
-    ]);
+    expect(enUs.status).toBe(308);
+    expect(
+      new URL(enUs.headers.get("location") ?? "", origin).pathname,
+    ).toBe("/en-GLOBAL/story/uncensored-ai");
+    const canonical = await getPage("/en-GLOBAL/story/uncensored-ai");
+    const head = await inspectHtml(await canonical.text());
     expect(head.alternates["en-US"]).toBeUndefined();
   }, 120_000);
 });

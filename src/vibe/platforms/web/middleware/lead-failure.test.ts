@@ -64,6 +64,11 @@ function request(path: string, method = "GET", cookie = ""): NextRequest {
       cookie,
       "x-request-id": requestId,
       [DEGRADED_PUBLIC_DOCUMENT_HEADER]: "1",
+      // Browsers always send it on pages; without it a non-indexed locale
+      // (/en-US/x) is the crawler case and redirects to its canonical locale.
+      ...(path.startsWith("/api/")
+        ? {}
+        : { "accept-language": "en-US,en;q=0.9" }),
     },
   });
 }
@@ -1867,6 +1872,7 @@ it("serves Chrome 131 crawler documents before guest provisioning", async () => 
   const headers = {
     "user-agent": CHROME_131_CRAWLER_UA,
     accept: "text/html",
+    "accept-language": "en-US,en;q=0.9",
     referer: "https://www.google.com/",
     "sec-fetch-site": "cross-site",
   };
