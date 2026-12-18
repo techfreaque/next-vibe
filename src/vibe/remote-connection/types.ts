@@ -119,4 +119,9 @@ export interface RemoteCallResult {
   /** lead_id extracted from Set-Cookie, null if absent. */
   setCookieLeadId: string | null;
   networkError: boolean;
+  /**
+   * Why no HTTP response arrived: the call's own timeout ran out, or the
+   * connection failed (refused, reset, DNS). null when a response arrived.
+   */
+  networkErrorKind: "timeout" | "connection" | null;
 }

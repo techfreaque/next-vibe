@@ -140,14 +140,19 @@ export class RemoteTransport {
         body: parsed,
         setCookieLeadId: match?.[1] ?? null,
         networkError: false,
+        networkErrorKind: null,
       };
-    } catch {
+    } catch (error) {
       return {
         ok: false,
         status: 0,
         body: null,
         setCookieLeadId: null,
         networkError: true,
+        networkErrorKind:
+          error instanceof Error && error.name === "TimeoutError"
+            ? "timeout"
+            : "connection",
       };
     }
   }
@@ -200,6 +205,8 @@ export class RemoteTransport {
     response: ResponseType<TDef["types"]["ResponseOutput"]>;
     status: number;
     networkError: boolean;
+    /** Set when no HTTP response arrived (see RemoteCallResult). */
+    networkErrorKind: RemoteCallResult["networkErrorKind"];
   }> {
     const { connection, definition, locale, input, timeoutMs } = params;
     const rawUrlPathParams = (
@@ -241,6 +248,7 @@ export class RemoteTransport {
         }),
         status: 0,
         networkError: true,
+        networkErrorKind: raw.networkErrorKind,
       };
     }
     if (raw.body !== null) {
@@ -254,6 +262,7 @@ export class RemoteTransport {
           response: validated.data,
           status: raw.status,
           networkError: false,
+          networkErrorKind: null,
         };
       }
     }
@@ -269,6 +278,7 @@ export class RemoteTransport {
       }),
       status: raw.status,
       networkError: false,
+      networkErrorKind: null,
     };
   }
 }

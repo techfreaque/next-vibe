@@ -1108,6 +1108,9 @@ async function assertSyncCompleted(
 
 // ── Prod admin token ──────────────────────────────────────────────────────────
 
+/** Covers a dev worker that re-evaluates its module graph mid-request. */
+const LOGIN_TIMEOUT_MS = 90_000;
+
 /**
  * Login to hermes-dev (port 3002) as admin and return a valid admin JWT.
  * Uses VIBE_ADMIN_USER_EMAIL + VIBE_ADMIN_USER_PASSWORD from env.
@@ -1120,6 +1123,11 @@ export async function resolveProdAdminToken(
   // pre-handler {"unhandled":true} 500 before the login handler even runs —
   // side-effect-free, so a short bounded retry rides over the flake instead
   // of failing the whole suite in beforeAll.
+  // A dev worker re-evaluating its module graph after a burst of HMR edits
+  // holds every request until it is done (Hermes dev 12-18: logins entered
+  // the handler after 20-60 s and then answered in 0.2 s). A 10 s timeout
+  // turned that into four "login failed 0" attempts that read like a server
+  // 500 (the body is the transport's own placeholder for "no response").
   const loginDef = (await import("@/user/public/login/definition")).default;
   let lastFailure = "";
   for (let attempt = 1; attempt <= 4; attempt++) {
@@ -1130,6 +1138,7 @@ export async function resolveProdAdminToken(
       response,
       status: responseStatus,
       networkError,
+      networkErrorKind,
     } = await RemoteTransport.callEndpointDirect({
       connection: { remoteUrl, token: "" },
       definition: loginDef.POST,
@@ -1139,12 +1148,18 @@ export async function resolveProdAdminToken(
         rememberMe: true,
       },
       locale: defaultLocale,
-      timeoutMs: 10_000,
+      timeoutMs: LOGIN_TIMEOUT_MS,
     });
+    if (networkError) {
+      lastFailure =
+        networkErrorKind === "timeout"
+          ? `no HTTP response from ${remoteUrl} within ${String(LOGIN_TIMEOUT_MS)} ms (dev worker busy?)`
+          : `connection to ${remoteUrl} failed (server down?)`;
+      continue;
+    }
     if (!response.success) {
       lastFailure = `login failed ${String(responseStatus)} ${JSON.stringify(response)}`;
-      // status 0 = network error (connection reset after WS teardown) — always retry
-      if (networkError || (responseStatus >= 500 && attempt < 4)) {
+      if (responseStatus >= 500 && attempt < 4) {
         continue;
       }
       break;
