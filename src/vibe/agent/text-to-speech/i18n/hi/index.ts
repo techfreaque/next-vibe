@@ -100,7 +100,9 @@ export const translations: typeof enTranslations = {
       conversionFailed: "स्पीच सिंथेसिस फ़ेल हुआ: {{error}}",
       unsupportedLanguage: "उपलब्ध आवाज़ों में कोई भी इस भाषा का समर्थन नहीं करती।",
       voiceLanguageMismatch:
-        "„{{voice}}” की आवाज़ {{language}} में उपलब्ध नहीं है। इस भाषा के लिए दूसरी आवाज़ चुनें।",
+        "„{{voice}}” आवाज़ {{language}} नहीं बोलती। ये आवाज़ें बोलती हैं: {{voices}}।",
+      voiceLanguageNoAlternative:
+        "„{{voice}}” आवाज़ {{language}} नहीं बोलती, और यहाँ कोई भी आवाज़ यह भाषा नहीं बोलती।",
       voiceUnavailable:
         "„{{voice}}” की आवाज़ यहाँ उपलब्ध नहीं है। मॉडल टूल (modelType=audio) से कोई दूसरी आवाज़ चुनें।",
       providerUnavailable:

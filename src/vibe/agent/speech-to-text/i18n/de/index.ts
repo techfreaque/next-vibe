@@ -213,6 +213,10 @@ export const translations: typeof enTranslations = {
         "Die Transkription ist gerade nicht verfügbar. Versuch es in Kürze noch einmal.",
       unsupportedLanguage:
         "Kein verfügbares Modell kann diese Sprache transkribieren.",
+      modelLanguageMismatch:
+        "{{model}} kann {{language}} nicht transkribieren. Diese Modelle können es: {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} kann {{language}} nicht transkribieren, und hier gibt es kein Modell dafür.",
       noSttProviderConfigured:
         "Kein Spracherkennungs-Anbieter konfiguriert. Hinterlege OPENAI_API_KEY, EDEN_AI_API_KEY oder DEEPGRAM_API_KEY oder verbinde einen System-Inferenzanbieter.",
       notConfigured:

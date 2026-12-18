@@ -29,7 +29,7 @@ import sttEndpoints, {
   type SpeechToTextPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
-import { SttModelId } from "./models";
+import { SttModelId, sttModelOptions } from "./models";
 import { SpeechToTextRepository } from "./repository";
 
 const locale = "en-US";
@@ -70,6 +70,34 @@ const availability: providers.AgentEnvAvailability = {
   unbottledForce: false,
 };
 
+/**
+ * Failover only ever moves to another route of the chosen model. Whisper
+ * Large V3 has one direct route, so these fixtures give it a second one on
+ * Eden AI (Eden's Whisper engine) for the duration of a test.
+ */
+const edenWhisper = sttModelOptions.find(
+  (option) =>
+    option.id === SttModelId.OPENAI_WHISPER &&
+    option.apiProvider === ApiProvider.EDEN_AI_STT,
+);
+const sameModelEdenRoute = edenWhisper && {
+  ...edenWhisper,
+  id: SttModelId.WHISPER_LARGE_V3,
+};
+function addSameModelEdenRoute(): void {
+  if (sameModelEdenRoute && !sttModelOptions.includes(sameModelEdenRoute)) {
+    sttModelOptions.push(sameModelEdenRoute);
+  }
+}
+afterEach(() => {
+  const index = sameModelEdenRoute
+    ? sttModelOptions.indexOf(sameModelEdenRoute)
+    : -1;
+  if (index !== -1) {
+    sttModelOptions.splice(index, 1);
+  }
+});
+
 function limited(currentUsd = "10.10"): Response {
   return Response.json(
     {
@@ -96,8 +124,12 @@ interface SttFixture {
 function setup(
   nanoResponse: (upload: FormDataEntryValue | null) => Response | Promise<Response> =
     () => limited(),
+  { sameModelAlternate = true }: { sameModelAlternate?: boolean } = {},
 ): SttFixture {
   agentEnv.NANO_GPT_API_KEY = "fixture-only";
+  if (sameModelAlternate) {
+    addSameModelEdenRoute();
+  }
   const providerAvailability = spyOn(
     providers,
     "getEnvAvailability",
@@ -339,6 +371,17 @@ describe("STT provider audio rejection failover", () => {
     });
   });
 
+  it("never hands the audio to another model when the chosen one has no second route", async () => {
+    // Before 12-18 a NanoGPT refusal moved Whisper Large V3 audio to Eden's
+    // OpenAI Whisper, a different model the user never chose.
+    const { calls, submit } = setup(audioValidationFailed, {
+      sameModelAlternate: false,
+    });
+    const result = await submit();
+    expect(calls).toEqual([nanoUrl]);
+    expect(result.success).toBe(false);
+  });
+
   it("answers a validation error with a localized message when every route rejects the audio", async () => {
     agentEnv.NANO_GPT_API_KEY = "fixture-only";
     const { submit } = setup(audioValidationFailed);
@@ -496,13 +539,13 @@ describe("STT NanoGPT rate limit", () => {
     });
     expect(authorize.mock.calls.map((call) => call[2])).toEqual([
       SttModelId.WHISPER_LARGE_V3,
-      SttModelId.OPENAI_WHISPER,
+      SttModelId.WHISPER_LARGE_V3,
     ]);
     expect(deduction).toHaveBeenCalledTimes(1);
     expect(deduction.mock.calls[0]?.[1]).toBeCloseTo(0.5);
     expect(deduction.mock.calls[0]?.[5]).toMatchObject({
       apiProvider: ApiProvider.EDEN_AI_STT,
-      modelId: SttModelId.OPENAI_WHISPER,
+      modelId: SttModelId.WHISPER_LARGE_V3,
       providerJobId: "eden-job",
     });
     expect(deduction.mock.calls[0]?.[6]).toMatchObject({
@@ -528,7 +571,7 @@ describe("STT NanoGPT rate limit", () => {
       "[STT] Alternate transcription route completed",
       expect.objectContaining({
         provider: ApiProvider.EDEN_AI_STT,
-        model: SttModelId.OPENAI_WHISPER,
+        model: SttModelId.WHISPER_LARGE_V3,
         providerStepEvidence: expect.objectContaining({ duration: 12 }),
       }),
     );

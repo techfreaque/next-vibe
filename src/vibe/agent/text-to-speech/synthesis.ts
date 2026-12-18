@@ -46,10 +46,16 @@ import {
 } from "./constants";
 import { parseElevenLabsProviderModel } from "./elevenlabs";
 import type { TextToSpeechT } from "./i18n";
-import { supportsTtsLanguage, supportsTtsPortugueseVariant } from "./language";
 import {
-  getBestTtsModel,
+  resolveTtsVoiceForLanguage,
+  supportsTtsLanguage,
+  supportsTtsPortugueseVariant,
+} from "./language";
+import {
+  filterTtsModels,
   OPENAI_TTS_ENGINE_ID,
+  ttsModelDefinitions,
+  type TtsModelId,
   type TtsModelOption,
   ttsModelOptions,
   type VoiceModelSelection,
@@ -148,7 +154,20 @@ interface SynthesisParams {
   ) => Promise<ErrorResponseType | undefined>;
 }
 
+export type TtsPrimaryResolution =
+  | { primary: TtsModelOption; failureReason: null }
+  | {
+      primary: null;
+      failureReason:
+        | "no-available-model"
+        | "unsupported-language"
+        | "voice-language-mismatch";
+      /** Voices that speak the requested language (language failures only). */
+      capableVoiceIds: readonly TtsModelId[];
+    };
+
 const NODE = hostname();
+const MAX_LISTED_CAPABLE_VOICES = 6;
 const ORPHEUS_OPENROUTER_MAX_CHARS = 300;
 
 export class TtsSynthesis {
@@ -192,12 +211,19 @@ export class TtsSynthesis {
     return TtsSynthesis.resolvePrimaryWithReason(params).primary;
   }
 
+  /**
+   * The voice that speaks this request, decided once before any charge. A
+   * chosen voice resolves per language to its own speaker's variant for that
+   * language (Grant en-US -> Grant de-DE); it never becomes another speaker.
+   * An explicit request language (requireMatchingVoice) takes only the named
+   * voice itself. Filters pick the best voice in range that speaks the
+   * language. A language failure lists the voices that do speak it.
+   */
   static resolvePrimaryWithReason({
     selection,
     user,
     availability,
     requestedLanguage,
-    output,
     requireMatchingVoice,
   }: Pick<
     SynthesisParams,
@@ -207,55 +233,134 @@ export class TtsSynthesis {
     | "requestedLanguage"
     | "output"
     | "requireMatchingVoice"
-  >):
-    | { primary: TtsModelOption; failureReason: null }
-    | {
-        primary: null;
-        failureReason:
-          | "no-available-model"
-          | "unsupported-language"
-          | "voice-language-mismatch";
-      } {
-    const primary = getBestTtsModel(selection, user, availability);
-    if (
-      !primary ||
-      (requireMatchingVoice &&
-        selection.selectionType === ModelSelectionType.MANUAL &&
-        primary.id !== selection.manualModelId)
-    ) {
-      return { primary: null, failureReason: "no-available-model" };
+  >): TtsPrimaryResolution {
+    const noModel: TtsPrimaryResolution = {
+      primary: null,
+      failureReason: "no-available-model",
+      capableVoiceIds: [],
+    };
+    const languageFailure = (
+      failureReason: "unsupported-language" | "voice-language-mismatch",
+      language: string,
+      preferContent: TtsModelOption["content"] | undefined,
+    ): TtsPrimaryResolution => ({
+      primary: null,
+      failureReason,
+      capableVoiceIds: TtsSynthesis.voicesSpeaking(
+        language,
+        user,
+        availability,
+        preferContent,
+      ),
+    });
+
+    if (selection.selectionType === ModelSelectionType.MANUAL) {
+      const routeFor = (voiceId: TtsModelId): TtsModelOption | undefined =>
+        filterTtsModels(
+          { selectionType: ModelSelectionType.MANUAL, manualModelId: voiceId },
+          user,
+          availability,
+        ).find((option) => option.id === voiceId);
+      // filterRoleModels falls through to the filter ranges when the named
+      // voice has no configured route; that is another voice, never ours.
+      const chosen = routeFor(selection.manualModelId);
+      if (!chosen) {
+        return noModel;
+      }
+      if (!requestedLanguage) {
+        return { primary: chosen, failureReason: null };
+      }
+      const primary = requireMatchingVoice
+        ? supportsTtsLanguage(chosen, requestedLanguage)
+          ? chosen
+          : undefined
+        : resolveTtsVoiceForLanguage(chosen.id, requestedLanguage, routeFor);
+      return primary
+        ? { primary, failureReason: null }
+        : languageFailure(
+            "voice-language-mismatch",
+            requestedLanguage,
+            chosen.content,
+          );
+    }
+
+    const pool = filterTtsModels(selection, user, availability);
+    if (pool.length === 0) {
+      return noModel;
     }
     if (!requestedLanguage) {
-      return { primary, failureReason: null };
+      return { primary: pool[0], failureReason: null };
     }
-    const compatible = supportsTtsLanguage(primary, requestedLanguage);
-    if (requireMatchingVoice) {
-      return compatible
-        ? { primary, failureReason: null }
-        : { primary: null, failureReason: "voice-language-mismatch" };
-    }
-    const needsRegionalVoice =
-      isPortugueseVariant(requestedLanguage) &&
-      !supportsTtsPortugueseVariant(primary, requestedLanguage);
-    if (compatible && !needsRegionalVoice) {
-      return { primary, failureReason: null };
-    }
-    const candidates = TtsSynthesis.fallbacks(
-      { primary, selection, user, availability, requestedLanguage, output },
-      true,
+    const speaking = pool.filter((model) =>
+      supportsTtsLanguage(model, requestedLanguage),
     );
-    if (needsRegionalVoice) {
-      const regional = candidates.find((model) =>
-        supportsTtsPortugueseVariant(model, requestedLanguage),
-      );
-      if (regional) {
-        return { primary: regional, failureReason: null };
-      }
+    const primary =
+      (isPortugueseVariant(requestedLanguage)
+        ? speaking.find((model) =>
+            supportsTtsPortugueseVariant(model, requestedLanguage),
+          )
+        : undefined) ?? speaking[0];
+    return primary
+      ? { primary, failureReason: null }
+      : languageFailure("unsupported-language", requestedLanguage, undefined);
+  }
+
+  /**
+   * Voices this server serves for the caller that speak `language`: the
+   * caller's own filtering level first, then the default voice, then the rest.
+   */
+  static voicesSpeaking(
+    language: string,
+    user: JwtPayloadType,
+    availability: AgentEnvAvailability,
+    preferContent?: TtsModelOption["content"],
+  ): TtsModelId[] {
+    const speaking = filterTtsModels(null, user, availability).filter((model) =>
+      supportsTtsLanguage(model, language),
+    );
+    const rank = (model: TtsModelOption): number =>
+      (preferContent !== undefined && model.content !== preferContent ? 2 : 0) +
+      (model.id === DEFAULT_TTS_VOICE_ID ? 0 : 1);
+    return [
+      ...new Set(
+        speaking
+          .map((model, index) => ({ model, index }))
+          .toSorted(
+            (a, b) => rank(a.model) - rank(b.model) || a.index - b.index,
+          )
+          .map(({ model }) => model.id),
+      ),
+    ];
+  }
+
+  /**
+   * The refusal for a voice/language combination nobody can serve: names the
+   * voice, the language and up to six voices that speak it.
+   */
+  static languageRefusalMessage(
+    t: TextToSpeechT,
+    params: {
+      voiceId: TtsModelId | undefined;
+      language: string;
+      capableVoiceIds: readonly TtsModelId[];
+    },
+  ): ReturnType<TextToSpeechT> {
+    const { voiceId, language, capableVoiceIds } = params;
+    if (!voiceId) {
+      return t("post.errors.unsupportedLanguage");
     }
-    const resolved = compatible ? primary : candidates[0];
-    return resolved
-      ? { primary: resolved, failureReason: null }
-      : { primary: null, failureReason: "unsupported-language" };
+    const voice = ttsModelDefinitions[voiceId].name;
+    if (capableVoiceIds.length === 0) {
+      return t("post.errors.voiceLanguageNoAlternative", { voice, language });
+    }
+    return t("post.errors.voiceLanguageMismatch", {
+      voice,
+      language,
+      voices: capableVoiceIds
+        .slice(0, MAX_LISTED_CAPABLE_VOICES)
+        .map((id) => ttsModelDefinitions[id].name)
+        .join(", "),
+    });
   }
 
   static async run(
@@ -420,22 +525,22 @@ export class TtsSynthesis {
       return first;
     }
     const triedProviders = new Set([primary.apiProvider]);
-    logger.warn("[TTS] Speech provider unavailable, trying alternatives", {
-      provider: primary.apiProvider,
-      modelId: primary.id,
-      providerModel: primary.providerModel,
-      node: NODE,
-    });
+    logger.warn(
+      "[TTS] Speech provider unavailable, trying the same voice elsewhere",
+      {
+        provider: primary.apiProvider,
+        modelId: primary.id,
+        providerModel: primary.providerModel,
+        node: NODE,
+      },
+    );
 
     let creditRefusal: ErrorResponseType | undefined;
-    for (const candidate of TtsSynthesis.fallbacks(params)) {
+    for (const candidate of TtsSynthesis.sameVoiceRoutes(params)) {
       if (signal.aborted) {
         break;
       }
-      if (
-        (params.requireMatchingVoice && candidate.id !== primary.id) ||
-        triedProviders.has(candidate.apiProvider)
-      ) {
+      if (triedProviders.has(candidate.apiProvider)) {
         continue;
       }
       const refusal = await params.authorizeFallback(candidate);
@@ -454,7 +559,7 @@ export class TtsSynthesis {
       triedProviders.add(candidate.apiProvider);
       const result = await attempt(candidate);
       if (result.success) {
-        logger.info("[TTS] Speech fallback succeeded", {
+        logger.info("[TTS] Same voice delivered on another provider", {
           provider: candidate.apiProvider,
           modelId: candidate.id,
           requestedModelId: primary.id,
@@ -462,7 +567,7 @@ export class TtsSynthesis {
         });
         return result;
       }
-      logger.warn("[TTS] Speech fallback failed", {
+      logger.warn("[TTS] Same voice failed on another provider", {
         provider: candidate.apiProvider,
         modelId: candidate.id,
         providerModel: candidate.providerModel,
@@ -472,75 +577,43 @@ export class TtsSynthesis {
     return creditRefusal ?? unavailableTtsProvider(t);
   }
 
-  private static fallbacks(
+  /**
+   * The resolved voice on its other providers (same model, same speaker).
+   * A provider failure never hands the text to a different voice.
+   */
+  private static sameVoiceRoutes(
     params: Pick<
       SynthesisParams,
-      | "primary"
-      | "selection"
-      | "user"
-      | "availability"
-      | "requestedLanguage"
-      | "output"
+      "primary" | "user" | "availability" | "requestedLanguage" | "output"
     >,
-    includePrimaryProvider = false,
   ): TtsModelOption[] {
-    const {
-      primary,
-      selection,
-      user,
-      availability,
-      requestedLanguage,
-      output,
-    } = params;
-    const pool = ttsModelOptions.filter((model) => {
+    const { primary, user, availability, requestedLanguage, output } = params;
+    const routes = ttsModelOptions.filter((model) => {
       const formats = TTS_FORMATS_BY_PROVIDER[model.apiProvider];
       return (
-        (includePrimaryProvider || model.apiProvider !== primary.apiProvider) &&
+        model.id === primary.id &&
+        model.apiProvider !== primary.apiProvider &&
         supportsTtsLanguage(model, requestedLanguage) &&
         formats?.includes(output.format ?? "mp3") &&
         (output.speed === undefined ||
           (TTS_SPEED_PROVIDERS.includes(model.apiProvider) &&
             (model.apiProvider !== ApiProvider.ELEVENLABS ||
-              (output.speed >= 0.7 && output.speed <= 1.2)))) &&
-        (selection.selectionType !== ModelSelectionType.MANUAL ||
-          model.content === primary.content)
+              (output.speed >= 0.7 && output.speed <= 1.2))))
       );
     });
-    const providers = [...new Set(pool.map((model) => model.apiProvider))];
-    const byProvider = providers.map((provider) =>
-      pool.filter((model) => model.apiProvider === provider),
+    const selection: VoiceModelSelection = {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: primary.id,
+    };
+    return [...new Set(routes.map((model) => model.apiProvider))].flatMap(
+      (provider) =>
+        filterRoleModels(
+          routes.filter((model) => model.apiProvider === provider),
+          selection,
+          user,
+          availability,
+        ).filter((model) => model.id === primary.id),
     );
-    const sameVoice = byProvider.flatMap((models) =>
-      filterRoleModels(
-        models.filter((model) => model.id === primary.id),
-        selection,
-        user,
-        availability,
-      ),
-    );
-    const alternatives = byProvider.flatMap((models) =>
-      filterRoleModels(
-        models.filter((model) => model.id !== primary.id),
-        selection,
-        user,
-        availability,
-      ),
-    );
-    // Prefer the same voice on a different gateway, then the multilingual default.
-    const isDialectVoice = (model: TtsModelOption): boolean =>
-      requestedLanguage !== undefined &&
-      requestedLanguage.includes("-") &&
-      model.voiceMeta?.language === requestedLanguage;
-    return [
-      ...sameVoice,
-      ...alternatives.filter(isDialectVoice),
-      ...alternatives.filter(
-        (model) => !isDialectVoice(model) && model.id === DEFAULT_TTS_VOICE_ID,
-      ),
-      ...alternatives.filter(
-        (model) => !isDialectVoice(model) && model.id !== DEFAULT_TTS_VOICE_ID,
-      ),
-    ];
   }
 
   /**

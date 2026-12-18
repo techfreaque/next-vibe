@@ -100,7 +100,9 @@ export const translations = {
       conversionFailed: "Speech synthesis failed: {{error}}",
       unsupportedLanguage: "No configured voice supports this language.",
       voiceLanguageMismatch:
-        "{{voice}} does not support {{language}}. Choose a voice that speaks this language.",
+        "{{voice}} does not speak {{language}}. Voices that do: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "{{voice}} does not speak {{language}}, and no voice available here does.",
       voiceUnavailable:
         "{{voice}} is not available here. Pick another voice from the models tool (modelType=audio).",
       providerUnavailable:

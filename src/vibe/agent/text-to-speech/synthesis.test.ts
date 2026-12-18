@@ -120,7 +120,7 @@ function run(
   });
 }
 
-describe("shared TTS synthesis fallback", () => {
+describe("shared TTS synthesis: same-voice failover", () => {
   const original = {
     nano: agentEnv.NANO_GPT_API_KEY,
     openAi: agentEnv.OPENAI_API_KEY,
@@ -242,7 +242,10 @@ describe("shared TTS synthesis fallback", () => {
           ...request,
           requestedLanguage: requestedLanguage === "de-DE" ? "fr-FR" : "de-DE",
         }),
-      ).toEqual({ primary: null, failureReason: "voice-language-mismatch" });
+      ).toMatchObject({
+        primary: null,
+        failureReason: "voice-language-mismatch",
+      });
       const fetchImpl: TtsFetchImpl = async (target, init) => {
         expect(target).toBe(url);
         expect(init?.body).toBe(
@@ -268,7 +271,7 @@ describe("shared TTS synthesis fallback", () => {
   );
 
   it.each([false, true])(
-    "handles the empty Masha gateway 400 with matching voice required: %s",
+    "keeps the Masha voice after its only gateway returns an empty 400 (matching voice required: %s)",
     async (requireMatchingVoice) => {
       const calls: string[] = [];
       const logError = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -277,11 +280,8 @@ describe("shared TTS synthesis fallback", () => {
           async (url, init) => {
             calls.push(url);
             expect(init?.body).toContain(text);
-            if (url === openRouterSpeech) {
-              expect(init?.body).toContain("ru-RU-Masha:MAI-Voice-2.1");
-              return new Response(null, { status: 400 });
-            }
-            return audio();
+            expect(init?.body).toContain("ru-RU-Masha:MAI-Voice-2.1");
+            return new Response(null, { status: 400 });
           },
           {
             requestedLanguage: "ru-RU",
@@ -290,8 +290,9 @@ describe("shared TTS synthesis fallback", () => {
           },
           TtsModelId.MAI_RU_RU_MASHA,
         );
-        expect(calls).toEqual(requireMatchingVoice ? [openRouterSpeech] : [openRouterSpeech, openAiSpeech]);
-        expect(result.success).toBe(!requireMatchingVoice);
+        // No other voice ever reads the text, with or without the flag.
+        expect(calls).toEqual([openRouterSpeech]);
+        expect(result.success).toBe(false);
         expect(logError).toHaveBeenCalledWith(
           "[TTS] Gateway speech API error",
           expect.objectContaining({ status: 400 }),
@@ -405,10 +406,11 @@ describe("shared TTS synthesis fallback", () => {
           }
           return Promise.resolve(audio());
         },
-        { onAttempt },
+        { onAttempt, availability: { ...availability, openRouter: true } },
+        TtsModelId.KOKORO_BELLA,
       );
 
-      expect(calls).toEqual([nanoSpeech, openAiSpeech]);
+      expect(calls).toEqual([nanoSpeech, openRouterSpeech]);
       expect(result).toMatchObject({
         success: true,
         data: { providerJobId: "tts_fixture_id" },
@@ -426,7 +428,7 @@ describe("shared TTS synthesis fallback", () => {
       expect(onAttempt).toHaveBeenNthCalledWith(
         2,
         expect.objectContaining({
-          provider: ApiProvider.OPENAI_TTS,
+          provider: ApiProvider.OPENROUTER,
           requestId: "tts_fixture_id",
           requestCount: 1,
         }),
@@ -465,16 +467,33 @@ describe("shared TTS synthesis fallback", () => {
       output: {},
     } satisfies Parameters<typeof TtsSynthesis.resolvePrimaryWithReason>[0];
 
-    expect(TtsSynthesis.resolvePrimaryWithReason(request)).toEqual({
+    const mismatch = TtsSynthesis.resolvePrimaryWithReason(request);
+    expect(mismatch).toMatchObject({
       primary: null,
-      failureReason: "unsupported-language",
+      failureReason: "voice-language-mismatch",
     });
+    // The refusal names voices that do speak German, never Bella herself.
+    const capable =
+      mismatch.primary === null ? mismatch.capableVoiceIds : [];
+    expect(capable).toContain(TtsModelId.MAI_DE_DE_GRANT);
+    expect(capable).not.toContain(TtsModelId.KOKORO_BELLA);
+    expect(
+      TtsSynthesis.languageRefusalMessage(t, {
+        voiceId: TtsModelId.KOKORO_BELLA,
+        language: "de",
+        capableVoiceIds: capable,
+      }),
+    ).toContain("Bella (Kokoro)");
     expect(
       TtsSynthesis.resolvePrimaryWithReason({
         ...request,
         availability: { ...request.availability, nanoGPT: false },
       }),
-    ).toEqual({ primary: null, failureReason: "no-available-model" });
+    ).toEqual({
+      primary: null,
+      failureReason: "no-available-model",
+      capableVoiceIds: [],
+    });
     expect(
       TtsSynthesis.resolvePrimaryWithReason({
         ...request,
@@ -483,7 +502,7 @@ describe("shared TTS synthesis fallback", () => {
     ).toBe(TtsModelId.KOKORO_BELLA);
   });
 
-  it("recovers Portuguese text from the NanoGPT 403 and returns the route that delivered audio", async () => {
+  it("never hands the text to another voice when the only route refuses", async () => {
     const calls: string[] = [];
     const result = await run(async (url, init) => {
       calls.push(url);
@@ -491,15 +510,10 @@ describe("shared TTS synthesis fallback", () => {
       return url === nanoSpeech ? restricted() : audio();
     });
 
-    expect(calls).toEqual([nanoSpeech, openAiSpeech]);
-    expect(result.success && result.data.model.id).toBe(TtsModelId.OPENAI_NOVA);
-    expect(result.success && result.data.model.apiProvider).toBe(
-      ApiProvider.OPENAI_TTS,
-    );
-    expect(result.success && result.data.providerJobId).toBe("tts_fixture_id");
-    expect(result.success && result.data.audioUrl).toBe(
-      "data:audio/mpeg;base64,SUQz",
-    );
+    // Gemini Puck has one configured route; OpenAI Nova is never tried.
+    expect(calls).toEqual([nanoSpeech]);
+    expect(result.success).toBe(false);
+    expect(result.message).toBe(t("post.errors.providerUnavailable"));
   });
 
   it("hints the requested Portuguese variant without rewriting text", async () => {
@@ -521,41 +535,54 @@ describe("shared TTS synthesis fallback", () => {
     }
   });
 
-  it("uses the matching Polly voice when NanoGPT refuses a regional request", async () => {
-    for (const [requestedLanguage, voice] of [
-      ["pt-PT", "Ines"],
-      ["pt-BR", "Camila"],
-    ]) {
-      const calls: string[] = [];
-      const result = await run(
-        async (url, init) => {
-          calls.push(url);
-          if (url === nanoSpeech) {
-            return restricted();
-          }
-          if (url === edenSpeech) {
-            expect(init?.body).toContain(text);
-            expect(init?.body).toContain(voice);
-            expect(init?.body).toContain("audio/tts/amazon/neural");
-            return Response.json({
-              status: "success",
-              cost: 0.001,
-              output: { audio_resource_url: audioUrl },
-            });
-          }
-          return audio();
-        },
-        {
-          requestedLanguage,
-          availability: { ...availability, openAiTts: false, edenAiTts: true },
-        },
-      );
-
-      expect(calls).toEqual([nanoSpeech, edenSpeech, audioUrl]);
-      expect(result.success && result.data.model.voiceMeta?.language).toBe(
-        requestedLanguage,
-      );
+  it("resolves a chosen voice to its own speaker's variant for the language", () => {
+    const request = {
+      selection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.MAI_EN_US_GRANT,
+      },
+      user,
+      availability: { ...availability, openRouter: true },
+      output: {},
+    } satisfies Parameters<typeof TtsSynthesis.resolvePrimaryWithReason>[0];
+    for (const [requestedLanguage, variant] of [
+      ["en", TtsModelId.MAI_EN_US_GRANT],
+      ["de", TtsModelId.MAI_DE_DE_GRANT],
+      ["de-AT", TtsModelId.MAI_DE_DE_GRANT],
+      ["pl-PL", TtsModelId.MAI_PL_PL_GRANT],
+      ["pt-PT", TtsModelId.MAI_PT_PT_GRANT],
+      ["pt-BR", TtsModelId.MAI_PT_BR_GRANT],
+    ] satisfies [string, TtsModelId][]) {
+      expect(
+        TtsSynthesis.resolvePrimary({ ...request, requestedLanguage })?.id,
+      ).toBe(variant);
     }
+    // No Grant speaks Slovak: refused with the voices that do, not swapped.
+    const slovak = TtsSynthesis.resolvePrimaryWithReason({
+      ...request,
+      requestedLanguage: "sk",
+    });
+    expect(slovak).toMatchObject({
+      primary: null,
+      failureReason: "voice-language-mismatch",
+    });
+    expect(slovak.primary === null && slovak.capableVoiceIds.length).toBeGreaterThan(0);
+    // An explicit request language takes only the named voice itself.
+    expect(
+      TtsSynthesis.resolvePrimaryWithReason({
+        ...request,
+        requestedLanguage: "de",
+        requireMatchingVoice: true,
+      }),
+    ).toMatchObject({ primary: null, failureReason: "voice-language-mismatch" });
+    // A voice without a configured route never becomes another voice.
+    expect(
+      TtsSynthesis.resolvePrimaryWithReason({
+        ...request,
+        availability,
+        requestedLanguage: "en",
+      }),
+    ).toMatchObject({ primary: null, failureReason: "no-available-model" });
   });
 
   it("keeps the original voice when a second gateway serves it", async () => {
@@ -589,14 +616,18 @@ describe("shared TTS synthesis fallback", () => {
     expect(result.success && result.data.providerCostUsd).toBe(0.001);
   });
 
-  it("reports unavailability after an eligible fallback also fails", async () => {
+  it("reports unavailability after the same voice also fails on its second gateway", async () => {
     const calls: string[] = [];
-    const result = await run(async (url) => {
-      calls.push(url);
-      return restricted();
-    });
+    const result = await run(
+      async (url) => {
+        calls.push(url);
+        return restricted();
+      },
+      { availability: { ...availability, openRouter: true } },
+      TtsModelId.KOKORO_BELLA,
+    );
 
-    expect(calls).toEqual([nanoSpeech, openAiSpeech]);
+    expect(calls).toEqual([nanoSpeech, openRouterSpeech]);
     expect(result.success).toBe(false);
     expect(result.message).toBe(t("post.errors.providerUnavailable"));
     expect(result.message).not.toContain("your region");
@@ -627,12 +658,14 @@ describe("shared TTS synthesis fallback", () => {
         return restricted();
       },
       {
+        availability: { ...availability, openRouter: true },
         authorizeFallback: async () =>
           fail({
             message: t("post.errors.balanceCheckFailed"),
             errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           }),
       },
+      TtsModelId.KOKORO_BELLA,
     );
 
     expect(calls).toEqual([nanoSpeech]);
@@ -648,12 +681,14 @@ describe("shared TTS synthesis fallback", () => {
         return restricted();
       },
       {
+        availability: { ...availability, openRouter: true },
         signal: controller.signal,
         authorizeFallback: async () => {
           controller.abort();
           return undefined;
         },
       },
+      TtsModelId.KOKORO_BELLA,
     );
 
     expect(calls).toEqual([nanoSpeech]);

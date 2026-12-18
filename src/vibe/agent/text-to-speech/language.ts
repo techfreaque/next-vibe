@@ -4,6 +4,7 @@ import {
   elevenTtsLanguages,
 } from "../shared/speech-language";
 import {
+  getTtsEngineId,
   ttsFamily,
   ttsModelDefinitions,
   TtsModelId,
@@ -263,5 +264,59 @@ export function supportsTtsPortugueseVariant(
     model.voiceMeta?.language === language ||
     (model.apiProvider === ApiProvider.NANO_GPT &&
       model.providerModel.startsWith("google/gemini-"))
+  );
+}
+
+/**
+ * One speaker across its per-language variants: "Grant (MAI-Voice, de-DE)"
+ * and "Grant (MAI-Voice, en-US)" are the same chosen voice on the same engine.
+ */
+export function ttsSpeakerKey(voiceId: TtsModelId): string {
+  const definition = ttsModelDefinitions[voiceId];
+  const speaker = definition.name.replace(/\s*\(.*\)\s*$/, "");
+  return `${getTtsEngineId(definition) ?? definition.by}|${speaker}`;
+}
+
+const SPEAKER_VARIANTS: ReadonlyMap<string, readonly TtsModelId[]> = (() => {
+  const variants = new Map<string, TtsModelId[]>();
+  for (const voiceId of Object.values(TtsModelId)) {
+    const key = ttsSpeakerKey(voiceId);
+    variants.set(key, [...(variants.get(key) ?? []), voiceId]);
+  }
+  return variants;
+})();
+
+/** Every per-language variant of the voice's speaker, the voice itself first. */
+export function ttsSpeakerVariants(voiceId: TtsModelId): TtsModelId[] {
+  const variants = SPEAKER_VARIANTS.get(ttsSpeakerKey(voiceId)) ?? [];
+  return [voiceId, ...variants.filter((id) => id !== voiceId)];
+}
+
+/**
+ * The chosen voice as it speaks `language`: the speaker's variant tagged with
+ * exactly that language, else the voice itself when it speaks it, else
+ * another variant of the same speaker that does. `routeFor` returns the
+ * servable route of a voice (undefined = not servable here). Never another
+ * speaker: undefined means this voice does not speak the language.
+ */
+export function resolveTtsVoiceForLanguage(
+  voiceId: TtsModelId,
+  language: string,
+  routeFor: (voiceId: TtsModelId) => TtsModelOption | undefined,
+): TtsModelOption | undefined {
+  const routes = ttsSpeakerVariants(voiceId).flatMap((id) => {
+    const route = routeFor(id);
+    return route && supportsTtsLanguage(route, language) ? [route] : [];
+  });
+  return (
+    routes.find((route) => route.voiceMeta?.language === language) ??
+    routes.find((route) => route.id === voiceId) ??
+    routes.find(
+      (route) =>
+        route.voiceMeta?.language !== undefined &&
+        baseSpeechLanguage(route.voiceMeta.language) ===
+          baseSpeechLanguage(language),
+    ) ??
+    routes[0]
   );
 }

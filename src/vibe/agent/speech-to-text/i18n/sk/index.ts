@@ -210,6 +210,10 @@ export const translations: typeof enTranslations = {
         "Prepis je dočasne nedostupný. Skúste to znova o chvíľu.",
       unsupportedLanguage:
         "Tento jazyk nedokáže prepísať žiadny dostupný model.",
+      modelLanguageMismatch:
+        "{{model}} neprepíše jazyk {{language}}. Tieto modely to zvládnu: {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} neprepíše jazyk {{language}} a žiadny model tu to nezvládne.",
       noSttProviderConfigured:
         "Chýba konfigurácia poskytovateľa prepisu reči. Pridajte OPENAI_API_KEY, EDEN_AI_API_KEY alebo DEEPGRAM_API_KEY, prípadne pripojte systémového poskytovateľa modelov.",
       notConfigured:

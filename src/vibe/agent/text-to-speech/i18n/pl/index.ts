@@ -100,7 +100,9 @@ export const translations: typeof enTranslations = {
       conversionFailed: "Synteza mowy nie powiodła się: {{error}}",
       unsupportedLanguage: "Żaden dostępny głos nie obsługuje tego języka.",
       voiceLanguageMismatch:
-        "Głos „{{voice}}” nie obsługuje języka {{language}}. Wybierz głos, który w nim mówi.",
+        "Głos „{{voice}}” nie mówi w języku {{language}}. Te głosy mówią: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "Głos „{{voice}}” nie mówi w języku {{language}}, a tutaj żaden głos go nie obsługuje.",
       voiceUnavailable:
         "Głos „{{voice}}” nie jest tu dostępny. Wybierz inny głos w narzędziu modeli (modelType=audio).",
       providerUnavailable:

@@ -103,7 +103,9 @@ export const translations: typeof enTranslations = {
       unsupportedLanguage:
         "Suara yang sudah diatur belum mendukung bahasa ini.",
       voiceLanguageMismatch:
-        "Suara “{{voice}}” tidak mendukung bahasa {{language}}. Pilih suara yang mendukungnya.",
+        "Suara “{{voice}}” tidak bisa berbahasa {{language}}. Suara yang bisa: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "Suara “{{voice}}” tidak bisa berbahasa {{language}}, dan belum ada suara di sini yang bisa.",
       voiceUnavailable:
         "Suara “{{voice}}” tidak tersedia di sini. Pilih suara lain lewat alat model (modelType=audio).",
       providerUnavailable:

@@ -213,6 +213,10 @@ export const translations: typeof enTranslations = {
         "Transkripsi sedang tidak tersedia. Coba lagi sebentar lagi.",
       unsupportedLanguage:
         "Tidak ada model transkripsi yang dikonfigurasi untuk bahasa ini.",
+      modelLanguageMismatch:
+        "{{model}} tidak bisa mentranskripsi bahasa {{language}}. Model yang bisa: {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} tidak bisa mentranskripsi bahasa {{language}}, dan belum ada model di sini yang bisa.",
       noSttProviderConfigured:
         "Belum ada penyedia suara ke teks yang dikonfigurasi. Tambahkan OPENAI_API_KEY, EDEN_AI_API_KEY, atau DEEPGRAM_API_KEY, atau hubungkan penyedia inferensi sistem.",
       notConfigured:

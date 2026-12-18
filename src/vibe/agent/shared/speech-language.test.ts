@@ -4,10 +4,14 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import type { AgentEnvAvailability } from "../env-availability";
 import { ApiProvider } from "../models/models";
-import { ModelSelectionType } from "../skills/enum";
+import {
+  ModelSelectionType,
+  ModelSortDirection,
+  ModelSortField,
+} from "../skills/enum";
 import {
   resolveSttLanguage,
-  sttLanguageRoutes,
+  resolveSttRoutes,
   sttProviderLanguage,
 } from "../speech-to-text/language";
 import { SttModelId } from "../speech-to-text/models";
@@ -95,10 +99,15 @@ describe("speech language overrides", () => {
     expect(kokoro && supportsTtsLanguage(kokoro, "pt-BR")).toBe(false);
     expect(maite && supportsTtsLanguage(maite, "pt-BR")).toBe(true);
     expect(maite && supportsTtsLanguage(maite, "pt-PT")).toBe(false);
-    for (const [requestedLanguage, voice] of [
-      ["pt-PT", TtsModelId.POLLY_INES],
-      ["pt-BR", TtsModelId.POLLY_CAMILA],
-    ] satisfies [string, TtsModelId][]) {
+    const portugueseOnEden = {
+      ...availability,
+      nanoGPT: false,
+      edenAiTts: true,
+      openAiTts: false,
+    };
+    // A multilingual voice keeps reading regional Portuguese itself; a
+    // regional Polly voice is never swapped in for it.
+    for (const requestedLanguage of ["pt-PT", "pt-BR"]) {
       expect(
         TtsSynthesis.resolvePrimary({
           selection: {
@@ -106,17 +115,31 @@ describe("speech language overrides", () => {
             manualModelId: TtsModelId.OPENAI_NOVA,
           },
           user,
-          availability: {
-            ...availability,
-            nanoGPT: false,
-            edenAiTts: true,
-            openAiTts: false,
-          },
+          availability: portugueseOnEden,
           requestedLanguage,
           output: { format: "mp3" },
         })?.id,
-      ).toBe(voice);
+      ).toBe(TtsModelId.OPENAI_NOVA);
     }
+    expect(
+      TtsSynthesis.resolvePrimaryWithReason({
+        selection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: TtsModelId.POLLY_INES,
+        },
+        user,
+        availability: portugueseOnEden,
+        requestedLanguage: "pt-BR",
+        output: { format: "mp3" },
+      }),
+    ).toMatchObject({
+      primary: null,
+      failureReason: "voice-language-mismatch",
+      capableVoiceIds: expect.arrayContaining([
+        TtsModelId.OPENAI_NOVA,
+        TtsModelId.POLLY_CAMILA,
+      ]),
+    });
   });
 
   it("keeps the regional STT hint only when the serving API supports it", () => {
@@ -136,33 +159,86 @@ describe("speech language overrides", () => {
     ).toBeUndefined();
   });
 
-  it("skips the Portuguese regression model and keeps both regional and generic recognition routes", () => {
+  it("refuses a model that cannot transcribe the language instead of swapping it", () => {
     const selection = {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: SttModelId.QWEN3_ASR_0_6B,
-    } satisfies Parameters<typeof sttLanguageRoutes>[0];
-    const routes = sttLanguageRoutes(selection, user, availability, "pt-BR");
-    expect(
-      sttLanguageRoutes(
+    } satisfies Parameters<typeof resolveSttRoutes>[0];
+    for (const language of ["pt-BR", "pt-PT"]) {
+      const resolution = resolveSttRoutes(
         selection,
         user,
-        {
-          ...availability,
-          deepgram: false,
-          edenAiStt: true,
-        },
-        "pt-PT",
-      )[0]?.id,
-    ).toBe(SttModelId.DEEPGRAM_NOVA_3);
-    expect(routes[0]?.id).toBe(SttModelId.DEEPGRAM_NOVA_2);
-    expect(routes.some((route) => route.id === SttModelId.OPENAI_WHISPER)).toBe(
-      true,
-    );
-    expect(routes.some((route) => route.id === SttModelId.QWEN3_ASR_0_6B)).toBe(
-      false,
-    );
+        availability,
+        language,
+      );
+      expect(resolution).toMatchObject({
+        routes: [],
+        failureReason: "unsupported-language",
+        modelId: SttModelId.QWEN3_ASR_0_6B,
+      });
+      if (resolution.failureReason !== "unsupported-language") {
+        return;
+      }
+      expect(resolution.capableModelIds).toContain(SttModelId.DEEPGRAM_NOVA_2);
+      expect(resolution.capableModelIds).toContain(SttModelId.OPENAI_WHISPER);
+      expect(resolution.capableModelIds).not.toContain(
+        SttModelId.QWEN3_ASR_0_6B,
+      );
+    }
+    const english = resolveSttRoutes(selection, user, availability, "en");
+    expect(english.routes.map((route) => route.id)).toEqual([
+      SttModelId.QWEN3_ASR_0_6B,
+    ]);
     expect(
-      sttLanguageRoutes(selection, user, availability, undefined)[0]?.id,
+      resolveSttRoutes(selection, user, availability, undefined).routes[0]?.id,
     ).toBe(SttModelId.QWEN3_ASR_0_6B);
+  });
+
+  it("fails over only between routes of the chosen transcription model", () => {
+    const whisper = resolveSttRoutes(
+      {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: SttModelId.OPENAI_WHISPER,
+      },
+      user,
+      { ...availability, edenAiStt: true },
+      "pt-PT",
+    );
+    expect(whisper.routes.map((route) => route.id)).toEqual([
+      SttModelId.OPENAI_WHISPER,
+      SttModelId.OPENAI_WHISPER,
+    ]);
+    expect(new Set(whisper.routes.map((route) => route.apiProvider))).toEqual(
+      new Set([ApiProvider.OPENAI_STT, ApiProvider.EDEN_AI_STT]),
+    );
+    // The chosen model without a configured route is refused, not replaced.
+    expect(
+      resolveSttRoutes(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: SttModelId.DEEPGRAM_NOVA_3,
+        },
+        user,
+        availability,
+        "de",
+      ),
+    ).toMatchObject({ routes: [], failureReason: "no-available-model" });
+  });
+
+  it("lets a filter selection pick the regional Portuguese model up front", () => {
+    const resolution = resolveSttRoutes(
+      {
+        selectionType: ModelSelectionType.FILTERS,
+        sortBy: ModelSortField.PRICE,
+        sortDirection: ModelSortDirection.ASC,
+      },
+      user,
+      availability,
+      "pt-BR",
+    );
+    expect(resolution.routes[0]?.id).toBe(SttModelId.DEEPGRAM_NOVA_2);
+    expect(
+      resolution.routes.every((route) => route.id === SttModelId.DEEPGRAM_NOVA_2),
+    ).toBe(true);
   });
 });

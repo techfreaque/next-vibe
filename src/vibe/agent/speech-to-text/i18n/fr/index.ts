@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
         "La transcription est momentanément indisponible. Réessayez dans quelques instants.",
       unsupportedLanguage:
         "Aucun modèle disponible ne peut transcrire cette langue.",
+      modelLanguageMismatch:
+        "{{model}} ne transcrit pas {{language}}. Ces modèles le font : {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} ne transcrit pas {{language}}, et aucun modèle disponible ici ne le fait.",
       noSttProviderConfigured:
         "Aucun fournisseur de transcription configuré. Ajoutez OPENAI_API_KEY, EDEN_AI_API_KEY ou DEEPGRAM_API_KEY, ou connectez un fournisseur d'inférence système.",
       notConfigured:

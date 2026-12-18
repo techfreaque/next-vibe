@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
       providerUnavailable: "अभी लिप्यंतरण उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
       unsupportedLanguage:
         "कोई उपलब्ध मॉडल इस भाषा की रिकॉर्डिंग का लिप्यंतरण नहीं कर सकता।",
+      modelLanguageMismatch:
+        "{{model}} {{language}} को टेक्स्ट में नहीं बदल सकता। ये मॉडल बदल सकते हैं: {{models}}।",
+      modelLanguageNoAlternative:
+        "{{model}} {{language}} को टेक्स्ट में नहीं बदल सकता, और यहाँ कोई भी मॉडल यह नहीं कर सकता।",
       noSttProviderConfigured:
         "कोई स्पीच-टू-टेक्स्ट प्रोवाइडर सेट नहीं है। OPENAI_API_KEY, EDEN_AI_API_KEY या DEEPGRAM_API_KEY जोड़ें, या कोई सिस्टम इनफ़रेंस प्रोवाइडर कनेक्ट करें।",
       notConfigured:

@@ -855,9 +855,15 @@ it("reports the streaming speech resolution failure and the matching localized e
       log: info,
       outcome: OperationalOutcome.TTS_VOICE_LANGUAGE_UNSUPPORTED,
       details: {},
-      message: ttsT("post.errors.voiceLanguageMismatch", {
-        voice: ttsModelDefinitions[TtsModelId.KOKORO_BELLA].name,
+      message: TtsSynthesis.languageRefusalMessage(ttsT, {
+        voiceId: TtsModelId.KOKORO_BELLA,
         language: "de",
+        capableVoiceIds: TtsSynthesis.voicesSpeaking(
+          "de",
+          p.user,
+          { ...availability, nanoGPT: true },
+          ttsModelDefinitions[TtsModelId.KOKORO_BELLA].content,
+        ),
       }),
     },
   ];

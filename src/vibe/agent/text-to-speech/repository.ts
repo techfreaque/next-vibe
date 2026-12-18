@@ -224,7 +224,7 @@ export class TextToSpeechRepository {
     const requestedLanguage = resolveTtsLanguage(languagePreference, locale);
     const requireMatchingVoice =
       normalizeSpeechLanguage(data.language) !== undefined;
-    const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
+    const resolution = TtsSynthesis.resolvePrimaryWithReason({
       selection,
       user,
       availability,
@@ -232,12 +232,17 @@ export class TextToSpeechRepository {
       output,
       requireMatchingVoice,
     });
+    const { primary } = resolution;
     if (!primary) {
-      if (failureReason === "voice-language-mismatch") {
+      const { failureReason } = resolution;
+      if (failureReason !== "no-available-model" && requestedLanguage) {
+        // Refused before any hold or provider call; the message names the
+        // voices that do speak the language.
         const refusal = fail({
-          message: t("post.errors.voiceLanguageMismatch", {
-            voice: ttsModelDefinitions[data.voiceId].name,
-            language: requestedLanguage ?? "",
+          message: TtsSynthesis.languageRefusalMessage(t, {
+            voiceId: data.voiceId,
+            language: requestedLanguage,
+            capableVoiceIds: resolution.capableVoiceIds,
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
@@ -249,7 +254,7 @@ export class TextToSpeechRepository {
         ) {
           logger.info("[TTS] Voice does not speak the requested language", {
             voiceId: data.voiceId,
-            requestedLanguage: requestedLanguage ?? null,
+            requestedLanguage,
           });
           markHttpRefusalReported(refusal);
         }
@@ -269,20 +274,16 @@ export class TextToSpeechRepository {
       // the voice so the caller (often a model) picks another one instead of
       // reading a server-setup message it cannot act on.
       const otherVoiceServable =
-        failureReason === "no-available-model" &&
         !isTtsVoiceServable(data.voiceId, user, availability) &&
         ttsModelOptions.some((option) =>
           isTtsVoiceServable(option.id, user, availability),
         );
       return fail({
-        message:
-          failureReason === "unsupported-language"
-            ? t("post.errors.unsupportedLanguage")
-            : otherVoiceServable
-              ? t("post.errors.voiceUnavailable", {
-                  voice: ttsModelDefinitions[data.voiceId].name,
-                })
-              : t("post.errors.noTtsProviderConfigured"),
+        message: otherVoiceServable
+          ? t("post.errors.voiceUnavailable", {
+              voice: ttsModelDefinitions[data.voiceId].name,
+            })
+          : t("post.errors.noTtsProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

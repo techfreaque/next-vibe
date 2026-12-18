@@ -101,7 +101,9 @@ export const translations: typeof enTranslations = {
       conversionFailed: "Syntéza reči zlyhala: {{error}}",
       unsupportedLanguage: "Tento jazyk nepodporuje žiadny dostupný hlas.",
       voiceLanguageMismatch:
-        "Hlas „{{voice}}“ nepodporuje jazyk {{language}}. Vyber hlas, ktorý ním hovorí.",
+        "Hlas „{{voice}}“ nehovorí jazykom {{language}}. Hovoria ním tieto hlasy: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "Hlas „{{voice}}“ nehovorí jazykom {{language}} a žiadny hlas tu ním nehovorí.",
       voiceUnavailable:
         "Hlas „{{voice}}“ tu nie je dostupný. Vyber iný hlas v nástroji modelov (modelType=audio).",
       providerUnavailable:

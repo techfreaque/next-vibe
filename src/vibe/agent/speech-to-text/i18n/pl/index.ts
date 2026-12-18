@@ -211,6 +211,10 @@ export const translations: typeof enTranslations = {
         "Transkrypcja jest chwilowo niedostępna. Spróbuj ponownie za chwilę.",
       unsupportedLanguage:
         "Żaden dostępny model nie przepisze nagrania w tym języku.",
+      modelLanguageMismatch:
+        "{{model}} nie przepisze nagrania w języku {{language}}. Te modele to zrobią: {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} nie przepisze nagrania w języku {{language}}, a tutaj żaden model tego nie zrobi.",
       noSttProviderConfigured:
         "Nie skonfigurowano żadnego dostawcy transkrypcji mowy. Dodaj OPENAI_API_KEY, EDEN_AI_API_KEY albo DEEPGRAM_API_KEY. Możesz też podłączyć systemowego dostawcę inferencji.",
       notConfigured:

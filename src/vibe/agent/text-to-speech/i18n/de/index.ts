@@ -105,7 +105,9 @@ export const translations: typeof enTranslations = {
       conversionFailed: "Sprachsynthese fehlgeschlagen: {{error}}",
       unsupportedLanguage: "Keine verfügbare Stimme unterstützt diese Sprache.",
       voiceLanguageMismatch:
-        "Die Stimme „{{voice}}“ unterstützt {{language}} nicht. Wähle eine passende Stimme.",
+        "Die Stimme „{{voice}}“ spricht {{language}} nicht. Diese Stimmen können es: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "Die Stimme „{{voice}}“ spricht {{language}} nicht, und hier gibt es keine Stimme dafür.",
       voiceUnavailable:
         "Die Stimme „{{voice}}“ ist hier nicht verfügbar. Wähle eine andere Stimme aus dem Models-Tool (modelType=audio).",
       providerUnavailable:

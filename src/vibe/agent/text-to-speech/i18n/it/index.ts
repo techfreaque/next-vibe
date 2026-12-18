@@ -102,7 +102,9 @@ export const translations: typeof enTranslations = {
       conversionFailed: "La sintesi vocale è fallita: {{error}}",
       unsupportedLanguage: "Nessuna voce disponibile supporta questa lingua.",
       voiceLanguageMismatch:
-        "La voce «{{voice}}» non parla la lingua {{language}}. Scegli una voce adatta.",
+        "La voce «{{voice}}» non parla {{language}}. Queste sì: {{voices}}.",
+      voiceLanguageNoAlternative:
+        "La voce «{{voice}}» non parla {{language}} e qui nessuna voce lo parla.",
       voiceUnavailable:
         "La voce «{{voice}}» qui non è disponibile. Scegli un'altra voce con lo strumento dei modelli (modelType=audio).",
       providerUnavailable:

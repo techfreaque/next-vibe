@@ -93,7 +93,8 @@ import {
 } from "./i18n";
 import {
   resolveSttLanguage,
-  sttLanguageRoutes,
+  resolveSttRoutes,
+  sttLanguageRefusalMessage,
   sttProviderLanguage,
 } from "./language";
 import {
@@ -624,7 +625,13 @@ export class SpeechToTextRepository {
           }
         : (sttModelSelection ?? DEFAULT_STT_MODEL_SELECTION);
     const availability = await getEnvAvailability();
-    const routes = sttLanguageRoutes(selection, user, availability, language);
+    const resolution = resolveSttRoutes(
+      selection,
+      user,
+      availability,
+      language,
+    );
+    const { routes } = resolution;
     const routesOutsideNanoGpt =
       options.task !== "translate" &&
       SpeechToTextRepository.nanoGptDailyLimitUntil > Date.now()
@@ -634,13 +641,29 @@ export class SpeechToTextRepository {
       routesOutsideNanoGpt.length > 0 ? routesOutsideNanoGpt : routes;
 
     if (!primary) {
+      if (resolution.failureReason === "unsupported-language" && language) {
+        // Refused before any hold or provider call: the chosen model is never
+        // swapped for another one, so name the models that take the language.
+        logger.info("[STT] Model does not transcribe the requested language", {
+          sttModelId: resolution.modelId ?? null,
+          language,
+          capableModelCount: resolution.capableModelIds.length,
+        });
+        return fail({
+          message: sttLanguageRefusalMessage(t, {
+            modelId: resolution.modelId,
+            language,
+            capableModelIds: resolution.capableModelIds,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       logger.error("[STT] No STT provider available", {
         selection,
+        language: language ?? null,
       });
       return fail({
-        message: language
-          ? t("post.errors.unsupportedLanguage")
-          : t("post.errors.noSttProviderConfigured"),
+        message: t("post.errors.noSttProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

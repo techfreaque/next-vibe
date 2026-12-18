@@ -207,6 +207,10 @@ export const translations = {
         "Transcription is temporarily unavailable. Try again shortly.",
       unsupportedLanguage:
         "No configured transcription model supports this language.",
+      modelLanguageMismatch:
+        "{{model}} cannot transcribe {{language}}. Models that can: {{models}}.",
+      modelLanguageNoAlternative:
+        "{{model}} cannot transcribe {{language}}, and no model available here can.",
       noSttProviderConfigured:
         "No speech-to-text provider is configured. Add OPENAI_API_KEY, EDEN_AI_API_KEY, or DEEPGRAM_API_KEY, or connect a system inference provider.",
       notConfigured:

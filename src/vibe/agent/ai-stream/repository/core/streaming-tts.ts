@@ -41,9 +41,11 @@ import { resolveTtsLanguage } from "../../../shared/speech-language";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
+  isTtsVoiceServable,
   TtsChargeMeter,
   ttsModelDefinitions,
   type TtsModelOption,
+  ttsModelOptions,
   type VoiceModelSelection,
 } from "../../../text-to-speech/models";
 import {
@@ -537,65 +539,70 @@ export class StreamingTTSHandler {
         languagePreference,
         this.locale,
       );
-      const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
+      const resolution = TtsSynthesis.resolvePrimaryWithReason({
         selection: this.voiceModelSelection,
         user: this.user,
         availability: this.availability,
         requestedLanguage: this.requestedLanguage,
         output: {},
       });
-      this.resolvedTtsModel = primary;
+      this.resolvedTtsModel = resolution.primary;
 
       const selection = this.voiceModelSelection;
+      const voiceId =
+        selection.selectionType === ModelSelectionType.MANUAL
+          ? selection.manualModelId
+          : undefined;
+      const languageSource = this.languageOverride
+        ? "request"
+        : languagePreference
+          ? "preference"
+          : "locale";
       if (
-        !primary &&
-        failureReason === "unsupported-language" &&
-        selection.selectionType === ModelSelectionType.MANUAL &&
+        !resolution.primary &&
+        resolution.failureReason !== "no-available-model" &&
         this.requestedLanguage
       ) {
-        // The user's own voice choice has no voice in its content level that
-        // speaks the requested language (prod 12-08: the uncensored Kokoro
-        // voice "Bella" with German; no uncensored voice speaks German). Name
-        // the voice and the language so they can pick another voice, instead
-        // of "No configured voice supports this language".
+        // The chosen voice (or every voice in the filter range) does not speak
+        // the requested language and has no variant of its own speaker that
+        // does (prod 12-08: the uncensored Kokoro voice "Bella" with German).
+        // Name the voice, the language and the voices that speak it; never
+        // read the answer in another voice.
         const { t } = ttsTranslation.scopedT(this.locale);
         this.logger.info(OperationalOutcome.TTS_VOICE_LANGUAGE_UNSUPPORTED, {
-          voiceId: selection.manualModelId,
+          voiceId: voiceId ?? null,
           requestedLanguage: this.requestedLanguage,
-          languageSource: this.languageOverride
-            ? "request"
-            : languagePreference
-              ? "preference"
-              : "locale",
+          languageSource,
+          capableVoiceCount: resolution.capableVoiceIds.length,
         });
         this.emitVoiceError(
-          t("post.errors.voiceLanguageMismatch", {
-            voice: ttsModelDefinitions[selection.manualModelId].name,
+          TtsSynthesis.languageRefusalMessage(t, {
+            voiceId,
             language: this.requestedLanguage,
+            capableVoiceIds: resolution.capableVoiceIds,
           }),
           ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
         );
         // Disable TTS for this session to avoid per-chunk error spam
         this.isEnabled = false;
-      } else if (!primary) {
+      } else if (!resolution.primary) {
         const { t } = ttsTranslation.scopedT(this.locale);
         const message =
-          failureReason === "unsupported-language"
-            ? t("post.errors.unsupportedLanguage")
+          voiceId &&
+          !isTtsVoiceServable(voiceId, this.user, this.availability) &&
+          ttsModelOptions.some((option) =>
+            isTtsVoiceServable(option.id, this.user, this.availability),
+          )
+            ? t("post.errors.voiceUnavailable", {
+                voice: ttsModelDefinitions[voiceId].name,
+              })
             : t("post.errors.noTtsProviderConfigured");
         this.logger.error("[Streaming TTS] No TTS provider available", {
-          selectionType: this.voiceModelSelection.selectionType,
-          voiceId:
-            this.voiceModelSelection.selectionType === ModelSelectionType.MANUAL
-              ? this.voiceModelSelection.manualModelId
-              : null,
+          selectionType: selection.selectionType,
+          voiceId: voiceId ?? null,
           requestedLanguage: this.requestedLanguage ?? null,
-          languageSource: this.languageOverride
-            ? "request"
-            : languagePreference
-              ? "preference"
-              : "locale",
-          failureReason,
+          languageSource,
+          failureReason: resolution.failureReason,
         });
         this.emitVoiceError(
           message,
@@ -661,7 +668,7 @@ export class StreamingTTSHandler {
       }
       return null;
     }
-    // The remaining chunks keep the working voice unless its route also fails.
+    // The remaining chunks keep the route that delivered unless it also fails.
     this.resolvedTtsModel = generated.data.model;
     return generated.data;
   }

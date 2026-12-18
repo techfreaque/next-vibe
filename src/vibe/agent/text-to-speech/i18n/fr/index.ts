@@ -103,7 +103,9 @@ export const translations: typeof enTranslations = {
       unsupportedLanguage:
         "Aucune voix disponible ne prend en charge cette langue.",
       voiceLanguageMismatch:
-        "La voix « {{voice}} » ne parle pas la langue {{language}}. Choisissez une voix adaptée.",
+        "La voix « {{voice}} » ne parle pas {{language}}. Ces voix le parlent : {{voices}}.",
+      voiceLanguageNoAlternative:
+        "La voix « {{voice}} » ne parle pas {{language}}, et aucune voix disponible ici ne le parle.",
       voiceUnavailable:
         "La voix « {{voice}} » n'est pas disponible ici. Choisissez une autre voix avec l'outil des modèles (modelType=audio).",
       providerUnavailable:
