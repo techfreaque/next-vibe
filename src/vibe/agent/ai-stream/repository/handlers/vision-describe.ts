@@ -143,6 +143,12 @@ export async function describeWithVisionFallback<
   logger: EndpointLogger;
   /** Log prefix, e.g. "[DescribeImage]". */
   logTag: string;
+  /**
+   * The caller tries another way after these models (describe_video: still
+   * frames to image vision models). The exhausted row then says so; the
+   * caller logs the terminal error if that way fails too.
+   */
+  continuesWith?: string;
 }): Promise<VisionDescribeOutcome<TOption>> {
   const {
     model,
@@ -423,11 +429,19 @@ export async function describeWithVisionFallback<
   }
 
   const reason = reasons.join("; ");
-  logger.error(`${logTag} No vision model produced a description`, {
+  const exhausted = {
     reason,
     mediaSource,
     visionAttempt: { attemptedModels, failedAttempts },
     ...mediaContext,
-  });
+  };
+  if (params.continuesWith) {
+    logger.warn(
+      `${logTag} Vision models gave no description, trying ${params.continuesWith}`,
+      exhausted,
+    );
+  } else {
+    logger.error(`${logTag} No vision model produced a description`, exhausted);
+  }
   return { ok: false, reason };
 }

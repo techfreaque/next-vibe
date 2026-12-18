@@ -14,14 +14,21 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
+import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
+import { createNanoGPT } from "../ai-stream/providers/nano-gpt";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
-import { videoVisionModelOptions } from "../ai-stream/vision-models";
+import {
+  ImageVisionModelId,
+  imageVisionModelOptions,
+  videoVisionModelOptions,
+} from "../ai-stream/vision-models";
 import * as fixtureDownload from "../shared/fixture-download";
 import { scopedTranslation } from "./i18n";
 import { DescribeVideoRepository } from "./repository";
+import { frameTimestamps, VIDEO_FRAME_COUNT } from "./video-frames";
 
 afterEach(() => mock.restore());
 
@@ -147,4 +154,163 @@ it("refuses an MP4 without a picture stream before paying for any vision call", 
       bytes: mp4.byteLength,
     },
   );
+});
+
+/** A 4-second 64x64 test pattern clip. */
+function testPatternMp4(): Uint8Array {
+  const dir = mkdtempSync(path.join(tmpdir(), "describe-video-test-"));
+  try {
+    const output = path.join(dir, "clip.mp4");
+    const make = spawnSync("ffmpeg", [
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=64x64:rate=10:duration=4",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      output,
+    ]);
+    expect(make.status).toBe(0);
+    return new Uint8Array(readFileSync(output));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+it("samples frames in the middle of evenly spaced segments", () => {
+  expect(frameTimestamps(12)).toEqual([1, 3, 5, 7, 9, 11]);
+  expect(frameTimestamps(0)).toEqual([0]);
+  expect(frameTimestamps(4, 2)).toEqual([1, 3]);
+});
+
+it("describes a clip from still frames with an uncensored image model when the video models refuse (prod Gq0FSzaO2QXSvLfs)", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(locale);
+  const videoModel = videoVisionModelOptions[0];
+  const imageModel = imageVisionModelOptions.find(
+    (option) => option.id === ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
+  );
+  if (!videoModel || !imageModel) {
+    expect(videoModel).toBeDefined();
+    expect(imageModel).toBeDefined();
+    return;
+  }
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoModel,
+  );
+  spyOn(ModalityResolver, "resolveVideoVisionFallback").mockReturnValue(null);
+  spyOn(ModalityResolver, "resolveImageVisionFallback").mockImplementation(
+    (failedId) => (failedId === null ? imageModel : null),
+  );
+  spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+  const deduct = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({}));
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const bodies: string[] = [];
+  const send = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    const content =
+      bodies.length === 1
+        ? "I'm sorry, but I can't help with that."
+        : "A colour test pattern with a moving counter.";
+    return Response.json({
+      choices: [{ message: { content }, finish_reason: "stop" }],
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: 8,
+        total_tokens: 18,
+        cost: 0.0001,
+      },
+    });
+  });
+  spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+    createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
+  );
+  const mp4 = testPatternMp4();
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: true,
+    data: mp4,
+    mediaType: "video/mp4",
+    evidence: {
+      host: "media.example.com",
+      status: 200,
+      mimeType: "video",
+      container: "iso-bmff",
+      elapsedMs: 9,
+      byteLength: mp4.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  const result = await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://media.example.com/clip.mp4" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: true,
+    data: { model: imageModel.id },
+  });
+  if (result.success) {
+    expect(result.data.text).toContain(
+      `Described from ${VIDEO_FRAME_COUNT} still frames`,
+    );
+    expect(result.data.text).toContain(
+      "A colour test pattern with a moving counter.",
+    );
+  }
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(bodies[1]?.match(/data:image\/jpeg;base64,/g)).toHaveLength(
+    VIDEO_FRAME_COUNT,
+  );
+  expect(bodies[1]).toContain("still frames from one 4.0-second video");
+  // The user got a description: no terminal error row.
+  expect(error).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledWith(
+    "[DescribeVideo] Vision models gave no description, trying still frames",
+    expect.objectContaining({ reason: expect.any(String) }),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
+    expect.objectContaining({
+      imageModelId: imageModel.id,
+      frameCount: VIDEO_FRAME_COUNT,
+    }),
+  );
+  // Only the call that produced the description is billed.
+  expect(deduct).toHaveBeenCalledTimes(1);
+  expect(deduct.mock.calls[0]?.[2]).toBe(imageModel.id);
 });

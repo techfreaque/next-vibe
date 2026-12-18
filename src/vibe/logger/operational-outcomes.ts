@@ -259,6 +259,10 @@ export const OperationalOutcome = {
   UNSUPPORTED_IMAGE_FORMAT_REJECTED:
     "[AI Media] Image format no vision model can decode",
   UNPLAYABLE_VIDEO_REJECTED: "[AI Media] Video without a playable picture",
+  // Every video model refused or failed; image vision models described the
+  // clip from still frames (describe_video last resort).
+  VIDEO_DESCRIBED_FROM_FRAMES:
+    "[AI Media] Video described from still frames after the video models refused",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
   // A generation reference link that delivered no media of its kind (web

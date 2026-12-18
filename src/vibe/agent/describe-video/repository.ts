@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { generateText as aiGenerateText } from "ai";
+import { generateText as aiGenerateText, type UserContent } from "ai";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -32,9 +32,16 @@ import {
 } from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
-import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
+import {
+  describeWithVisionFallback,
+  type VisionDescribeOutcome,
+} from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
+import type {
+  ImageVisionModelOption,
+  VideoVisionModelOption,
+} from "../ai-stream/vision-models";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
@@ -62,6 +69,10 @@ import type {
   DescribeVideoPostResponseOutput,
 } from "./definition";
 import type { DescribeVideoT } from "./i18n";
+import { extractVideoFrames, type VideoFrame } from "./video-frames";
+
+/** Video models first; image models for the still-frames last resort. */
+type DescribeVisionModel = VideoVisionModelOption | ImageVisionModelOption;
 
 export class DescribeVideoRepository {
   static async describeVideo(
@@ -222,13 +233,79 @@ export class DescribeVideoRepository {
           ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
         >;
       } = {};
-      const outcome = await describeWithVisionFallback({
+      // "bridge" transport: no idle deadline on the silent non-streaming
+      // call (waitForProviderResponse), like the chat media bridges.
+      const callVision = async (
+        model: DescribeVisionModel,
+        abortSignal: AbortSignal | undefined,
+        content: UserContent,
+      ): Promise<Awaited<ReturnType<typeof aiGenerateText>>> => {
+        const languageModel = ProviderFactory.getProviderForModel(
+          model,
+          logger,
+          toolExecutionContext,
+          undefined,
+          "bridge",
+        ).chat(model.providerModel);
+        wireBilling.charge = undefined;
+        wireBilling.deduction = undefined;
+        const inferenceStartedAt = performance.now();
+        const requestStartedAt = new Date().toISOString();
+        let requestId: string | undefined;
+        let responseHeaders: Readonly<Record<string, string>> | undefined;
+        try {
+          const result = await aiGenerateText({
+            model: languageModel,
+            abortSignal,
+            messages: [{ role: "user" as const, content }],
+          });
+          responseHeaders = result.response.headers;
+          requestId = extractLanguageModelRequestId(
+            result.response,
+            result.providerMetadata,
+          );
+          return result;
+        } finally {
+          attempts.push({
+            provider: model.apiProvider,
+            model: model.providerModel,
+            elapsedMs: Math.round(performance.now() - inferenceStartedAt),
+            requestId,
+            requestStartedAt,
+            ...mediaResponseReceipt(responseHeaders),
+          });
+          const charge = await takeOpenUncensoredCharge(
+            languageModel,
+            "describe-video",
+          );
+          if (charge) {
+            wireBilling.charge = charge;
+            if (charge.credits > 0) {
+              wireBilling.deduction =
+                await CreditRepository.deductCreditsForModelUsage(
+                  user,
+                  charge.credits,
+                  model.id,
+                  logger,
+                  tCredits,
+                  locale,
+                  charge.upstreamCost,
+                  model.apiProvider,
+                  charge.tokenUsage,
+                  charge.providerJob,
+                );
+            }
+          }
+        }
+      };
+      const mediaSource = inlineFile
+        ? data.fileUrl.startsWith("data:")
+          ? "inline-upload"
+          : "storage-file"
+        : "remote-url";
+      const videoOutcome = await describeWithVisionFallback({
         model: visionModel,
-        mediaSource: inlineFile
-          ? data.fileUrl.startsWith("data:")
-            ? "inline-upload"
-            : "storage-file"
-          : "remote-url",
+        mediaSource,
         mediaContext: {
           remoteHost: remoteUrl?.hostname,
           urlExt: remoteUrl
@@ -262,86 +339,51 @@ export class DescribeVideoRepository {
           ),
         logger,
         logTag: "[DescribeVideo]",
+        continuesWith: "still frames",
         callerSignal: toolExecutionContext.abortSignal,
-        run: async (model, abortSignal) => {
-          // "bridge" transport: no idle deadline on the silent non-streaming
-          // call (waitForProviderResponse), like the chat media bridges.
-          const languageModel = ProviderFactory.getProviderForModel(
-            model,
-            logger,
-            toolExecutionContext,
-            undefined,
-            "bridge",
-          ).chat(model.providerModel);
-          wireBilling.charge = undefined;
-          wireBilling.deduction = undefined;
-          const inferenceStartedAt = performance.now();
-          const requestStartedAt = new Date().toISOString();
-          let requestId: string | undefined;
-          let responseHeaders: Readonly<Record<string, string>> | undefined;
-          try {
-            const result = await aiGenerateText({
-              model: languageModel,
-              abortSignal,
-              messages: [
-                {
-                  role: "user" as const,
-                  content: [
-                    {
-                      type: "file" as const,
-                      data: mediaData,
-                      mediaType: declaredMimeType,
-                    },
-                    {
-                      type: "text" as const,
-                      text: data.context
-                        ? `${data.context}\n\nDescribe this video in detail.`
-                        : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
-                    },
-                  ],
-                },
-              ],
-            });
-            responseHeaders = result.response.headers;
-            requestId = extractLanguageModelRequestId(
-              result.response,
-              result.providerMetadata,
-            );
-            return result;
-          } finally {
-            attempts.push({
-              provider: model.apiProvider,
-              model: model.providerModel,
-              elapsedMs: Math.round(performance.now() - inferenceStartedAt),
-              requestId,
-              requestStartedAt,
-              ...mediaResponseReceipt(responseHeaders),
-            });
-            const charge = await takeOpenUncensoredCharge(
-              languageModel,
-              "describe-video",
-            );
-            if (charge) {
-              wireBilling.charge = charge;
-              if (charge.credits > 0) {
-                wireBilling.deduction =
-                  await CreditRepository.deductCreditsForModelUsage(
-                    user,
-                    charge.credits,
-                    model.id,
-                    logger,
-                    tCredits,
-                    locale,
-                    charge.upstreamCost,
-                    model.apiProvider,
-                    charge.tokenUsage,
-                    charge.providerJob,
-                  );
-              }
-            }
-          }
-        },
+        run: (model, abortSignal) =>
+          callVision(model, abortSignal, [
+            {
+              type: "file" as const,
+              data: mediaData,
+              mediaType: declaredMimeType,
+            },
+            {
+              type: "text" as const,
+              text: data.context
+                ? `${data.context}\n\nDescribe this video in detail.`
+                : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
+            },
+          ]),
       });
+      const outcome =
+        videoOutcome.ok ||
+        videoOutcome.creditRefusal ||
+        videoOutcome.cancelledByUser
+          ? videoOutcome
+          : await DescribeVideoRepository.describeFromFrames({
+              videoBytes: rawBytes,
+              videoReason: videoOutcome.reason,
+              mediaSource,
+              context: data.context,
+              user,
+              availability,
+              logger,
+              callerSignal: toolExecutionContext.abortSignal,
+              checkCredits: (model) =>
+                balance === null
+                  ? Promise.resolve(success(Number.POSITIVE_INFINITY))
+                  : protectedBalance(
+                      user.id,
+                      user.leadId,
+                      model.id,
+                      balance,
+                      VISION_MINIMUM_BALANCE,
+                      tCredits,
+                      locale,
+                    ),
+              callVision,
+            });
       if (!outcome.ok) {
         if (outcome.creditRefusal) {
           return outcome.creditRefusal;
@@ -440,4 +482,111 @@ export class DescribeVideoRepository {
       });
     }
   }
+
+  /**
+   * Last resort after every video model refused or failed: evenly spaced
+   * still frames go to the image vision models, which have uncensored
+   * routes (the video routes are all mainstream models behind provider
+   * moderation, prod 2026-12-18 Gq0FSzaO2QXSvLfs). The description says it
+   * came from frames, so the caller never mistakes it for watched motion
+   * or heard audio.
+   */
+  private static async describeFromFrames(params: {
+    videoBytes: Buffer;
+    videoReason: string;
+    mediaSource: "inline-upload" | "storage-file" | "remote-url";
+    context: string | undefined;
+    user: JwtPayloadType;
+    availability: Awaited<ReturnType<typeof getEnvAvailability>>;
+    logger: EndpointLogger;
+    callerSignal: AbortSignal | undefined;
+    checkCredits: (model: DescribeVisionModel) => Promise<ResponseType<number>>;
+    callVision: (
+      model: DescribeVisionModel,
+      abortSignal: AbortSignal | undefined,
+      content: UserContent,
+    ) => Promise<Awaited<ReturnType<typeof aiGenerateText>>>;
+  }): Promise<VisionDescribeOutcome<DescribeVisionModel>> {
+    const { logger, user, availability } = params;
+    const imageModel = ModalityResolver.resolveImageVisionFallback(
+      null,
+      user,
+      availability,
+    );
+    const frames = imageModel
+      ? await extractVideoFrames(params.videoBytes, logger)
+      : null;
+    if (!imageModel || !frames?.ok) {
+      const framesReason = !imageModel
+        ? "no image vision model available"
+        : `frames unavailable (${frames && !frames.ok ? frames.reason : "unknown"})`;
+      const reason = `${params.videoReason}; ${framesReason}`;
+      logger.error("[DescribeVideo] No vision model produced a description", {
+        reason,
+        framesFallback: framesReason,
+      });
+      return { ok: false, reason };
+    }
+    const outcome = await describeWithVisionFallback<DescribeVisionModel>({
+      model: imageModel,
+      mediaSource: params.mediaSource,
+      mediaContext: { mimeType: "image/jpeg" },
+      resolveFallback: (failedId) =>
+        ModalityResolver.resolveImageVisionFallback(
+          failedId,
+          user,
+          availability,
+        ),
+      checkCredits: params.checkCredits,
+      logger,
+      logTag: "[DescribeVideo] Frames",
+      callerSignal: params.callerSignal,
+      run: (model, abortSignal) =>
+        params.callVision(model, abortSignal, [
+          ...frames.frames.map((frame) => ({
+            type: "file" as const,
+            data: frame.bytes,
+            mediaType: frame.mimeType,
+          })),
+          {
+            type: "text" as const,
+            text: framesPrompt(
+              frames.frames,
+              frames.durationSeconds,
+              params.context,
+            ),
+          },
+        ]),
+    });
+    if (!outcome.ok) {
+      return { ...outcome, reason: `${params.videoReason}; ${outcome.reason}` };
+    }
+    logger.info(OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES, {
+      videoReason: params.videoReason,
+      imageModelId: outcome.model.id,
+      frameCount: frames.frames.length,
+      durationSeconds: frames.durationSeconds,
+    });
+    return {
+      ...outcome,
+      text: `${framesNote(frames.frames)}\n\n${outcome.text}`,
+    };
+  }
+}
+
+function frameTimeLabel(frame: VideoFrame): string {
+  return `${frame.atSeconds.toFixed(1)}s`;
+}
+
+function framesPrompt(
+  frames: VideoFrame[],
+  durationSeconds: number,
+  context: string | undefined,
+): string {
+  const ask = `These ${frames.length} images are still frames from one ${durationSeconds.toFixed(1)}-second video, in order, taken at ${frames.map(frameTimeLabel).join(", ")}. Describe the video in detail: scenes, people, actions and how they change between frames, objects and any visible text. There is no audio.`;
+  return context ? `${context}\n\n${ask}` : ask;
+}
+
+function framesNote(frames: VideoFrame[]): string {
+  return `[Described from ${frames.length} still frames (${frames.map(frameTimeLabel).join(", ")}) because the video models refused this clip. Motion between frames and audio were not observed.]`;
 }
