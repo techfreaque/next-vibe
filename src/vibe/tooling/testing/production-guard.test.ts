@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 import { assertTestEnvironment } from "./production-guard.mjs";
-import { fetchSeoContractPage } from "./test-fetch-guard";
+import {
+  createSeoContractRedirectTransport,
+  fetchSeoContractPage,
+} from "./test-fetch-guard";
 
 const fixtureHosts = "production.example,203.0.113.10 198.51.100.20,192.0.2.2";
 const fixtureDatabases = "fixture_deployment";
@@ -224,6 +227,26 @@ describe("test production guard", () => {
       );
       expect(() => fetchSeoContractPage("//production.example/robots.txt")).toThrow(
         /public document GET/,
+      );
+      expect(() => fetchSeoContractPage("/en-GLOBAL/docs/api")).toThrow(
+        /public document GET/,
+      );
+      const getRedirect = createSeoContractRedirectTransport([
+        "/en-GLOBAL/docs/api",
+      ]);
+      expect((await getRedirect("/en-GLOBAL/docs/api")).status).toBe(302);
+      expect((await getRedirect("/robots.txt")).status).toBe(302);
+      expect(() => getRedirect("/en-GLOBAL/docs/api/keys")).toThrow(
+        /public document GET/,
+      );
+      expect(() => getRedirect("/api/en-GLOBAL/user/me")).toThrow(
+        /public document GET/,
+      );
+      expect(() =>
+        getRedirect("//production.example/en-GLOBAL/docs/api"),
+      ).toThrow(/public document GET/);
+      expect(() => createSeoContractRedirectTransport(["/api/health"])).toThrow(
+        /page paths only/,
       );
     } finally {
       if (oldOrigin === undefined) {

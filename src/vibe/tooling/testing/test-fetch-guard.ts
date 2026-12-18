@@ -112,8 +112,8 @@ function isPublicDocumentPath(pathname: string): boolean {
   }
 }
 
-/** The SEO contract reads public documents from its explicit origin. */
-export function fetchSeoContractPage(path: string): Promise<Response> {
+/** Resolves a path on SEO_CONTRACT_ORIGIN, or null for any other target. */
+function seoContractTarget(path: string): URL | null {
   const configured = process.env["SEO_CONTRACT_ORIGIN"];
   const origin = configured ? URL.parse(configured) : null;
   const target = origin ? URL.parse(path, origin) : null;
@@ -123,16 +123,67 @@ export function fetchSeoContractPage(path: string): Promise<Response> {
     target.origin !== origin.origin ||
     !/^https?:$/.test(origin.protocol) ||
     target.username ||
-    target.password ||
-    !isPublicDocumentPath(target.pathname)
+    target.password
   ) {
-    return abortTest(
-      "SEO_CONTRACT_ORIGIN permits public document GET requests only.",
-    );
+    return null;
   }
+  return target;
+}
+
+function fetchSeoContractTarget(target: URL): Promise<Response> {
   return nativeFetch(target, {
     method: "GET",
     redirect: "manual",
     signal: AbortSignal.timeout(30_000),
   });
+}
+
+/** The SEO contract reads public documents from its explicit origin. */
+export function fetchSeoContractPage(path: string): Promise<Response> {
+  const target = seoContractTarget(path);
+  if (!target || !isPublicDocumentPath(target.pathname)) {
+    return abortTest(
+      "SEO_CONTRACT_ORIGIN permits public document GET requests only.",
+    );
+  }
+  return fetchSeoContractTarget(target);
+}
+
+function isApiRoutePath(pathname: string): boolean {
+  try {
+    return /^\/api(?:\/|$)/i.test(decodeURIComponent(pathname));
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Redirect checks follow a fixed list of known public URLs. Some of them have
+ * an `api` path segment (`/en-GLOBAL/docs/api`) that the generic document
+ * check refuses. This transport also permits exactly the listed paths; every
+ * other path still has to pass `fetchSeoContractPage`, and `/api/*` routes are
+ * refused even when listed.
+ */
+export function createSeoContractRedirectTransport(
+  allowedPaths: readonly string[],
+): (path: string) => Promise<Response> {
+  for (const path of allowedPaths) {
+    if (!path.startsWith("/") || path.startsWith("//") || isApiRoutePath(path)) {
+      return abortTest(
+        "SEO contract redirect allowlist holds page paths only.",
+      );
+    }
+  }
+  const allowed = new Set(allowedPaths);
+  return (path) => {
+    const target = seoContractTarget(path);
+    if (
+      target &&
+      allowed.has(`${target.pathname}${target.search}`) &&
+      !isApiRoutePath(target.pathname)
+    ) {
+      return fetchSeoContractTarget(target);
+    }
+    return fetchSeoContractPage(path);
+  };
 }
