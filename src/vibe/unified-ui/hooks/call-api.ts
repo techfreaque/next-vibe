@@ -1607,13 +1607,12 @@ function reportApiFailure(
     lateFetchTiming: lateTiming,
     ...failureEvidence,
   };
-  // An unidentified tracking response or a lost funnel write keeps its
-  // original transfer receipt alongside the successful retry.
-  if (
-    diag.retryOutcome?.outcome === "succeeded" &&
-    !unconfirmedTracking &&
-    funnelMetric === undefined
-  ) {
+  // An unidentified tracking response keeps its original transfer receipt
+  // alongside the successful retry. A funnel write carries a client event id
+  // the server stores once, so its successful resend recorded the event
+  // (prod bzCdcSsKfR9WukNL: Android tab hidden 0.8 s into the POST, no
+  // connection, resend stored it); the row keeps funnelMetric for counting.
+  if (diag.retryOutcome?.outcome === "succeeded" && !unconfirmedTracking) {
     logger.info(OperationalOutcome.HTTP_RETRY, {
       ...context,
       ...diag.deferredNonJsonDetails,

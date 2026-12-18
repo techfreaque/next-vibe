@@ -5644,6 +5644,8 @@ describe("request id propagation", () => {
         recordBrowserTransportFailure("websocket", `stale-ws-tracking-${i}`, 0);
       }
       const { callApi } = await import("./call-api");
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
       const user = {
         isPublic: true,
         leadId: "00000000-0000-4000-8000-000000000003",
@@ -5742,10 +5744,16 @@ describe("request id propagation", () => {
         JSON.stringify(funnelBody),
         JSON.stringify(funnelBody),
       ]);
+      expect(
+        funnelRows.filter(
+          ({ message, level }) =>
+            message === "Endpoint transport failed: POST request" &&
+            level === "error",
+        ),
+      ).toHaveLength(0);
       const originalFailure = funnelRows.find(
         ({ message, level }) =>
-          message === "Endpoint transport failed: POST request" &&
-          level === "error",
+          message === OperationalOutcome.HTTP_RETRY && level === "info",
       );
       expect(originalFailure?.metadata).toContainEqual(
         expect.objectContaining({
