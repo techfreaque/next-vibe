@@ -10,6 +10,7 @@ import type { TextareaRefObject } from "next-vibe/ui/components/textarea";
 import { createRef, type RefObject } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
+import { withDeclaredFileType } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { ImageQuality, ImageSize } from "../../../image-generation/enum";
 import { MusicDuration } from "../../../music-generation/enum";
@@ -246,10 +247,16 @@ export function createChatInputStore(
               ? attachments(get().attachments)
               : attachments;
           // Reject files with a declared MIME type outside the server allowlist
-          // (e.g. pasted image/x-icon or dropped text/html) before submit.
-          const value = rawValue.filter(
-            (file) => !file.type || isAllowedFileType(file.type),
-          );
+          // (e.g. pasted image/x-icon or dropped text/html) before submit. A
+          // typeless file gets its type from the extension; the server refuses
+          // an empty type, so one nothing identifies is dropped here too.
+          const value: File[] = [];
+          for (const file of rawValue) {
+            const typed = withDeclaredFileType(file);
+            if (typed && isAllowedFileType(typed.type)) {
+              value.push(typed);
+            }
+          }
           active.attachments = { value };
           persistAttachments(active.key, value);
           show(active);
