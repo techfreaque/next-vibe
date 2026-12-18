@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   describeNonErrorRejection,
+  isInjectedWalletProviderRejection,
   isWebExtensionApiRejection,
   readHonorAdEmptyResponseRequestId,
   translateRejectionSource,
@@ -145,5 +146,36 @@ describe("isWebExtensionApiRejection", () => {
         describeNonErrorRejection({ message: "Failed to fetch" }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("isInjectedWalletProviderRejection", () => {
+  it("recognizes a wallet's JSON-RPC error object only with window.ethereum", () => {
+    // Prod A-upAT_zQZRH3nlO: { code: -32603, message: "Internal JSON-RPC error." }
+    const details = describeNonErrorRejection({
+      code: -32603,
+      message: "Internal JSON-RPC error.",
+    });
+    expect(details.reasonCode).toBe(-32603);
+    expect(isInjectedWalletProviderRejection(details, true)).toBe(true);
+    expect(isInjectedWalletProviderRejection(details, false)).toBe(false);
+    expect(
+      isInjectedWalletProviderRejection(
+        describeNonErrorRejection({ code: 4001, message: "User rejected the request." }),
+        true,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps app-shaped objects reported", () => {
+    for (const reason of [
+      { code: 500, message: "Internal" },
+      { code: -32603, message: "x", requestId: "r" },
+      { message: "Internal JSON-RPC error." },
+    ]) {
+      expect(
+        isInjectedWalletProviderRejection(describeNonErrorRejection(reason), true),
+      ).toBe(false);
+    }
   });
 });

@@ -4556,6 +4556,20 @@ function handleUnhandledRejection(
     });
     return;
   }
+  if (
+    isInjectedWalletProviderRejection(
+      details,
+      typeof window !== "undefined" && "ethereum" in window,
+    )
+  ) {
+    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+      source: "unhandledrejection",
+      extensionFailureKind: "injected-wallet-provider-rejection",
+      injectedGlobal: "ethereum",
+      reasonCode: details.reasonCode,
+    });
+    return;
+  }
   const nonErrorDom = getDomEnvironmentHints();
   if (
     isTranslatorDisabledRejection(details, {
@@ -4641,6 +4655,43 @@ export function isWebExtensionApiRejection(
     /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
       details.summary,
     )
+  );
+}
+
+/**
+ * An injected crypto wallet (window.ethereum, EIP-1193) rejects its own
+ * JSON-RPC calls with a plain `{ code, message }` object: -32603 "Internal
+ * JSON-RPC error." (prod 2026-12-18 A-upAT_zQZRH3nlO, _zo9aW9stqjasTT1,
+ * oEKqfghFRgdrpVQy: hidden tabs of one account on three routes). The app has
+ * no wallet integration and never calls the provider, so a stackless
+ * JSON-RPC or EIP-1193 provider error on a page where a wallet injected
+ * `window.ethereum` is the extension's own call.
+ */
+export function isInjectedWalletProviderRejection(
+  details: Pick<
+    NonErrorRejectionDetails,
+    "reasonType" | "reasonClass" | "reasonStack" | "reasonCode" | "reasonKeys"
+  >,
+  walletInjected: boolean,
+): boolean {
+  if (
+    !walletInjected ||
+    details.reasonType !== "object" ||
+    details.reasonClass !== "Object" ||
+    details.reasonStack !== null ||
+    typeof details.reasonCode !== "number"
+  ) {
+    return false;
+  }
+  const keys = new Set((details.reasonKeys ?? "").split(","));
+  const code = details.reasonCode;
+  const jsonRpcCode = code <= -32000 && code >= -32768;
+  const providerCode = [4001, 4100, 4200, 4900, 4901].includes(code);
+  return (
+    keys.has("code") &&
+    keys.has("message") &&
+    [...keys].every((key) => ["code", "message", "data", "stack"].includes(key)) &&
+    (jsonRpcCode || providerCode)
   );
 }
 
