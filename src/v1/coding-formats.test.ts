@@ -258,7 +258,8 @@ describe("coding-agent formats", () => {
   let claudeSonnetId: string | undefined;
 
   beforeAll(async () => {
-    restoreProviders = mockV1Providers();
+    // Frontier models have no OpenRouter route since 2026-12-08: NanoGPT serves them.
+    restoreProviders = mockV1Providers({ nanoGPT: true });
     user = await createE2ECreditUser("v1-formats", 500);
     broke = await createE2ECreditUser("v1-formats-broke", 500);
     free = await createE2ECreditUser("v1-formats-free", 0);

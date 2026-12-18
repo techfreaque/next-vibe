@@ -1,3 +1,4 @@
+import { customerTariffRoute } from "next-vibe/agent/ai-stream/models";
 import {
   type ApiProvider,
   listedTokenRateToCredits,
@@ -42,10 +43,24 @@ function creditRates(model: TokenRates, route: PricedRoute): CreditRates {
 
 export function chatTokenPricing(
   model: TieredTokenRates & {
+    id?: string;
     apiProvider: ApiProvider;
     providerModel?: string;
   },
 ): CreditRates & { tiers?: CreditTier[] } {
+  // A route that serves first at a sibling's price (servesFirstPricedAs)
+  // publishes the tariff the caller is billed, as TokenAccumulator charges it.
+  const customerRoute =
+    model.id !== undefined && model.providerModel !== undefined
+      ? customerTariffRoute({
+          id: model.id,
+          apiProvider: model.apiProvider,
+          providerModel: model.providerModel,
+        })
+      : null;
+  if (customerRoute) {
+    return chatTokenPricing(customerRoute);
+  }
   const tiers = tokenTariffs(model);
   const route = {
     apiProvider: model.apiProvider,

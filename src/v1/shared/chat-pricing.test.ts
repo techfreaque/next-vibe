@@ -1,9 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { CREDIT_VALUE_USD } from "@/products/constants";
+import {
+  CREDIT_VALUE_USD,
+  OPENROUTER_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/repository-client";
+import { chatModelOptionsPool } from "next-vibe/agent/ai-stream/models";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models-definitions";
 import {
   ApiProvider,
   calculateCreditCost,
+  getProviderFundingFactor,
   upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 
@@ -27,18 +33,28 @@ describe("fee-adjusted chat rates", () => {
       outputTokenCost: 2,
       pricingTiers: [{ minPromptTokens: 1_000_000, inputTokenCost: 2 }],
     };
+    // Funding fee x the OpenRouter markup (which carries the failed-attempt
+    // buffer), per $1 of list price, in credits.
+    const perUsd =
+      (getProviderFundingFactor(ApiProvider.OPENROUTER) *
+        (1 + OPENROUTER_MARKUP_PERCENTAGE)) /
+      CREDIT_VALUE_USD;
     const pricing = chatTokenPricing(option);
-    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(181.839538, 6);
+    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(perUsd, 6);
     expect(pricing.cache_read_credits_per_million_tokens).toBeCloseTo(
-      18.183954,
+      perUsd * 0.1,
       6,
     );
     expect(pricing.tiers?.[0]?.input_credits_per_million_tokens).toBeCloseTo(
-      363.679076502,
+      perUsd * 2,
       6,
     );
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(363.68);
-    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(181.9);
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(
+      Math.ceil(perUsd * 2 * 100) / 100,
+    );
+    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(
+      Math.ceil(perUsd * 10) / 10,
+    );
   });
 
   it("uses the OpenUncensored settlement factor only on listed rates", () => {
@@ -51,5 +67,16 @@ describe("fee-adjusted chat rates", () => {
     expect(pricing.input_credits_per_million_tokens).toBeCloseTo(192.4227918, 6);
     expect(calculateCreditCost(option, 1_000_000, 0)).toBe(192.43);
     expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.4);
+  });
+
+  it("publishes the sibling tariff a servesFirstPricedAs route bills (Q84)", () => {
+    const glm = chatModelOptionsPool.filter((o) => o.id === ChatModelId.GLM_5_3_UNCENSORED);
+    const servedFirst = glm.find((o) => o.apiProvider === ApiProvider.OPENUNCENSORED);
+    const nano = glm.find((o) => o.apiProvider === ApiProvider.NANO_GPT);
+    expect(servedFirst).toBeDefined();
+    expect(nano).toBeDefined();
+    if (servedFirst && nano) {
+      expect(chatTokenPricing(servedFirst)).toEqual(chatTokenPricing(nano));
+    }
   });
 });
