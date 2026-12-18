@@ -1876,12 +1876,19 @@ function reportApiFailure(
           // a_YdKZQAtIFQSIjI 12-18: 742-byte send failed 1.3 s in, resend
           // never started on a visible, online page).
           lostWritePageUnloadedAfterStartMs: pageUnloadedSince(diag.startedAt),
+          ...(!settlement.recovered && settlement.evidence),
         };
         if (settlement.recovered) {
           logger.info(
             OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
             settled,
           );
+          return;
+        }
+        if (settlement.settledBy === "attachment-file-gone") {
+          // The browser could not read the user's picked file, so it could
+          // not send it: the caller told the user to select it again.
+          logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, settled);
           return;
         }
         logger.error(

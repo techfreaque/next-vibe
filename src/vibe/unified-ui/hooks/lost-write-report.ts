@@ -1,3 +1,5 @@
+import type { LoggerMetadata } from "../../logger/types";
+
 /**
  * Failure reports of writes the network lost before any HTTP response, held
  * while their caller sends the same write once more.
@@ -23,13 +25,24 @@ export type LostWriteSettlement =
     }
   | {
       recovered: false;
-      settledBy:
-        | "not-resendable"
-        | "resend-not-started"
-        | "resend-failed"
-        | "caller-aborted";
+      settledBy: LostWriteFailure;
       lostAttempts: number;
+      /** Why the caller did not resend (e.g. the attachment it found unreadable). */
+      evidence?: Record<string, LoggerMetadata>;
     };
+
+/**
+ * How a lost write ended without recovery. "attachment-file-gone": before the
+ * resend, a picked file could no longer be read (deleted, changed, or its
+ * Android content permission lapsed): the user's file, not a transport fault.
+ */
+export type LostWriteFailure =
+  | "not-resendable"
+  | "resend-not-started"
+  | "resend-failed"
+  | "caller-aborted"
+  | "attachment-file-gone"
+  | "attachment-unreadable";
 
 type HeldFlush = (settlement: LostWriteSettlement) => void;
 
@@ -83,11 +96,8 @@ export function settleLostWrite(
     | { recovered: true; settledBy: "resend-succeeded" | "send-admitted" }
     | {
         recovered: false;
-        settledBy:
-          | "not-resendable"
-          | "resend-not-started"
-          | "resend-failed"
-          | "caller-aborted";
+        settledBy: LostWriteFailure;
+        evidence?: Record<string, LoggerMetadata>;
       },
 ): void {
   const hold = holds().get(signal);

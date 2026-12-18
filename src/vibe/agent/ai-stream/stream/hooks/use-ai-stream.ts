@@ -829,6 +829,7 @@ export function useAIStream(): UseAIStreamReturn {
         signal: abortController.signal,
         sendPost,
         logger,
+        locale,
       });
       const postStarted = post.then(
         (response) => response.success,

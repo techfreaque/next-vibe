@@ -13,6 +13,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/call-api";
 import {
   armLostWriteHold,
@@ -28,6 +29,9 @@ import messagesDefinitions from "../../../chat/threads/[threadId]/messages/defin
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
+import { scopedTranslation } from "../i18n";
+import { findAttachmentFailingFullRead } from "./attachment-full-read";
+import { isBackingFileGone } from "./attachment-readability";
 
 /** The just-sent user message sits on the latest page well inside this. */
 const ADMISSION_PROOF_PAGE_SIZE = 20;
@@ -168,6 +172,7 @@ export async function sendWithOneResend<
   sendPost,
   logger,
   isThreadPendingCreate,
+  locale,
 }: {
   data: AiStreamPostRequestOutput;
   attempt: { requestId?: string; lostResponseAdmitted?: boolean };
@@ -175,6 +180,8 @@ export async function sendWithOneResend<
   sendPost: () => Promise<R>;
   logger: EndpointLogger;
   isThreadPendingCreate?: (threadId: string) => boolean;
+  /** Locale of the notice shown when a picked file cannot be sent. */
+  locale?: CountryLanguage;
 }): Promise<R> {
   // callApi holds the report of a send lost on the wire until this resend
   // settles (lost-write-report.ts): only a loss nothing recovered is an error.
@@ -193,6 +200,7 @@ export async function sendWithOneResend<
       logger,
       isThreadPendingCreate,
       settle,
+      locale,
     });
   } finally {
     if (!settled) {
@@ -218,6 +226,7 @@ async function resendOnce<
   logger,
   isThreadPendingCreate,
   settle,
+  locale,
 }: {
   data: AiStreamPostRequestOutput;
   attempt: { requestId?: string; lostResponseAdmitted?: boolean };
@@ -226,6 +235,7 @@ async function resendOnce<
   logger: EndpointLogger;
   isThreadPendingCreate?: (threadId: string) => boolean;
   settle: (outcome: Parameters<typeof settleLostWrite>[1]) => void;
+  locale?: CountryLanguage;
 }): Promise<R> {
   const startedAt = Date.now();
   const first = await sendPost();
@@ -271,6 +281,35 @@ async function resendOnce<
     Date.now() - startedAt >= INCOGNITO_SEND_CLAIM_TTL_MS
   ) {
     settle({ recovered: false, settledBy: "resend-not-started" });
+    return first;
+  }
+  // A picked file the browser cannot read whole fails the resend the same
+  // way: name it and let the user select it again instead.
+  const unreadable =
+    data.operation === "send"
+      ? await findAttachmentFailingFullRead(data.attachments)
+      : null;
+  if (unreadable) {
+    settle({
+      recovered: false,
+      settledBy: isBackingFileGone(unreadable.errorName)
+        ? "attachment-file-gone"
+        : "attachment-unreadable",
+      evidence: {
+        unreadableAttachmentIndex: unreadable.index,
+        unreadableAttachmentBytes: unreadable.bytes,
+        unreadableAttachmentBytesRead: unreadable.bytesRead,
+        unreadableAttachmentErrorName: unreadable.errorName,
+        attachmentCount: data.attachments?.length ?? 0,
+      },
+    });
+    if (locale) {
+      const { t } = scopedTranslation.scopedT(locale);
+      toast({
+        description: t("input.attachments.unreadable"),
+        variant: "destructive",
+      });
+    }
     return first;
   }
   logger.info("Stream send lost on the wire, sending again once", {

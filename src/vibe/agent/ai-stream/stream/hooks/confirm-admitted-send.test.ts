@@ -653,6 +653,56 @@ describe("sendWithOneResend lost-send report", () => {
     ]);
   });
 
+  it("does not resend a file the browser cannot read whole; names it instead", async () => {
+    const readable = new File(["ok"], "a.txt", { type: "text/plain" });
+    const gone = new File(["0123456789"], "b.jpg", { type: "image/jpeg" });
+    Object.defineProperty(gone, "stream", {
+      value: () =>
+        new ReadableStream<Uint8Array>({
+          pull(controller): void {
+            controller.error(
+              new DOMException("file changed", "NotReadableError"),
+            );
+          },
+        }),
+    });
+    const { calls, settlements } = await run(
+      { ...send, attachments: [readable, gone] },
+      false,
+      ok,
+    );
+    expect(calls).toBe(1);
+    expect(settlements).toEqual([
+      {
+        recovered: false,
+        settledBy: "attachment-file-gone",
+        lostAttempts: 1,
+        evidence: {
+          unreadableAttachmentIndex: 1,
+          unreadableAttachmentBytes: 10,
+          unreadableAttachmentBytesRead: 0,
+          unreadableAttachmentErrorName: "NotReadableError",
+          attachmentCount: 2,
+        },
+      },
+    ]);
+  });
+
+  it("resends attachments the browser reads whole", async () => {
+    const { calls, settlements } = await run(
+      {
+        ...send,
+        attachments: [new File(["hello"], "a.txt", { type: "text/plain" })],
+      },
+      false,
+      ok,
+    );
+    expect(calls).toBe(2);
+    expect(settlements).toEqual([
+      { recovered: true, settledBy: "resend-succeeded", lostAttempts: 1 },
+    ]);
+  });
+
   it("holds nothing for a write nobody resends", () => {
     expect(
       holdLostWriteReport(new AbortController().signal, () => undefined),
