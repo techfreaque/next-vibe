@@ -162,6 +162,8 @@ export const translations: typeof enTranslations = {
         "Das Video wurde erzeugt, ließ sich aber nicht speichern. Es wurden keine Credits berechnet. Versuch es erneut.",
       creditsFailed:
         "Credits für Videogenerierung konnten nicht abgezogen werden",
+      referenceImagesUnsupported:
+        "{{model}} nimmt genau ein Bild an, und zwar als erstes Bild des Clips. Schick ein einzelnes Bild oder wähl ein Videomodell, das mehrere verarbeitet. Dir wurde nichts berechnet.",
       imageRequiredForModel:
         "{{model}} animiert ein Bild. Füge ein Startbild hinzu und generiere dann erneut.",
       inputMediaRequired:

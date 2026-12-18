@@ -2610,6 +2610,7 @@ export const videoGenModelDefinitions: Record<
         creditCostPerSecond: 3, // updated: 2026-11-13 from openrouter.ai ($0.03/s 720p)
         pricingByResolution: { "480p": 2, "720p": 3, "1080p": 14 }, // updated: 2026-11-13 from openrouter.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-11-13 from openrouter.ai
+        referenceImages: false,
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-11-13 from openrouter.ai
         supportedSizes: [],
         supportedAspectRatios: [
@@ -3506,6 +3507,7 @@ function buildVideoGenOption(
     supportedAspectRatios: p.supportedAspectRatios,
     pricingByResolution: p.pricingByResolution,
     supportedFrameImages: p.supportedFrameImages,
+    referenceImages: p.referenceImages,
     generateAudio: p.generateAudio,
   };
 }

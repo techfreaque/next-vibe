@@ -163,6 +163,8 @@ export const translations: typeof enTranslations = {
         "O vídeo ficou pronto, mas não foi possível salvá-lo. Nenhum crédito foi cobrado. Tente novamente.",
       creditsFailed:
         "Não foi possível descontar os créditos da geração de vídeo",
+      referenceImagesUnsupported:
+        "O modelo {{model}} aceita só uma imagem, usada como quadro inicial. Envie uma única imagem ou escolha um modelo de vídeo que aceite várias. Você não foi cobrado.",
       imageRequiredForModel:
         "O modelo {{model}} anima imagens. Adicione uma imagem inicial e tente gerar o vídeo novamente.",
       inputMediaRequired:

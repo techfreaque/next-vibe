@@ -166,6 +166,8 @@ export const translations: typeof enTranslations = {
         "El vídeo se generó pero no se pudo guardar. No te acusaron. Inténtalo de nuevo.",
       creditsFailed:
         "Fallado para deducir créditos para la generación de vídeo",
+      referenceImagesUnsupported:
+        "{{model}} solo admite una imagen, que usa como primer fotograma. Envía una sola imagen o elige un modelo de vídeo que acepte varias. No se te ha cobrado nada.",
       imageRequiredForModel:
         "{{model}} anima una imagen. Añade una imagen inicial y vuelve a generar.",
       inputMediaRequired:

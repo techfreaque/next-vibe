@@ -466,6 +466,12 @@ export interface ModelProviderConfigVideoBased {
   pricingByResolution?: Partial<Record<string, number>>;
   /** Which frame image types are supported: "first_frame", "last_frame" */
   supportedFrameImages?: readonly string[];
+  /**
+   * false: the route takes images only as the frames in supportedFrameImages
+   * and rejects a guiding reference image (OpenRouter Grok Imagine Video 1.5
+   * Lite answered 400 to every reference, prod 2026-12-17).
+   */
+  referenceImages?: false;
   /** Image-to-video only: the route animates a first frame and fails without one */
   requiresFrameImage?: boolean;
   /** Whether this provider endpoint generates audio alongside video */
@@ -791,6 +797,8 @@ export interface ModelOptionVideoBased extends ModelOptionBase {
   pricingByResolution?: Partial<Record<string, number>>;
   /** Which frame image types are supported: "first_frame", "last_frame" */
   supportedFrameImages?: readonly string[];
+  /** false: images only as frames, never as guiding references */
+  referenceImages?: false;
   /** Whether this provider endpoint generates audio alongside video */
   generateAudio?: boolean;
   /** Exact pixel dimensions supported (e.g. ["1280x720", "1920x1080"]) */

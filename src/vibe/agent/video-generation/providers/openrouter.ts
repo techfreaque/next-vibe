@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -192,6 +193,48 @@ export function providerReasonPrefix(
 }
 
 /**
+ * Frames for a route that takes images only as frames (`referenceImages:
+ * false`): without an explicit first frame, the first guiding image becomes
+ * the first frame, the way a single-image provider seeds its clip. Any other
+ * guiding image cannot be sent and is counted for an honest refusal.
+ */
+export function routeFrameReferences(
+  frameReferences:
+    | ReadonlyArray<{ url: string; role?: FrameImageRole }>
+    | undefined,
+  supportedFrameImages: readonly string[] | undefined,
+  referenceImages: false | undefined,
+): {
+  frames: Array<{ url: string; role?: FrameImageRole }>;
+  refusedImageReferences: number;
+} {
+  const frames = [...(frameReferences ?? [])];
+  if (referenceImages !== false) {
+    return { frames, refusedImageReferences: 0 };
+  }
+  const isImageReference = (frame: {
+    url: string;
+    role?: FrameImageRole;
+  }): boolean =>
+    (frame.role === undefined || frame.role === "reference") &&
+    detectMediaKind(frame.url) === "image_url";
+  let promoteIndex = -1;
+  if (
+    supportedFrameImages?.includes("first_frame") &&
+    !frames.some((frame) => frame.role === "first")
+  ) {
+    promoteIndex = frames.findIndex(isImageReference);
+  }
+  const routed = frames.map((frame, index) =>
+    index === promoteIndex ? { url: frame.url, role: "first" as const } : frame,
+  );
+  return {
+    frames: routed,
+    refusedImageReferences: routed.filter(isImageReference).length,
+  };
+}
+
+/**
  * Auto-detect the OpenRouter input-reference kind from the URL file extension.
  * .mp4/.webm/.mov → video, audio files → audio, everything else → image.
  */
@@ -248,6 +291,10 @@ export async function generateVideoWithOpenRouter(params: {
   negativePrompt?: string;
   generateAudio?: boolean;
   supportedFrameImages?: readonly string[];
+  /** false: images only as frames (see ModelProviderConfigVideoBased). */
+  referenceImages?: false;
+  /** Display name for messages to the caller (default: providerModel). */
+  modelName?: string;
   allowedPassthroughParameters?: readonly string[];
   onProviderJobId?: (providerJobId: string) => void;
   logger: EndpointLogger;
@@ -275,6 +322,8 @@ export async function generateVideoWithOpenRouter(params: {
     negativePrompt,
     generateAudio,
     supportedFrameImages,
+    referenceImages,
+    modelName,
     allowedPassthroughParameters,
     onProviderJobId,
     logger,
@@ -342,7 +391,29 @@ export async function generateVideoWithOpenRouter(params: {
   const inputReferenceParts: NonNullable<
     OpenRouterVideoRequestBody["input_references"]
   > = [];
-  for (const frame of frameReferences ?? []) {
+  const routedFrames = routeFrameReferences(
+    frameReferences,
+    supportedFrameImages,
+    referenceImages,
+  );
+  if (routedFrames.refusedImageReferences > 0) {
+    // Refuse before submit: the route 400s on any guiding image (prod
+    // 2026-12-17 I4040iHmjF7GGCtS, coD-68XyyqO2w5Z9) and spends nothing.
+    logger.info(OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS, {
+      tool: "openrouter-video",
+      providerModel,
+      violation: "referenceImagesUnsupported",
+      refusedImageReferences: routedFrames.refusedImageReferences,
+    });
+    return fail({
+      message: t("post.errors.referenceImagesUnsupported", {
+        model: modelName ?? providerModel,
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      expected: true,
+    });
+  }
+  for (const frame of routedFrames.frames) {
     const isBookend =
       frame.role === "first" ||
       (frame.role === "last" && supportedFrameImages?.includes("last_frame"));

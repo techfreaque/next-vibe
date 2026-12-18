@@ -167,6 +167,8 @@ export const translations: typeof enTranslations = {
       storageFailed:
         "La vidéo a été générée mais n'a pas pu être enregistrée. Rien ne vous a été facturé. Réessayez.",
       creditsFailed: "Impossible de déduire les crédits de la génération vidéo",
+      referenceImagesUnsupported:
+        "{{model}} n'accepte qu'une image, qui ouvre la vidéo. Envoyez une seule image ou choisissez un modèle vidéo qui en prend plusieurs. Rien ne vous a été facturé.",
       imageRequiredForModel:
         "{{model}} anime une image. Ajoutez une image de départ, puis relancez la génération.",
       inputMediaRequired:

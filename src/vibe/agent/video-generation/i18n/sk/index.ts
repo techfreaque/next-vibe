@@ -161,6 +161,8 @@ export const translations: typeof enTranslations = {
       storageFailed:
         "Video sa vytvorilo, ale nepodarilo sa ho uložiť. Kredity sa ti neodpočítali. Skús to znova.",
       creditsFailed: "Kredity za vytvorenie videa sa nepodarilo odpočítať.",
+      referenceImagesUnsupported:
+        "{{model}} prijme jeden obrázok a video ním začne. Pošli jeden obrázok alebo vyber video model, ktorý zvládne viac. Nič sme ti nestrhli.",
       imageRequiredForModel:
         "{{model}} animuje obrázok. Pridaj úvodný obrázok a potom generuj znova.",
       inputMediaRequired:

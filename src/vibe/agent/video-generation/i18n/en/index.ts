@@ -159,6 +159,8 @@ export const translations = {
       storageFailed:
         "The video was generated but could not be saved. You were not charged. Try again.",
       creditsFailed: "Failed to deduct credits for video generation",
+      referenceImagesUnsupported:
+        "{{model}} takes one image, used as the opening frame. Send one image, or pick a video model that takes several. You were not charged.",
       imageRequiredForModel:
         "{{model}} animates an image. Add a start image, then generate again.",
       inputMediaRequired:

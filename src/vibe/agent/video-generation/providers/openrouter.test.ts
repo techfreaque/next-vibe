@@ -24,6 +24,7 @@ import { VideoGenerationRepository } from "../repository";
 import {
   generateVideoWithOpenRouter,
   providerReasonPrefix,
+  routeFrameReferences,
 } from "./openrouter";
 
 let originalKey: typeof agentEnv.OPENROUTER_API_KEY;
@@ -611,4 +612,62 @@ it("logs the provider's leading wording of a submit 400, never its quoted input"
   expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
   expect(providerReasonPrefix(undefined)).toBeNull();
   expect(providerReasonPrefix("'quoted only'")).toBeNull();
+});
+
+it("sends a frame-only route's guiding image as its first frame (prod 2026-12-17 coD-68XyyqO2w5Z9)", () => {
+  const image = "https://example.com/a.png";
+  expect(
+    routeFrameReferences([{ url: image }], ["first_frame"], false),
+  ).toEqual({
+    frames: [{ url: image, role: "first" }],
+    refusedImageReferences: 0,
+  });
+  // An explicit first frame stays; a video reference is not an image.
+  expect(
+    routeFrameReferences(
+      [
+        { url: "https://example.com/clip.mp4", role: "reference" },
+        { url: image, role: "first" },
+      ],
+      ["first_frame"],
+      false,
+    ).refusedImageReferences,
+  ).toBe(0);
+  // Routes that take guiding images keep them as references.
+  expect(
+    routeFrameReferences([{ url: image }], ["first_frame"], undefined),
+  ).toEqual({ frames: [{ url: image }], refusedImageReferences: 0 });
+});
+
+it("refuses a second guiding image on a frame-only route before any request (prod 2026-12-17 I4040iHmjF7GGCtS)", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const handler = mock(async () => new Response("{}", { status: 200 }));
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "x-ai/grok-imagine-video-1.5-lite",
+    modelName: "Grok Imagine Video 1.5 Lite",
+    prompt: "fixture",
+    frameReferences: [
+      { url: "https://example.com/a.png", role: "reference" },
+      { url: "https://example.com/b.png" },
+    ],
+    supportedFrameImages: ["first_frame"],
+    referenceImages: false,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(result.success).toBe(false);
+  expect(result.success ? null : result.message).toBe(
+    scopedTranslation
+      .scopedT("en-US")
+      .t("post.errors.referenceImagesUnsupported", {
+        model: "Grok Imagine Video 1.5 Lite",
+      }),
+  );
+  expect(result.success ? null : result.errorType?.errorKey).toBe(
+    ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+  );
+  expect(handler).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
 });

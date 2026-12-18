@@ -164,6 +164,8 @@ export const translations: typeof enTranslations = {
       storageFailed:
         "Video sudah dibuat, tetapi gagal disimpan. Kredit tidak dipotong. Coba lagi.",
       creditsFailed: "Gagal memotong kredit untuk pembuatan video.",
+      referenceImagesUnsupported:
+        "{{model}} hanya menerima satu gambar, yang dipakai sebagai frame pembuka. Kirim satu gambar saja atau pilih model video yang menerima beberapa gambar. Kamu tidak dikenai biaya.",
       imageRequiredForModel:
         "{{model}} mengubah gambar menjadi animasi. Tambahkan gambar pembuka, lalu coba lagi.",
       inputMediaRequired:

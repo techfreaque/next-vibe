@@ -158,6 +158,8 @@ export const translations: typeof enTranslations = {
       storageFailed:
         "Wideo powstało, ale nie udało się go zapisać. Nie pobrano kredytów. Spróbuj ponownie.",
       creditsFailed: "Nie udało się odjąć kredytów za generowanie wideo",
+      referenceImagesUnsupported:
+        "{{model}} przyjmuje jeden obraz i zaczyna od niego film. Wyślij jeden obraz albo wybierz model wideo, który obsłuży kilka. Nic nie pobraliśmy.",
       imageRequiredForModel:
         "{{model}} animuje obraz. Dodaj obraz startowy i wygeneruj ponownie.",
       inputMediaRequired:

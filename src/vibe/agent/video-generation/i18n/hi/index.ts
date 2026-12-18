@@ -159,6 +159,8 @@ export const translations: typeof enTranslations = {
       storageFailed:
         "वीडियो बन गया लेकिन सेव नहीं हो पाया। आपसे कोई चार्ज नहीं लिया गया। दोबारा कोशिश करें।",
       creditsFailed: "वीडियो जनरेशन के क्रेडिट नहीं कट पाए",
+      referenceImagesUnsupported:
+        "{{model}} सिर्फ़ एक इमेज लेता है और वीडियो उसी से शुरू होता है। एक इमेज भेजें या ऐसा वीडियो मॉडल चुनें जो कई इमेज लेता हो। आपसे कोई शुल्क नहीं लिया गया।",
       imageRequiredForModel:
         "{{model}} इमेज को एनिमेट करता है। शुरुआती इमेज जोड़ें, फिर दोबारा बनाएँ।",
       inputMediaRequired:

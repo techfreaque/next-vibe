@@ -938,6 +938,8 @@ export class VideoGenerationRepository {
 
               generateAudio: videoModel.generateAudio ?? false,
               supportedFrameImages: videoModel.supportedFrameImages,
+              referenceImages: videoModel.referenceImages,
+              modelName: videoModel.name,
               allowedPassthroughParameters:
                 videoModel.allowedPassthroughParameters,
               onProviderJobId: recordProviderJobId,
