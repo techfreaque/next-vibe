@@ -51486,6 +51486,7 @@ const chunk5: EndpointMeta[] = [
           title: "Weekend plans",
           description: "Comparing train routes for a weekend trip.",
         },
+        userAskedForTitle: { title: "HHv2DIV build log", userRequested: true },
       },
       responses: {
         default: {

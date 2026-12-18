@@ -709332,6 +709332,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Título elegido por el usuario",
+          "description": "Activado: la IA mantiene este título y no renombra el hilo. Un título nuevo lo activa. Desactívalo para que la IA vuelva a nombrar el hilo.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -710346,6 +710369,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Comprobación de envío",
+          "description": "El chat lo activa cuando comprueba si un mensaje enviado llegó al servidor. Si falta, es una respuesta normal.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -723656,6 +723702,29 @@
                   "checks": [{}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Título pedido por el usuario",
+          "description": "Pon true solo si el usuario pidió expresamente este título o le puso nombre al hilo en este chat. El título se queda así hasta que el usuario pida otro. Omítelo en los títulos que elijas tú.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -739992,6 +740061,30 @@
           "fieldType": "text",
           "label": "Cursor de página",
           "description": "Déjalo vacío para ver los resultados más recientes. Para seguir, pasa el nextCursor de la página anterior.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID de solicitud",
+          "description": "Solo la generación del Studio que inició la solicitud web con este ID. Déjalo vacío para verlo todo.",
           "hidden": true,
           "schema": {
             "def": {

@@ -356015,6 +356015,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titolo scelto dall'utente",
+          "description": "Attivo: l'IA tiene questo titolo e non rinomina il thread. Un nuovo titolo lo attiva. Disattivalo per far tornare l'IA a dare il nome al thread.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -357029,6 +357052,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Verifica dell'invio",
+          "description": "La chat lo imposta quando controlla se un messaggio inviato è arrivato al server. Se manca, è una risposta normale.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -370090,6 +370136,29 @@
           },
           "schemaType": "primitive"
         },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titolo richiesto dall'utente",
+          "description": "Imposta true solo se l'utente ha chiesto esplicitamente questo titolo o ha dato lui il nome al thread in questa chat. Il titolo resta finché l'utente non ne chiede un altro. Omettilo per i titoli scelti da te.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "updatedThreadId": {
           "type": "text",
           "label": "File ID",
@@ -380975,6 +381044,30 @@
           "fieldType": "text",
           "label": "Cursore di pagina",
           "description": "Lascia vuoto per i risultati più recenti. Per continuare, passa il nextCursor della pagina precedente.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID richiesta",
+          "description": "Solo la generazione dello Studio avviata dalla richiesta web con questo ID. Lascia vuoto per vedere tutto.",
           "hidden": true,
           "schema": {
             "def": {

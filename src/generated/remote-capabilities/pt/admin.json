@@ -709317,6 +709317,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Título escolhido pelo usuário",
+          "description": "Ligado: a IA mantém este título e não renomeia a conversa. Um título novo liga a opção. Desligue para a IA voltar a dar nome à conversa.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -710331,6 +710354,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Verificação de envio",
+          "description": "O chat ativa isto quando verifica se uma mensagem enviada chegou ao servidor. Se ela não existir, é uma resposta normal.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -723641,6 +723687,29 @@
                   "checks": [{}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Título pedido pelo usuário",
+          "description": "Use true só quando o usuário pediu explicitamente este título ou deu nome à conversa neste chat. O título fica assim até o usuário pedir outro. Deixe de fora nos títulos que você mesmo escolher.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -739977,6 +740046,30 @@
           "fieldType": "text",
           "label": "Cursor da página",
           "description": "Deixe em branco para ver os resultados mais recentes. Para continuar, passe o nextCursor da página anterior.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID da solicitação",
+          "description": "Só a geração do Studio iniciada pela solicitação web com este ID. Deixe em branco para ver tudo.",
           "hidden": true,
           "schema": {
             "def": {

@@ -709287,6 +709287,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Title chosen by user",
+          "description": "On: the AI keeps this title and does not rename the thread. A new title sets it on. Turn it off to let the AI name the thread again.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -710301,6 +710324,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Send check",
+          "description": "Set by the chat when it checks whether a sent message reached the server. A missing message is then a normal answer.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -723611,6 +723657,29 @@
                   "checks": [{}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "User asked for this title",
+          "description": "Set true only when the user explicitly asked for this title or named the thread in this chat. The title then stays until the user asks again. Leave it out for titles you choose yourself.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -739947,6 +740016,30 @@
           "fieldType": "text",
           "label": "Page cursor",
           "description": "Leave empty for the newest results. To continue, pass nextCursor from the previous page.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Request ID",
+          "description": "Only the Studio run started by the web request with this ID. Leave empty to list everything.",
           "hidden": true,
           "schema": {
             "def": {

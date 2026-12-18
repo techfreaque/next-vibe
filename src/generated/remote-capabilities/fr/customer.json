@@ -356015,6 +356015,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titre choisi par l'utilisateur",
+          "description": "Activé : l'IA garde ce titre et ne renomme pas le fil. Un nouveau titre l'active. Désactivez pour que l'IA nomme de nouveau le fil.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -357029,6 +357052,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Vérification d'envoi",
+          "description": "Le chat l'active quand il vérifie si un message envoyé est bien arrivé au serveur. Un message absent est alors une réponse normale.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -370090,6 +370136,29 @@
           },
           "schemaType": "primitive"
         },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titre demandé par l'utilisateur",
+          "description": "Mettez true uniquement si l'utilisateur a explicitement demandé ce titre ou nommé le fil dans cette conversation. Le titre reste alors tel quel jusqu'à sa prochaine demande. À omettre pour les titres que vous choisissez vous-même.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "updatedThreadId": {
           "type": "text",
           "label": "ID du fil",
@@ -380975,6 +381044,30 @@
           "fieldType": "text",
           "label": "Curseur de page",
           "description": "Laissez vide pour les résultats les plus récents. Pour continuer, passez le nextCursor de la page précédente.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID de requête",
+          "description": "Uniquement la génération Studio lancée par la requête web portant cet ID. Laissez vide pour tout afficher.",
           "hidden": true,
           "schema": {
             "def": {

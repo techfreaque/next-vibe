@@ -709299,6 +709299,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Judul pilihan pengguna",
+          "description": "Aktif: AI mempertahankan judul ini dan tidak mengganti nama percakapan. Judul baru mengaktifkannya. Matikan agar AI kembali memberi nama percakapan.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -710313,6 +710336,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Cek pengiriman",
+          "description": "Chat mengisinya saat memeriksa apakah pesan yang dikirim sampai ke server. Pesan yang tidak ada adalah jawaban biasa.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -723623,6 +723669,29 @@
                   "checks": [{}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Judul permintaan pengguna",
+          "description": "Isi true hanya jika pengguna secara tegas meminta judul ini atau menamai percakapan ini sendiri di chat ini. Judul lalu tetap sampai pengguna meminta lagi. Kosongkan untuk judul yang kamu pilih sendiri.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -739959,6 +740028,30 @@
           "fieldType": "text",
           "label": "Kursor halaman",
           "description": "Kosongkan untuk melihat hasil terbaru. Untuk melanjutkan, kirim nextCursor dari halaman sebelumnya.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID permintaan",
+          "description": "Hanya proses Studio yang dimulai oleh permintaan web dengan ID ini. Kosongkan untuk melihat semuanya.",
           "hidden": true,
           "schema": {
             "def": {

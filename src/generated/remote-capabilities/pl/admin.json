@@ -709322,6 +709322,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Tytuł ustawiony przez użytkownika",
+          "description": "Włączone: AI zostawia ten tytuł i nie zmienia nazwy wątku. Nowy tytuł włącza tę opcję. Wyłącz, żeby AI znów nazywało wątek samo.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -710336,6 +710359,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Sprawdzenie wysyłki",
+          "description": "Czat ustawia to pole, gdy sprawdza, czy wysłana wiadomość dotarła na serwer. Brak wiadomości jest wtedy zwykłą odpowiedzią.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -723646,6 +723692,29 @@
                   "checks": [{}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Tytuł na prośbę użytkownika",
+          "description": "Ustaw true tylko wtedy, gdy użytkownik wprost poprosił w tym czacie o ten tytuł albo sam nazwał wątek. Tytuł zostaje, dopóki użytkownik nie poprosi o inny. Pomiń przy tytułach wybranych przez ciebie.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -739982,6 +740051,30 @@
           "fieldType": "text",
           "label": "Kursor strony",
           "description": "Zostaw puste, żeby zobaczyć najnowsze wyniki. Aby iść dalej, podaj nextCursor z poprzedniej strony.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID żądania",
+          "description": "Tylko zadanie Studio uruchomione przez żądanie z tym ID. Zostaw puste, żeby zobaczyć wszystko.",
           "hidden": true,
           "schema": {
             "def": {

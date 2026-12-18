@@ -32047,6 +32047,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titel vom Nutzer festgelegt",
+          "description": "An: Die KI behält diesen Titel und benennt den Thread nicht um. Ein neuer Titel schaltet es ein. Ausschalten, damit die KI den Thread wieder selbst benennt.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -33061,6 +33084,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Sendeprüfung",
+          "description": "Setzt der Chat, wenn er prüft, ob eine gesendete Nachricht beim Server angekommen ist. Fehlt sie, ist das dann eine normale Antwort.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -40942,6 +40988,29 @@
           },
           "schemaType": "primitive"
         },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Titel vom Nutzer gewünscht",
+          "description": "Nur auf true setzen, wenn der Nutzer in diesem Chat ausdrücklich diesen Titel verlangt oder den Thread so benannt hat. Der Titel bleibt dann, bis der Nutzer etwas anderes sagt. Bei selbst gewählten Titeln weglassen.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "updatedThreadId": {
           "type": "text",
           "label": "Thread-ID",
@@ -44454,6 +44523,30 @@
           "fieldType": "text",
           "label": "Seiten-Cursor",
           "description": "Leer lassen für die neuesten Ergebnisse. Zum Weiterblättern nextCursor der vorherigen Seite übergeben.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Anfrage-ID",
+          "description": "Nur der Studio-Auftrag, den die Webanfrage mit dieser ID gestartet hat. Leer lassen, um alles zu sehen.",
           "hidden": true,
           "schema": {
             "def": {

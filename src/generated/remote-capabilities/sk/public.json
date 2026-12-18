@@ -32047,6 +32047,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Názov zvolil používateľ",
+          "description": "Zapnuté: AI tento názov ponechá a vlákno nepremenuje. Nový názov to zapne. Vypni, ak má AI vlákno znova pomenovať sama.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -33061,6 +33084,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Kontrola odoslania",
+          "description": "Chat ho nastaví, keď overuje, či odoslaná správa dorazila na server. Chýbajúca správa je potom bežná odpoveď.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -40942,6 +40988,29 @@
           },
           "schemaType": "primitive"
         },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Názov na želanie používateľa",
+          "description": "Nastav true, len ak používateľ v tomto chate výslovne požiadal o tento názov alebo vlákno sám pomenoval. Názov potom ostáva, kým používateľ nepovie inak. Pri názvoch, ktoré vyberáš sám, ho vynechaj.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "updatedThreadId": {
           "type": "text",
           "label": "ID vlákna",
@@ -44454,6 +44523,30 @@
           "fieldType": "text",
           "label": "Kurzor stránky",
           "description": "Nechajte prázdne pre najnovšie výsledky. Ak chcete pokračovať, zadajte nextCursor z predchádzajúcej stránky.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID požiadavky",
+          "description": "Iba úloha v Studiu, ktorú spustila webová požiadavka s týmto ID. Nechajte prázdne a uvidíte všetko.",
           "hidden": true,
           "schema": {
             "def": {

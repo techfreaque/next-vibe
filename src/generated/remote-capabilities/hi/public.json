@@ -32042,6 +32042,29 @@
           },
           "schemaType": "primitive"
         },
+        "titleSetByUser": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "यूज़र का चुना टाइटल",
+          "description": "चालू: AI यही टाइटल रखेगा और थ्रेड का नाम नहीं बदलेगा। नया टाइटल देने पर यह चालू हो जाता है। बंद करें ताकि AI फिर से थ्रेड का नाम रखे।",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "archived": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -33056,6 +33079,29 @@
               "cron",
               "remote"
             ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "admissionCheck": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "भेजने की जांच",
+          "description": "चैट इसे तब सेट करता है जब वह जांचता है कि भेजा गया संदेश सर्वर तक पहुंचा या नहीं। संदेश न मिले तो यह सामान्य जवाब है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -40937,6 +40983,29 @@
           },
           "schemaType": "primitive"
         },
+        "userRequested": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "यूज़र का चुना हुआ टाइटल",
+          "description": "true तभी दें जब यूज़र ने इस चैट में साफ़ तौर पर यही टाइटल माँगा हो या थ्रेड का नाम खुद रखा हो। फिर टाइटल तब तक नहीं बदलेगा जब तक यूज़र दोबारा न कहे। अपने चुने टाइटल के लिए इसे छोड़ दें।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "updatedThreadId": {
           "type": "text",
           "label": "थ्रेड ID",
@@ -44449,6 +44518,30 @@
           "fieldType": "text",
           "label": "पेज कर्सर",
           "description": "सबसे नए नतीजों के लिए खाली छोड़ें। आगे बढ़ने के लिए पिछले पेज का nextCursor दें।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रिक्वेस्ट ID",
+          "description": "सिर्फ़ वह Studio रन जो इस ID वाली वेब रिक्वेस्ट से शुरू हुआ। सब कुछ देखने के लिए खाली छोड़ें।",
           "hidden": true,
           "schema": {
             "def": {
