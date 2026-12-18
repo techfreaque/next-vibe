@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
       imageInputUnsupported:
         "Model wideo {{model}} odrzucił obraz wejściowy - prawdopodobnie nie obsługuje image-to-video. Wywołaj generate_video BEZ parametru model (model domyślny animuje obrazy) albo pomiń obraz.",
       noImageCapableModel:
-        "Żaden dostępny model wideo nie przyjmuje obrazu referencyjnego. Pomiń obraz, aby generować z samego promptu.",
+        "{{model}} przyjmuje tylko tekst, a żaden model wideo o tym samym poziomie filtrowania nie animuje obrazu. Usuń obraz, aby generować z samego promptu, albo wybierz model, który przyjmuje obraz startowy. Nic nie zostało pobrane.",
     },
     success: {
       title: "Wideo wygenerowane",

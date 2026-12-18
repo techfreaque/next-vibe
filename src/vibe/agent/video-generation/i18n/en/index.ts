@@ -168,7 +168,7 @@ export const translations = {
       imageInputUnsupported:
         "The video model {{model}} rejected the input image - it likely does not support image-to-video. Retry generate_video WITHOUT the model parameter (the default model animates images), or drop the image.",
       noImageCapableModel:
-        "No video model here takes a reference image. Drop the image to generate from the prompt alone.",
+        "{{model}} takes text only, and no video model with the same filtering level animates an image. Drop the image to generate from the prompt alone, or pick a model that takes a start image. You were not charged.",
     },
     success: {
       title: "Video Generated",

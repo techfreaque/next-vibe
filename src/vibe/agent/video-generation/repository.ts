@@ -392,12 +392,11 @@ export class VideoGenerationRepository {
     let videoModel: VideoGenModelOption = catalogModel;
 
     // Modality-aware resolution: image-to-video needs an image-capable route.
-    // The model usually comes from the favorite's videoGenModelSelection —
-    // chosen for text-to-video — and the model field is hidden from the AI
-    // (hiddenForPlatforms), so nobody upstream can correct a t2v default for
-    // an i2v request. Move to an image-capable route (same model first), or
-    // reject: a text-only route would drop the image or fail upstream with a
-    // misleading init_image error.
+    // The model usually comes from the favorite's videoGenModelSelection,
+    // chosen for text-to-video. Move to an image-capable route (same model
+    // first, then a model at least as uncensored), or reject: a text-only
+    // route would drop the image or fail upstream with a misleading
+    // init_image error, and a stricter model refuses and still bills.
     if (data.frameReferences?.some(invalidBookend)) {
       return fail({
         message: t("post.errors.inputMediaRequired"),
@@ -412,7 +411,9 @@ export class VideoGenerationRepository {
       const imageRoute = resolveVideoGenRouteForImageInput(videoModel);
       if (!imageRoute) {
         return fail({
-          message: t("post.errors.noImageCapableModel"),
+          message: t("post.errors.noImageCapableModel", {
+            model: videoModel.name,
+          }),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }

@@ -27,6 +27,7 @@ import {
 } from "../models/selection";
 import {
   ContentLevel,
+  ContentLevelDB,
   IntelligenceLevel,
   ModelSelectionType,
 } from "../skills/enum";
@@ -3756,8 +3757,10 @@ export function getBestVideoGenModel(
  * run it on, or null when no route can take an image (caller rejects).
  * - requested route takes images → it is used as-is
  * - same model, other route takes images → that route (cheapest first)
- * - otherwise the cheapest image-capable model (the model field is hidden
- *   from the AI, so a t2v default cannot be corrected upstream)
+ * - otherwise the cheapest image-capable model at the same or a more
+ *   uncensored content level (a t2v favorite default meets an i2v request)
+ * - none at that level → null: an uncensored pick is never moved to a
+ *   moderated model
  */
 export function resolveVideoGenRouteForImageInput(
   requested: VideoGenModelOption,
@@ -3766,8 +3769,15 @@ export function resolveVideoGenRouteForImageInput(
     return requested;
   }
   // Admin-only routes are never a silent substitute for a user's request.
+  // Neither is a stricter model: an uncensored pick moved to a moderated one
+  // gets refused upstream and the refusal is still billed (T-144: Seedance
+  // 2.5 Uncensored with a start frame ran on Grok Imagine Video 1.5 Lite).
+  const requestedContent = ContentLevelDB.indexOf(requested.content);
   const imageRoutes = videoGenModelOptionsPool.filter(
-    (m) => m.inputs.includes("image") && !m.adminOnly,
+    (m) =>
+      m.inputs.includes("image") &&
+      !m.adminOnly &&
+      ContentLevelDB.indexOf(m.content) >= requestedContent,
   );
   const sameModel = imageRoutes.find((m) => m.id === requested.id);
   if (sameModel) {

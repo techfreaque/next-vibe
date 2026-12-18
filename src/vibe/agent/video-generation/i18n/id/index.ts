@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
       imageInputUnsupported:
         "Model video {{model}} menolak gambar masukan dan mungkin tidak mendukung pembuatan video dari gambar. Coba jalankan generate_video lagi tanpa parameter model agar model bawaan menganimasikan gambar, atau hapus gambar itu.",
       noImageCapableModel:
-        "Model video yang tersedia tidak menerima gambar acuan. Hapus gambar untuk membuat video dari prompt saja.",
+        "{{model}} hanya menerima teks, dan tidak ada model video dengan tingkat filter yang sama yang bisa menganimasikan gambar. Hapus gambar untuk membuat video dari prompt saja, atau pilih model yang menerima gambar awal. Kamu tidak dikenai biaya.",
     },
     success: {
       title: "Video berhasil dibuat",

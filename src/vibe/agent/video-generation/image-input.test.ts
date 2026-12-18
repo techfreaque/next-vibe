@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { ApiProvider } from "../models/models";
+import { ContentLevel, ContentLevelDB } from "../skills/enum";
 import {
   deriveVideoModelInputs,
   getVideoGenModelById,
@@ -8,6 +9,7 @@ import {
   resolveVideoGenRouteForImageInput,
   videoGenModelDefinitions,
   VideoGenModelId,
+  videoGenModelOptions,
   videoRouteReportsImage,
 } from "./models";
 
@@ -106,6 +108,33 @@ describe("image-to-video capability guard", () => {
       expect(route).not.toBe(option);
       expect(route?.id).not.toBe(id);
       expect(route?.inputs).toContain("image");
+    }
+  });
+
+  test("never moves a pick to a stricter content level (T-144)", () => {
+    // Seedance 2.5 Uncensored is text only: with a start frame it ran on
+    // Grok Imagine Video 1.5 Lite, xAI refused it and the refusal was billed.
+    for (const option of videoGenModelOptions) {
+      if (option.inputs.includes("image")) {
+        continue;
+      }
+      const route = resolveVideoGenRouteForImageInput(option);
+      if (route) {
+        expect(ContentLevelDB.indexOf(route.content)).toBeGreaterThanOrEqual(
+          ContentLevelDB.indexOf(option.content),
+        );
+      }
+    }
+    const uncensored = getVideoGenModelById(
+      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+    );
+    expect(uncensored?.content).toBe(ContentLevel.UNCENSORED);
+    if (uncensored && !uncensored.inputs.includes("image")) {
+      const route = resolveVideoGenRouteForImageInput(uncensored);
+      expect(route?.id).not.toBe(VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE);
+      expect(route === null || route.content === ContentLevel.UNCENSORED).toBe(
+        true,
+      );
     }
   });
 

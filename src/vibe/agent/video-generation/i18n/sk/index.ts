@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       imageInputUnsupported:
         "Model {{model}} odmietol vstupný obrázok. Pravdepodobne nepodporuje tvorbu videa z obrázka. Skús spustiť generate_video bez parametra model (predvolený model dokáže rozhýbať obrázky) alebo obrázok odober.",
       noImageCapableModel:
-        "Žiadny dostupný model na tvorbu videa neprijíma obrázkovú predlohu. Odober obrázok a vytvor video iba podľa textového zadania.",
+        "{{model}} prijíma iba text a žiadny videomodel s rovnakou úrovňou filtrovania neanimuje obrázok. Odober obrázok a vytvor video iba z textového zadania, alebo vyber model, ktorý prijíma úvodný obrázok. Nič ti nebolo stiahnuté.",
     },
     success: {
       title: "Video je hotové",

@@ -176,7 +176,7 @@ export const translations: typeof enTranslations = {
       imageInputUnsupported:
         "Le modèle vidéo {{model}} a refusé l'image d'entrée : il ne prend probablement pas en charge l'image vers vidéo. Relancez generate_video SANS le paramètre model (le modèle par défaut anime les images), ou retirez l'image.",
       noImageCapableModel:
-        "Aucun modèle vidéo disponible ici n'accepte d'image de référence. Retirez l'image pour générer à partir du prompt seul.",
+        "{{model}} n'accepte que du texte, et aucun modèle vidéo du même niveau de filtrage n'anime d'image. Retirez l'image pour générer à partir du prompt seul, ou choisissez un modèle qui accepte une image de départ. Rien ne vous a été facturé.",
     },
     success: {
       title: "Vidéo générée",

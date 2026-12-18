@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
       imageInputUnsupported:
         "Das Videomodell {{model}} hat das Eingabebild abgelehnt - es unterstützt vermutlich kein Image-to-Video. Rufe generate_video OHNE model-Parameter erneut auf (das Standardmodell animiert Bilder) oder lass das Bild weg.",
       noImageCapableModel:
-        "Kein verfügbares Videomodell nimmt ein Referenzbild an. Lass das Bild weg, um nur aus dem Prompt zu generieren.",
+        "{{model}} arbeitet nur mit Text, und kein Videomodell mit derselben Filterstufe animiert ein Bild. Lass das Bild weg und generiere nur aus dem Prompt, oder wähle ein Modell, das ein Startbild annimmt. Es wurden keine Credits abgebucht.",
     },
     success: {
       title: "Video generiert",
