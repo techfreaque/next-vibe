@@ -781,6 +781,23 @@ describe("WebSocket browser session authorization", () => {
     expect(
       await authorizeWsChannel(loggedIn, threadChannel(OTHER, DefaultFolderId.PUBLIC), undefined, logger, defaultLocale),
     ).toMatchObject({ allowed: false, reason: "identity-mismatch" });
+    // A guest's own incognito thread (no row): its own user channel (prod
+    // IQqW81xYcQVhBa8J, 02:11Z 12-18, tab rendered on 4202cdb89b).
+    expect(
+      await authorizeWsChannel(
+        guest,
+        buildUserWsChannel(
+          messages,
+          LEAD,
+          { threadId: "422f56cf-191f-4fe3-b1fd-0e9fa0f82f37" },
+          { rootFolderId: DefaultFolderId.INCOGNITO },
+          logger,
+        ),
+        undefined,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ allowed: true });
     // Extra key parts never parse into a descriptor.
     expect(
       await authorizeWsChannel(
