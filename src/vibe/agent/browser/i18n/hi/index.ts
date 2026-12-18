@@ -2367,6 +2367,10 @@ export const translations: typeof enTranslations = {
   },
 
   repository: {
+    chrome: {
+      notInstalled:
+        "इस सर्वर पर Chrome या Chromium इंस्टॉल नहीं है, इसलिए ब्राउज़र टूल यहाँ नहीं चलेंगे। इन्हें किसी ऐसे इंस्टेंस पर चलाएँ जिसमें ब्राउज़र हो।",
+    },
     execute: {
       start: "ब्राउज़र टूल एक्ज़ीक्यूशन शुरू हो रहा है",
       success: "ब्राउज़र टूल सफलतापूर्वक चला",

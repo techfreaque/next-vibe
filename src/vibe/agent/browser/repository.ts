@@ -429,9 +429,16 @@ function findChromeBinary(): string {
   return candidates.find(existsSync) ?? "chromium";
 }
 
-async function ensureChrome(logger: EndpointLogger): Promise<void> {
+/**
+ * Whether Chrome runs (or was launched and came up). "missing" = no Chrome or
+ * Chromium binary on this machine: the spawn failed with ENOENT, so waiting
+ * and then asking chrome-devtools-mcp for pages can only fail again.
+ */
+type ChromeStatus = "ready" | "not-ready" | "missing";
+
+async function ensureChrome(logger: EndpointLogger): Promise<ChromeStatus> {
   if (await isChromeReady()) {
-    return;
+    return "ready";
   }
 
   logger.info("[Browser] Launching Chrome");
@@ -499,9 +506,11 @@ async function ensureChrome(logger: EndpointLogger): Promise<void> {
   // Keep WHY Chrome never came up (missing binary, sandbox crash in a
   // container) - without this the only trace was "did not become ready".
   let chromeSpawnError: string | null = null;
+  let chromeBinaryMissing = false;
   let chromeExit: { code: number | null; signal: string | null } | null = null;
   proc.on("error", (spawnErr) => {
     chromeSpawnError = spawnErr.message;
+    chromeBinaryMissing = "code" in spawnErr && spawnErr.code === "ENOENT";
   });
   proc.on("exit", (code, signal) => {
     chromeExit = { code, signal };
@@ -512,6 +521,18 @@ async function ensureChrome(logger: EndpointLogger): Promise<void> {
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 500);
     });
+    if (chromeBinaryMissing) {
+      // Prod 12-18 09:31: an AI run on a server image without Chromium
+      // waited 10 s, then chrome-devtools-mcp failed new_page twice per call
+      // (5 rows across 4 groups for one cause). Stop here and say so.
+      logger.error("[Browser] No Chrome or Chromium installed on this server", {
+        chromeBinary,
+        spawnError: chromeSpawnError,
+        chromeExecutablePathSet:
+          browserEnv.CHROME_EXECUTABLE_PATH !== undefined,
+      });
+      return "missing";
+    }
     if (await isChromeReady()) {
       logger.info("[Browser] Chrome ready");
       // Chrome creates an initial blank tab on startup even with --no-startup-window.
@@ -535,7 +556,7 @@ async function ensureChrome(logger: EndpointLogger): Promise<void> {
           // Non-fatal — tab may already be gone.
         }
       }
-      return;
+      return "ready";
     }
   }
   logger.warn("[Browser] Chrome did not become ready in time", {
@@ -545,6 +566,7 @@ async function ensureChrome(logger: EndpointLogger): Promise<void> {
     spawnError: chromeSpawnError,
     exitedEarly: chromeExit,
   });
+  return "not-ready";
 }
 
 // ---------------------------------------------------------------------------
@@ -1290,7 +1312,12 @@ export class BrowserRepository {
     });
 
     try {
-      await ensureChrome(logger);
+      if ((await ensureChrome(logger)) === "missing") {
+        return fail({
+          message: t("repository.chrome.notInstalled"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
 
       const mcp = await ensureMCP(logger);
       if (!mcp) {

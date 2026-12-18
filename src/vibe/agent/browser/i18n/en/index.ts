@@ -2423,6 +2423,10 @@ export const translations = {
   },
 
   repository: {
+    chrome: {
+      notInstalled:
+        "No Chrome or Chromium is installed on this server, so browser tools cannot run here. Use them on an instance with a browser.",
+    },
     execute: {
       start: "Starting browser tool execution",
       success: "Browser tool executed successfully",

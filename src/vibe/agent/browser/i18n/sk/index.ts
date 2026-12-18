@@ -2393,6 +2393,10 @@ export const translations: typeof enTranslations = {
   },
 
   repository: {
+    chrome: {
+      notInstalled:
+        "Na tomto serveri nie je nainštalovaný Chrome ani Chromium, preto tu nástroje prehliadača nefungujú. Použi ich na inštancii s prehliadačom.",
+    },
     execute: {
       start: "Začína sa vykonávanie nástroja prehliadača",
       success: "Nástroj prehliadača sa úspešne vykonal",

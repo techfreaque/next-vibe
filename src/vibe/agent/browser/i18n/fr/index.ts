@@ -2458,6 +2458,10 @@ export const translations: typeof enTranslations = {
     },
   },
   repository: {
+    chrome: {
+      notInstalled:
+        "Ni Chrome ni Chromium ne sont installés sur ce serveur : les outils navigateur ne peuvent pas tourner ici. Utilise-les sur une instance équipée d'un navigateur.",
+    },
     execute: {
       start: "Démarrage de l'exécution de l'outil navigateur",
       success: "Outil navigateur exécuté",

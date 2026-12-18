@@ -2489,6 +2489,10 @@ export const translations: typeof enTranslations = {
   },
 
   repository: {
+    chrome: {
+      notInstalled:
+        "Este servidor no tiene Chrome ni Chromium instalado, así que las herramientas del navegador no funcionan aquí. Úsalas en una instancia con navegador.",
+    },
     execute: {
       start: "Ejecución de la herramienta del navegador inicial",
       success: "Herramienta de navegador ejecutado con éxito",

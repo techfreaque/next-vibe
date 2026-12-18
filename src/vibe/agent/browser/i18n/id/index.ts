@@ -2431,6 +2431,10 @@ export const translations: typeof enTranslations = {
   },
 
   repository: {
+    chrome: {
+      notInstalled:
+        "Server ini tidak punya Chrome atau Chromium, jadi alat browser tidak bisa jalan di sini. Pakai di instance yang punya browser.",
+    },
     execute: {
       start: "Mulai menjalankan alat browser",
       success: "Alat browser berhasil dijalankan",
