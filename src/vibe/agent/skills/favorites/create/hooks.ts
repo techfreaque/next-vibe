@@ -13,7 +13,7 @@ import type { ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type {
   ChatModelId,
@@ -43,18 +43,52 @@ export function useFavoriteCreate(
   user: JwtPayloadType,
   logger: EndpointLogger,
 ): UseFavoriteCreateReturn {
-  const endpoint = useEndpoint(favoritesDefinition, undefined, logger, user);
+  // The create being sent and the favorites of that skill and variant the
+  // list held before it: a lost response is proven stored when the reloaded
+  // list holds a new one (prod a_YdKZQAtIFQSIjI 2026-12-18 11:39: the server
+  // stored thea-elon-tusk 20 ms before Firefox lost the answer).
+  const pendingCreate = useRef<PendingFavoriteCreate | null>(null);
+  const confirmLostWrite = useCallback(async (): Promise<boolean> => {
+    const pending = pendingCreate.current;
+    if (!pending) {
+      return false;
+    }
+    await apiClient.refetchEndpoint(favoriteListDefinitions.GET, logger);
+    pending.storedId =
+      favoriteIdsOf(pending.skillId, logger).find(
+        (id) => !pending.before.has(id),
+      ) ?? null;
+    return pending.storedId !== null;
+  }, [logger]);
+  const endpoint = useEndpoint(
+    favoritesDefinition,
+    { create: { mutationOptions: { confirmLostWrite } } },
+    logger,
+    user,
+  );
 
   // Create operation
   const addFavorite = useCallback(
     async (data: FavoriteCreateRequestOutput): Promise<string | null> => {
       endpoint.create.form.reset(data);
+      const skillId = data.skillId ?? "";
+      const pending: PendingFavoriteCreate = {
+        skillId,
+        before: new Set(favoriteIdsOf(skillId, logger)),
+        storedId: null,
+      };
+      pendingCreate.current = pending;
       return new Promise<string | null>((resolve, reject) => {
         void endpoint.create.submitForm({
           onSuccess: ({ responseData }) => {
             resolve(responseData.id);
           },
           onError: ({ error }) => {
+            if (error.lostResponseAdmitted) {
+              // Stored, and the list already reloaded with it.
+              resolve(pending.storedId);
+              return;
+            }
             if (error.noHttpResponse) {
               void apiClient.refetchEndpoint(
                 favoriteListDefinitions.GET,
@@ -73,6 +107,29 @@ export function useFavoriteCreate(
     isLoading: endpoint.create.isSubmitting,
     addFavorite,
   };
+}
+
+interface PendingFavoriteCreate {
+  skillId: string;
+  before: ReadonlySet<string>;
+  /** Set by the lost-write proof: the favorite the server stored. */
+  storedId: string | null;
+}
+
+/** Ids of this skill and variant's favorites in the cached list. */
+function favoriteIdsOf(skillId: string, logger: EndpointLogger): string[] {
+  const list = apiClient.getEndpointData(favoriteListDefinitions.GET, logger);
+  if (!list?.success) {
+    return [];
+  }
+  const target = parseSkillId(skillId);
+  return list.data.favorites.flatMap((favorite) => {
+    const parsed = parseSkillId(favorite.skillId);
+    return parsed.skillId === target.skillId &&
+      parsed.variantId === target.variantId
+      ? [favorite.id]
+      : [];
+  });
 }
 
 export interface SkillDataForFavorite {
