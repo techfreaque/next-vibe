@@ -1177,33 +1177,34 @@ function logMediaTool(
     elapsedMs: number;
     initialEtaSeconds?: number;
   },
-  tool: "generate_image" | "generate_video" = "generate_image",
+  tool: "generate_image" | "generate_video" | "describe_video" = "generate_image",
 ): ReturnType<typeof mock> {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
-  recordMediaToolTiming("media-call", {
-    tool,
-    referenceMs: 30,
-    deliveryMs: 700,
-    attempts: [
-      {
-        provider: attempt.provider,
-        model: attempt.model,
-        elapsedMs: attempt.elapsedMs,
-        ...(attempt.initialEtaSeconds !== undefined && {
-          jobTiming: {
-            submitMs: 1_300,
-            pollDelayMs: attempt.elapsedMs - 8_000,
-            pollRequestMs: 6_700,
-            pollCount: 10,
-            failedPollCount: 0,
-            initialEtaSeconds: attempt.initialEtaSeconds,
-            providerGenerationTime: null,
-          },
-        }),
-      },
-    ],
-  });
+  const attempts = [
+    {
+      provider: attempt.provider,
+      model: attempt.model,
+      elapsedMs: attempt.elapsedMs,
+      ...(attempt.initialEtaSeconds !== undefined && {
+        jobTiming: {
+          submitMs: 1_300,
+          pollDelayMs: attempt.elapsedMs - 8_000,
+          pollRequestMs: 6_700,
+          pollCount: 10,
+          failedPollCount: 0,
+          initialEtaSeconds: attempt.initialEtaSeconds,
+          providerGenerationTime: null,
+        },
+      }),
+    },
+  ];
+  recordMediaToolTiming(
+    "media-call",
+    tool === "describe_video"
+      ? { tool, resolveMs: 30, downloadMs: 0, attempts }
+      : { tool, referenceMs: 30, deliveryMs: 700, attempts },
+  );
   const toolMs = attempt.elapsedMs + 900;
   timing.sdkStepEnded(0, toolMs + 3_000, 3_000, { "media-call": toolMs }, {
     toolCalls: [
@@ -1270,6 +1271,29 @@ it("keeps an image generation within its model's normal time out of the slow war
   ).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: aimlapi",
     expect.objectContaining({ upstreamMs: 45_705 }),
+  );
+});
+
+it("measures a video description against the video description floor", () => {
+  // Prod 2026-12-17 CXvZdYIINA5gVwkk: every completed describe_video call
+  // took 50-73 s and each warned against the flat 20 s threshold.
+  expect(
+    logMediaTool(
+      { provider: "openrouter", model: "qwen/qwen3.8-flash", elapsedMs: 65_654 },
+      "describe_video",
+    ),
+  ).not.toHaveBeenCalled();
+  expect(
+    logMediaTool(
+      { provider: "openrouter", model: "qwen/qwen3.8-flash", elapsedMs: 120_000 },
+      "describe_video",
+    ),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openrouter",
+    expect.objectContaining({
+      upstreamMs: 120_000,
+      slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 80_000 }),
+    }),
   );
 });
 

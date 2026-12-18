@@ -403,6 +403,16 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
  */
 const VIDEO_JOB_FLOOR_MS = 70_000;
 
+/**
+ * Normal time of one video description (describe_video): the vision model
+ * reads every sampled frame before it writes. Every completed describe_video
+ * call on prod took 50-73 s (chat tool messages 2026-12-15..18, n=6: 50, 58,
+ * 60, 62, 66, 73 s), so the flat SLOW_PHASE_MS reported each one as a slow
+ * OpenRouter wait (2Bryf_2OR4KpodSo, CXvZdYIINA5gVwkk, 55Pn38i1I7XfA1uF,
+ * xSdNEPgV1R3__JLt). A description above this still warns.
+ */
+const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
+
 function expectedMediaAttemptMs(
   attempt: MediaProviderAttempt,
   tool: string | undefined,
@@ -411,7 +421,12 @@ function expectedMediaAttemptMs(
   const measured = MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`);
   return Math.max(
     SLOW_PHASE_MS,
-    measured ?? (tool === "generate_video" ? VIDEO_JOB_FLOOR_MS : 0),
+    measured ??
+      (tool === "generate_video"
+        ? VIDEO_JOB_FLOOR_MS
+        : tool === "describe_video"
+          ? VIDEO_DESCRIPTION_FLOOR_MS
+          : 0),
     Math.round(etaSeconds * 1000),
   );
 }
