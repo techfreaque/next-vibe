@@ -42,6 +42,8 @@ function describeConnectionFailure(error: Error): ConnectionFailure {
 
 type LeadDatabaseDeadlineEvidence = {
   completedPhases: CompletedLeadDatabasePhase[];
+  /** Frozen time given back once when the deadline timer fired late. */
+  stallGraceMs?: number;
   backendProcessId: number | null;
   timerOverrunMs: number;
   commitAcknowledgement: "pending" | "not-started";
@@ -337,6 +339,12 @@ export class GuestLeadDatabaseDeadlineError extends Error {
   }
 }
 
+/**
+ * A deadline timer that fires this late means this process was frozen (an
+ * event-loop stall; same bar as the lag monitor's warning).
+ */
+const TIMER_STALL_MIN_MS = 100;
+
 /** An expired checkout never starts work. An outstanding query on an already
  * acquired client is interrupted by destroying the client at the deadline. */
 async function withBoundedCheckout<T>(
@@ -351,7 +359,8 @@ async function withBoundedCheckout<T>(
   ) => Promise<T>,
 ): Promise<T> {
   const now = performance.now();
-  const deadline = Math.min(deadlineMs, now + GUEST_LEAD_DB_BUDGET_MS);
+  let deadline = Math.min(deadlineMs, now + GUEST_LEAD_DB_BUDGET_MS);
+  let stallGraceMs: number | undefined;
   if (!pool || !Number.isFinite(deadline) || deadline <= now) {
     return Promise.reject(
       new GuestLeadDatabaseDeadlineError(
@@ -405,7 +414,9 @@ async function withBoundedCheckout<T>(
         ? acquired.processID
         : null;
     const queue = globalThis.__vibeGuestLeadCheckoutQueues?.get(pool);
-    const oldestDriverCheckout = queue?.pendingDriverCheckouts?.values().next().value;
+    const oldestDriverCheckout = queue?.pendingDriverCheckouts
+      ?.values()
+      .next().value;
     // Transport counters carry no SQL or bind values. Zero bytes read can
     // also mean a response waited in the kernel during a JS stall.
     const phaseSocketProgress = phaseSocketStart && {
@@ -415,6 +426,7 @@ async function withBoundedCheckout<T>(
     };
     return {
       completedPhases: [...completedPhases],
+      ...(stallGraceMs !== undefined && { stallGraceMs }),
       backendProcessId,
       timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
       commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
@@ -474,10 +486,39 @@ async function withBoundedCheckout<T>(
       evidence: snapshot(observedAt),
     });
   };
-  const isExpired = (): boolean => expired || performance.now() >= deadline;
   const timeout = Promise.withResolvers<never>();
   const checkout = new AbortController();
-  const timer = setTimeout(() => {
+  /**
+   * Prod oRCEKd2aaA5GZ_l5 2026-12-17 20:33: a 1.3 s renderer stall froze this
+   * process mid-INSERT. After a stall, due timers run before pending socket
+   * reads, so the deadline fired ahead of a reply that may already have
+   * arrived, and the page lost its guest lead to our own freeze, not to the
+   * database. A deadline seen this late (by the timer or by a step check
+   * before the timer could run) proves the process was frozen; that time was
+   * never the database's, so it is given back once. True when granted.
+   */
+  const graceIfFrozen = (observedAt: number): boolean => {
+    const frozenMs = Math.round(observedAt - deadline);
+    if (stallGraceMs !== undefined || frozenMs < TIMER_STALL_MIN_MS) {
+      return false;
+    }
+    stallGraceMs = frozenMs;
+    deadline = observedAt + frozenMs;
+    clearTimeout(timer);
+    timer = setTimeout(expire, frozenMs);
+    return true;
+  };
+  const isExpired = (): boolean => {
+    if (expired) {
+      return true;
+    }
+    const observedAt = performance.now();
+    return observedAt >= deadline && !graceIfFrozen(observedAt);
+  };
+  const expire = (): void => {
+    if (graceIfFrozen(performance.now())) {
+      return;
+    }
     expired = true;
     const failure = deadlineFailure();
     checkout.abort();
@@ -487,7 +528,8 @@ async function withBoundedCheckout<T>(
     // rejection from pg cannot beat GuestLeadDatabaseDeadlineError.
     timeout.reject(failure);
     client?.release(true);
-  }, deadline - now);
+  };
+  let timer = setTimeout(expire, deadline - now);
 
   const run = async (): Promise<T> => {
     let dispatchedAt: number | undefined;
@@ -513,7 +555,7 @@ async function withBoundedCheckout<T>(
       };
     }
     recordGuestLeadCheckoutWait(checkedOutAt - now, checkedOutAt);
-    if (!client || expired || checkedOutAt >= deadline) {
+    if (!client || isExpired()) {
       const failure = deadlineFailure();
       client?.release();
       return Promise.reject(failure);
@@ -593,10 +635,12 @@ export function withLeadDatabaseDeadline<T>(
         }
       }
       // Leave time for a specific server error to reach us before the client
-      // deadline. Only integers enter SQL. The idle limit is a cleanup
-      // backstop if the server cannot see our disconnect. Start it with the
-      // full middleware budget: a late checkout must not turn it into a
-      // much shorter timer between two queries (PostgreSQL 25P03).
+      // deadline. Only integers enter SQL. No transaction-local idle limit:
+      // our deadline closes the socket itself, and the pool's
+      // idle_in_transaction_session_timeout stays the backstop for a client
+      // the server cannot see leave. A budget-sized idle limit killed the
+      // session whenever this process stalled between two statements
+      // (prod oRCEKd2aaA5GZ_l5 2026-12-17: 25P03 during a 1.3 s stall).
       // Anonymous guest-lead rows do not require synchronous disk fsync on
       // commit; SET LOCAL avoids 503s when host CPU steal stalls WAL fsync
       // while keeping the row immediately visible to all subsequent queries.
@@ -605,7 +649,7 @@ export function withLeadDatabaseDeadline<T>(
       const lockMs = Math.max(1, statementMs - 50);
       setPhase("begin");
       await client.query(
-        `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${GUEST_LEAD_DB_BUDGET_MS}`,
+        `BEGIN; SET LOCAL synchronous_commit = off; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}`,
       );
       if (isExpired()) {
         return Promise.reject(deadlineFailure());

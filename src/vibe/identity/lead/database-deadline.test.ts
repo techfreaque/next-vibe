@@ -190,10 +190,12 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
-  it("uses the full idle cleanup budget and leaves the shorter query deadline in place", async () => {
+  it("keeps the pool's idle backstop and sets the shorter query deadline", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
-      await pool.query("SELECT 1");
+      const outside = await pool.query<{ idleMs: number }>(
+        `SELECT EXTRACT(EPOCH FROM current_setting('idle_in_transaction_session_timeout')::interval)::float8 * 1000 AS "idleMs"`,
+      );
       const settings = await withLeadDatabaseDeadline(
         pool,
         performance.now() + GUEST_LEAD_DB_BUDGET_MS / 2,
@@ -208,9 +210,63 @@ describe("guest lead database deadline (local Postgres)", () => {
             `)
           ).rows[0],
       );
-      expect(settings?.idleMs).toBe(GUEST_LEAD_DB_BUDGET_MS);
+      // No budget-sized idle limit: a stall between two statements must not
+      // let the server end the session (prod oRCEKd2aaA5GZ_l5, 25P03).
+      expect(settings?.idleMs).toBe(outside.rows[0]?.idleMs);
       expect(settings?.statementMs).toBeGreaterThan(0);
       expect(settings?.statementMs).toBeLessThan(GUEST_LEAD_DB_BUDGET_MS / 2);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("gives a freeze of this process back once and commits the insert", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const id = 900_000 + Math.floor(Math.random() * 90_000);
+    try {
+      await pool.query("SELECT 1");
+      const deadline = performance.now() + 400;
+      const result = await withLeadDatabaseDeadline(
+        pool,
+        deadline,
+        async (db, setStep) => {
+          setStep("insert-guest");
+          await db.execute(sql`INSERT INTO ${relation} (id) VALUES (${id})`);
+          // An event-loop stall past the deadline (prod: 1.3 s renderer stall).
+          Bun.sleepSync(Math.max(0, deadline - performance.now()) + 300);
+          setStep("link-guest-pool");
+          await db.execute(sql`SELECT 1`);
+          return "provisioned";
+        },
+      );
+      expect(result).toBe("provisioned");
+      const committed = await observer.query(
+        `SELECT 1 FROM ${table} WHERE id = $1`,
+        [id],
+      );
+      expect(committed.rowCount).toBe(1);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("still expires when the process freezes again after the given-back time", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const deadline = performance.now() + 400;
+      await expect(
+        withLeadDatabaseDeadline(pool, deadline, async (db, setStep) => {
+          setStep("insert-guest");
+          Bun.sleepSync(Math.max(0, deadline - performance.now()) + 200);
+          await db.execute(sql`SELECT 1`);
+          Bun.sleepSync(400);
+          await db.execute(sql`SELECT 1`);
+          return true;
+        }),
+      ).rejects.toMatchObject({
+        evidence: { stallGraceMs: expect.any(Number) },
+      });
     } finally {
       await pool.end();
     }
