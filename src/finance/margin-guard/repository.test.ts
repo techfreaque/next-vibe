@@ -32,6 +32,9 @@ describe("margin guard repository", () => {
           credits: 900,
           costUsd: 5.1,
           jobs: 60,
+          atCostCredits: 0,
+          atCostUsd: 0,
+          atCostJobs: 0,
         },
         // Chat model without absorbed attempts: left to the provider line.
         {
@@ -41,6 +44,9 @@ describe("margin guard repository", () => {
           credits: 400,
           costUsd: 2,
           jobs: 30,
+          atCostCredits: 0,
+          atCostUsd: 0,
+          atCostJobs: 0,
         },
         // Media model: always checked.
         {
@@ -50,6 +56,9 @@ describe("margin guard repository", () => {
           credits: 240,
           costUsd: 1.5,
           jobs: 4,
+          atCostCredits: 0,
+          atCostUsd: 0,
+          atCostJobs: 0,
         },
       ],
       [
@@ -93,5 +102,35 @@ describe("margin guard repository", () => {
       ["hailuo-2-3-fast-i2v", 1.5, 0, 0, 240],
       ["kimi-k3", 5.1, 0.4, 11, 900],
     ]);
+  });
+
+  it("keeps provider-billed refusals charged at cost out of a model's margin", () => {
+    // Prod 2026-12-17: every Grok Imagine video was a refusal recovered at
+    // cost (Max 2026-12-13), read as "0.0% net" by the guard.
+    const models = FinanceMarginGuardRepository.modelTotals(
+      [
+        {
+          hour: "2026-12-17T22",
+          apiProvider: "openrouter",
+          modelId: "grok-imagine-video-1.5-lite",
+          credits: 95.49 + 31.9,
+          costUsd: 0.75 + 0.17,
+          jobs: 4,
+          atCostCredits: 95.49,
+          atCostUsd: 0.75,
+          atCostJobs: 3,
+        },
+      ],
+      [],
+    );
+    expect(models).toHaveLength(1);
+    const model = models[0];
+    expect(model?.modelId).toBe("grok-imagine-video-1.5-lite");
+    expect(model?.jobs).toBe(1);
+    expect(model?.ledgerCostUsd).toBeCloseTo(0.17, 9);
+    expect(model?.credits).toBeCloseTo(31.9, 9);
+    expect(model?.atCostUsd).toBeCloseTo(0.75, 9);
+    expect(model?.atCostCredits).toBeCloseTo(95.49, 9);
+    expect(model?.atCostJobs).toBe(3);
   });
 });

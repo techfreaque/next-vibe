@@ -42,6 +42,7 @@ import {
 import { absorbedCostGroups } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import {
   ApiProvider,
   getProviderFundingFactor,
@@ -61,6 +62,7 @@ import type {
 } from "./definition";
 import {
   evaluateMargins,
+  formatAtCost,
   formatFinding,
   formatReconcile,
   type ModelWindowTotals,
@@ -98,6 +100,13 @@ interface LedgerGroup {
   credits: number;
   costUsd: number;
   jobs: number;
+  /**
+   * Part of the above charged at provider cost by design (provider-billed
+   * media refusals, Max 2026-12-13): no markup is expected on these rows.
+   */
+  atCostCredits: number;
+  atCostUsd: number;
+  atCostJobs: number;
 }
 
 /** Map key of one model at one provider. */
@@ -157,18 +166,24 @@ export class FinanceMarginGuardRepository {
     const absorbed = sql`coalesce((${creditTransactions.metadata}->>'absorbedCostUsd')::numeric, 0)`;
     const listedUsdPerCredit = listedCreditsToProviderCostUsd(1);
     const hour = sql<string>`to_char(date_trunc('hour', ${creditTransactions.createdAt}), 'YYYY-MM-DD"T"HH24')`;
+    const rowCost = sql`case
+          when ${apiProvider} = ${ApiProvider.VENICE_AI} and ${upstream} is null and ${fallback} is null
+            then -${creditTransactions.amount} * ${listedUsdPerCredit}::numeric
+          else coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}
+        end`;
+    const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
+    const atCost = sql`${creditTransactions.metadata}->>'reason' = ${MEDIA_PROVIDER_REFUSAL_REASON}`;
     const rows = await db
       .select({
         hour,
         apiProvider,
         modelId: creditTransactions.modelId,
         credits: sql<string>`sum(-${creditTransactions.amount})`,
-        costUsd: sql<string>`sum(case
-          when ${apiProvider} = ${ApiProvider.VENICE_AI} and ${upstream} is null and ${fallback} is null
-            then -${creditTransactions.amount} * ${listedUsdPerCredit}::numeric
-          else coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}
-        end)`,
-        jobs: sql<string>`count(distinct coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text))`,
+        costUsd: sql<string>`sum(${rowCost})`,
+        jobs: sql<string>`count(distinct ${jobKey})`,
+        atCostCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${atCost}), 0)`,
+        atCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${atCost}), 0)`,
+        atCostJobs: sql<string>`count(distinct ${jobKey}) filter (where ${atCost})`,
       })
       .from(creditTransactions)
       .where(
@@ -197,6 +212,9 @@ export class FinanceMarginGuardRepository {
       credits: Number(row.credits),
       costUsd: Number(row.costUsd),
       jobs: Number(row.jobs),
+      atCostCredits: Number(row.atCostCredits),
+      atCostUsd: Number(row.atCostUsd),
+      atCostJobs: Number(row.atCostJobs),
     }));
   }
 
@@ -283,6 +301,9 @@ export class FinanceMarginGuardRepository {
         absorbedAttempts: 0,
         credits: 0,
         costCashFactor: getProviderFundingFactor(apiProvider),
+        atCostUsd: 0,
+        atCostCredits: 0,
+        atCostJobs: 0,
       };
       models.set(modelKey(apiProvider, modelId), created);
       return created;
@@ -301,9 +322,13 @@ export class FinanceMarginGuardRepository {
         continue;
       }
       const model = entry(row.apiProvider, row.modelId);
-      model.jobs += row.jobs;
-      model.ledgerCostUsd += row.costUsd;
-      model.credits += row.credits;
+      // At-cost rows earn no markup by design: listed, never judged.
+      model.atCostUsd = (model.atCostUsd ?? 0) + row.atCostUsd;
+      model.atCostCredits = (model.atCostCredits ?? 0) + row.atCostCredits;
+      model.atCostJobs = (model.atCostJobs ?? 0) + row.atCostJobs;
+      model.jobs += row.jobs - row.atCostJobs;
+      model.ledgerCostUsd += row.costUsd - row.atCostUsd;
+      model.credits += row.credits - row.atCostCredits;
     }
     for (const row of absorbed) {
       if (row.modelId === null) {
@@ -421,6 +446,8 @@ export class FinanceMarginGuardRepository {
             0,
           ),
           credits: rows.reduce((sum, row) => sum + row.credits, 0),
+          atCostUsd: rows.reduce((sum, row) => sum + row.atCostUsd, 0),
+          atCostCredits: rows.reduce((sum, row) => sum + row.atCostCredits, 0),
         });
       }
 
@@ -433,6 +460,10 @@ export class FinanceMarginGuardRepository {
           (provider) => provider.walletUsd > 0 || provider.absorbedCostUsd > 0,
         )
         .map((provider) => formatReconcile(reconcileProvider(provider)));
+      const atCostLines = models.flatMap((model) => {
+        const line = formatAtCost(model);
+        return line === null ? [] : [line];
+      });
       const absorbedLines = models
         .filter((model) => model.absorbedCostUsd > 0)
         .toSorted((a, b) => b.absorbedCostUsd - a.absorbedCostUsd)
@@ -454,8 +485,9 @@ export class FinanceMarginGuardRepository {
               "",
               ...reconcile,
               ...absorbedLines,
+              ...atCostLines,
               "",
-              "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover.",
+              "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover. At-cost rows (provider-billed refusals, charged at cost by decision) stay out of both margin sides.",
               "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
             ].join("\n"),
           },
@@ -483,7 +515,7 @@ export class FinanceMarginGuardRepository {
         modelsChecked: checked.filter((f) => f.scope === "model").length,
         alertsSent,
         belowTarget: lines.join("\n"),
-        reconcile: [...reconcile, ...absorbedLines].join("\n"),
+        reconcile: [...reconcile, ...absorbedLines, ...atCostLines].join("\n"),
       });
     } catch (error) {
       logger.error("Margin guard check failed", parseError(error));

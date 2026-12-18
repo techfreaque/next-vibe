@@ -4,6 +4,7 @@ import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/provider-margi
 
 import {
   evaluateMargins,
+  formatAtCost,
   formatFinding,
   formatReconcile,
   netMargin,
@@ -179,5 +180,58 @@ describe("margin guard evaluation", () => {
     expect(reconcile.unexplainedUsd).toBeCloseTo(0, 5);
     expect(reconcile.additionalAttemptCostUsd).toBeCloseTo(0.368894, 6);
     expect(formatReconcile(reconcile)).toContain("tracked attempts above ledger $0.37");
+  });
+
+  it("leaves refusals charged at cost out of the provider margin", () => {
+    // Prod 2026-12-17 OpenRouter: $2.87 of refusals recovered at cost (Max
+    // 2026-12-13) pulled the provider line to 27.5% net; the marked-up rest
+    // of the day earned the target.
+    const atCostUsd = 2.87;
+    const atCostCredits = (atCostUsd * 1.134) / PAID_NET_CASH_PER_CREDIT_USD;
+    const markedUpCredits = (9.8 * 1.134 * 1.650677108) / 0.01;
+    const result = evaluateMargins({
+      providers: [
+        {
+          ...provider,
+          label: "OpenRouter",
+          walletCashFactor: 1.134,
+          walletUsd: 9.8 + atCostUsd,
+          ledgerCostUsd: 9.8 + atCostUsd,
+          credits: markedUpCredits + atCostCredits,
+          atCostUsd,
+          atCostCredits,
+        },
+      ],
+      models: [],
+    });
+    expect(result.below).toEqual([]);
+    expect(result.checked[0]?.cashUsd).toBeCloseTo(9.8 * 1.134, 6);
+    expect(result.checked[0]?.revenueUsd).toBeCloseTo(
+      markedUpCredits * PAID_NET_CASH_PER_CREDIT_USD,
+      6,
+    );
+  });
+
+  it("skips a model whose only rows were charged at cost and lists them", () => {
+    const model = {
+      modelId: "grok-imagine-video-1.5",
+      apiProvider: "openrouter",
+      jobs: 0,
+      ledgerCostUsd: 0,
+      absorbedCostUsd: 0,
+      absorbedAttempts: 0,
+      credits: 0,
+      costCashFactor: 1.134,
+      atCostUsd: 1.13,
+      atCostCredits: 143.84,
+      atCostJobs: 1,
+    };
+    expect(evaluateMargins({ providers: [], models: [model] }).checked).toEqual(
+      [],
+    );
+    expect(formatAtCost(model)).toBe(
+      "At cost by design (provider-billed refusals, Max 2026-12-13) grok-imagine-video-1.5 (openrouter): cash $1.28 vs net revenue $1.28, 1 jobs",
+    );
+    expect(formatAtCost({ ...model, atCostUsd: 0 })).toBeNull();
   });
 });

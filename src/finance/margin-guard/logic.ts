@@ -12,6 +12,10 @@
  *    absorbed cost of the model's attempts (billed by the provider, charged
  *    to no user) against the credits charged that day. Media models are
  *    always checked; any other model once it has absorbed attempts.
+ * Rows charged at provider cost on purpose (provider-billed media refusals,
+ * Max 2026-12-13: "charge the user at cost") carry no markup by design. Both
+ * checks leave them out of cost and credits and list them on their own line,
+ * so a day of refusals never reads as a missing markup.
  * Every provider also gets a reconcile line: wallet debits = ledger cost +
  * absorbed attempt cost + unexplained rest. Provider lines and reconciles
  * use the actual capture intervals with measured spend. A top-up interval
@@ -78,6 +82,10 @@ export interface ProviderWindowTotals {
   reportedAttemptCostUsd?: number;
   /** Credits charged in the wallet-covered hours. */
   credits: number;
+  /** Ledger cost of rows charged at provider cost by design (inside ledgerCostUsd). */
+  atCostUsd?: number;
+  /** Credits of those rows (inside credits). */
+  atCostCredits?: number;
 }
 
 export interface ModelWindowTotals {
@@ -91,6 +99,10 @@ export interface ModelWindowTotals {
   credits: number;
   /** Cash per recorded cost USD (the provider's funding fee). */
   costCashFactor: number;
+  /** Rows charged at provider cost by design, kept out of the fields above. */
+  atCostUsd?: number;
+  atCostCredits?: number;
+  atCostJobs?: number;
 }
 
 export interface MarginFinding {
@@ -135,7 +147,15 @@ export function evaluateMargins(input: {
     ) {
       continue;
     }
-    const cashUsd = provider.walletUsd * provider.walletCashFactor;
+    // At-cost rows debit the wallet by their ledger cost and earn no markup
+    // by design: both sides of the margin leave them out.
+    const cashUsd =
+      Math.max(0, provider.walletUsd - (provider.atCostUsd ?? 0)) *
+      provider.walletCashFactor;
+    const credits = Math.max(
+      0,
+      provider.credits - (provider.atCostCredits ?? 0),
+    );
     checked.push({
       scope: "provider",
       key: provider.label,
@@ -145,8 +165,8 @@ export function evaluateMargins(input: {
         provider.absorbedCostUsd * provider.walletCashFactor,
         cashUsd,
       ),
-      revenueUsd: provider.credits * PAID_NET_CASH_PER_CREDIT_USD,
-      netMargin: netMargin(cashUsd, provider.credits),
+      revenueUsd: credits * PAID_NET_CASH_PER_CREDIT_USD,
+      netMargin: netMargin(cashUsd, credits),
       jobs: null,
     });
   }
@@ -187,6 +207,19 @@ export function formatFinding(finding: MarginFinding): string {
       ? ` incl. absorbed $${finding.absorbedCashUsd.toFixed(2)}`
       : "";
   return `${finding.scope === "provider" ? "Provider" : "Model"} ${finding.key}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs})`;
+}
+
+/**
+ * One line per model with rows charged at provider cost by design (cash
+ * includes the funding fee, so cash equals net revenue up to rounding).
+ */
+export function formatAtCost(model: ModelWindowTotals): string | null {
+  const usd = model.atCostUsd ?? 0;
+  if (!(usd > 0)) {
+    return null;
+  }
+  const credits = model.atCostCredits ?? 0;
+  return `At cost by design (provider-billed refusals, Max 2026-12-13) ${model.modelId} (${model.apiProvider}): cash $${(usd * model.costCashFactor).toFixed(2)} vs net revenue $${(credits * PAID_NET_CASH_PER_CREDIT_USD).toFixed(2)}, ${model.atCostJobs ?? 0} jobs`;
 }
 
 /** Use tracked costs as additional evidence when they exceed ledger plus absorbed. */
