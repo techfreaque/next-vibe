@@ -648,6 +648,8 @@ export const translations: typeof enTranslations = {
       "Tento chat obsahuje viac obrázkov, než model prijme v jednej požiadavke. Stlač „Pokračovať“: najnovšie obrázky dostane priamo, staršie ako textový popis.",
     malformedToolCall:
       "Model odoslal neplatné volanie nástroja a nástroj sa nespustil. Stlač „Pokračovať“ a model to skúsi znova.",
+    providerDurationLimit:
+      "Poskytovateľ ukončí každú požiadavku po stanovenom čase a táto odpoveď na limit narazila. Doteraz napísaný text zostal uložený. Stlač „Pokračovať“ a model ju dokončí, alebo požiadaj o kratšiu odpoveď.",
     providerBusy:
       "Model je preťažený. Skús znova o pár sekúnd alebo vyber iný model.",
     modelRetired:

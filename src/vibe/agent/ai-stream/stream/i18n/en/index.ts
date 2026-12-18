@@ -654,6 +654,8 @@ export const translations = {
       "This chat holds more images than this model takes in one request. Press Continue: the newest images go to it as images, older ones as text descriptions.",
     malformedToolCall:
       "The model sent a broken tool call, so it was not run. Press Continue and it will try again.",
+    providerDurationLimit:
+      "The provider stops any request that runs past its time limit, and this answer hit it. The text written so far is saved. Press Continue to finish it, or ask for a shorter answer.",
     providerBusy:
       "This model is overloaded right now. Retry in a few seconds or pick another model.",
     modelRetired:

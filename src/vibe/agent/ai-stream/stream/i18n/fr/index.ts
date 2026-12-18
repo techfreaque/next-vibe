@@ -655,6 +655,8 @@ export const translations: typeof enTranslations = {
       "Cette conversation contient plus d'images que le modèle n'en accepte par requête. Cliquez sur Continuer : il recevra les plus récentes telles quelles et les plus anciennes sous forme de description textuelle.",
     malformedToolCall:
       "Le modèle a envoyé un appel d'outil invalide, il n'a donc pas été exécuté. Cliquez sur Continuer et il réessaiera.",
+    providerDurationLimit:
+      "Le fournisseur coupe toute requête qui dépasse sa durée maximale, et cette réponse l'a atteinte. Le texte déjà écrit est conservé. Cliquez sur Continuer pour la terminer, ou demandez une réponse plus courte.",
     providerBusy:
       "Ce modèle est surchargé en ce moment. Réessayez dans quelques secondes ou choisissez un autre modèle.",
     modelRetired:

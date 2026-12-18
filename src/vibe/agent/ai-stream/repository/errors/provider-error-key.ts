@@ -121,6 +121,16 @@ const REASONING_BUDGET_EXHAUSTED_PATTERN =
 const IMAGE_INPUT_LIMIT_PATTERN =
   /\bimage_input_limit_exceeded\b|\bmaximum of \d+ image inputs?\b|\btoo many (?:images|image inputs)\b/i;
 
+/**
+ * The provider ended the request at its own maximum request duration
+ * (NanoGPT: "The request exceeded the maximum supported duration. Please
+ * retry.", prod 2026-12-18 fkWs, GLM 5.3 Uncensored after 29 min and 87k
+ * chars of answer). Not overload and not a dropped connection: the answer
+ * was cut at a fixed limit, so Continue (or a shorter answer) is the way out.
+ */
+const DURATION_LIMIT_PATTERN =
+  /\bexceeded the maximum (?:supported|allowed) (?:request )?duration\b/i;
+
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
   upstreamStatus?: number,
@@ -160,6 +170,9 @@ export function providerErrorTranslationKey(
   }
   if (MALFORMED_TOOL_CALL_PATTERN.test(providerErrorText)) {
     return "errors.malformedToolCall";
+  }
+  if (DURATION_LIMIT_PATTERN.test(providerErrorText)) {
+    return "errors.providerDurationLimit";
   }
   if (
     CONTENT_FILTER_PATTERN.test(providerErrorText) ||

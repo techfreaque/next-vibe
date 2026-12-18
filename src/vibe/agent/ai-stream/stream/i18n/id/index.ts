@@ -661,6 +661,8 @@ export const translations: typeof enTranslations = {
       "Chat ini berisi lebih banyak gambar daripada yang diterima model dalam satu permintaan. Tekan Lanjutkan: gambar terbaru dikirim apa adanya, gambar lama sebagai deskripsi teks.",
     malformedToolCall:
       "Model mengirim panggilan alat yang tidak valid sehingga alat tidak dijalankan. Tekan Lanjutkan agar model mencobanya lagi.",
+    providerDurationLimit:
+      "Penyedia menghentikan setiap permintaan yang melewati batas waktunya, dan jawaban ini mencapai batas itu. Teks yang sudah ditulis tetap tersimpan. Tekan Lanjutkan untuk menyelesaikannya, atau minta jawaban yang lebih singkat.",
     providerBusy:
       "Model ini sedang kewalahan. Coba lagi beberapa saat atau pilih model lain.",
     modelRetired:

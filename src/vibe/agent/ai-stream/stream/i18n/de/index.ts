@@ -619,6 +619,8 @@ export const translations: typeof enTranslations = {
       "Dieser Chat enthält mehr Bilder, als das Modell pro Anfrage annimmt. Mit „Weiter“ bekommt es die neuesten Bilder direkt, ältere als Textbeschreibung.",
     malformedToolCall:
       "Das Modell hat einen fehlerhaften Tool-Aufruf gesendet, er wurde nicht ausgeführt. Mit „Weiter“ versucht es das Modell erneut.",
+    providerDurationLimit:
+      "Der Anbieter bricht jede Anfrage nach einer festen Höchstdauer ab, und diese Antwort hat sie erreicht. Der bisherige Text bleibt erhalten. Mit „Weiter“ schreibt das Modell sie zu Ende, oder bitten Sie um eine kürzere Antwort.",
     providerBusy:
       "Dieses Modell ist gerade überlastet. Versuchen Sie es in ein paar Sekunden erneut oder wählen Sie ein anderes Modell.",
     modelRetired:

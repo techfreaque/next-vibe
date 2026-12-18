@@ -59,6 +59,15 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.providerInvalidImage");
   });
 
+  it("names the provider's request duration limit", () => {
+    // NanoGPT, prod 2026-12-18 (GLM 5.3 Uncensored after 29 min of answer).
+    expect(
+      providerErrorTranslationKey(
+        "The request exceeded the maximum supported duration. Please retry.",
+      ),
+    ).toBe("errors.providerDurationLimit");
+  });
+
   it("names a reasoning-only output budget instead of a generic stream failure", () => {
     // Gab AI, prod 2026-12-15 (Arya after a tool step).
     expect(

@@ -611,6 +611,8 @@ export const translations: typeof enTranslations = {
       "W tym czacie jest więcej obrazów, niż model przyjmuje w jednym zapytaniu. Kliknij „Kontynuuj”: najnowsze obrazy dostanie bez zmian, starsze jako opisy tekstowe.",
     malformedToolCall:
       "Model wysłał uszkodzone wywołanie narzędzia, więc nie zostało wykonane. Kliknij „Kontynuuj”, a spróbuje ponownie.",
+    providerDurationLimit:
+      "Dostawca przerywa każde zapytanie po określonym czasie i ta odpowiedź dobiła do limitu. Napisany dotąd tekst został zapisany. Kliknij „Kontynuuj”, żeby ją dokończyć, albo poproś o krótszą odpowiedź.",
     providerBusy:
       "Ten model jest teraz przeciążony. Spróbuj ponownie za kilka sekund albo wybierz inny model.",
     modelRetired:

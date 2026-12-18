@@ -660,6 +660,8 @@ export const translations: typeof enTranslations = {
       "Questa chat contiene più immagini di quante il modello ne accetti per richiesta. Premi Continua: riceverà le più recenti come immagini e le più vecchie come descrizioni testuali.",
     malformedToolCall:
       "Il modello ha inviato una chiamata a uno strumento non valida, quindi non è stata eseguita. Premi Continua e riproverà.",
+    providerDurationLimit:
+      "Il fornitore interrompe ogni richiesta che supera la sua durata massima e questa risposta l'ha raggiunta. Il testo scritto finora è salvato. Premi Continua per completarla o chiedi una risposta più breve.",
     providerBusy:
       "Questo modello è sovraccaricato in questo momento. Riprovare in pochi secondi o scegliere un altro modello.",
     modelRetired:

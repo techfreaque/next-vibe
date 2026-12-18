@@ -665,6 +665,8 @@ export const translations: typeof enTranslations = {
       "Este chat tem mais imagens do que o modelo aceita por pedido. Clique em Continuar: as mais recentes vão como imagem e as mais antigas como descrição em texto.",
     malformedToolCall:
       "O modelo enviou uma chamada inválida e a ferramenta não rodou. Clique em Continuar para tentar de novo.",
+    providerDurationLimit:
+      "O provedor encerra qualquer pedido que passa do tempo máximo, e esta resposta chegou ao limite. O texto escrito até aqui foi salvo. Clique em Continuar para terminar ou peça uma resposta mais curta.",
     providerBusy:
       "Este modelo está sobrecarregado. Tente de novo em alguns segundos ou escolha outro.",
     modelRetired:
