@@ -175,6 +175,7 @@ function buildVideoCapabilityDetail(
     supportedResolutions?: readonly string[];
     supportedFrameImages?: readonly string[];
     allowedPassthroughParameters?: readonly string[];
+    billedRefusal?: { provider: string; credits: number };
   } | null,
 ): string {
   if (!caps) {
@@ -213,10 +214,14 @@ function buildVideoCapabilityDetail(
       parts.push("supports: negative_prompt");
     }
   }
+  // Studio shows the same note before submit (mediaRefusalQuote).
+  const refusal = caps.billedRefusal
+    ? ` ${caps.billedRefusal.provider} may refuse the content; a refusal is billed at provider cost (about ${String(caps.billedRefusal.credits)} credits for a default clip). Say so before a borderline request.`
+    : "";
   if (parts.length === 0) {
-    return "";
+    return refusal.trim();
   }
-  return `[${parts.join(" | ")}]`;
+  return `[${parts.join(" | ")}]${refusal}`;
 }
 
 // ─── Core context fragments (priority 10–90) ─────────────────────────────────

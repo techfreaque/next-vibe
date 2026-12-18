@@ -8,6 +8,10 @@ import {
 } from "../models/commercial-use/enum";
 import { type Modality, ModelUtility } from "../models/enum";
 import {
+  type MediaRefusalQuote,
+  mediaRefusalQuote,
+} from "../models/media-refusal";
+import {
   ApiProvider,
   buildModelOptionsIndex,
   chargeForRouteCredits,
@@ -3881,6 +3885,12 @@ export interface VideoGenModelCapabilities {
   acceptsAudio: boolean;
   maxSeconds: number | null;
   resolutions: string[];
+  /**
+   * The provider that may refuse a prompt or image on this model and bills
+   * the refused job (media-refusal.ts), with what a default clip's refusal
+   * costs at provider cost; null when refusals cost nothing.
+   */
+  billedRefusal: MediaRefusalQuote | null;
 }
 
 function publicVideoRoutes(modelId: VideoGenModelId): VideoGenModelOption[] {
@@ -3926,6 +3936,11 @@ export function videoGenModelCapabilities(
     resolutions: [
       ...new Set(routes.flatMap((route) => route.supportedResolutions ?? [])),
     ],
+    billedRefusal:
+      routes
+        .map((route) => mediaRefusalQuote(route))
+        .find((quote): quote is MediaRefusalQuote => quote !== undefined) ??
+      null,
   };
 }
 
@@ -3988,6 +4003,10 @@ export function describeVideoGenModelCapabilities(
     caps.maxSeconds !== null ? `max ${String(caps.maxSeconds)}s` : null,
     caps.resolutions.length > 0 ? caps.resolutions.join("/") : null,
     contentLevelWord(caps.content),
+    // Studio shows the same note before submit (mediaRefusalQuote).
+    caps.billedRefusal
+      ? `${caps.billedRefusal.provider} may refuse the content; a refusal is billed at provider cost (about ${String(caps.billedRefusal.credits)} credits for a default clip)`
+      : null,
   ].filter((part): part is string => part !== null);
   return `${caps.id}: ${parts.join(", ")}`;
 }

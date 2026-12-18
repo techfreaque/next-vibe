@@ -59,6 +59,7 @@ import {
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
+import { mediaRefusalQuote } from "../../../models/media-refusal";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
@@ -1494,6 +1495,7 @@ async function prepareAiStream(
             supportedFrameImages: effectiveVideoGenModel.supportedFrameImages,
             allowedPassthroughParameters:
               effectiveVideoGenModel.allowedPassthroughParameters,
+            billedRefusal: mediaRefusalQuote(effectiveVideoGenModel),
           }
         : null,
     },

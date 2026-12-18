@@ -27,7 +27,7 @@ import {
   upstreamCostToCredits,
 } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
-import type { ChatModelOption } from "../../models";
+import { type ChatModelOption, customerTariffRoute } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import type { ToolExecutionContextImpl } from "../core/stream";
 
@@ -814,6 +814,39 @@ export class TokenAccumulator {
     modelConfig: UpstreamBilledModel,
     tokens: StepTokens,
   ): TurnCharge {
+    const charge = TokenAccumulator.resolveRouteCharge(
+      ctx,
+      modelConfig,
+      tokens,
+    );
+    // A route that serves first at a sibling's price (servesFirstPricedAs):
+    // the user pays the sibling's tariff for the same tokens, the real cost
+    // of the serving route stays in upstreamCost (Max 2026-12-18, Q84).
+    const customerRoute = customerTariffRoute(modelConfig);
+    if (!customerRoute || !(charge.credits > 0)) {
+      return charge;
+    }
+    return {
+      ...charge,
+      credits: calculateCreditCost(
+        customerRoute,
+        tokens.inputTokens,
+        tokens.outputTokens,
+        tokens.cachedInputTokens,
+        tokens.cacheWriteTokens,
+        tokens.imageOutputTokens ?? 0,
+        tokens.hourWriteTokens ?? 0,
+        tokens.requestStartedAt,
+        tokens.promptCountKnown,
+      ),
+    };
+  }
+
+  private static resolveRouteCharge(
+    ctx: TokenCounters,
+    modelConfig: UpstreamBilledModel,
+    tokens: StepTokens,
+  ): TurnCharge {
     const gabQuota =
       modelConfig.apiProvider === ApiProvider.GAB_AI &&
       ctx.gabQuotaCredits?.length
@@ -824,7 +857,7 @@ export class TokenAccumulator {
       const regularSteps = ctx.tokenStepCount - steps;
       const regular =
         regularSteps > 0
-          ? TokenAccumulator.resolveCharge(
+          ? TokenAccumulator.resolveRouteCharge(
               {
                 ...ctx,
                 tokenStepCount: regularSteps,

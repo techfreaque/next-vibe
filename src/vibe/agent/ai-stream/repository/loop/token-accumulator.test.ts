@@ -27,6 +27,7 @@ import {
 import {
   ChatModelId,
   type ChatModelOption,
+  chatModelOptionsPool,
   getChatModelById,
 } from "../../models";
 import {
@@ -1411,5 +1412,65 @@ describe("resolveMediaCharge (image / video / music)", () => {
         fromUpstreamCost: false,
       });
     }
+  });
+});
+
+describe("route serving first at a sibling's price", () => {
+  // Max 2026-12-18 (Q84): GLM 5.3 Uncensored serves on OpenUncensored first,
+  // the user keeps paying the NanoGPT tariff, the real OU cost stays recorded.
+  const glmRoute = (apiProvider: ApiProvider): ChatModelOption => {
+    const option = chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === ChatModelId.GLM_5_3_UNCENSORED &&
+        candidate.apiProvider === apiProvider,
+    );
+    if (!option) {
+      return expect.unreachable(`missing GLM 5.3 Uncensored ${apiProvider}`);
+    }
+    return option;
+  };
+  const tokens = {
+    inputTokens: 40_000,
+    outputTokens: 12_000,
+    cachedInputTokens: 10_000,
+    cacheWriteTokens: 0,
+  };
+
+  it("charges the NanoGPT tariff while OpenUncensored's measured cost stays the upstream cost", () => {
+    const ou = glmRoute(ApiProvider.OPENUNCENSORED);
+    const nano = glmRoute(ApiProvider.NANO_GPT);
+    const ctx: TokenCounters = {
+      ...TokenAccumulator.emptyCounters(),
+      tokenStepCount: 1,
+      upstreamCostUsd: 0.06,
+      upstreamCostSteps: 1,
+    };
+    const charge = TokenAccumulator.resolveCharge(ctx, ou, tokens);
+    const nanoCredits = calculateCreditCost(
+      nano,
+      tokens.inputTokens,
+      tokens.outputTokens,
+      tokens.cachedInputTokens,
+      tokens.cacheWriteTokens,
+    );
+    expect(charge.credits).toBe(nanoCredits);
+    expect(charge.credits).toBeLessThan(upstreamCostToCredits(0.06, ou));
+    expect(charge.upstreamCost).toMatchObject({
+      upstreamCostUsd: 0.06,
+      billingBasis: "upstream_cost",
+    });
+  });
+
+  it("leaves the NanoGPT route on its own measured cost", () => {
+    const nano = glmRoute(ApiProvider.NANO_GPT);
+    const ctx: TokenCounters = {
+      ...TokenAccumulator.emptyCounters(),
+      tokenStepCount: 1,
+      upstreamCostUsd: 0.03,
+      upstreamCostSteps: 1,
+    };
+    expect(TokenAccumulator.resolveCharge(ctx, nano, tokens).credits).toBe(
+      upstreamCostToCredits(0.03, nano),
+    );
   });
 });

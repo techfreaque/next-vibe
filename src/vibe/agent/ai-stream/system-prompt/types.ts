@@ -126,6 +126,8 @@ export interface MediaCapabilitiesParams {
     supportedResolutions?: readonly string[];
     supportedFrameImages?: readonly string[];
     allowedPassthroughParameters?: readonly string[];
+    /** The provider that may refuse content and bills the refusal (media-refusal.ts). */
+    billedRefusal?: { provider: string; credits: number };
   } | null;
 }
 

@@ -633,6 +633,8 @@ export async function checkMediaBalance(
  */
 export function chargeMediaGeneration(params: {
   apiProvider: ApiProvider;
+  /** The serving route's model: a route can carry its own markup. */
+  providerModel?: string;
   upstreamCostUsd: number | undefined;
   listedCredits: number;
   reportsUpstreamCost: boolean;
@@ -643,7 +645,7 @@ export function chargeMediaGeneration(params: {
   const charge = resolveMediaCharge(
     params.upstreamCostUsd,
     params.listedCredits,
-    params.apiProvider,
+    { apiProvider: params.apiProvider, providerModel: params.providerModel },
   );
   if (!charge.fromUpstreamCost && params.reportsUpstreamCost) {
     params.logger.warn(

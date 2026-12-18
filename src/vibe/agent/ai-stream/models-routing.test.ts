@@ -31,6 +31,7 @@ import {
   compareRoutesForModel,
   compareStaticPrimaryRoutes,
   chatModelOptionsPool,
+  customerTariffRoute,
   FULL_LENGTH_OUTPUT_TOKENS,
   hasReducedOutputLimit,
   getChatModelForUser,
@@ -151,24 +152,41 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("serves GLM 5.3 Uncensored on NanoGPT first since its 2026-12-01 price cut", () => {
-    // NanoGPT lists $0.55 / $1.40 (live API 2026-12-14); OpenUncensored
-    // $1.00 / $2.00 settles at x1.20. OpenUncensored stays the failover.
+  it("serves GLM 5.3 Uncensored on OpenUncensored first at the NanoGPT price", () => {
+    // Max 2026-12-18 (Q84): OpenUncensored first, NanoGPT second; the user
+    // price stays NanoGPT's ($0.55 / $1.40), we absorb OU's $1.00 / $2.00 x1.20.
     const glm = getChatModelForUser(
       ChatModelId.GLM_5_3_UNCENSORED,
       publicUser,
       withOpenUncensored,
     );
     expect(`${glm.apiProvider} ${glm.providerModel}`).toBe(
-      `${ApiProvider.NANO_GPT} z-ai/glm-5.3-uncensored`,
+      `${ApiProvider.OPENUNCENSORED} glm-5.3-uncensored`,
     );
     const failover = getChatModelForUser(
       ChatModelId.GLM_5_3_UNCENSORED,
       publicUser,
       withOpenUncensored,
-      (option) => option.apiProvider === ApiProvider.NANO_GPT,
+      (option) => option.apiProvider === ApiProvider.OPENUNCENSORED,
     );
-    expect(failover.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+    expect(`${failover.apiProvider} ${failover.providerModel}`).toBe(
+      `${ApiProvider.NANO_GPT} z-ai/glm-5.3-uncensored`,
+    );
+    // Without the OU key NanoGPT serves, and the listed price is NanoGPT's.
+    expect(
+      getChatModelForUser(ChatModelId.GLM_5_3_UNCENSORED, publicUser, directOnly)
+        .providerModel,
+    ).toBe("z-ai/glm-5.3-uncensored");
+    const listed = chatModelOptionsIndex[ChatModelId.GLM_5_3_UNCENSORED];
+    expect(`${listed?.apiProvider} ${listed?.providerModel}`).toBe(
+      `${ApiProvider.NANO_GPT} z-ai/glm-5.3-uncensored`,
+    );
+    // The user pays the NanoGPT tariff when OpenUncensored serves.
+    const tariff = customerTariffRoute(glm);
+    expect(`${tariff?.apiProvider} ${tariff?.providerModel}`).toBe(
+      `${ApiProvider.NANO_GPT} z-ai/glm-5.3-uncensored`,
+    );
+    expect(customerTariffRoute(failover)).toBeNull();
   });
 
   it("never routes to OpenUncensored without its key", () => {
@@ -236,8 +254,12 @@ describe("cheapest route per model", () => {
 
   it("picks the cheapest settled route when OpenUncensored is configured", () => {
     const expected = [
+      // Serves first at the NanoGPT price (servesFirstPricedAs), though
       // NanoGPT $0.55 / $1.40 undercuts OpenUncensored $1.00 / $2.00 x1.20.
-      { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.NANO_GPT },
+      {
+        id: ChatModelId.GLM_5_3_UNCENSORED,
+        provider: ApiProvider.OPENUNCENSORED,
+      },
       {
         id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
         provider: ApiProvider.OPENUNCENSORED,

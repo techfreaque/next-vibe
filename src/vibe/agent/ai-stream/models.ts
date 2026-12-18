@@ -116,6 +116,47 @@ function isPreferredRoute(p: ChatProviderConfig): boolean {
   return "preferred" in p && p.preferred === true;
 }
 
+/** True for a route that serves before cheaper routes (`preferred` or `servesFirstPricedAs`). */
+function servesFirst(p: ChatProviderConfig): boolean {
+  return (
+    isPreferredRoute(p) ||
+    ("servesFirstPricedAs" in p && p.servesFirstPricedAs !== undefined)
+  );
+}
+
+/**
+ * The route whose tariff the user pays when `option` serves: the sibling
+ * route named by its `servesFirstPricedAs` (the first of that provider in
+ * routing order), or null when the route charges its own price.
+ */
+export function customerTariffRoute(option: {
+  id: string;
+  apiProvider: ApiProvider;
+  providerModel: string;
+}): ChatModelOption | null {
+  // The index is keyed by plain id strings: it types the id for the lookups.
+  const modelId = chatModelOptionsIndex[option.id]?.id;
+  const def = modelId ? chatModelDefinitions[modelId] : undefined;
+  const route = def?.providers.find(
+    (p) =>
+      p.apiProvider === option.apiProvider &&
+      p.providerModel === option.providerModel,
+  );
+  const pricedAs =
+    route && "servesFirstPricedAs" in route
+      ? route.servesFirstPricedAs
+      : undefined;
+  if (pricedAs === undefined) {
+    return null;
+  }
+  return (
+    chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === modelId && candidate.apiProvider === pricedAs,
+    ) ?? null
+  );
+}
+
 /**
  * True for a flat-rate plan route (`quotaFirst`): it leads a turn only while
  * its provider's plan quota is above the reserve (getChatModelForUser).
@@ -214,7 +255,7 @@ export function compareRoutesForModel(
   return (a, b) =>
     Number(hasReducedOutputLimit(def, a)) -
       Number(hasReducedOutputLimit(def, b)) ||
-    Number(isPreferredRoute(b)) - Number(isPreferredRoute(a)) ||
+    Number(servesFirst(b)) - Number(servesFirst(a)) ||
     compareRoutesByPrice(a, b);
 }
 

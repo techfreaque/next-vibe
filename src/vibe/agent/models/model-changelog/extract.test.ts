@@ -337,6 +337,51 @@ describe("model changelog extraction", () => {
     ).toEqual([]);
   });
 
+  test("a route markup override reprices only its own routes", () => {
+    // Max 2026-12-18 (Q88): Grok video on OpenRouter drops the OpenRouter
+    // failed-attempt buffer and prices at the standard markup.
+    const factors = parsePriceFactors({
+      constants:
+        "export const STANDARD_MARKUP_PERCENTAGE = 0.6;\nexport const OPENROUTER_MARKUP_PERCENTAGE = 0.65;\n",
+      openUncensored: "",
+      models: [
+        "export const ROUTE_MARKUP_PERCENTAGES: Readonly<",
+        "  Partial<Record<ApiProvider, Readonly<Record<string, number>>>>",
+        "> = {",
+        "  [ApiProvider.OPENROUTER]: {",
+        '    "x/grok": STANDARD_MARKUP_PERCENTAGE,',
+        "  },",
+        "};",
+      ].join("\n"),
+      video: "",
+    });
+    expect(factors.markupByRoute).toEqual({ OPENROUTER: { "x/grok": 0.6 } });
+    const files = [
+      registry([
+        { key: "G", id: "grok", name: "Grok", input: 1, output: 2 },
+        { key: "O", id: "other", name: "Other", input: 1, output: 2 },
+      ]),
+    ];
+    const before: PriceFactors = {
+      ...IDENTITY_PRICE_FACTORS,
+      markup: 0.6,
+      markupByProvider: { OPENROUTER: 0.65 },
+    };
+    const events = diffSnapshots(
+      buildSnapshot(files, before),
+      buildSnapshot(files, { ...before, markupByRoute: factors.markupByRoute }),
+      "2026-12-18",
+      "f03",
+    );
+    expect(events.map((e) => `${e.type}:${e.modelId}`)).toEqual([
+      "repriced:grok",
+    ]);
+    expect(events[0]?.priceChanges).toEqual([
+      { metric: "input", from: 1.65, to: 1.6 },
+      { metric: "output", from: 3.3, to: 3.2 },
+    ]);
+  });
+
   test("drops a repricing reverted within the revert window, keeps later real moves", () => {
     const moved = (
       date: string,

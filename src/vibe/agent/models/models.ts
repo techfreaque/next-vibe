@@ -203,6 +203,45 @@ export function getProviderMarkupFactor(apiProvider?: string): number {
 }
 
 /**
+ * Markup of single routes that differs from their provider's, keyed by
+ * provider and providerModel prefix. The model changelog diffs it like a
+ * list price.
+ * - OpenRouter xAI Grok Imagine video: refusals are billed at provider cost
+ *   (media-refusal.ts), so the OpenRouter failed-attempt buffer in
+ *   OPENROUTER_MARKUP_PERCENTAGE is dropped for these routes (Max
+ *   2026-12-18, Q88; buffer set on his Q28).
+ */
+export const ROUTE_MARKUP_PERCENTAGES: Readonly<
+  Partial<Record<ApiProvider, Readonly<Record<string, number>>>>
+> = {
+  [ApiProvider.OPENROUTER]: {
+    "x-ai/grok-imagine-video": STANDARD_MARKUP_PERCENTAGE,
+  },
+};
+
+/** Markup factor of one route: its own override, else its provider's. */
+export function getRouteMarkupFactor(route: {
+  apiProvider?: ApiProvider;
+  providerModel?: string;
+}): number {
+  const { apiProvider, providerModel } = route;
+  const overrides =
+    apiProvider === undefined
+      ? undefined
+      : ROUTE_MARKUP_PERCENTAGES[apiProvider];
+  const key =
+    overrides && providerModel
+      ? Object.keys(overrides).find((prefix) =>
+          providerModel.startsWith(prefix),
+        )
+      : undefined;
+  const override = key === undefined ? undefined : overrides?.[key];
+  return override === undefined
+    ? getProviderMarkupFactor(apiProvider)
+    : 1 + override;
+}
+
+/**
  * Free credits per paid-price credit (<= 1): the free tier keeps the
  * pre-ramp markup, so a charge drawn from free credits costs this share of
  * its listed credits. 1 while the paid markup equals the free markup.
@@ -377,6 +416,15 @@ export interface ModelProviderConfigTokenBased {
    * the price the preferred route charges. Price order decides the rest.
    */
   preferred?: true;
+  /**
+   * A decided route that serves this model first (like `preferred`) while
+   * the user pays what the named sibling route of the same model charges for
+   * the same tokens: the turn charge uses that sibling's tariff, the real
+   * cost of this route stays in the ledger, the difference is ours. Never the
+   * listed price (the sibling stays the static primary). Max 2026-12-18
+   * (Q84): GLM 5.3 Uncensored on OpenUncensored at the NanoGPT price.
+   */
+  servesFirstPricedAs?: ApiProvider;
   /**
    * A flat-rate plan route (Gab Plus: monthly credits that expire unused):
    * it serves this model first while its provider's plan quota is above the
@@ -1237,10 +1285,10 @@ export function roundMediaCost(v: number): number {
  */
 export function chargeForProviderCredits(
   providerCredits: number,
-  apiProvider?: ApiProvider,
+  route?: PricedRoute,
 ): number {
   return roundMediaCost(
-    providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, apiProvider),
+    providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, route),
   );
 }
 
@@ -1262,10 +1310,11 @@ export function routeRetailCredits(
   route: RetailPriceRoute,
   providerCredits: number,
 ): number {
-  return providerUsdToCredits(
-    providerCredits * CREDIT_VALUE_USD * getRouteFailedJobFactor(route),
-    route.apiProvider,
-  );
+  // A route prices with its failed-job factor, funding factor and own markup.
+  return providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, {
+    apiProvider: route.apiProvider,
+    providerModel: route.providerModel,
+  });
 }
 
 /**
@@ -1288,7 +1337,7 @@ export function chargeForRouteCredits(
 export function resolveMediaCharge(
   upstreamCostUsd: number | undefined,
   listedCredits: number,
-  apiProvider?: ApiProvider,
+  route?: PricedRoute,
 ): { credits: number; fromUpstreamCost: boolean } {
   if (
     upstreamCostUsd !== undefined &&
@@ -1298,7 +1347,7 @@ export function resolveMediaCharge(
     return {
       credits: chargeForProviderCredits(
         upstreamCostUsd / CREDIT_VALUE_USD,
-        apiProvider,
+        route,
       ),
       fromUpstreamCost: true,
     };
@@ -1565,7 +1614,9 @@ export function providerUsdToCredits(usd: number, route?: PricedRoute): number {
   return (
     (usd / CREDIT_VALUE_USD) *
     routeCostFactor(route) *
-    getProviderMarkupFactor(pricedProvider(route))
+    (route === undefined || typeof route === "string"
+      ? getProviderMarkupFactor(route)
+      : getRouteMarkupFactor(route))
   );
 }
 

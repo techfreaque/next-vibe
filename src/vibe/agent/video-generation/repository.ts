@@ -1310,6 +1310,7 @@ export class VideoGenerationRepository {
         (videoModel !== quotedVideoModel ? creditCost : undefined) ??
         chargeMediaGeneration({
           apiProvider: videoModel.apiProvider,
+          providerModel: videoModel.providerModel,
           upstreamCostUsd: generated.upstreamCostUsd,
           listedCredits: creditCost,
           reportsUpstreamCost:

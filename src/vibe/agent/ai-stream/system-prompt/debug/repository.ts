@@ -34,6 +34,7 @@ import {
   type ImageGenModelSelection,
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
+import { mediaRefusalQuote } from "../../../models/media-refusal";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
@@ -223,6 +224,7 @@ export async function buildDebugSystemPrompt({
                     effectiveVideoGenModel.supportedFrameImages,
                   allowedPassthroughParameters:
                     effectiveVideoGenModel.allowedPassthroughParameters,
+                  billedRefusal: mediaRefusalQuote(effectiveVideoGenModel),
                 }
               : null,
           },

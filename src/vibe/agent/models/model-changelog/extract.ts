@@ -48,6 +48,8 @@ export interface PriceFactors {
   /** STANDARD_MARKUP_PERCENTAGE (0.6 = +60%) */
   markup: number;
   markupByProvider: Readonly<Record<string, number>>;
+  /** Markup of single routes (ROUTE_MARKUP_PERCENTAGES): provider, then providerModel prefix. */
+  markupByRoute?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** Funding factor per provider: every price path. */
   funding: Readonly<Record<string, number>>;
   /** Settlement factor per provider: token tariffs only. */
@@ -256,11 +258,32 @@ export function parsePriceFactors(texts: PriceFactorTexts): PriceFactors {
     }
   }
 
+  const markupByRoute: Record<string, Record<string, number>> = {};
+  const routeMarkups = declarationBody(models, "ROUTE_MARKUP_PERCENTAGES");
+  if (routeMarkups !== null) {
+    for (const match of routeMarkups.matchAll(
+      /\[ApiProvider\.(\w+)\]:\s*\{([^}]*)\}/g,
+    )) {
+      const routes: Record<string, number> = {};
+      for (const entry of match[2].matchAll(/"([^"]+)":\s*([\w.]+)/g)) {
+        const literal = Number(entry[2]);
+        const value = Number.isFinite(literal)
+          ? literal
+          : constants.get(entry[2]);
+        if (value !== undefined) {
+          routes[entry[1]] = value;
+        }
+      }
+      markupByRoute[match[1]] = routes;
+    }
+  }
+
   const openRouterMarkup = constants.get("OPENROUTER_MARKUP_PERCENTAGE");
   return {
     markup: constants.get("STANDARD_MARKUP_PERCENTAGE") ?? 0,
     markupByProvider:
       openRouterMarkup === undefined ? {} : { OPENROUTER: openRouterMarkup },
+    ...(Object.keys(markupByRoute).length > 0 ? { markupByRoute } : {}),
     funding,
     settlement,
     failedJob,
@@ -280,7 +303,18 @@ function userPrice(
   providerModel: string | undefined,
   factors: PriceFactors,
 ): number {
+  const routeMarkups =
+    apiProvider === undefined
+      ? undefined
+      : factors.markupByRoute?.[apiProvider];
+  const routeKey =
+    routeMarkups && providerModel !== undefined
+      ? Object.keys(routeMarkups).find((prefix) =>
+          providerModel.startsWith(prefix),
+        )
+      : undefined;
   const markup =
+    (routeKey === undefined ? undefined : routeMarkups?.[routeKey]) ??
     (apiProvider ? factors.markupByProvider[apiProvider] : undefined) ??
     factors.markup;
   let price = listed * (1 + markup);

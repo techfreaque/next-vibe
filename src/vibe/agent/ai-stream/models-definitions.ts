@@ -711,11 +711,13 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 32768, // updated: 2026-12-09 from venice-api
       },
       {
-        // OpenUncensored (cheapest online tool host); used when configured and cheapest.
+        // Max 2026-12-18 (Q84): OpenUncensored serves first, NanoGPT is its
+        // failover; users keep paying the NanoGPT price, we absorb the rest.
         id: ChatModelId.GLM_5_3_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "glm-5.3-uncensored",
         creditCost: calculateCreditCost,
+        servesFirstPricedAs: ApiProvider.NANO_GPT,
         inputTokenCost: 1, // updated: 2026-12-12 from openuncensored-api
         outputTokenCost: 2, // updated: 2026-12-12 from openuncensored-api
         cacheReadTokenCost: 0.25, // updated: 2026-12-12 from openuncensored-api
