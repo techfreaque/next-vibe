@@ -552,3 +552,26 @@ describe("OpenRouter affordable max_tokens retry", () => {
     expect(await response.text()).toContain("can only afford 256");
   });
 });
+
+describe("event-loop fairness", () => {
+  it("lets timers run while it works through a large buffered burst", async () => {
+    // Thousands of events already buffered: without slicing, every read
+    // resolves by microtask and the whole burst runs as one task
+    // (prod 5UNrcYvCAyAOhAvx).
+    const events = [
+      ...words("Chutes", CLEAN_ANSWER.repeat(40)),
+      finish("Chutes"),
+    ];
+    let timerTicks = 0;
+    const ticker = setInterval(() => {
+      timerTicks++;
+    }, 1);
+    try {
+      const text = await run(fakeFetch([() => sse(events)]), false);
+      expect(text).toContain("[DONE]");
+    } finally {
+      clearInterval(ticker);
+    }
+    expect(timerTicks).toBeGreaterThan(0);
+  });
+});

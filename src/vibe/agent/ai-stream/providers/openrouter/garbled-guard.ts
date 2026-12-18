@@ -383,6 +383,21 @@ interface HeldEvent {
   readonly chars: number;
 }
 
+/**
+ * Longest stretch of back-to-back event handling before the guard yields to
+ * the event loop. Buffered SSE events resolve through microtasks only, so a
+ * large burst ran as one task (prod 5UNrcYvCAyAOhAvx 2026-12-18 08:26: 161 ms
+ * of CPU in this loop and the detector, an event-loop lag warning for every
+ * request on the node).
+ */
+const EVENT_SLICE_MS = 20;
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
 async function* guardStream(
   first: ReadableStream<Uint8Array>,
   attempt: AbortController,
@@ -415,7 +430,7 @@ async function* guardStream(
       if (!next || (!all && heldChars - next.chars < TRAILING_HOLD_CHARS)) {
         return;
       }
-      held = held.slice(1);
+      held.shift();
       heldChars -= next.chars;
       if (next.chars > 0) {
         textForwarded = true;
@@ -425,8 +440,13 @@ async function* guardStream(
   }
 
   const events = readSseEvents(first);
+  let sliceStartedAt = performance.now();
   try {
     while (true) {
+      if (performance.now() - sliceStartedAt >= EVENT_SLICE_MS) {
+        await yieldToEventLoop();
+        sliceStartedAt = performance.now();
+      }
       const next = await events.next().catch((error) => ({
         error: error instanceof Error ? error : parseError(error),
       }));
