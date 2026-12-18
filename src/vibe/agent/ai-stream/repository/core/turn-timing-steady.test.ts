@@ -1135,6 +1135,40 @@ it("does not flag a long-running cortex-exec shell command as slow framework too
   );
 });
 
+it.each([
+  ["execute-tool", { toolName: "await-task", input: { taskId: "task-1" } }],
+  ["await-task", { taskId: "task-1" }],
+] as const)(
+  "does not flag waiting for a background task (%s) as slow framework tool execution",
+  (toolName, input) => {
+    // Prod 2026-12-17 (92utfsQ3): a 262 s await-task warned as our own slow
+    // tool execution; the awaited task's work is timed by its own run.
+    const timing = new TurnTiming(0);
+    timing.startStep(0);
+    timing.sdkStepEnded(
+      0,
+      267_000,
+      4_900,
+      { "await-call": 262_091 },
+      {
+        toolCalls: [{ toolCallId: "await-call", toolName, input }],
+        content: [],
+      },
+    );
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "nano-gpt",
+      undefined,
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.anything(),
+    );
+  },
+);
+
 function logMediaTool(
   attempt: {
     provider: string;

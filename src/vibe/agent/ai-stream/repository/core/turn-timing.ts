@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import type { StepResult, ToolSet } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { takeRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -1530,9 +1531,14 @@ export class TurnTiming {
       // A nested AI run or admin shell command (cortex-exec) is external work
       // the model asked to execute, not our framework tool-dispatch overhead
       // (prod 6132f843: 154 s ai-run; prod 6h9T3b_PLJxG34OK: 60.5 s cortex-exec).
+      // await-task waits for a background task the model started; that
+      // task's work is timed by its own run (prod 2026-12-17 92utfsQ3: 262 s
+      // await-task warned as our slow tool execution).
       const toolTarget = step.longestToolTarget ?? step.longestToolName;
       const externalWorkTool =
-        toolTarget === AI_RUN_ALIAS || toolTarget === CORTEX_EXEC_ALIAS;
+        toolTarget === AI_RUN_ALIAS ||
+        toolTarget === CORTEX_EXEC_ALIAS ||
+        toolTarget === AWAIT_TASK_ALIAS;
       const media = this.mediaToolTimings.get(step.index);
       if (media && "attempts" in media && step.longestToolMs !== undefined) {
         considerSequentialMedia(
