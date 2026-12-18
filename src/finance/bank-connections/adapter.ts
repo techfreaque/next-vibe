@@ -42,6 +42,8 @@ export type BankFeedFailureEvidence = {
   row?: number;
   /** Zod issue paths and codes (field names and indexes only, no values). */
   issues?: string;
+  /** Why an amount did not parse, by shape only (never the amount). */
+  amountShape?: "too-many-decimals" | "too-many-digits" | "unparsable";
 };
 
 export type BankFeedResult<T> =

@@ -95,8 +95,18 @@ describe("Enable Banking read access",()=>{
     expect(enableBankingPage({ transactions: [{ ...txn, transaction_amount: { ...cash, amount: "n/a" } }] })).toEqual({
       success: false,
       reason: "invalidResponse",
-      evidence: { check: "booked-amount", row: 0 },
+      evidence: { check: "booked-amount", row: 0, amountShape: "unparsable" },
     });
+    expect(enableBankingPage({ transactions: [{ ...txn, transaction_amount: { ...cash, amount: "1.23456" } }] })).toEqual({
+      success: false,
+      reason: "invalidResponse",
+      evidence: { check: "booked-amount", row: 0, amountShape: "too-many-decimals" },
+    });
+    // gbsWiZlXhRmXUrKU: a booked zero movement moves no money and no longer fails the window
+    const zero = enableBankingPage({
+      transactions: [txn, { ...txn, transaction_amount: { ...cash, amount: "0.00" } }, txn],
+    });
+    expect(zero.success && zero.data.rows.length).toBe(2);
     const adapter = createEnableBankingAdapter(app, pem, app, async () =>
       Response.json({ transactions: [{ ...txn, booking_date: "2026-01-05T00:00:00Z" }] }),
     );

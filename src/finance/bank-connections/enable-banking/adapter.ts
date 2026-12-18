@@ -6,6 +6,7 @@ import { statementAmount } from "../../bank/statement-format";
 import type {
   BankBalanceResult,
   BankFeedAdapter,
+  BankFeedFailureEvidence,
   BankFeedPage,
   BankFeedResult,
   BankFeedRow,
@@ -158,6 +159,22 @@ export function enableBankingBalance(
   };
 }
 
+/** Shape of an amount `statementAmount` rejected; no digits leave here. */
+function amountShape(
+  value: string,
+): NonNullable<BankFeedFailureEvidence["amountShape"]> {
+  const match = /^[+-]?(\d+)(?:\.(\d+))?$/u.exec(value.trim());
+  if (!match) {
+    return "unparsable";
+  }
+  return (match[2]?.length ?? 0) > 4 ? "too-many-decimals" : "too-many-digits";
+}
+
+/** A booked zero movement (e.g. a card check) changes no balance. */
+function isZeroAmount(value: string): boolean {
+  return statementAmount(value.replace(/^[+-]/u, ""), ".", true) === "0.0000";
+}
+
 function signedAmount(value: string, debit: boolean): string | undefined {
   const amount = statementAmount(value.replace(/^[+-]/u, ""), ".");
   if (!amount) {
@@ -182,16 +199,22 @@ export function enableBankingPage(
     if (txn.status !== "BOOK") {
       continue;
     }
+    if (isZeroAmount(txn.transaction_amount.amount)) {
+      continue;
+    }
     const debit = txn.credit_debit_indicator === "DBIT";
     const amount = signedAmount(txn.transaction_amount.amount, debit);
     if (!amount || !txn.booking_date) {
       return {
         success: false,
         reason: "invalidResponse",
-        evidence: {
-          check: amount ? "booking-date" : "booked-amount",
-          row: index,
-        },
+        evidence: amount
+          ? { check: "booking-date", row: index }
+          : {
+              check: "booked-amount",
+              row: index,
+              amountShape: amountShape(txn.transaction_amount.amount),
+            },
       };
     }
     const instructed = txn.exchange_rate?.instructed_amount;
