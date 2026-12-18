@@ -246,15 +246,13 @@ export function isForeignProxyRateLimitResponse(params: {
 }
 
 /**
- * Opera's built-in proxy / carrier NAT can answer a hidden `analytics/web-vitals`
- * beacon with a 504 HTML timeout page that never reached our edge (prod
- * `kRmoC-zzJUoQoJTQ`: 30.8 s, `text/html`, no CORS/edge/app headers). The
- * web-vitals reporter keeps the batch and flushes it again on the next send.
- * Real edge 504s and all user-facing endpoints stay at error level.
+ * A 504 HTML timeout page that never reached our edge: no CORS, edge,
+ * app request id, upstream or powered-by headers and no Caddy hop (prod
+ * `kRmoC-zzJUoQoJTQ` web vitals, `Lumuw-Wzw_Xn60KS` help-tool read: Opera's
+ * built-in proxy / data saver answered after 30 s). Our edge always stamps
+ * its request id and timing, so a real edge 504 never matches.
  */
-export function isForeignProxyGatewayTimeoutWebVitalsResponse(params: {
-  endpointPath: string;
-  method: string;
+export function isForeignProxyGatewayTimeoutResponse(params: {
   status: number;
   contentType: string | null;
   responseType: Response["type"];
@@ -269,8 +267,6 @@ export function isForeignProxyGatewayTimeoutWebVitalsResponse(params: {
   servedBy: string | null;
 }): boolean {
   return (
-    params.endpointPath === "analytics/web-vitals" &&
-    params.method === "POST" &&
     params.status === 504 &&
     params.responseType === "basic" &&
     params.contentType !== null &&
@@ -284,5 +280,23 @@ export function isForeignProxyGatewayTimeoutWebVitalsResponse(params: {
     params.poweredBy === null &&
     params.servedBy === null &&
     (params.via === null || !/\bcaddy\b/i.test(params.via))
+  );
+}
+
+/**
+ * Such a foreign 504 on a hidden `analytics/web-vitals` beacon: the web-vitals
+ * reporter keeps the batch and flushes it again on the next send. Reads are
+ * read again (lost-read-report.ts); every other endpoint stays an error.
+ */
+export function isForeignProxyGatewayTimeoutWebVitalsResponse(
+  params: Parameters<typeof isForeignProxyGatewayTimeoutResponse>[0] & {
+    endpointPath: string;
+    method: string;
+  },
+): boolean {
+  return (
+    params.endpointPath === "analytics/web-vitals" &&
+    params.method === "POST" &&
+    isForeignProxyGatewayTimeoutResponse(params)
   );
 }

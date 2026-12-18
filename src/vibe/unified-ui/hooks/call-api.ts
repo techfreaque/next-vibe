@@ -94,6 +94,7 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   isContentBlockedWebVitalsResponse,
+  isForeignProxyGatewayTimeoutResponse,
   isForeignProxyGatewayTimeoutWebVitalsResponse,
   isForeignProxyRateLimitResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
@@ -475,6 +476,11 @@ interface CallDiagnostics {
   alreadyLogged?: boolean;
   /** Non-JSON GET failure held until its retry settles (prod nunLuzzjIudEUUL0). */
   deferredNonJsonDetails?: Record<string, LoggerMetadata>;
+  /**
+   * The non-JSON answer was a foreign proxy's 504 page (never reached our
+   * edge): for a read that is no HTTP response from us.
+   */
+  foreignProxyGatewayTimeout?: boolean;
   unexpectedHttpError?: boolean;
   /** Sent as x-request-id; the server stamps it on its rows for this call. */
   requestId: string;
@@ -1637,10 +1643,54 @@ function reportApiFailure(
     return;
   }
   if (diag.deferredNonJsonDetails !== undefined) {
-    logger.error("callApi: non-JSON response", {
+    const nonJson = {
       ...diag.deferredNonJsonDetails,
       ...retryEvidence,
-    });
+    };
+    // A foreign proxy's 504 page (Opera data saver, carrier proxy) never
+    // reached our edge (prod Lumuw-Wzw_Xn60KS: help-tool read, 30.4 s, retry
+    // 504 again after 30.0 s): the read is read again like a lost one and
+    // only reported if that does not recover it (lost-read-report.ts).
+    // A retry our edge answered is our own failure: reported as before.
+    const retryReachedEdge = Object.entries(retryEvidence).some(
+      ([key, value]) =>
+        (key === "retryEdgeRequestId" || key === "retryEdgeTimingNode") &&
+        value !== null,
+    );
+    if (
+      readKey !== null &&
+      endpoint.method === Methods.GET &&
+      diag.foreignProxyGatewayTimeout === true &&
+      !retryReachedEdge &&
+      holdLostReadReport(readKey, (settlement) => {
+        const settled = {
+          ...nonJson,
+          lostReadAttempts: settlement.lostAttempts,
+          lostReadSettledBy: settlement.recovered
+            ? "read-succeeded"
+            : settlement.reason,
+          lostReadSettlingRequestId: settlement.requestId,
+          lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
+        };
+        if (settlement.recovered) {
+          logger.info(
+            OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+            settled,
+          );
+          return;
+        }
+        if (settlement.reason === "left-unseen") {
+          logger.info(OperationalOutcome.HTTP_READ_LEFT_UNSEEN, settled);
+          onTransportFailureReported?.(diag.requestId);
+          return;
+        }
+        logger.error("callApi: non-JSON response", settled);
+        onTransportFailureReported?.(diag.requestId);
+      })
+    ) {
+      return;
+    }
+    logger.error("callApi: non-JSON response", nonJson);
     onTransportFailureReported?.(diag.requestId);
     return;
   }
@@ -2490,10 +2540,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     if (!reportedOnPagehide) {
       reportFailure(result, diag, durationMs);
     }
+    // A foreign proxy's 504 page on a read is no response from us either.
     const lostBeforeResponse =
-      interruptedResponse &&
-      diag.phase === "fetch" &&
-      (diag.status ?? null) === null;
+      (interruptedResponse &&
+        diag.phase === "fetch" &&
+        (diag.status ?? null) === null) ||
+      (endpoint.method === Methods.GET &&
+        diag.foreignProxyGatewayTimeout === true);
     const lostReadBody =
       endpoint.method === Methods.GET &&
       diag.phase === "response-body" &&
@@ -3143,6 +3196,22 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         // retry answers 200 JSON, reportApiFailure logs HTTP_RETRY instead of
         // an eager error on a recovered transient gateway page (prod nunLuzzjIudEUUL0).
         diag.deferredNonJsonDetails = nonJsonDetails;
+        diag.foreignProxyGatewayTimeout =
+          !body.networkFilter &&
+          isForeignProxyGatewayTimeoutResponse({
+            status: response.status,
+            contentType,
+            responseType: response.type,
+            hasVibeCors,
+            haUpstreamObserved,
+            edgeRequestId,
+            edgeTimingNode,
+            proxyTimingStage,
+            responseRequestId,
+            via,
+            poweredBy,
+            servedBy,
+          });
       } else {
         logger.error("callApi: non-JSON response", nonJsonDetails);
         diag.alreadyLogged = true;

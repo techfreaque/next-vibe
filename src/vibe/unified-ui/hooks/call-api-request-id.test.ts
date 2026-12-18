@@ -6460,6 +6460,94 @@ describe("request id propagation", () => {
     );
   });
 
+  it("reads a foreign proxy's 504 page again instead of reporting it (prod Lumuw-Wzw_Xn60KS)", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: (): void => {},
+        removeEventListener: (): void => {},
+      },
+    });
+    globalThis.__vibeLostReadReports = undefined;
+    try {
+      const { callApi } = await import("./call-api");
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
+      const rows: LogRow[] = [];
+      const user = {
+        isPublic: true as const,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      };
+      // Opera's proxy: HTML 504 after 30 s, none of our edge or app headers.
+      const proxyTimeout = (): Response => {
+        const response = new Response(
+          "<html><title>504 Gateway Timeout</title></html>",
+          { status: 504, headers: { "content-type": "text/html" } },
+        );
+        // A same-origin browser fetch answers with a basic response.
+        Object.defineProperty(response, "type", { value: "basic" });
+        return response;
+      };
+      queuedResponses.push(proxyTimeout(), proxyTimeout());
+      const lost = await callApi<CreateApiEndpointAny>(
+        helpDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        {},
+        undefined,
+        undefined,
+        { refetchesOnReconnect: true },
+      );
+      expect(lost.success).toBe(false);
+      expect(lost.success === false && lost.noHttpResponse).toBe(true);
+      expect(
+        rows.filter((row) => row.message === "callApi: non-JSON response"),
+      ).toHaveLength(0);
+
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: helpDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const again = await callApi<CreateApiEndpointAny>(
+        helpDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        {},
+        undefined,
+        undefined,
+        { refetchesOnReconnect: true },
+      );
+      expect(again.success).toBe(true);
+      expect(
+        rows.filter((row) => row.message === "callApi: non-JSON response"),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+      globalThis.__vibeLostReadReports = undefined;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
   it.each([
     { scenario: "recovered", recovered: true, instanceId: undefined },
     { scenario: "default instance", recovered: false, instanceId: undefined },
