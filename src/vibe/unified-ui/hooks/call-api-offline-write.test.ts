@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isOfflineUnsentWrite } from "./call-api";
+import { isOfflineUnsentWrite, isUnreadCreditRefusal } from "./call-api";
 
 describe("isOfflineUnsentWrite (prod H--Lb9H34NFqWjdB)", () => {
   const offlineUnsent = {
@@ -42,5 +42,20 @@ describe("isOfflineUnsentWrite (prod H--Lb9H34NFqWjdB)", () => {
     expect(
       isOfflineUnsentWrite(offlineUnsent, { outcome: "failed", status: null }),
     ).toBe(false);
+  });
+});
+
+describe("isUnreadCreditRefusal (prod ziG7ios-4XqvwwHH)", () => {
+  it("takes a 402 whose body the browser lost as the credit refusal", () => {
+    expect(isUnreadCreditRefusal({ phase: "response-body", status: 402 })).toBe(
+      true,
+    );
+  });
+
+  it("keeps lost requests without a 402 status", () => {
+    expect(isUnreadCreditRefusal({ phase: "fetch" })).toBe(false);
+    expect(isUnreadCreditRefusal({ phase: "response-body", status: 403 })).toBe(
+      false,
+    );
   });
 });

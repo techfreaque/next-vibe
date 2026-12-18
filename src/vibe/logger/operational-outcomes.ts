@@ -385,6 +385,10 @@ export const OperationalOutcome = {
   // A write the browser never sent because the device was offline; its one
   // retry, if any, got a refusal; the user was asked to try again
   // (call-api.ts isOfflineUnsentWrite).
+  // A 402 credit refusal whose headers arrived and whose body the browser
+  // lost; the caller showed the credit card from the status alone.
+  HTTP_CREDIT_REFUSAL_BODY_LOST:
+    "Credit refusal body lost after its 402 status, credit card shown",
   HTTP_WRITE_LOST_OFFLINE:
     "Endpoint write not sent while the device was offline, user asked to retry",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
@@ -589,6 +593,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
+  OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,

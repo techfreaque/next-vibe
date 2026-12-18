@@ -205,6 +205,8 @@ export const translations: typeof enTranslations = {
       malformedResponse: "Fehlerhafte Antwort von {{url}}",
       recordTimeout:
         "Das Laden dieses Eintrags dauert zu lange. Versuchen Sie es erneut.",
+      creditRefusalUnread:
+        "Für diese Nachricht reichen Ihre Credits nicht aus.",
       connectionLost:
         "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",

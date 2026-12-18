@@ -1234,6 +1234,17 @@ export function isOfflineReadLoss(evidence: {
   );
 }
 
+/** A 402 refusal whose headers arrived and whose body the browser lost. */
+export function isUnreadCreditRefusal(diag: {
+  phase?: string;
+  status?: number;
+}): boolean {
+  return (
+    diag.phase === "response-body" &&
+    diag.status === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+  );
+}
+
 /**
  * A write lost on a device the browser proved offline that never left the
  * browser (no request start), and whose one retry, if it ran, got a 4xx
@@ -1929,6 +1940,19 @@ function reportApiFailure(
         onTransportFailureReported?.(diag.requestId);
       })
     ) {
+      return;
+    }
+    // A credit refusal (402) whose body the browser lost: the caller got the
+    // credit refusal from the status (isUnreadCreditRefusal) and shows the
+    // same card it shows for a read body.
+    if (
+      networkLoss &&
+      isUnreadCreditRefusal(diag) &&
+      diag.thrown !== undefined &&
+      !diag.callerAborted
+    ) {
+      logger.info(OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST, context);
+      onTransportFailureReported?.(diag.requestId);
       return;
     }
     // A write the browser never sent because the device was offline (offline
@@ -3552,6 +3576,27 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // The network dropped the request or its answer: tell the user what to
     // do, keep the browser's own message as the cause for callers that retry
     // network losses (isNetworkLossFailure).
+    // The server refused for credits (402 headers arrived) and the browser
+    // lost the body: the status alone decides the outcome, so the caller
+    // shows its credit card, not a connection error (prod ziG7ios-4XqvwwHH
+    // 12-18: guest send on cellular, 402 headers after a 9 s upload, body read
+    // failed when the page hid).
+    if (
+      !signal?.aborted &&
+      isBrowserNetworkLossMessage(thrownMessage) &&
+      isUnreadCreditRefusal(diag)
+    ) {
+      return fail({
+        message: hooksTranslation
+          .scopedT(locale)
+          .t("apiUtils.errors.creditRefusalUnread"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        cause: failInline({
+          message: thrownMessage,
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      });
+    }
     if (!signal?.aborted && isBrowserNetworkLossMessage(thrownMessage)) {
       return fail({
         message: hooksTranslation

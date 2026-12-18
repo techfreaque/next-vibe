@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
       responseValidation: "Respons server gagal divalidasi: {{error}}",
       malformedResponse: "Format respons dari {{url}} tidak valid",
       recordTimeout: "Pemuatan data ini terlalu lama. Coba lagi.",
+      creditRefusalUnread: "Anda perlu lebih banyak kredit untuk mengirim ini.",
       connectionLost: "Koneksi terputus. Periksa koneksi Anda lalu coba lagi.",
       requestFailed: "Permintaan ke {{path}} gagal: {{error}}",
       /**

@@ -204,6 +204,7 @@ export const translations: typeof enTranslations = {
       responseValidation: "Odpoveď servera neprešla overením: {{error}}",
       malformedResponse: "Odpoveď z {{url}} má nesprávny formát",
       recordTimeout: "Načítanie záznamu trvá príliš dlho. Skúste to znova.",
+      creditRefusalUnread: "Na odoslanie potrebujete viac kreditov.",
       connectionLost:
         "Spojenie sa prerušilo. Skontrolujte ho a skúste to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",
