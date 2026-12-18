@@ -20,6 +20,7 @@
  * and killing it; this file never needs to cooperate for that.
  */
 
+import { createHash } from "node:crypto";
 import { constants as fsConstants, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -204,16 +205,25 @@ function walk(fs: PyodideFs, root: string, out: string[]): void {
   }
 }
 
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.byteLength !== b.byteLength) {
-    return false;
-  }
-  for (let i = 0; i < a.byteLength; i++) {
-    if (a[i] !== b[i]) {
-      return false;
-    }
-  }
-  return true;
+/**
+ * What an input file looked like when it was mounted. A digest instead of the
+ * bytes: keeping every input's bytes for the whole run counted against the
+ * memory limit once more (prod GGhvUf48NZbJjq4K 2026-12-18: 32 files, 102 MB
+ * in, stopped at 1,585 MB of 1,536).
+ */
+interface MountedFile {
+  size: number;
+  sha256: string;
+}
+
+function digest(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function unchanged(original: MountedFile, bytes: Uint8Array): boolean {
+  return (
+    original.size === bytes.byteLength && original.sha256 === digest(bytes)
+  );
 }
 
 function errorText(error: Error | string | number | boolean | null): string {
@@ -280,14 +290,18 @@ async function run(
   runtime.setStdout({ batched: (line) => stdout.push(line) });
   runtime.setStderr({ batched: (line) => stderr.push(line) });
 
-  const originals = new Map<string, Uint8Array>();
+  const originals = new Map<string, MountedFile>();
   for (const file of request.files) {
-    const bytes = new Uint8Array(Buffer.from(file.data, "base64"));
+    // A Buffer is a Uint8Array: no second copy before the FS copies it in.
+    const bytes = Buffer.from(file.data, "base64");
     const dir = file.path.slice(0, file.path.lastIndexOf("/")) || "/";
     fs.mkdirTree(dir);
     fs.writeFile(file.path, bytes);
-    originals.set(file.path, bytes);
+    originals.set(file.path, { size: bytes.byteLength, sha256: digest(bytes) });
   }
+  // The files live in the interpreter's FS now; the base64 text of every
+  // input (a third larger than the files) must not stay alive for the run.
+  request.files = [];
   for (const root of request.writableRoots) {
     fs.mkdirTree(root);
   }
@@ -329,7 +343,7 @@ async function run(
     for (const path of found.toSorted()) {
       const bytes = fs.readFile(path);
       const original = originals.get(path);
-      if (original && sameBytes(original, bytes)) {
+      if (original && unchanged(original, bytes)) {
         continue;
       }
       if (bytes.byteLength > request.maxOutputFileBytes) {
@@ -417,21 +431,33 @@ async function main(): Promise<void> {
     bootMs: Math.round(performance.now() - bootStartedAt),
   });
 
+  const request = await readRunRequest();
+  if (!request) {
+    process.exit(0);
+  }
+  const result = await run(runtime, request);
+  // One run per process: a fresh interpreter for the next caller.
+  process.stdout.write(`${JSON.stringify(result)}\n`, () => process.exit(0));
+}
+
+/**
+ * The first run request on stdin. Its line (every input file as base64) goes
+ * out of scope here, before the run starts, so it is not held for the run.
+ */
+async function readRunRequest(): Promise<RunRequest | null> {
   const lines = createInterface({ input: process.stdin });
   for await (const line of lines) {
     if (!line.trim()) {
       continue;
     }
     const request = parseRunRequest(line);
-    if (request.type !== "run") {
-      continue;
+    if (request.type === "run") {
+      // One run per process: stop reading.
+      lines.close();
+      return request;
     }
-    const result = await run(runtime, request);
-    // One run per process: a fresh interpreter for the next caller.
-    process.stdout.write(`${JSON.stringify(result)}\n`, () => process.exit(0));
-    return;
   }
-  process.exit(0);
+  return null;
 }
 
 // Exceptions from dependency callbacks can escape main's promise. Node's
