@@ -282,27 +282,61 @@ cmd_edge_off() {
 # 03:59:59 to 04:00:11 its renderer froze 1.1-4.4 s at a time (39-88 % steal)
 # and the guest-lead lookups behind it answered 57 users with 503. Hand over
 # only once the burst is over, and not in the last minutes before it: the new
-# renderer stalled up to 27 s after that handoff. Prints the seconds to wait
-# for a given second of the hour (0-3599).
+# renderer stalled up to 27 s after that handoff.
+# Smaller bursts follow every 5-minute boundary: S1's app logged 232 steal
+# lags on 2026-12-17/18, 161 of them in the first 40 s after a :x0/:x5 minute.
+# r1218d handed over at 06:14:01 and the new renderer froze 1.2-2.0 s at
+# 06:15:03-08 (56-69 % steal; guest-lead deadline misses, 25P03). So the
+# handoff also keeps clear of every 5-minute boundary.
+# Prints the seconds to wait for a given second of the hour (0-3599).
 SWAP_QUIET_BEFORE="${HA_SWAP_QUIET_BEFORE:-180}"
 SWAP_QUIET_AFTER="${HA_SWAP_QUIET_AFTER:-30}"
+SWAP_PULSE_PERIOD="${HA_SWAP_PULSE_PERIOD:-300}"
+SWAP_PULSE_BEFORE="${HA_SWAP_PULSE_BEFORE:-75}"
+SWAP_PULSE_AFTER="${HA_SWAP_PULSE_AFTER:-40}"
+swap_second_quiet() {
+  local s=$(( $1 % 3600 )) p=$(( $1 % SWAP_PULSE_PERIOD ))
+  (( s >= 3600 - SWAP_QUIET_BEFORE || s < SWAP_QUIET_AFTER )) && return 1
+  (( p >= SWAP_PULSE_PERIOD - SWAP_PULSE_BEFORE || p < SWAP_PULSE_AFTER )) && return 1
+  return 0
+}
 hourly_steal_wait() {
-  local s="$1"
-  if (( s >= 3600 - SWAP_QUIET_BEFORE )); then
-    echo $(( 3600 - s + SWAP_QUIET_AFTER ))
-  elif (( s < SWAP_QUIET_AFTER )); then
-    echo $(( SWAP_QUIET_AFTER - s ))
-  else
-    echo 0
-  fi
+  local s="$1" wait=0
+  while ! swap_second_quiet $(( s + wait )); do
+    wait=$(( wait + 1 ))
+    (( wait < 3600 )) || { echo 0; return 0; }
+  done
+  echo "$wait"
+}
+
+# The clock window only covers the bursts we have seen recur. Read the steal
+# itself right before the handoff: /proc/stat over 2 s, up to 6 tries 10 s
+# apart while it stays above HA_SWAP_MAX_STEAL_PCT. Then hand over anyway (a
+# deploy never stalls on the vendor), with the reading in the log.
+SWAP_MAX_STEAL_PCT="${HA_SWAP_MAX_STEAL_PCT:-20}"
+host_steal_pct() {
+  local a b
+  a="$(awk '/^cpu /{t=0; for(i=2;i<=NF;i++) t+=$i; print t, $9}' /proc/stat)"
+  sleep 2
+  b="$(awk '/^cpu /{t=0; for(i=2;i<=NF;i++) t+=$i; print t, $9}' /proc/stat)"
+  awk -v a="$a" -v b="$b" 'BEGIN { split(a, x, " "); split(b, y, " "); d = y[1] - x[1];
+    print (d > 0) ? int(100 * (y[2] - x[2]) / d) : 0 }'
 }
 
 wait_past_hourly_steal() {
-  local wait
+  local wait steal attempt
   wait="$(hourly_steal_wait $(( $(date -u +%s) % 3600 )))"
-  (( wait > 0 )) || return 0
-  log "swap: waiting ${wait}s so the new app does not become the only origin in the top-of-hour CPU-steal burst"
-  sleep "$wait"
+  if (( wait > 0 )); then
+    log "swap: waiting ${wait}s so the new app does not become the only origin in a CPU-steal burst (top of the hour or a 5-minute boundary)"
+    sleep "$wait"
+  fi
+  for attempt in 1 2 3 4 5 6; do
+    steal="$(host_steal_pct)"
+    (( steal <= SWAP_MAX_STEAL_PCT )) && { log "swap: host CPU steal ${steal}%"; return 0; }
+    log "swap: host CPU steal ${steal}% > ${SWAP_MAX_STEAL_PCT}% (try $attempt/6)"
+    [ "$attempt" = 6 ] || sleep 10
+  done
+  log "WARN swap: host CPU steal stayed above ${SWAP_MAX_STEAL_PCT}% for a minute; handing over anyway"
 }
 
 # Hand the traffic from <to> back to <from> in one step (between the two node

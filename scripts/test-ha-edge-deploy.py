@@ -114,11 +114,14 @@ printf 'X-HA-Readiness: %s\\r\\n\\r\\n%s\\n%s' "$reason" "$body" "$status"
 
 
 def verify_swap_steal_window():
-    """The swap never makes a fresh node the only origin around :00 UTC."""
+    """The swap never makes a fresh node the only origin in a steal burst."""
     env = {**os.environ, "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s1", "HA_PEER": "s2",
            "HA_SELF_PUBLIC": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.2"}
-    # 2026-12-18 r1218b swapped at 03:59:46 (second 3586 of the hour).
-    for second, wait in ((3586, 44), (3420, 210), (3419, 0), (0, 30), (29, 1), (30, 0), (1800, 0)):
+    # 2026-12-18 r1218b swapped at 03:59:46 (second 3586 of the hour) and
+    # r1218d at 06:14:01 (854), 62 s before the :15 burst. Steal bursts follow
+    # :00 and every 5-minute boundary: the handoff waits for [:x0:40, :x3:45).
+    for second, wait in ((3586, 54), (3420, 220), (3419, 0), (0, 40), (29, 11), (40, 0), (1800, 40),
+                         (854, 86), (825, 115), (824, 0), (940, 0), (1124, 0), (1125, 115)):
         p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), "steal-wait", str(second)],
                            env=env, capture_output=True, text=True, timeout=5)
         assert p.returncode == 0 and p.stdout.strip() == str(wait), (second, wait, p.stdout, p.stderr)
