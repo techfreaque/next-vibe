@@ -3930,6 +3930,49 @@ describe("Quiet browser hedge", () => {
     }
   });
 
+  it("answers with download guidance when our stand-in fetch finds a binary file, without waiting for the quiet browser (prod b-eDW_6IS9 14:17)", async () => {
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://stand-in-file-${crypto.randomUUID()}.test/report.pdf`,
+        laneFetch(
+          () =>
+            Promise.resolve(
+              Response.json(
+                { error: "Scrappey failure", code: "CODE-0004" },
+                { status: 500 },
+              ),
+            ),
+          hanging,
+          seen,
+          (target) =>
+            Promise.resolve(
+              target.pathname === "/robots.txt"
+                ? new Response("", { status: 404 })
+                : new Response(new Uint8Array([37, 80, 68, 70, 45]), {
+                    headers: { "content-type": "application/pdf" },
+                  }),
+            ),
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        directOnlyReason: "unsupported-content-type",
+        directLane: { outcome: "unsupported-content-type" },
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+          { mode: "request", ok: false },
+        ],
+      });
+      expect(seen).toEqual(["browser", "request"]);
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("keeps waiting for the browser when the site answers our stand-in fetch with a refusal", async () => {
     const restore = withShortHedge();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);

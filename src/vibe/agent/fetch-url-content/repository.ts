@@ -1422,10 +1422,14 @@ class FetchUrlService {
         if (standIn?.evidence.outcome === "policy-blocked") {
           return this.policyBlocked();
         }
+        const standInAnswered =
+          standIn !== undefined &&
+          (standIn.ok ||
+            standIn.evidence.outcome === "unsupported-content-type");
         if (
           scraped.blockedByPolicy ||
           (tryScrappey &&
-            standIn?.ok !== true &&
+            !standInAnswered &&
             !this.directLaneEligible(url, scraped))
         ) {
           return { ...scraped, cacheLookup, requestModePreference };
@@ -1440,6 +1444,10 @@ class FetchUrlService {
             cacheLookup,
             requestModePreference,
             directLane: direct.evidence,
+            // Same download guidance as the direct-first lane.
+            ...(direct.evidence.outcome === "unsupported-content-type" && {
+              directOnlyReason: "unsupported-content-type" as const,
+            }),
           };
         }
         directLane = direct.evidence;
@@ -1938,7 +1946,14 @@ class FetchUrlService {
       ]);
       if (next === "direct") {
         const standIn = await directRun;
-        if (standIn.ok || standIn.evidence.outcome === "policy-blocked") {
+        // A file the page reader cannot open is the site's answer too
+        // (prod b-eDW_6IS9ASqxXX 14:17: browser quiet to 50 s, our fetch
+        // saw the binary file in 958 ms).
+        if (
+          standIn.ok ||
+          standIn.evidence.outcome === "policy-blocked" ||
+          standIn.evidence.outcome === "unsupported-content-type"
+        ) {
           browserCancel.abort();
           return {
             ...first.result,
