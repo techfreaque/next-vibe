@@ -308,7 +308,7 @@ export async function register(): Promise<void> {
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
       (stall, cpu) => {
-        if (draining || stall.stallMs < RENDERER_STALL_ERROR_MS) {
+        if (draining) {
           return;
         }
         const listening = [...(globalThis.__vibeRendererListeners ?? [])].some(
@@ -325,6 +325,12 @@ export async function register(): Promise<void> {
           rendererUptimeMs: Math.round(process.uptime() * 1000),
           ...cpu,
         };
+        if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
+          // Under 2 s: long enough to miss the edge's 850 ms readiness probe.
+          // Info only (container log), the evidence for that probe's row.
+          logger.info("[Renderer] Event loop paused", details);
+          return;
+        }
         // Only a stall after `vibe start` opened the public proxy held user
         // requests. Before that (boot, warm-up) the node was not admitted.
         if (listening && isRendererAdmitted()) {

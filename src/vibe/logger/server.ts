@@ -164,6 +164,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "hostAllocStalls",
   "hostDirectReclaimMb",
   "hostCompactStalls",
+  "heapDeltaMb",
   "failureBodyStart",
   "involuntarySwitches",
   "runningTasks",

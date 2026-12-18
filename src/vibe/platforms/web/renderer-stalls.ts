@@ -34,6 +34,14 @@ import { rendererRequestsDuring } from "./start/renderer-requests";
 const TICK_MS = 100;
 export const RENDERER_STALL_RECORD_MS = 1000;
 export const RENDERER_STALL_ERROR_MS = 2000;
+/**
+ * Shorter pauses that still miss the edge's 850 ms robots.txt readiness
+ * deadline. They are reported to `onStall` (never kept in the ring buffer):
+ * prod 2026-12-18 19:49, 20:21 (S2) and 20:30 (S1) readiness misses came
+ * with ~0.9-1.2 s of renderer silence, steal 0-16% and 130% renderer CPU,
+ * each right after an AI stream started, below the 1 s record floor.
+ */
+export const RENDERER_STALL_OBSERVE_MS = 700;
 const MAX_RECORDED_STALLS = 8;
 
 export interface RendererStall {
@@ -93,6 +101,12 @@ interface RendererCpuSample {
   gcMs?: number;
   gcCount?: number;
   gcLongest?: string;
+  /**
+   * JS heap in use after the stall minus before it. Bun reports no GC
+   * entries, so a large drop is the evidence that a collection ran in the
+   * pause; a rise points at synchronous allocation (parse, serialize).
+   */
+  heapDeltaMb?: number;
 }
 
 interface GcEvent {
@@ -320,6 +334,36 @@ export function recordRendererTick(
   return stall;
 }
 
+/**
+ * A tick gap in [RENDERER_STALL_OBSERVE_MS, RENDERER_STALL_RECORD_MS): reported
+ * but not recorded, so rows citing recorded stalls keep their meaning.
+ */
+export function observeShortRendererTick(
+  endedAt: number,
+  elapsedMs: number,
+  inFlight: () => string,
+): RendererStall | null {
+  const stallMs = elapsedMs - TICK_MS;
+  if (
+    stallMs < RENDERER_STALL_OBSERVE_MS ||
+    stallMs >= RENDERER_STALL_RECORD_MS
+  ) {
+    return null;
+  }
+  const startedAt = endedAt - Math.round(stallMs);
+  const routes = rendererRequestsDuring(startedAt, endedAt);
+  const handlers = inFlight();
+  return {
+    startedAt,
+    endedAt,
+    stallMs: Math.round(stallMs),
+    inFlight:
+      routes && handlers !== "none"
+        ? `${handlers}; renderer ingress ${routes}`
+        : routes || handlers,
+  };
+}
+
 /** Stalls that overlap [fromMs, toMs] (wall clock), for rows that need them. */
 export function rendererStallsBetween(
   fromMs: number,
@@ -346,6 +390,7 @@ export function startRendererStallMonitor(
   let previousThreadCpu = process.threadCpuUsage?.();
   let previousHost = readRendererHost();
   let previousReclaim = readHostReclaim();
+  let previousHeapUsed = process.memoryUsage().heapUsed;
   const gcEvents: GcEvent[] = [];
   const flushGc = observeGc(gcEvents);
   current.timer = setInterval(() => {
@@ -363,6 +408,9 @@ export function startRendererStallMonitor(
     const hostBefore = previousHost;
     const reclaim = readHostReclaim();
     const reclaimBefore = previousReclaim;
+    const memory = process.memoryUsage();
+    const heapBefore = previousHeapUsed;
+    previousHeapUsed = memory.heapUsed;
     const elapsedMs = now - previousTickAt;
     previousTickAt = now;
     previousUsage = usage;
@@ -371,7 +419,9 @@ export function startRendererStallMonitor(
     previousThreadCpu = threadCpu;
     previousHost = host;
     previousReclaim = reclaim;
-    const stall = recordRendererTick(wallNow, elapsedMs, inFlight);
+    const recorded = recordRendererTick(wallNow, elapsedMs, inFlight);
+    const stall =
+      recorded ?? observeShortRendererTick(wallNow, elapsedMs, inFlight);
     if (stall) {
       flushGc?.();
       const threadDelta = threadSchedulerDelta(threadBefore, thread);
@@ -401,25 +451,26 @@ export function startRendererStallMonitor(
         fsReads: usage.fsRead - usageBefore.fsRead,
         rssMb: Math.round(rssBytes / 1_048_576),
         rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
-        ...memoryBreakdownMb(),
+        ...memoryBreakdownMb(memory),
+        heapDeltaMb: Math.round((memory.heapUsed - heapBefore) / 1_048_576),
         ...hostReclaimDelta(reclaimBefore, reclaim),
         ...(flushGc
           ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
           : {}),
       };
-      stall.cpu = cpu;
+      if (recorded) {
+        recorded.cpu = cpu;
+      }
       onStall(stall, cpu);
     }
   }, TICK_MS);
   allowProcessExit(current.timer);
 }
 
-/** Heap and off-heap memory, read only once a stall was recorded. */
-function memoryBreakdownMb(): Pick<
-  RendererCpuSample,
-  "heapUsedMb" | "externalMb" | "arrayBuffersMb"
-> {
-  const memory = process.memoryUsage();
+/** Heap and off-heap memory right after the stall. */
+function memoryBreakdownMb(
+  memory: NodeJS.MemoryUsage,
+): Pick<RendererCpuSample, "heapUsedMb" | "externalMb" | "arrayBuffersMb"> {
   return {
     heapUsedMb: Math.round(memory.heapUsed / 1_048_576),
     externalMb: Math.round(memory.external / 1_048_576),

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, jest, mock, spyOn } from "bun:test";
 
 import {
   hostReclaimDelta,
+  observeShortRendererTick,
   parseHostReclaim,
   recordRendererTick,
   rendererStallsBetween,
@@ -40,6 +41,25 @@ describe("renderer stalls", () => {
   it("ignores ordinary tick jitter", () => {
     expect(recordRendererTick(1_250, 250, () => "none")).toBeNull();
     expect(rendererStallsBetween(0, 10_000)).toEqual([]);
+  });
+
+  it("reports a sub-second pause that misses the readiness probe without recording it", () => {
+    // prod 12-18 20:30:49 S1: robots.txt probe missed 850 ms, renderer CPU 130%
+    const pause = observeShortRendererTick(
+      50_000,
+      1_050,
+      () => "POST vibe/agent/ai-stream/stream handler age=1s",
+    );
+    expect(pause).toEqual({
+      startedAt: 49_050,
+      endedAt: 50_000,
+      stallMs: 950,
+      inFlight: "POST vibe/agent/ai-stream/stream handler age=1s",
+    });
+    expect(rendererStallsBetween(0, 100_000)).toEqual([]);
+    expect(observeShortRendererTick(50_000, 700, () => "none")).toBeNull();
+    // At the record floor the recorded path owns it.
+    expect(observeShortRendererTick(50_000, 1_100, () => "none")).toBeNull();
   });
 
   it("records a frozen loop with the work in flight when it came back", () => {
