@@ -113,6 +113,33 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
   }
 });
 
+it("names the registered read tool for a '-get' guess of it", async () => {
+  // prod 2026-12-18: "support-ticket-admin-get" for the read tool
+  // "support-ticket-admin"; the refusal now names the tool to call.
+  const requestLogger = createEndpointLogger(false, defaultLocale);
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/execute-tool",
+  );
+  setHttpSecurityContext(requestLogger, request.headers, undefined, request);
+  const result = await RouteExecutionExecutor.executeGenericHandler({
+    toolName: "support-ticket-admin-get",
+    data: {},
+    user: admin,
+    locale: defaultLocale,
+    logger: requestLogger,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    preloadedHandler: null,
+  });
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toContain('"support-ticket-admin"');
+    expect(httpFailureSource(result)).toMatchObject({
+      evidence: { registeredReadAliasHint: "support-ticket-admin" },
+    });
+  }
+});
+
 describe("auditInputKeys", () => {
   it("IK-1: declared keys pass", () => {
     expect(

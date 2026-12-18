@@ -182,13 +182,21 @@ export class RouteExecutionExecutor {
         const { t: tCatalog } = executeToolScopedTranslation.scopedT(
           params.locale,
         );
+        // "<tool>-get" for a tool whose read alias is plain "<tool>": name it,
+        // so the caller's next call lands (prod: support-ticket-admin-get).
+        const readAliasHint = getReadAliasHint(trimmedToolName);
         return withHttpFailureSource(
           params.logger,
           fail({
-            message: tCatalog("errors.toolCatalogMiss", {
-              toolName: params.toolName,
-              toolHelp: TOOL_HELP_ALIAS,
-            }),
+            message: readAliasHint
+              ? tCatalog("errors.toolCatalogMissReadAlias", {
+                  toolName: params.toolName,
+                  suggestedTool: readAliasHint,
+                })
+              : tCatalog("errors.toolCatalogMiss", {
+                  toolName: params.toolName,
+                  toolHelp: TOOL_HELP_ALIAS,
+                }),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",
@@ -208,7 +216,7 @@ export class RouteExecutionExecutor {
             requestedToolHadOuterSpace: trimmedToolName !== params.toolName,
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),
-            registeredReadAliasHint: getReadAliasHint(trimmedToolName),
+            registeredReadAliasHint: readAliasHint,
             catalogLookupAlias: TOOL_HELP_ALIAS,
           },
         );

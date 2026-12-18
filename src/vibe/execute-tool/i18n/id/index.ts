@@ -7,7 +7,10 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   errors: {
-    toolCatalogMiss: "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",
+    toolCatalogMiss:
+      "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",
+    toolCatalogMissReadAlias:
+      "Alat “{{toolName}}” tidak ditemukan. Alat baca yang terdaftar adalah “{{suggestedTool}}”.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} tidak menerima satu pun argumen yang diharapkan. Tidak dikenal: {{unknownKeys}}. Diharapkan: {{expectedKeys}}.",

@@ -7,7 +7,10 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   errors: {
-    toolCatalogMiss: "A ferramenta “{{toolName}}” não foi encontrada. Use {{toolHelp}} para encontrar o nome cadastrado da ferramenta e tente novamente.",
+    toolCatalogMiss:
+      "A ferramenta “{{toolName}}” não foi encontrada. Use {{toolHelp}} para encontrar o nome cadastrado da ferramenta e tente novamente.",
+    toolCatalogMissReadAlias:
+      "A ferramenta “{{toolName}}” não existe. A ferramenta de leitura cadastrada é “{{suggestedTool}}”.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} não recebeu nenhum dos argumentos esperados. Desconhecidos: {{unknownKeys}}. Esperados: {{expectedKeys}}.",
