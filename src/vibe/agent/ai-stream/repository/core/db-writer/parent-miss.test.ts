@@ -70,6 +70,15 @@ afterAll(async () => {
   await pg.close();
 });
 
+/** Delete a row right before the next write transaction opens. */
+function deleteBeforeNextWrite(messageId: string): void {
+  const realTransaction = db.transaction.bind(db);
+  spyOn(db, "transaction").mockImplementationOnce(async (run, config) => {
+    await pg.query("DELETE FROM chat_messages WHERE id = $1", [messageId]);
+    return realTransaction(run, config);
+  });
+}
+
 async function newRun(initialParentLanded?: true): Promise<{
   threadId: string;
   userMessageId: string;
@@ -296,13 +305,8 @@ it("re-resolves the parent when it is deleted between the check and the insert",
     sequenceId: ctx.sequenceId,
   });
   // The user deletes the assistant message after the writer's parent check
-  // and before its insert: PGlite runs queries in call order, so the delete
-  // queued here lands right before the tool row's insert.
-  const realInsert = db.insert.bind(db);
-  spyOn(db, "insert").mockImplementationOnce((table) => {
-    void pg.query("DELETE FROM chat_messages WHERE id = $1", [assistantId]);
-    return realInsert(table);
-  });
+  // and before its insert transaction holds the parent.
+  deleteBeforeNextWrite(assistantId);
 
   await writer.emitToolCall({
     ...common,
@@ -341,11 +345,7 @@ it("re-resolves a user message's parent deleted between the check and the insert
     [assistantId, threadId, userMessageId],
   );
   // The user deletes the answer they are replying to while the send writes.
-  const realInsert = db.insert.bind(db);
-  spyOn(db, "insert").mockImplementationOnce((table) => {
-    void pg.query("DELETE FROM chat_messages WHERE id = $1", [assistantId]);
-    return realInsert(table);
-  });
+  deleteBeforeNextWrite(assistantId);
 
   const result = await MessagesRepository.createUserMessage({
     messageId: nextUserId,

@@ -28,6 +28,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
@@ -191,29 +192,41 @@ async function resolveMissingParent(
   return { parentId: lastCommittedId, fallback: "last-committed" };
 }
 
-/** The parent_id foreign key of chat_messages. */
-const CHAT_MESSAGE_PARENT_FK = "chat_messages_parent_id_chat_messages_id_fk";
-/** Postgres SQLSTATE foreign_key_violation. */
-const PG_FOREIGN_KEY_VIOLATION = "23503";
+/** The parent row was deleted before a write that names it could land. */
+const PARENT_GONE = "parent-gone";
 
 /**
- * The insert failed because its parent row is gone: the parent existed when
- * the writer checked it and a delete removed it before the insert landed.
+ * Insert a message row while holding its parent. The key-share lock keeps a
+ * concurrent message delete waiting until this insert commits, so the parent
+ * FK cannot fail mid-write; a parent already gone returns PARENT_GONE without
+ * any SQL error (prod 12-18 09:35/09:36: a user delete landed between the
+ * writer's parent check and its insert, the run lost its user/tool row, and
+ * prod-postgres logged the FK violation as JAcvBL8vtE_1-xS6).
  */
-function isParentDeletedBeforeInsert(error: Error): boolean {
-  // Walk the cause chain: drizzle wraps the driver error (pg on the server,
-  // PGlite locally), both carry the SQLSTATE and constraint name.
-  for (let current: Error | undefined = error; current;) {
-    const pg = pgErrorDetailsSchema.safeParse(current).data;
-    if (
-      pg?.code === PG_FOREIGN_KEY_VIOLATION &&
-      (pg.constraint ?? pg.constraint_name) === CHAT_MESSAGE_PARENT_FK
-    ) {
-      return true;
+async function insertUnderHeldParent<T>(
+  threadId: string,
+  parentId: string | null,
+  insert: (tx: DbTransaction) => Promise<T>,
+): Promise<{ value: T } | typeof PARENT_GONE> {
+  return db.transaction(async (tx) => {
+    if (parentId) {
+      const [parent] = await tx
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(
+          and(
+            eq(chatMessages.id, parentId),
+            eq(chatMessages.threadId, threadId),
+          ),
+        )
+        .limit(1)
+        .for("key share");
+      if (!parent) {
+        return PARENT_GONE;
+      }
     }
-    current = current.cause instanceof Error ? current.cause : undefined;
-  }
-  return false;
+    return { value: await insert(tx) };
+  });
 }
 
 /** A parent this run wrote, saw land, and now cannot find was deleted. */
@@ -675,18 +688,18 @@ export class MessagesRepository {
       return lastCommitted?.id ?? null;
     };
 
-    const insertUserRow = async (
+    const insertUserRow = (
       parentId: string | null,
     ): Promise<
       | {
-          inserted:
+          value:
             | { authorId: string | null; authorName: string | null }
             | undefined;
         }
-      | { error: Error }
-    > => {
-      try {
-        const [row] = await db
+      | typeof PARENT_GONE
+    > =>
+      insertUnderHeldParent(params.threadId, parentId, async (tx) => {
+        const [row] = await tx
           .insert(chatMessages)
           .values({
             id: params.messageId,
@@ -706,33 +719,26 @@ export class MessagesRepository {
             authorId: chatMessages.authorId,
             authorName: chatMessages.authorName,
           });
-        return { inserted: row };
-      } catch (error) {
-        return { error: parseError(error) };
-      }
-    };
+        return row;
+      });
 
     let resolvedParentId = await resolveParent(params.parentId);
     let insertResult = await insertUserRow(resolvedParentId);
-    // The parent passed the check and was deleted before the insert landed
-    // (prod 12-18 09:35:24 HTlhYBDMWhrjujnK: the run died on the parent FK
-    // before its first step and the user saw "the answer could not finish").
-    // Resolve again - the parent is missing now - and retry once.
-    if (
-      "error" in insertResult &&
-      resolvedParentId &&
-      isParentDeletedBeforeInsert(insertResult.error)
-    ) {
+    // The parent passed the check and was deleted before the insert could
+    // hold it (prod 12-18 09:35:24 HTlhYBDMWhrjujnK: the run died on the
+    // parent FK before its first step). Resolve again, now a classified miss.
+    if (insertResult === PARENT_GONE) {
       resolvedParentId = await resolveParent(resolvedParentId);
       insertResult = await insertUserRow(resolvedParentId);
     }
-    if ("error" in insertResult) {
-      // Same contract as before: the caller's stream error path reports it
-      // with databaseFailure diagnostics.
-      // eslint-disable-next-line restricted/restricted-syntax -- preserves the existing failure propagation into the stream error handler
-      throw insertResult.error;
+    if (insertResult === PARENT_GONE) {
+      // The fallback parent was deleted too: keep the message as a root
+      // rather than losing it (a second delete within milliseconds).
+      resolvedParentId = null;
+      insertResult = await insertUserRow(null);
     }
-    const insertedMessage = insertResult.inserted;
+    const insertedMessage =
+      insertResult === PARENT_GONE ? undefined : insertResult.value;
     const now = new Date();
 
     // A resumed queue item can belong to a different participant than the
@@ -1127,24 +1133,30 @@ export class MessagesRepository {
 
     const insertTextRow = async (
       parentId: string | null,
-    ): Promise<Error | null> => {
+    ): Promise<Error | null | typeof PARENT_GONE> => {
       try {
-        await db.insert(chatMessages).values({
-          id: params.messageId,
-          threadId: params.threadId,
-          role: ChatMessageRole.ASSISTANT,
-          content: params.content.trim() || null, // Save null if content is empty/whitespace
+        const held = await insertUnderHeldParent(
+          params.threadId,
           parentId,
-          authorId: params.userId ?? null,
-          sequenceId: params.sequenceId,
-          isAI: true,
-          model: params.model,
-          skill: params.skill,
-          ...(params.createdAt
-            ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-            : {}),
-        });
-        return null;
+          async (tx) => {
+            await tx.insert(chatMessages).values({
+              id: params.messageId,
+              threadId: params.threadId,
+              role: ChatMessageRole.ASSISTANT,
+              content: params.content.trim() || null, // Save null if content is empty/whitespace
+              parentId,
+              authorId: params.userId ?? null,
+              sequenceId: params.sequenceId,
+              isAI: true,
+              model: params.model,
+              skill: params.skill,
+              ...(params.createdAt
+                ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+                : {}),
+            });
+          },
+        );
+        return held === PARENT_GONE ? PARENT_GONE : null;
       } catch (error) {
         return parseError(error);
       }
@@ -1154,13 +1166,15 @@ export class MessagesRepository {
     let insertError = await insertTextRow(resolvedParentId);
     // The parent passed the check and was deleted before the insert landed:
     // resolve again (now a classified miss) and retry once, like tool rows.
-    if (
-      insertError &&
-      resolvedParentId &&
-      isParentDeletedBeforeInsert(insertError)
-    ) {
+    if (insertError === PARENT_GONE) {
       resolvedParentId = await resolveParent(resolvedParentId);
       insertError = await insertTextRow(resolvedParentId);
+    }
+    if (insertError === PARENT_GONE) {
+      // The fallback parent was deleted too: land the row as a root rather
+      // than losing it.
+      resolvedParentId = null;
+      insertError = await insertTextRow(null);
     }
 
     if (!insertError) {
@@ -1173,7 +1187,10 @@ export class MessagesRepository {
 
       return success();
     }
-    const parsed = insertError;
+    const parsed =
+      insertError === PARENT_GONE
+        ? new Error("Parent deleted during the write")
+        : insertError;
     // Postgres driver errors carry code/constraint/detail on the raw
     // cause - surface them explicitly instead of only the flattened
     // message, so a NOT NULL vs FK vs unique violation is unambiguous.
@@ -1334,25 +1351,31 @@ export class MessagesRepository {
 
     const insertToolRow = async (
       parentId: string | null,
-    ): Promise<Error | null> => {
+    ): Promise<Error | null | typeof PARENT_GONE> => {
       try {
-        await db.insert(chatMessages).values({
-          id: params.messageId,
-          threadId: params.threadId,
-          role: ChatMessageRole.TOOL,
-          content: null, // Tool messages don't have text content, only metadata with toolCall info
+        const held = await insertUnderHeldParent(
+          params.threadId,
           parentId,
-          authorId: params.userId ?? null,
-          sequenceId: params.sequenceId,
-          isAI: true,
-          model: params.model,
-          skill: params.skill,
-          metadata,
-          ...(params.createdAt
-            ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-            : {}),
-        });
-        return null;
+          async (tx) => {
+            await tx.insert(chatMessages).values({
+              id: params.messageId,
+              threadId: params.threadId,
+              role: ChatMessageRole.TOOL,
+              content: null, // Tool messages don't have text content, only metadata with toolCall info
+              parentId,
+              authorId: params.userId ?? null,
+              sequenceId: params.sequenceId,
+              isAI: true,
+              model: params.model,
+              skill: params.skill,
+              metadata,
+              ...(params.createdAt
+                ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+                : {}),
+            });
+          },
+        );
+        return held === PARENT_GONE ? PARENT_GONE : null;
       } catch (error) {
         return parseError(error);
       }
@@ -1366,13 +1389,15 @@ export class MessagesRepository {
     // FK and the run lost its tool row). Resolve again: the parent is missing
     // now, so the same evidence path classifies the delete and the row lands
     // on the nearest surviving ancestor of the run.
-    if (
-      insertError &&
-      resolvedParentId &&
-      isParentDeletedBeforeInsert(insertError)
-    ) {
+    if (insertError === PARENT_GONE) {
       resolvedParentId = await resolveParent(resolvedParentId);
       insertError = await insertToolRow(resolvedParentId);
+    }
+    if (insertError === PARENT_GONE) {
+      // The fallback parent was deleted too: land the row as a root rather
+      // than losing it.
+      resolvedParentId = null;
+      insertError = await insertToolRow(null);
     }
 
     if (!insertError) {
@@ -1385,7 +1410,10 @@ export class MessagesRepository {
       });
       return success(undefined);
     }
-    const error = insertError;
+    const error =
+      insertError === PARENT_GONE
+        ? new Error("Parent deleted during the write")
+        : insertError;
     params.logger.error("Failed to create TOOL message - FULL ERROR", {
       error: error.message,
       errorStack: error.stack,
