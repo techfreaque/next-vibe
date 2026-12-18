@@ -427,6 +427,8 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     expect(events.at(-1)).toMatchObject({
       operations: "insertBefore:appended=1",
       uncertainCount: 1,
+      uncertainDetachedCount: 0,
+      uncertainDetachedReferenceCount: 1,
       appendAnchorEvidence:
         "detached-reference/one-child/no-direct-font-wrapper/no-foreign-child",
     });

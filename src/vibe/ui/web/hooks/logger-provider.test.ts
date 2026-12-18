@@ -13,6 +13,7 @@ describe("isTranslatorDetachedOnly", () => {
   const detached = {
     uncertainCount: 1,
     uncertainDetachedCount: 1,
+    uncertainDetachedReferenceCount: 0,
     path: "/en-GLOBAL/threads/incognito/new",
   };
 
@@ -57,6 +58,34 @@ describe("isTranslatorDetachedOnly", () => {
         { ...detached, uncertainCount: 0, uncertainDetachedCount: 0 },
         { ...untranslated, htmlLang: "ru" },
         true,
+      ),
+    ).toBe(false);
+    // An appended insertion whose reference was still attached elsewhere.
+    expect(
+      isTranslatorDetachedOnly(
+        { ...detached, uncertainCount: 2, uncertainDetachedReferenceCount: 0 },
+        { ...untranslated, htmlLang: "ru" },
+        true,
+      ),
+    ).toBe(false);
+  });
+
+  it("counts insertions next to text the translator already detached (prod lnIdIAriioDtNlsK)", () => {
+    const mixed = {
+      uncertainCount: 6,
+      uncertainDetachedCount: 3,
+      uncertainDetachedReferenceCount: 3,
+      path: "/en-GLOBAL/threads/incognito/ac0cc35b",
+    };
+    expect(
+      isTranslatorDetachedOnly(mixed, { ...untranslated, htmlLang: "zh-CN" }, false),
+    ).toBe(true);
+    expect(isTranslatorDetachedOnly(mixed, untranslated, false)).toBe(false);
+    expect(
+      isTranslatorDetachedOnly(
+        { ...mixed, uncertainCount: 7 },
+        { ...untranslated, htmlLang: "zh-CN" },
+        false,
       ),
     ).toBe(false);
   });

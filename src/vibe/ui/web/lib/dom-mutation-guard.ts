@@ -379,6 +379,12 @@ export interface DomGuardEvent {
    */
   uncertainDetachedCount: number;
   /**
+   * Uncertain `insertBefore` hits whose reference node was already detached
+   * (the new node was appended): someone else (a page translator) took the
+   * reference text node out before React inserted next to it.
+   */
+  uncertainDetachedReferenceCount: number;
+  /**
    * Direct children React does not own when the anchor is missing.
    * Zero verifies an already-detached removal.
    */
@@ -414,6 +420,7 @@ let firstSummaryMutation:
 let confirmedInSummary = 0;
 let uncertainInSummary = 0;
 let uncertainDetachedInSummary = 0;
+let uncertainDetachedReferenceInSummary = 0;
 const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
@@ -558,6 +565,10 @@ function beforeRepair(
       : null;
   // Fallbacks leave either the reference position or the missing node's
   // ownership unknown. A successor preserves order and retains the warning.
+  const detachedReferenceAppend =
+    operation === "insertBefore" &&
+    resolution === "appended" &&
+    appendAnchorEvidence?.startsWith("detached-reference/") === true;
   const confirmed =
     resolution !== "appended" &&
     resolution !== "insertedBeforePossibleReplacement" &&
@@ -575,6 +586,9 @@ function beforeRepair(
         uncertainInSummary += 1;
         if (resolution === "alreadyDetached") {
           uncertainDetachedInSummary += 1;
+        }
+        if (detachedReferenceAppend) {
+          uncertainDetachedReferenceInSummary += 1;
         }
       }
       if (appendAnchorEvidence) {
@@ -620,6 +634,8 @@ function beforeRepair(
       uncertainCount: confirmed ? 0 : 1,
       uncertainDetachedCount:
         !confirmed && resolution === "alreadyDetached" ? 1 : 0,
+      uncertainDetachedReferenceCount:
+        !confirmed && detachedReferenceAppend ? 1 : 0,
       foreignChildCount,
       operations: null,
       mutationSamples: null,
@@ -669,6 +685,7 @@ function armSummary(): void {
       outcomeCount: confirmedInSummary,
       uncertainCount: uncertainInSummary,
       uncertainDetachedCount: uncertainDetachedInSummary,
+      uncertainDetachedReferenceCount: uncertainDetachedReferenceInSummary,
       foreignChildCount: null,
       operations: [...laterOperations.entries()]
         .map(([kind, count]) => `${kind}=${count}`)
@@ -679,6 +696,7 @@ function armSummary(): void {
     confirmedInSummary = 0;
     uncertainInSummary = 0;
     uncertainDetachedInSummary = 0;
+    uncertainDetachedReferenceInSummary = 0;
     summaryPath = undefined;
     firstSummaryMutation = undefined;
     laterSamples.length = 0;
