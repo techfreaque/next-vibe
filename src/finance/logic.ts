@@ -49,8 +49,7 @@ export interface Thresholds {
   nanoGptAutoTopUpGraceHours: number;
   veniceAutoTopUpFloorUsd: number;
   veniceAutoTopUpGraceHours: number;
-  modelsLabAutoTopUpFloorUsd: number;
-  modelsLabAutoTopUpGraceHours: number;
+  modelsLabLowBalanceUsd: number;
   aimlApiAutoTopUpFloorUsd: number;
   aimlApiAutoTopUpGraceHours: number;
   edenAiLowBalanceUsd: number;
@@ -92,9 +91,7 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.NANO_GPT_AUTO_TOP_UP_GRACE_HOURS]: "nanoGptAutoTopUpGraceHours",
   [ThresholdKey.VENICE_AUTO_TOP_UP_FLOOR_USD]: "veniceAutoTopUpFloorUsd",
   [ThresholdKey.VENICE_AUTO_TOP_UP_GRACE_HOURS]: "veniceAutoTopUpGraceHours",
-  [ThresholdKey.MODELSLAB_AUTO_TOP_UP_FLOOR_USD]: "modelsLabAutoTopUpFloorUsd",
-  [ThresholdKey.MODELSLAB_AUTO_TOP_UP_GRACE_HOURS]:
-    "modelsLabAutoTopUpGraceHours",
+  [ThresholdKey.MODELSLAB_LOW_BALANCE_USD]: "modelsLabLowBalanceUsd",
   [ThresholdKey.AIMLAPI_AUTO_TOP_UP_FLOOR_USD]: "aimlApiAutoTopUpFloorUsd",
   [ThresholdKey.AIMLAPI_AUTO_TOP_UP_GRACE_HOURS]: "aimlApiAutoTopUpGraceHours",
   [ThresholdKey.EDEN_AI_LOW_BALANCE_USD]: "edenAiLowBalanceUsd",
@@ -417,10 +414,6 @@ export const AUTO_TOP_UP_THRESHOLDS: Partial<
     floorUsd: "veniceAutoTopUpFloorUsd",
     graceHours: "veniceAutoTopUpGraceHours",
   },
-  [FinanceSource.MODELSLAB]: {
-    floorUsd: "modelsLabAutoTopUpFloorUsd",
-    graceHours: "modelsLabAutoTopUpGraceHours",
-  },
   [FinanceSource.AIMLAPI]: {
     floorUsd: "aimlApiAutoTopUpFloorUsd",
     graceHours: "aimlApiAutoTopUpGraceHours",
@@ -577,6 +570,7 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
   [FinanceSource.FREEDOM_GPT]: "freedomGptLowBalanceCredits",
   // USD wallets without auto top-up: same floor logic, the unit is dollars.
   [FinanceSource.EDEN_AI]: "edenAiLowBalanceUsd",
+  [FinanceSource.MODELSLAB]: "modelsLabLowBalanceUsd",
   [FinanceSource.MOJEEK]: "mojeekLowBalanceUsd",
   [FinanceSource.YEP]: "yepLowBalanceUsd",
   [FinanceSource.BRAVE]: "braveLowBalanceUsd",
@@ -588,6 +582,7 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
 export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
   new Set([
     FinanceSource.EDEN_AI,
+    FinanceSource.MODELSLAB,
     FinanceSource.MOJEEK,
     FinanceSource.YEP,
     FinanceSource.BRAVE,

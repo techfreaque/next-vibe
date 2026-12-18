@@ -341,10 +341,7 @@ export const translations: typeof enTranslations = {
         "Prazo de tolerância para recarga automática da NanoGPT (horas)",
       veniceAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da Venice (USD)",
-      modelsLabAutoTopUpFloorUsd:
-        "Limite de alerta para recarga automática da ModelsLab (USD)",
-      modelsLabAutoTopUpGraceHours:
-        "Prazo de tolerância para recarga automática da ModelsLab (horas)",
+      modelsLabLowBalanceUsd: "Saldo mínimo da ModelsLab (USD, recarga manual)",
       aimlApiAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:

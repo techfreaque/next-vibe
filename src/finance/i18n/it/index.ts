@@ -341,10 +341,7 @@ export const translations: typeof enTranslations = {
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto piano di allarme superiore (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT auto top-up periodo di grazia (ore)",
       veniceAutoTopUpFloorUsd: "Venice auto piano di allarme superiore (USD)",
-      modelsLabAutoTopUpFloorUsd:
-        "Soglia di allarme ricarica automatica ModelsLab (USD)",
-      modelsLabAutoTopUpGraceHours:
-        "Tolleranza ricarica automatica ModelsLab (ore)",
+      modelsLabLowBalanceUsd: "Soglia saldo ModelsLab (USD, ricarica manuale)",
       aimlApiAutoTopUpFloorUsd:
         "Soglia di allarme ricarica automatica AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:

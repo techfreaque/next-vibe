@@ -129,12 +129,13 @@ export const FINANCE_CONFIG = {
     nanoGptAutoTopUpGraceHours: 1,
     veniceAutoTopUpFloorUsd: 5,
     veniceAutoTopUpGraceHours: 1,
-    modelsLabAutoTopUpFloorUsd: 5,
-    modelsLabAutoTopUpGraceHours: 1,
     aimlApiAutoTopUpFloorUsd: 5,
     aimlApiAutoTopUpGraceHours: 1,
     // Prepaid USD wallets without auto top-up: alert below this balance.
     edenAiLowBalanceUsd: 5,
+    // ModelsLab has no auto top-up (Max 2026-12-18, Q74): warn at $10,
+    // critical at half; the alert also goes to LOW_BALANCE_ALERT_EXTRA_TO.
+    modelsLabLowBalanceUsd: 10,
     // Prepaid search wallets with no balance API: balance is tracked from our ledger.
     mojeekLowBalanceUsd: 5,
     yepLowBalanceUsd: 5,

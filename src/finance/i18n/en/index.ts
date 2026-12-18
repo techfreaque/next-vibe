@@ -323,9 +323,7 @@ export const translations = {
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto top-up alert floor (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT auto top-up grace period (hours)",
       veniceAutoTopUpFloorUsd: "Venice auto top-up alert floor (USD)",
-      modelsLabAutoTopUpFloorUsd: "ModelsLab auto top-up alert floor (USD)",
-      modelsLabAutoTopUpGraceHours:
-        "ModelsLab auto top-up grace period (hours)",
+      modelsLabLowBalanceUsd: "ModelsLab balance floor (USD, manual top-up)",
       aimlApiAutoTopUpFloorUsd: "AI/ML API auto top-up alert floor (USD)",
       aimlApiAutoTopUpGraceHours: "AI/ML API auto top-up grace period (hours)",
       edenAiLowBalanceUsd: "Eden AI balance floor (USD)",

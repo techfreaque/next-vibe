@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { FinanceSource } from "../enum";
+import { AlertSeverity, FinanceSource } from "../enum";
 import {
   AUTO_TOP_UP_THRESHOLDS,
   CREDIT_BALANCE_THRESHOLDS,
@@ -202,13 +202,23 @@ describe("USD low-balance floor", () => {
     });
   });
 
-  it("judges ModelsLab like the other auto top-up wallets", () => {
-    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.MODELSLAB)).toBe(false);
-    expect(CREDIT_BALANCE_THRESHOLDS[FinanceSource.MODELSLAB]).toBeUndefined();
-    expect(AUTO_TOP_UP_THRESHOLDS[FinanceSource.MODELSLAB]).toEqual({
-      floorUsd: "modelsLabAutoTopUpFloorUsd",
-      graceHours: "modelsLabAutoTopUpGraceHours",
+  it("judges ModelsLab as a manually topped-up USD wallet", () => {
+    // Max 2026-12-18 (Q74): ModelsLab stays manual; its floor alerts at once
+    // (no auto top-up grace) and gets the runway tripwire.
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.MODELSLAB)).toBe(true);
+    expect(CREDIT_BALANCE_THRESHOLDS[FinanceSource.MODELSLAB]).toBe(
+      "modelsLabLowBalanceUsd",
+    );
+    expect(AUTO_TOP_UP_THRESHOLDS[FinanceSource.MODELSLAB]).toBeUndefined();
+    const alert = detectCreditLowBalance({
+      provider: FinanceSource.MODELSLAB,
+      providerLabel: "ModelsLab",
+      balance: 7,
+      warningFloor: 10,
+      unit: "usd",
     });
+    expect(alert?.severity).toBe(AlertSeverity.WARNING);
+    expect(alert?.message).toContain("$7.00");
   });
 });
 

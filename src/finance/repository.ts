@@ -3052,11 +3052,17 @@ export class FinanceRepository {
         continue;
       }
 
+      // Runway warnings are low-balance warnings too: they also reach
+      // LOW_BALANCE_ALERT_EXTRA_TO (Max 2026-12-04, 2026-12-18 Q74).
       const delivery = await FinanceRepository.deliverAlert(
         c,
         userId,
         logger,
         locale,
+        c.type === FinanceAlertType.LOW_BALANCE &&
+          c.dedupKey.startsWith("low-balance:")
+          ? "low-balance"
+          : undefined,
       );
 
       await db.insert(financeAlerts).values({

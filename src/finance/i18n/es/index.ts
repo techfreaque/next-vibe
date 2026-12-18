@@ -339,10 +339,8 @@ export const translations: typeof enTranslations = {
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto planta de alerta superior (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT autotop período de gracia (horas)",
       veniceAutoTopUpFloorUsd: "Venice planta de alerta superior (USD)",
-      modelsLabAutoTopUpFloorUsd:
-        "Umbral de alerta de recarga automática de ModelsLab (USD)",
-      modelsLabAutoTopUpGraceHours:
-        "Margen para la recarga automática de ModelsLab (horas)",
+      modelsLabLowBalanceUsd:
+        "Umbral de saldo de ModelsLab (USD, recarga manual)",
       aimlApiAutoTopUpFloorUsd:
         "Umbral de alerta de recarga automática de AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
