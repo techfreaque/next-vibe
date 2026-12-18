@@ -4690,7 +4690,9 @@ export function isInjectedWalletProviderRejection(
   return (
     keys.has("code") &&
     keys.has("message") &&
-    [...keys].every((key) => ["code", "message", "data", "stack"].includes(key)) &&
+    [...keys].every((key) =>
+      ["code", "message", "data", "stack"].includes(key),
+    ) &&
     (jsonRpcCode || providerCode)
   );
 }

@@ -739,7 +739,7 @@ describe("WebSocket browser session authorization", () => {
       {
         // Only flat id records are read back; anything else stays denied.
         user: loggedIn,
-        channel: `${buildUserWsChannel(endpoint, USER, {}, undefined, logger)}-{"rootFolderId":{"x":1}}`,
+        channel: ownRoot.replace('{"rootFolderId":"cron"}', '{"rootFolderId":{"x":1}}'),
         expected: { allowed: false, reason: "descriptor-missing" },
       },
     ];

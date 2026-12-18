@@ -282,11 +282,16 @@ async function extractPdfText(
     // PDF header, cut off before the trailer). Record what the bytes are so
     // the row tells a renamed or truncated upload from a parser fault
     // (prod 2026-12-18 l_wktqFA1bx9wIPw carried only the parser message).
-    const tail = buffer.subarray(Math.max(0, buffer.length - 1024)).toString("latin1");
+    const tail = buffer
+      .subarray(Math.max(0, buffer.length - 1024))
+      .toString("latin1");
     logger.error("[DocumentExtractor] PDF extraction failed", {
       error: error instanceof Error ? error.message : String(error),
       sizeBytes: buffer.length,
-      startsWithPdfHeader: buffer.subarray(0, 1024).toString("latin1").includes("%PDF-"),
+      startsWithPdfHeader: buffer
+        .subarray(0, 1024)
+        .toString("latin1")
+        .includes("%PDF-"),
       endsWithEofMarker: tail.includes("%%EOF"),
       leadingBytes: buffer.subarray(0, 8).toString("hex"),
     });

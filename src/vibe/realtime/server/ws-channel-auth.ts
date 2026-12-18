@@ -13,13 +13,13 @@
  *                              then the route's resolveChannel decides admission
  */
 
+import { z } from "zod";
+
 import {
   AUTH_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
-
-import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import {
@@ -635,6 +635,15 @@ export async function describeGuestLeadMismatch(
 const flatKeyPartSchema = z.record(z.string(), z.string());
 const LEGACY_KEY_PARTS = /^-(\{[^{}]*\})(?:-(\{[^{}]*\}))?$/;
 
+function readFlatKeyPart(part: string): Record<string, string> | undefined {
+  try {
+    const parsed = flatKeyPartSchema.safeParse(JSON.parse(part));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Rebuild the descriptor an older chat tab omitted from its user channel:
  * `user/{uid}/ws-<path>-<method>-{urlPathParams}[-{cacheKeyFields}]`. Only flat
@@ -652,16 +661,8 @@ function readLegacyChatDescriptor(
   if (!match?.[1]) {
     return undefined;
   }
-  const readPart = (part: string): Record<string, string> | undefined => {
-    try {
-      const parsed = flatKeyPartSchema.safeParse(JSON.parse(part));
-      return parsed.success ? parsed.data : undefined;
-    } catch {
-      return undefined;
-    }
-  };
-  const urlPathParams = readPart(match[1]);
-  const requestData = match[2] ? readPart(match[2]) : {};
+  const urlPathParams = readFlatKeyPart(match[1]);
+  const requestData = match[2] ? readFlatKeyPart(match[2]) : {};
   if (!urlPathParams || !requestData) {
     return undefined;
   }
@@ -672,7 +673,6 @@ function readLegacyChatDescriptor(
     requestData,
   };
 }
-
 
 type WsChannelAccess =
   | { allowed: true; publicFolderRestricted?: true }
