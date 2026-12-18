@@ -40,6 +40,9 @@ mock.module("next-vibe/database", () => ({
   closeDatabase: async (): Promise<void> => undefined,
   reopenDatabase: (): undefined => undefined,
 }));
+// mock.module replaces the whole module for every importer, so each mock must
+// list every export the import graph uses (related-pool.ts needs
+// crawlerUserAgent), or the import fails with "Export named ... not found".
 mock.module("@/leads/geo/asn/lookup", () => ({
   hostingAsnForIp: async (): Promise<null> => null,
   hostingIdentityLookup: async (): Promise<() => null> => () => null,
@@ -48,6 +51,7 @@ mock.module("@/leads/geo/lookup", () => ({
   geoCountryForIp: async (): Promise<string | null> => "IN",
 }));
 mock.module("@/credits/anti-farming/crawler", () => ({
+  crawlerUserAgent: (): boolean => false,
   recordCrawlerLeadSignal: async (): Promise<void> => undefined,
 }));
 
@@ -90,6 +94,9 @@ beforeAll(async () => {
       notes text,
       uncensored_consent_at timestamp,
       uncensored_consent_version integer,
+      public_rules_accepted_at timestamp,
+      public_rules_version integer,
+      uncensored_underage_at timestamp,
       converted_user_id uuid,
       converted_at timestamp,
       signed_up_at timestamp,
@@ -117,9 +124,13 @@ beforeAll(async () => {
       ip_address text,
       user_agent text,
       metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      client_request_id text,
       timestamp timestamp NOT NULL DEFAULT now(),
       created_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE UNIQUE INDEX uq_lead_engagements_client_request
+      ON lead_engagements (lead_id, client_request_id)
+      WHERE client_request_id IS NOT NULL;
     CREATE TABLE email_campaigns (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL,
