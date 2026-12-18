@@ -51,6 +51,18 @@ describe("estimateTextTokens", () => {
     );
   });
 
+  test("CJK punctuation and non-ASCII symbols count a token each (prod 12-17 7wBmL3)", () => {
+    // Parasail counted at least 49,158 tokens where the estimate said 42,533:
+    // 12,348 fullwidth/CJK punctuation chars were priced at chars/4.
+    const dialogue = "「你好，世界！」他说。".repeat(1_000);
+    expect(estimateTextTokens(dialogue, 4)).toBeGreaterThanOrEqual(
+      dialogue.length,
+    );
+    // Five non-ASCII symbols and one word per repeat: chars/4 said 4,000.
+    const symbols = "→ “quoted” … ★ ".repeat(1_000);
+    expect(estimateTextTokens(symbols, 4)).toBeGreaterThanOrEqual(6_000);
+  });
+
   test("digit- and symbol-heavy text counts above chars/4 (prod 12-15 JV6UvC)", () => {
     // DeepInfra counted 280,427 tokens for 862,821 chars on Qwen3 235B
     // (3.08 chars/token); chars/4 let it through the 262,144 window.

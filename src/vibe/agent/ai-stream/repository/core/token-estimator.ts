@@ -34,7 +34,10 @@ import { type TokenCalibration, UNCALIBRATED } from "./token-calibration";
 const ACCENTED_LATIN_CHARS_PER_TOKEN = 2.7;
 /** Cyrillic, Greek, Hebrew, Arabic: prod completion medians 1.93-2.84. */
 const ALPHABET_SCRIPT_CHARS_PER_TOKEN = 2;
-/** CJK, kana, Hangul: prod completion medians 1.06-1.29. */
+/**
+ * CJK, kana, Hangul and their punctuation (U+3000-303F, fullwidth forms
+ * U+FF00-FFEF): prod completion medians 1.06-1.29.
+ */
 const CJK_CHARS_PER_TOKEN = 1;
 /**
  * Devanagari and other Indic scripts, Thai: no prod sample large enough to
@@ -59,6 +62,12 @@ export type TextComposition = {
   digits: number;
   /** ASCII punctuation and symbols. */
   asciiSymbols: number;
+  /**
+   * Every other non-ASCII char outside the letter classes (general
+   * punctuation, dashes, quotes, arrows, emoji halves). Tokenizers give these
+   * a token each or more; counted at one token each, like asciiSymbols.
+   */
+  otherSymbols: number;
   whitespace: number;
   /** Cyrillic, Greek, Hebrew, Arabic. */
   alphabet: number;
@@ -74,6 +83,7 @@ export function emptyTextComposition(): TextComposition {
     latinWords: 0,
     digits: 0,
     asciiSymbols: 0,
+    otherSymbols: 0,
     whitespace: 0,
     alphabet: 0,
     indic: 0,
@@ -123,12 +133,19 @@ export function addTextComposition(
     ) {
       into.indic++;
     } else if (
-      (code >= 0x3040 && code <= 0x30ff) ||
+      (code >= 0x3000 && code <= 0x30ff) ||
       (code >= 0x3400 && code <= 0x9fff) ||
       (code >= 0xac00 && code <= 0xd7af) ||
-      (code >= 0xf900 && code <= 0xfaff)
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xff00 && code <= 0xffef)
     ) {
+      // CJK punctuation and fullwidth forms ride with the CJK text: prod
+      // 2026-12-17 13:01 7wBmL3 (UncensoredLM, Parasail counted at least
+      // 49,158 tokens where our pre-call estimate said 42,533) had 12,348
+      // chars outside every class, priced at chars/4 as if Latin.
       into.cjk++;
+    } else if (code >= 0x80) {
+      into.otherSymbols++;
     }
     if (letter && !inWord) {
       into.latinWords++;
@@ -172,13 +189,15 @@ export function estimateCompositionTokens(
     latinLetters > 0 && accented / latinLetters >= ACCENTED_LATIN_SHARE
       ? Math.min(latinCharsPerToken, ACCENTED_LATIN_CHARS_PER_TOKEN)
       : latinCharsPerToken;
-  const rest = composition.chars - cjk - indic - alphabet;
+  const { otherSymbols } = composition;
+  const rest = composition.chars - cjk - indic - alphabet - otherSymbols;
   const structureTokens =
     composition.latinWords * TOKENS_PER_LATIN_WORD +
     composition.digits +
     composition.asciiSymbols;
   return Math.ceil(
     Math.max(rest / latinDivisor, structureTokens) * calibration.latin +
+      otherSymbols +
       alphabet / ALPHABET_SCRIPT_CHARS_PER_TOKEN +
       (indic / INDIC_CHARS_PER_TOKEN) * calibration.indic +
       cjk / CJK_CHARS_PER_TOKEN,
