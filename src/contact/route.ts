@@ -12,7 +12,15 @@ import { ContactRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: contactEndpoints,
   [Methods.POST]: {
-    handler: ({ data, user, locale, logger, t, request }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      request,
+      toolExecutionContext,
+    }) =>
       ContactRepository.submitContactForm(
         data,
         user,
@@ -20,6 +28,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         request,
+        toolExecutionContext,
       ),
   },
 });

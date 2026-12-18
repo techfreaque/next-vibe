@@ -7,6 +7,7 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { matchesAppOrigin } from "next-vibe/core/route/csrf";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -29,6 +30,7 @@ import { ContactStatus } from "./enum";
 import type { ContactT } from "./i18n";
 import { isContactMessageEmpty } from "./message";
 import { sendContactNotifications } from "./notifications";
+import { withCurrentChatThread } from "./shared-thread";
 import { sendAdminNotificationSms } from "./sms";
 import { contactThreadAttachments } from "./thread-attachment/db";
 import {
@@ -51,13 +53,18 @@ export class ContactRepository {
    * Submit contact form
    */
   static async submitContactForm(
-    data: ContactRequest,
+    input: ContactRequest,
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: ContactT,
     request?: Pick<NextRequest, "headers" | "nextUrl">,
+    /** The chat the call runs in (AI tool calls): "share this chat" target. */
+    currentChat?: Pick<ToolExecutionContext, "threadId" | "rootFolderId">,
   ): Promise<ResponseType<ContactResponse>> {
+    const data = currentChat
+      ? withCurrentChatThread(input, currentChat)
+      : input;
     if (data.shareThread && !data.threadId) {
       return fail({
         message: t("threadAttachment.errors.invalidUpload"),
