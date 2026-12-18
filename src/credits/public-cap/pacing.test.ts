@@ -11,6 +11,10 @@ import {
   hourlySlot as computeHourlySlot,
   nextTierLimit,
   poolExhausted,
+  SLOT_REOPEN_SPREAD_MS,
+  slotOpensForCallerAt,
+  slotReopenOffsetMs,
+  slotStartOf,
   stageRank,
   tierCreditsLeft,
 } from "./pacing";
@@ -182,5 +186,30 @@ describe("configured hourly pacing", () => {
       now: at(0),
       settings: { ...settings, hourlyWeights: [0, ...settings.hourlyWeights.slice(1)] },
     }).stage).toBe("slotFull");
+  });
+});
+
+describe("slot reopen spread", () => {
+  it("gives each caller a stable offset inside the spread", () => {
+    const offsets = Array.from({ length: 200 }, (_, index) =>
+      slotReopenOffsetMs(`lead-${String(index)}`),
+    );
+    expect(offsets.every((ms) => ms >= 0 && ms < SLOT_REOPEN_SPREAD_MS)).toBe(
+      true,
+    );
+    expect(offsets.every((ms) => ms % 1000 === 0)).toBe(true);
+    expect(slotReopenOffsetMs("lead-7")).toBe(slotReopenOffsetMs("lead-7"));
+    // Spread, not clumped: callers land in most minutes of the window.
+    const minutes = new Set(offsets.map((ms) => Math.floor(ms / 60_000)));
+    expect(minutes.size).toBe(SLOT_REOPEN_SPREAD_MS / 60_000);
+  });
+
+  it("opens the slot at its start for a caller without a key", () => {
+    const start = new Date("2026-12-18T06:00:00.000Z");
+    expect(slotOpensForCallerAt(start, undefined)).toEqual(start);
+    expect(slotOpensForCallerAt(start, "lead-a").getTime()).toBe(
+      start.getTime() + slotReopenOffsetMs("lead-a"),
+    );
+    expect(slotStartOf(new Date("2026-12-18T06:59:59.999Z"))).toEqual(start);
   });
 });

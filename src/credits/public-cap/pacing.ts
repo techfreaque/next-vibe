@@ -175,3 +175,46 @@ export function nextTierLimit(
   }
   return null;
 }
+
+/**
+ * When a full hourly slot reopens, the free visitors it refused do not all
+ * come back at the top of the hour: each gets a stable personal minute in
+ * the first SLOT_REOPEN_SPREAD_MS of the new slot. Prod 2026-12-17/18: every
+ * full slot ended in a burst in minutes 0-3 (credit debits 640 at minute 1
+ * vs ~400 at minute 5), which ran into provider concurrency limits that
+ * bill each refused request. The daily amounts and slot budgets stay as
+ * they are; only the order of the first minutes changes.
+ */
+export const SLOT_REOPEN_SPREAD_MS = 10 * 60 * 1000;
+
+/** Stable offset in [0, spreadMs) for a caller key (lead, IP hash or user). */
+export function slotReopenOffsetMs(
+  key: string,
+  spreadMs: number = SLOT_REOPEN_SPREAD_MS,
+): number {
+  // FNV-1a: stable across processes and nodes, no crypto needed.
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  // Whole seconds: the reopen time reads as a clock time.
+  const seconds = Math.floor(spreadMs / 1000);
+  return seconds > 0 ? (hash % seconds) * 1000 : 0;
+}
+
+/** When the slot that starts at `slotStart` opens for this caller. */
+export function slotOpensForCallerAt(
+  slotStart: Date,
+  callerKey: string | undefined,
+): Date {
+  return new Date(
+    slotStart.getTime() +
+      (callerKey === undefined ? 0 : slotReopenOffsetMs(callerKey)),
+  );
+}
+
+/** Start of the UTC hour slot `now` falls in. */
+export function slotStartOf(now: Date): Date {
+  return new Date(Math.floor(now.getTime() / HOUR_MS) * HOUR_MS);
+}

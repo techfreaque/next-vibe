@@ -66,6 +66,8 @@ import {
   hourlySlot,
   nextTierLimit,
   poolExhausted,
+  slotOpensForCallerAt,
+  slotStartOf,
   stageRank,
   tierCreditsLeft,
 } from "./pacing";
@@ -257,6 +259,9 @@ interface PublicCapRefusalEvidence {
   settledOnlyDailyRemaining?: number;
   /** Free tier whose daily limit applied (limit stage only). */
   tier?: FreeTierLimitTier;
+  /** The previous slot was full and this one opens for the caller later
+   * (pacing.ts SLOT_REOPEN_SPREAD_MS): the slot itself is not full. */
+  slotOpensForCallerAt?: string;
 }
 
 /** Credit amounts in logs: two decimals, no float noise (2627.1299999999997). */
@@ -316,6 +321,8 @@ export class PublicCapRepository {
       /** Hourly slot at the decision (stage, budget, carry-over, pressure). */
       slot?: HourlySlot;
       slotFullPercent?: number;
+      /** slot-full: when the slot opens for this caller. */
+      resetsAt?: Date;
       occurredAt?: Date;
     },
     logger: EndpointLogger,
@@ -401,7 +408,9 @@ export class PublicCapRepository {
         overLimitBy:
           used === undefined ? null : roundCredits(used + event.cost - limit),
         resetAt: (
-          fullSlot?.nextSlotAt ?? PublicCapRepository.nextReset()
+          event.resetsAt ??
+          fullSlot?.nextSlotAt ??
+          PublicCapRepository.nextReset()
         ).toISOString(),
         ...(fullSlot && {
           slotFullPercent: event.slotFullPercent,
@@ -433,6 +442,46 @@ export class PublicCapRepository {
       logger.error("[PublicCap] failed to record event", parseError(error));
     }
   }
+  /** True when the full slot before `slotStart` refused this lead or IP. */
+  private static async refusedInPreviousSlot(
+    tx: Pick<typeof db, "select">,
+    slotStart: Date,
+    leadId: string | undefined,
+    ipHash: string | undefined,
+  ): Promise<boolean> {
+    const caller = or(
+      leadId ? eq(publicCapEvents.leadId, leadId) : undefined,
+      ipHash ? eq(publicCapEvents.ipHash, ipHash) : undefined,
+    );
+    if (!caller) {
+      return false;
+    }
+    const previousSlot = and(
+      gte(
+        publicCapEvents.createdAt,
+        new Date(slotStart.getTime() - 60 * 60 * 1000),
+      ),
+      lt(publicCapEvents.createdAt, slotStart),
+    );
+    // The slot itself reached the full stage (a reopen wait in its first
+    // minutes alone must not carry over into the next slot) and refused
+    // this caller.
+    const [fullStage] = await tx
+      .select({ id: publicCapEvents.id })
+      .from(publicCapEvents)
+      .where(and(previousSlot, eq(publicCapEvents.kind, "stage-slot-full")))
+      .limit(1);
+    if (!fullStage) {
+      return false;
+    }
+    const [refusal] = await tx
+      .select({ id: publicCapEvents.id })
+      .from(publicCapEvents)
+      .where(and(previousSlot, eq(publicCapEvents.kind, "slot-full"), caller))
+      .limit(1);
+    return refusal !== undefined;
+  }
+
   private static todayString(now: Date = new Date()): string {
     return now.toISOString().slice(0, 10);
   }
@@ -1314,18 +1363,55 @@ export class PublicCapRepository {
           };
         }
         // This hour's slot (budget + carry-over) is used up: free use pauses
-        // until the next slot opens at the top of the hour.
+        // until the next slot opens, for this caller at its own minute of
+        // the next slot's first SLOT_REOPEN_SPREAD_MS.
+        const callerKey = leadId ?? ipHash ?? actor?.userId;
+        const callerSlotOpensAt = slotOpensForCallerAt(
+          slot.nextSlotAt,
+          callerKey,
+        );
         if (slot.stage === "slotFull") {
           return {
             ok: false as const,
             refusal: "slotFull" as const,
             scope: "slot" as const,
             left: 0,
-            resetsAt: slot.nextSlotAt,
+            resetsAt: callerSlotOpensAt,
             event: {
               kind: "slot-full" as const,
               ...base,
               slotFullPercent: row.pacing.slotFullPercent,
+              resetsAt: callerSlotOpensAt,
+            },
+          };
+        }
+        // Callers the previous (full) slot refused come back spread over
+        // the first minutes of this one, not all at :00.
+        const slotStart = slotStartOf(now);
+        const opensForCaller = slotOpensForCallerAt(slotStart, callerKey);
+        if (
+          now < opensForCaller &&
+          (await PublicCapRepository.refusedInPreviousSlot(
+            tx,
+            slotStart,
+            leadId,
+            ipHash,
+          ))
+        ) {
+          return {
+            ok: false as const,
+            refusal: "slotFull" as const,
+            scope: "slot" as const,
+            left: 0,
+            resetsAt: opensForCaller,
+            event: {
+              kind: "slot-full" as const,
+              ...base,
+              resetsAt: opensForCaller,
+              evidence: {
+                ...base.evidence,
+                slotOpensForCallerAt: opensForCaller.toISOString(),
+              },
             },
           };
         }

@@ -14,6 +14,7 @@ import { LeadSource } from "next-vibe/identity/lead/enum";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { setSystemTime } from "bun:test";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { freePoolClaims } from "../anti-farming/db";
@@ -32,6 +33,7 @@ import {
 } from "./db";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
+import { slotOpensForCallerAt, slotStartOf } from "./pacing";
 import { PublicCapRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -1263,11 +1265,15 @@ describe("PublicCapRepository", () => {
         now.getUTCHours() + 1,
       ),
     );
+    // The refused caller comes back at its own minute of the next slot.
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,
-      resetsAt: nextSlot.toISOString(),
+      resetsAt: slotOpensForCallerAt(nextSlot, id).toISOString(),
     });
+    expect(
+      new Date(refused.allowance?.resetsAt ?? 0).getTime() - nextSlot.getTime(),
+    ).toBeLessThan(10 * 60 * 1000);
     const [event] = await db
       .select()
       .from(publicCapEvents)
@@ -1275,6 +1281,55 @@ describe("PublicCapRepository", () => {
         and(eq(publicCapEvents.leadId, id), eq(publicCapEvents.kind, "slot-full")),
       );
     expect(event).toBeDefined();
+  });
+
+  it("spreads the callers a full slot refused over the first minutes of the next slot", async () => {
+    const slotStart = slotStartOf(new Date());
+    if (slotStart.getUTCHours() === 0) {
+      // The previous slot belongs to yesterday's pool.
+      return;
+    }
+    await setSlotPressure(24_000, 0.1);
+    const refusedBefore = lead("reopen-refused");
+    const fresh = lead("reopen-fresh");
+    const inPreviousSlot = new Date(slotStart.getTime() - 10 * 60 * 1000);
+    const inserted = await db
+      .insert(publicCapEvents)
+      .values([
+        { kind: "stage-slot-full", createdAt: inPreviousSlot },
+        { kind: "slot-full", leadId: refusedBefore, createdAt: inPreviousSlot },
+      ])
+      .returning({ id: publicCapEvents.id });
+    const opensAt = slotOpensForCallerAt(slotStart, refusedBefore);
+    setSystemTime(new Date(slotStart.getTime() + 500));
+    try {
+      const gate = (leadId: string): ReturnType<typeof PublicCapRepository.gate> =>
+        PublicCapRepository.gate(
+          { leadId, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
+          logger,
+          defaultLocale,
+        );
+      const waiting = await gate(refusedBefore);
+      assert(!waiting.success);
+      expect(waiting.allowance).toEqual({
+        scope: "slot",
+        remaining: 0,
+        resetsAt: opensAt.toISOString(),
+      });
+      // Nobody else waits: the slot is open and not full.
+      expect((await gate(fresh)).success).toBe(true);
+
+      setSystemTime(new Date(opensAt.getTime() + 1));
+      expect((await gate(refusedBefore)).success).toBe(true);
+    } finally {
+      setSystemTime();
+      await db.delete(publicCapEvents).where(
+        inArray(
+          publicCapEvents.id,
+          inserted.map((row) => row.id),
+        ),
+      );
+    }
   });
 
   it("enforces the guest daily limit across linked IP pools and related accounts", async () => {
