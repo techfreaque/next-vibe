@@ -27,6 +27,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { hasChildren } from "../_shared/type-guards";
 import { scopedTranslation as hooksScopedTranslation } from "./i18n";
+import { onLostReadPageReturn } from "./lost-read-report";
 import { onNextNetworkReachable } from "./network-reachable";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey } from "./query-key-builder";
@@ -429,6 +430,20 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       void queryRef.current.refetch();
     }, lostReadAt);
   }, [lostRead, lostReadAt, activeClient, queryKey]);
+  // Mobile browsers kill reads of a hidden page; the held loss report waits
+  // for this read (lost-read-report.ts). Each return to the page reads a
+  // lost result once more, outside the reachability budget above.
+  useEffect(() => {
+    if (!lostRead) {
+      return undefined;
+    }
+    return onLostReadPageReturn(() => {
+      if (activeClient.getQueryState(queryKey)?.fetchStatus === "fetching") {
+        return;
+      }
+      void queryRef.current.refetch();
+    });
+  }, [lostRead, activeClient, queryKey]);
 
   const refetch = useCallback(async () => {
     const emptyResponseData: Array<TEndpoint["types"]["ResponseOutput"]> = [];

@@ -572,6 +572,11 @@ interface CallDiagnostics {
   };
   /** An online idempotent read aborted strictly during page unload teardown. */
   unloadedReadTeardown?: boolean;
+  /**
+   * A lost read whose retry was still waiting for the network when the page,
+   * hidden again, unloaded: nobody saw it fail.
+   */
+  unloadedHiddenPendingRead?: boolean;
   /** Hidden keepalive telemetry whose tab unloaded without returning visible. */
   unloadedHiddenTelemetry?: boolean;
   /** The caller explicitly aborted this request via its AbortSignal. */
@@ -1614,6 +1619,11 @@ function reportApiFailure(
     onTransportFailureReported?.(diag.requestId);
     return;
   }
+  if (diag.unloadedHiddenPendingRead) {
+    logger.info(OperationalOutcome.HTTP_READ_LEFT_UNSEEN, context);
+    onTransportFailureReported?.(diag.requestId);
+    return;
+  }
   if (diag.unloadedHiddenTelemetry) {
     logger.info(
       OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
@@ -1685,14 +1695,22 @@ function reportApiFailure(
           ? "read-succeeded"
           : settlement.reason,
         lostReadSettlingRequestId: settlement.requestId,
+        lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
       };
       if (settlement.recovered) {
         logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
         return;
       }
-      if (!settlement.recovered && settlement.reason === "page-unloaded") {
+      if (settlement.reason === "page-unloaded") {
         // The browser aborted the read for the page's own unload.
         logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
+        onTransportFailureReported?.(diag.requestId);
+        return;
+      }
+      if (settlement.reason === "left-unseen") {
+        // Lost while the page was hidden, and the page unloaded without
+        // being shown again: nobody saw this read fail.
+        logger.info(OperationalOutcome.HTTP_READ_LEFT_UNSEEN, settled);
         onTransportFailureReported?.(diag.requestId);
         return;
       }
@@ -1955,6 +1973,16 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           })
         ) {
           previous.diag.unloadedReadTeardown = true;
+        } else if (
+          previous.isIdempotentRead &&
+          previous.interruptedResponse &&
+          currentVisibility() === "hidden"
+        ) {
+          // Prod YhzBprLC / 3o-uGXOe 2026-12-17 (Android Chrome, cellular):
+          // a read lost in a hidden tab waited for the return, its retry
+          // hung without a request start, the tab hid again and unloaded
+          // 20.6 s into the retry. The page showed it loading, never failed.
+          previous.diag.unloadedHiddenPendingRead = true;
         }
         reportedOnPagehide = true;
         reportPrevious("pending", event.persisted);

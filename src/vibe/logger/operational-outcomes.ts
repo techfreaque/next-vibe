@@ -335,6 +335,11 @@ export const OperationalOutcome = {
   // same query succeeded before the page hid (lost-read-report.ts).
   HTTP_READ_RECOVERED_AFTER_LOSS:
     "Endpoint read lost before any response, recovered by the next read",
+  // A read lost while the page was hidden whose page unloaded before it
+  // could be read again and without showing the failure (lost-read-report.ts
+  // "left-unseen", or a retry still waiting when the hidden page unloaded).
+  HTTP_READ_LEFT_UNSEEN:
+    "Endpoint read lost on a hidden page that unloaded before reading it again",
   HTTP_WRITE_ADMITTED_RESPONSE_LOST:
     "Endpoint write stored by the server, browser lost the response",
   HTTP_WRITE_RECOVERED_AFTER_LOSS:
@@ -519,6 +524,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
   OperationalOutcome.HTTP_READ_LOST_OFFLINE,
   OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+  OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,

@@ -2835,6 +2835,44 @@ describe("request id propagation", () => {
       failAfterPagehide.reject(new TypeError("Failed to fetch"));
       expect((await duplicateCheckResult).success).toBe(false);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
+
+      // 5. The retry still waits for the network when the page, hidden
+      // again, unloads (prod YhzBprLC / 3o-uGXOe): counted, not an error.
+      rows.length = 0;
+      const hiddenUnloadRetry = Promise.withResolvers<Response>();
+      fetchFailures = 1;
+      queuedResponses.push(hiddenUnloadRetry.promise);
+      const hiddenUnloadResult = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        logger,
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      visibility.mockReturnValue("hidden");
+      const nowSpy3 = spyOn(Date, "now").mockReturnValue(Date.now() + 20_000);
+      try {
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+      } finally {
+        nowSpy3.mockRestore();
+        visibility.mockReturnValue("visible");
+      }
+      hiddenUnloadRetry.reject(new TypeError("Failed to fetch"));
+      expect((await hiddenUnloadResult).success).toBe(false);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+      expect(
+        rows.filter(
+          (row) => row.message === OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
+        ),
+      ).toHaveLength(1);
     } finally {
       finishSlowRetry();
       finishPagehideRetry();

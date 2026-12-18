@@ -385,7 +385,7 @@ describe("useApiQuery read lost offline", () => {
     }
   });
 
-  it("reports a lost read the page did not recover before it hid", async () => {
+  it("reads a lost read again when the hidden page returns", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
     const { QueryClientProvider } = await import("@tanstack/react-query");
@@ -435,9 +435,25 @@ describe("useApiQuery read lost offline", () => {
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 0);
       });
-      expect(errorRows).toEqual(["Endpoint transport failed: GET request"]);
-      expect(errorSettledBy).toEqual(["page-hidden"]);
-      expect(infoRows).not.toContain(
+      // Mobile browsers kill reads of a hidden page: still held.
+      expect(errorRows).toEqual([]);
+
+      // Back on the page with a working link: the hook reads it again.
+      networkUp = true;
+      visibility = "visible";
+      const before = fetchedUrls.length;
+      await act(async () => {
+        dom.window.document.dispatchEvent(
+          new dom.window.Event("visibilitychange"),
+        );
+      });
+      for (let i = 0; i < 100 && queryClient.isFetching() > 0; i++) {
+        await settle();
+      }
+      await settle();
+      expect(fetchedUrls.length).toBeGreaterThan(before);
+      expect(errorRows).toEqual([]);
+      expect(infoRows).toContain(
         OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
       );
     } finally {
