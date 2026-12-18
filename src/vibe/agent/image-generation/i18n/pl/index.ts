@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Model {{model}} nie obsługuje proporcji {{aspectRatio}}. Obsługiwane proporcje: {{supported}}",
       modelNoReferenceImage:
-        "Model {{model}} nie przyjmuje obrazów referencyjnych. Wybierz model typu obraz-do-obrazu (taki, którego wejścia obejmują obraz), aby użyć referencji.",
+        "{{model}} nie przyjmuje obrazu referencyjnego. Modele, które go przyjmują: {{models}}. Usuń referencję albo wybierz jeden z nich.",
       generationFailed: "Generowanie obrazu nie powiodło się",
       generationFailedWithReason:
         "Generowanie obrazu nie powiodło się: {{error}}",

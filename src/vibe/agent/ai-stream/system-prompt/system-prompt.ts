@@ -497,6 +497,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             isSameAsChatModel: mc.videoGenIsSameAsChatModel,
             extraDetail: [
               'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
+              "The video model runs exactly as named and is never swapped for another: a start or end frame on a model that cannot take it is rejected before any charge. The `model` parameter in tool-help lists what each model takes.",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]

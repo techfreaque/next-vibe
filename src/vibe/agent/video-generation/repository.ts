@@ -93,14 +93,18 @@ import {
   getVideoGenModelById,
   getVideoGenRoutes,
   isRetiredVideoModel,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   resolveVideoRequest,
   videoClipCredits,
+  type VideoFrameNeeds,
+  videoFrameNeeds,
+  videoGenModelCapabilities,
   videoGenModelDefinitions,
   type VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
+  videoGenModelsServing,
 } from "./models";
 import { billableVideoSeconds, readMp4DurationSeconds } from "./mp4-duration";
 import { getVideoPromptLimit } from "./prompt-limits";
@@ -289,6 +293,48 @@ export class VideoGenerationRepository {
     });
   }
 
+  /**
+   * Refusal for frames the requested model cannot take: names what the model
+   * accepts and every model that can take the frames. Nothing was charged.
+   */
+  private static framesUnsupported(
+    model: VideoGenModelOption,
+    needs: VideoFrameNeeds,
+    t: VideoGenerationT,
+    logger: EndpointLogger,
+  ): ResponseType<never> {
+    const caps = videoGenModelCapabilities(model.id);
+    const capable = videoGenModelsServing(needs)
+      .map((option) => `${option.name} (${option.id})`)
+      .join(", ");
+    const message =
+      needs.lastFrame && caps?.acceptsStartFrame
+        ? t("post.errors.modelNoEndFrame", {
+            model: model.name,
+            models: capable,
+          })
+        : t("post.errors.modelTextOnly", {
+            model: model.name,
+            models: capable,
+          });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      }),
+      "handler-result",
+      "video-frames-unsupported",
+      {
+        model: model.id,
+        provider: model.apiProvider,
+        startFrame: needs.image,
+        endFrame: needs.lastFrame,
+      },
+    );
+  }
+
   private static unsupportedReference(
     url: string,
     model: VideoGenModelOption,
@@ -391,12 +437,12 @@ export class VideoGenerationRepository {
     // a same-model failover reassigns it.
     let videoModel: VideoGenModelOption = catalogModel;
 
-    // Modality-aware resolution: image-to-video needs an image-capable route.
-    // The model usually comes from the favorite's videoGenModelSelection,
-    // chosen for text-to-video. Move to an image-capable route (same model
-    // first, then a model at least as uncensored), or reject: a text-only
-    // route would drop the image or fail upstream with a misleading
-    // init_image error, and a stricter model refuses and still bills.
+    // The requested model runs as requested or not at all. Attached frames
+    // need a route that takes them: the requested route or another route of
+    // the SAME model. A model that cannot take them is rejected here, before
+    // any provider call or charge, with the models that can. Moving the
+    // request to another model ran an uncensored pick on a moderated model
+    // that refused and still billed (T-144).
     if (data.frameReferences?.some(invalidBookend)) {
       return fail({
         message: t("post.errors.inputMediaRequired"),
@@ -404,28 +450,27 @@ export class VideoGenerationRepository {
       });
     }
     const seedImageUrl = resolveSeedImageUrl(data.frameReferences);
-    const hasFrameImage = data.frameReferences?.some(
-      (frame) => detectMediaKind(frame.url) === "image_url",
-    );
-    if (hasFrameImage) {
-      const imageRoute = resolveVideoGenRouteForImageInput(videoModel);
-      if (!imageRoute) {
-        return fail({
-          message: t("post.errors.noImageCapableModel", {
-            model: videoModel.name,
-          }),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
-      }
-      if (imageRoute !== videoModel) {
-        logger.debug(
-          "[VideoGen] Resolved image-capable route for image-to-video request",
-          {
-            requested: `${videoModel.id}/${videoModel.apiProvider}`,
-            resolved: `${imageRoute.id}/${imageRoute.apiProvider}`,
-          },
+    const frameNeeds = videoFrameNeeds(data.frameReferences);
+    // An image-to-video model sent only an end frame gets the clearer
+    // "add a start image" refusal below.
+    const missingStartImage =
+      !seedImageUrl && videoGenModelRequiresImage(videoModel.id);
+    if (frameNeeds.image && !missingStartImage) {
+      const frameRoute = resolveVideoGenRouteForFrames(videoModel, frameNeeds);
+      if (!frameRoute) {
+        return VideoGenerationRepository.framesUnsupported(
+          videoModel,
+          frameNeeds,
+          t,
+          logger,
         );
-        videoModel = imageRoute;
+      }
+      if (frameRoute !== videoModel) {
+        logger.debug("[VideoGen] Same-model route that takes the frames", {
+          requested: `${videoModel.id}/${videoModel.apiProvider}`,
+          resolved: `${frameRoute.id}/${frameRoute.apiProvider}`,
+        });
+        videoModel = frameRoute;
       }
     }
     for (const frame of data.frameReferences ?? []) {
@@ -1552,7 +1597,9 @@ export class VideoGenerationRepository {
       ctx,
       requestData.model,
       studio.video.model,
-      !requestData.frameReferences?.length,
+      requestData.frameReferences?.length
+        ? videoFrameNeeds(requestData.frameReferences)
+        : "text",
     );
     const patch: Partial<VideoGenerationPostRequestInput> = model
       ? { model }
@@ -1585,7 +1632,7 @@ export class VideoGenerationRepository {
     },
     requestedModel: string | undefined,
     studioModel: StudioVideoDefaults["model"],
-    requireTextOnlyInput: boolean,
+    input: "text" | VideoFrameNeeds,
   ): Promise<VideoGenModelId | undefined> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
@@ -1623,11 +1670,6 @@ export class VideoGenerationRepository {
         studioVideoModel: studioModel,
       });
     }
-    return filterVideoGenModels(
-      sel,
-      ctx.user,
-      availability,
-      requireTextOnlyInput,
-    )[0]?.id;
+    return filterVideoGenModels(sel, ctx.user, availability, input)[0]?.id;
   }
 }

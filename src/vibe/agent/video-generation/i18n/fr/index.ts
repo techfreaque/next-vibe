@@ -7,6 +7,24 @@ export const translations: typeof enTranslations = {
     ai: "IA",
   },
   post: {
+    capabilities: {
+      textOnly: "Texte seul",
+      startFrame: "Image de départ",
+      startEndFrame: "Image de départ et de fin",
+      startFrameRequired: "Image de départ requise",
+      guideImages: "Images de référence",
+      sourceVideo: "Modifie une vidéo",
+      audio: "Piste audio",
+      maxSeconds: "Jusqu'à {{seconds}} s",
+      uncensored: "Non censuré",
+      open: "Modération légère",
+      mainstream: "Modéré",
+      removeFrames: "Retirer les images",
+      textOnlyWithImage:
+        "{{model}} n'accepte que du texte. Retirez l'image ou choisissez un modèle qui accepte une image de départ.",
+      noEndFrameWithImage:
+        "{{model}} n'accepte pas d'image de fin. Retirez-la ou choisissez un modèle avec image de départ et de fin.",
+    },
     title: "Générer une vidéo",
     titleShort: "Générer une vidéo",
     dynamicTitle: "Vidéo : {{prompt}}",
@@ -174,9 +192,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Ce modèle exige une URL d'image en entrée. Collez le lien d'une image pour l'animer.",
       imageInputUnsupported:
-        "Le modèle vidéo {{model}} a refusé l'image d'entrée : il ne prend probablement pas en charge l'image vers vidéo. Relancez generate_video SANS le paramètre model (le modèle par défaut anime les images), ou retirez l'image.",
-      noImageCapableModel:
-        "{{model}} n'accepte que du texte, et aucun modèle vidéo du même niveau de filtrage n'anime d'image. Retirez l'image pour générer à partir du prompt seul, ou choisissez un modèle qui accepte une image de départ. Rien ne vous a été facturé.",
+        "Le modèle vidéo {{model}} a refusé l'image. Choisissez un modèle qui accepte une image de départ (le paramètre model de generate_video indique ce que chaque modèle accepte), ou retirez l'image.",
+      modelTextOnly:
+        "{{model}} n'accepte que du texte, pas d'image de départ. Modèles qui acceptent une image de départ : {{models}}. Retirez l'image ou choisissez l'un d'eux. Rien ne vous a été facturé.",
+      modelNoEndFrame:
+        "{{model}} accepte une image de départ, mais pas d'image de fin. Modèles avec image de départ et de fin : {{models}}. Retirez l'image de fin ou choisissez l'un d'eux. Rien ne vous a été facturé.",
     },
     success: {
       title: "Vidéo générée",

@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Il modello {{model}} non supporta il rapporto di aspetto {{aspectRatio}}. Rapporti supportati: {{supported}}",
       modelNoReferenceImage:
-        "Il modello {{model}} non accetta le immagini di riferimento. Scegliere un modello di immagine-immagine (uno dei cui ingressi includono l'immagine) per utilizzare un riferimento.",
+        "{{model}} non accetta immagini di riferimento. Modelli che le accettano: {{models}}. Togli il riferimento o scegline uno.",
       generationFailed: "La generazione di immagini è fallita",
       generationFailedWithReason:
         "La generazione di immagini è fallita: {{error}}",

@@ -129,6 +129,7 @@ import {
   type ImageGenModelId,
   type ImageGenModelOption,
   imageGenModelOptions,
+  imageGenModelsAcceptingReference,
   type ImageGenModelSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
@@ -558,11 +559,14 @@ export class ImageGenerationRepository {
     // Reject a reference image on a model that cannot consume one. Passing it
     // to a text-to-image-only model would have the provider silently drop it
     // and return nothing, surfacing as a blank "generation failed". Fail loud
-    // and tell the caller to pick an image-to-image model instead.
+    // and name the models that take one; the requested model is never swapped.
     if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
       return fail({
         message: t("post.errors.modelNoReferenceImage", {
           model: data.model,
+          models: imageGenModelsAcceptingReference()
+            .map((option) => option.id)
+            .join(", "),
         }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });

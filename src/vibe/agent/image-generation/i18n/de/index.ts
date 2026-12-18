@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Modell {{model}} unterstützt das Seitenverhältnis {{aspectRatio}} nicht. Unterstützte Verhältnisse: {{supported}}",
       modelNoReferenceImage:
-        "Das Modell {{model}} verarbeitet keine Referenzbilder. Wähle ein Bild-zu-Bild-Modell (dessen Eingaben Bild umfassen), um eine Referenz zu nutzen.",
+        "{{model}} nimmt kein Referenzbild an. Modelle mit Referenzbild: {{models}}. Lass die Referenz weg oder nimm eines davon.",
       generationFailed: "Bildgenerierung fehlgeschlagen",
       generationFailedWithReason: "Bildgenerierung fehlgeschlagen: {{error}}",
       contentRejected:

@@ -6,6 +6,24 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   post: {
+    capabilities: {
+      textOnly: "Tylko tekst",
+      startFrame: "Obraz startowy",
+      startEndFrame: "Obraz startowy i końcowy",
+      startFrameRequired: "Wymaga obrazu startowego",
+      guideImages: "Obrazy pomocnicze",
+      sourceVideo: "Edytuje wideo",
+      audio: "Ścieżka dźwiękowa",
+      maxSeconds: "Do {{seconds}} s",
+      uncensored: "Bez cenzury",
+      open: "Lekka moderacja",
+      mainstream: "Moderowany",
+      removeFrames: "Usuń obrazy",
+      textOnlyWithImage:
+        "{{model}} przyjmuje tylko tekst. Usuń obraz albo wybierz model z obrazem startowym.",
+      noEndFrameWithImage:
+        "{{model}} nie przyjmuje obrazu końcowego. Usuń go albo wybierz model z obrazem startowym i końcowym.",
+    },
     title: "Generuj wideo",
     titleShort: "Generuj wideo",
     dynamicTitle: "Wideo: {{prompt}}",
@@ -165,9 +183,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Ten model wymaga URL obrazu wejściowego. Wklej link do obrazu, który chcesz animować.",
       imageInputUnsupported:
-        "Model wideo {{model}} odrzucił obraz wejściowy - prawdopodobnie nie obsługuje image-to-video. Wywołaj generate_video BEZ parametru model (model domyślny animuje obrazy) albo pomiń obraz.",
-      noImageCapableModel:
-        "{{model}} przyjmuje tylko tekst, a żaden model wideo o tym samym poziomie filtrowania nie animuje obrazu. Usuń obraz, aby generować z samego promptu, albo wybierz model, który przyjmuje obraz startowy. Nic nie zostało pobrane.",
+        "Model wideo {{model}} odrzucił obraz wejściowy. Wybierz model, który przyjmuje obraz startowy (parametr model w generate_video pokazuje, co przyjmuje każdy model), albo pomiń obraz.",
+      modelTextOnly:
+        "{{model}} przyjmuje tylko tekst, bez obrazu startowego. Modele z obrazem startowym: {{models}}. Usuń obraz albo wybierz jeden z nich. Nic nie zostało pobrane.",
+      modelNoEndFrame:
+        "{{model}} przyjmuje obraz startowy, ale nie końcowy. Modele z obrazem startowym i końcowym: {{models}}. Usuń obraz końcowy albo wybierz jeden z nich. Nic nie zostało pobrane.",
     },
     success: {
       title: "Wideo wygenerowane",

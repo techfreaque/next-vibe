@@ -14,6 +14,7 @@ import {
   defaultFeatures,
   filterRoleModels,
   getProviderPrice,
+  isLegacyModel,
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionImageBased,
@@ -2220,6 +2221,20 @@ const imageGenModelOptionsIndex: Partial<
 export const imageGenModelOptions: ImageGenModelOption[] = Object.values(
   imageGenModelOptionsIndex,
 ).filter((m): m is ImageGenModelOption => m !== undefined);
+
+/**
+ * Pickable image models that take a reference image, for the refusal that
+ * names them when a reference goes to a text-to-image model. The requested
+ * model is never swapped for one of these.
+ */
+export function imageGenModelsAcceptingReference(): ImageGenModelOption[] {
+  return imageGenModelOptions.filter(
+    (option) =>
+      option.inputs.includes("image") &&
+      !option.adminOnly &&
+      !isLegacyModel(option),
+  );
+}
 
 export const ImageGenModelIdOptions = Object.keys(ImageGenModelId)
   .filter((key): key is keyof typeof ImageGenModelId =>

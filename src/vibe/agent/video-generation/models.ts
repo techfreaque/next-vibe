@@ -27,7 +27,6 @@ import {
 } from "../models/selection";
 import {
   ContentLevel,
-  ContentLevelDB,
   IntelligenceLevel,
   ModelSelectionType,
 } from "../skills/enum";
@@ -265,9 +264,10 @@ export const videoGenModelDefinitions: Record<
     parameterCount: undefined,
     contextWindow: 0,
     icon: "video",
-    // OpenRouter dropped bytedance/seedance-1-5-pro (2026-11-13); the ModelsLab
-    // t2v route is text-only.
-    inputs: ["text"], // updated: 2026-11-13 from video-gen-provider-routes
+    // OpenRouter dropped bytedance/seedance-1-5-pro (2026-11-13). The
+    // ModelsLab route animates a start image (its builder needs init_image),
+    // so it must declare the frame: undeclared, every request was refused.
+    inputs: ["text", "image"], // updated: 2026-12-18 from the ModelsLab request builder
     outputs: ["video"], // updated: 2026-04-03 from video-gen-deterministic
     providers: [
       {
@@ -275,6 +275,7 @@ export const videoGenModelDefinitions: Record<
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "seedance-1-5-pro",
         requiresFrameImage: true, // ModelsLab image-to-video route
+        supportedFrameImages: ["first_frame"],
         creditCostPerSecond: 6.24, // updated: 2026-11-13 from modelslab.com (720p base; 480p via pricingByResolution)
         pricingByResolution: { "480p": 3, "720p": 6.24, "1080p": 13.92 }, // updated: 2026-11-15 from modelslab.com
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-11-15 from modelslab.com
@@ -3715,30 +3716,41 @@ export const videoGenModelSelectionSchema: z.ZodType<VideoGenModelSelection> =
     filtersSelectionSchema,
   ]);
 
+/**
+ * Routes a selection resolves to, best first. `input` narrows a selection
+ * that names no model (filters) to routes that can serve the request: "text"
+ * for a prompt alone, frame needs for attached images. A MANUAL pick is never
+ * narrowed to another model: when it cannot serve the request, the generator
+ * rejects it with the list of models that can.
+ */
 export function filterVideoGenModels(
   selection: VideoGenModelSelection | null | undefined,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-  requireTextOnlyInput = false,
+  input?: "text" | VideoFrameNeeds,
 ): VideoGenModelOption[] {
   const pool = availability.unbottledForce
     ? videoGenModelOptionsPool.filter(
         (model) => model.apiProvider === ApiProvider.UNBOTTLED,
       )
     : videoGenModelOptionsPool;
-  if (requireTextOnlyInput) {
-    const textOptions = filterRoleModels(
-      pool.filter(
-        (model) =>
-          model.inputs.includes("text") &&
-          !videoModelRequiresImage(videoGenModelDefinitions[model.id]),
+  const namesModel =
+    selection?.selectionType === ModelSelectionType.MANUAL &&
+    selection.manualModelId !== undefined;
+  if (input !== undefined && !namesModel) {
+    const fitting = filterRoleModels(
+      pool.filter((model) =>
+        input === "text"
+          ? model.inputs.includes("text") &&
+            !videoModelRequiresImage(videoGenModelDefinitions[model.id])
+          : routeServesFrames(model, input),
       ),
       selection,
       user,
       availability,
     );
-    if (textOptions.length > 0) {
-      return textOptions;
+    if (fitting.length > 0) {
+      return fitting;
     }
   }
   return filterRoleModels(pool, selection, user, availability);
@@ -3753,41 +3765,250 @@ export function getBestVideoGenModel(
 }
 
 /**
- * Capability guard for a request with reference images: returns the route to
- * run it on, or null when no route can take an image (caller rejects).
- * - requested route takes images → it is used as-is
- * - same model, other route takes images → that route (cheapest first)
- * - otherwise the cheapest image-capable model at the same or a more
- *   uncensored content level (a t2v favorite default meets an i2v request)
- * - none at that level → null: an uncensored pick is never moved to a
- *   moderated model
+ * What the attached frames need from a route: an image input (a start frame
+ * or a guiding image) and/or an end frame.
  */
-export function resolveVideoGenRouteForImageInput(
+export interface VideoFrameNeeds {
+  image: boolean;
+  lastFrame: boolean;
+}
+
+/** The capabilities a request's frameReferences need. */
+export function videoFrameNeeds(
+  frameReferences:
+    | ReadonlyArray<{ url: string; role?: "first" | "last" | "reference" }>
+    | undefined,
+): VideoFrameNeeds {
+  const images = (frameReferences ?? []).filter(
+    (frame) => !isNonImageMediaUrl(frame.url),
+  );
+  return {
+    image: images.length > 0,
+    lastFrame: images.some((frame) => frame.role === "last"),
+  };
+}
+
+/** Same rule as the providers' detectMediaKind: video and audio by extension or data URI. */
+function isNonImageMediaUrl(url: string): boolean {
+  if (url.startsWith("data:video/") || url.startsWith("data:audio/")) {
+    return true;
+  }
+  if (url.startsWith("data:")) {
+    return false;
+  }
+  const clean = url.split("?")[0]?.split("#")[0]?.toLowerCase() ?? "";
+  return /\.(mp4|webm|mov|mp3|wav|m4a|ogg|flac)$/.test(clean);
+}
+
+/**
+ * Frame types one route takes. A relay route (UNBOTTLED) reports none of its
+ * own: the remote instance serves the model's direct routes, so it takes what
+ * they take.
+ */
+function routeFrameImages(route: VideoGenModelOption): readonly string[] {
+  if (route.apiProvider !== ApiProvider.UNBOTTLED) {
+    return route.supportedFrameImages ?? [];
+  }
+  return [
+    ...new Set(
+      videoGenModelDefinitions[route.id].providers.flatMap((provider) =>
+        provider.apiProvider !== ApiProvider.UNBOTTLED &&
+        "supportedFrameImages" in provider
+          ? (provider.supportedFrameImages ?? [])
+          : [],
+      ),
+    ),
+  ];
+}
+
+function routeServesFrames(
+  route: VideoGenModelOption,
+  needs: VideoFrameNeeds,
+): boolean {
+  if (needs.image && !route.inputs.includes("image")) {
+    return false;
+  }
+  return !needs.lastFrame || routeFrameImages(route).includes("last_frame");
+}
+
+/**
+ * The route that runs a request with attached frames. Never another model:
+ * - the requested route takes the frames: it is used as-is
+ * - another route of the SAME model takes them: that route (cheapest first)
+ * - otherwise null and the caller rejects the request before any provider
+ *   call or charge, naming the models that can take the frames
+ *   ({@link videoGenModelsServing}).
+ * A silent move to another model ran an uncensored pick on a moderated model
+ * that refused and still billed (T-144). Admin-only routes never serve a
+ * user's request they did not pick.
+ */
+export function resolveVideoGenRouteForFrames(
   requested: VideoGenModelOption,
+  needs: VideoFrameNeeds,
 ): VideoGenModelOption | null {
-  if (requested.inputs.includes("image")) {
+  if (routeServesFrames(requested, needs)) {
     return requested;
   }
-  // Admin-only routes are never a silent substitute for a user's request.
-  // Neither is a stricter model: an uncensored pick moved to a moderated one
-  // gets refused upstream and the refusal is still billed (T-144: Seedance
-  // 2.5 Uncensored with a start frame ran on Grok Imagine Video 1.5 Lite).
-  const requestedContent = ContentLevelDB.indexOf(requested.content);
-  const imageRoutes = videoGenModelOptionsPool.filter(
-    (m) =>
-      m.inputs.includes("image") &&
-      !m.adminOnly &&
-      ContentLevelDB.indexOf(m.content) >= requestedContent,
-  );
-  const sameModel = imageRoutes.find((m) => m.id === requested.id);
-  if (sameModel) {
-    return sameModel;
-  }
   return (
-    imageRoutes.toSorted(
-      (a, b) => a.creditCostPerSecond - b.creditCostPerSecond,
-    )[0] ?? null
+    videoGenModelOptionsPool
+      .filter(
+        (route) =>
+          route.id === requested.id &&
+          (!route.adminOnly || requested.adminOnly === true) &&
+          routeServesFrames(route, needs),
+      )
+      .toSorted((a, b) => a.creditCostPerSecond - b.creditCostPerSecond)[0] ??
+    null
   );
+}
+
+/** What one video model can do, over all of its public routes. */
+export interface VideoGenModelCapabilities {
+  id: VideoGenModelId;
+  name: string;
+  content: VideoGenModelOption["content"];
+  /** Generates from a prompt alone. */
+  acceptsText: boolean;
+  /** Cannot generate without a start frame. */
+  requiresImage: boolean;
+  acceptsStartFrame: boolean;
+  acceptsEndFrame: boolean;
+  /** Takes guiding images that are not the first or last frame. */
+  acceptsGuideImages: boolean;
+  /** Edits an existing video. */
+  editsVideo: boolean;
+  /** Takes an audio track (lip sync). */
+  acceptsAudio: boolean;
+  maxSeconds: number | null;
+  resolutions: string[];
+}
+
+function publicVideoRoutes(modelId: VideoGenModelId): VideoGenModelOption[] {
+  return videoGenModelOptionsPool.filter(
+    (route) => route.id === modelId && !route.adminOnly,
+  );
+}
+
+/** Capabilities of a model from its public routes; null when none is sold. */
+export function videoGenModelCapabilities(
+  modelId: VideoGenModelId,
+): VideoGenModelCapabilities | null {
+  const routes = publicVideoRoutes(modelId);
+  const first = routes[0];
+  if (!first) {
+    return null;
+  }
+  const frames = new Set(routes.flatMap(routeFrameImages));
+  const acceptsImage = routes.some((route) => route.inputs.includes("image"));
+  const durations = routes.flatMap((route) => [
+    ...(route.maxDurationSeconds !== undefined
+      ? [route.maxDurationSeconds]
+      : []),
+    ...(route.supportedDurations ?? []).map(Number).filter(Number.isFinite),
+  ]);
+  return {
+    id: modelId,
+    name: first.name,
+    content: first.content,
+    acceptsText: !videoModelRequiresImage(videoGenModelDefinitions[modelId]),
+    requiresImage: videoModelRequiresImage(videoGenModelDefinitions[modelId]),
+    acceptsStartFrame: acceptsImage,
+    acceptsEndFrame: frames.has("last_frame"),
+    acceptsGuideImages: routes.some(
+      (route) =>
+        route.apiProvider === ApiProvider.OPENROUTER &&
+        route.inputs.includes("image") &&
+        route.referenceImages !== false,
+    ),
+    editsVideo: routes.some((route) => route.inputs.includes("video")),
+    acceptsAudio: routes.some((route) => route.inputs.includes("audio")),
+    maxSeconds: durations.length > 0 ? Math.max(...durations) : null,
+    resolutions: [
+      ...new Set(routes.flatMap((route) => route.supportedResolutions ?? [])),
+    ],
+  };
+}
+
+/** Capabilities of every model a user can pick (public routes, not retired). */
+export function listVideoGenModelCapabilities(): VideoGenModelCapabilities[] {
+  return videoGenModelOptions
+    .map((option) => videoGenModelCapabilities(option.id))
+    .filter((caps): caps is VideoGenModelCapabilities => caps !== null);
+}
+
+/** Models that can take the attached frames, for the refusal message. */
+export function videoGenModelsServing(
+  needs: VideoFrameNeeds,
+): VideoGenModelCapabilities[] {
+  return listVideoGenModelCapabilities().filter(
+    (caps) =>
+      (!needs.image || caps.acceptsStartFrame) &&
+      (!needs.lastFrame || caps.acceptsEndFrame),
+  );
+}
+
+/**
+ * One line per model for the AI and MCP tool schema: id, input modes, max
+ * clip length, resolutions and filtering level. Built from the route config,
+ * so it changes with the catalog.
+ */
+export function describeVideoGenModelCapabilities(
+  caps: VideoGenModelCapabilities,
+): string {
+  const inputs = caps.requiresImage
+    ? ["start frame required"]
+    : [
+        caps.acceptsText ? "text" : null,
+        caps.acceptsStartFrame && caps.acceptsEndFrame
+          ? "start+end frame"
+          : caps.acceptsStartFrame
+            ? "start frame"
+            : null,
+      ];
+  if (caps.requiresImage && caps.acceptsEndFrame) {
+    inputs.push("end frame");
+  }
+  if (caps.acceptsGuideImages) {
+    inputs.push("guide images");
+  }
+  if (caps.editsVideo) {
+    inputs.push("source video");
+  }
+  if (caps.acceptsAudio) {
+    inputs.push("audio");
+  }
+  const modes = inputs.filter((mode): mode is string => mode !== null);
+  const parts = [
+    caps.requiresImage ||
+    caps.acceptsStartFrame ||
+    caps.editsVideo ||
+    caps.acceptsAudio
+      ? modes.join(" + ")
+      : "text only",
+    caps.maxSeconds !== null ? `max ${String(caps.maxSeconds)}s` : null,
+    caps.resolutions.length > 0 ? caps.resolutions.join("/") : null,
+    contentLevelWord(caps.content),
+  ].filter((part): part is string => part !== null);
+  return `${caps.id}: ${parts.join(", ")}`;
+}
+
+function contentLevelWord(content: VideoGenModelOption["content"]): string {
+  switch (content) {
+    case ContentLevel.UNCENSORED:
+      return "uncensored";
+    case ContentLevel.OPEN:
+      return "open (the provider's filter can refuse)";
+    default:
+      return "mainstream (moderated)";
+  }
+}
+
+/** The model enum's description in the AI/MCP schema. */
+export function videoGenModelSchemaDescription(): string {
+  return [
+    "Video model id. The model runs exactly as named: a request it cannot serve (for example a start image on a text-only model) is rejected before any charge, it is never moved to another model. Capabilities per model:",
+    ...listVideoGenModelCapabilities().map(describeVideoGenModelCapabilities),
+  ].join("\n");
 }
 
 /**

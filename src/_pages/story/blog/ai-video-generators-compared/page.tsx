@@ -29,7 +29,7 @@ import {
 import {
   getVideoGenModelById,
   resolveVideoClipSeconds,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   videoClipCredits,
   videoGenModelDefinitions,
   VideoGenModelId,
@@ -321,9 +321,12 @@ function buildRow(
       (p) => p.apiProvider !== ApiProvider.UNBOTTLED && p.adminOnly !== true,
     );
   const frames = new Set(routes.flatMap((p) => p.supportedFrameImages ?? []));
-  const imageRoute = resolveVideoGenRouteForImageInput(option);
+  const imageRoute = resolveVideoGenRouteForFrames(option, {
+    image: true,
+    lastFrame: false,
+  });
   const imageCreditsPerSecond =
-    imageRoute && imageRoute.id === id && imageRoute !== option
+    imageRoute && imageRoute !== option
       ? routeRetailCredits(imageRoute, imageRoute.creditCostPerSecond)
       : null;
   const clipSeconds = resolveVideoClipSeconds(

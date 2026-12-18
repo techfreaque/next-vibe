@@ -217,9 +217,9 @@ describe("generateVideoWithModelsLab init_image rejections", () => {
     expect(message).not.toContain("does not support image-to-video");
   });
 
-  test("a text-to-video model still gets the drop-the-model hint", async () => {
+  test("a text-to-video model gets the pick-a-model-that-takes-images hint", async () => {
     expect(await run("kling-v2-5-turbo-t2v")).toContain(
-      "does not support image-to-video",
+      "Pick a model that takes a start image",
     );
   });
 });

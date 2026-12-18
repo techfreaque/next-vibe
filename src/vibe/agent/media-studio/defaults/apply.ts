@@ -37,7 +37,7 @@ import {
 } from "../../video-generation/aspect-ratio";
 import {
   getVideoGenModelById,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   VideoGenModelId,
   type VideoGenModelSelection,
 } from "../../video-generation/models";
@@ -148,14 +148,20 @@ export function imageRouteSupport(
   return route?.creditCostPerImage !== undefined ? route : undefined;
 }
 
-/** Limits of a video model; a first frame moves it to its image-to-video route. */
+/**
+ * Limits of a video model; a first frame moves it to a route of the same
+ * model that takes one (never to another model).
+ */
 export function videoRouteSupport(
   model: VideoGenModelId | undefined,
   hasFirstFrame: boolean,
 ): VideoRouteSupport | undefined {
   const route = model ? getVideoGenModelById(model) : undefined;
   return route && hasFirstFrame
-    ? (resolveVideoGenRouteForImageInput(route) ?? undefined)
+    ? (resolveVideoGenRouteForFrames(route, {
+        image: true,
+        lastFrame: false,
+      }) ?? undefined)
     : route;
 }
 

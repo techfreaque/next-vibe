@@ -28,9 +28,11 @@ import { VIDEO_GEN_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import {
   getVideoGenModelById,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   resolveVideoRequest,
+  videoFrameNeeds,
   VideoGenModelId,
+  videoGenModelSchemaDescription,
 } from "./models";
 import { VIDEO_PROMPT_MAX_CHARS } from "./prompt-limits";
 
@@ -81,9 +83,14 @@ const { POST } = createEndpoint({
       return undefined;
     }
     const model = getVideoGenModelById(request.model);
+    // Priced on the route that will run: the requested model's route that
+    // takes the attached frames (never another model).
     const route =
       model && request.frameReferences?.length
-        ? resolveVideoGenRouteForImageInput(model)
+        ? resolveVideoGenRouteForFrames(
+            model,
+            videoFrameNeeds(request.frameReferences),
+          )
         : model;
     return route ? resolveVideoRequest(route, request).creditCost : undefined;
   },
@@ -124,7 +131,12 @@ const { POST } = createEndpoint({
         description: "post.model.description",
         columns: 12,
         options: [],
-        schema: z.enum(VideoGenModelId).optional(),
+        // The AI and MCP schema lists each model's input modes, max clip
+        // length, resolutions and filtering level (from the route config).
+        schema: z
+          .enum(VideoGenModelId)
+          .optional()
+          .describe(videoGenModelSchemaDescription()),
       }),
       duration: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

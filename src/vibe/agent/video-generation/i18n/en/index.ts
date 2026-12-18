@@ -5,6 +5,24 @@ export const translations = {
     ai: "AI",
   },
   post: {
+    capabilities: {
+      textOnly: "Text only",
+      startFrame: "Start image",
+      startEndFrame: "Start + end image",
+      startFrameRequired: "Start image required",
+      guideImages: "Guide images",
+      sourceVideo: "Edits a video",
+      audio: "Audio track",
+      maxSeconds: "Up to {{seconds}} s",
+      uncensored: "Uncensored",
+      open: "Light moderation",
+      mainstream: "Moderated",
+      removeFrames: "Remove images",
+      textOnlyWithImage:
+        "{{model}} takes text only. Remove the image or pick a model that takes a start image.",
+      noEndFrameWithImage:
+        "{{model}} takes no end image. Remove it or pick a model that takes a start and an end image.",
+    },
     title: "Generate Video",
     titleShort: "Generate Video",
     dynamicTitle: "Video: {{prompt}}",
@@ -166,9 +184,11 @@ export const translations = {
       inputMediaRequired:
         "This model requires an input image URL. Paste an image link to animate it.",
       imageInputUnsupported:
-        "The video model {{model}} rejected the input image - it likely does not support image-to-video. Retry generate_video WITHOUT the model parameter (the default model animates images), or drop the image.",
-      noImageCapableModel:
-        "{{model}} takes text only, and no video model with the same filtering level animates an image. Drop the image to generate from the prompt alone, or pick a model that takes a start image. You were not charged.",
+        "The video model {{model}} rejected the input image. Pick a model that takes a start image (the model parameter of generate_video lists what each model takes), or drop the image.",
+      modelTextOnly:
+        "{{model}} takes text only, no start image. Models that take a start image: {{models}}. Drop the image or pick one of these. You were not charged.",
+      modelNoEndFrame:
+        "{{model}} takes a start image but no end image. Models that take a start and an end image: {{models}}. Drop the end image or pick one of these. You were not charged.",
     },
     success: {
       title: "Video Generated",

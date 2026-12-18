@@ -7,6 +7,24 @@ export const translations: typeof enTranslations = {
     ai: "IA",
   },
   post: {
+    capabilities: {
+      textOnly: "Só texto",
+      startFrame: "Imagem inicial",
+      startEndFrame: "Imagem inicial + final",
+      startFrameRequired: "Exige imagem inicial",
+      guideImages: "Imagens de referência",
+      sourceVideo: "Edita um vídeo",
+      audio: "Faixa de áudio",
+      maxSeconds: "Até {{seconds}} s",
+      uncensored: "Sem censura",
+      open: "Moderação leve",
+      mainstream: "Moderado",
+      removeFrames: "Remover imagens",
+      textOnlyWithImage:
+        "{{model}} aceita apenas texto. Remova a imagem ou escolha um modelo que aceite imagem inicial.",
+      noEndFrameWithImage:
+        "{{model}} não aceita imagem final. Remova-a ou escolha um modelo com imagem inicial e final.",
+    },
     title: "Gerar vídeo",
     titleShort: "Gerar vídeo",
     dynamicTitle: "Vídeo: {{prompt}}",
@@ -170,9 +188,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Este modelo precisa da URL de uma imagem. Cole o link da imagem que você quer animar.",
       imageInputUnsupported:
-        "O modelo de vídeo {{model}} recusou a imagem. Talvez ele não gere vídeos a partir de imagens. Execute generate_video sem o parâmetro model para usar o modelo padrão, que anima imagens, ou remova a imagem.",
-      noImageCapableModel:
-        "{{model}} aceita apenas texto, e nenhum modelo de vídeo com o mesmo nível de filtragem anima imagens. Remova a imagem para gerar só com o prompt, ou escolha um modelo que aceite uma imagem inicial. Você não foi cobrado.",
+        "O modelo de vídeo {{model}} recusou a imagem. Escolha um modelo que aceite uma imagem inicial (o parâmetro model de generate_video mostra o que cada modelo aceita) ou remova a imagem.",
+      modelTextOnly:
+        "{{model}} aceita apenas texto, sem imagem inicial. Modelos que aceitam imagem inicial: {{models}}. Remova a imagem ou escolha um deles. Você não foi cobrado.",
+      modelNoEndFrame:
+        "{{model}} aceita imagem inicial, mas não final. Modelos com imagem inicial e final: {{models}}. Remova a imagem final ou escolha um deles. Você não foi cobrado.",
     },
     success: {
       title: "Vídeo gerado",

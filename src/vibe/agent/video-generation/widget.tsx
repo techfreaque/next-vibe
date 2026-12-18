@@ -39,6 +39,10 @@ import {
 } from "../models/widget/model-selector";
 import { ModelSelectionType } from "../skills/enum";
 import { VideoFrameAction } from "../video-frame/frame-action";
+import {
+  videoCapabilityLabels,
+  videoFramesConflict,
+} from "./capability-labels";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "./constants";
 import type definition from "./definition";
 import type { VideoGenerationPostRequestOutput } from "./definition";
@@ -47,8 +51,10 @@ import type { VideoGenModelSelection } from "./models";
 import {
   getBestVideoGenModel,
   getVideoGenModelById,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   resolveVideoRequest,
+  videoFrameNeeds,
+  videoGenModelCapabilities,
   VideoGenModelId,
 } from "./models";
 import { getVideoPromptLimit } from "./prompt-limits";
@@ -211,9 +217,14 @@ export function VideoGenerationContainer({
     ? getVideoGenModelById(resolvedModelId)
     : undefined;
   const resolvedVideoBased = resolvedModel;
+  // The route that runs: the picked model's route that takes the attached
+  // frames, or none (the request is rejected, never moved to another model).
   const requestRoute =
     resolvedModel && currentFrameImages.length > 0
-      ? resolveVideoGenRouteForImageInput(resolvedModel)
+      ? (resolveVideoGenRouteForFrames(
+          resolvedModel,
+          videoFrameNeeds(currentFrameImages),
+        ) ?? undefined)
       : resolvedModel;
   const videoRequest = requestRoute
     ? resolveVideoRequest(requestRoute, {
@@ -224,9 +235,21 @@ export function VideoGenerationContainer({
     : undefined;
   const currentDuration = videoRequest?.durationSeconds ?? requestedDuration;
   const currentResolution = videoRequest?.resolution ?? requestedResolution;
-  const isI2VModel = resolvedModel?.inputs.includes("image") ?? false;
-  const supportsLastFrame =
-    resolvedVideoBased?.supportedFrameImages?.includes("last_frame") ?? false;
+  const capabilities = resolvedModelId
+    ? videoGenModelCapabilities(resolvedModelId)
+    : null;
+  // Frame inputs follow the model over all its routes (another route of the
+  // same model may take the image when the cheapest does not).
+  const isI2VModel = capabilities?.acceptsStartFrame ?? false;
+  const framesConflict =
+    capabilities && currentFrameImages.length > 0
+      ? videoFramesConflict(
+          capabilities,
+          videoFrameNeeds(currentFrameImages),
+          locale,
+        )
+      : null;
+  const supportsLastFrame = capabilities?.acceptsEndFrame ?? false;
   const passthrough = resolvedVideoBased?.allowedPassthroughParameters ?? [];
   const supportsNegativePrompt =
     passthrough.includes("negative_prompt") ||
@@ -501,11 +524,6 @@ export function VideoGenerationContainer({
                   <Span className="text-xs font-medium text-muted-foreground">
                     {t("post.model.label")}
                   </Span>
-                  {isI2VModel && (
-                    <Badge variant="secondary" className="text-xs h-4 px-1.5">
-                      Image-to-Video
-                    </Badge>
-                  )}
                 </Div>
                 {resolvedModelId && (
                   <ModelCreditDisplay
@@ -528,6 +546,21 @@ export function VideoGenerationContainer({
                 locale={locale}
                 user={user}
               />
+              {capabilities && (
+                <Div className="flex flex-wrap gap-1">
+                  {videoCapabilityLabels(capabilities, locale, {
+                    content: true,
+                  }).map((label) => (
+                    <Badge
+                      key={label}
+                      variant="outline"
+                      className="text-xs h-5 px-1.5 font-normal"
+                    >
+                      {label}
+                    </Badge>
+                  ))}
+                </Div>
+              )}
             </Div>
 
             {/* Generate button */}
@@ -542,16 +575,39 @@ export function VideoGenerationContainer({
               }
               locale={locale}
             />
+            {framesConflict && (
+              <Div
+                role="alert"
+                className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+              >
+                <Span>{framesConflict}</Span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => form?.setValue("frameReferences", undefined)}
+                >
+                  {t("post.capabilities.removeFrames")}
+                </Button>
+              </Div>
+            )}
             <Div className="flex gap-2">
               <NavigateButtonWidget field={children.backButton} />
-              <SubmitButtonWidget<typeof definition.POST>
-                field={{
-                  text: "post.submitButton.text",
-                  loadingText: "post.submitButton.loadingText",
-                  icon: "video",
-                  variant: "primary",
-                }}
-              />
+              {framesConflict ? (
+                <Button type="button" variant="default" disabled>
+                  {t("post.submitButton.text")}
+                </Button>
+              ) : (
+                <SubmitButtonWidget<typeof definition.POST>
+                  field={{
+                    text: "post.submitButton.text",
+                    loadingText: "post.submitButton.loadingText",
+                    icon: "video",
+                    variant: "primary",
+                  }}
+                />
+              )}
             </Div>
           </>
         )}

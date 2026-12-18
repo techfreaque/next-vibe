@@ -7,6 +7,24 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   post: {
+    capabilities: {
+      textOnly: "Iba text",
+      startFrame: "Úvodný obrázok",
+      startEndFrame: "Úvodný a záverečný obrázok",
+      startFrameRequired: "Vyžaduje úvodný obrázok",
+      guideImages: "Predlohy",
+      sourceVideo: "Upravuje video",
+      audio: "Zvuková stopa",
+      maxSeconds: "Do {{seconds}} s",
+      uncensored: "Bez cenzúry",
+      open: "Mierna moderácia",
+      mainstream: "Moderovaný",
+      removeFrames: "Odobrať obrázky",
+      textOnlyWithImage:
+        "{{model}} prijíma iba text. Odober obrázok alebo vyber model s úvodným obrázkom.",
+      noEndFrameWithImage:
+        "{{model}} neprijíma záverečný obrázok. Odober ho alebo vyber model s úvodným aj záverečným obrázkom.",
+    },
     title: "Vytvoriť video",
     titleShort: "Vytvoriť video",
     dynamicTitle: "Video: {{prompt}}",
@@ -168,9 +186,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Tento model potrebuje adresu vstupného obrázka. Vlož odkaz na obrázok, ktorý chceš rozhýbať.",
       imageInputUnsupported:
-        "Model {{model}} odmietol vstupný obrázok. Pravdepodobne nepodporuje tvorbu videa z obrázka. Skús spustiť generate_video bez parametra model (predvolený model dokáže rozhýbať obrázky) alebo obrázok odober.",
-      noImageCapableModel:
-        "{{model}} prijíma iba text a žiadny videomodel s rovnakou úrovňou filtrovania neanimuje obrázok. Odober obrázok a vytvor video iba z textového zadania, alebo vyber model, ktorý prijíma úvodný obrázok. Nič ti nebolo stiahnuté.",
+        "Videomodel {{model}} odmietol vstupný obrázok. Vyber model, ktorý prijíma úvodný obrázok (parameter model v generate_video ukazuje, čo ktorý model prijíma), alebo obrázok odober.",
+      modelTextOnly:
+        "{{model}} prijíma iba text, žiadny úvodný obrázok. Modely s úvodným obrázkom: {{models}}. Odober obrázok alebo vyber jeden z nich. Nič ti nebolo stiahnuté.",
+      modelNoEndFrame:
+        "{{model}} prijíma úvodný obrázok, ale nie záverečný. Modely s úvodným aj záverečným obrázkom: {{models}}. Odober záverečný obrázok alebo vyber jeden z nich. Nič ti nebolo stiahnuté.",
     },
     success: {
       title: "Video je hotové",

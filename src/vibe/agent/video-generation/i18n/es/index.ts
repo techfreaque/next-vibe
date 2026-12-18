@@ -7,6 +7,24 @@ export const translations: typeof enTranslations = {
     ai: "IA",
   },
   post: {
+    capabilities: {
+      textOnly: "Solo texto",
+      startFrame: "Imagen inicial",
+      startEndFrame: "Imagen inicial y final",
+      startFrameRequired: "Requiere imagen inicial",
+      guideImages: "Imágenes de referencia",
+      sourceVideo: "Edita un vídeo",
+      audio: "Pista de audio",
+      maxSeconds: "Hasta {{seconds}} s",
+      uncensored: "Sin censura",
+      open: "Moderación ligera",
+      mainstream: "Moderado",
+      removeFrames: "Quitar imágenes",
+      textOnlyWithImage:
+        "{{model}} solo acepta texto. Quita la imagen o elige un modelo que acepte una imagen inicial.",
+      noEndFrameWithImage:
+        "{{model}} no acepta imagen final. Quítala o elige un modelo con imagen inicial y final.",
+    },
     title: "Generar vídeo",
     titleShort: "Generar vídeo",
     dynamicTitle: "Video: {{prompt}}",
@@ -173,9 +191,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Este modelo requiere una imagen de entrada URL. Pruebe un enlace de imagen para animarlo.",
       imageInputUnsupported:
-        "El modelo de vídeo {{model}} rechazó la imagen de entrada - es probable que no apoye la imagen a vídeo. Retry generate_video WITHOUT el parámetro modelo (el modelo predeterminado anima imágenes), o suelte la imagen.",
-      noImageCapableModel:
-        "{{model}} solo acepta texto y ningún modelo de vídeo con el mismo nivel de filtrado anima imágenes. Quita la imagen para generar solo con el prompt, o elige un modelo que acepte una imagen inicial. No se te ha cobrado nada.",
+        "El modelo de vídeo {{model}} rechazó la imagen. Elige un modelo que acepte una imagen inicial (el parámetro model de generate_video indica qué acepta cada modelo) o quita la imagen.",
+      modelTextOnly:
+        "{{model}} solo acepta texto, sin imagen inicial. Modelos que aceptan una imagen inicial: {{models}}. Quita la imagen o elige uno de ellos. No se te ha cobrado nada.",
+      modelNoEndFrame:
+        "{{model}} acepta una imagen inicial, pero no una final. Modelos con imagen inicial y final: {{models}}. Quita la imagen final o elige uno de ellos. No se te ha cobrado nada.",
     },
     success: {
       title: "Video Generado",

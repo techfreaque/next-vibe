@@ -18,6 +18,9 @@ import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-conse
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import { hasVariableSttPrice } from "next-vibe/agent/speech-to-text/models";
+import { videoCapabilityNote } from "next-vibe/agent/video-generation/capability-labels";
+import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import {
   AlertDialog,
@@ -73,7 +76,28 @@ import {
 } from "./studio-allowance";
 import { refreshStudioHistory } from "./studio-history";
 import { STUDIO_ICONS } from "./studio-shell";
-import type { StudioModel } from "./studio-types";
+import { matchEnumValue, type StudioModel } from "./studio-types";
+
+/**
+ * Picker note per model. Video models list what they take (text only, start
+ * image, start + end image), max clip length and resolutions from the route
+ * config, the same facts the generator enforces.
+ */
+function studioModelNote(
+  kind: CreateKind,
+  item: StudioModel,
+  locale: CountryLanguage,
+  needsImage: string,
+): string | undefined {
+  const videoId =
+    kind === "video"
+      ? matchEnumValue(Object.values(VideoGenModelId), item.id)
+      : undefined;
+  if (videoId) {
+    return videoCapabilityNote(videoId, locale);
+  }
+  return item.requiresImage ? needsImage : undefined;
+}
 
 export function StudioSelect<T extends string>({
   label,
@@ -434,7 +458,7 @@ export function StudioForm({
                   amount: formatCreditAmount(item.rate, locale),
                 }),
             commercialUse: item.commercialUse,
-            note: item.requiresImage ? t("needsImage") : undefined,
+            note: studioModelNote(kind, item, locale, t("needsImage")),
             voice: item.voice,
             refusalQuote: item.refusalQuote,
           }))}

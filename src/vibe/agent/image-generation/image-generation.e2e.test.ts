@@ -30,7 +30,11 @@ import { UncensoredConsentRepository } from "../models/uncensored-consent/reposi
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "./constants";
 import imageGenerationEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
-import { getImageGenModelById, ImageGenModelId } from "./models";
+import {
+  getImageGenModelById,
+  ImageGenModelId,
+  imageGenModelsAcceptingReference,
+} from "./models";
 
 const endpoint = imageGenerationEndpoints.POST;
 /** Cheapest OpenRouter image model (~1.4 credits). Text-to-image only. */
@@ -268,7 +272,12 @@ describe("E2E: image generation", () => {
     expect(result.response.success).toBe(false);
     if (result.response.success) return;
     expect(result.response.message).toBe(
-      t("post.errors.modelNoReferenceImage", { model: ImageGenModelId.CHROMA }),
+      t("post.errors.modelNoReferenceImage", {
+        model: ImageGenModelId.CHROMA,
+        models: imageGenModelsAcceptingReference()
+          .map((option) => option.id)
+          .join(", "),
+      }),
     );
     expect(await balanceOf(buyer.user)).toBe(before);
   }, 60_000);

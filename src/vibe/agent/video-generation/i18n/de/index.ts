@@ -6,6 +6,24 @@ export const translations: typeof enTranslations = {
     ai: "KI",
   },
   post: {
+    capabilities: {
+      textOnly: "Nur Text",
+      startFrame: "Startbild",
+      startEndFrame: "Start- und Endbild",
+      startFrameRequired: "Startbild nötig",
+      guideImages: "Vorlagebilder",
+      sourceVideo: "Bearbeitet ein Video",
+      audio: "Tonspur",
+      maxSeconds: "Bis {{seconds}} s",
+      uncensored: "Unzensiert",
+      open: "Leichte Moderation",
+      mainstream: "Moderiert",
+      removeFrames: "Bilder entfernen",
+      textOnlyWithImage:
+        "{{model}} nimmt nur Text an. Entferne das Bild oder wähle ein Modell mit Startbild.",
+      noEndFrameWithImage:
+        "{{model}} nimmt kein Endbild an. Entferne es oder wähle ein Modell mit Start- und Endbild.",
+    },
     title: "Video generieren",
     titleShort: "Video generieren",
     dynamicTitle: "Video: {{prompt}}",
@@ -169,9 +187,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Dieses Modell benötigt eine Bild-URL. Füge einen Bildlink ein, der animiert werden soll.",
       imageInputUnsupported:
-        "Das Videomodell {{model}} hat das Eingabebild abgelehnt - es unterstützt vermutlich kein Image-to-Video. Rufe generate_video OHNE model-Parameter erneut auf (das Standardmodell animiert Bilder) oder lass das Bild weg.",
-      noImageCapableModel:
-        "{{model}} arbeitet nur mit Text, und kein Videomodell mit derselben Filterstufe animiert ein Bild. Lass das Bild weg und generiere nur aus dem Prompt, oder wähle ein Modell, das ein Startbild annimmt. Es wurden keine Credits abgebucht.",
+        "Das Videomodell {{model}} hat das Eingabebild abgelehnt. Wähle ein Modell mit Startbild-Unterstützung (der model-Parameter von generate_video zeigt, was jedes Modell annimmt), oder lass das Bild weg.",
+      modelTextOnly:
+        "{{model}} nimmt nur Text an, kein Startbild. Modelle mit Startbild: {{models}}. Lass das Bild weg oder nimm eines davon. Es wurde nichts abgebucht.",
+      modelNoEndFrame:
+        "{{model}} nimmt ein Startbild an, aber kein Endbild. Modelle mit Start- und Endbild: {{models}}. Lass das Endbild weg oder nimm eines davon. Es wurde nichts abgebucht.",
     },
     success: {
       title: "Video generiert",

@@ -12,7 +12,7 @@ import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
 import { scopedTranslation as videoScopedTranslation } from "next-vibe/agent/video-generation/i18n";
 import {
   resolveVideoClipSeconds,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   videoClipCredits,
 } from "next-vibe/agent/video-generation/models";
 import { VideoGenerationRepository } from "next-vibe/agent/video-generation/repository";
@@ -154,10 +154,12 @@ export class V1VideosRepository {
       }
       reference = data.image_url;
     }
-    // The route the tool will run: an image-capable one when a reference
-    // image is sent. The API never swaps the model a client named.
-    const route = reference ? resolveVideoGenRouteForImageInput(model) : model;
-    if (!route || route.id !== model.id) {
+    // The route the tool will run: a route of the named model that takes a
+    // first frame when one is sent. The API never swaps the model a client named.
+    const route = reference
+      ? resolveVideoGenRouteForFrames(model, { image: true, lastFrame: false })
+      : model;
+    if (!route) {
       return openAiErrorResponse(
         v1Error(
           400,

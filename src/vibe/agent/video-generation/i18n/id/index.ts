@@ -7,6 +7,24 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   post: {
+    capabilities: {
+      textOnly: "Hanya teks",
+      startFrame: "Gambar awal",
+      startEndFrame: "Gambar awal + akhir",
+      startFrameRequired: "Wajib gambar awal",
+      guideImages: "Gambar acuan",
+      sourceVideo: "Mengedit video",
+      audio: "Trek audio",
+      maxSeconds: "Hingga {{seconds}} dtk",
+      uncensored: "Tanpa sensor",
+      open: "Moderasi ringan",
+      mainstream: "Dimoderasi",
+      removeFrames: "Hapus gambar",
+      textOnlyWithImage:
+        "{{model}} hanya menerima teks. Hapus gambar atau pilih model yang menerima gambar awal.",
+      noEndFrameWithImage:
+        "{{model}} tidak menerima gambar akhir. Hapus atau pilih model dengan gambar awal dan akhir.",
+    },
     title: "Buat video",
     titleShort: "Buat video",
     dynamicTitle: "Video: {{prompt}}",
@@ -171,9 +189,11 @@ export const translations: typeof enTranslations = {
       inputMediaRequired:
         "Model ini memerlukan URL gambar sebagai masukan. Tempel tautan gambar untuk menganimasikannya.",
       imageInputUnsupported:
-        "Model video {{model}} menolak gambar masukan dan mungkin tidak mendukung pembuatan video dari gambar. Coba jalankan generate_video lagi tanpa parameter model agar model bawaan menganimasikan gambar, atau hapus gambar itu.",
-      noImageCapableModel:
-        "{{model}} hanya menerima teks, dan tidak ada model video dengan tingkat filter yang sama yang bisa menganimasikan gambar. Hapus gambar untuk membuat video dari prompt saja, atau pilih model yang menerima gambar awal. Kamu tidak dikenai biaya.",
+        "Model video {{model}} menolak gambar masukan. Pilih model yang menerima gambar awal (parameter model di generate_video menunjukkan apa yang diterima tiap model), atau hapus gambarnya.",
+      modelTextOnly:
+        "{{model}} hanya menerima teks, tanpa gambar awal. Model yang menerima gambar awal: {{models}}. Hapus gambar atau pilih salah satunya. Kamu tidak dikenai biaya.",
+      modelNoEndFrame:
+        "{{model}} menerima gambar awal, tetapi tidak gambar akhir. Model dengan gambar awal dan akhir: {{models}}. Hapus gambar akhir atau pilih salah satunya. Kamu tidak dikenai biaya.",
     },
     success: {
       title: "Video berhasil dibuat",

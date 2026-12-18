@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
 import { ApiProvider } from "../models/models";
-import { ContentLevel, ContentLevelDB } from "../skills/enum";
+import { ContentLevel } from "../skills/enum";
 import {
   deriveVideoModelInputs,
+  describeVideoGenModelCapabilities,
   getVideoGenModelById,
+  listVideoGenModelCapabilities,
   resolveVideoClipSeconds,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
+  videoFrameNeeds,
+  videoGenModelCapabilities,
+  videoGenModelSchemaDescription,
+  videoGenModelsServing,
   videoGenModelDefinitions,
   VideoGenModelId,
   videoGenModelOptions,
@@ -84,77 +90,136 @@ describe("video model inputs", () => {
   });
 });
 
-describe("image-to-video capability guard", () => {
-  test("accepts an image on i2v models (route kept)", () => {
+const START_FRAME = { image: true, lastFrame: false };
+const START_END_FRAME = { image: true, lastFrame: true };
+
+describe("frames never move a request to another model", () => {
+  test("i2v models keep their route", () => {
     for (const id of I2V_MODELS) {
       const option = getVideoGenModelById(id);
       if (!option) {
         continue;
       }
-      const route = resolveVideoGenRouteForImageInput(option);
+      const route = resolveVideoGenRouteForFrames(option, START_FRAME);
       expect(route?.id).toBe(id);
       expect(route?.inputs).toContain("image");
     }
   });
 
-  test("rejects t2v-only routes: the image never reaches them", () => {
+  test("text-only models are rejected (null), never substituted", () => {
     for (const id of T2V_ONLY_MODELS) {
       const option = getVideoGenModelById(id);
       if (!option) {
         continue;
       }
       expect(option.inputs).not.toContain("image");
-      const route = resolveVideoGenRouteForImageInput(option);
-      expect(route).not.toBe(option);
-      expect(route?.id).not.toBe(id);
-      expect(route?.inputs).toContain("image");
+      expect(resolveVideoGenRouteForFrames(option, START_FRAME)).toBeNull();
     }
   });
 
-  test("never moves a pick to a stricter content level (T-144)", () => {
-    // Seedance 2.5 Uncensored is text only: with a start frame it ran on
-    // Grok Imagine Video 1.5 Lite, xAI refused it and the refusal was billed.
+  test("the resolved route is always the requested model, for every model", () => {
     for (const option of videoGenModelOptions) {
-      if (option.inputs.includes("image")) {
-        continue;
-      }
-      const route = resolveVideoGenRouteForImageInput(option);
-      if (route) {
-        expect(ContentLevelDB.indexOf(route.content)).toBeGreaterThanOrEqual(
-          ContentLevelDB.indexOf(option.content),
-        );
+      for (const needs of [START_FRAME, START_END_FRAME]) {
+        const route = resolveVideoGenRouteForFrames(option, needs);
+        if (route) {
+          expect({ requested: option.id, ran: route.id }).toEqual({
+            requested: option.id,
+            ran: option.id,
+          });
+        }
       }
     }
+  });
+
+  test("Seedance 2.5 Uncensored + start frame is rejected (T-144)", () => {
+    // It ran on Grok Imagine Video 1.5 Lite, xAI refused, the refusal billed.
     const uncensored = getVideoGenModelById(
       VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
     );
-    expect(uncensored?.content).toBe(ContentLevel.UNCENSORED);
-    if (uncensored && !uncensored.inputs.includes("image")) {
-      const route = resolveVideoGenRouteForImageInput(uncensored);
-      expect(route?.id).not.toBe(VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE);
-      expect(route === null || route.content === ContentLevel.UNCENSORED).toBe(
-        true,
-      );
+    expect(uncensored).toBeDefined();
+    if (!uncensored) {
+      return;
     }
+    expect(uncensored.content).toBe(ContentLevel.UNCENSORED);
+    expect(uncensored.inputs).not.toContain("image");
+    expect(resolveVideoGenRouteForFrames(uncensored, START_FRAME)).toBeNull();
+    const caps = videoGenModelCapabilities(
+      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+    );
+    expect(caps?.acceptsStartFrame).toBe(false);
+    expect(caps?.acceptsText).toBe(true);
   });
 
-  test("a model with mixed routes moves to its image-capable route", () => {
+  test("a model with mixed routes moves to its own image-capable route", () => {
     // Grok T2V: the cheapest route (ModelsLab t2v) is text-only, OpenRouter
     // takes a first frame. Same model, different route.
     const option = getVideoGenModelById(VideoGenModelId.GROK_T2V);
     if (!option) {
       return;
     }
-    expect(videoGenModelDefinitions[VideoGenModelId.GROK_T2V].inputs).toContain(
-      "image",
-    );
-    if (option.apiProvider === ApiProvider.MODELSLAB) {
-      expect(option.inputs).not.toContain("image");
-    }
-    const route = resolveVideoGenRouteForImageInput(option);
+    const route = resolveVideoGenRouteForFrames(option, START_FRAME);
     expect(route?.id).toBe(VideoGenModelId.GROK_T2V);
     expect(route?.inputs).toContain("image");
-    expect(route?.apiProvider).toBe(ApiProvider.OPENROUTER);
+  });
+
+  test("an end frame needs a route with last_frame", () => {
+    const startOnly = getVideoGenModelById(VideoGenModelId.RUNWAY_GEN_4_5);
+    if (startOnly) {
+      expect(resolveVideoGenRouteForFrames(startOnly, START_FRAME)?.id).toBe(
+        VideoGenModelId.RUNWAY_GEN_4_5,
+      );
+      expect(
+        resolveVideoGenRouteForFrames(startOnly, START_END_FRAME),
+      ).toBeNull();
+    }
+    const both = getVideoGenModelById(VideoGenModelId.SEEDANCE_2);
+    if (both) {
+      expect(resolveVideoGenRouteForFrames(both, START_END_FRAME)?.id).toBe(
+        VideoGenModelId.SEEDANCE_2,
+      );
+    }
+  });
+
+  test("frame needs ignore video and audio references", () => {
+    expect(
+      videoFrameNeeds([
+        { url: "https://example.com/a.mp4" },
+        { url: "https://example.com/b.mp3", role: "reference" },
+      ]),
+    ).toEqual({ image: false, lastFrame: false });
+    expect(
+      videoFrameNeeds([
+        { url: "https://example.com/a.png", role: "first" },
+        { url: "https://example.com/b.png", role: "last" },
+      ]),
+    ).toEqual(START_END_FRAME);
+  });
+});
+
+describe("video capabilities for the AI and the pickers", () => {
+  test("models serving a start frame all take one, and exclude text-only ones", () => {
+    const serving = videoGenModelsServing(START_FRAME);
+    expect(serving.length).toBeGreaterThan(0);
+    for (const caps of serving) {
+      expect(caps.acceptsStartFrame).toBe(true);
+    }
+    expect(serving.map((caps) => caps.id)).not.toContain(
+      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+    );
+  });
+
+  test("the model schema description lists every pickable model from config", () => {
+    const description = videoGenModelSchemaDescription();
+    expect(description).toContain("never moved to another model");
+    for (const caps of listVideoGenModelCapabilities()) {
+      expect(description).toContain(describeVideoGenModelCapabilities(caps));
+    }
+    const line = describeVideoGenModelCapabilities(
+      videoGenModelCapabilities(VideoGenModelId.SEEDANCE_2_5_UNCENSORED) ??
+        listVideoGenModelCapabilities()[0],
+    );
+    expect(line).toContain("text only");
+    expect(line).toContain("uncensored");
   });
 });
 

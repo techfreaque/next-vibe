@@ -29,8 +29,10 @@ import {
   cheapestVideoResolution,
   getVideoGenModelById,
   resolveVideoClipSeconds,
-  resolveVideoGenRouteForImageInput,
+  resolveVideoGenRouteForFrames,
   resolveVideoRequest,
+  videoFrameNeeds,
+  videoGenModelCapabilities,
   VideoGenModelId,
 } from "next-vibe/agent/video-generation/models";
 import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
@@ -371,9 +373,14 @@ export function StudioVideo({
   const model = findStudioModel(models, id);
   const selectedRoute = id ? getVideoGenModelById(id) : undefined;
   const frames = useWatch({ control: form?.control, name: "frameReferences" });
+  // The route that runs: the selected model's route that takes the attached
+  // frames. Never another model.
   const route =
     selectedRoute && frames?.length
-      ? resolveVideoGenRouteForImageInput(selectedRoute)
+      ? (resolveVideoGenRouteForFrames(
+          selectedRoute,
+          videoFrameNeeds(frames),
+        ) ?? undefined)
       : selectedRoute;
   const requested =
     useWatch({ control: form?.control, name: "duration" }) ??
@@ -421,9 +428,12 @@ export function StudioVideo({
   const negativePrompt = route?.allowedPassthroughParameters?.some(
     (param) => param === "negativePrompt" || param === "negative_prompt",
   );
+  // Frame inputs follow the model's capabilities over all its routes; the
+  // route that takes the frames is picked when they are attached.
+  const capabilities = id ? videoGenModelCapabilities(id) : null;
   const optionalFirstFrame =
-    !model?.requiresImage && route?.inputs.includes("image");
-  const lastFrame = route?.supportedFrameImages?.includes("last_frame");
+    !model?.requiresImage && capabilities?.acceptsStartFrame;
+  const lastFrame = capabilities?.acceptsEndFrame;
   return (
     <StudioForm
       kind="video"
