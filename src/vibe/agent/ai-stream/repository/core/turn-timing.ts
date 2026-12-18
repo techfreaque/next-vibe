@@ -432,6 +432,63 @@ function expectedMediaAttemptMs(
 }
 
 /**
+ * Our own ffmpeg tools (concat_video, trim_video, mux_video_audio,
+ * image_audio_to_video) take time in proportion to the media they write, so
+ * a flat SLOW_PHASE_MS reported normal runs as slow tool code (prod
+ * 2026-12-18 LO7y: image_audio_to_video wrote a 1,106 s 1072x1920 video,
+ * encode 25.7 s = 0.023 s per output second; QpaZ: concat_video re-encoded
+ * 11 clips in 42.4 s, about 0.6 s per second of generated clips). The
+ * allowance per output second is about twice those rates; SLOW_PHASE_MS stays
+ * as the fixed part for loading, probing and storing. A run above it warns.
+ */
+const OWN_MEDIA_STILL_ENCODE_MS_PER_SECOND = 50;
+const OWN_MEDIA_REENCODE_MS_PER_SECOND = 1_200;
+const OWN_MEDIA_COPY_MS_PER_SECOND = 20;
+/** concat_video rows recorded before durationSeconds: a generated clip's length. */
+const OWN_MEDIA_CLIP_SECONDS_FALLBACK = 10;
+const FULL_HD_PIXELS = 1920 * 1080;
+
+function ownMediaMsPerSecond(reencoded: boolean): number {
+  return reencoded
+    ? OWN_MEDIA_REENCODE_MS_PER_SECOND
+    : OWN_MEDIA_COPY_MS_PER_SECOND;
+}
+
+/** Normal time of one of our ffmpeg tool runs, or undefined for other tools. */
+export function expectedOwnMediaToolMs(
+  timing: MediaToolTiming,
+): number | undefined {
+  switch (timing.tool) {
+    case "image_audio_to_video":
+      return Math.round(
+        SLOW_PHASE_MS +
+          timing.durationSeconds *
+            OWN_MEDIA_STILL_ENCODE_MS_PER_SECOND *
+            Math.max(1, (timing.width * timing.height) / FULL_HD_PIXELS),
+      );
+    case "concat_video":
+      return Math.round(
+        SLOW_PHASE_MS +
+          (timing.durationSeconds ??
+            timing.clipCount * OWN_MEDIA_CLIP_SECONDS_FALLBACK) *
+            ownMediaMsPerSecond(timing.reencoded),
+      );
+    case "trim_video":
+      return Math.round(
+        SLOW_PHASE_MS +
+          timing.durationSeconds * ownMediaMsPerSecond(timing.reencoded),
+      );
+    case "mux_video_audio":
+      return Math.round(
+        SLOW_PHASE_MS +
+          timing.durationSeconds * ownMediaMsPerSecond(timing.reencodedVideo),
+      );
+    default:
+      return undefined;
+  }
+}
+
+/**
  * Smallest average tool-input event that shows an upstream flushing buffered
  * tool-call arguments. Streamed arguments arrive in deltas of a few to a few
  * dozen chars; prod 2026-12-14 buffered flushes averaged 252-37,000 chars.
@@ -1588,6 +1645,14 @@ export class TurnTiming {
           step.index,
           media.attempts,
           media.tool,
+        );
+      } else if (media && expectedOwnMediaToolMs(media) !== undefined) {
+        consider(
+          "tool-execution",
+          step.longestToolMs,
+          step.index,
+          undefined,
+          expectedOwnMediaToolMs(media),
         );
       } else if (
         fetchLanes &&

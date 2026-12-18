@@ -71,6 +71,8 @@ export type MediaToolTiming =
       storeMs: number;
       reencoded: boolean;
       clipCount: number;
+      /** Length of the joined video (sizes the slow-turn allowance). */
+      durationSeconds?: number;
     }
   | {
       tool: "trim_video";

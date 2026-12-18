@@ -5,9 +5,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { recordRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
 
 import { recordFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
-import { recordMediaToolTiming } from "../../../shared/media-tool-timing";
+import {
+  type MediaToolTiming,
+  recordMediaToolTiming,
+} from "../../../shared/media-tool-timing";
 import { ChatModelId } from "../../models";
-import { TurnTiming } from "./turn-timing";
+import { expectedOwnMediaToolMs, TurnTiming } from "./turn-timing";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -1295,6 +1298,79 @@ it("keeps an image generation within its model's normal time out of the slow war
   ).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: aimlapi",
     expect.objectContaining({ upstreamMs: 45_705 }),
+  );
+});
+
+function logOwnMediaTool(
+  media: MediaToolTiming,
+  toolMs: number,
+): ReturnType<typeof mock> {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  recordMediaToolTiming("own-media-call", media);
+  timing.sdkStepEnded(0, toolMs + 3_000, 3_000, { "own-media-call": toolMs }, {
+    toolCalls: [
+      {
+        toolCallId: "own-media-call",
+        toolName: "execute-tool",
+        input: { toolName: media.tool, input: {} },
+      },
+    ],
+    content: [],
+  });
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  return warn;
+}
+
+it("measures our ffmpeg tools against the length of the video they write", () => {
+  // Prod 2026-12-18 LO7y: a 1,106 s 1072x1920 video from a picture and a
+  // voice track (encode 25.7 s, tool 34.0 s) warned against the flat 20 s.
+  const stillVideo: MediaToolTiming = {
+    tool: "image_audio_to_video",
+    loadMs: 703,
+    workspaceWaitMs: 5_732,
+    probeMs: 204,
+    encodeMs: 25_706,
+    outputMs: 64,
+    storeMs: 1_559,
+    width: 1072,
+    height: 1920,
+    durationSeconds: 1106.625,
+  };
+  expect(logOwnMediaTool(stillVideo, 34_006)).not.toHaveBeenCalled();
+  expect(expectedOwnMediaToolMs(stillVideo)).toBe(75_331);
+  // QpaZ: 11 clips joined with a re-encode in 42.4 s (tool 45.1 s).
+  const joined: MediaToolTiming = {
+    tool: "concat_video",
+    loadMs: 763,
+    probeMs: 470,
+    encodeMs: 42_362,
+    outputMs: 57,
+    storeMs: 1_390,
+    reencoded: true,
+    clipCount: 11,
+  };
+  expect(logOwnMediaTool(joined, 45_114)).not.toHaveBeenCalled();
+  // A short job that still takes long is our slow tool code.
+  expect(
+    logOwnMediaTool(
+      { ...joined, clipCount: 2, durationSeconds: 8, reencoded: false },
+      45_114,
+    ),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowTurnTiming: expect.objectContaining({
+        slowPhaseThresholdMs: 20_160,
+      }),
+    }),
   );
 });
 

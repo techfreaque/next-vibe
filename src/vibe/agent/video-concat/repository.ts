@@ -270,6 +270,7 @@ export class VideoConcatRepository {
       storeMs: Math.round(performance.now() - storeStartedAt),
       reencoded: joined.data.reencoded,
       clipCount: clipBytes.length,
+      durationSeconds: joined.data.durationSeconds,
     });
     if (!videoUrl) {
       return fail({
