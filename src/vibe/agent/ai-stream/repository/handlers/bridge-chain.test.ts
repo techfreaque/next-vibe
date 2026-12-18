@@ -1586,6 +1586,31 @@ describe("audio attachment listening choice", () => {
     },
   );
 
+  test("bridges of one batch each hold what they can run with, so they start together (prod 2026-12-17 T3r22lFrxhvy5zFW)", async () => {
+    const h = harness(success(transcript("  ")), "Audio description.");
+    const controller = new AbortController();
+    try {
+      await BridgeCall.withSharedCreditHolds(controller.signal, () =>
+        Promise.all([
+          h.run(AudioAttachmentMode.WORDS, controller.signal),
+          h.run(AudioAttachmentMode.WORDS, controller.signal),
+        ]),
+      );
+      expect(h.reserve).toHaveBeenCalledTimes(2);
+      for (const [request] of h.reserve.mock.calls) {
+        expect(request.desired).toBe(request.minimum);
+        expect(request.minimum).toBeGreaterThan(0);
+      }
+      h.reserve.mockClear();
+      // A lone bridge outside a batch still reserves its worst case.
+      await h.run(AudioAttachmentMode.WORDS, controller.signal);
+      const [lone] = h.reserve.mock.calls[0] ?? [];
+      expect(lone && lone.desired > lone.minimum).toBe(true);
+    } finally {
+      h.restore();
+    }
+  });
+
   test("an empty wallet still reports insufficient credits before provider dispatch", async () => {
     const h = harness(success(transcript("  ")), "unused", "insufficient");
     try {

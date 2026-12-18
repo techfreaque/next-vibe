@@ -578,7 +578,14 @@ async function reserveBridgeCredits(
     // The database can see a hold that settles before the result arrives.
     const knownHolds = batch ? new Map(activeBridgeHolds) : undefined;
     const reserved = await CreditRepository.reserveModelRequest(
-      { user, model: model.id, desired, minimum },
+      // Siblings of one batch start together only when each holds what it
+      // can run with. A worst-case hold (the route's whole output budget,
+      // 131k tokens for a description of ~800) let the first call take the
+      // pool, so the rest waited for it to settle: prod 2026-12-17 T3r22 and
+      // h7y3, eight and three image descriptions dispatched two at a time,
+      // each later start at an earlier call's end (11-30 s queued per call).
+      // The debit still settles the real cost.
+      { user, model: model.id, desired: batch ? minimum : desired, minimum },
       logger,
       t,
       locale,
