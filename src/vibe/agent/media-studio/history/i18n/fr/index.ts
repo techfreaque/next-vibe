@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "Laissez vide pour les résultats les plus récents. Pour continuer, passez le nextCursor de la page précédente.",
       },
+      requestId: {
+        label: "ID de requête",
+        description:
+          "Uniquement la génération Studio lancée par la requête web portant cet ID. Laissez vide pour tout afficher.",
+      },
     },
     response: {
       deletable: "Suppression possible",

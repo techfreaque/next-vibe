@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
     voices: "{{count}} suara",
     open: "Buka",
   },
+  responseLostRunKept:
+    "Koneksi terputus sebelum jawabannya sampai, tapi permintaanmu sudah kami terima. Hasilnya muncul di riwayatmu.",
   asyncProgress:
     "Sedang berjalan. Video, musik, dan efek suara biasanya butuh satu sampai tiga menit. Progresnya juga tampil di riwayat Anda.",
   ooc: {

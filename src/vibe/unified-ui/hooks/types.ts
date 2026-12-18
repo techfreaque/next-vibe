@@ -112,6 +112,12 @@ export interface ApiMutationOptions<TRequest, TResponse, TUrlVariables> {
   retryIdempotentTransport?: boolean;
   /** Retry a transport drop when timing shows the request did not start. */
   retryPreRequestTransport?: boolean;
+  /**
+   * Proves a write that lost its response was stored (see callApi). Forms
+   * pass it to every submit; the failed result then carries
+   * `lostResponseAdmitted` and callApi counts the loss instead of an error.
+   */
+  confirmLostWrite?: (requestId: string) => Promise<boolean>;
 }
 
 /**

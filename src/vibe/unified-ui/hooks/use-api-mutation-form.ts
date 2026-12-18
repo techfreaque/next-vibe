@@ -126,6 +126,8 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
     TEndpoint["types"]["UrlVariablesOutput"]
   > = mutationOptions ?? {};
 
+  const confirmLostWrite = resolvedMutationOptions.confirmLostWrite;
+
   // Use React Query-based mutation hook
   const mutation = useApiMutation(
     endpoint,
@@ -521,6 +523,7 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             // long-running POST dropped after reaching the server.
             retryPreRequestTransport:
               shouldRetryPreRequestFormMutation(endpoint),
+            confirmLostWrite,
           });
 
           if (!result.success) {
@@ -581,6 +584,7 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
     },
     [
       clearFormError,
+      confirmLostWrite,
       endpoint,
       formMethods,
       locale,

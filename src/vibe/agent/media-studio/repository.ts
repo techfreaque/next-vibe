@@ -49,12 +49,18 @@ export class MediaStudioRepository {
     settings: StudioSettings;
     locale: CountryLanguage;
     logger: EndpointLogger;
+    /**
+     * x-request-id of the browser call (toolExecutionContext.requestId).
+     * Stored so a client that lost the response finds its run.
+     */
+    requestId?: string;
     generate: (callbacks: StudioRunCallbacks) => Promise<ResponseType<T>>;
   }): Promise<ResponseType<T>> {
     if (!params.save) {
       return params.generate({});
     }
-    const { user, kind, model, title, settings, locale, logger } = params;
+    const { user, kind, model, title, settings, locale, logger, requestId } =
+      params;
     const { t } = scopedTranslation.scopedT(locale);
     const id = crypto.randomUUID();
     type Row = Partial<typeof studioGenerations.$inferInsert>;
@@ -79,6 +85,7 @@ export class MediaStudioRepository {
         settings,
         status: "running",
         providerJobId: recordedProviderJobId ?? null,
+        clientRequestId: requestId ?? null,
         userId: user.isPublic ? null : user.id,
         leadId: user.isPublic ? user.leadId : null,
         ...values,

@@ -391,6 +391,12 @@ export type ErrorResponseType<
   interruptedReadResponse?: true;
   /** Browser-only marker for a lost body after a successful write response. */
   interruptedWriteResponse?: true;
+  /**
+   * Browser-only: the network lost this write's response, but the caller's
+   * confirmLostWrite proved the server stored it (callApi). The form can say
+   * where the result shows up instead of reporting a failed request.
+   */
+  lostResponseAdmitted?: true;
 };
 
 /**

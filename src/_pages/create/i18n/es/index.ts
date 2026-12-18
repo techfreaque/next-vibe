@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
     voices: "{{count}} voces",
     open: "Abrir",
   },
+  responseLostRunKept:
+    "Se cortó la conexión antes de que llegara la respuesta, pero tu pedido sí nos llegó. El resultado aparecerá en tu historial.",
   asyncProgress:
     "En marcha. El vídeo, la música y los efectos de sonido suelen tardar de uno a tres minutos. El progreso también aparece en tu historial.",
   ooc: {

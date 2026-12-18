@@ -341,6 +341,7 @@ export class VideoGenerationRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: ({ progress: onProgress, recordProviderJobId }) =>
         VideoGenerationRepository.generateVideo(
           data,

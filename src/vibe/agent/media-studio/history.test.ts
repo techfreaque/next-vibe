@@ -334,3 +334,83 @@ it("walks the whole history with load-more cursors, also inside one millisecond"
     await guest.remove();
   }
 });
+
+it("finds the Studio run a browser call started by its request id, for its owner only", async () => {
+  const guest = await createE2EFreeGuest("studio-history-request");
+  const other = await createE2EFreeGuest("studio-history-request-other");
+  const asGuest = (leadId: string): JwtPayloadType => ({
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  });
+  const user = asGuest(guest.leadId);
+  const requestId = crypto.randomUUID();
+  try {
+    await MediaStudioRepository.run({
+      save: true,
+      user,
+      kind: "video",
+      model: "test",
+      title: "Lost response",
+      settings: { prompt: "Lost response" },
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      requestId,
+      generate: async ({ progress }) => {
+        await progress?.("running");
+        // While the run goes on (the phone lost the POST), the row is found.
+        const running = await studioHistoryPage(user, {
+          page: 1,
+          limit: 1,
+          requestId,
+        });
+        expect(running.items.map((item) => item.status)).toEqual(["running"]);
+        return success({ videoUrl: "/test/lost.mp4", creditCost: 1 });
+      },
+    });
+    await MediaStudioRepository.run({
+      save: true,
+      user,
+      kind: "video",
+      model: "test",
+      title: "Other call",
+      settings: { prompt: "Other call" },
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      requestId: crypto.randomUUID(),
+      generate: async () => success({ videoUrl: "/test/other.mp4" }),
+    });
+    const found = await studioHistoryPage(user, {
+      page: 1,
+      limit: 1,
+      requestId,
+    });
+    expect(found.items).toHaveLength(1);
+    expect(found.items[0]).toMatchObject({
+      title: "Lost response",
+      status: "completed",
+      url: "/test/lost.mp4",
+    });
+    expect(
+      (
+        await studioHistoryPage(asGuest(other.leadId), {
+          page: 1,
+          limit: 1,
+          requestId,
+        })
+      ).items,
+    ).toEqual([]);
+    expect(
+      (
+        await studioHistoryPage(user, {
+          page: 1,
+          limit: 1,
+          requestId: crypto.randomUUID(),
+        })
+      ).items,
+    ).toEqual([]);
+  } finally {
+    await guest.remove();
+    await other.remove();
+  }
+});

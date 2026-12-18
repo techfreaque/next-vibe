@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "Kosongkan untuk melihat hasil terbaru. Untuk melanjutkan, kirim nextCursor dari halaman sebelumnya.",
       },
+      requestId: {
+        label: "ID permintaan",
+        description:
+          "Hanya proses Studio yang dimulai oleh permintaan web dengan ID ini. Kosongkan untuk melihat semuanya.",
+      },
     },
     response: {
       deletable: "Bisa dihapus",

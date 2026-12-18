@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "Zostaw puste, żeby zobaczyć najnowsze wyniki. Aby iść dalej, podaj nextCursor z poprzedniej strony.",
       },
+      requestId: {
+        label: "ID żądania",
+        description:
+          "Tylko zadanie Studio uruchomione przez żądanie z tym ID. Zostaw puste, żeby zobaczyć wszystko.",
+      },
     },
     response: {
       deletable: "Można usunąć",

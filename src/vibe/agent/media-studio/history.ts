@@ -331,11 +331,32 @@ async function countRows(
   return (studio[0]?.n ?? 0) + (chat[0]?.n ?? 0) + (jobs[0]?.n ?? 0);
 }
 
+/**
+ * The Studio run a browser call started, found by its x-request-id. A phone
+ * that lost the POST's response (iOS app switch mid-generation) reads it to
+ * show the run instead of a failure. Owner-scoped like the list.
+ */
+async function studioRunsForRequest(
+  user: JwtPayloadType,
+  kind: CreateKind | undefined,
+  requestId: string,
+): Promise<StudioEntry[]> {
+  const { entries } = await studioRows(
+    user,
+    kind,
+    1,
+    undefined,
+    eq(studioGenerations.clientRequestId, requestId),
+  );
+  return entries;
+}
+
 async function studioRows(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
   limit: number,
   cursor: HistoryKey | undefined,
+  only?: SQL,
 ): Promise<SourcePage> {
   const rows = await db
     .select({
@@ -355,6 +376,7 @@ async function studioRows(
       and(
         studioFilter(user, kind),
         olderThan(studioGenerations.createdAt, studioGenerations.id, cursor),
+        only,
       ),
     )
     .orderBy(...newestFirst(studioGenerations.createdAt, studioGenerations.id))
@@ -435,10 +457,20 @@ export async function studioHistoryPage(
     page: number;
     limit: number;
     cursor?: string;
+    /** Only the Studio run started by the browser call with this x-request-id. */
+    requestId?: string;
   },
 ): Promise<StudioHistoryPage> {
   if (user.isPublic && !user.leadId) {
     return { items: [], totalCount: 0, nextCursor: null };
+  }
+  if (params.requestId) {
+    const items = await studioRunsForRequest(
+      user,
+      params.kind,
+      params.requestId,
+    );
+    return { items, totalCount: items.length, nextCursor: null };
   }
   const { kind, limit } = params;
   const cursor = params.cursor ? decodeHistoryCursor(params.cursor) : undefined;

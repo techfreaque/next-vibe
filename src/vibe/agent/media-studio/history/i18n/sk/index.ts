@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "Nechajte prázdne pre najnovšie výsledky. Ak chcete pokračovať, zadajte nextCursor z predchádzajúcej stránky.",
       },
+      requestId: {
+        label: "ID požiadavky",
+        description:
+          "Iba úloha v Studiu, ktorú spustila webová požiadavka s týmto ID. Nechajte prázdne a uvidíte všetko.",
+      },
     },
     response: {
       deletable: "Dá sa odstrániť",

@@ -4766,6 +4766,7 @@ describe("request id propagation", () => {
       issued: string[];
       reported: string[];
       success: boolean;
+      lostResponseAdmitted: true | undefined;
     }> => {
       const rows: LogRow[] = [];
       const asked: string[] = [];
@@ -4791,7 +4792,16 @@ describe("request id propagation", () => {
           },
         },
       );
-      return { rows, asked, issued, reported, success: result.success };
+      return {
+        rows,
+        asked,
+        issued,
+        reported,
+        success: result.success,
+        lostResponseAdmitted: result.success
+          ? undefined
+          : result.lostResponseAdmitted,
+      };
     };
     const previousDocument = Object.getOwnPropertyDescriptor(
       globalThis,
@@ -4810,6 +4820,8 @@ describe("request id propagation", () => {
         return Promise.resolve(true);
       });
       expect(stored.success).toBe(false);
+      // The form shows where the result lands instead of an error.
+      expect(stored.lostResponseAdmitted).toBe(true);
       expect(stored.asked).toEqual(stored.issued);
       expect(stored.issued).toHaveLength(1);
       expect(stored.reported).toEqual([]);
@@ -4848,6 +4860,7 @@ describe("request id propagation", () => {
       ]) {
         fetchFailures = 1;
         const lost = await send(confirm);
+        expect(lost.lostResponseAdmitted).toBeUndefined();
         expect(lost.asked).toHaveLength(1);
         expect(lost.reported).toEqual(lost.issued);
         expect(lost.rows).toContainEqual(

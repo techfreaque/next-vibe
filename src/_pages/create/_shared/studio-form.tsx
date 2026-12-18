@@ -474,6 +474,13 @@ export function StudioForm({
           }
           className="max-w-none"
         />
+      ) : response?.success === false && response.lostResponseAdmitted ? (
+        <Div
+          aria-live="polite"
+          className="rounded-lg border bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground"
+        >
+          {t("responseLostRunKept")}
+        </Div>
       ) : (
         <FormAlertWidget field={{}} />
       )}

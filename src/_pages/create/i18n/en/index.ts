@@ -20,6 +20,8 @@ export const translations = {
     voices: "{{count}} voices",
     open: "Open",
   },
+  responseLostRunKept:
+    "Your connection dropped before the answer arrived, but your run reached us. The result shows up in your history.",
   asyncProgress:
     "Running. Video, music and sound effects often take one to three minutes. Progress also shows in your history.",
   ooc: {

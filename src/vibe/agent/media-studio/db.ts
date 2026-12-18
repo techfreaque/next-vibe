@@ -36,6 +36,12 @@ export const studioGenerations = pgTable(
     providerJobId: text("provider_job_id"),
     /** Request settings (model options, prompt) so a result can be run again. */
     settings: jsonb("settings").$type<StudioSettings>(),
+    /**
+     * x-request-id of the browser call that started this run. A phone that
+     * lost the POST's response (iOS tab in the background) asks for its row
+     * by this id instead of reporting a failed generation.
+     */
+    clientRequestId: text("client_request_id"),
   },
   (table) => [
     check(
@@ -53,5 +59,8 @@ export const studioGenerations = pgTable(
     index("studio_generations_provider_job_id_idx")
       .on(table.providerJobId)
       .where(sql`${table.providerJobId} IS NOT NULL`),
+    index("studio_generations_client_request_id_idx")
+      .on(table.clientRequestId)
+      .where(sql`${table.clientRequestId} IS NOT NULL`),
   ],
 );

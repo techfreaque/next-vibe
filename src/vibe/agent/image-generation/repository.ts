@@ -380,6 +380,7 @@ export class ImageGenerationRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: ({ progress, recordProviderJobId }) =>
         ImageGenerationRepository.generateImage(
           { ...data, saveToStudio: undefined },

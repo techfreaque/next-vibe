@@ -2445,6 +2445,13 @@
       "when": 1797537422338,
       "tag": "20261217195702_wooden_stick",
       "breakpoints": true
+    },
+    {
+      "idx": 349,
+      "version": "7",
+      "when": 1797575084682,
+      "tag": "20261218062444_optimal_legion",
+      "breakpoints": true
     }
   ]
 }

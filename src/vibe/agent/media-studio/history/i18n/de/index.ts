@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "Leer lassen für die neuesten Ergebnisse. Zum Weiterblättern nextCursor der vorherigen Seite übergeben.",
       },
+      requestId: {
+        label: "Anfrage-ID",
+        description:
+          "Nur der Studio-Auftrag, den die Webanfrage mit dieser ID gestartet hat. Leer lassen, um alles zu sehen.",
+      },
     },
     response: {
       deletable: "Löschbar",

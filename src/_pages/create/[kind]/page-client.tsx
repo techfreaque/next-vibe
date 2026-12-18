@@ -60,6 +60,7 @@ import {
 } from "../_shared/create-kinds";
 import { StudioSound } from "../_shared/sound-form";
 import { refreshStudioHistory, StudioHistory } from "../_shared/studio-history";
+import { confirmStudioRunStarted } from "../_shared/studio-lost-response";
 import { StudioSessionRetry } from "../_shared/studio-session-retry";
 import { StudioShell } from "../_shared/studio-shell";
 import { findStudioModel } from "../_shared/studio-types";
@@ -121,7 +122,15 @@ function GenerationForm({
     refreshStudioHistory(logger, kind);
     refreshStudioHistory(logger, undefined);
   };
-  const mutationOptions = { onSuccess: refresh, onError: refresh };
+  const mutationOptions = {
+    onSuccess: refresh,
+    onError: refresh,
+    // A phone that lost the response mid-run (iOS app switch) finds the run
+    // by its request id: the form then points to the history instead of an
+    // error, and the loss is not reported as a failed generation.
+    confirmLostWrite: (requestId: string): Promise<boolean> =>
+      confirmStudioRunStarted({ requestId, user, logger, locale }),
+  };
   const unavailable = (
     <Div className="p-5">
       {scopedTranslation.scopedT(locale).t("unavailable")}

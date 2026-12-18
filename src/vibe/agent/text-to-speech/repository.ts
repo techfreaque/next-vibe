@@ -137,6 +137,7 @@ export class TextToSpeechRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: (callbacks) =>
         TextToSpeechRepository.convertTextToSpeech(
           data,

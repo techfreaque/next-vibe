@@ -117,6 +117,14 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string().max(200).optional(),
       }),
+      requestId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.requestId.label",
+        description: "get.fields.requestId.description",
+        hidden: true,
+        schema: z.string().max(100).optional(),
+      }),
       items: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {

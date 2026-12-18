@@ -92,6 +92,7 @@ export class MusicGenerationRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: ({ progress: onProgress, recordProviderJobId }) =>
         MusicGenerationRepository.generateMusic(
           data,

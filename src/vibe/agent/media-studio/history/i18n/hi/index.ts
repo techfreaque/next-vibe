@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
         description:
           "सबसे नए नतीजों के लिए खाली छोड़ें। आगे बढ़ने के लिए पिछले पेज का nextCursor दें।",
       },
+      requestId: {
+        label: "रिक्वेस्ट ID",
+        description:
+          "सिर्फ़ वह Studio रन जो इस ID वाली वेब रिक्वेस्ट से शुरू हुआ। सब कुछ देखने के लिए खाली छोड़ें।",
+      },
     },
     response: {
       deletable: "मिटाया जा सकता है",

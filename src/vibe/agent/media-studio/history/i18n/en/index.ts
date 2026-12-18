@@ -19,6 +19,11 @@ export const translations = {
         description:
           "Leave empty for the newest results. To continue, pass nextCursor from the previous page.",
       },
+      requestId: {
+        label: "Request ID",
+        description:
+          "Only the Studio run started by the web request with this ID. Leave empty to list everything.",
+      },
     },
     response: {
       deletable: "Can delete",

@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
     voices: "Głosy: {{count}}",
     open: "Otwórz",
   },
+  responseLostRunKept:
+    "Połączenie zerwało się, zanim dotarła odpowiedź, ale Twoje zlecenie do nas dotarło. Wynik pojawi się w Twojej historii.",
   asyncProgress:
     "Trwa generowanie. Wideo, muzyka i efekty dźwiękowe zwykle zajmują od jednej do trzech minut. Postęp widać też w Twojej historii.",
   ooc: {

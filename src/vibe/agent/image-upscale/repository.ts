@@ -82,6 +82,7 @@ export class ImageUpscaleRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: () =>
         ImageUpscaleRepository.upscale(
           data,

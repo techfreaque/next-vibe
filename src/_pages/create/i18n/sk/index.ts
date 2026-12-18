@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
     voices: "Počet hlasov: {{count}}",
     open: "Otvoriť",
   },
+  responseLostRunKept:
+    "Spojenie sa prerušilo skôr, než prišla odpoveď, no tvoja úloha k nám dorazila. Výsledok uvidíš vo svojej histórii.",
   asyncProgress:
     "Spracúva sa. Video, hudba a zvukové efekty zvyčajne trvajú jednu až tri minúty. Priebeh uvidíš aj v histórii.",
   ooc: {

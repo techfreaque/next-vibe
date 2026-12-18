@@ -79,6 +79,7 @@ export class SoundEffectRepository {
       user,
       locale,
       logger,
+      requestId: toolExecutionContext.requestId,
       generate: ({ progress, recordProviderJobId }) =>
         SoundEffectRepository.generate(
           data,

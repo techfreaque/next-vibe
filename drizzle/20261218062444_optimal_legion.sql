@@ -1,0 +1,2 @@
+ALTER TABLE "studio_generations" ADD COLUMN "client_request_id" text;--> statement-breakpoint
+CREATE INDEX "studio_generations_client_request_id_idx" ON "studio_generations" USING btree ("client_request_id") WHERE "studio_generations"."client_request_id" IS NOT NULL;

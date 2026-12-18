@@ -2478,10 +2478,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     if (readKey !== null && !lostBeforeResponse) {
       settleLostRead(readKey, { recovered: false, requestId });
     }
+    // The caller proved the server stored this write (confirmLostWrite).
+    const admitted =
+      confirmLostWrite && diag.lostWriteConfirmation?.outcome === "confirmed"
+        ? { lostResponseAdmitted: true as const }
+        : {};
     // The network lost it before any response: mark it so a query hook
     // refetches on reconnect instead of keeping the failure for staleTime.
     if (lostBeforeResponse) {
-      return { ...result, noHttpResponse: true };
+      return { ...result, noHttpResponse: true, ...admitted };
     }
     if (lostReadBody) {
       return { ...result, interruptedReadResponse: true };
@@ -2496,7 +2501,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     ) {
       return { ...result, interruptedWriteResponse: true };
     }
-    return result;
+    return { ...result, ...admitted };
   }
 }
 

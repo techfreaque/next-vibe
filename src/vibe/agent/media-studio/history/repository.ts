@@ -45,6 +45,7 @@ export class MediaHistoryRepository {
         page,
         limit,
         cursor: data.cursor,
+        requestId: data.requestId,
       });
       return success({
         items: items.map((item) => ({
