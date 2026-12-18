@@ -297,7 +297,6 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "orpheus-dan": ["en-GB", "en-IN"],
   "orpheus-mia": ["en-GB"],
   "orpheus-tara": ["en-GLOBAL"],
-  "orpheus-zoe": ["en-GLOBAL"],
   "parakeet-tdt-v3": ["de-DE", "es-ES"],
   "polly-camila": ["en-IN"],
   "qwen-2-5-7b": ["it-IT"],

@@ -367,7 +367,6 @@ export enum TtsModelId {
   ORPHEUS_DAN = "orpheus-dan",
   ORPHEUS_MIA = "orpheus-mia",
   ORPHEUS_ZAC = "orpheus-zac",
-  ORPHEUS_ZOE = "orpheus-zoe",
   QWEN3_TTS_VIVIAN = "qwen3-tts-vivian",
   QWEN3_TTS_SERENA = "qwen3-tts-serena",
   QWEN3_TTS_UNCLE_FU = "qwen3-tts-uncle-fu",
@@ -10629,35 +10628,6 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.ORPHEUS_ZAC,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "canopylabs/orpheus-3b-0.1-ft:zac",
-        creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
-      },
-    ],
-  },
-  [TtsModelId.ORPHEUS_ZOE]: {
-    name: "Zoe (Orpheus)",
-    commercialUse: commercialUse.allowed(CommercialUseReason.OPEN_LICENSE),
-    by: "canopyLabs",
-    description: "textToSpeech.models.descriptions.orpheusVoice",
-    contextWindow: 0,
-    parameterCount: 3,
-    icon: "volume-2",
-    inputs: ["text"], // updated: 2026-12-06 from tts-deterministic
-    outputs: ["audio"], // updated: 2026-12-06 from tts-deterministic
-    voiceMeta: { gender: "female", style: "expressive", language: "en" },
-    utilities: [ModelUtility.TTS],
-    supportsTools: false,
-    intelligence: IntelligenceLevel.SMART,
-    content: ContentLevel.OPEN,
-    features: {
-      ...defaultFeatures,
-      streaming: false,
-      toolCalling: false,
-    },
-    providers: [
-      {
-        id: TtsModelId.ORPHEUS_ZOE,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "canopylabs/orpheus-3b-0.1-ft:zoe",
         creditCostPerCharacter: 0.0015, // updated: 2026-12-06 from openrouter-audio-api (up to $15/1M chars)
       },
     ],

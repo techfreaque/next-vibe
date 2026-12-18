@@ -703,7 +703,6 @@ export const translations: typeof enTranslations = {
     ORPHEUS_DAN: "Dan (Orpheus)",
     ORPHEUS_MIA: "Mia (Orpheus)",
     ORPHEUS_ZAC: "Zac (Orpheus)",
-    ORPHEUS_ZOE: "Zoe (Orpheus)",
     QWEN3_TTS_VIVIAN: "Vivian (Qwen3 TTS)",
     QWEN3_TTS_SERENA: "Serena (Qwen3 TTS)",
     QWEN3_TTS_UNCLE_FU: "Uncle Fu (Qwen3 TTS)",
