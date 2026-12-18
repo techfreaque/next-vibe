@@ -23,6 +23,9 @@ export const protectiveRefundPaymentStatuses = [
   "refunded",
   "failed",
   "unsupported",
+  // The provider refused for lack of merchant balance (Whop 400
+  // not_enough_balance). Nothing was refunded; the resume task re-dispatches.
+  "awaiting_balance",
 ] as const;
 
 export const protectiveRefundMembershipStatuses = [
@@ -31,6 +34,17 @@ export const protectiveRefundMembershipStatuses = [
   "ambiguous",
   "canceled",
   "failed",
+] as const;
+
+/**
+ * manual: an admin. blocked_card: a card-blocked buyer paid again.
+ * risk_rule: an automatic risk rule (credit pack on an unused first-period
+ * plan, Max 2026-12-18).
+ */
+export const protectiveRefundTriggers = [
+  "manual",
+  "blocked_card",
+  "risk_rule",
 ] as const;
 
 export interface ProtectiveRefundReceipt {
@@ -53,7 +67,7 @@ export const protectiveRefundCases = pgTable(
     }),
     deletedActorUserRef: text("deleted_actor_user_ref"),
     scope: text("scope", { enum: ["payment", "user"] }).notNull(),
-    trigger: text("trigger", { enum: ["manual", "blocked_card"] })
+    trigger: text("trigger", { enum: protectiveRefundTriggers })
       .notNull()
       .default("manual"),
     createdAt: timestamp("created_at", { withTimezone: true })

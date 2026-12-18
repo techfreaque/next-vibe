@@ -69,5 +69,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Frühere Rückerstattungen",
     priorDisputes: "Frühere Zahlungsanfechtungen",
     confirmedFraud: "Frühere Rückbuchungen wegen Betrugs",
+    packUnusedSubscription:
+      "Credit-Paket zum neuen Abo, von dessen Credits unter 10 % genutzt sind",
   },
 };

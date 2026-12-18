@@ -35,12 +35,14 @@ export function ProtectiveRefundEmail({
   tracking,
   recipientEmail,
   cryptoUrl,
+  appealUrl,
   refunds,
 }: {
   locale: CountryLanguage;
   tracking: TrackingContext;
   recipientEmail: string;
   cryptoUrl: string;
+  appealUrl: string;
   refunds: readonly RefundMailAmount[];
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
@@ -62,6 +64,9 @@ export function ProtectiveRefundEmail({
       <Text>
         <Link href={cryptoUrl}>{t("email.crypto")}</Link>
       </Text>
+      <Text>
+        <Link href={appealUrl}>{t("email.appeal")}</Link>
+      </Text>
       <Text>{t("email.reply")}</Text>
     </EmailTemplate>
   );
@@ -69,6 +74,7 @@ export function ProtectiveRefundEmail({
 
 const previewPropsSchema = z.object({
   cryptoUrl: z.url(),
+  appealUrl: z.url(),
   refundAmountMinor: z.number().int().positive(),
   refundCurrency: z.string().regex(/^[A-Z]{3}$/u),
 });
@@ -95,6 +101,7 @@ export const protectiveRefundEmailTemplate: EmailTemplateDefinition<
   component: ({ props, locale, recipientEmail, tracking }) =>
     ProtectiveRefundEmail({
       cryptoUrl: props.cryptoUrl,
+      appealUrl: props.appealUrl,
       refunds: [
         {
           amountMinor: props.refundAmountMinor,
@@ -107,6 +114,8 @@ export const protectiveRefundEmailTemplate: EmailTemplateDefinition<
     }),
   exampleProps: {
     cryptoUrl: "https://example.test/en-GB/subscription/buy",
+    appealUrl:
+      "https://example.test/en-GB/subscription/history#protective-refund-appeals",
     refundAmountMinor: 1250,
     refundCurrency: "GBP",
   },

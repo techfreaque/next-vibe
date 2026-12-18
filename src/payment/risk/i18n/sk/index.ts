@@ -66,5 +66,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Predchádzajúce vrátené platby",
     priorDisputes: "Predchádzajúce spory",
     confirmedFraud: "Predchádzajúce spätné zúčtovania pre podvod",
+    packUnusedSubscription:
+      "Balík kreditov k novému plánu, z ktorého je využitých menej ako 10 % kreditov",
   },
 };

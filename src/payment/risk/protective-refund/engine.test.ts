@@ -994,3 +994,169 @@ test("resuming an ambiguous EUR-settled Whop case reconciles via provider, respe
     },
   ]);
 });
+
+test("an unused-plan pack case waits for Whop balance, keeps credits, then retries with a fresh key", async () => {
+  const userId = await account();
+  const pack = await insertPayment(userId, PaymentProvider.WHOP);
+  const plan = await insertPayment(userId, PaymentProvider.WHOP, {
+    subscriptionId: "mem_unused_plan",
+  });
+  const wallet = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO credit_wallets (id,user_id,balance,free_credits_remaining) VALUES ($1,$2,1300,0)`,
+    [wallet, userId],
+  );
+  for (const [id, credits] of [
+    [pack, 500],
+    [plan, 800],
+  ] as const) {
+    const packId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO credit_packs (id,wallet_id,original_amount,remaining,metadata) VALUES ($1,$2,$3,$3,$4)`,
+      [packId, wallet, credits, { sessionId: `session_${id}` }],
+    );
+    await pg.query(
+      `INSERT INTO credit_transactions (wallet_id,amount,balance_after,type,pack_id,metadata) VALUES ($1,$2,$2,$3,$4,$5)`,
+      [wallet, credits, CreditTransactionType.PURCHASE, packId, { sessionId: `session_${id}` }],
+    );
+  }
+  await pg.query(
+    `INSERT INTO payment_risk_assessments (payment_transaction_id,score,level,signals,action,rules_version)
+    VALUES ($1,60,$2,'[]',$3,12)`,
+    [pack, PaymentRiskLevel.CLEAR, PaymentRiskAction.REFUND_REVIEW],
+  );
+
+  let balance = false;
+  const keys: string[] = [];
+  const refunded = new Set<string>();
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded.has(id)
+        ? confirmed(id)
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund(payment, key) {
+      keys.push(key);
+      if (!balance) {
+        return "insufficient_balance";
+      }
+      refunded.add(payment.providerPaymentId);
+      return "submitted";
+    },
+  });
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const first = await engine.runUnusedSubscriptionPackRefund(
+      { userId, packPaymentId: pack, subscriptionPaymentId: plan },
+      logger,
+      provider,
+    );
+    expect(first.success).toBe(true);
+    if (!first.success) {
+      return;
+    }
+    expect(first.data.complete).toBe(false);
+    expect(first.data.payments.map(({ status }) => status)).toEqual([
+      "awaiting_balance",
+      "awaiting_balance",
+    ]);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("not_enough_balance"),
+      expect.objectContaining({ caseId: first.data.caseId }),
+    );
+    const caseRow = await pg.query<{ trigger: string; actor_user_id: string | null }>(
+      "SELECT trigger, actor_user_id FROM payment_protective_refund_cases WHERE id=$1",
+      [first.data.caseId],
+    );
+    expect(caseRow.rows).toEqual([{ trigger: "risk_rule", actor_user_id: null }]);
+    // Credits stay until the refund confirms; the CLEAR review stays open.
+    const packs = await pg.query<{ remaining: string }>(
+      "SELECT remaining FROM credit_packs WHERE wallet_id=$1 ORDER BY original_amount",
+      [wallet],
+    );
+    expect(packs.rows.map(({ remaining }) => Number(remaining))).toEqual([500, 800]);
+    const risk = await pg.query<{ action: string }>(
+      "SELECT action FROM payment_risk_assessments WHERE payment_transaction_id=$1",
+      [pack],
+    );
+    expect(risk.rows[0]?.action).toBe(PaymentRiskAction.REFUND_REVIEW);
+    const hold = await pg.query<{ blocked: boolean }>(
+      "SELECT blocked FROM card_payment_block_decisions WHERE user_id=$1",
+      [userId],
+    );
+    expect(hold.rows).toEqual([{ blocked: true }]);
+    const membership = await pg.query<{ status: string }>(
+      "SELECT status FROM payment_protective_refund_memberships WHERE case_id=$1",
+      [first.data.caseId],
+    );
+    expect(membership.rows).toEqual([{ status: "canceled" }]);
+
+    const waiting = await engine.listCasesAwaitingBalance(50);
+    expect(waiting).toContainEqual({ caseId: first.data.caseId, userId });
+
+    balance = true;
+    const resumed = await engine.resumeCaseAwaitingBalance(
+      { caseId: first.data.caseId, userId },
+      logger,
+      provider,
+    );
+    expect(resumed.success && resumed.data.complete).toBe(true);
+    expect(keys).toHaveLength(4);
+    expect(new Set(keys).size).toBe(4);
+    expect(await engine.listCasesAwaitingBalance(50)).not.toContainEqual({
+      caseId: first.data.caseId,
+      userId,
+    });
+    const after = await pg.query<{ remaining: string }>(
+      "SELECT remaining FROM credit_packs WHERE wallet_id=$1",
+      [wallet],
+    );
+    expect(after.rows.every(({ remaining }) => Number(remaining) === 0)).toBe(true);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+test("a second pack on the same unused plan gets its own case without a conflict", async () => {
+  const userId = await account();
+  const firstPack = await insertPayment(userId, PaymentProvider.WHOP);
+  const secondPack = await insertPayment(userId, PaymentProvider.WHOP);
+  const plan = await insertPayment(userId, PaymentProvider.WHOP, {
+    subscriptionId: "mem_two_packs",
+  });
+  const provider = providerFake({
+    async refund() {
+      return "ambiguous";
+    },
+  });
+  const first = await engine.runUnusedSubscriptionPackRefund(
+    { userId, packPaymentId: firstPack, subscriptionPaymentId: plan },
+    logger,
+    provider,
+  );
+  const second = await engine.runUnusedSubscriptionPackRefund(
+    { userId, packPaymentId: secondPack, subscriptionPaymentId: plan },
+    logger,
+    provider,
+  );
+  const again = await engine.runUnusedSubscriptionPackRefund(
+    { userId, packPaymentId: secondPack, subscriptionPaymentId: plan },
+    logger,
+    provider,
+  );
+  expect(first.success && second.success && again.success).toBe(true);
+  if (!first.success || !second.success || !again.success) {
+    return;
+  }
+  expect(first.data.payments.map(({ paymentId }) => paymentId).toSorted()).toEqual(
+    [firstPack, plan].toSorted(),
+  );
+  expect(second.data.caseId).not.toBe(first.data.caseId);
+  expect(second.data.payments.map(({ paymentId }) => paymentId)).toEqual([
+    secondPack,
+  ]);
+  expect(again.data.caseId).toBe(second.data.caseId);
+});

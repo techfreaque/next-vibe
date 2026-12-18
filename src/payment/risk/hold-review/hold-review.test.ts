@@ -59,7 +59,7 @@ import { PaymentRepository } from "../../repository";
 import { cardPaymentBlockDecisions } from "../card-block/db";
 import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
 import { whopAvsCheck } from "../provider-evidence";
-import type { PaymentRiskAssessment } from "../rules";
+import type { ScoredPaymentRisk as PaymentRiskAssessment } from "../rules";
 import { paymentHoldReviews } from "./db";
 import { HoldDecision, HoldOutcome, HoldReason } from "./enum";
 import {
@@ -182,6 +182,7 @@ const assessment = (
       ? PaymentRiskAction.REFUND_REVIEW
       : PaymentRiskAction.NONE,
   signals: [],
+  clearReason: level === PaymentRiskLevel.CLEAR ? "fraud" : null,
 });
 
 function deliver(
@@ -389,6 +390,9 @@ it("voids only CLEAR and keeps the rule set reproducible", () => {
     HoldDecision.CAPTURE,
   );
   expect(holdDecisionForLevel(null)).toBe(HoldDecision.CAPTURE);
+  expect(
+    holdDecisionForLevel(PaymentRiskLevel.CLEAR, "unusedSubscriptionPack"),
+  ).toBe(HoldDecision.CAPTURE);
   const rules = managedWhopRules([]);
   expect(rules.map((rule) => rule.key)).toEqual([
     ManagedWhopRule.AVS_REVIEW,

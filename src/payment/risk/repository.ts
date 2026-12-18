@@ -1,9 +1,22 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
@@ -15,6 +28,7 @@ import {
   getTierCredits,
   getTierProductForPlan,
 } from "@/products/repository-client";
+import { subscriptions } from "@/subscription/db";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
@@ -27,7 +41,11 @@ import {
   WHOP_PAYMENT_PREFIX,
   whopPaymentData,
 } from "./provider-evidence";
-import { EARLY_PURCHASE_WINDOW_MINUTES, LOW_USAGE_CREDITS } from "./rules";
+import {
+  EARLY_PURCHASE_WINDOW_MINUTES,
+  LOW_USAGE_CREDITS,
+  type PaymentRiskFacts,
+} from "./rules";
 import type { CardRisk, PurchaseRisk } from "./signals";
 import { usAddressMismatch } from "./us-address";
 
@@ -325,6 +343,111 @@ export async function loadCreditUsageBefore(
       ),
     );
   return row?.spent ?? 0;
+}
+
+const PERIOD_GRANT_KEY = /^renewal_(.+)_\d+$/u;
+
+/**
+ * A credit pack bought while the account's FIRST paid subscription period
+ * runs: exactly one subscription credit grant so far (a renewal, a plan
+ * switch or an upgrade adds another), from a card plan that was not moved
+ * over from an earlier provider, not ended at the pack's payment time.
+ * Usage counts every debit between that grant and the pack payment.
+ */
+export async function loadFirstPeriodSubscription(
+  userId: string,
+  pack: {
+    id: string;
+    metadata: (typeof paymentTransactions.$inferSelect)["metadata"];
+  },
+  paidAt: Date,
+): Promise<PaymentRiskFacts["firstPeriodSubscription"]> {
+  if (packOfferType(pack.metadata) !== "credit_pack") {
+    return undefined;
+  }
+  const grants = await db
+    .select({
+      amount: creditTransactions.amount,
+      createdAt: creditTransactions.createdAt,
+      sessionId: sql<
+        string | null
+      >`${creditTransactions.metadata}->>'sessionId'`,
+    })
+    .from(creditTransactions)
+    .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
+    .where(
+      and(
+        eq(creditWallets.userId, userId),
+        eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
+        sql`${creditTransactions.amount} > 0`,
+        lte(creditTransactions.createdAt, paidAt),
+      ),
+    )
+    .limit(2);
+  const [grant] = grants.length === 1 ? grants : [];
+  const providerSubscriptionId = grant?.sessionId
+    ? PERIOD_GRANT_KEY.exec(grant.sessionId)?.[1]
+    : undefined;
+  if (!grant || !providerSubscriptionId || grant.amount <= 0) {
+    return undefined;
+  }
+  const [[plan], [local]] = await Promise.all([
+    db
+      .select({ id: paymentTransactions.id })
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.userId, userId),
+          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+          inArray(paymentTransactions.provider, [
+            PaymentProvider.WHOP,
+            PaymentProvider.STRIPE,
+          ]),
+          lte(paymentTransactions.createdAt, paidAt),
+          sql`${paymentTransactions.metadata}->>'type' = 'subscription'`,
+          // Early Whop rows (2026-11) carry no membership id; with a single
+          // period grant the plan's payment is the only candidate anyway.
+          sql`coalesce(${paymentTransactions.metadata}->>'subscriptionId', ${providerSubscriptionId}) = ${providerSubscriptionId}`,
+          sql`${paymentTransactions.metadata}->>'switchId' is null`,
+        ),
+      )
+      .orderBy(
+        sql`(${paymentTransactions.metadata}->>'subscriptionId') is null`,
+        desc(paymentTransactions.createdAt),
+      )
+      .limit(1),
+    db
+      .select({ endedAt: subscriptions.endedAt })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.userId, userId),
+          eq(subscriptions.providerSubscriptionId, providerSubscriptionId),
+        ),
+      )
+      .limit(1),
+  ]);
+  if (!plan || (local?.endedAt && local.endedAt <= paidAt)) {
+    return undefined;
+  }
+  const [usedBefore, usedAtPack] = await Promise.all([
+    loadCreditUsageBefore(userId, grant.createdAt),
+    loadCreditUsageBefore(userId, paidAt),
+  ]);
+  return {
+    usedCredits: Math.max(0, usedAtPack - usedBefore),
+    grantedCredits: grant.amount,
+    subscriptionPaymentId: plan.id,
+  };
+}
+
+const offerTypeSchema = z.object({ type: z.string().nullish() });
+
+function packOfferType(
+  metadata: (typeof paymentTransactions.$inferSelect)["metadata"],
+): string | null {
+  const parsed = offerTypeSchema.safeParse(metadata);
+  return parsed.success ? (parsed.data.type ?? null) : null;
 }
 
 /** Find the most recent settled move to a higher tier for the admin view. */

@@ -1,0 +1,258 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+
+import { CreditTransactionType } from "@/credits/enum";
+
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
+import { loadFirstPeriodSubscription } from "./repository";
+import {
+  type PaymentRiskFacts,
+  scorePaymentRisk,
+  unusedSubscriptionPackCase,
+} from "./rules";
+
+const pg = new PGlite();
+const db = drizzle(pg);
+void mock.module("next-vibe/database", () => ({ db }));
+
+const start = new Date("2026-12-10T10:00:00Z");
+const at = (hours: number): Date =>
+  new Date(start.getTime() + hours * 3_600_000);
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE payment_transactions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, provider text,
+      provider_session_id text, provider_payment_intent_id text, created_at timestamp,
+      updated_at timestamp, status text, amount numeric(10, 2), currency text,
+      metadata jsonb, mode text, deleted_user_ref text, provider_invoice_id text,
+      failure_code text, failure_message text
+    );
+    CREATE TABLE credit_wallets (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, lead_id uuid
+    );
+    CREATE TABLE credit_transactions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric,
+      balance_after numeric, type text, metadata jsonb DEFAULT '{}', created_at timestamp
+    );
+    CREATE TABLE user_lead_links (user_id uuid, lead_id uuid, linked_at timestamp);
+    CREATE TABLE subscriptions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid,
+      provider_subscription_id text, ended_at timestamptz
+    );
+  `);
+});
+afterAll(async () => pg.close());
+
+interface Buyer {
+  userId: string;
+  wallet: string;
+}
+
+async function buyer(): Promise<Buyer> {
+  const userId = crypto.randomUUID();
+  const wallet = crypto.randomUUID();
+  await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [
+    wallet,
+    userId,
+  ]);
+  return { userId, wallet };
+}
+
+async function subscribe(
+  { userId, wallet }: Buyer,
+  membership: string,
+  options: { periods?: number; switchId?: string } = {},
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_transactions (id, user_id, provider, status, mode, amount, currency, metadata, created_at, updated_at)
+    VALUES ($1, $2, $3, $4, $5, '8.00', 'EUR', $6, $7, $7)`,
+    [
+      id,
+      userId,
+      PaymentProvider.WHOP,
+      PaymentStatus.SUCCEEDED,
+      CheckoutMode.SUBSCRIPTION,
+      {
+        type: "subscription",
+        subscriptionId: membership,
+        ...(options.switchId && { switchId: options.switchId }),
+      },
+      start,
+    ],
+  );
+  await pg.query(
+    "INSERT INTO subscriptions (user_id, provider_subscription_id) VALUES ($1, $2)",
+    [userId, membership],
+  );
+  for (let period = 0; period < (options.periods ?? 1); period++) {
+    await pg.query(
+      `INSERT INTO credit_transactions (wallet_id, amount, balance_after, type, metadata, created_at)
+      VALUES ($1, 800, 800, $2, $3, $4)`,
+      [
+        wallet,
+        CreditTransactionType.SUBSCRIPTION,
+        { sessionId: `renewal_${membership}_${at(720 * (period + 1)).getTime()}` },
+        at(720 * period),
+      ],
+    );
+  }
+  return id;
+}
+
+async function use(
+  { wallet }: Buyer,
+  credits: number,
+  when: Date,
+): Promise<void> {
+  await pg.query(
+    `INSERT INTO credit_transactions (wallet_id, amount, balance_after, type, created_at)
+    VALUES ($1, $2, 0, $3, $4)`,
+    [wallet, -credits, CreditTransactionType.USAGE, when],
+  );
+}
+
+function packPayment(): {
+  id: string;
+  metadata: { type: string };
+} {
+  return { id: crypto.randomUUID(), metadata: { type: "credit_pack" } };
+}
+
+const base: PaymentRiskFacts = {
+  processorScore: 10,
+  processorRiskLevel: null,
+  threeDsVerified: true,
+  cardCountry: null,
+  billingCountry: null,
+  accountIpCountry: null,
+  accountLocaleCountry: null,
+  emailDisposable: false,
+  emailDomainFirstSeenDays: null,
+  emailCountry: null,
+  billingAddressMismatch: false,
+  earlyRisingAttempts: 0,
+  usageCredits: null,
+  relatedAccounts: 0,
+  priorRefunds: 0,
+  priorDisputes: 0,
+  priorLostFraudDisputes: 0,
+};
+
+describe("credit pack on an unused first-period plan", () => {
+  it("triggers on a fresh plan with almost no usage", async () => {
+    const account = await buyer();
+    const plan = await subscribe(account, "mem_fresh");
+    await use(account, 30, at(2));
+    const facts = await loadFirstPeriodSubscription(
+      account.userId,
+      packPayment(),
+      at(5),
+    );
+    expect(facts).toEqual({
+      usedCredits: 30,
+      grantedCredits: 800,
+      subscriptionPaymentId: plan,
+    });
+    const assessment = scorePaymentRisk({
+      ...base,
+      firstPeriodSubscription: facts,
+    });
+    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(unusedSubscriptionPackCase(assessment)).toEqual({
+      subscriptionPaymentId: plan,
+    });
+  });
+
+  it("does not trigger after 15% usage", async () => {
+    const account = await buyer();
+    await subscribe(account, "mem_used");
+    await use(account, 120, at(3));
+    // Usage before the plan and after the pack does not count.
+    await use(account, 500, at(-5));
+    await use(account, 500, at(9));
+    const facts = await loadFirstPeriodSubscription(
+      account.userId,
+      packPayment(),
+      at(6),
+    );
+    expect(facts?.usedCredits).toBe(120);
+    const assessment = scorePaymentRisk({
+      ...base,
+      firstPeriodSubscription: facts,
+    });
+    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
+    expect(assessment.signals.map(({ code }) => code)).not.toContain(
+      PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
+    );
+  });
+
+  it("does not trigger on a renewed plan with low usage", async () => {
+    const account = await buyer();
+    await subscribe(account, "mem_renewed", { periods: 2 });
+    await use(account, 5, at(725));
+    expect(
+      await loadFirstPeriodSubscription(account.userId, packPayment(), at(730)),
+    ).toBeUndefined();
+  });
+
+  it("does not trigger on a plan moved over from another provider", async () => {
+    const account = await buyer();
+    await subscribe(account, "mem_switched", {
+      switchId: crypto.randomUUID(),
+    });
+    expect(
+      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+    ).toBeUndefined();
+  });
+
+  it("leaves packs without a plan, and plan payments themselves, unchanged", async () => {
+    const account = await buyer();
+    await use(account, 1, at(1));
+    expect(
+      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+    ).toBeUndefined();
+    const planned = await buyer();
+    await subscribe(planned, "mem_plan_only");
+    expect(
+      await loadFirstPeriodSubscription(
+        planned.userId,
+        { id: crypto.randomUUID(), metadata: { type: "subscription" } },
+        at(5),
+      ),
+    ).toBeUndefined();
+    expect(scorePaymentRisk({ ...base, usageCredits: 1 }).level).toBe(
+      PaymentRiskLevel.LOW,
+    );
+  });
+
+  it("ignores a plan that ended before the pack", async () => {
+    const account = await buyer();
+    await subscribe(account, "mem_ended");
+    await pg.query(
+      "UPDATE subscriptions SET ended_at = $1 WHERE provider_subscription_id = 'mem_ended'",
+      [at(3)],
+    );
+    expect(
+      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+    ).toBeUndefined();
+  });
+
+  it("finds an early plan payment that carries no membership id", async () => {
+    const account = await buyer();
+    const plan = await subscribe(account, "mem_legacy");
+    await pg.query(
+      "UPDATE payment_transactions SET metadata = metadata - 'subscriptionId' WHERE id = $1",
+      [plan],
+    );
+    const facts = await loadFirstPeriodSubscription(
+      account.userId,
+      packPayment(),
+      at(1),
+    );
+    expect(facts?.subscriptionPaymentId).toBe(plan);
+  });
+});

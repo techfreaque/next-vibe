@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       "Kami tidak dapat memverifikasi pembayaran kartu, jadi kami mengembalikan {{amount}} sepenuhnya.",
     free: "Kamu masih bisa menggunakan paket gratis.",
     crypto: "Bayar dengan kripto",
+    appeal: "Ajukan banding dari akunmu",
     reply:
       "Kalau kartu itu milikmu, balas email ini dan kami akan meninjaunya.",
   },

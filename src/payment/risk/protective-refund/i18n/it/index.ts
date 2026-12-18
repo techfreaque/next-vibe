@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       "Non abbiamo potuto verificare il pagamento con carta, quindi abbiamo rimborsato per intero {{amount}}.",
     free: "Puoi continuare a usare il piano gratuito.",
     crypto: "Paga in criptovaluta",
+    appeal: "Fai ricorso dal tuo account",
     reply:
       "Se la carta era tua, rispondi a questa email e riesamineremo il caso.",
   },

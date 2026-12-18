@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       "Platbu kartou sa nám nepodarilo overiť, preto sme vám vrátili celých {{amount}}.",
     free: "Bezplatný plán môžete používať ďalej.",
     crypto: "Zaplatiť kryptomenou",
+    appeal: "Podať odvolanie vo vašom účte",
     reply:
       "Ak to bola vaša karta, odpovedzte na tento e-mail a prípad preveríme.",
   },

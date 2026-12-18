@@ -68,5 +68,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Wcześniejsze zwroty",
     priorDisputes: "Wcześniejsze spory",
     confirmedFraud: "Wcześniejsze obciążenia zwrotne z powodu oszustwa",
+    packUnusedSubscription:
+      "Pakiet kredytów do nowego planu, z którego zużyto mniej niż 10% kredytów",
   },
 };

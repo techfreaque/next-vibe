@@ -58,14 +58,16 @@ import {
   loadBillingCountries,
   loadCreditUsageBefore,
   loadEarlyPurchaseActivity,
+  loadFirstPeriodSubscription,
   resolveCheckoutCountry,
 } from "./repository";
 import {
   emailDomainCountry,
   knownCountry,
   PAYMENT_RISK_RULES_VERSION,
-  type PaymentRiskAssessment,
+  type ScoredPaymentRisk,
   scorePaymentRisk,
+  unusedSubscriptionPackCase,
 } from "./rules";
 import { usAddressMismatch, usAddressStates } from "./us-address";
 
@@ -265,7 +267,7 @@ async function assessPayment(
   evidence: CardPaymentEvidence,
   logger: EndpointLogger,
   reassessedAt?: Date,
-): Promise<PaymentRiskAssessment | null> {
+): Promise<ScoredPaymentRisk | null> {
   if (!payment.userId) {
     return null;
   }
@@ -306,6 +308,7 @@ async function assessPayment(
     observedUsageCredits,
     related,
     history,
+    firstPeriodSubscription,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
     resolveCheckoutCountry(evidence, logger),
@@ -320,6 +323,7 @@ async function assessPayment(
       logger,
     ),
     loadHistory(userId, paidAt),
+    loadFirstPeriodSubscription(userId, payment, paidAt),
   ]);
   const relatedAccounts = related.count;
   const activity = await loadPaymentAttemptActivity({
@@ -388,9 +392,13 @@ async function assessPayment(
     ...history,
     ...attemptActivity,
     recentPaidCount,
+    firstPeriodSubscription,
   });
   const values = {
-    ...assessment,
+    score: assessment.score,
+    level: assessment.level,
+    action: assessment.action,
+    signals: assessment.signals,
     attemptActivity,
     rulesVersion: PAYMENT_RISK_RULES_VERSION,
     assessedAt: new Date(),
@@ -412,6 +420,22 @@ async function assessPayment(
           : undefined,
       ),
     });
+  const packCase =
+    payment.status === PaymentStatus.SUCCEEDED
+      ? unusedSubscriptionPackCase(assessment)
+      : null;
+  if (packCase) {
+    const { refundUnusedSubscriptionPack } =
+      await import("./protective-refund/risk-rule");
+    await refundUnusedSubscriptionPack(
+      {
+        userId,
+        packPaymentId: payment.id,
+        subscriptionPaymentId: packCase.subscriptionPaymentId,
+      },
+      logger,
+    );
+  }
   return assessment;
 }
 
@@ -425,7 +449,7 @@ export function assessHeldCardPayment(
   evidence: CardPaymentEvidence,
   heldAt: Date,
   logger: EndpointLogger,
-): Promise<PaymentRiskAssessment | null> {
+): Promise<ScoredPaymentRisk | null> {
   return assessPayment(
     payment,
     { ...evidence, paidAt: evidence.paidAt ?? heldAt.toISOString() },

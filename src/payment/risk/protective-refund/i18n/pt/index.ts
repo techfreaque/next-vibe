@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       "Não conseguimos verificar o pagamento com cartão. Por isso, devolvemos {{amount}} na íntegra.",
     free: "Você pode continuar usando o plano gratuito.",
     crypto: "Pagar com cripto",
+    appeal: "Contestar na sua conta",
     reply:
       "Se o cartão era seu, responda a este e-mail e vamos analisar o caso.",
   },

@@ -62,6 +62,18 @@ export const paymentRiskFactsSchema = z.object({
   priorRefunds: z.number(),
   priorDisputes: z.number(),
   priorLostFraudDisputes: z.number(),
+  /**
+   * Set only for a credit pack bought while the account's first paid
+   * subscription period runs (no renewal, no plan switch yet): the usage
+   * since that period's credit grant against the credits it granted.
+   */
+  firstPeriodSubscription: z
+    .object({
+      usedCredits: z.number().nonnegative(),
+      grantedCredits: z.number().positive(),
+      subscriptionPaymentId: z.string(),
+    })
+    .optional(),
 });
 export type PaymentRiskFacts = z.infer<typeof paymentRiskFactsSchema>;
 
@@ -82,14 +94,41 @@ export interface PaymentRiskAssessment {
   signals: PaymentRiskSignal[];
 }
 
+/**
+ * Why a CLEAR assessment is CLEAR. `fraud`: the card evidence itself (a held
+ * payment is voided). `unusedSubscriptionPack`: only the unused first-period
+ * pack rule (Max 2026-12-18); the payment is captured and the case is
+ * refunded automatically with an appeal path.
+ */
+export type PaymentRiskClearReason = "fraud" | "unusedSubscriptionPack";
+
+export interface ScoredPaymentRisk extends PaymentRiskAssessment {
+  clearReason: PaymentRiskClearReason | null;
+}
+
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
-export const PAYMENT_RISK_RULES_VERSION = 11;
+/** A pack on a first-period plan whose credits are used below this share. */
+export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
+const UNUSED_SUBSCRIPTION_PACK_POINTS = 60;
+export const PAYMENT_RISK_RULES_VERSION = 12;
+
+/** The pack rule's case payments: the pack and the plan's first payment. */
+export function unusedSubscriptionPackCase(
+  assessment: Pick<PaymentRiskAssessment, "level" | "signals">,
+): { subscriptionPaymentId: string } | null {
+  if (assessment.level !== PaymentRiskLevel.CLEAR) {
+    return null;
+  }
+  const signal = assessment.signals.find(
+    ({ code }) => code === PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
+  );
+  const id = signal?.evidence.subscriptionPaymentId;
+  return typeof id === "string" ? { subscriptionPaymentId: id } : null;
+}
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
-export function scorePaymentRisk(
-  facts: PaymentRiskFacts,
-): PaymentRiskAssessment {
+export function scorePaymentRisk(facts: PaymentRiskFacts): ScoredPaymentRisk {
   const signals: PaymentRiskSignal[] = [];
   const {
     processorScore,
@@ -387,6 +426,29 @@ export function scorePaymentRisk(
       evidence: { count: priorLostFraudDisputes },
     });
   }
+  const { firstPeriodSubscription } = facts;
+  const unusedSubscriptionPack =
+    firstPeriodSubscription !== undefined &&
+    firstPeriodSubscription.usedCredits <
+      firstPeriodSubscription.grantedCredits * UNUSED_SUBSCRIPTION_USAGE_RATIO;
+  if (unusedSubscriptionPack) {
+    signals.push({
+      code: PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
+      points: UNUSED_SUBSCRIPTION_PACK_POINTS,
+      evidence: {
+        usedCredits:
+          Math.round(firstPeriodSubscription.usedCredits * 100) / 100,
+        grantedCredits: firstPeriodSubscription.grantedCredits,
+        usedPercent:
+          Math.round(
+            (firstPeriodSubscription.usedCredits /
+              firstPeriodSubscription.grantedCredits) *
+              1000,
+          ) / 10,
+        subscriptionPaymentId: firstPeriodSubscription.subscriptionPaymentId,
+      },
+    });
+  }
   const score = Math.max(
     0,
     Math.min(
@@ -396,13 +458,24 @@ export function scorePaymentRisk(
   );
   // Address evidence still contributes to review. It can contribute to CLEAR
   // only when the processor explicitly failed both checks on this payment.
+  // The unused-plan pack rule is CLEAR on its own and never feeds fraud CLEAR.
+  const packPoints = unusedSubscriptionPack
+    ? UNUSED_SUBSCRIPTION_PACK_POINTS
+    : 0;
   const scoreForClear = bothAvsChecksFailed
-    ? score
+    ? Math.max(
+        0,
+        Math.min(
+          100,
+          signals.reduce((total, { points }) => total + points, 0) - packPoints,
+        ),
+      )
     : signals.reduce(
         (total, { code, points }) =>
           code === PaymentRiskSignalCode.ADDRESS ||
           code === PaymentRiskSignalCode.ADDRESS_STREET ||
-          code === PaymentRiskSignalCode.EARLY_UPSELL
+          code === PaymentRiskSignalCode.EARLY_UPSELL ||
+          code === PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION
             ? total
             : total + points,
         0,
@@ -423,7 +496,7 @@ export function scorePaymentRisk(
     crossContinent &&
     (billingNameIssue === "placeholder" || billingNameIssue === "city") &&
     threeDsVerified === false;
-  const clear =
+  const fraudClear =
     cardTesting ||
     (scoreForClear >= 95 &&
       (immediateEscalation ||
@@ -436,6 +509,7 @@ export function scorePaymentRisk(
               paymentCountryMismatch &&
               bothAvsChecksFailed &&
               earlyRisingAttempts >= 3)))));
+  const clear = fraudClear || unusedSubscriptionPack;
   const needsIdentityReview =
     score >= 50 ||
     cardNameChurn ||
@@ -455,7 +529,17 @@ export function scorePaymentRisk(
     : level === PaymentRiskLevel.HIGH_UNCLEAR
       ? PaymentRiskAction.IDENTITY_REVIEW
       : PaymentRiskAction.NONE;
-  return { score, level, action, signals };
+  return {
+    score,
+    level,
+    action,
+    signals,
+    clearReason: fraudClear
+      ? "fraud"
+      : unusedSubscriptionPack
+        ? "unusedSubscriptionPack"
+        : null,
+  };
 }
 
 export function assessmentSignalLabel(

@@ -67,5 +67,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Rimborsi precedenti",
     priorDisputes: "Contestazioni precedenti",
     confirmedFraud: "Storni precedenti per frode",
+    packUnusedSubscription:
+      "Pacchetto di crediti su un nuovo abbonamento con meno del 10% dei crediti usati",
   },
 };

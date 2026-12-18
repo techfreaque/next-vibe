@@ -45,7 +45,7 @@ import { setCardPaymentsBlock } from "../card-block/state";
 import { assessHeldCardPayment } from "../facts";
 import type { RefundMailAmount } from "../protective-refund/email";
 import { whopEvidenceFromPayment } from "../provider-evidence";
-import type { PaymentRiskAssessment } from "../rules";
+import type { ScoredPaymentRisk } from "../rules";
 import { paymentHoldReviews } from "./db";
 import { HoldVoidedEmail } from "./email";
 import {
@@ -185,7 +185,7 @@ async function scoreHold(
   row: Payment,
   signedPayment: SignedPayment | null,
   logger: EndpointLogger,
-): Promise<PaymentRiskAssessment | null> {
+): Promise<ScoredPaymentRisk | null> {
   try {
     const evidence = signedPayment
       ? whopEvidenceFromPayment(signedPayment)
@@ -248,7 +248,10 @@ async function claimReview(
       providerPaymentId: event.paymentId,
       paymentTransactionId: row?.id ?? null,
       userId: row?.userId ?? null,
-      decision: holdDecisionForLevel(assessment?.level ?? null),
+      decision: holdDecisionForLevel(
+        assessment?.level ?? null,
+        assessment?.clearReason,
+      ),
       reason: !row
         ? HoldReason.NO_CHECKOUT
         : assessment

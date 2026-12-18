@@ -7,7 +7,11 @@ import { CheckoutMode, PaymentProvider } from "../../enum";
 import { StripeProvider } from "../../providers/stripe/repository";
 import * as whopConfig from "../../providers/whop/config";
 import { WHOP_PAYMENT_REFUND_FALLBACK_PREFIX } from "../../refund/record";
-import { inspectWhopRefunds, protectiveRefundProvider } from "./providers";
+import {
+  inspectWhopRefunds,
+  isWhopInsufficientBalance,
+  protectiveRefundProvider,
+} from "./providers";
 
 const date = "2026-12-10T10:20:00.000Z";
 
@@ -475,4 +479,23 @@ test("Whop falls back to GET /payments/{id} when GET /refunds is empty or errors
     request.mockRestore();
     credentials.mockRestore();
   }
+});
+
+test("Whop not_enough_balance is a resumable refusal, other 400s stay definitive", () => {
+  expect(
+    isWhopInsufficientBalance(
+      400,
+      '{"error":{"type":"not_enough_balance","message":"You don\'t have enough funds available in your account to refund this amount"}}',
+    ),
+  ).toBe(true);
+  expect(
+    isWhopInsufficientBalance(
+      400,
+      "You don't have enough funds available in your account to refund this amount",
+    ),
+  ).toBe(true);
+  expect(isWhopInsufficientBalance(400, '{"error":"already refunded"}')).toBe(
+    false,
+  );
+  expect(isWhopInsufficientBalance(502, "not_enough_balance")).toBe(false);
 });

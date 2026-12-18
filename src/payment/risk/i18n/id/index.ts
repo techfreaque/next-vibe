@@ -66,5 +66,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Pengembalian dana sebelumnya",
     priorDisputes: "Sengketa pembayaran sebelumnya",
     confirmedFraud: "Tolak bayar akibat penipuan sebelumnya",
+    packUnusedSubscription:
+      "Paket kredit di paket baru yang kreditnya terpakai kurang dari 10%",
   },
 };

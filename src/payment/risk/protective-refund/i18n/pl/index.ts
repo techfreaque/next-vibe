@@ -21,6 +21,7 @@ export const translations: typeof enTranslations = {
       "Nie udało nam się potwierdzić płatności kartą, dlatego zwróciliśmy w całości {{amount}}.",
     free: "Nadal możesz korzystać z bezpłatnego planu.",
     crypto: "Zapłać kryptowalutą",
+    appeal: "Odwołaj się w swoim koncie",
     reply:
       "Jeśli to Twoja karta, odpowiedz na tę wiadomość. Sprawdzimy sprawę.",
   },

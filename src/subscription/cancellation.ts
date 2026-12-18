@@ -41,6 +41,7 @@ import type { WebhookCancellationDetails } from "../payment/providers/types";
 import {
   protectiveRefundCases,
   protectiveRefundMemberships,
+  type protectiveRefundTriggers,
 } from "../payment/risk/protective-refund/db";
 import {
   hasCancellationData,
@@ -288,7 +289,7 @@ export async function revenueToDate(userId: string): Promise<RevenueLine[]> {
 /** A protective-refund case that ended this subscription. */
 export interface ProtectiveRefundCancellation {
   caseId: string;
-  trigger: "manual" | "blocked_card";
+  trigger: (typeof protectiveRefundTriggers)[number];
   actorUserId: string | null;
   createdAt: Date;
 }
@@ -430,9 +431,12 @@ export function composeCancellationAlert(
   const disputed =
     !protective && isDisputeTrigger(subscription.cancellationTrigger);
   const protectiveActor =
-    protectiveRefund?.trigger === "blocked_card" &&
-    !protectiveRefund.actorUserId
-      ? "automatic blocked card"
+    protectiveRefund && !protectiveRefund.actorUserId
+      ? protectiveRefund.trigger === "blocked_card"
+        ? "automatic blocked card"
+        : protectiveRefund.trigger === "risk_rule"
+          ? "automatic risk rule (credit pack on an unused new plan)"
+          : "by admin"
       : "by admin";
   const protectiveTriggerText = `protective refund (card fraud protection), ${protectiveActor}`;
   const refundText = issuerRefund
@@ -550,8 +554,7 @@ export async function sendCancellationAlertOnce(
       !isProtectiveRefundTrigger(firstClaim.cancellationTrigger)
     ) {
       const source =
-        protectiveRefund.trigger === "blocked_card" &&
-        !protectiveRefund.actorUserId
+        protectiveRefund.trigger !== "manual" && !protectiveRefund.actorUserId
           ? CancellationSource.SYSTEM
           : CancellationSource.ADMIN;
       const [marked] = await db

@@ -58,6 +58,29 @@ export type RefundInspection = (
   diagnostic?: InspectionDiagnostic;
 };
 
+/**
+ * `insufficient_balance`: the provider refused because the merchant balance
+ * cannot cover the refund (Whop 400 not_enough_balance). Nothing moved; the
+ * same refund can be sent again once the balance is back.
+ */
+export type RefundDispatchOutcome =
+  | "submitted"
+  | "failed"
+  | "ambiguous"
+  | "insufficient_balance";
+
+/** Whop: "You don't have enough funds available in your account to refund this amount". */
+export function isWhopInsufficientBalance(
+  status: number,
+  message: string,
+): boolean {
+  return (
+    status === 400 &&
+    (message.includes("not_enough_balance") ||
+      /enough funds available/iu.test(message))
+  );
+}
+
 export interface ProtectiveRefundProvider {
   inspectPayment(
     payment: Payment,
@@ -67,7 +90,7 @@ export interface ProtectiveRefundProvider {
     payment: ProviderPayment,
     idempotencyKey: string,
     logger?: EndpointLogger,
-  ): Promise<"submitted" | "failed" | "ambiguous">;
+  ): Promise<RefundDispatchOutcome>;
   inspectMembership(
     provider: CardProvider,
     subscriptionId: string,
@@ -659,9 +682,11 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
         idempotencyKey,
       );
       if (!result.ok) {
-        const outcome = definitiveRejection(result.status)
-          ? "failed"
-          : "ambiguous";
+        const outcome = isWhopInsufficientBalance(result.status, result.message)
+          ? "insufficient_balance"
+          : definitiveRejection(result.status)
+            ? "failed"
+            : "ambiguous";
         logger?.warn("Protective refund Whop mutation non-ok", {
           providerPaymentId: payment.providerPaymentId,
           status: result.status,

@@ -40,6 +40,7 @@ import {
   protectiveRefundCases,
   protectiveRefundMemberships,
   protectiveRefundPayments,
+  type protectiveRefundTriggers,
 } from "./db";
 import {
   isBlockedCardQuarantined,
@@ -82,10 +83,19 @@ export interface ProtectiveRefundResult extends OwnerCase {
   complete: boolean;
 }
 
+type CaseTrigger = (typeof protectiveRefundTriggers)[number];
+
 interface CaseInput {
   actorUserId: string | null;
   scope: ProtectiveRefundScope;
   quarantine?: BlockedCardRefundInput;
+  /** An automatic risk rule: the case must belong to this buyer. */
+  riskRule?: { userId: string };
+}
+
+/** Automatic cases (no admin) end subscriptions as the system. */
+function automaticTrigger(trigger: CaseTrigger | undefined): boolean {
+  return trigger === "blocked_card" || trigger === "risk_rule";
 }
 
 export interface BlockedCardRefundInput {
@@ -238,6 +248,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       !userId ||
       !uuid.safeParse(userId).success ||
       (quarantine && quarantine.userId !== userId) ||
+      (input.riskRule && input.riskRule.userId !== userId) ||
       !(await lockOwner(tx, userId))
     ) {
       return caseError(ErrorResponseTypes.NOT_FOUND);
@@ -315,6 +326,14 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
         if (latest) {
           return success({ caseId: latest.id, userId });
         }
+      } else if (input.riskRule) {
+        // Every payment already belongs to a case: resume the pack's case.
+        const packCase = rows.find(
+          ({ payment }) => payment.id === paymentIds[0],
+        )?.marker?.caseId;
+        if (packCase) {
+          return success({ caseId: packCase, userId });
+        }
       } else if (claimed[0] && claimed.every((id) => id === claimed[0])) {
         const all = await tx
           .select({ id: protectiveRefundPayments.paymentId })
@@ -326,7 +345,9 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       }
       return caseError(ErrorResponseTypes.CONFLICT);
     }
-    if (scope.kind !== "user" && claimed.length) {
+    // A second pack on the same unused plan: the plan payment already sits in
+    // the first pack's case, this case refunds the new pack alone.
+    if (scope.kind !== "user" && claimed.length && !input.riskRule) {
       return caseError(ErrorResponseTypes.CONFLICT);
     }
     const [existing] =
@@ -372,7 +393,11 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       userId,
       actorUserId: input.actorUserId,
       scope: scope.kind === "user" ? "user" : "payment",
-      trigger: input.quarantine ? "blocked_card" : "manual",
+      trigger: input.quarantine
+        ? "blocked_card"
+        : input.riskRule
+          ? "risk_rule"
+          : "manual",
     });
     await tx.insert(protectiveRefundPayments).values(
       selected.map(({ payment }) => ({
@@ -381,7 +406,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
         providerSubscriptionId: membershipProviderId(payment),
       })),
     );
-    if (input.actorUserId || input.quarantine) {
+    if (input.actorUserId || input.quarantine || input.riskRule) {
       await setCardPaymentsBlock(
         {
           userId,
@@ -457,7 +482,7 @@ async function setRiskAction(
 
 async function setPaymentFailure(
   marker: CasePayment,
-  status: "failed" | "unsupported" | "ambiguous",
+  status: "failed" | "unsupported" | "ambiguous" | "awaiting_balance",
   prior: CasePayment["status"],
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -471,7 +496,9 @@ async function setPaymentFailure(
         ),
       )
       .returning({ id: protectiveRefundPayments.paymentId });
-    if (updated && status !== "ambiguous") {
+    // Still open: an unconfirmed refund and one waiting for provider balance
+    // keep the CLEAR review action until the refund confirms.
+    if (updated && (status === "failed" || status === "unsupported")) {
       await setRiskAction(
         tx,
         marker.paymentId,
@@ -574,6 +601,7 @@ async function saveConfirmed(
           "dispatching",
           "ambiguous",
           "failed",
+          "awaiting_balance",
         ]),
       ),
     )
@@ -612,6 +640,17 @@ async function processPayment(
     );
     return;
   }
+  if (inspection.state !== "ready" && marker.status === "awaiting_balance") {
+    // A failed read is not a refusal: keep waiting and retry on the next run.
+    logger.warn("Protective refund waiting for balance could not be re-read", {
+      caseId: marker.caseId,
+      paymentId: payment.id,
+      provider: payment.provider,
+      inspectionState: inspection.state,
+      ...(inspection.diagnostic ?? {}),
+    });
+    return;
+  }
   if (inspection.state !== "ready") {
     logger.warn("Protective refund payment not ready for dispatch", {
       caseId: marker.caseId,
@@ -626,7 +665,17 @@ async function processPayment(
   }
   const [dispatch] = await db
     .update(protectiveRefundPayments)
-    .set({ status: "dispatching", dispatchStartedAt: new Date() })
+    .set({
+      status: "dispatching",
+      dispatchStartedAt: new Date(),
+      // The provider definitively refused the last key without refunding
+      // (rejection, no balance). A fresh key keeps it from replaying that
+      // cached refusal.
+      ...((marker.status === "awaiting_balance" ||
+        marker.status === "failed") && {
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    })
     .where(
       and(
         eq(protectiveRefundPayments.paymentId, payment.id),
@@ -645,6 +694,31 @@ async function processPayment(
   const current = await provider.inspectPayment(payment, logger);
   if (current.state === "confirmed") {
     await saveConfirmed(claim, current, logger);
+    return;
+  }
+  if (outcome === "insufficient_balance") {
+    const details = {
+      caseId: marker.caseId,
+      paymentId: payment.id,
+      provider: payment.provider,
+      providerPaymentId: payment.providerPaymentIntentId,
+      inspectionState: current.state,
+      retry: "payment-protective-refund-resume",
+    };
+    // Nothing was refunded: credits stay until the refund confirms, the case
+    // stays open and the resume task sends it again once the balance is back.
+    if (marker.status === "awaiting_balance") {
+      logger.warn(
+        "Protective refund still waiting for provider balance (not_enough_balance)",
+        details,
+      );
+    } else {
+      logger.error(
+        "Protective refund waiting for provider balance: Whop not_enough_balance, case stays open and retries",
+        details,
+      );
+    }
+    await setPaymentFailure(marker, "awaiting_balance", "dispatching");
     return;
   }
   const nextStatus = outcome === "failed" ? "failed" : "ambiguous";
@@ -686,7 +760,7 @@ async function finalizeMembership(membership: Membership): Promise<void> {
       .where(eq(protectiveRefundCases.id, membership.caseId))
       .limit(1);
     const cancellationSource =
-      caseRow?.trigger === "blocked_card" && !caseRow.actorUserId
+      automaticTrigger(caseRow?.trigger) && !caseRow?.actorUserId
         ? CancellationSource.SYSTEM
         : CancellationSource.ADMIN;
     const match = providerSubscriptionId
@@ -968,7 +1042,7 @@ async function executeCase(
     .limit(1);
   if (
     caseMeta &&
-    (caseMeta.actorUserId || caseMeta.trigger === "blocked_card")
+    (caseMeta.actorUserId || automaticTrigger(caseMeta.trigger))
   ) {
     await setCardPaymentsBlock({
       userId: owner.userId,
@@ -1061,6 +1135,74 @@ export function runBlockedCardProtectiveRefund(
       scope: { kind: "payment", paymentId: input.paymentId },
       quarantine: input,
     },
+    logger,
+    provider,
+  );
+}
+
+/**
+ * Credit pack on an unused first-period plan (Max 2026-12-18): refund the
+ * pack and the plan's first payment, end the plan, block card checkout and
+ * revoke the remaining credits once each refund confirms. Idempotent: a
+ * later call resumes the same case.
+ */
+export function runUnusedSubscriptionPackRefund(
+  input: {
+    userId: string;
+    packPaymentId: string;
+    subscriptionPaymentId: string;
+  },
+  logger: EndpointLogger,
+  provider = protectiveRefundProvider,
+): Promise<ResponseType<ProtectiveRefundResult>> {
+  return run(
+    {
+      actorUserId: null,
+      scope: {
+        kind: "payments",
+        paymentIds: [input.packPaymentId, input.subscriptionPaymentId],
+      },
+      riskRule: { userId: input.userId },
+    },
+    logger,
+    provider,
+  );
+}
+
+/** Open cases with a refund the provider refused for lack of balance. */
+export async function listCasesAwaitingBalance(
+  limit: number,
+): Promise<OwnerCase[]> {
+  const rows = await db
+    .selectDistinct({
+      caseId: protectiveRefundCases.id,
+      userId: protectiveRefundCases.userId,
+    })
+    .from(protectiveRefundPayments)
+    .innerJoin(
+      protectiveRefundCases,
+      eq(protectiveRefundCases.id, protectiveRefundPayments.caseId),
+    )
+    .where(
+      and(
+        eq(protectiveRefundPayments.status, "awaiting_balance"),
+        isNull(protectiveRefundCases.completedAt),
+      ),
+    )
+    .limit(limit);
+  return rows.flatMap(({ caseId, userId }) =>
+    userId ? [{ caseId, userId }] : [],
+  );
+}
+
+/** Send refunds the provider refused for lack of balance again. */
+export async function resumeCaseAwaitingBalance(
+  owner: OwnerCase,
+  logger: EndpointLogger,
+  provider = protectiveRefundProvider,
+): Promise<ResponseType<ProtectiveRefundResult>> {
+  return run(
+    { actorUserId: null, scope: { kind: "case", caseId: owner.caseId } },
     logger,
     provider,
   );

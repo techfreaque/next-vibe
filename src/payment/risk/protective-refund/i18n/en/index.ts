@@ -20,6 +20,7 @@ export const translations = {
       "We couldn’t verify the card payment, so we sent {{amount}} back in full.",
     free: "You can keep using the free plan.",
     crypto: "Pay with crypto",
+    appeal: "Appeal in your account",
     reply: "If this was your card, reply to this email and we’ll review it.",
   },
 };

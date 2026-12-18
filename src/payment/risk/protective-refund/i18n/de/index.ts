@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       "Wir konnten die Kartenzahlung nicht bestätigen und haben dir {{amount}} vollständig erstattet.",
     free: "Den kostenlosen Tarif kannst du weiter nutzen.",
     crypto: "Mit Kryptowährung zahlen",
+    appeal: "Einspruch im Konto einlegen",
     reply:
       "Falls es deine Karte war, antworte auf diese E-Mail. Wir prüfen den Vorgang.",
   },

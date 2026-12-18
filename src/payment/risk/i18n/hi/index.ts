@@ -64,5 +64,7 @@ export const translations: typeof enTranslations = {
     priorRefunds: "पहले के रिफ़ंड",
     priorDisputes: "पहले के विवाद",
     confirmedFraud: "धोखाधड़ी के कारण पहले के चार्जबैक",
+    packUnusedSubscription:
+      "नए प्लान पर क्रेडिट पैक, जिसके 10% से कम क्रेडिट इस्तेमाल हुए",
   },
 };

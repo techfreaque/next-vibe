@@ -13,6 +13,7 @@ import {
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
+import { buildProtectiveRefundAppealPath } from "../appeal/constants";
 import { protectiveRefundCases } from "./db";
 import { ProtectiveRefundEmail, type RefundMailAmount } from "./email";
 import type { ProtectiveRefundResult } from "./engine";
@@ -77,6 +78,10 @@ export async function sendProtectiveRefundNotice(
           tracking: createTrackingContext(locale),
           cryptoUrl: new URL(
             `/${locale}/subscription/buy`,
+            envClient.NEXT_PUBLIC_APP_URL,
+          ).href,
+          appealUrl: new URL(
+            buildProtectiveRefundAppealPath(locale),
             envClient.NEXT_PUBLIC_APP_URL,
           ).href,
           refunds,
