@@ -63,6 +63,16 @@ interface RendererCpuSample {
   rssMb: number;
   rssDeltaMb: number;
   /**
+   * Where the resident memory sits right after the stall: JS heap in use,
+   * memory outside the heap held by JS objects, and the ArrayBuffer share of
+   * it. Tells a heap growth (big parse) from buffers or native allocations
+   * (prod 2026-12-18 11:56 mBr5EEO5BRKSvhiW: 2.8 s, RSS +627 MB, 240k minor
+   * faults, 2.4 s system CPU, no request in flight, 6.4 min after boot).
+   */
+  heapUsedMb?: number;
+  externalMb?: number;
+  arrayBuffersMb?: number;
+  /**
    * Garbage collection inside the stalled window: total pause, count and the
    * longest kind. Tells a collector pause from synchronous module loading
    * (prod 2026-12-15: two 2.1-2.6 s stalls 5 and 8 minutes after boot, RSS
@@ -299,6 +309,7 @@ export function startRendererStallMonitor(
         fsReads: usage.fsRead - usageBefore.fsRead,
         rssMb: Math.round(rssBytes / 1_048_576),
         rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
+        ...memoryBreakdownMb(),
         ...(flushGc
           ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
           : {}),
@@ -308,6 +319,19 @@ export function startRendererStallMonitor(
     }
   }, TICK_MS);
   allowProcessExit(current.timer);
+}
+
+/** Heap and off-heap memory, read only once a stall was recorded. */
+function memoryBreakdownMb(): Pick<
+  RendererCpuSample,
+  "heapUsedMb" | "externalMb" | "arrayBuffersMb"
+> {
+  const memory = process.memoryUsage();
+  return {
+    heapUsedMb: Math.round(memory.heapUsed / 1_048_576),
+    externalMb: Math.round(memory.external / 1_048_576),
+    arrayBuffersMb: Math.round(memory.arrayBuffers / 1_048_576),
+  };
 }
 
 function allowProcessExit(handle: number | { unref?: () => void }): void {

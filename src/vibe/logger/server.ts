@@ -159,6 +159,8 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "minorFaults",
   "rssMb",
   "rssDeltaMb",
+  "externalMb",
+  "arrayBuffersMb",
   "involuntarySwitches",
   "runningTasks",
   "args",

@@ -92,6 +92,9 @@ describe("renderer stalls", () => {
           fsReads: 32,
           rssMb: 700,
           rssDeltaMb: 180,
+          heapUsedMb: expect.any(Number),
+          externalMb: expect.any(Number),
+          arrayBuffersMb: expect.any(Number),
         }),
       );
       expect(rendererStallsBetween(7_500)).toMatchObject([
