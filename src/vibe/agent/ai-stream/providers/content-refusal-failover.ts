@@ -339,6 +339,12 @@ export interface RouteRefusalOutcome {
     | "next-route-empty"
     | "next-route-cancelled";
   readonly error: Error;
+  /**
+   * No other route, but the AI SDK sends the same request again (a retryable
+   * HTTP failure on the first attempt): the request's outcome is still open
+   * and the provider's own retry receipt reports it.
+   */
+  readonly sdkRetries?: boolean;
   /** The next route's error when it failed too. */
   readonly nextError: Error | null;
   readonly replacementStream?: {
@@ -551,6 +557,11 @@ export function withContentRefusalFailover(
         recovered: false,
         ending: "no-other-route",
         error: outcome.error,
+        sdkRetries:
+          outcome.refused === undefined &&
+          !options.abortSignal?.aborted &&
+          APICallError.isInstance(outcome.error) &&
+          outcome.error.isRetryable,
         nextError: null,
       });
       return outcome.refused !== undefined

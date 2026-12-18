@@ -161,6 +161,12 @@ export async function resolveRouteRefusalFailover(
   };
 }
 
+/** Providers whose fetch wrapper logs every SDK-retried request's outcome. */
+const PROVIDERS_WITH_RETRY_RECEIPTS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.NANO_GPT,
+  ApiProvider.OPENUNCENSORED,
+]);
+
 /**
  * One row per refused request. A paused model family is a provider failure:
  * ERROR, recovered or not. A content-policy refusal stays info (the provider
@@ -211,6 +217,26 @@ export function logRouteRefusalOutcome(
         : null,
     },
   };
+  // One event, one row: with no other route the AI SDK retries the same
+  // route, and the provider's own retry receipt ("[NanoGPT] API Error" with
+  // retryEvidence, or the turn's "Failed after N attempts") reports whether
+  // it recovered. Logging "not recovered" here before that retry ran gave the
+  // same request a second, contradicting error row (prod 2026-12-18 04:19,
+  // UZctLj2k3qGcI-em next to wewZA15oJ9m8jY0n: NanoGPT 503
+  // all_fallbacks_failed, recovered by the SDK retry 2.4 s later).
+  // Only routes whose provider writes that receipt: elsewhere this row is the
+  // failure's only record and stays an error.
+  if (
+    outcome.ending === "no-other-route" &&
+    outcome.sdkRetries === true &&
+    PROVIDERS_WITH_RETRY_RECEIPTS.has(refused.apiProvider)
+  ) {
+    context.logger.info(
+      "[Route failover] No other route: the same route is retried",
+      metadata,
+    );
+    return;
+  }
   if (outcome.kind === "model-family-restricted") {
     context.logger.error(
       "[Route failover] Provider paused the model family",

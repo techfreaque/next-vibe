@@ -919,6 +919,76 @@ describe("safety filter on an uncensored route", () => {
     );
   });
 
+  it("leaves a 503 all_fallbacks_failed with no other route to the SDK retry receipt", async () => {
+    // Prod 2026-12-18 04:19: NanoGPT 503 all_fallbacks_failed on the DealignAI
+    // route, recovered by the SDK retry 2.4 s later. The failover wrapper had
+    // already logged "Provider overloaded on route ... recovered: false"
+    // (UZctLj2k3qGcI-em) next to the receipt "[NanoGPT] API Error ...
+    // recovered: true" (wewZA15oJ9m8jY0n): one request, two contradicting rows.
+    const dealign = chatModelOptionsPool.find(
+      (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
+    );
+    if (!dealign) {
+      return expect.unreachable("DealignAI Qwen4 route is required");
+    }
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    let calls = 0;
+    const answers = fetchOf(() => {
+      calls += 1;
+      return calls === 1
+        ? new Response(
+            JSON.stringify({
+              error: {
+                message: "All fallback providers failed",
+                type: "service_unavailable",
+                code: "all_fallbacks_failed",
+              },
+            }),
+            {
+              status: 503,
+              headers: { "content-type": "application/json", "retry-after-ms": "10" },
+            },
+          )
+        : sseCompletion("Answer after the retry.");
+    });
+    const served: ApiProvider[] = [];
+    const model = withRouteRefusalFailover(
+      createNanoGPT(logger, answers).chat(dealign.providerModel),
+      dealign,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (next) => {
+        served.push(next.apiProvider);
+      },
+    );
+    const result = streamText({ model, prompt: "Offline fixture" });
+    expect(await result.text).toBe("Answer after the retry.");
+    expect(served).toEqual([]);
+    expect(calls).toBe(2);
+    expect(error.mock.calls.map(([message]) => message)).not.toContain(
+      "[Route failover] Provider overloaded on route",
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[Route failover] No other route: the same route is retried",
+      expect.objectContaining({
+        kind: "upstream-overloaded",
+        ending: "no-other-route",
+        recovered: false,
+      }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] API Error",
+      expect.objectContaining({ recovered: true }),
+    );
+  });
+
   it("keeps a mainstream model's content refusal at info", async () => {
     availability.mockResolvedValue(nanoOnly);
     const sonnet = route(ApiProvider.NANO_GPT);
