@@ -48,6 +48,18 @@ export const turnTimingSchema = z.object({
       preparationBreakdown,
     })
     .optional(),
+  /**
+   * When the client closed the request while the turn kept running, and what
+   * the turn was doing then (prod 2026-12-18 01bd9e89: the client gave up at
+   * 20.5 s while the system prompt still waited on the message embedding).
+   */
+  clientClosed: z
+    .object({
+      atMs: ms,
+      activePhases: z.array(z.string()),
+      stepIndex: z.number().int().nonnegative().optional(),
+    })
+    .optional(),
   phases: z.object({
     httpIntake: optionalMs,
     access: optionalMs,

@@ -1178,6 +1178,16 @@ export class AiStreamRepository {
     | ResponseType<HeadlessAiStreamResult>
   > {
     const timing = new TurnTiming(performance.now(), httpReceivedAt);
+    // The turn keeps running after the client leaves; its timing row says
+    // what it was doing at that moment.
+    const clientSignal = request?.signal;
+    if (clientSignal?.aborted) {
+      timing.clientClosed();
+    } else {
+      clientSignal?.addEventListener("abort", () => timing.clientClosed(), {
+        once: true,
+      });
+    }
     const endAccess = timing.phase("access");
     const { userId, leadId, ipAddress } =
       AiStreamRepository.extractUserIdentifiers(user, request, awaitResult);

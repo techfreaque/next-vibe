@@ -2169,3 +2169,26 @@ it("times a tool the loop ran after the SDK refused the call as tool execution, 
     clock.mockRestore();
   }
 });
+
+it("records what the turn was doing when the client closed the request", () => {
+  let now = 1_000;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const endPrompt = timing.phase("systemPrompt");
+    now += 20_500;
+    timing.clientClosed();
+    now += 1_000;
+    timing.clientClosed();
+    now += 2_500;
+    endPrompt();
+    expect(timing.snapshot().clientClosed).toEqual({
+      atMs: 20_500,
+      activePhases: ["systemPrompt"],
+      stepIndex: undefined,
+    });
+    expect(timing.snapshot().phases.systemPrompt).toBe(24_000);
+  } finally {
+    clock.mockRestore();
+  }
+});

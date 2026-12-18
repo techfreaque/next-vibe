@@ -703,6 +703,7 @@ export class TurnTiming {
   private consumerStep = 0;
   private nextStepPreparation: TurnTimingMetadata["unsentStepPreparation"];
   private firstTextEmittedAtMs: number | undefined;
+  private clientClosedAt: TurnTimingMetadata["clientClosed"];
   private promptEstimate: TurnTimingMetadata["promptEstimate"];
   private firstMeaningfulPartAtMs: number | undefined;
   private firstDeltaQueuedAtMs: number | undefined;
@@ -723,6 +724,18 @@ export class TurnTiming {
 
   private offset(): number {
     return Math.round(performance.now() - this.startedAt);
+  }
+
+  /** The client closed the request; the turn may keep running server-side. */
+  clientClosed(): void {
+    if (this.clientClosedAt) {
+      return;
+    }
+    this.clientClosedAt = {
+      atMs: this.offset(),
+      activePhases: [...this.activePhases.keys()],
+      stepIndex: this.steps.at(-1)?.index,
+    };
   }
 
   phase(phase: Phase): () => void {
@@ -1351,6 +1364,7 @@ export class TurnTiming {
         this.firstDeltaQueuedAtMs !== undefined
           ? this.firstDeltaPublishedAtMs - this.firstDeltaQueuedAtMs
           : undefined,
+      clientClosed: this.clientClosedAt && { ...this.clientClosedAt },
       phases,
       steps: structuredClone(this.steps),
     };
