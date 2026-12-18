@@ -84,17 +84,40 @@ export class LocalControl {
    *
    * Fires on EITHER the stream abort OR this call's per-call abort (a cancel
    * signal), so aborting one call leaves the turn and sibling calls untouched.
-   * For detach/wakeUp the execution must SURVIVE the turn ending, so those paths
-   * swap in a fresh, stream-independent signal (the goroutine handoff).
+   * For detach/wakeUp the execution must SURVIVE the turn ending: the handler
+   * already holds this signal, so the conversion releases it from the stream
+   * (releaseFromStream) and only the per-call abort can stop it afterwards.
+   * Prod 2026-12-17 (2ohI7EfoZVODPjT3): a generate_image call converted to
+   * wakeUp was aborted by the turn's endLoop stop ("Request failed:
+   * loop_stop") and its wake-up delivered that failure instead of the image.
    */
   static deriveAbortSignal(
     toolExecutionContext: ToolExecutionContext,
     perCallAbort: AbortController,
-  ): AbortSignal {
-    return AbortSignal.any([
-      toolExecutionContext.abortSignal,
-      perCallAbort.signal,
-    ]);
+  ): { signal: AbortSignal; releaseFromStream: () => void } {
+    const handlerAbort = new AbortController();
+    const stream = toolExecutionContext.abortSignal;
+    const call = perCallAbort.signal;
+    // The source's own reason, so handlers can still tell a user Stop or a
+    // replacement turn from other aborts (identity checks on the reason).
+    const fromStream = (): void => handlerAbort.abort(stream.reason);
+    const fromCall = (): void => handlerAbort.abort(call.reason);
+    if (stream.aborted) {
+      fromStream();
+    } else {
+      stream.addEventListener("abort", fromStream, { once: true });
+    }
+    if (call.aborted) {
+      fromCall();
+    } else {
+      call.addEventListener("abort", fromCall, { once: true });
+    }
+    return {
+      signal: handlerAbort.signal,
+      releaseFromStream: (): void => {
+        stream.removeEventListener("abort", fromStream);
+      },
+    };
   }
 
   /**
@@ -108,12 +131,20 @@ export class LocalControl {
     control: ControlSubscription | undefined;
     execPromise: Promise<ResponseType<WidgetData>>;
     perCallAbort: AbortController;
+    releaseFromStream: () => void;
     ctx: RouteExecuteContext;
     input: RouteExecuteRequestOutput["input"];
     controlCallId: string | undefined;
   }): Promise<ResponseType<WidgetData> | null> {
-    const { control, execPromise, perCallAbort, ctx, input, controlCallId } =
-      params;
+    const {
+      control,
+      execPromise,
+      perCallAbort,
+      releaseFromStream,
+      ctx,
+      input,
+      controlCallId,
+    } = params;
     const { toolName, logger, t } = ctx;
 
     if (!control) {
@@ -157,6 +188,8 @@ export class LocalControl {
     // ends while the tool finishes. If execPromise already settled, the race
     // resolved with action:null and we fall through to the normal inline return.
     if (controlAction === "detach" || controlAction === "wakeUp") {
+      // The turn may end now; the work continues under the task.
+      releaseFromStream();
       snapshotMediaToolTiming(controlCallId);
       const { LocalExecutionAsync } = await import("./local-async");
       return await LocalExecutionAsync.convertInFlightToAsync({
@@ -167,6 +200,7 @@ export class LocalControl {
             : CallbackMode.DETACH,
         input,
         execPromise,
+        callAbort: perCallAbort,
         callId: controlCallId,
       });
     }

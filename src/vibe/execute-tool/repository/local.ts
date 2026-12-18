@@ -67,12 +67,13 @@ export class LocalExecution {
       logger,
     });
 
+    const handlerAbort = LocalControl.deriveAbortSignal(
+      toolExecutionContext,
+      perCallAbort,
+    );
     const exectoolExecutionContext: ToolExecutionContext = {
       ...toolExecutionContext,
-      abortSignal: LocalControl.deriveAbortSignal(
-        toolExecutionContext,
-        perCallAbort,
-      ),
+      abortSignal: handlerAbort.signal,
     };
 
     const execPromise =
@@ -94,6 +95,7 @@ export class LocalExecution {
       control,
       execPromise,
       perCallAbort,
+      releaseFromStream: handlerAbort.releaseFromStream,
       ctx,
       input,
       controlCallId,
@@ -104,6 +106,7 @@ export class LocalExecution {
 
     // Non-control path: await the execution to settle.
     const result = await execPromise;
+    handlerAbort.releaseFromStream();
 
     // The stream was cancelled or superseded while the tool ran. A result the
     // target already produced is delivered anyway: it may be billed and stored

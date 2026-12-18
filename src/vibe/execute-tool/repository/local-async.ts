@@ -447,9 +447,11 @@ export class LocalExecutionAsync {
     mode: typeof CallbackMode.DETACH | typeof CallbackMode.WAKE_UP;
     input: Record<string, WidgetData> | undefined;
     execPromise: Promise<ResponseType<WidgetData>>;
+    /** Aborts the in-flight work: the task watchdog / an admin cancel. */
+    callAbort?: AbortController;
     callId: string | undefined;
   }): Promise<ResponseType<RouteExecuteResponseOutput>> {
-    const { ctx, mode, input, execPromise } = params;
+    const { ctx, mode, input, execPromise, callAbort } = params;
     const { toolName, user, logger, toolExecutionContext } = ctx;
     const isWakeUp = mode === CallbackMode.WAKE_UP;
 
@@ -503,6 +505,11 @@ export class LocalExecutionAsync {
     void (async (): Promise<void> => {
       const startedAt = new Date();
       const goroutineAbort = new AbortController();
+      // The converted work no longer stops with the turn: the task watchdog /
+      // an admin cancel reaches it through the call's own abort.
+      if (callAbort) {
+        RunningTaskRegistry.register(taskId, callAbort, `tool:${toolName}`);
+      }
       let finalResult: Record<string, WidgetData> | null = null;
       let finalStatus: (typeof CronTaskStatusDB)[number] =
         CronTaskStatus.FAILED;
@@ -539,6 +546,14 @@ export class LocalExecutionAsync {
           error: errorMessage,
         });
       } finally {
+        const cancelReason = callAbort
+          ? RunningTaskRegistry.unregister(taskId, callAbort)
+          : null;
+        if (cancelReason !== null) {
+          finalStatus = CronTaskStatus.FAILED;
+          errorMessage = cancelReason;
+          finalResult = TaskCompletion.failedOutputFromMessage(cancelReason);
+        }
         try {
           await LocalExecutionAsync.markTaskSettled(taskId, finalStatus);
           const revived = await TaskCompletion.enableAndFireParkedResumeTask({
