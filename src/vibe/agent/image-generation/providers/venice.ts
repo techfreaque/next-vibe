@@ -31,7 +31,10 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
-import { describeOwnMediaPath } from "../../shared/remote-media-reference";
+import {
+  describeOwnMediaPath,
+  isDeadLinkKind,
+} from "../../shared/remote-media-reference";
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
@@ -765,7 +768,7 @@ async function editWithVenice(params: {
         if (
           refRes?.status === 404 &&
           referenceFetchEvidence.redirectHops === 0 &&
-          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page")
+          isDeadLinkKind(ownPath.ownPathKind)
         ) {
           void refRes.body?.cancel().catch(() => undefined);
           return rejectMissingRemoteImage("venice-edit", locale, logger);

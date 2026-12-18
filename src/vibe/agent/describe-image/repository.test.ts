@@ -313,6 +313,14 @@ it.each([
     terminal: undefined,
   },
   {
+    // Prod 2026-12-17 Fgoor2DN: a route this app does not serve.
+    path: "/files/uploads/fixture/missing.png",
+    status: 404,
+    handled: true,
+    location: undefined,
+    terminal: undefined,
+  },
+  {
     path: "/api/en-US/example",
     status: 404,
     handled: false,

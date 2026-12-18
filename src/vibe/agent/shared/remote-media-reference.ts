@@ -25,6 +25,19 @@ export function describeOwnMediaPath(url: URL | null): {
 }
 
 /**
+ * A link whose direct 404 means the image does not exist: another site, an
+ * app page, or a "/files/uploads/..." path, a route this app does not serve
+ * (prod 2026-12-17 Fgoor2DN: a model asked for an image at such a path on our
+ * host). Cortex upload paths and API routes are real stores: their 404 stays
+ * a failure to look into.
+ */
+export function isDeadLinkKind(
+  kind: ReturnType<typeof describeOwnMediaPath>["ownPathKind"],
+): boolean {
+  return kind === null || kind === "app-page" || kind === "files-uploads";
+}
+
+/**
  * The file behind a cloud-drive share page. Users paste the page link of a
  * shared file, which answers HTML (prod 2026-12-18 oDGvxY3W: a Google Drive
  * `/file/d/<id>/view` link answered 81 KB of text/html, so the image tool

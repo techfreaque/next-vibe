@@ -71,6 +71,7 @@ import {
 import {
   describeOwnMediaPath,
   directShareMediaUrl,
+  isDeadLinkKind,
 } from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
@@ -234,8 +235,7 @@ export class DescribeImageRepository {
           ownPath.ownPathKind === "app-page" &&
           evidence.terminalOwnPathKind === "app-page";
         const directPublicLink =
-          evidence.redirectHops === 0 &&
-          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page");
+          evidence.redirectHops === 0 && isDeadLinkKind(ownPath.ownPathKind);
         if (
           evidence.disposition === "http-failure" &&
           evidence.status === 404 &&

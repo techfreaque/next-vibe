@@ -1096,10 +1096,13 @@ it("returns re-upload guidance for an edit that rejects only the image field", a
   );
 });
 
-it("groups an invalid app upload reference without retaining its path", async () => {
+it("treats a 404 at an app upload path this app never served as a missing image", async () => {
+  // Prod 2026-12-05 JJl0c8uj and 2026-12-17 Fgoor2DN: "/files/uploads/..."
+  // links on our host, a route this app has never served.
   const originalAppUrl = coreEnv.NEXT_PUBLIC_APP_URL;
   const logger = createEndpointLogger(false, "en-US");
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const counted = spyOn(logger, "info").mockImplementation(() => undefined);
   const origin = "https://93.184.215.14";
   const reference = `${origin}/files/uploads/2000/01/01/fixture/private-image.png`;
   const handler = async (input: RequestInfo | URL): Promise<Response> => {
@@ -1123,15 +1126,12 @@ it("groups an invalid app upload reference without retaining its path", async ()
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
     expect(dispatch).toHaveBeenCalledTimes(1);
-    expect(logged).toHaveBeenCalledWith(
-      "[Venice Images] Reference image fetch failed",
-      expect.objectContaining({
-        status: 404,
-        ownPathKind: "files-uploads",
-        ownPathDepth: 7,
-      }),
+    expect(logged).not.toHaveBeenCalled();
+    expect(counted).toHaveBeenCalledWith(
+      OperationalOutcome.REMOTE_IMAGE_MISSING,
+      { tool: "venice-edit", status: 404 },
     );
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("private-image");
+    expect(JSON.stringify(counted.mock.calls)).not.toContain("private-image");
   } finally {
     coreEnv.NEXT_PUBLIC_APP_URL = originalAppUrl;
   }
