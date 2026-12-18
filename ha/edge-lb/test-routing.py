@@ -7,6 +7,7 @@ import gzip
 import http.client
 import json
 import os
+import shutil
 import socket
 import ssl
 import struct
@@ -796,10 +797,19 @@ https://:{h2_ingress} {{
             asset.parent.mkdir(parents=True)
             asset_bytes = b"const releaseAsset = 'cached fixture';\n" * 256
             asset.write_bytes(asset_bytes)
+            # The stager writes .gz/.zst sidecars; Caddy serves them (or the
+            # plain file) with a Content-Length, never chunked re-encoding.
+            asset.with_name(asset.name + ".gz").write_bytes(gzip.compress(asset_bytes, 9, mtime=0))
+            has_zstd = shutil.which("zstd") is not None
+            if has_zstd:
+                subprocess.run(["zstd", "-q", "-f", "-15", str(asset)], check=True)
             for port in (s1_ingress, ingress):
-                for accepted, expected in [("zstd, gzip", "zstd"), ("gzip", "gzip"), ("identity", None)]:
+                for accepted, expected in [("zstd, gzip", "zstd" if has_zstd else "gzip"),
+                                           ("gzip", "gzip"), ("identity", None)]:
                     response, body = request(asset_path, headers={"Accept-Encoding": accepted}, port=port)
-                    assert response.status == 200 and response.getheader("Content-Encoding") == expected
+                    assert response.status == 200 and response.getheader("Content-Encoding") == expected, (
+                        accepted, response.getheaders())
+                    assert response.getheader("Content-Length") == str(len(body)), response.getheaders()
                     assert "immutable" in response.getheader("Cache-Control")
                     assert response.getheader("Access-Control-Allow-Origin") == "*"
                     assert response.getheader("Timing-Allow-Origin") == "*"
@@ -885,6 +895,20 @@ https://:{h2_ingress} {{
                 response, body = request("/_next/static/" + requested)
                 assert response.status == 200 and body == b"previous release", (requested, response.status, body)
                 assert "immutable" in response.getheader("Cache-Control") and not own.calls and not warm.calls
+            # Cached assets come from staged sidecars with a Content-Length,
+            # never chunked on-the-fly encoding (a cut transfer must fail).
+            sidecar_chunk = work / "public" / "_next" / "static" / "chunks/108786.e1fe03db148c379e.js"
+            (sidecar_chunk.parent / (sidecar_chunk.name + ".gz")).write_bytes(
+                gzip.compress(b"previous release", mtime=0))
+            response, body = request("/_next/static/chunks/108786.e1fe03db148c379e.js",
+                                     headers={"Accept-Encoding": "zstd, gzip"})
+            assert response.status == 200 and response.getheader("Content-Encoding") == "gzip", response.getheaders()
+            assert int(response.getheader("Content-Length")) == len(body) and gzip.decompress(body) == b"previous release"
+            response, body = request("/_next/static/chunks/108786.e1fe03db148c379e.js",
+                                     headers={"Accept-Encoding": "zstd"})
+            assert response.getheader("Content-Encoding") is None and body == b"previous release"
+            assert response.getheader("Content-Length") == str(len(b"previous release")), response.getheaders()
+            print("PASS: cached assets are served from staged .gz/.zst sidecars or plain, always with a Content-Length.")
             response, _ = request(asset_path, "POST", "write")
             assert response.status == 503 and not own.calls
             response, _ = request("/payment", "POST", "never-dispatched")

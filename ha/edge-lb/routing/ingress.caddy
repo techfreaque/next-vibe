@@ -108,8 +108,14 @@ route {
 				header Cache-Control "public, max-age=31536000, immutable"
 				header Access-Control-Allow-Origin "*"
 				header Timing-Allow-Origin "*"
-				encode zstd gzip
-				file_server
+				# Staged .zst/.gz sidecars (scripts/ha-stage-next-assets.py),
+				# never on-the-fly encode: a static file response carries its
+				# Content-Length, so a cut transfer fails instead of being
+				# cached for a year as a complete chunk (prod 12-17/18: 4096
+				# encoded / 512 decoded bytes from chunked `encode zstd gzip`).
+				file_server {
+					precompressed zstd gzip
+				}
 			}
 			@relayed_asset vars edge_verified_relay 1
 			handle @relayed_asset {

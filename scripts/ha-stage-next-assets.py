@@ -1,6 +1,7 @@
 """Retain immutable browser chunks from both releases before switching HA traffic."""
 from contextlib import contextmanager
 import fcntl
+import gzip
 import os
 from pathlib import Path
 import re
@@ -42,6 +43,61 @@ def is_asset(name):
 RUNTIME_ENV_SENTINEL = re.compile(rb"__VIBE_RUNTIME_ENV_[A-Z0-9_]+__")
 
 
+# The edge serves cached assets with `file_server { precompressed zstd gzip }`
+# (ingress.caddy @cached_asset): a static file response always carries its
+# Content-Length, so a transfer cut short fails in the browser instead of
+# landing in its HTTP cache for a year as a complete-looking 512-byte chunk
+# (prod 2026-12-17/18: zX-2e, oX_G, GH_Lz, ydNc rows, encoded 4096 / decoded
+# 512 bytes from on-the-fly `encode zstd gzip`, which streams chunked).
+COMPRESSIBLE = (".js", ".css", ".svg", ".ttf", ".otf", ".eot", ".ico")
+SIDECARS = (".gz", ".zst")
+ZSTD_LEVEL = "15"
+ZSTD_BATCH = 400
+
+
+def sidecar_paths(dest):
+    return [dest.with_name(dest.name + suffix) for suffix in SIDECARS]
+
+
+def drop_sidecars(dest):
+    for sidecar in sidecar_paths(dest):
+        sidecar.unlink(missing_ok=True)
+
+
+def needs_sidecars(dest):
+    return dest.name.endswith(COMPRESSIBLE) and not all(p.is_file() for p in sidecar_paths(dest))
+
+
+def write_sidecars(files):
+    """Write <file>.gz and <file>.zst atomically next to each file.
+
+    gzip comes from the standard library; zstd from the zstd CLI in batches
+    into a scratch directory on the same filesystem, then renamed into place,
+    so Caddy never sees a partial sidecar. Without the CLI only .gz exists and
+    Caddy serves gzip (or the plain file), still with a Content-Length.
+    """
+    for file in files:
+        write_atomic(file.with_name(file.name + ".gz"), gzip.compress(file.read_bytes(), 9, mtime=0))
+    zstd = shutil.which("zstd")
+    if not zstd:
+        return
+    by_root = {}
+    for file in files:
+        by_root.setdefault(file.parent, []).append(file.name)
+    for directory, names in by_root.items():
+        for start in range(0, len(names), ZSTD_BATCH):
+            batch = names[start:start + ZSTD_BATCH]
+            with tempfile.TemporaryDirectory(dir=directory, prefix=".incoming-zst-") as scratch:
+                subprocess.run(
+                    [zstd, "-q", "-f", f"-{ZSTD_LEVEL}", "--output-dir-flat", scratch, "--", *batch],
+                    cwd=directory, check=True, timeout=600,
+                )
+                for name in batch:
+                    out = Path(scratch) / (name + ".zst")
+                    os.chmod(out, 0o644)
+                    os.replace(out, directory / (name + ".zst"))
+
+
 def write_atomic(dest, data):
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".incoming-", delete=False) as pending:
@@ -69,6 +125,7 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
     """
     staged = set()
     recognized = 0
+    compress = []
     with tarfile.open(fileobj=source, mode="r|") as archive:
         for member in archive:
             name = member.name.removeprefix("./")
@@ -86,7 +143,12 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
                 # Same release content: only refresh the retention clock.
                 os.utime(dest, None)
             else:
+                # Old sidecars would serve the previous bytes: drop them
+                # first, so the gap serves the plain file, never stale data.
+                drop_sidecars(dest)
                 write_atomic(dest, data)
+            if needs_sidecars(dest):
+                compress.append(dest)
             # CSS-relative font and image URLs need their content-hashed
             # files at the legacy path as well; the browser drops the query.
             if shared_media is not None and name.startswith("media/"):
@@ -97,9 +159,12 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
                     raise ValueError(f"colliding immutable media asset: {name}")
                 else:
                     os.utime(shared, None)
+                if needs_sidecars(shared):
+                    compress.append(shared)
             staged.add(name)
     if not recognized:
         raise ValueError("release has no recognized immutable browser assets")
+    write_sidecars(compress)
     return staged
 
 
@@ -192,10 +257,16 @@ def image_deployment(image):
 
 
 def expire_assets(cache, cutoff):
-    for file in cache.rglob("*"):
-        if is_asset(file.relative_to(cache).as_posix()) and file.is_file():
+    for file in list(cache.rglob("*")):
+        name = file.relative_to(cache).as_posix()
+        if is_asset(name) and file.is_file():
             if file.stat().st_mtime < cutoff:
+                drop_sidecars(file)
                 file.unlink()
+        elif file.suffix in SIDECARS and is_asset(name[: -len(file.suffix)]):
+            # A sidecar whose asset is gone would answer for a missing file.
+            if not file.with_name(file.name[: -len(file.suffix)]).is_file():
+                file.unlink(missing_ok=True)
 
 
 def expire_releases(releases, now, protected):
@@ -281,5 +352,36 @@ def main(app, image, edge_dir):
         print(f"Staged {len(outgoing)} outgoing and {len(incoming)} incoming immutable assets, and {images} public images")
 
 
+def backfill_sidecars(edge_dir, releases_kept=3):
+    """Write missing sidecars for the shared cache and the newest releases.
+
+    Run once before an edge switches to `precompressed`, so assets staged by
+    an older stager are served compressed instead of plain. Older releases
+    (few open tabs) stay plain, still with a Content-Length."""
+    public = Path(edge_dir) / "ha-public"
+    roots = [public / "_next" / "static"]
+    releases = public / "releases"
+    if releases.is_dir():
+        roots += sorted(
+            (r / "_next" / "static" for r in releases.iterdir() if REVISION.fullmatch(r.name)),
+            key=lambda root: root.parent.parent.stat().st_mtime, reverse=True,
+        )[:releases_kept]
+    with (public / ".next-assets.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        total = 0
+        for root in roots:
+            if root.is_symlink() or not root.is_dir():
+                continue
+            files = [f for f in root.rglob("*") if not f.is_symlink() and f.is_file()
+                     and is_asset(f.relative_to(root).as_posix()) and needs_sidecars(f)]
+            write_sidecars(files)
+            total += len(files)
+            print(f"Sidecars for {len(files)} assets in {root.relative_to(public)}", flush=True)
+        print(f"Wrote sidecars for {total} assets")
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:2] == ["--sidecars"]:
+        backfill_sidecars(sys.argv[2], *map(int, sys.argv[3:4]))
+    else:
+        main(*sys.argv[1:])

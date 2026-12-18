@@ -83,7 +83,8 @@ class ReleaseAssetsTest(unittest.TestCase):
             self.assertFalse(expired.exists())
             self.assertFalse((root / "chunks/secret-deadbeef.js").exists())
             self.assertFalse((Path(folder) / "ha-public" / "escape-deadbeef.js").exists())
-            self.assertEqual(len([p for p in root.rglob("*") if p.is_file()]), 2 + len(APP_CHUNKS + MEDIA))
+            self.assertEqual(len([p for p in root.rglob("*") if p.is_file()
+                                  and p.suffix not in assets.SIDECARS]), 2 + len(APP_CHUNKS + MEDIA))
         config = (HERE.parent / "ha/edge-lb/routing/ingress.caddy").read_text()
         matcher = re.search(r"path_regexp (\^/_next/static/[^\n]+)", config).group(1)
         for name in [OLD_CHUNK, NEW_CHUNK, LOCALE, "css/96fc339f.css", *APP_CHUNKS, *MEDIA, *rejected]:
@@ -204,6 +205,57 @@ class ReleaseAssetsTest(unittest.TestCase):
             self.assertEqual((current / NEW_CHUNK).read_bytes(), b"new-runtime-env")
             self.assertEqual((previous / NEW_CHUNK).read_bytes(), b"old-runtime-env")
             self.assertEqual((public / "_next/static" / MEDIA[0]).read_bytes(), b"font")
+
+    def test_compressible_assets_get_atomic_precompressed_sidecars(self):
+        """Caddy serves .zst/.gz sidecars with a Content-Length (prod 12-18: cut
+        chunked transfers of on-the-fly encoded chunks were cached as complete)."""
+        import gzip
+        import shutil
+        import subprocess
+        css = "css/96fc339f0a1b2c3d.css"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "static"
+            assets.stage(bundle({NEW_CHUNK: b"one" * 100, css: b"body{}" * 50, MEDIA[0]: b"font"}), root)
+            chunk = root / NEW_CHUNK
+            self.assertEqual(gzip.decompress((root / (NEW_CHUNK + ".gz")).read_bytes()), b"one" * 100)
+            if shutil.which("zstd"):
+                plain = subprocess.run(["zstd", "-dc", str(root / (NEW_CHUNK + ".zst"))],
+                                       capture_output=True, check=True).stdout
+                self.assertEqual(plain, b"one" * 100)
+                self.assertTrue((root / (css + ".zst")).is_file())
+            # Already-compressed formats get no sidecar.
+            self.assertFalse((root / (MEDIA[0] + ".gz")).exists())
+            self.assertFalse(list(root.rglob(".incoming-*")))
+            # Patched bytes replace the file and its sidecars, never leave stale ones.
+            assets.stage(bundle({NEW_CHUNK: b"two" * 100}), root)
+            self.assertEqual(gzip.decompress((root / (NEW_CHUNK + ".gz")).read_bytes()), b"two" * 100)
+            # A file staged before sidecars existed gets them on the next run.
+            (root / (css + ".gz")).unlink()
+            assets.stage(bundle({css: b"body{}" * 50}), root, patched=False)
+            self.assertTrue((root / (css + ".gz")).is_file())
+            # Expiry removes an asset together with its sidecars, and orphans.
+            old_time = time.time() - 2 * assets.RETENTION_SECONDS
+            os.utime(chunk, (old_time, old_time))
+            orphan = root / "chunks/gone-0a1b2c3d4e5f.js.gz"
+            orphan.write_bytes(b"x")
+            assets.expire_assets(root, time.time() - assets.RETENTION_SECONDS)
+            self.assertFalse(chunk.exists())
+            self.assertFalse((root / (NEW_CHUNK + ".gz")).exists())
+            self.assertFalse((root / (NEW_CHUNK + ".zst")).exists())
+            self.assertFalse(orphan.exists())
+            self.assertTrue((root / (css + ".gz")).is_file())
+
+    def test_backfill_writes_sidecars_for_shared_cache_and_releases(self):
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder) / "ha-public"
+            shared = public / "_next/static" / NEW_CHUNK
+            released = public / "releases" / NEW_RELEASE / "_next/static" / OLD_CHUNK
+            for file in (shared, released):
+                file.parent.mkdir(parents=True)
+                file.write_bytes(b"chunk" * 40)
+            assets.backfill_sidecars(folder)
+            for file in (shared, released):
+                self.assertTrue(file.with_name(file.name + ".gz").is_file(), file)
 
     def test_unrecognized_release_fails_preflight(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):
