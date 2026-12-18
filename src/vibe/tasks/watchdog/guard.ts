@@ -462,7 +462,9 @@ export class TaskGuard {
                 maxDurationMs,
                 // Older local async rows inherited the cron timeout default.
                 // Only the watchdog runs for these in-process tool calls.
-                configuredTimeoutMs: localAsyncMode ? null : configuredTimeoutMs,
+                configuredTimeoutMs: localAsyncMode
+                  ? null
+                  : configuredTimeoutMs,
                 ...(localAsyncMode && { localAsyncMode }),
                 lastBilledStepAgeMs,
               }),
