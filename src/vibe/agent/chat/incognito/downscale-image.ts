@@ -71,6 +71,7 @@ export function fitWithinLongEdge(
 export async function downscaleIncognitoImage(
   file: File,
   maxEdge: number = INCOGNITO_IMAGE_MAX_EDGE_PX,
+  lossyQuality: number = LOSSY_QUALITY,
 ): Promise<{ blob: Blob; mimeType: string } | null> {
   const outputType = resizableImageMimeType(file.type);
   // No createImageBitmap: server, tests and React Native keep the original.
@@ -103,7 +104,7 @@ export async function downscaleIncognitoImage(
       canvas.toBlob(
         resolve,
         outputType,
-        outputType === "image/png" ? undefined : LOSSY_QUALITY,
+        outputType === "image/png" ? undefined : lossyQuality,
       );
     });
     // Release the backing store now: mobile browsers keep it until GC.
