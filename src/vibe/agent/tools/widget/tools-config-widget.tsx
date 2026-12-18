@@ -49,18 +49,17 @@ import type { CountryLanguage } from "@/vibe/core/i18n/core/config";
 
 import { getDefaultToolIdsForUser } from "../../chat/constants";
 import type { EnabledTool } from "../../chat/hooks/store";
+import {
+  fromEnabledTools,
+  inheritedEnabledTools,
+  toEnabledTools,
+  type ToolEntry,
+  type ToolsConfigValue,
+} from "./tools-config-value";
+
+export type { ToolEntry, ToolsConfigValue } from "./tools-config-value";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-
-export interface ToolEntry {
-  toolId: string;
-  requiresConfirmation: boolean;
-}
-
-export interface ToolsConfigValue {
-  availableTools: ToolEntry[] | null;
-  pinnedTools: ToolEntry[] | null;
-}
 
 export interface ToolsConfigEditProps {
   locale: CountryLanguage;
@@ -77,50 +76,6 @@ export interface ToolsConfigEditProps {
    */
   skillAvailableTools?: ToolEntry[] | null;
   skillPinnedTools?: ToolEntry[] | null;
-}
-
-// ─── Conversion helpers ─────────────────────────────────────────────────────
-
-function toEnabledTools(
-  availableTools: ToolEntry[] | null,
-  pinnedTools: ToolEntry[] | null,
-): EnabledTool[] | null {
-  if (availableTools === null && pinnedTools === null) {
-    return null; // null = inherit default
-  }
-  const allIds = new Set([
-    ...(availableTools ?? []).map((t) => t.toolId),
-    ...(pinnedTools ?? []).map((t) => t.toolId),
-  ]);
-  return [...allIds].map((id) => {
-    const allowed = availableTools?.find((t) => t.toolId === id);
-    const pinned = pinnedTools?.find((t) => t.toolId === id);
-    return {
-      id,
-      requiresConfirmation:
-        allowed?.requiresConfirmation ?? pinned?.requiresConfirmation ?? false,
-      pinned:
-        pinnedTools !== null ? pinnedTools.some((t) => t.toolId === id) : true,
-    };
-  });
-}
-
-function fromEnabledTools(tools: EnabledTool[] | null): ToolsConfigValue {
-  if (tools === null) {
-    return { availableTools: null, pinnedTools: null };
-  }
-  return {
-    availableTools: tools.map(({ id, requiresConfirmation }) => ({
-      toolId: id,
-      requiresConfirmation,
-    })),
-    pinnedTools: tools
-      .filter((t) => t.pinned)
-      .map(({ id, requiresConfirmation }) => ({
-        toolId: id,
-        requiresConfirmation,
-      })),
-  };
 }
 
 // ─── Label helpers ──────────────────────────────────────────────────────────
@@ -176,11 +131,15 @@ export function ToolsConfigEdit({
   );
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Fetch available tools from help endpoint
+  // Every AI tool the caller may allow. Without a statsFilter the web default
+  // is "pinned" (the active favorite's pins), so materializing an override
+  // wrote those pins as the allow list and the AI lost every other tool
+  // (prod RmQEpIvCykGcXWwQ 12-18: fetch-url not_in_whitelist).
   const helpEndpoint = useEndpoint(
     helpDefinitions,
     {
       read: {
+        initialState: { statsFilter: "allowed", pageSize: 5000 },
         queryOptions: {
           staleTime: 5 * 60 * 1000,
           refetchOnWindowFocus: false,
@@ -202,31 +161,27 @@ export function ToolsConfigEdit({
     [value.availableTools, value.pinnedTools],
   );
 
-  // Skill's tool config as EnabledTool[] (fallback when value is inherited)
-  const skillEnabledTools = useMemo(
-    () =>
-      skillAvailableTools !== undefined || skillPinnedTools !== undefined
-        ? toEnabledTools(skillAvailableTools ?? null, skillPinnedTools ?? null)
-        : null,
-    [skillAvailableTools, skillPinnedTools],
-  );
-
-  // Effective tools for display (null = all default)
+  // Effective tools for display and for materializing an override.
   const effectiveEnabledTools = useMemo((): EnabledTool[] => {
     if (enabledTools !== null) {
       return enabledTools;
     }
-    // Fall back to skill's resolved tool config when inherited
-    if (skillEnabledTools !== null) {
-      return skillEnabledTools;
-    }
-    const defaultPinnedSet = new Set<string>(getDefaultToolIdsForUser(user));
-    return availableTools.map((tool) => ({
-      id: tool.id ?? tool.name,
-      requiresConfirmation: tool.requiresConfirmation ?? false,
-      pinned: defaultPinnedSet.has(tool.id ?? tool.name),
-    }));
-  }, [enabledTools, skillEnabledTools, availableTools, user]);
+    return inheritedEnabledTools({
+      skillAvailableTools: skillAvailableTools ?? null,
+      skillPinnedTools: skillPinnedTools ?? null,
+      tools: availableTools.map((tool) => ({
+        id: tool.id ?? tool.name,
+        requiresConfirmation: tool.requiresConfirmation ?? false,
+      })),
+      defaultPinnedIds: getDefaultToolIdsForUser(user),
+    });
+  }, [
+    enabledTools,
+    skillAvailableTools,
+    skillPinnedTools,
+    availableTools,
+    user,
+  ]);
 
   const isInherited = enabledTools === null;
 
@@ -459,6 +414,9 @@ export function ToolsConfigEdit({
             </Div>
             <Switch
               checked={!isInherited}
+              // Materializing before the tool list loaded would save an
+              // empty allow list.
+              disabled={isInherited && availableTools.length === 0}
               onCheckedChange={(checked) => {
                 if (checked) {
                   // Materialize defaults into explicit list

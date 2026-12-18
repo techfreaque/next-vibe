@@ -1768,12 +1768,19 @@ export function HelpToolsWidget(): JSX.Element {
     if (allEnabled) {
       // Disable all visible: remove them from the allowed list (or materialise minus all)
       if (favAllowed === null) {
-        const next = availableTools
-          .filter((m) => !allIds.includes(m.id ?? m.name))
-          .map((m) => ({
-            toolId: m.id ?? m.name,
-            requiresConfirmation: m.requiresConfirmation ?? false,
-          }));
+        // Materialize from every AI tool (allAiToolIds), not the visible
+        // page: under the pinned filter that page holds only the pins.
+        const next = allAiToolIds
+          .filter((id) => !allIds.includes(id))
+          .map((id) => {
+            const m = availableTools.find(
+              (tool) => (tool.id ?? tool.name) === id,
+            );
+            return {
+              toolId: id,
+              requiresConfirmation: m?.requiresConfirmation ?? false,
+            };
+          });
         saveAvailableTools(next);
       } else {
         saveAvailableTools(

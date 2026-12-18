@@ -219,7 +219,10 @@ const { GET } = createEndpoint({
         schema: z
           .number()
           .int()
-          .max(1000)
+          // Editors that save an allow list read every AI tool in one page
+          // (tools-config-widget); compact surfaces fall back to categories
+          // above COMPACT_CATEGORY_ONLY_THRESHOLD, so this cannot flood a model.
+          .max(5000)
           .optional()
           .transform((v) => (v && v >= 1 ? v : undefined)),
       }),

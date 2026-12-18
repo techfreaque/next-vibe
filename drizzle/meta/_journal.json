@@ -2459,6 +2459,13 @@
       "when": 1797581737181,
       "tag": "20261218081537_illegal_shinko_yamashiro",
       "breakpoints": true
+    },
+    {
+      "idx": 351,
+      "version": "7",
+      "when": 1797605603370,
+      "tag": "20261218145323_favorite_default_pins_allow_list",
+      "breakpoints": true
     }
   ]
 }
