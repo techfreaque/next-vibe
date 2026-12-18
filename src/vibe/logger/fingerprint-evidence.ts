@@ -213,6 +213,17 @@ const NOWPAYMENTS_SIGNATURE_FAILURE =
   "NOWPayments webhook signature verification failed";
 const PAYMENT_REVERSAL_UNRECOVERED =
   "Payment reversal left credits unrecovered and needs manual review";
+/**
+ * Protective refund retries: one group per payment and message kind. The
+ * resume task retries every few minutes; request id, node, Whop's request id
+ * and the derived outcome label vary per attempt and must stay samples (prod
+ * 2026-12-18: case c970e848 opened 4 new groups per retry round).
+ */
+const PROTECTIVE_REFUND_WHOP_NON_OK = "Protective refund Whop mutation non-ok";
+const PROTECTIVE_REFUND_BALANCE_WAITS = new Set([
+  "Protective refund still waiting for provider balance (not_enough_balance)",
+  "Protective refund waiting for provider balance: Whop not_enough_balance, case stays open and retries",
+]);
 const MODEL_OUTPUT_LOOPED =
   "[AI Stream] Model output looped - repeated text cut";
 const REMOTE_MEDIA_LOAD_FAILED =
@@ -423,6 +434,25 @@ function getEvidence(
     const provider = field("provider");
     return typeof provider === "string"
       ? [provider, field("model"), providerModel, field("operation")]
+      : undefined;
+  }
+
+  if (message === PROTECTIVE_REFUND_WHOP_NON_OK) {
+    const providerPaymentId = field("providerPaymentId");
+    return typeof providerPaymentId === "string"
+      ? [
+          providerPaymentId,
+          field("status"),
+          bodyErrorCode(fields.get("body")) ?? null,
+        ]
+      : undefined;
+  }
+
+  if (PROTECTIVE_REFUND_BALANCE_WAITS.has(message)) {
+    const caseId = field("caseId");
+    const paymentId = field("paymentId");
+    return typeof caseId === "string" && typeof paymentId === "string"
+      ? [caseId, paymentId]
       : undefined;
   }
 
@@ -1886,6 +1916,8 @@ export function fingerprintFromEvidence(
     !INDEXED_DB_FAILURE.test(message) &&
     message !== NOWPAYMENTS_SIGNATURE_FAILURE &&
     message !== PAYMENT_REVERSAL_UNRECOVERED &&
+    message !== PROTECTIVE_REFUND_WHOP_NON_OK &&
+    !PROTECTIVE_REFUND_BALANCE_WAITS.has(message) &&
     message !== MODEL_OUTPUT_LOOPED &&
     !REMOTE_MEDIA_LOAD_FAILED.test(message) &&
     message !== OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED &&

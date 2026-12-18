@@ -1671,6 +1671,62 @@ it("groups unrecovered payment reversals by kind, recovery evidence and transact
   ).not.toBe(a);
 });
 
+it("keeps one protective refund group per payment across retries", () => {
+  const body =
+    '{"error":{"type":"bad_request","message":"You don\'t have enough funds available in your account to refund this amount","code":"not_enough_balance"}}';
+  const nonOk = (
+    providerPaymentId: string,
+    outcome: string,
+    remoteRequestId: string,
+    trace: Record<string, string>,
+  ): string | undefined =>
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      "Protective refund Whop mutation non-ok",
+      [
+        { locale: "en-GLOBAL" },
+        { providerPaymentId, status: 400, body, outcome, remoteRequestId },
+        trace,
+      ],
+    );
+  const first = nonOk("pay_a", "failed", "req-1", {
+    node: "node-a",
+    requestId: "request-1",
+  });
+  expect(first).toBeDefined();
+  expect(
+    nonOk("pay_a", "insufficient_balance", "req-2", { node: "node-b" }),
+  ).toBe(first);
+  expect(nonOk("pay_b", "failed", "req-3", { node: "node-a" })).not.toBe(
+    first,
+  );
+
+  const wait = (
+    message: string,
+    paymentId: string,
+    trace: Record<string, string>,
+  ): string | undefined =>
+    fingerprintFromEvidence("warn", null, message, [
+      { locale: "en-GLOBAL" },
+      {
+        retry: "payment-protective-refund-resume",
+        caseId: "case-1",
+        provider: "enums.paymentProvider.whop",
+        paymentId,
+        inspectionState: "ready",
+        providerPaymentId: `provider-${paymentId}`,
+      },
+      trace,
+    ]);
+  const still =
+    "Protective refund still waiting for provider balance (not_enough_balance)";
+  const stillA = wait(still, "payment-a", { node: "node-a", requestId: "r1" });
+  expect(stillA).toBeDefined();
+  expect(wait(still, "payment-a", { node: "node-b" })).toBe(stillA);
+  expect(wait(still, "payment-b", { node: "node-a" })).not.toBe(stillA);
+});
+
 it("groups model output loops by provider, model and kind", () => {
   const message = "[AI Stream] Model output looped - repeated text cut";
   const fp = (
