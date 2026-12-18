@@ -33,6 +33,7 @@ import { ZodError } from "zod";
 
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
+import { VOICE_SAMPLE_STORAGE_NAMESPACE } from "../../../../../text-to-speech/voice-samples/constants";
 import { chatFolders, chatThreads } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
@@ -736,8 +737,14 @@ export class ChatFileRepository {
           isSkillAvatarNamespace &&
           fileMetadata.mimeType.startsWith("image/") &&
           !fileMetadata.mimeType.includes("svg");
+        // Voice preview clips: the same audio for every viewer.
+        const isPublicVoiceSample =
+          data.threadId === VOICE_SAMPLE_STORAGE_NAMESPACE &&
+          fileMetadata.mimeType.startsWith("audio/");
         const directOwner =
-          isPublicSkillAvatar || isStorageFileOwner(fileMetadata, user);
+          isPublicSkillAvatar ||
+          isPublicVoiceSample ||
+          isStorageFileOwner(fileMetadata, user);
         const linkedLeadMatchesFile =
           directOwner || user.isPublic || !fileMetadata.leadId
             ? null

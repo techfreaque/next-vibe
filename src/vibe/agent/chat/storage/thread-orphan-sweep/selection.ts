@@ -5,7 +5,7 @@
  * `chat_threads` row are either deleted threads (orphans) or legitimate
  * thread-less namespaces: incognito threads (lead-owned files), standalone
  * tool runs, Studio and /v1 results, caches. Verdicts, first match wins:
- * - notThread: not a uuid, or the skill avatar namespace
+ * - notThread: not a uuid, or the skill avatar / voice sample namespace
  * - storedThread: the thread exists (also a re-synced thread whose id was
  *   tombstoned earlier)
  * - empty: no file metadata (also an emptied local folder)
@@ -22,6 +22,7 @@
  */
 
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../skills/constants";
+import { VOICE_SAMPLE_STORAGE_NAMESPACE } from "../../../text-to-speech/voice-samples/constants";
 import { isUuidCandidate } from "../guest-media-cleanup/selection";
 import type { FileMetadata } from "../index";
 import { THREAD_TOMBSTONES_LIVE_AT } from "./constants";
@@ -45,7 +46,8 @@ export type OrphanVerdictValue =
 export function isThreadNamespaceCandidate(namespace: string): boolean {
   return (
     isUuidCandidate(namespace) &&
-    namespace.toLowerCase() !== SKILL_AVATAR_STORAGE_NAMESPACE
+    namespace.toLowerCase() !== SKILL_AVATAR_STORAGE_NAMESPACE &&
+    namespace.toLowerCase() !== VOICE_SAMPLE_STORAGE_NAMESPACE
   );
 }
 

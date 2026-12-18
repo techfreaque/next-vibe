@@ -69,6 +69,7 @@ import { modelProviders } from "../models";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import { CONTENT_GROUP_ORDER } from "./model-sort";
+import { VoiceSampleButton } from "./voice-sample-button";
 
 export { CONTENT_GROUP_ORDER } from "./model-sort";
 
@@ -844,7 +845,7 @@ export function ModelPicker({
                     <Div className="flex flex-col gap-0.5 px-1.5 pt-1">
                       {g.items.map((item) => {
                         const isSelected = item.id === value;
-                        return (
+                        const option = (
                           <Button
                             key={item.id}
                             type="button"
@@ -852,7 +853,7 @@ export function ModelPicker({
                             aria-pressed={isSelected}
                             data-testid={`model-picker-option-${item.id}`}
                             className={cn(
-                              "h-auto w-full justify-start gap-2.5 rounded-lg px-2 py-2 text-left font-normal whitespace-normal",
+                              "h-auto w-full min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-2 text-left font-normal whitespace-normal",
                               isSelected && "bg-primary/10 hover:bg-primary/15",
                             )}
                             onClick={() => {
@@ -890,6 +891,23 @@ export function ModelPicker({
                               }
                             />
                           </Button>
+                        );
+                        // A preview button beside the row, never inside it
+                        // (a button cannot hold another button).
+                        return item.voice ? (
+                          <Div
+                            key={item.id}
+                            className="flex items-center gap-0.5"
+                          >
+                            {option}
+                            <VoiceSampleButton
+                              voiceId={item.id}
+                              language={language === ALL ? undefined : language}
+                              locale={locale}
+                            />
+                          </Div>
+                        ) : (
+                          option
                         );
                       })}
                     </Div>

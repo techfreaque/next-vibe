@@ -301,7 +301,10 @@ export class S3StorageAdapter implements StorageAdapter {
     fileId: string;
     metadata: FileMetadata;
   }> {
-    const fileId = createStorageFileId(metadata.fileIdPrefix);
+    const fileId =
+      metadata.fileId !== undefined && isSinglePathSegment(metadata.fileId)
+        ? metadata.fileId
+        : createStorageFileId(metadata.fileIdPrefix);
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return {
         url: "",

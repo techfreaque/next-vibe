@@ -71,6 +71,11 @@ export interface FileUploadMetadata {
   leadId?: string;
   /** First two UUID groups followed by a hyphen, for prefix-scoped listings. */
   fileIdPrefix?: string;
+  /**
+   * Fixed file id for shared static assets (voice preview clips): a re-upload
+   * overwrites the same key instead of adding a copy. Single path segment.
+   */
+  fileId?: string;
 }
 
 /** One parted upload in progress (S3 multipart, or staged parts on disk). */

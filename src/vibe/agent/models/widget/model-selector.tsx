@@ -145,6 +145,7 @@ import {
   type SortField,
   sortStatesEqual,
 } from "./model-sort";
+import { VoiceSampleButton } from "./voice-sample-button";
 
 export { ContentTierHelp } from "./model-row";
 
@@ -439,6 +440,9 @@ export function ModelCard({
         subtitle={modelProviders[model.provider]?.name ?? model.provider}
         trailing={
           <>
+            {!isUnavailable && (
+              <VoiceSampleButton voiceId={model.id} locale={locale} />
+            )}
             {setupRequired ? (
               <Badge
                 variant="outline"
