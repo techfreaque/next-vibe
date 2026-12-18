@@ -212,8 +212,12 @@ import {
   recordStepToolCalls,
   REPEATED_TOOL_CALL_STOP_AT,
   REPEATED_TOOL_CALL_WARN_AT,
+  REPEATED_TOOL_CALLS_TURN_STOP_AT,
+  REPEATED_TOOL_CALLS_TURN_WARN_AT,
   type RepeatedToolCall,
   repeatedToolCallNote,
+  repeatedToolCallsNote,
+  turnRepeatTotals,
 } from "./tool-repetition";
 import {
   toolValidationIssues,
@@ -605,19 +609,38 @@ export class StreamLoop implements StreamLoopState {
     if (worst === null || worst.count < REPEATED_TOOL_CALL_WARN_AT) {
       return false;
     }
+    // Many different calls repeated two or three times each never reach the
+    // per-call limit: count the turn's repeats across all calls too.
+    const totals = turnRepeatTotals(ctx.toolCallRepeats);
+    const pausesOnCall = worst.count >= REPEATED_TOOL_CALL_STOP_AT;
+    const pausesOnTurn =
+      !pausesOnCall && totals.repeats >= REPEATED_TOOL_CALLS_TURN_STOP_AT;
     logger.info("[AI Stream] Model repeated an identical tool call", {
       model: modelConfig.id,
       threadId,
       steps: steps.length,
       toolName: worst.toolName,
       repeatCount: worst.count,
-      pauses: worst.count >= REPEATED_TOOL_CALL_STOP_AT,
+      turnRepeats: totals.repeats,
+      turnRepeatedCalls: totals.repeatedCalls,
+      pauses: pausesOnCall || pausesOnTurn,
     });
-    if (worst.count >= REPEATED_TOOL_CALL_STOP_AT) {
+    if (pausesOnCall) {
       ctx.reachedRepeatedToolCall = worst;
       return true;
     }
-    ctx.pendingRepeatedToolCallNote = repeatedToolCallNote(worst);
+    if (pausesOnTurn) {
+      ctx.reachedRepeatedToolCall = {
+        toolName: worst.toolName,
+        count: totals.repeats,
+        repeatedCalls: totals.repeatedCalls,
+      };
+      return true;
+    }
+    ctx.pendingRepeatedToolCallNote =
+      totals.repeats >= REPEATED_TOOL_CALLS_TURN_WARN_AT
+        ? `${repeatedToolCallNote(worst)} ${repeatedToolCallsNote(totals.repeats)}`
+        : repeatedToolCallNote(worst);
     return false;
   }
 

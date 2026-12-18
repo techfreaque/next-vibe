@@ -617,6 +617,9 @@ function reportOnDelivery(
       repeatedToolCallEvidence: ctx.reachedRepeatedToolCall && {
         toolName: loggedToolName(ctx.reachedRepeatedToolCall.toolName),
         count: ctx.reachedRepeatedToolCall.count,
+        ...(ctx.reachedRepeatedToolCall.repeatedCalls !== undefined && {
+          repeatedCalls: ctx.reachedRepeatedToolCall.repeatedCalls,
+        }),
       },
       endLoop: ctx.shouldStopLoop,
       renameRepairsExhausted: ctx.renameRepairsExhausted,

@@ -1549,10 +1549,15 @@ export async function complete(
         errorType = StreamErrorType.TURN_OUTPUT_LIMIT;
         break;
       case "repeat":
-        content = t("info.repeatedToolCall", {
-          tool: pausedAt.toolName,
-          count: pausedAt.count.toString(),
-        });
+        content =
+          pausedAt.repeatedCalls === undefined
+            ? t("info.repeatedToolCall", {
+                tool: pausedAt.toolName,
+                count: pausedAt.count.toString(),
+              })
+            : t("info.repeatedToolCalls", {
+                count: pausedAt.count.toString(),
+              });
         errorType = StreamErrorType.TURN_REPEATED_TOOL_CALL;
         break;
       case "truncated":

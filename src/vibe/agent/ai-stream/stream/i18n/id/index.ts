@@ -608,6 +608,8 @@ export const translations: typeof enTranslations = {
     raiseTurnCreditLimit: "Ubah batas kredit di Pengaturan obrolan",
     repeatedToolCall:
       "AI berhenti sementara: ia memanggil “{{tool}}” {{count}} kali dengan input yang sama dan selalu mendapat hasil yang sama. Ketik “lanjutkan” agar ia mencoba cara lain, atau beri tahu apa yang harus dilakukan.",
+    repeatedToolCalls:
+      "AI berhenti sementara: ia mengulang {{count}} panggilan alat sebelumnya dengan input yang sama dan mendapat hasil yang sama lagi. Ketik “lanjutkan” agar ia mencoba cara lain, atau beri tahu apa yang harus dilakukan.",
     truncatedToolCall:
       "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Ketik “lanjutkan” agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
   },

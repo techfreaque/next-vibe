@@ -6,8 +6,11 @@
  *   C1 - A padded initial turn forces compaction during sequential tool calls.
  *        The assistant still finishes the turn and returns C1_PASS.
  *
- *   C2 - Mid-stream compacting: quality-tester skill with compactTrigger=5000
- *        (low enough to trigger given tool schemas + accumulated tool call history).
+ *   C2 - Mid-stream compacting: quality-tester skill with compactTrigger=1000.
+ *        A compacting only runs when it frees at least a trigger's worth of
+ *        tokens (planMidStreamCompacting), and the tool schemas alone are far
+ *        above any trigger, so only the minimum trigger lets three small
+ *        tool-help results be worth a summary.
  *        AI calls tool-help multiple times to build context, then compacting fires
  *        mid-stream. After compacting the AI continues and produces a final response.
  *        Assertions:
@@ -213,7 +216,7 @@ describe("Compacting - context management", () => {
     const favorite = await sendTestRequest({
       endpoint: favoriteCreateDefinitions.POST,
       user: testUser,
-      data: { skillId: "quality-tester__budget", compactTrigger: 5_000 },
+      data: { skillId: "quality-tester__budget", compactTrigger: 1_000 },
       toolExecutionContext: undefined,
     });
     if (favorite.success) {

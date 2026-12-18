@@ -37,7 +37,11 @@ import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
   buildMidStreamCompactedMessages,
   buildMidStreamSummaryMessages,
+  MID_STREAM_KEEP_TOOL_STEPS,
+  MID_STREAM_MAX_RECENT_SHARE,
+  MID_STREAM_RECENT_BUDGET_SHARE,
   partitionForMidStreamCompacting,
+  planMidStreamCompacting,
   RECENT_TURNS_TO_KEEP,
   unansweredAfterCompacting,
 } from "./mid-stream-partition";
@@ -45,11 +49,6 @@ import {
 function estimateTokens(message: ModelMessage): number {
   return estimateModelMessageTokens([message]);
 }
-
-/** Share of the trigger the verbatim recent tail may use. */
-export const MID_STREAM_RECENT_BUDGET_SHARE = 0.4;
-/** Share of the trigger the summarized middle must reach before a compacting runs. */
-export const MID_STREAM_MIN_MIDDLE_SHARE = 0.25;
 
 export class MidStreamCompactingHandler {
   /**
@@ -71,6 +70,10 @@ export class MidStreamCompactingHandler {
     /** The compacting trigger (tokens). Sizes the verbatim tail and the
      *  minimum a compacting must free to be worth a summarizer call. */
     threshold: number;
+    /** Size of the next step's full prompt (system prompt, tools, messages). */
+    promptTokens: number;
+    /** The model's hard ceiling (context-window share or route cap). */
+    hardCapTokens: number;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
     modelConfig: ChatModelOption;
@@ -113,6 +116,10 @@ export class MidStreamCompactingHandler {
       recentTokenBudget: Math.floor(
         params.threshold * MID_STREAM_RECENT_BUDGET_SHARE,
       ),
+      maxRecentTokens: Math.floor(
+        params.threshold * MID_STREAM_MAX_RECENT_SHARE,
+      ),
+      minRecentToolSteps: MID_STREAM_KEEP_TOOL_STEPS,
       estimateTokens,
     });
     const {
@@ -142,24 +149,33 @@ export class MidStreamCompactingHandler {
 
     // A summarizer call that frees almost nothing is pure cost: the next step
     // crosses the trigger again and pays for another one (prod 2026-12-04:
-    // 22 compactings in one 32-step turn, ~72 credits on top of the turn).
-    // Wait until the middle holds enough to make the summary worth it.
+    // 22 compactings in one 32-step turn; T-137 2026-12-18: 12 in 23 steps
+    // because the system prompt, tools and request alone were over the
+    // trigger). Compact only when it frees a real share of the prompt.
     const middleTokens = summarizedTurns.reduce(
       (sum, message) => sum + estimateTokens(message),
       0,
     );
-    const minMiddleTokens = Math.floor(
-      params.threshold * MID_STREAM_MIN_MIDDLE_SHARE,
-    );
-    if (middleTokens < minMiddleTokens) {
+    const priorSummaryTokens = estimateModelMessageTokens(priorSummaries);
+    const plan = planMidStreamCompacting({
+      promptTokens: params.promptTokens,
+      summarizableTokens: middleTokens + priorSummaryTokens,
+      threshold: params.threshold,
+      hardCapTokens: params.hardCapTokens,
+    });
+    if (!plan.compact) {
       logger.debug(
-        "[MidStreamCompacting] Middle turns too small to be worth a summary - skipping",
+        "[MidStreamCompacting] Compacting would not free enough - skipping",
         {
+          reason: plan.reason,
+          promptTokens: params.promptTokens,
           middleTokens,
-          minMiddleTokens,
+          priorSummaryTokens,
+          projectedTokens: plan.projectedTokens,
+          freedTokens: plan.freedTokens,
+          nextTriggerTokens: plan.nextTriggerTokens,
           middleTurnsCount: middleTurns.length,
           recentTurnsCount: recentTurns.length,
-          priorSummaryCount: priorSummaries.length,
         },
       );
       return null;
@@ -286,7 +302,7 @@ export class MidStreamCompactingHandler {
           ...systemMessages,
           ...head,
         ]),
-        priorSummaryTokens: estimateModelMessageTokens(priorSummaries),
+        priorSummaryTokens,
         middleTokens,
         recentTokens: estimateModelMessageTokens(recentTurns),
       },

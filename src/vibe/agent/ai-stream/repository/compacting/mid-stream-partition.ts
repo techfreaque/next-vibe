@@ -48,9 +48,23 @@ export interface MidStreamPartitionOptions {
   /**
    * Upper bound for the verbatim recent tail, in estimated tokens. Older
    * recent messages move into the summarized middle (on clean tool-call
-   * boundaries) until the tail fits; the newest assistant step always stays.
+   * boundaries) until the tail fits, but never past the newest
+   * `minRecentToolSteps` tool steps.
    */
   recentTokenBudget?: number;
+  /**
+   * Tool steps (an assistant with tool calls plus its results) the tail keeps
+   * verbatim even over `recentTokenBudget`: the reads the model is working
+   * with right now. Summarizing them away made the model fetch the same files
+   * again right after each compacting (T-137, prod 2026-12-18: 71 of 72
+   * repeated cortex reads followed a compacting). Default 1.
+   */
+  minRecentToolSteps?: number;
+  /**
+   * Hard ceiling for the tail. Above it the protected steps go too, down to
+   * the newest step, which always stays.
+   */
+  maxRecentTokens?: number;
   estimateTokens?: (message: ModelMessage) => number;
 }
 
@@ -152,6 +166,10 @@ export function partitionForMidStreamCompacting(
       afterHead
         .slice(index)
         .reduce((sum, message) => sum + estimateTokens(message), 0);
+    const toolStepsFrom = (index: number): number =>
+      afterHead.slice(index).filter(hasToolCalls).length;
+    const minToolSteps = options.minRecentToolSteps ?? 1;
+    const maxTokens = options.maxRecentTokens ?? recentTokenBudget;
     let candidate = cutIndex;
     while (tokensFrom(candidate) > recentTokenBudget) {
       let next = candidate + 1;
@@ -162,6 +180,13 @@ export function partitionForMidStreamCompacting(
         next++;
       }
       if (next >= afterHead.length) {
+        break;
+      }
+      // The newest tool steps stay unless the tail is over its hard ceiling.
+      if (
+        toolStepsFrom(next) < minToolSteps &&
+        tokensFrom(candidate) <= maxTokens
+      ) {
         break;
       }
       candidate = next;
@@ -202,4 +227,95 @@ export function unansweredAfterCompacting(
   return findUnansweredToolCalls(
     buildMidStreamCompactedMessages(partition, ""),
   );
+}
+
+/** Share of the trigger the verbatim recent tail may use. */
+export const MID_STREAM_RECENT_BUDGET_SHARE = 0.4;
+/** Hard ceiling of the tail; up to it the newest tool steps stay verbatim. */
+export const MID_STREAM_MAX_RECENT_SHARE = 0.6;
+/** Newest tool steps (calls + results) kept verbatim within that ceiling. */
+export const MID_STREAM_KEEP_TOOL_STEPS = 3;
+
+/** Share of the trigger the summarized part must always reach. */
+export const MID_STREAM_MIN_MIDDLE_SHARE = 0.25;
+/** Expected size of the summary that replaces the summarized part. */
+export const MID_STREAM_SUMMARY_SHARE = 0.1;
+
+export interface MidStreamCompactingPlanInput {
+  /** Full prompt of the next step: system prompt, tools and messages. */
+  promptTokens: number;
+  /** The part a compacting replaces: earlier history, prior summaries of
+   *  this turn and the middle turns (estimated). */
+  summarizableTokens: number;
+  /** The compacting trigger (tokens). */
+  threshold: number;
+  /** The model's hard ceiling (context-window share or route cap). */
+  hardCapTokens: number;
+}
+
+export type MidStreamCompactingPlan =
+  | { compact: true; projectedTokens: number; freedTokens: number }
+  | {
+      compact: false;
+      reason: "below-trigger" | "frees-too-little";
+      projectedTokens: number;
+      freedTokens: number;
+      /** Prompt size at which this turn compacts next (raised trigger). */
+      nextTriggerTokens: number;
+    };
+
+/**
+ * Decide whether a mid-stream compacting is worth its summarizer call.
+ *
+ * The prompt after compacting is the irreducible part (system prompt, tools,
+ * the current request, the verbatim tail) plus the summary. When that part
+ * alone is near or above the trigger, every step crossed the trigger again
+ * and paid for a summary that freed a few thousand tokens and dropped the
+ * reads the model still needed (T-137, prod 2026-12-18: 12 compactings in 23
+ * steps at ~60k input tokens per step against a 32k trigger).
+ *
+ * A compacting therefore has to at least halve the prompt (free as much as
+ * stays), capped at one full trigger: with a small irreducible part it runs
+ * at the trigger as before, with a large one the trigger rises to the
+ * irreducible part plus one trigger, so the turn compacts once per trigger's
+ * worth of new tokens. Only over the model's hard cap does a smaller one
+ * still run, because the prompt must fit.
+ */
+export function planMidStreamCompacting(
+  input: MidStreamCompactingPlanInput,
+): MidStreamCompactingPlan {
+  const { promptTokens, summarizableTokens, threshold, hardCapTokens } = input;
+  const summaryTokens = Math.floor(threshold * MID_STREAM_SUMMARY_SHARE);
+  const minMiddleTokens = Math.floor(threshold * MID_STREAM_MIN_MIDDLE_SHARE);
+  const irreducibleTokens = Math.max(0, promptTokens - summarizableTokens);
+  const projectedTokens = irreducibleTokens + summaryTokens;
+  const freedTokens = Math.max(0, promptTokens - projectedTokens);
+  const minFreed = Math.max(
+    minMiddleTokens,
+    Math.min(threshold, projectedTokens),
+  );
+  const nextTriggerTokens = Math.max(threshold, projectedTokens + minFreed);
+  const skip = (
+    reason: "below-trigger" | "frees-too-little",
+  ): MidStreamCompactingPlan => ({
+    compact: false,
+    reason,
+    projectedTokens,
+    freedTokens,
+    nextTriggerTokens,
+  });
+  if (promptTokens < threshold) {
+    return skip("below-trigger");
+  }
+  if (freedTokens >= minFreed) {
+    return { compact: true, projectedTokens, freedTokens };
+  }
+  if (
+    promptTokens >= Math.max(hardCapTokens, threshold) &&
+    summarizableTokens >= minMiddleTokens &&
+    freedTokens > 0
+  ) {
+    return { compact: true, projectedTokens, freedTokens };
+  }
+  return skip("frees-too-little");
 }

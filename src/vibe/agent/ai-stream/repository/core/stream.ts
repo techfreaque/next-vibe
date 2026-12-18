@@ -203,8 +203,14 @@ export class ToolExecutionContextImpl {
   /** Nudge for the next step's prompt after a no-progress research step. */
   pendingSearchProgressNote: string | null = null;
   /** stopWhen paused the loop: the same tool call returned the same outcome
-   *  REPEATED_TOOL_CALL_STOP_AT times. */
-  reachedRepeatedToolCall: { toolName: string; count: number } | null = null;
+   *  REPEATED_TOOL_CALL_STOP_AT times, or (with `repeatedCalls`) the turn's
+   *  repeats across calls reached REPEATED_TOOL_CALLS_TURN_STOP_AT; `count`
+   *  is then the turn's total repeats. */
+  reachedRepeatedToolCall: {
+    toolName: string;
+    count: number;
+    repeatedCalls?: number;
+  } | null = null;
   /** stopWhen paused the loop: the output limit cut the same tool's call in
    *  two consecutive steps (truncated-tool-calls.ts). */
   reachedTruncatedToolCall: {

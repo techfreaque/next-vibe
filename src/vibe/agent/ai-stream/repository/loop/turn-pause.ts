@@ -10,7 +10,14 @@ export type TurnPause =
   | { kind: "steps"; steps: number }
   | { kind: "output" }
   | { kind: "credits"; limit: number; used: number }
-  | { kind: "repeat"; toolName: string; count: number }
+  | {
+      kind: "repeat";
+      toolName: string;
+      count: number;
+      /** Set when the turn's repeats across calls paused it; `count` is
+       *  then the total. */
+      repeatedCalls?: number;
+    }
   | { kind: "truncated"; toolName: string; outputTokens: number | null };
 
 /** The pause stopWhen recorded on this turn, most specific first. */

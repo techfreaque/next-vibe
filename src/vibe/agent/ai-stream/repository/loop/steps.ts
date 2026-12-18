@@ -483,9 +483,10 @@ async function performMidStreamCompacting(
       : state.p.ctx.lastStepInputTokens > 1
         ? Math.max(state.p.ctx.lastStepInputTokens, estimatedInputTokens)
         : estimatedInputTokens;
+  const hardCapTokens = getModelCompactTriggerCap(state.p.modelConfig);
   const midStreamThreshold = Math.min(
     state.p.midStreamCompactingThreshold,
-    getModelCompactTriggerCap(state.p.modelConfig),
+    hardCapTokens,
   );
 
   if (effectiveInputTokens < midStreamThreshold) {
@@ -520,6 +521,8 @@ async function performMidStreamCompacting(
   const compactResult = await MidStreamCompactingHandler.compact({
     stepMessages,
     threshold: midStreamThreshold,
+    promptTokens: effectiveInputTokens,
+    hardCapTokens,
     ctx,
     ...state.p.midStreamCompactingParams,
     // The route serving the turn now (a refusal failover may have moved it

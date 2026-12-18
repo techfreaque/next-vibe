@@ -94,6 +94,7 @@ import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, onToolResult, toolValidationCause } from "./tool-parts";
+import { REPEATED_TOOL_CALLS_TURN_STOP_AT } from "./tool-repetition";
 import {
   truncatedCallTarget,
   truncatedToolCallNote,
@@ -3766,6 +3767,38 @@ it("warns about and then pauses a repeated identical tool call", async () => {
     expect.objectContaining({
       errorType: StreamErrorType.TURN_REPEATED_TOOL_CALL,
       content: t("info.repeatedToolCall", { tool: "fixture_tool", count: "4" }),
+    }),
+  );
+});
+
+// T-137 (prod 2026-12-18): a turn re-ran 9 different calls two or three
+// times each (14 repeats) before any single call reached the per-call limit.
+it("pauses a turn whose repeats add up across different calls", async () => {
+  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
+    turnStepLimit: 30,
+    creditBalance: 100_000,
+  });
+  // Five different results in a cycle: every call after the fifth repeats
+  // one earlier call + outcome, none reaches 4 before the 16th call.
+  let executions = 0;
+  execute.mockImplementation(async () => {
+    executions += 1;
+    return `cycled result ${String(((executions - 1) % 5) + 1)}`;
+  });
+
+  await loop.run();
+
+  // Before the turn budget the per-call limit paused at call 16; now the
+  // 8th repeat (call 13) pauses the turn.
+  expect(replay).toHaveBeenCalledTimes(REPEATED_TOOL_CALLS_TURN_STOP_AT + 5);
+  expect(requestBodies.at(-1)).toContain("More repeats pause the turn.");
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_REPEATED_TOOL_CALL,
+      content: t("info.repeatedToolCalls", {
+        count: String(REPEATED_TOOL_CALLS_TURN_STOP_AT),
+      }),
     }),
   );
 });

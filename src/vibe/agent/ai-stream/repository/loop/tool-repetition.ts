@@ -8,6 +8,12 @@
  * status that changes is never a repeat. The second and third identical call get a note
  * in the next step's prompt; the fourth pauses the turn like the step limit
  * does (a model that polls an unchanged status a few times is not stopped).
+ *
+ * Repeats also add up across calls: a turn that re-runs many different calls
+ * two or three times each never hits the per-call limit, yet pays a step for
+ * every re-run (T-137, prod 2026-12-18: 14 repeats over 9 calls in one turn).
+ * The turn gets a note at REPEATED_TOOL_CALLS_TURN_WARN_AT repeats in total
+ * and pauses at REPEATED_TOOL_CALLS_TURN_STOP_AT.
  */
 
 import { InvalidToolInputError, type StepResult, type ToolSet } from "ai";
@@ -24,6 +30,11 @@ import { truncatedCallTarget } from "./truncated-tool-calls";
 export const REPEATED_TOOL_CALL_WARN_AT = 2;
 /** Identical call + identical outcome this often: the turn pauses. */
 export const REPEATED_TOOL_CALL_STOP_AT = 4;
+/** Repeats across all calls of one turn (each call beyond its first): the
+ *  next step is told. */
+export const REPEATED_TOOL_CALLS_TURN_WARN_AT = 4;
+/** Repeats across all calls of one turn: the turn pauses. */
+export const REPEATED_TOOL_CALLS_TURN_STOP_AT = 8;
 
 export interface RepeatedToolCall {
   /** The tool the model meant (execute-tool's target when wrapped). */
@@ -168,4 +179,27 @@ export function repeatedToolCallNote(repeat: RepeatedToolCall): string {
     return `"${repeat.toolName}" failed ${repeat.count} times this turn with identical arguments (${repeat.failure}). Read the latest tool result for details. Stop retrying those arguments. Use the recovery suggested by the tool, or explain what blocked the task to the user.`;
   }
   return `You have now called "${repeat.toolName}" ${repeat.count} times this turn with identical arguments and got the identical result each time. Calling it again will not change anything. Use the result you already have, change the arguments, or answer the user now. Repeating it again pauses the turn.`;
+}
+
+/** Repeats of this turn so far, across all calls: (times seen - 1) summed. */
+export function turnRepeatTotals(counts: ReadonlyMap<string, number>): {
+  /** Calls that only repeated an earlier identical call and outcome. */
+  repeats: number;
+  /** Distinct calls that were repeated at least once. */
+  repeatedCalls: number;
+} {
+  let repeats = 0;
+  let repeatedCalls = 0;
+  for (const count of counts.values()) {
+    if (count > 1) {
+      repeats += count - 1;
+      repeatedCalls += 1;
+    }
+  }
+  return { repeats, repeatedCalls };
+}
+
+/** Model-facing note once this turn's repeats across calls add up. */
+export function repeatedToolCallsNote(repeats: number): string {
+  return `${repeats} of your tool calls this turn repeated an earlier call with identical arguments and got the identical result. Those results are already in the conversation or its summary. Work with them, change the arguments, or answer the user now. More repeats pause the turn.`;
 }

@@ -8,7 +8,13 @@ import {
   buildMidStreamSummaryMessages,
   MID_STREAM_SUMMARY_NOTE,
   MID_STREAM_SUMMARY_PREFIX,
+  MID_STREAM_KEEP_TOOL_STEPS,
+  MID_STREAM_MAX_RECENT_SHARE,
+  MID_STREAM_MIN_MIDDLE_SHARE,
+  MID_STREAM_RECENT_BUDGET_SHARE,
+  type MidStreamPartition,
   partitionForMidStreamCompacting,
+  planMidStreamCompacting,
   unansweredAfterCompacting,
 } from "./mid-stream-partition";
 
@@ -254,5 +260,241 @@ describe("mid-stream compacting of a long turn", () => {
     );
     expect(partition.recentTurns).toHaveLength(2);
     expect(partition.middleTurns).toEqual([]);
+  });
+});
+
+describe("planMidStreamCompacting", () => {
+  const threshold = 32_000;
+  const hardCapTokens = 140_000;
+
+  it("compacts at the trigger when the fixed part is small", () => {
+    expect(
+      planMidStreamCompacting({
+        promptTokens: 33_000,
+        summarizableTokens: 20_000,
+        threshold,
+        hardCapTokens,
+      }),
+    ).toMatchObject({ compact: true });
+  });
+
+  it("raises the trigger when the fixed part alone is over it", () => {
+    const plan = planMidStreamCompacting({
+      promptTokens: 60_000,
+      summarizableTokens: 9_000,
+      threshold,
+      hardCapTokens,
+    });
+    expect(plan).toMatchObject({
+      compact: false,
+      reason: "frees-too-little",
+      nextTriggerTokens: 54_200 + threshold,
+    });
+    // One full trigger of new summarizable tokens later it runs.
+    expect(
+      planMidStreamCompacting({
+        promptTokens: 60_000 + 30_000,
+        summarizableTokens: 9_000 + 30_000,
+        threshold,
+        hardCapTokens,
+      }),
+    ).toMatchObject({ compact: true });
+  });
+
+  it("still compacts a small middle over the model's hard cap", () => {
+    expect(
+      planMidStreamCompacting({
+        promptTokens: 150_000,
+        summarizableTokens: 9_000,
+        threshold,
+        hardCapTokens,
+      }),
+    ).toMatchObject({ compact: true });
+    expect(
+      planMidStreamCompacting({
+        promptTokens: 150_000,
+        summarizableTokens: threshold * MID_STREAM_MIN_MIDDLE_SHARE - 1,
+        threshold,
+        hardCapTokens,
+      }),
+    ).toMatchObject({ compact: false });
+  });
+});
+
+// T-137 (prod 2026-12-18, turn 44e333ef): system prompt + tools + request
+// were already over the 32k trigger. Every second step paid for a summary
+// that freed a few thousand tokens and summarized away the files the model
+// had just read, so it read them again (71 of 72 repeats followed one).
+describe("mid-stream compacting with a fixed prompt over the trigger", () => {
+  const threshold = 32_000;
+  const hardCapTokens = 140_000;
+  /** System prompt + tool definitions: part of every request, never in
+   *  the step messages, never summarizable. */
+  const fixedTokens = 45_000;
+  const steps = 23;
+  /** A cortex-read result of ~5.7k estimated tokens. */
+  const readChars = 20_000;
+  const estimateTokens = (message: ModelMessage): number =>
+    estimateModelMessageTokens([message]);
+  const sumTokens = (messages: ModelMessage[]): number =>
+    messages.reduce((sum, message) => sum + estimateTokens(message), 0);
+
+  function read(index: number): ModelMessage[] {
+    const toolCallId = `read-${String(index)}`;
+    return [
+      {
+        role: "assistant",
+        content: [
+          {
+            type: "tool-call",
+            toolCallId,
+            toolName: "cortex-read",
+            input: { path: `/documents/file-${String(index)}.md` },
+          },
+        ],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId,
+            toolName: "cortex-read",
+            output: { type: "text", value: "d".repeat(readChars) },
+          },
+        ],
+      },
+    ];
+  }
+
+  /** The gate before this fix: trigger crossed + 8k summarizable middle. */
+  function previousGate(messages: ModelMessage[], promptTokens: number) {
+    const partition = partitionForMidStreamCompacting(messages, {
+      recentTokenBudget: Math.floor(threshold * MID_STREAM_RECENT_BUDGET_SHARE),
+      estimateTokens,
+    });
+    const middle = sumTokens([
+      ...partition.earlierHistory,
+      ...partition.middleTurns,
+    ]);
+    const compact =
+      promptTokens >= threshold &&
+      middle >= Math.floor(threshold * MID_STREAM_MIN_MIDDLE_SHARE);
+    return { compact, partition };
+  }
+
+  function currentGate(messages: ModelMessage[], promptTokens: number) {
+    const partition = partitionForMidStreamCompacting(messages, {
+      recentTokenBudget: Math.floor(threshold * MID_STREAM_RECENT_BUDGET_SHARE),
+      maxRecentTokens: Math.floor(threshold * MID_STREAM_MAX_RECENT_SHARE),
+      minRecentToolSteps: MID_STREAM_KEEP_TOOL_STEPS,
+      estimateTokens,
+    });
+    const plan = planMidStreamCompacting({
+      promptTokens,
+      summarizableTokens: sumTokens([
+        ...partition.earlierHistory,
+        ...partition.priorSummaries,
+        ...partition.middleTurns,
+      ]),
+      threshold,
+      hardCapTokens,
+    });
+    return { compact: plan.compact, partition };
+  }
+
+  function summarizedReadIndexes(partition: MidStreamPartition): number[] {
+    return partition.middleTurns.flatMap((message) =>
+      message.role === "tool" && Array.isArray(message.content)
+        ? message.content.flatMap((part) =>
+            part.type === "tool-result"
+              ? [Number(part.toolCallId.split("-")[1])]
+              : [],
+          )
+        : [],
+    );
+  }
+
+  interface TurnCost {
+    compactions: number;
+    /** Reads of the last 3 steps a compacting summarized away. */
+    recentReadsSummarized: number;
+    /** Main-model input over the turn. */
+    inputTokens: number;
+    /** Of that, input no provider prompt cache can serve: what changed
+     *  since the previous request (all of it after a summary). */
+    uncachedInputTokens: number;
+    /** Summarizer input + output, all uncached. */
+    summarizerTokens: number;
+  }
+
+  function runTurn(
+    gate: (
+      messages: ModelMessage[],
+      promptTokens: number,
+    ) => { compact: boolean; partition: MidStreamPartition },
+  ): TurnCost {
+    let messages: ModelMessage[] = [
+      { role: "system", content: "[Context: cortex]" },
+      { role: "user", content: "Go through my documents and update the plan." },
+    ];
+    const summary = "s".repeat(Math.floor(threshold * 0.1 * 3.5));
+    const cost: TurnCost = {
+      compactions: 0,
+      recentReadsSummarized: 0,
+      inputTokens: 0,
+      uncachedInputTokens: 0,
+      summarizerTokens: 0,
+    };
+    let cachedPrefix = 0;
+    for (let step = 0; step < steps; step++) {
+      const prompt = fixedTokens + sumTokens(messages);
+      cost.inputTokens += prompt;
+      cost.uncachedInputTokens += prompt - cachedPrefix;
+      cachedPrefix = prompt;
+      messages = [...messages, ...read(step)];
+      // prepareStep of the next step.
+      const promptTokens = fixedTokens + sumTokens(messages);
+      const { compact, partition } = gate(messages, promptTokens);
+      if (!compact) {
+        continue;
+      }
+      cost.compactions++;
+      cost.recentReadsSummarized += summarizedReadIndexes(partition).filter(
+        (index) => index > step - MID_STREAM_KEEP_TOOL_STEPS,
+      ).length;
+      cost.summarizerTokens +=
+        sumTokens(buildMidStreamSummaryMessages(partition, "Summarize")) +
+        Math.floor(threshold * 0.1);
+      messages = buildMidStreamCompactedMessages(partition, summary);
+      // Everything after the kept request is new to the cache.
+      cachedPrefix =
+        fixedTokens +
+        sumTokens([...partition.systemMessages, ...partition.head]);
+      expect(findUnansweredToolCalls(messages)).toEqual([]);
+    }
+    return cost;
+  }
+
+  it("compacts far less often and keeps the newest reads verbatim", () => {
+    const before = runTurn(previousGate);
+    const after = runTurn(currentGate);
+    // oxlint-disable-next-line no-console -- before/after evidence for the fix report
+    console.log("[T-137 compaction simulation]", { before, after });
+
+    // Before: a paid compacting nearly every second step, each one
+    // summarizing a read the model had just made.
+    expect(before.compactions).toBeGreaterThanOrEqual(10);
+    expect(before.recentReadsSummarized).toBeGreaterThanOrEqual(10);
+    // After: one compacting per trigger's worth of new tokens.
+    expect(after.compactions).toBeLessThanOrEqual(
+      Math.ceil(before.compactions / 3),
+    );
+    expect(after.recentReadsSummarized).toBe(0);
+    // Uncached tokens (summaries + cache misses) are what the user pays
+    // most for: they must drop.
+    expect(after.uncachedInputTokens + after.summarizerTokens).toBeLessThan(
+      before.uncachedInputTokens + before.summarizerTokens,
+    );
   });
 });

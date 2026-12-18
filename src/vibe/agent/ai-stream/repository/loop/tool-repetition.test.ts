@@ -2,7 +2,13 @@ import { InvalidToolInputError } from "ai";
 import { expect, it } from "bun:test";
 import type { WidgetData } from "next-vibe/core/utils/json";
 
-import { recordStepToolCalls, repeatedToolCallNote, REPEATED_TOOL_CALL_STOP_AT } from "./tool-repetition";
+import {
+  recordStepToolCalls,
+  REPEATED_TOOL_CALL_STOP_AT,
+  REPEATED_TOOL_CALLS_TURN_STOP_AT,
+  repeatedToolCallNote,
+  turnRepeatTotals,
+} from "./tool-repetition";
 
 function fetchStep(
   url: string,
@@ -179,3 +185,23 @@ function runCodeStep(
     }],
   };
 }
+
+// T-137 (prod 2026-12-18): 14 repeats over 9 different reads, none at 4.
+it("adds up repeats across different calls of one turn", () => {
+  const counts = new Map<string, number>();
+  const urls = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
+  // Every read twice, then five of them a third time.
+  for (const url of [...urls, ...urls, ...urls.slice(0, 5)]) {
+    recordStepToolCalls(
+      counts,
+      fetchStep(`https://example.com/${url}`, { result: { round: 1 } }),
+    );
+  }
+
+  expect(Math.max(...counts.values())).toBeLessThan(REPEATED_TOOL_CALL_STOP_AT);
+  const totals = turnRepeatTotals(counts);
+  expect(totals).toEqual({ repeats: 14, repeatedCalls: 9 });
+  expect(totals.repeats).toBeGreaterThanOrEqual(
+    REPEATED_TOOL_CALLS_TURN_STOP_AT,
+  );
+});
