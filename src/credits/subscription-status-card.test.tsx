@@ -89,7 +89,10 @@ it("puts the Whop auto-renew switch next to the next billing date", async () => 
   expect(whop).toContain('aria-checked="true"');
   expect(whop).not.toContain(t("widget.renewal.turnOff"));
   // The switch sits in the plan details, above the billing portal action.
-  expect(switchAt).toBeLessThan(whop.indexOf(t("manage.whop.button")));
+  // Rendered markup escapes "&" in the portal label.
+  const portalLabel = t("manage.whop.button").replaceAll("&", "&amp;");
+  expect(whop.indexOf(portalLabel)).toBeGreaterThan(-1);
+  expect(switchAt).toBeLessThan(whop.indexOf(portalLabel));
 
   const ending = renderActivePlan(
     SubscriptionStatusCard,
