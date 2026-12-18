@@ -341101,6 +341101,332 @@
     "credits": 0
   },
   {
+    "toolName": "trim_audio",
+    "title": "Découper un audio",
+    "titleShort": "Découper un audio",
+    "description": "Découpe un fichier audio sur une plage avec startMs et endMs (millisecondes depuis le début ; 90 s = 90000). Les fichiers AAC (.m4a) et MP3 sont coupés par copie de flux, sans perte, à une trame audio près (environ 25 ms) ; les autres codecs, reencode=true ou un changement de format réencodent à l'échantillon près en AAC .m4a ou MP3 à 192 kbit/s. Mets format sur mp3 si le résultat part dans concat_audio (qui n'assemble que du MP3). Passe inputAudioUrl : l'audioUrl exacte d'un fichier créé ou importé ici (ou un lien https public ; les fichiers d'autres personnes sont refusés). Une vidéo marche aussi : sa piste son est découpée. Indique startMs (0 par défaut), endMs (fin du fichier par défaut) ou les deux. 2 heures maximum. Gratuit, sans IA. Renvoie audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec et reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputAudioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Lien vers ton fichier audio : voix, musique ou piste son de tes chats ou du studio.",
+          "placeholder": "/api/fr-FR/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Début (ms)",
+          "description": "Début en millisecondes (ex. 12500 pour 12,5 s). Laisse vide pour partir de 0.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Fin (ms)",
+          "description": "Fin en millisecondes (ex. 95000 pour 1:35). Laisse vide pour garder jusqu'à la fin.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Garder le codec d'origine, ou toujours écrire du MP3 ou du M4A (AAC).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Coupe à l'échantillon près",
+          "description": "Réencoder pour que la coupe tombe pile sur la milliseconde et non sur la trame audio la plus proche.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Audio découpé",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durée en secondes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "Durée en millisecondes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "Début (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "Fin (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Codec",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Réencodé",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Découpe", "IA"],
+    "aliases": ["trim_audio", "audio-trim", "audio_trim"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "Obtenir le contenu du dossier",
     "titleShort": "Contenu du dossier",
@@ -667077,6 +667403,206 @@
     "category": "ai",
     "tags": ["Voix", "Clonage de voix"],
     "aliases": ["voice-upload"],
+    "credits": 0
+  },
+  {
+    "toolName": "extract_video_audio",
+    "title": "Extraire l'audio d'une vidéo",
+    "titleShort": "Extraire l'audio",
+    "description": "Enregistre la piste son d'une vidéo dans un fichier audio. Une piste AAC (.m4a) ou MP3 (.mp3) est copiée telle quelle, sans perte de qualité ; tout autre codec est réencodé en AAC .m4a à 192 kbit/s. Mets format sur mp3 si le fichier part ensuite dans concat_audio (qui n'assemble que du MP3), ou sur m4a pour toujours obtenir de l'AAC. Passe inputVideoUrl : l'URL exacte d'une vidéo créée ou importée ici (ou un lien https public ; les fichiers d'autres personnes sont refusés). Si la vidéo n'a pas de piste son, l'outil le dit clairement. Jusqu'à 2 heures d'audio et 500 Mo de vidéo. Gratuit, sans IA. Renvoie audioUrl, durationSeconds, codec, sourceCodec et reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Vidéo",
+          "description": "Lien vers ta vidéo : un clip créé ou importé dans tes chats ou le studio.",
+          "placeholder": "/api/fr-FR/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Garder la piste d'origine, ou toujours écrire du MP3 ou du M4A (AAC).",
+          "columns": 12,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Fichier audio",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durée en secondes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Codec",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceCodec": {
+          "type": "text",
+          "label": "Codec source",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Réencodé",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Vidéo", "Audio", "IA"],
+    "aliases": [
+      "extract_video_audio",
+      "extract_audio",
+      "video-audio-extract",
+      "video_audio_extract"
+    ],
     "credits": 0
   },
   {

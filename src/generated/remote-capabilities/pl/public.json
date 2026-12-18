@@ -26097,6 +26097,332 @@
     "credits": 0
   },
   {
+    "toolName": "trim_audio",
+    "title": "Przytnij audio",
+    "titleShort": "Przytnij audio",
+    "description": "Przycina plik audio do zakresu czasu przez startMs i endMs (milisekundy od początku; 90 s = 90000). Pliki AAC (.m4a) i MP3 tnie kopiowaniem strumienia, bez utraty jakości, z dokładnością do jednej ramki audio (ok. 25 ms); inne kodeki, reencode=true albo zmiana formatu przekodowują z dokładnością do próbki do AAC .m4a lub MP3 192 kb/s. Ustaw format na mp3, gdy wynik trafi do concat_audio (łączy tylko MP3). Przekaż inputAudioUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Wideo też zadziała: przytnie jego ścieżkę dźwiękową. Podaj startMs (domyślnie 0), endMs (domyślnie koniec pliku) albo oba. Maksymalnie 2 godziny. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec i reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputAudioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Link do twojego pliku audio: mowa, muzyka albo ścieżka dźwiękowa z czatów lub studia.",
+          "placeholder": "/api/pl-PL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Start (ms)",
+          "description": "Początek w milisekundach (np. 12500 dla 12,5 s). Zostaw puste, żeby zacząć od 0.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Koniec (ms)",
+          "description": "Koniec w milisekundach (np. 95000 dla 1:35). Zostaw puste, żeby zachować do końca.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Zachowaj oryginalny kodek albo zawsze zapisuj MP3 lub M4A (AAC).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Cięcie co do próbki",
+          "description": "Przekoduj, żeby cięcie wypadło dokładnie na milisekundzie, a nie na najbliższej ramce audio.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Wstecz",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Przycięte audio",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Długość w sekundach",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "Długość w milisekundach",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "Start (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "Koniec (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Kodek",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Przekodowano",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Przycinanie", "AI"],
+    "aliases": ["trim_audio", "audio-trim", "audio_trim"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "Pobierz zawartość folderu",
     "titleShort": "Zawartość folderu",
@@ -100211,6 +100537,206 @@
     "category": "ai",
     "tags": ["Mowa", "Tekst na mowę", "AI"],
     "aliases": ["text-to-speech"],
+    "credits": 0
+  },
+  {
+    "toolName": "extract_video_audio",
+    "title": "Wyodrębnij dźwięk z wideo",
+    "titleShort": "Wyodrębnij dźwięk",
+    "description": "Zapisuje ścieżkę dźwiękową wideo jako plik audio. Ścieżkę AAC (.m4a) lub MP3 (.mp3) kopiuje bez utraty jakości; każdy inny kodek przekodowuje do AAC .m4a 192 kb/s. Ustaw format na mp3, gdy plik trafi do concat_audio (łączy tylko MP3), albo na m4a, żeby zawsze dostać AAC. Przekaż inputVideoUrl: dokładny URL wideo utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Gdy wideo nie ma ścieżki dźwiękowej, dostajesz jasny komunikat. Do 2 godzin dźwięku, 500 MB wideo. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, codec, sourceCodec i reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Wideo",
+          "description": "Link do twojego wideo: klip utworzony lub wgrany w czatach albo w studiu.",
+          "placeholder": "/api/pl-PL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Zachowaj oryginalną ścieżkę albo zawsze zapisuj MP3 lub M4A (AAC).",
+          "columns": 12,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Wstecz",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Plik audio",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Długość w sekundach",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Kodek",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceCodec": {
+          "type": "text",
+          "label": "Kodek źródła",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Przekodowano",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Wideo", "Audio", "AI"],
+    "aliases": [
+      "extract_video_audio",
+      "extract_audio",
+      "video-audio-extract",
+      "video_audio_extract"
+    ],
     "credits": 0
   },
   {

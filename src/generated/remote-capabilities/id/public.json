@@ -26089,6 +26089,332 @@
     "credits": 0
   },
   {
+    "toolName": "trim_audio",
+    "title": "Potong Audio",
+    "titleShort": "Potong Audio",
+    "description": "Memotong file audio ke rentang waktu dengan startMs dan endMs (milidetik dari awal; 90 detik = 90000). File AAC (.m4a) dan MP3 dipotong dengan salin stream tanpa penurunan kualitas, akurat hingga satu frame audio (sekitar 25 ms); codec lain, reencode=true, atau perubahan format di-encode ulang akurat per sampel ke AAC .m4a atau MP3 192 kbps. Atur format ke mp3 jika hasilnya masuk ke concat_audio (hanya menggabungkan MP3). Berikan inputAudioUrl: audioUrl persis dari file yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Video juga bisa: trek suaranya yang dipotong. Isi startMs (default 0), endMs (default akhir file), atau keduanya. Maksimal 2 jam. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec, dan reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputAudioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Tautan ke file audio Anda: suara, musik, atau trek suara dari chat atau studio.",
+          "placeholder": "/api/id-ID/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Awal (ms)",
+          "description": "Awal dalam milidetik (mis. 12500 untuk 12,5 detik). Kosongkan untuk mulai dari 0.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Akhir (ms)",
+          "description": "Akhir dalam milidetik (mis. 95000 untuk 1:35). Kosongkan untuk sampai akhir.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Pertahankan codec asli, atau selalu tulis MP3 atau M4A (AAC).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Potongan akurat per sampel",
+          "description": "Encode ulang agar potongan jatuh tepat di milidetik itu, bukan di frame audio terdekat.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Audio terpotong",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durasi dalam detik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "Durasi dalam milidetik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "Awal (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "Akhir (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Codec",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Di-encode ulang",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Potong", "AI"],
+    "aliases": ["trim_audio", "audio-trim", "audio_trim"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "Tampilkan isi folder",
     "titleShort": "Isi folder",
@@ -100203,6 +100529,206 @@
     "category": "ai",
     "tags": ["Ucapan", "Teks ke suara", "AI"],
     "aliases": ["text-to-speech"],
+    "credits": 0
+  },
+  {
+    "toolName": "extract_video_audio",
+    "title": "Ambil Audio dari Video",
+    "titleShort": "Ambil Audio",
+    "description": "Menyimpan trek suara video sebagai file audio. Trek AAC (.m4a) atau MP3 (.mp3) disalin apa adanya tanpa penurunan kualitas; codec lain di-encode ulang ke AAC .m4a 192 kbps. Atur format ke mp3 jika file akan masuk ke concat_audio (hanya menggabungkan MP3), atau m4a agar selalu AAC. Berikan inputVideoUrl: URL persis video yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Jika video tidak punya trek suara, alat ini memberi pesan yang jelas. Hingga 2 jam audio dan 500 MB video. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, codec, sourceCodec, dan reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Tautan ke video Anda: klip yang Anda buat atau unggah di chat atau studio.",
+          "placeholder": "/api/id-ID/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format audio",
+          "description": "Pertahankan trek asli, atau selalu tulis MP3 atau M4A (AAC).",
+          "columns": 12,
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.format.options.auto"
+            },
+            {
+              "value": "mp3",
+              "label": "post.format.options.mp3"
+            },
+            {
+              "value": "m4a",
+              "label": "post.format.options.m4a"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "auto": "auto",
+                    "mp3": "mp3",
+                    "m4a": "m4a"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "auto": "auto",
+                  "mp3": "mp3",
+                  "m4a": "m4a"
+                },
+                "options": ["auto", "mp3", "m4a"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "File audio",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durasi dalam detik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codec": {
+          "type": "text",
+          "label": "Codec",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceCodec": {
+          "type": "text",
+          "label": "Codec sumber",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Di-encode ulang",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Audio", "AI"],
+    "aliases": [
+      "extract_video_audio",
+      "extract_audio",
+      "video-audio-extract",
+      "video_audio_extract"
+    ],
     "credits": 0
   },
   {
