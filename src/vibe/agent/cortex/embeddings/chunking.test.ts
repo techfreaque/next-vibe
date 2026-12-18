@@ -199,4 +199,25 @@ describe("embedTextWithFetch", () => {
       await embedTextWithFetch("bad", longText(CJK, 20_000), fetchImpl),
     ).toBeNull();
   });
+
+  it("asks OpenRouter for Parasail first with DeepInfra as same-model failover", async () => {
+    const bodies: string[] = [];
+    const handler = async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      bodies.push(typeof init?.body === "string" ? init.body : "");
+      return Response.json({
+        data: [{ embedding: unitEmbedding(1), index: 0 }],
+      });
+    };
+    const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
+    expect(await embedTextWithFetch("test-key", "hello", fetchImpl)).not.toBeNull();
+    const sent: { provider?: { order?: string[]; allow_fallbacks?: boolean } } =
+      JSON.parse(bodies[0] ?? "{}");
+    expect(sent.provider).toEqual({
+      order: ["parasail", "deepinfra"],
+      allow_fallbacks: true,
+    });
+  });
 });

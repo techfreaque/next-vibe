@@ -445,6 +445,20 @@ type EmbeddingCallResult =
   | { kind: "failed" };
 
 /**
+ * Same model, same price, both hosts on OpenRouter. DeepInfra's bge-m3 is the
+ * slow one: prod 2026-12-15..18 p95 4.2 s / p99 12.1 s with 51 calls over
+ * 15 s, Parasail p95 0.86 s / p99 1.5 s with none. The user-message embed gates
+ * the cortex vector search in the system prompt, so one 23 s DeepInfra call
+ * (2026-12-18 23:06, gen-emb-1797635173-743LC9dnK0eDzAupFWaQ) held a turn and
+ * its credit reservation until the client gave up. Parasail first, DeepInfra
+ * stays as same-model failover.
+ */
+export const EMBEDDING_PROVIDER_ROUTING = {
+  order: ["parasail", "deepinfra"],
+  allow_fallbacks: true,
+} as const;
+
+/**
  * Call the OpenRouter embeddings API for a single text chunk.
  */
 async function callEmbeddingApi(
@@ -464,6 +478,7 @@ async function callEmbeddingApi(
       model: EMBEDDING_MODEL,
       input: text,
       encoding_format: "float",
+      provider: EMBEDDING_PROVIDER_ROUTING,
     }),
   });
 
