@@ -39,6 +39,7 @@ import {
   type GenerationAttemptRecord,
   OpenRouterGenerationAttempts,
 } from "../../providers/openrouter/generation-attempts";
+import { markProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
@@ -1777,6 +1778,43 @@ describe("provider-cut steps are absorbed, never billed", () => {
       }),
     );
     expect(billed()).toBeGreaterThan(0);
+  });
+
+  it("leaves an empty reply after tool results to the stream wrapper's error row for that request", async () => {
+    // Prod 2026-12-17 23:03: NanoGPT "Upstream reported an empty response
+    // after its retries" (w7mY, failover route empty too) and this line
+    // (ZkKw) were two error rows for one GPT-6.1 Terra request.
+    const { loop, run, ctx } = setup(
+      ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+      chunkStream({ reasoning: "Consider the result.", finishReason: "stop" }),
+    );
+    const error = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(loop.p.logger, "info").mockImplementation(() => undefined);
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.turnHasAnswerText = true;
+    onStepFinish(loop, withId({
+      ...EMPTY_STEP,
+      text: "Let me look that up.",
+      toolCallCount: 1,
+      finishReason: "tool-calls",
+    }, "fixture-logged-earlier-step"));
+    onStepFinish(loop, withId(EMPTY_STEP, "fixture-logged-empty-step"));
+    markProviderRequestFailureLogged("fixture-logged-empty-step");
+
+    await complete(loop, run());
+
+    expect(error).not.toHaveBeenCalledWith(
+      "[AI Stream] Final step after tool results returned no answer",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[AI Stream] Final step after tool results returned no answer",
+      expect.objectContaining({
+        providerStepEvidence: expect.objectContaining({
+          terminalStep: expect.objectContaining({ requestId: "fixture-logged-empty-step" }),
+        }),
+      }),
+    );
   });
 
   it("records the exact cost of a completed empty step only once", async () => {

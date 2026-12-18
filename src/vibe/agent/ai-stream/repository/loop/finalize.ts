@@ -29,6 +29,7 @@ import {
 } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
+import { isProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
 import {
   AbortReason,
@@ -1342,8 +1343,13 @@ export async function complete(
         // row: the turn-level detail stays as info next to it.
         // A missing final answer after tool results is an error of the
         // serving route: the turn looked complete from the earlier text.
+        // The stream wrapper logged this request's failure as an
+        // unrecovered error row (prod 2026-12-17 23:03: NanoGPT "empty
+        // response after its retries" w7mY, the failover route answered
+        // empty too, then this line was ZkKw for the same request).
         const logEmptyAnswer =
-          providerErrorText !== null
+          providerErrorText !== null ||
+          isProviderRequestFailureLogged(terminalRequestId)
             ? logger.info.bind(logger)
             : finalAnswerMissing
               ? logger.error.bind(logger)

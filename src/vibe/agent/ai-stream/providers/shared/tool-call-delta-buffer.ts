@@ -76,7 +76,10 @@ import {
   TOOL_ARGUMENT_REPETITION,
   TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
 } from "./file-tool-repetition";
-import { markProviderFailureLogged } from "./provider-failure-receipt";
+import {
+  markProviderFailureLogged,
+  markProviderRequestFailureLogged,
+} from "./provider-failure-receipt";
 import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
   describeProviderTransportError,
@@ -833,6 +836,11 @@ async function* transformEvents(
   ): void {
     const failedProgress = readProgress;
     const report = (recovered: boolean, endedBy?: string): void => {
+      if (!recovered && typeof evidence["providerRequestId"] === "string") {
+        // This row is the request's error row: the turn's empty-answer line
+        // for the same request is info (finalize.ts).
+        markProviderRequestFailureLogged(evidence["providerRequestId"]);
+      }
       opts.logger.error(message, {
         ...evidence,
         recovered,

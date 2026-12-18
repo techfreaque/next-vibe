@@ -25,6 +25,7 @@ import {
   garbledRetryMarkerSchema,
 } from "../openrouter/garbled-guard";
 import { TOOL_ARGUMENT_REPETITION } from "./file-tool-repetition";
+import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
 import {
   preserveMalformedOpenRouterToolInput,
   repairToolArguments,
@@ -1360,7 +1361,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       choices: [],
       usage: { prompt_tokens: 80, completion_tokens: 1, completion_tokens_details: { reasoning_tokens: 0 } },
     });
-    const body = await withBufferedToolCalls(sse([empty]), {
+    const original = sse([empty]);
+    original.headers.set("x-request-id", "nano-empty-after-retries-fixture");
+    const body = await withBufferedToolCalls(original, {
       provider: "NanoGPT",
       logger: { ...logger, error },
       failover: {
@@ -1368,6 +1371,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         start: async () => sse([finish("stop").replace("data: [DONE]\n\n", ""), usage, "data: [DONE]\n\n"]),
       },
     }).text();
+    // This row is the request's error row: the turn's empty-answer line for
+    // the same request is info (prod 2026-12-17 23:03: w7mY + ZkKw).
+    expect(isProviderRequestFailureLogged("nano-empty-after-retries-fixture")).toBe(true);
 
     expect(body).toContain('"completion_tokens":1');
     const failure = error.mock.calls.find(
