@@ -163,6 +163,32 @@ describe("isExtensionOnlyExceptionStack", () => {
     ).toBe(false);
   });
 
+  it("accepts a userscript manager's eval loader frames below userscript frames", () => {
+    // Prod C2Jfoxm_: W.A.R. Links Checker userscript in a userscript manager.
+    const script =
+      "chrome-extension://dhdgffkkebhmkfjojejmpbldmpobfkfo/userscript.html?name=Links-Checker.user.js&id=1b25fb57";
+    const userscript = [
+      "SyntaxError: Failed to execute 'evaluate' on 'Document': not a valid XPath expression.",
+      `    at processContainers (${script}:2172:40)`,
+      `    at HTMLDocument.check_all_links (${script}:5000:4)`,
+      `    at Object.fireWith [as resolveWith] (${script}:4:17783)`,
+      "    at At (<anonymous>:10:89)",
+      "    at t.<computed> (<anonymous>:82:84)",
+      "    at <anonymous>:32:194",
+    ].join("\n");
+    expect(isExtensionOnlyExceptionStack(userscript)).toBe(true);
+    // The same eval frames under an ordinary extension script stay errors.
+    expect(
+      isExtensionOnlyExceptionStack(`${rejection}\n    at At (<anonymous>:10:89)`),
+    ).toBe(false);
+    // An app frame anywhere keeps it an error.
+    expect(
+      isExtensionOnlyExceptionStack(
+        `${userscript}\n    at send (${origin}${asset}:1:300)`,
+      ),
+    ).toBe(false);
+  });
+
   it("accepts a leading builtin frame that only an extension frame called", () => {
     const phantom = [
       "TypeError: Cannot redefine property: ethereum",

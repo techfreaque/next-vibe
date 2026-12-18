@@ -12,6 +12,12 @@ const EXTENSION_STACK_FRAME = new RegExp(
   `^(?:at (?:async )?${EXTENSION_SCRIPT_LOCATION.source}|at (?:async )?[^()]+ \\(${EXTENSION_SCRIPT_LOCATION.source}\\)|[^@()]*@${EXTENSION_SCRIPT_LOCATION.source})$`,
   "i",
 );
+/** A frame inside a userscript manager's script page. */
+const USERSCRIPT_PAGE_FRAME =
+  /(?:chrome|moz|safari-web|ms-browser)-extension:\/\/[^/\s():]+\/userscript\.html\?[^\s()]*:\d{1,8}:\d{1,8}\)?$/i;
+/** An eval'd caller frame, named (`t.<computed>`) or not. */
+const ANONYMOUS_EVAL_CALLER_FRAME =
+  /^at (?:async )?(?:<anonymous>:\d{1,8}:\d{1,8}|[^()]+ \(<anonymous>:\d{1,8}:\d{1,8}\))$/;
 const ERROR_STACK_HEADER = /^(?:[\w.]*Error|DOMException)(?::.*)?$/;
 // Minified custom Error subclasses in V8 (e.g. MetaMask's `i: Failed to
 // connect to MetaMask`, prod _qtcuGosDBxvzFpM) emit `<Name>: <message>`
@@ -182,11 +188,29 @@ export function isExtensionOnlyExceptionStack(
   ) {
     first++;
   }
-  const frames = lines.slice(first);
+  const frames = lines.slice(first).map((line) => line.trim());
+  if (frames.length === 0 || lines.length >= MAX_STACK_LINES) {
+    return false;
+  }
+  if (frames.every((line) => EXTENSION_STACK_FRAME.test(line))) {
+    return true;
+  }
+  // A userscript manager (Tampermonkey, Violentmonkey) runs each script from
+  // its own `userscript.html` page and starts it through eval: the outermost
+  // callers are anonymous eval frames of that loader (prod C2Jfoxm_: a
+  // links-checker userscript threw inside 5 `userscript.html` frames below 5
+  // `<anonymous>` frames). Only trailing eval frames under userscript frames
+  // qualify; an anonymous frame after any other extension stays an error.
+  const firstEval = frames.findIndex(
+    (line) => !EXTENSION_STACK_FRAME.test(line),
+  );
+  const extensionFrames = frames.slice(0, firstEval);
   return (
-    frames.length > 0 &&
-    lines.length < MAX_STACK_LINES &&
-    frames.every((line) => EXTENSION_STACK_FRAME.test(line.trim()))
+    extensionFrames.length > 0 &&
+    extensionFrames.every((line) => USERSCRIPT_PAGE_FRAME.test(line)) &&
+    frames
+      .slice(firstEval)
+      .every((line) => ANONYMOUS_EVAL_CALLER_FRAME.test(line))
   );
 }
 
