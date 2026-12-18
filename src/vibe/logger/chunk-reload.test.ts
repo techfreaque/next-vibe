@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 import {
   buildSkewedBundleAsset,
+  chunkCopyToRefresh,
   claimScriptFailureForPendingReload,
   handleChunkLoadFailure,
   isChunkLoadError,
@@ -276,6 +277,73 @@ describe("handleChunkLoadFailure", () => {
       expect(reloads).toBe(1);
     } finally {
       clock.mockRestore();
+    }
+  });
+
+  it("names the exact cached chunk to fetch again only for a cut (missing) body", () => {
+    const missing =
+      "Loading chunk 24359 failed.\n(missing: https://unbottled.ai/_next/static/chunks/24359-da7af2c6b59f553c.js?dpl=abc)";
+    expect(chunkCopyToRefresh(missing, "missing")).toBe(
+      "https://unbottled.ai/_next/static/chunks/24359-da7af2c6b59f553c.js?dpl=abc",
+    );
+    expect(chunkCopyToRefresh(missing, "error")).toBeNull();
+    expect(
+      chunkCopyToRefresh(
+        "Loading chunk 1 failed.\n(missing: https://cdn.example.com/_next/static/chunks/1-abcdef12.js)",
+        "missing",
+      ),
+    ).toBeNull();
+    expect(
+      chunkCopyToRefresh(
+        "Loading chunk 1 failed.\n(missing: https://unbottled.ai/api/en-US/x)",
+        "missing",
+      ),
+    ).toBeNull();
+  });
+
+  it("fetches a cut cached chunk again before reloading (prod ydNcMqGI94lH1H_L)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const fetched: { url: string; cache: RequestCache | undefined }[] = [];
+    const originalFetch = globalThis.fetch;
+    let release: (() => void) | undefined;
+    const fakeFetch = (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      fetched.push({ url: String(input), cache: init?.cache });
+      return new Promise((resolve) => {
+        release = (): void => resolve(new Response("self.chunk=1"));
+      });
+    };
+    globalThis.fetch = Object.assign(fakeFetch, {
+      preconnect: originalFetch.preconnect,
+    });
+    try {
+      const error = new Error(
+        "Loading chunk 24359 failed.\n(missing: https://unbottled.ai/_next/static/chunks/24359-da7af2c6b59f553c.js)",
+      );
+      error.name = "ChunkLoadError";
+      expect(handleChunkLoadFailure(logger, { source: "fixture", error })).toBe(
+        true,
+      );
+      await waitForReload();
+      expect(fetched).toEqual([
+        {
+          url: "https://unbottled.ai/_next/static/chunks/24359-da7af2c6b59f553c.js",
+          cache: "reload",
+        },
+      ]);
+      // The reload waits for the fresh copy.
+      expect(reloads).toBe(0);
+      release?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(reloads).toBe(1);
+      expect(session.getItem(CHUNK_RELOAD_KEY)).toContain(
+        String.raw`\"chunkCacheRefresh\":\"load\"`,
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
     }
   });
 

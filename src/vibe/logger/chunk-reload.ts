@@ -31,9 +31,12 @@ import {
   getReferrer,
   getVisibilityState,
   prefetchAsset,
+  refreshCachedAsset,
 } from "next-vibe/ui/lib/dom";
 import {
+  getCurrentOrigin,
   getCurrentPathname,
+  getCurrentUrl,
   getPageNavigationRequestedAt,
   reloadPage,
 } from "next-vibe/ui/lib/location";
@@ -85,6 +88,41 @@ const MAX_SECONDARY_PENDING_CHUNKS = 5;
 const CHUNK_HANDLED_WINDOW_BEFORE_MS = 5_000;
 const CHUNK_HANDLED_WINDOW_AFTER_MS = 10_000;
 const MAX_HANDLED_CHUNK_URLS = 32;
+/** Longest wait for a broken cached chunk to be fetched again before reloading. */
+const CHUNK_CACHE_REFRESH_LIMIT_MS = 4_000;
+
+/**
+ * The exact same-origin app-bundle URL whose cached copy must be replaced
+ * before the reload, or null. A "missing" chunk ran but never registered:
+ * its body was cut. Asset responses are compressed without Content-Length,
+ * so the browser cached the cut body as complete (immutable, one year) and
+ * a plain reload served it again from cache (prod ydNcMqGI94lH1H_L
+ * 2026-12-18 18:45: 512-byte body, deliveryType cache, after the reload).
+ */
+export function chunkCopyToRefresh(
+  message: string,
+  failKind: string | null | undefined,
+): string | null {
+  if (failKind !== "missing") {
+    return null;
+  }
+  const raw = /Loading (?:CSS )?chunk \S+ failed\.?\s*\(missing: (\S+)\)/i.exec(
+    message,
+  )?.[1];
+  if (!raw) {
+    return null;
+  }
+  try {
+    const url = new URL(raw, getCurrentUrl());
+    return url.origin === getCurrentOrigin() &&
+      isApplicationBundlePath(url.pathname)
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** If location.reload() has not unloaded the page after this long, it was aborted. */
 const CHUNK_RELOAD_STALE_MS = 30_000;
 
@@ -1367,6 +1405,9 @@ export function handleChunkLoadFailure(
                     firstReport["chunkTransferAtPageExit"],
                 }
               : {}),
+            ...(firstReport["chunkCacheRefresh"] !== undefined
+              ? { firstChunkCacheRefresh: firstReport["chunkCacheRefresh"] }
+              : {}),
             ...(firstReport["secondaryChunkFailures"] !== undefined
               ? {
                   secondaryChunkFailures: firstReport["secondaryChunkFailures"],
@@ -1640,7 +1681,29 @@ export function handleChunkLoadFailure(
     };
     Object.assign(pendingReload, updatedRecord);
     setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(updatedRecord), logger);
-    reloadPage();
+    const brokenCopy = chunkCopyToRefresh(error.message, record.failKind);
+    if (brokenCopy === null) {
+      reloadPage();
+      return;
+    }
+    void (async (): Promise<void> => {
+      const outcome = await refreshCachedAsset(
+        brokenCopy,
+        CHUNK_CACHE_REFRESH_LIMIT_MS,
+      );
+      const refreshedRecord: ChunkReloadRecord = {
+        ...updatedRecord,
+        report: JSON.stringify({
+          ...parseStoredReport(updatedRecord),
+          chunkCacheRefresh: outcome,
+        }),
+      };
+      if (pendingReload === record) {
+        Object.assign(pendingReload, refreshedRecord);
+      }
+      setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(refreshedRecord), logger);
+      reloadPage();
+    })();
   };
   let reloadTimer = setTimeout(requestReload, CHUNK_RELOAD_DELAY_MS);
   const stopWatchingPageShow = addWindowListener("pageshow", (event) => {

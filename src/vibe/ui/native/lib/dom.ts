@@ -83,3 +83,10 @@ export const prefetchAsset: (
 ) => Promise<"load" | "error" | "limit" | "unsupported"> = (): Promise<
   "load" | "error" | "limit" | "unsupported"
 > => Promise.resolve("unsupported");
+
+export const refreshCachedAsset: (
+  href: string,
+  limitMs: number,
+) => Promise<"load" | "error" | "limit" | "unsupported"> = (): Promise<
+  "load" | "error" | "limit" | "unsupported"
+> => Promise.resolve("unsupported");

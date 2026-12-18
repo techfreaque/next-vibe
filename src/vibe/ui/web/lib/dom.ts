@@ -138,3 +138,38 @@ export function prefetchAsset(
     head.append(link);
   });
 }
+
+/**
+ * Replace the browser's HTTP cache entry for one same-origin static asset
+ * (`cache: "reload"`). A truncated immutable chunk the browser cached as
+ * complete is otherwise served from cache on every reload for a year.
+ * Resolves "load" when a full 2xx body arrived, else "error"/"limit".
+ */
+export function refreshCachedAsset(
+  href: string,
+  limitMs: number,
+): Promise<"load" | "error" | "limit" | "unsupported"> {
+  if (typeof fetch !== "function" || typeof AbortController !== "function") {
+    return Promise.resolve("unsupported");
+  }
+  const controller = new AbortController();
+  const limit = setTimeout(() => controller.abort(), limitMs);
+  // oxlint-disable-next-line restricted/no-raw-fetch -- static asset cache refresh, not an endpoint
+  return fetch(href, {
+    cache: "reload",
+    credentials: "same-origin",
+    signal: controller.signal,
+  })
+    .then(async (response): Promise<"load" | "error"> => {
+      if (!response.ok) {
+        return "error";
+      }
+      // Read the body so the cache entry is written completely.
+      await response.arrayBuffer();
+      return "load";
+    })
+    .catch((): "error" | "limit" =>
+      controller.signal.aborted ? "limit" : "error",
+    )
+    .finally(() => clearTimeout(limit));
+}
