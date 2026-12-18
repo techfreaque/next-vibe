@@ -30,6 +30,7 @@ import {
   type ModelOptionBase,
 } from "../../models/models";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
+import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
   activeProviderAccountHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -959,9 +960,17 @@ export function createUncensoredAI(
       bodyString,
     );
 
+    // The chat loop asks for the in-band replace marker (loop.ts): an
+    // attempt closed mid-answer may then be re-sent once. The header itself
+    // never reaches uncensored.ai.
+    const outgoingHeaders = new Headers(init?.headers);
+    const replaceVisible = outgoingHeaders.get(GARBLED_REPLACE_HEADER) === "1";
+    outgoingHeaders.delete(GARBLED_REPLACE_HEADER);
+
     // Update request body
     const modifiedInit: RequestInit = {
       ...init,
+      headers: outgoingHeaders,
       body: bodyString,
     };
 
@@ -1194,6 +1203,7 @@ export function createUncensoredAI(
         parsedBody.model,
         {
           signal: activeInit.signal,
+          replaceVisible,
           resend: async () => {
             const retryStartedAt = new Date();
             const retried = await sendGated(

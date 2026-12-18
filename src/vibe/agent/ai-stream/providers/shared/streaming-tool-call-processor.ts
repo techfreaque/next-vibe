@@ -17,6 +17,10 @@ import { readProviderResponseDate } from "../../../shared/provider-job-id";
 import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
+  GARBLED_RETRY_MARKER_KEY,
+  UPSTREAM_BODY_READ_RETRY_RULE,
+} from "../openrouter/garbled-guard";
+import {
   indexPromptTools,
   maskedMarkupShape,
   maskedMarkupTailShape,
@@ -372,6 +376,15 @@ export async function processStreamingResponseWithToolCalls(
     readonly signal?: AbortSignal | null;
     readonly resend: () => Promise<Response>;
     readonly onAccepted?: (response: Response) => void;
+    /**
+     * The consumer understands the in-band replace marker
+     * (GARBLED_RETRY_MARKER_KEY): an attempt that closed without a finish
+     * after visible text is re-sent once too, and the marker drops the cut
+     * text before the replacement streams (prod lpitc5DpkV0qd6eI 2026-12-18:
+     * UncensoredLM closed the connection 4 chars into the answer, 72 turns
+     * failed with partial text).
+     */
+    readonly replaceVisible?: boolean;
   },
   /** The finished response's text/reasoning shape, without its text. The
    *  turn's "ended without answer text" row carries it (prod 2026-12-14
@@ -1296,16 +1309,20 @@ export async function processStreamingResponseWithToolCalls(
                 accumulatedContent.length > 0 &&
                 forwardedUpTo === accumulatedContent.length &&
                 !hasDetectedToolCalls;
-              const canRetryEmpty =
+              const retryAllowed =
                 !retriedEmptyStream &&
                 retryEmptyStream !== undefined &&
                 !retryEmptyStream.signal?.aborted &&
                 !recoveredTextOnly &&
                 !upstreamErrorReceived &&
-                accumulatedContent.length === 0 &&
-                forwardedUpTo === 0 &&
-                forwardedReasoningChars === 0 &&
                 !hasDetectedToolCalls;
+              const outputStreamed =
+                accumulatedContent.length > 0 ||
+                forwardedUpTo > 0 ||
+                forwardedReasoningChars > 0;
+              const canRetryEmpty =
+                retryAllowed &&
+                (!outputStreamed || retryEmptyStream?.replaceVisible === true);
               const closedAt = performance.now();
               const buildIncompleteEvidence = (
                 recovered: boolean,
@@ -1385,6 +1402,24 @@ export async function processStreamingResponseWithToolCalls(
                 ) {
                   retryEmptyStream.onAccepted?.(retryResponse);
                   firstIncomplete = buildIncompleteEvidence(false, false, true);
+                  if (forwardedUpTo > 0 || forwardedReasoningChars > 0) {
+                    // The consumer drops the cut attempt's text (and
+                    // reasoning) before the replacement streams.
+                    const marker = JSON.stringify({
+                      choices: [],
+                      [GARBLED_RETRY_MARKER_KEY]: {
+                        rule: UPSTREAM_BODY_READ_RETRY_RULE,
+                        host: providerName,
+                      },
+                    });
+                    controller.enqueue(encoder.encode(`data: ${marker}\n\n`));
+                  }
+                  accumulatedContent = "";
+                  forwardedUpTo = 0;
+                  forwardedReasoningChars = 0;
+                  toolMarkupStart = 0;
+                  lastScanLength = 0;
+                  echoedToolResults = 0;
                   activeResponse = retryResponse;
                   reader.releaseLock();
                   reader = retryResponse.body.getReader();

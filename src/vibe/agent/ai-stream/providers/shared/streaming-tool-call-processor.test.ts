@@ -383,6 +383,48 @@ describe("echoed tool results", () => {
   });
 });
 
+describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () => {
+  const cutStream = (): Response => {
+    const line = `data: ${JSON.stringify({ id: "x", choices: [{ index: 0, delta: { content: "Hola, mi amigo. " } }] })}\n\n`;
+    return new Response(line, {
+      headers: { "content-type": "text/event-stream" },
+    });
+  };
+  const replacement = async (): Promise<Response> =>
+    new Response(await upstream(["Full answer."], "stop").text(), {
+      headers: { "content-type": "text/event-stream" },
+    });
+
+  it("re-sends once and marks the cut text for replacement when the consumer allows it", async () => {
+    const resend = mock(replacement);
+    const out = await processStreamingResponseWithToolCalls(
+      cutStream(), logger, "UncensoredAI", true, undefined, true, undefined,
+      undefined, { resend, replaceVisible: true },
+    );
+    const text = await out.text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    const marker = text.indexOf("unbottled_garbled_retry");
+    expect(marker).toBeGreaterThan(text.indexOf("Hola, mi amigo."));
+    expect(text.indexOf('"content":"Full answer."')).toBeGreaterThan(marker);
+    expect(text).not.toContain("upstream_incomplete_stream");
+    expect(text.match(/"finish_reason":"stop"/g)?.length).toBe(1);
+  });
+
+  it("keeps the incomplete-stream error without the replace marker consent", async () => {
+    const resend = mock(replacement);
+    const out = await processStreamingResponseWithToolCalls(
+      cutStream(), logger, "UncensoredAI", true, undefined, true, undefined,
+      undefined, { resend },
+    );
+    const text = await out.text();
+
+    expect(resend).not.toHaveBeenCalled();
+    expect(text).toContain("upstream_incomplete_stream");
+    expect(text).not.toContain("unbottled_garbled_retry");
+  });
+});
+
 describe("forwardableEnd", () => {
   it("holds back a partial tag that may still grow", () => {
     expect(forwardableEnd("Hello <to", 0)).toEqual({
