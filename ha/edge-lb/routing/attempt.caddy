@@ -24,6 +24,9 @@ reverse_proxy {args[0]} {
 			header @replayable X-HA-Retry-Status {rp.status_code}
 			reverse_proxy @replayable {args[1]} {
 				header_up -X-HA-First
+				# Nothing is tried after the replay (a closed lane below never
+				# ran it): the app must not answer a fail-fast 503 here.
+				header_up X-Vibe-Edge-Last-Lane 1
 				stream_close_delay 10m
 				# The other origin refused before dispatch: it is drained (a
 				# rolling deploy) or not admitting. It never ran the request, so

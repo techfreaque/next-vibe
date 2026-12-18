@@ -416,6 +416,19 @@ https://:{h2_ingress} {{
             assert own.calls == [("POST", "/checkout?peer-unavailable")] and not peer.calls
             assert own.last_lane[-1] == ("/checkout?peer-unavailable", "1"), own.last_lane
             peer.ready = True
+            # The preferred peer ran a read and failed: the replay on this
+            # origin is the last attempt, so the app must not refuse it.
+            time.sleep(2.2)
+            peer.page_status = 503
+            own.calls.clear()
+            peer.calls.clear()
+            response, _ = request("/story?peer-first-failed", port=s1_ingress)
+            peer.page_status = 200
+            assert response.status == 200 and response.getheader("X-HA-Retry-Status") == "503", response.status
+            assert peer.calls == [("GET", "/story?peer-first-failed")] and own.calls == [("GET", "/story?peer-first-failed")]
+            assert own.last_lane[-1] == ("/story?peer-first-failed", "1"), own.last_lane
+            own.calls.clear()
+            peer.calls.clear()
             preference.rename(work / "disabled-prefer-peer.s1")
             # Caddy shares upstream health across the two route fixtures.
             time.sleep(2.2)
@@ -429,7 +442,7 @@ https://:{h2_ingress} {{
             own.calls.clear()
             response, body = request("/checkout?renderer-starting", "POST", "signed-once")
             assert response.status == 200 and json.loads(body) == ["POST", "/checkout?renderer-starting", "signed-once", "fixture=1"]
-            assert not own.calls and peer.calls == [("POST", "/checkout?renderer-starting")]
+            assert not own.calls and peer.calls == [("POST", "/checkout?renderer-starting")], (own.calls, peer.calls)
             # Dispatched to the other origin after this one refused admission.
             assert peer.last_lane[-1] == ("/checkout?renderer-starting", "1"), peer.last_lane
             peer.calls.clear()
