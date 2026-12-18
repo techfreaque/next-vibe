@@ -2,249 +2,270 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Contabilidad, CRM e IA en tu propio servidor | {{appName}}",
+    title: "Contabilidad y gestión empresarial con {{appName}}",
+    category: "Software empresarial",
     description:
-      "Contabilidad, facturación, compras, inventario, TPV, CRM y newsletters en una app open source en tu servidor. Cada función es una herramienta para tu IA.",
-    category: "Empresas",
-    imageAlt: "{{appName}} autoalojado: contabilidad, CRM e IA",
-    keywords:
-      "software de contabilidad autoalojado, ERP de código abierto, contabilidad open source, partida doble, software de facturación, contabilidad con IA, CRM autoalojado, {{appName}}",
+      "Facturación, facturas de proveedores, conciliación bancaria, contabilidad, impuestos, CRM, punto de venta, almacén, proyectos y personal en una sola suite next-vibe en tu propio servidor.",
   },
   hero: {
-    badge: "Suite empresarial de código abierto",
-    title: "Tus cuentas. Tu servidor.",
-    titleHighlight: "Con IA dentro.",
+    label: "Contabilidad y gestión empresarial",
+    title: "Que la jornada acabe al cerrar",
     subtitle:
-      "Contabilidad de partida doble, facturación, compras, inventario, punto de venta, CRM y newsletters en una sola app de código abierto. Funciona en tu servidor. Cada función es una herramienta que tu IA sabe usar.",
-    ctaStart: "Instálalo tú mismo",
-    ctaGithub: "Ver en GitHub",
-    shotAlt:
-      "Balance de sumas y saldos de una empresa demo: Debe igual a Haber",
-    stats: {
-      actions: "acciones que tu IA puede ejecutar",
-      reports: "informes en directo del libro mayor",
-      charts: "planes contables: SKR03, ÖKR, SK, IFRS",
-      languages: "idiomas incluidos",
-    },
+      "Cierras el negocio y aún te toca emitir facturas, ordenar las de proveedores, cuadrar el banco y reunir las cifras de impuestos.",
+    demo: "Explora el negocio de ejemplo",
+    start: "Consulta cómo empezar",
   },
-  trialBalance: {
-    sample: "Extracto del informe · {{date}} · EUR",
-    account: "Cuenta",
-    debit: "Debe",
-    credit: "Haber",
-    bank: "Banco",
-    sales: "Ventas",
-    wages: "Sueldos",
-    total: "Total del informe",
-    open: "Ver el informe completo",
+  launcher: {
+    hint: "Toca una app para ir a ella",
   },
-  ledger: {
-    eyebrow: "Las cuentas",
-    title: "Partida doble. Sin excepciones.",
+  workflow: {
+    title: "De la venta a las cuentas",
     intro:
-      "Facturas emitidas y recibidas, pagos y ventas en caja llegan solos al libro mayor, incluidos asientos multidivisa con tipos diarios del BCE, diferencias de cambio realizadas y revalorización de cierre. El Debe tiene que igualar al Haber, o no se contabiliza nada.",
-    points: {
-      balanced: {
-        title: "Cuadrado o rechazado",
-        body: "Cada asiento necesita al menos dos líneas y cuadrar al céntimo. Se comprueba al crear, contabilizar y revertir.",
-      },
-      final: {
-        title: "Contabilizado es definitivo",
-        body: "Nada de cambios silenciosos. Un error se corrige con un asiento de reversión que replica el original y enlaza con él.",
-      },
-      periods: {
-        title: "Periodos que se cierran",
-        body: "Los asientos deben caer en un periodo abierto. No se cierra mientras queden borradores, y queda registrado quién cerró.",
-      },
-      templates: {
-        title: "Empieza con tu país",
-        body: "Alemania (SKR03), Austria (ÖKR) o Eslovaquia (SK): tipos de IVA, caja y cuenta bancaria incluidos. En otros países: un plan contable IFRS genérico, los tipos los añades tú.",
-      },
+      "Todas las apps del lanzador de arriba, ordenadas por el trabajo que hacen. Las muestras usan las pantallas reales con datos de un taller de muebles ficticio.",
+    sample: "Datos de ejemplo · Solo lectura",
+  },
+  features: {
+    invoices: {
+      title: "Identifica los cobros pendientes",
+      subline:
+        "Emite facturas y comprueba qué clientes todavía tienen un saldo pendiente.",
+      body: "Convierte un presupuesto en factura y registra los pagos a medida que llegan. En el listado tienes el importe pendiente y el vencimiento de cada factura.",
+      cta: "Ver facturas pendientes",
     },
-    reportsLabel: "Informes en directo desde el libro mayor",
+    bills: {
+      title: "Controla lo que queda por pagar",
+      subline:
+        "Consulta las facturas, sus vencimientos y el saldo pendiente en la misma lista.",
+      body: "Registra la factura del proveedor y apruébala antes de contabilizarla. Antes de hacer una transferencia puedes comprobar cuánto queda por pagar.",
+      cta: "Consultar saldos de proveedores",
+    },
+    bank: {
+      title: "Cuadra el banco con las facturas",
+      subline:
+        "Vincula los movimientos del banco con las facturas de clientes y proveedores.",
+      body: "Importa un extracto o sincroniza los movimientos de un banco compatible. Comprueba los documentos de cada coincidencia sugerida antes de confirmarla.",
+      cta: "Revisar movimientos de ejemplo",
+    },
     reports: {
-      balanceSheet: "Balance de situación",
-      profitLoss: "Cuenta de resultados",
-      trialBalance: "Balance de sumas y saldos",
-      aging: "Antigüedad de cobros",
-      vat: "Informe de IVA",
-      payablesAging: "Antigüedad de pagos",
-      journalExport: "Exportación CSV del diario",
-      taxFilings:
-        "Declaraciones fiscales por país (DE UStVA/EÜR, AT UVA, SK DPH/KV, IVA genérico)",
+      title: "Mira cuánto ganó tu negocio",
+      subline:
+        "Consulta los ingresos, gastos y resultados del periodo que elijas.",
+      body: "Los informes se generan a partir de tus asientos contabilizados. Para el cierre mensual puedes consultar el balance o el informe de IVA.",
+      cta: "Consultar pérdidas y ganancias",
     },
-    shotAlt:
-      "Facturas de proveedores con estado e importes en el panel de {{appName}}",
-  },
-  flows: {
-    eyebrow: "Entra dinero, sale dinero",
-    title: "Del presupuesto al libro mayor sin teclear dos veces.",
-    intro:
-      "Cada documento pasa al siguiente con una acción. La contabilidad se hace por el camino.",
-    posted: "Contabilizado",
-    sales: {
-      title: "Ventas",
-      steps: {
-        estimate: "Presupuesto",
-        invoice: "Factura",
-        payment: "Cobro registrado",
-      },
-      note: "Facturas rectificativas, PDFs con tu marca, ZUGFeRD y códigos QR de pago, envío por email con registro de entregas, facturas recurrentes y enlaces de pago con Stripe.",
-    },
-    purchasing: {
-      title: "Compras",
-      steps: {
-        order: "Pedido de compra",
-        receipt: "Mercancía recibida",
-        bill: "Factura de proveedor",
-        payment: "Pagada",
-      },
-      note: "Proveedores con tipo de IVA por defecto. Entregas parciales controladas línea a línea. La recepción da entrada al stock del almacén.",
+    crm: {
+      title: "Retoma cada conversación a tiempo",
+      subline:
+        "Comprueba qué ventas están en marcha y cuándo conviene volver a contactar.",
+      body: "Anota lo que busca el cliente y actualiza la fase de la negociación. Cuando llegue el momento, prepara el presupuesto desde la propia oportunidad.",
+      cta: "Revisar ventas en curso",
     },
     pos: {
-      title: "Punto de venta",
-      steps: {
-        session: "Abrir caja",
-        order: "Cobrar",
-        payment: "Efectivo, tarjeta o transferencia",
-      },
-      note: "Las ventas y devoluciones mueven el stock del almacén de la caja y contabilizan el coste de ventas (COGS) con reglas configurables para stock negativo. Al cerrar se cuadra el efectivo.",
+      title: "Ten cada venta localizada",
+      subline: "Registra artículos, cobra y consulta las ventas terminadas.",
+      body: "Abre una sesión de caja y añade los artículos al pedido. Después del cobro puedes encontrar la venta en el historial por el número de recibo.",
+      cta: "Ver ventas completadas",
+    },
+    projects: {
+      title: "Mira a dónde van las horas",
+      subline:
+        "Cada tarea muestra quién trabaja en ella, la fecha límite y las horas registradas frente a lo previsto.",
+      body: "Planifica el trabajo en un tablero de tareas y apunta el tiempo sobre la marcha. Al terminar el encargo, factura las horas directamente desde el proyecto.",
+      cta: "Ver la lista de tareas",
+    },
+    employees: {
+      title: "Todo tu equipo en una lista",
+      subline:
+        "Puesto, departamento y tipo de contrato de cada persona que trabaja contigo.",
+      body: "Da de alta al personal, agrúpalo por departamento y aprueba las solicitudes de vacaciones. Solo tiene acceso quien de verdad lo necesita.",
+      cta: "Ver la lista del equipo",
+    },
+    salesOrders: {
+      title: "Vendido pero sin facturar",
+      subline:
+        "Cada pedido muestra la fecha de entrega y si ya está facturado.",
+      body: "Convierte un presupuesto aceptado en pedido, entrégalo y factura lo que ha salido. Ninguna entrega se queda sin factura.",
+      cta: "Ver pedidos abiertos",
+    },
+    contacts: {
+      title: "Cada cliente y proveedor, una sola vez",
+      subline: "Una lista con dirección, NIF, plazo de pago y datos bancarios.",
+      body: "Clientes y proveedores comparten la misma lista, así que las facturas de venta y de compra usan siempre los mismos datos. Filtra por tipo para ver solo una parte.",
+      cta: "Ver la lista de contactos",
+    },
+    purchasing: {
+      title: "Pide a proveedores y sigue la entrega",
+      subline:
+        "Cada pedido de compra muestra el proveedor, el importe y cuándo llega la mercancía.",
+      body: "Envía el pedido, registra la entrada cuando llegue y asocia la factura del proveedor. De un vistazo ves lo que sigue en camino.",
+      cta: "Ver pedidos de compra",
+    },
+    expenses: {
+      title: "Entran los tiques, sale el reembolso",
+      subline:
+        "El equipo entrega tiques, tú los apruebas y la contabilidad y el pago siguen solos.",
+      body: "Un empleado agrupa sus tiques en una nota de gastos. Tú la apruebas o la rechazas, la contabilizas y la marcas como reembolsada.",
+      cta: "Ver notas de gastos",
+    },
+    tax: {
+      title: "La declaración de IVA, ya sumada",
+      subline:
+        "IVA repercutido, IVA soportado y lo que debes, a partir de tus asientos.",
+      body: "Elige el periodo y las cifras ya están. Los países con perfil propio tienen el modelo oficial; el resto, un resumen claro por tipo.",
+      cta: "Revisar las cifras de IVA",
+    },
+    products: {
+      title: "Una sola lista de precios",
+      subline:
+        "Productos, servicios y precios, los mismos en facturas y en caja.",
+      body: "Fija el precio una vez y aparece en presupuestos, facturas y en el mostrador. Servicios como el montaje se facturan por horas.",
+      cta: "Ver los productos",
     },
     inventory: {
-      title: "Inventario",
-      body: "Almacenes, entradas, salidas y ajustes, traspasos entre ubicaciones. Cada movimiento queda en un registro inalterable, con quién lo hizo.",
+      title: "Mira lo que queda antes de prometer",
+      subline:
+        "En stock, reservado, pedido y disponible para cada artículo, con aviso de stock bajo.",
+      body: "El stock se mueve al recibir, vender o trasladar mercancía. Los artículos por debajo del punto de pedido saltan a la vista.",
+      cta: "Ver existencias",
+    },
+    documents: {
+      title: "Cada papel junto a su registro",
+      subline:
+        "Pedidos firmados, albaranes y facturas de proveedor, archivados con el registro al que pertenecen.",
+      body: "Adjunta un archivo a un pedido, una factura o un contacto y encuéntralo después en una sola lista. Si tu gestor pide algo, filtra por tipo de registro.",
+      cta: "Ver la lista de archivos",
+    },
+    notifications: {
+      title: "Avisos antes de que venza el plazo",
+      subline:
+        "Una nota antes de que termine un contrato con un cliente o empiece el preaviso.",
+      body: "Las notificaciones reúnen lo que necesita tu atención, con las no leídas arriba. Decides a tiempo y no cuando ya es tarde.",
+      cta: "Ver las notificaciones",
+    },
+    support: {
+      title: "Ayuda cuando te atascas",
+      subline:
+        "Pregunta a nuestro equipo y sigue el ticket hasta que quede resuelto.",
+      body: "Cada pregunta se convierte en un ticket con todo su historial. Ves al momento cuando una respuesta te espera.",
+      cta: "Ver la lista de tickets",
+    },
+    settings: {
+      title: "Los datos de tu empresa, en un sitio",
+      subline:
+        "Nombre, NIF-IVA, país, moneda y contacto que usan tus documentos.",
+      body: "Rellena el perfil de empresa una vez y cada factura e informe lo usará. Los miembros del equipo y los campos propios están en la misma app.",
+      cta: "Ver el perfil de empresa",
+    },
+    chat: {
+      title: "Pregunta en vez de hacer clic",
+      subline:
+        "Pregunta con tus palabras y la IA ejecuta la herramienta adecuada por ti.",
+      body: "Aquí alguien pregunta qué facturas siguen pendientes y recibe la lista real de facturas. Elige modelos convencionales, abiertos o sin censura, con el filtro que quieras.",
+      cta: "Ver el chat",
     },
   },
-  suite: {
-    eyebrow: "Alrededor de las cuentas",
-    title: "El resto de la empresa, en la misma app.",
-    intro:
-      "Un inicio de sesión, una base de datos, un panel. Nada de sincronizar cinco suscripciones.",
-    aiLabel: "Cualquier modelo",
-    toolCount: "{{count}} acciones",
-    cards: {
-      crm: {
-        title: "CRM y leads",
-        body: "Importa contactos desde CSV, sigue oportunidades y prospección, exporta cuando quieras.",
-      },
-      newsletter: {
-        title: "Newsletter y campañas",
-        body: "Doble opt-in, baja con un clic, gestión de rebotes, secuencias de email.",
-      },
-      messaging: {
-        title: "Bandeja de entrada y mensajería",
-        body: "Tu correo por IMAP y SMTP, más SMS, Telegram y WhatsApp Business.",
-      },
-      payments: {
-        title: "Cobro de suscripciones",
-        body: "Cobros con Stripe y cripto, webhooks y reembolsos para planes de suscripción.",
-      },
-      team: {
-        title: "Empresas y roles",
-        body: "Varias empresas en una instancia. Invita a tu equipo como propietario, admin, contable, miembro o lector.",
-      },
-      ai: {
-        title: "Agentes programados",
-        body: "Los agentes ejecutan informes y controles según un calendario. Con tu cuenta de {{appName}} o tu propia clave de proveedor.",
-      },
+  groups: {
+    sell: {
+      label: "Ventas",
+      title: "Cierra el encargo y cobra",
+      intro:
+        "Sigue cada oportunidad, ten a todos los clientes en una sola lista de contactos y convierte los pedidos entregados en facturas.",
+    },
+    buy: {
+      label: "Compras",
+      title: "Pide, recibe, paga",
+      intro:
+        "Envía pedidos a tus proveedores, registra sus facturas y reembolsa los tiques que te entrega tu equipo.",
+    },
+    books: {
+      label: "Dinero y contabilidad",
+      title: "Cifras listas para Hacienda",
+      intro:
+        "Concilia los movimientos del banco con facturas, consulta la cuenta de resultados y revisa el IVA con los mismos asientos.",
+    },
+    shop: {
+      label: "Tienda y almacén",
+      title: "Caja y existencias que cuadran",
+      intro:
+        "Cobra en el mostrador, mantén una única lista de productos para tienda y facturas y mira qué queda en el almacén.",
+    },
+    team: {
+      label: "Equipo y proyectos",
+      title: "Organiza el trabajo, informa al equipo",
+      intro:
+        "Tareas y horas por proyecto, fichas del personal con vacaciones, todos los documentos adjuntos y las consultas de clientes pendientes.",
+    },
+    workspace: {
+      label: "Siempre a mano",
+      title: "Chat y ajustes incluidos",
+      intro:
+        "Pregunta a un modelo de IA cuando te atasques y gestiona perfil, acceso y facturación en un solo sitio.",
     },
   },
-  ai: {
-    eyebrow: "IA que trabaja",
-    title: "Pregunta a tus cuentas. Respuestas, no gráficos.",
-    intro:
-      "Cada operación contable es una herramienta tipada. Tu IA llama al mismo código que los botones del panel, con los mismos controles.",
-    points: {
-      chat: "Pregunta con tus palabras. El modelo ejecuta el informe y te lo explica.",
-      cli: "Automatiza el cierre de mes desde la terminal. Cada herramienta es un comando CLI.",
-      mcp: "Claude Code, Cursor y Codex llegan a las mismas herramientas por MCP.",
-      permissions:
-        "Un agente actúa como el usuario que lo lanza. Mismo rol en la empresa, mismos controles.",
+  coverage: {
+    title: "Disponibilidad según el país",
+    tax: {
+      title: "Perfiles fiscales locales",
+      body: "Hay perfiles con reglas de IVA y formatos de informes propios para {{countries}}. Para los demás países se usa un perfil general.",
     },
-    demo: {
-      label: "Ejemplo",
-      question: "¿Quién nos debe dinero y con cuánto retraso?",
-      tool: "Antigüedad de cobros",
-      answer:
-        "Tres clientes van con retraso, 4.180 EUR en total. El saldo mayor, 2.380 EUR, lleva 47 días vencido. ¿Te paso los números de factura?",
+    einvoice: {
+      title: "Facturas electrónicas",
+      body: "Descarga archivos XML en formato Peppol o XRechnung. Puedes probar el envío de Peppol de forma local. Para entregar una factura real por su red necesitas un proveedor activo.",
     },
-    tabs: {
-      cli: "CLI",
-      mcp: "MCP",
-    },
-  },
-  compare: {
-    eyebrow: "La diferencia",
-    title: "El típico software contable SaaS frente a tu propio servidor.",
-    intro:
-      "Las herramientas en la nube son cómodas. Esto es lo que cedes a cambio, y donde todavía ganan.",
-    colSaas: "Software contable SaaS típico",
-    colUs: "{{appName}}, autoalojado",
-    colSaasShort: "SaaS",
-    colUsShort: "Autoalojado",
-    rows: {
-      data: {
-        label: "Dónde viven tus cuentas",
-        saas: "En su nube, con sus condiciones",
-        us: "En tu servidor, en tu Postgres",
-      },
-      seats: {
-        label: "Precio por usuario",
-        saas: "Cuota mensual por puesto",
-        us: "Sin cuotas por puesto. Pagas el hosting y la IA que uses.",
-      },
-      ai: {
-        label: "IA",
-        saas: "Como extra, o nada",
-        us: "Cada función es una herramienta de IA, con cualquier modelo",
-      },
-      code: {
-        label: "Código fuente",
-        saas: "Cerrado",
-        us: "Abierto en GitHub",
-      },
-      missing: {
-        label: "Te falta una función",
-        saas: "Esperar a su hoja de ruta",
-        us: "Constrúyela: un archivo de definición",
-      },
-      exit: {
-        label: "Irte",
-        saas: "Exportar lo que te dejen",
-        us: "Ya es tu base de datos",
-      },
-      filings: {
-        label: "Conexión bancaria y declaraciones",
-        saas: "Muchas veces incluidas",
-        us: "Incluidas: conexión Enable Banking, importación de extractos (CAMT.053, MT940, CSV) y conciliación, más exportaciones DE UStVA/EÜR, AT UVA, SK DPH/KV e IVA genérico.",
-      },
-      hosting: {
-        label: "Mantenimiento",
-        saas: "Lo hacen por ti",
-        us: "Lo gestionas tú. Te ayudamos si lo pides.",
-      },
+    banks: {
+      title: "Conexión con el banco",
+      body: "Enable Banking muestra los bancos disponibles según el país y el tipo de cuenta. Busca tu cuenta particular o de empresa en el menú de conexión. Si no está disponible, importa un extracto.",
     },
   },
   start: {
-    eyebrow: "Instalación",
-    title: "Tres comandos. Después, crea tu empresa.",
+    title: "Prepara el sistema de tu negocio",
     intro:
-      "Clona, instala, arranca. El asistente configura el acceso de admin y la IA. Luego añades tu empresa en el panel. Alemania, Austria o Eslovaquia: plan contable, tipos de IVA, caja y cuenta bancaria en un paso. En otros países: un plan IFRS genérico como base.",
-    terminalTitle: "Arranca tu instancia",
-    guide: "Guía completa de autoalojamiento",
-    developers: "Crea tus propios módulos",
-    dpaIntro:
-      "¿Usas nuestra versión alojada con datos de clientes o empleados?",
-    dpaLink: "Contrato de encargo del tratamiento (art. 28 RGPD)",
-  },
-  code: {
-    copy: "Copiar",
-    copied: "Copiado",
-    wrap: "Ajustar líneas",
+      "Puedes instalar el programa en tu propio servidor. Si también quieres usar el chat y las herramientas de IA de unbottled.ai, consulta sus planes de créditos aparte.",
+    selfHostTitle: "Software en tu servidor",
+    selfHostBody:
+      "La instalación en tu servidor no tiene coste de licencia. El alojamiento y los servicios externos que conectes pueden tener su propio coste.",
+    selfHostCta: "Consultar la guía de instalación",
+    plansTitle: "Planes de IA opcionales",
+    plansBody:
+      "El plan de IA {{plan}} cuesta {{price}} al mes. En la página de precios puedes consultar los créditos y las formas de facturación.",
+    plansCta: "Comparar planes de IA",
   },
   help: {
-    title: "¿Vas a mudar una empresa aquí?",
-    description:
-      "Ayuda con la instalación, migración de datos, módulos a medida. Cada mensaje lo lee una persona.",
+    title: "¿Dudas sobre la instalación?",
+    body: "Cuéntanos en qué país trabajas y qué facturas, extractos o informes necesitas gestionar.",
+  },
+  sample: {
+    account: "Cuenta de empresa",
+    sales: "Venta de muebles",
+    materials: "Materiales y suministros",
+    stage: "Presupuesto enviado",
+    opportunity: "Muebles de comedor",
+    terminal: "Caja de la tienda",
+    project: "Showroom Casa Riva",
+    taskTable: "Fabricar la mesa de roble",
+    taskDelivery: "Entregar y montar",
+    carpenter: "Carpintero",
+    shopAssistant: "Dependienta",
+    workshop: "Taller",
+    shop: "Tienda",
+    expenseTrip: "Feria de la madera, tren y hotel",
+    expenseSupplies: "Cola y papel de lija",
+    productTable: "Mesa de comedor de roble",
+    productBench: "Banco de roble",
+    unitPiece: "unidad",
+    unitHour: "hora",
+    stockBoards: "Tablas de roble, 27 mm",
+    warehouse: "Almacén del taller",
+    documentSigned: "Firmado por el cliente",
+    documentDelivery: "Albarán adjunto",
+    notifyEndingTitle: "El contrato de servicio con Casa Riva termina pronto",
+    notifyEndingBody: "Vence el 31 de enero. Renuévalo o déjalo terminar.",
+    notifyNoticeTitle: "Empieza el preaviso de Atelier Nora",
+    notifyNoticeBody:
+      "Cancélalo antes del 15 de enero si no quieres que se renueve.",
+    ticketTitle: "¿Cómo añado un segundo almacén?",
+    ticketReply:
+      "Abre Inventario, luego Ajustes y Almacenes, y añade allí el nuevo.",
+    chatQuestion: "¿Qué facturas de clientes siguen pendientes?",
   },
 };

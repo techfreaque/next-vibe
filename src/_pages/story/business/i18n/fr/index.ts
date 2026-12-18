@@ -2,248 +2,273 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Comptabilité, CRM et IA auto-hébergés | {{appName}}",
+    title: "Comptabilité et gestion d’entreprise avec {{appName}}",
+    category: "Logiciel de gestion",
     description:
-      "Comptabilité, facturation, achats, stock, caisse, CRM et newsletters dans une app open source sur votre serveur. Chaque fonction sert d'outil à votre IA.",
-    category: "Entreprise",
-    imageAlt: "{{appName}} auto-hébergé : comptabilité, CRM et IA",
-    keywords:
-      "logiciel de comptabilité auto-hébergé, ERP open source, comptabilité open source, comptabilité en partie double, logiciel de facturation, comptabilité IA, CRM auto-hébergé, {{appName}}",
+      "Facturation, factures fournisseurs, rapprochement bancaire, comptabilité, TVA, CRM, caisse, stock, projets et personnel réunis dans la suite next-vibe, sur votre propre serveur.",
   },
   hero: {
-    badge: "Suite de gestion open source",
-    title: "Vos comptes. Votre serveur.",
-    titleHighlight: "L'IA incluse.",
+    label: "Comptabilité et gestion d’entreprise",
+    title: "Vos soirées valent mieux que ça",
     subtitle:
-      "Comptabilité en partie double, facturation, achats, stock, caisse, CRM et newsletters dans une seule app open source. Elle tourne sur votre serveur. Chaque fonction est un outil que votre IA sait utiliser.",
-    ctaStart: "L'installer chez vous",
-    ctaGithub: "Voir sur GitHub",
-    shotAlt: "Balance générale d'une société de démo : débit égal crédit",
-    stats: {
-      actions: "actions que votre IA peut lancer",
-      reports: "rapports en direct du grand livre",
-      charts: "plans comptables : SKR03, ÖKR, SK, IFRS",
-      languages: "langues intégrées",
-    },
+      "Vous avez fermé boutique. Il reste pourtant à envoyer les factures, trier celles des fournisseurs, pointer les paiements et préparer les chiffres pour la TVA.",
+    demo: "Visiter l’entreprise exemple",
+    start: "Voir comment démarrer",
   },
-  trialBalance: {
-    sample: "Extrait du rapport · {{date}} · EUR",
-    account: "Compte",
-    debit: "Débit",
-    credit: "Crédit",
-    bank: "Banque",
-    sales: "Ventes",
-    wages: "Salaires",
-    total: "Total du rapport",
-    open: "Voir le rapport complet",
+  launcher: {
+    hint: "Touchez une appli pour y aller",
   },
-  ledger: {
-    eyebrow: "La compta",
-    title: "Partie double. Sans exception.",
+  workflow: {
+    title: "De la vente aux comptes",
     intro:
-      "Factures clients, factures fournisseurs, paiements et ventes en caisse arrivent seuls dans le grand livre, y compris les écritures multidevises avec taux quotidiens BCE, écarts de change réalisés et réévaluation de fin de période. Débit égal crédit, sinon rien n'est comptabilisé.",
-    points: {
-      balanced: {
-        title: "Équilibrée ou refusée",
-        body: "Chaque écriture exige au moins deux lignes et un équilibre exact. Vérifié à la création, à la validation et à l'extourne.",
-      },
-      final: {
-        title: "Validée, c'est définitif",
-        body: "Aucune retouche en douce. Une erreur se corrige par une extourne qui reprend l'original et y renvoie.",
-      },
-      periods: {
-        title: "Des périodes qui se clôturent",
-        body: "Les écritures doivent tomber dans une période ouverte. Pas de clôture tant qu'il reste des brouillons, et l'auteur est enregistré.",
-      },
-      templates: {
-        title: "Partez de votre pays",
-        body: "Allemagne (SKR03), Autriche (ÖKR) ou Slovaquie (SK) : taux de TVA, caisse et compte bancaire inclus. Ailleurs : un plan comptable IFRS générique, vous ajoutez vos taux.",
-      },
+      "Toutes les applis du lanceur ci-dessus, classées selon le travail qu’elles font. Les exemples reprennent les vrais écrans avec les données d’un atelier de meubles fictif.",
+    sample: "Données fictives · Lecture seule",
+  },
+  features: {
+    invoices: {
+      title: "Repérez les factures à encaisser",
+      subline:
+        "Établissez vos factures et voyez quels clients ont encore un solde à régler.",
+      body: "Transformez un devis en facture, puis enregistrez les règlements au fil de l’eau. La liste indique l’échéance et le montant restant à encaisser.",
+      cta: "Voir les factures à encaisser",
     },
-    reportsLabel: "Rapports, en direct depuis le grand livre",
+    bills: {
+      title: "Gardez les échéances en vue",
+      subline:
+        "Retrouvez les factures fournisseurs, les dates de paiement et les soldes sur un seul écran.",
+      body: "Saisissez la facture et validez-la avant de la comptabiliser. Avant un virement, vérifiez le montant exact qu’il reste à payer.",
+      cta: "Vérifier les soldes fournisseurs",
+    },
+    bank: {
+      title: "Pointez les paiements sans chercher",
+      subline:
+        "Associez les mouvements bancaires aux factures clients et fournisseurs.",
+      body: "Importez un relevé ou récupérez les opérations d’une banque compatible. Vérifiez les pièces proposées avant de valider le rapprochement.",
+      cta: "Examiner les opérations fictives",
+    },
     reports: {
-      balanceSheet: "Bilan",
-      profitLoss: "Compte de résultat",
-      trialBalance: "Balance générale",
-      aging: "Balance âgée clients",
-      vat: "Rapport de TVA",
-      payablesAging: "Balance âgée fournisseurs",
-      journalExport: "Export CSV du journal",
-      taxFilings:
-        "Déclarations fiscales par pays (DE UStVA/EÜR, AT UVA, SK DPH/KV, TVA générique)",
+      title: "Voyez ce que vous gagnez",
+      subline:
+        "Retrouvez vos produits, vos charges et votre résultat sur la période choisie.",
+      body: "Les rapports reprennent les écritures déjà comptabilisées. Au moment de clôturer le mois, consultez le bilan ou le relevé de TVA.",
+      cta: "Consulter le compte de résultat",
     },
-    shotAlt:
-      "Factures fournisseurs avec statut et montants dans l'admin de {{appName}}",
-  },
-  flows: {
-    eyebrow: "Entrées et sorties",
-    title: "Du devis au grand livre, sans ressaisie.",
-    intro:
-      "Chaque document devient le suivant en une action. La comptabilisation se fait en chemin.",
-    posted: "Comptabilisé",
-    sales: {
-      title: "Ventes",
-      steps: {
-        estimate: "Devis",
-        invoice: "Facture",
-        payment: "Paiement enregistré",
-      },
-      note: "Avoirs, factures PDF avec ZUGFeRD et QR code de paiement, envoi par e-mail avec journal de livraison, facturation récurrente et liens de paiement Stripe.",
-    },
-    purchasing: {
-      title: "Achats",
-      steps: {
-        order: "Bon de commande",
-        receipt: "Réception",
-        bill: "Facture fournisseur",
-        payment: "Réglée",
-      },
-      note: "Fournisseurs avec taux de TVA par défaut. Livraisons partielles suivies ligne par ligne. Les réceptions entrent en stock.",
+    crm: {
+      title: "Relancez au bon moment",
+      subline:
+        "Suivez les ventes en cours et les dates auxquelles reprendre contact.",
+      body: "Notez ce que souhaite chaque client et faites avancer la vente d’une étape à l’autre. Créez le devis directement depuis l’opportunité quand le client est prêt.",
+      cta: "Examiner les ventes en cours",
     },
     pos: {
-      title: "Caisse",
-      steps: {
-        session: "Ouvrir la caisse",
-        order: "Encaisser",
-        payment: "Espèces, carte ou virement",
-      },
-      note: "Les ventes et remboursements déduisent le stock de l'entrepôt de la caisse et comptabilisent le coût des ventes (COGS) avec règle de stock négatif configurable. La clôture vérifie les espèces.",
+      title: "Retrouvez chaque vente en caisse",
+      subline:
+        "Ajoutez vos articles, encaissez et consultez les ventes déjà terminées.",
+      body: "Ouvrez une session de caisse et saisissez les articles vendus. Après l’encaissement, retrouvez la vente dans l’historique à partir du numéro de ticket.",
+      cta: "Voir les ventes encaissées",
+    },
+    projects: {
+      title: "Voyez où passent les heures",
+      subline:
+        "Chaque tâche indique qui s’en occupe, l’échéance et les heures saisies par rapport au prévu.",
+      body: "Organisez le travail sur un tableau de tâches et saisissez le temps au fil de l’eau. Une fois le chantier terminé, facturez les heures directement depuis le projet.",
+      cta: "Voir la liste des tâches",
+    },
+    employees: {
+      title: "Toute l’équipe sur une liste",
+      subline:
+        "Poste, service et type de contrat de chaque personne qui travaille pour vous.",
+      body: "Ajoutez vos salariés, rangez-les par service et validez les demandes de congés. Seuls ceux qui en ont besoin reçoivent un accès.",
+      cta: "Voir la liste de l’équipe",
+    },
+    salesOrders: {
+      title: "Vendu, mais pas encore facturé ?",
+      subline:
+        "Chaque commande affiche sa date de livraison et indique si elle est facturée.",
+      body: "Transformez un devis accepté en commande, livrez et facturez ce qui est parti. Aucune livraison ne reste sans facture.",
+      cta: "Voir les commandes en cours",
+    },
+    contacts: {
+      title: "Chaque client et fournisseur, une seule fois",
+      subline:
+        "Une liste avec adresse, numéro de TVA, délai de paiement et coordonnées bancaires.",
+      body: "Clients et fournisseurs partagent la même liste : factures de vente et d’achat reprennent toujours les mêmes données. Un filtre n’affiche qu’un côté.",
+      cta: "Parcourir les contacts",
+    },
+    purchasing: {
+      title: "Commandez et suivez les livraisons",
+      subline:
+        "Chaque bon de commande indique le fournisseur, le montant et la date d’arrivée.",
+      body: "Envoyez la commande, enregistrez la réception et rattachez la facture du fournisseur. Vous voyez d’un coup d’œil ce qui est encore en route.",
+      cta: "Voir les bons de commande",
+    },
+    expenses: {
+      title: "Les justificatifs entrent, l’argent revient",
+      subline:
+        "L’équipe remet ses justificatifs, vous validez, la compta et le remboursement suivent.",
+      body: "Un salarié regroupe ses justificatifs dans une note de frais. Vous la validez ou la refusez, la comptabilisez et la marquez remboursée.",
+      cta: "Voir les notes de frais",
+    },
+    tax: {
+      title: "La déclaration de TVA, déjà calculée",
+      subline:
+        "TVA collectée, TVA déductible et montant dû, à partir de vos écritures.",
+      body: "Choisissez la période, les chiffres sont là. Les pays dotés d’un profil intégré ont le formulaire officiel, les autres un récapitulatif clair par taux.",
+      cta: "Vérifier les chiffres de TVA",
+    },
+    products: {
+      title: "Une seule liste de prix",
+      subline:
+        "Produits, prestations et prix, identiques sur les factures et en caisse.",
+      body: "Fixez le prix une fois et il apparaît sur le devis, la facture et au comptoir. Les prestations comme le montage se facturent à l’heure.",
+      cta: "Voir les produits",
     },
     inventory: {
-      title: "Stock",
-      body: "Entrepôts, entrées, sorties et ajustements, transferts entre sites. Chaque mouvement entre dans un journal non modifiable, avec son auteur.",
+      title: "Vérifiez le stock avant de promettre",
+      subline:
+        "En stock, réservé, commandé et disponible pour chaque article, avec alerte de stock bas.",
+      body: "Le stock bouge à chaque réception, vente ou transfert. Les articles sous leur seuil de réapprovisionnement ressortent tout de suite.",
+      cta: "Voir les niveaux de stock",
+    },
+    documents: {
+      title: "Chaque pièce à côté de son dossier",
+      subline:
+        "Commandes signées, bons de livraison et factures fournisseurs, classés avec le bon enregistrement.",
+      body: "Joignez un fichier à une commande, une facture ou un contact et retrouvez-le dans une seule liste. Quand l’expert-comptable demande une pièce, filtrez par type.",
+      cta: "Voir la liste des fichiers",
+    },
+    notifications: {
+      title: "Un rappel avant l’échéance",
+      subline:
+        "Une alerte avant la fin d’un contrat client ou le début du préavis.",
+      body: "Les notifications regroupent ce qui demande votre attention, les non lues en haut. Vous décidez à temps, pas après coup.",
+      cta: "Voir les notifications",
+    },
+    support: {
+      title: "De l’aide quand ça coince",
+      subline:
+        "Posez votre question à notre équipe et suivez le ticket jusqu’à la solution.",
+      body: "Chaque question devient un ticket avec tout son historique. Vous voyez tout de suite quand une réponse vous attend.",
+      cta: "Voir la liste des tickets",
+    },
+    settings: {
+      title: "Les infos de votre entreprise, au même endroit",
+      subline:
+        "Nom, numéro de TVA, pays, devise et coordonnées utilisés par vos documents.",
+      body: "Renseignez le profil une fois et chaque facture et rapport s’en sert. Les membres de l’équipe et les champs personnalisés sont dans la même appli.",
+      cta: "Voir le profil de l’entreprise",
+    },
+    chat: {
+      title: "Demandez au lieu de cliquer",
+      subline:
+        "Posez votre question avec vos mots, l’IA lance le bon outil pour vous.",
+      body: "Ici, quelqu’un demande quelles factures sont encore impayées et reçoit la vraie liste des factures. Choisissez des modèles grand public, ouverts ou non censurés, avec le filtrage que vous voulez.",
+      cta: "Voir le chat",
     },
   },
-  suite: {
-    eyebrow: "Autour de la compta",
-    title: "Le reste de l'entreprise, dans la même app.",
-    intro:
-      "Un login, une base de données, un admin. Plus de synchronisation entre cinq abonnements.",
-    aiLabel: "Tout modèle",
-    toolCount: "{{count}} actions",
-    cards: {
-      crm: {
-        title: "CRM et prospects",
-        body: "Import de contacts en CSV, suivi des affaires et de la prospection, export à tout moment.",
-      },
-      newsletter: {
-        title: "Newsletter et campagnes",
-        body: "Double opt-in, désinscription en un clic, gestion des rebonds, séquences d'e-mails.",
-      },
-      messaging: {
-        title: "Boîte de réception et messagerie",
-        body: "Votre boîte mail via IMAP et SMTP, plus SMS, Telegram et WhatsApp Business.",
-      },
-      payments: {
-        title: "Facturation d'abonnements",
-        body: "Paiement par Stripe et crypto, webhooks et remboursements pour des offres d'abonnement.",
-      },
-      team: {
-        title: "Sociétés et rôles",
-        body: "Plusieurs sociétés sur une instance. Invitez l'équipe comme propriétaire, admin, comptable, membre ou lecteur.",
-      },
-      ai: {
-        title: "Agents planifiés",
-        body: "Des agents lancent rapports et contrôles selon un planning. Avec votre compte {{appName}} ou votre propre clé de fournisseur.",
-      },
+  groups: {
+    sell: {
+      label: "Vente",
+      title: "Décrochez le chantier, encaissez",
+      intro:
+        "Suivez chaque affaire, gardez tous vos clients dans une seule liste de contacts et transformez les commandes livrées en factures.",
+    },
+    buy: {
+      label: "Achats",
+      title: "Commander, réceptionner, payer",
+      intro:
+        "Envoyez vos commandes aux fournisseurs, enregistrez leurs factures et remboursez les notes de frais de l’équipe.",
+    },
+    books: {
+      label: "Trésorerie et compta",
+      title: "Des chiffres prêts pour les impôts",
+      intro:
+        "Rapprochez les paiements bancaires des factures, lisez votre compte de résultat et vérifiez la TVA à partir des mêmes écritures.",
+    },
+    shop: {
+      label: "Boutique et stock",
+      title: "Une caisse et un stock qui tombent juste",
+      intro:
+        "Encaissez au comptoir, gardez une seule liste de produits pour la boutique et les factures, et voyez ce qui reste en réserve.",
+    },
+    team: {
+      label: "Équipe et projets",
+      title: "Planifiez, tenez l’équipe informée",
+      intro:
+        "Tâches et heures par projet, fiches du personnel avec congés, tous les documents joints et les demandes clients en attente.",
+    },
+    workspace: {
+      label: "Toujours sous la main",
+      title: "Chat et réglages inclus",
+      intro:
+        "Interrogez un modèle d’IA quand vous bloquez, et gérez profil, connexion et facturation au même endroit.",
     },
   },
-  ai: {
-    eyebrow: "Une IA qui travaille",
-    title: "Interrogez vos comptes. Des réponses, pas des graphiques.",
-    intro:
-      "Chaque action comptable est un outil typé. Votre IA appelle le même code que les boutons de l'admin, avec les mêmes contrôles.",
-    points: {
-      chat: "Demandez avec vos mots. Le modèle lance le rapport et l'explique.",
-      cli: "Scriptez la clôture du mois depuis le terminal. Chaque outil est une commande CLI.",
-      mcp: "Claude Code, Cursor et Codex accèdent aux mêmes outils via MCP.",
-      permissions:
-        "Un agent agit au nom de l'utilisateur qui le lance. Même rôle dans la société, mêmes contrôles.",
+  coverage: {
+    title: "Disponibilité selon le pays",
+    tax: {
+      title: "Profils fiscaux locaux",
+      body: "Des profils prévoient les règles de TVA et les modèles de rapports de ces pays : {{countries}}. Un profil général s’applique ailleurs.",
     },
-    demo: {
-      label: "Exemple",
-      question: "Qui nous doit de l'argent, et avec quel retard ?",
-      tool: "Balance âgée clients",
-      answer:
-        "Trois clients sont en retard, 4 180 EUR au total. Le plus gros, 2 380 EUR, a 47 jours de retard. Je vous donne les numéros de facture ?",
+    einvoice: {
+      title: "Factures électroniques",
+      body: "Exportez vos fichiers XML au format Peppol ou XRechnung. L’envoi Peppol peut être testé en local. Pour envoyer une vraie facture sur le réseau Peppol, il faut un prestataire actif.",
     },
-    tabs: {
-      cli: "CLI",
-      mcp: "MCP",
-    },
-  },
-  compare: {
-    eyebrow: "La différence",
-    title: "Logiciel comptable SaaS typique ou votre propre serveur.",
-    intro:
-      "Les outils hébergés sont pratiques. Voici ce que vous cédez en échange, et là où ils gagnent encore.",
-    colSaas: "Logiciel comptable SaaS typique",
-    colUs: "{{appName}}, auto-hébergé",
-    colSaasShort: "SaaS",
-    colUsShort: "Auto-hébergé",
-    rows: {
-      data: {
-        label: "Où vivent vos comptes",
-        saas: "Dans leur cloud, à leurs conditions",
-        us: "Sur votre serveur, dans votre Postgres",
-      },
-      seats: {
-        label: "Prix par utilisateur",
-        saas: "Abonnement mensuel par poste",
-        us: "Pas de frais par poste. Vous payez l'hébergement et l'IA que vous utilisez.",
-      },
-      ai: {
-        label: "IA",
-        saas: "En option, ou absente",
-        us: "Chaque fonction est un outil IA, avec n'importe quel modèle",
-      },
-      code: {
-        label: "Code source",
-        saas: "Fermé",
-        us: "Ouvert sur GitHub",
-      },
-      missing: {
-        label: "Une fonction manque",
-        saas: "Attendre la feuille de route",
-        us: "La construire : un fichier de définition",
-      },
-      exit: {
-        label: "Partir",
-        saas: "Exporter ce qu'ils autorisent",
-        us: "C'est déjà votre base de données",
-      },
-      filings: {
-        label: "Flux bancaires et déclarations",
-        saas: "Souvent intégrés",
-        us: "Intégrés : flux Enable Banking, import de relevés (CAMT.053, MT940, CSV) et rapprochement, plus exports DE UStVA/EÜR, AT UVA, SK DPH/KV et TVA générique.",
-      },
-      hosting: {
-        label: "Exploitation",
-        saas: "Gérée pour vous",
-        us: "Vous l'exploitez. On aide si vous demandez.",
-      },
+    banks: {
+      title: "Connexions bancaires",
+      body: "Enable Banking affiche les banques disponibles selon le pays et le type de compte. Consultez le menu de connexion pour votre compte professionnel ou personnel. Si votre banque n’y figure pas, importez un relevé.",
     },
   },
   start: {
-    eyebrow: "Installation",
-    title: "Trois commandes. Puis créez votre société.",
+    title: "Installez la suite pour votre entreprise",
     intro:
-      "Cloner, installer, lancer. L'assistant règle le compte admin et l'IA. Ensuite, ajoutez votre société dans l'admin. Allemagne, Autriche ou Slovaquie : plan comptable, taux de TVA, caisse et compte bancaire en une étape. Ailleurs : un plan IFRS générique comme base.",
-    terminalTitle: "Lancer votre instance",
-    guide: "Guide complet d'auto-hébergement",
-    developers: "Créer vos propres modules",
-    dpaIntro:
-      "Vous utilisez notre version hébergée avec des données de clients ou de salariés ?",
-    dpaLink: "Accord de sous-traitance (art. 28 RGPD)",
-  },
-  code: {
-    copy: "Copier",
-    copied: "Copié",
-    wrap: "Retour à la ligne",
+      "La suite de gestion s’installe sur votre serveur. Si vous voulez aussi le chat et les outils d’IA d’unbottled.ai, ils ont leurs propres offres de crédits.",
+    selfHostTitle: "Le logiciel sur votre serveur",
+    selfHostBody:
+      "L’installation sur votre serveur est sans frais de licence. L’hébergement et les services externes peuvent entraîner des frais distincts.",
+    selfHostCta: "Voir le guide d’installation",
+    plansTitle: "Offres d’IA facultatives",
+    plansBody:
+      "L’offre d’IA {{plan}} coûte {{price}} par mois. La page des tarifs indique les crédits inclus et les options de facturation.",
+    plansCta: "Comparer les offres d’IA",
   },
   help: {
-    title: "Vous y migrez une entreprise ?",
-    description:
-      "Aide à l'installation, reprise de données, modules sur mesure. Un humain lit chaque message.",
+    title: "Une question sur l’installation ?",
+    body: "Indiquez le pays où vous exercez et les factures, relevés bancaires ou rapports dont vous avez besoin.",
+  },
+  sample: {
+    account: "Compte professionnel",
+    sales: "Vente de meubles",
+    materials: "Matériaux et fournitures",
+    stage: "Devis envoyé",
+    opportunity: "Mobilier de salle à manger",
+    terminal: "Caisse du magasin",
+    project: "Showroom Casa Riva",
+    taskTable: "Fabriquer la table en chêne",
+    taskDelivery: "Livrer et monter",
+    carpenter: "Menuisier",
+    shopAssistant: "Vendeuse",
+    workshop: "Atelier",
+    shop: "Boutique",
+    expenseTrip: "Salon du bois, train et hôtel",
+    expenseSupplies: "Colle et papier de verre",
+    productTable: "Table de salle à manger en chêne",
+    productBench: "Banc en chêne",
+    unitPiece: "pièce",
+    unitHour: "heure",
+    stockBoards: "Planches de chêne, 27 mm",
+    warehouse: "Réserve de l’atelier",
+    documentSigned: "Signé par le client",
+    documentDelivery: "Bon de livraison joint",
+    notifyEndingTitle: "Le contrat de service Casa Riva se termine bientôt",
+    notifyEndingBody:
+      "Il prend fin le 31 janvier. Renouvelez-le ou laissez-le expirer.",
+    notifyNoticeTitle: "Le préavis pour Atelier Nora commence",
+    notifyNoticeBody:
+      "Résiliez avant le 15 janvier si vous ne voulez pas le reconduire.",
+    ticketTitle: "Comment ajouter un deuxième entrepôt ?",
+    ticketReply:
+      "Ouvrez Inventaire, puis Paramètres et Entrepôts, et ajoutez-y le nouveau.",
+    chatQuestion: "Quelles factures clients sont encore impayées ?",
   },
 };

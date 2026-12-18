@@ -83,7 +83,7 @@ const fallbackLauncherGroup: Record<AdminGroup, LauncherGroup> = {
   system: "system",
 };
 
-function launcherPlacement(
+export function launcherPlacement(
   category: CategoryDefinitionSerialized | undefined,
 ): {
   group: LauncherGroup;

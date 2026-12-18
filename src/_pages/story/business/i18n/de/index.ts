@@ -2,248 +2,272 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Buchhaltung, CRM und KI selbst gehostet | {{appName}}",
+    title: "Buchhaltung und Warenwirtschaft mit {{appName}}",
+    category: "Unternehmenssoftware",
     description:
-      "Buchführung, Rechnungen, Einkauf, Lager, Kasse, CRM und Newsletter in einer Open-Source-App auf deinem Server. Jede Funktion ist ein Werkzeug für deine KI.",
-    category: "Business",
-    imageAlt: "{{appName}} selbst gehostet: Buchhaltung, CRM und KI",
-    keywords:
-      "Buchhaltungssoftware selbst hosten, Open-Source-ERP, Open-Source-Buchhaltung, doppelte Buchführung, Rechnungssoftware, KI-Buchhaltung, CRM selbst hosten, SKR03, {{appName}}",
+      "Rechnungen, Eingangsrechnungen, Bankabgleich, Buchhaltung, Steuer, CRM, Kasse, Lager, Projekte und Personal in einer Unternehmenssoftware von next-vibe auf deinem eigenen Server.",
   },
   hero: {
-    badge: "Open-Source-Unternehmenssoftware",
-    title: "Deine Buchhaltung. Dein Server.",
-    titleHighlight: "KI inklusive.",
+    label: "Buchhaltung und Warenwirtschaft",
+    title: "Feierabend ohne Belegstapel",
     subtitle:
-      "Doppelte Buchführung, Rechnungen, Einkauf, Lager, Kasse, CRM und Newsletter in einer Open-Source-App. Sie läuft auf deinem Server. Jede Funktion ist ein Werkzeug, das deine KI bedienen kann.",
-    ctaStart: "Selbst betreiben",
-    ctaGithub: "Auf GitHub ansehen",
-    shotAlt: "Summen- und Saldenliste einer Demo-Firma: Soll gleich Haben",
-    stats: {
-      actions: "Aktionen, die deine KI ausführen kann",
-      reports: "Berichte, live aus dem Hauptbuch",
-      charts: "Kontenrahmen: SKR03, ÖKR, SK, IFRS",
-      languages: "Sprachen eingebaut",
-    },
+      "Der Laden ist zu. Trotzdem fehlen noch Rechnungen, Kontobewegungen müssen den Belegen zugeordnet werden und für die Umsatzsteuer brauchst du die richtigen Zahlen.",
+    demo: "Beispielbetrieb ansehen",
+    start: "Zur Einrichtung",
   },
-  trialBalance: {
-    sample: "Konten (Auszug) · {{date}} · EUR",
-    account: "Konto",
-    debit: "Soll",
-    credit: "Haben",
-    bank: "Bank",
-    sales: "Umsatz",
-    wages: "Löhne",
-    total: "Gesamtsumme",
-    open: "Vollständigen Bericht ansehen",
+  launcher: {
+    hint: "App antippen und direkt hinspringen",
   },
-  ledger: {
-    eyebrow: "Buchhaltung",
-    title: "Jede Buchung im Gleichgewicht.",
+  workflow: {
+    title: "Vom Verkauf bis zur Buchung",
     intro:
-      "Rechnungen, Eingangsrechnungen, Zahlungen und Kassenverkäufe landen von selbst im Hauptbuch, inklusive Fremdwährungsbuchungen mit täglichen EZB-Kursen, realisierten Kursdifferenzen und Stichtagsbewertung. Soll gleich Haben, sonst wird nichts gebucht.",
-    points: {
-      balanced: {
-        title: "Ausgeglichen oder abgelehnt",
-        body: "Jeder Buchungssatz braucht mindestens zwei Zeilen und exakten Ausgleich. Geprüft beim Anlegen, Buchen und Stornieren.",
-      },
-      final: {
-        title: "Gebucht ist gebucht",
-        body: "Kein stilles Ändern. Fehler korrigiert eine Stornobuchung, die das Original spiegelt und darauf verweist.",
-      },
-      periods: {
-        title: "Perioden, die schließen",
-        body: "Buchungen müssen in einer offenen Periode liegen. Abschluss nur ohne offene Entwürfe, mit Protokoll, wer abgeschlossen hat.",
-      },
-      templates: {
-        title: "Start mit deinem Land",
-        body: "Deutschland (SKR03), Österreich (ÖKR) oder Slowakei (SK): Steuersätze, Kasse und Bankkonto kommen gleich mit. Überall sonst: ein allgemeiner IFRS-Kontenrahmen, die Sätze legst du an.",
-      },
+      "Jede App aus dem Starter oben, sortiert nach der Aufgabe, die sie erledigt. Die Beispiele zeigen die echten Ansichten mit Daten einer fiktiven Möbelwerkstatt.",
+    sample: "Beispieldaten · Nur zur Ansicht",
+  },
+  features: {
+    invoices: {
+      title: "Offene Kundenrechnungen im Blick",
+      subline:
+        "Schreib Rechnungen und sieh auf einen Blick, bei wem noch eine Zahlung aussteht.",
+      body: "Mach aus einem Angebot eine Rechnung und erfasse eingehende Zahlungen. In der Rechnungsübersicht siehst du die Restbeträge und Fälligkeiten pro Kunde.",
+      cta: "Offene Rechnungen ansehen",
     },
-    reportsLabel: "Berichte, live aus dem Hauptbuch",
+    bills: {
+      title: "Fällige Zahlungen im Blick",
+      subline:
+        "Prüfe Lieferantenrechnungen, Fälligkeitstermine und offene Beträge in derselben Übersicht.",
+      body: "Erfasse Lieferantenrechnungen und gib sie zur Buchung frei. Vor der nächsten Überweisung siehst du, wie viel noch offen ist.",
+      cta: "Offene Beträge prüfen",
+    },
+    bank: {
+      title: "Kontobewegungen richtig zuordnen",
+      subline:
+        "Ordne Zahlungen den passenden Ausgangs- und Eingangsrechnungen zu.",
+      body: "Importiere einen Kontoauszug oder übernimm Umsätze von einer unterstützten Bank. Prüfe die vorgeschlagenen Zuordnungen anhand deiner Belege und bestätige sie.",
+      cta: "Beispielumsätze prüfen",
+    },
     reports: {
-      balanceSheet: "Bilanz",
-      profitLoss: "Gewinn- und Verlustrechnung",
-      trialBalance: "Summen- und Saldenliste",
-      aging: "Offene Posten nach Fälligkeit",
-      vat: "Umsatzsteuerbericht",
-      payablesAging: "Verbindlichkeiten nach Fälligkeit",
-      journalExport: "Journal-Export als CSV",
-      taxFilings:
-        "Steuermeldungen je Land (DE UStVA/EÜR, AT UVA, SK DPH/KV, allgemeine USt)",
+      title: "Was vom Umsatz bleibt",
+      subline:
+        "Sieh dir für den gewünschten Zeitraum Erträge, Aufwendungen und Ergebnis an.",
+      body: "Die Berichte greifen auf deine gebuchten Geschäftsvorfälle zu. Für den Monatsabschluss kannst du etwa die Bilanz oder den Umsatzsteuerbericht aufrufen.",
+      cta: "Gewinn- und Verlustrechnung ansehen",
     },
-    shotAlt:
-      "Eingangsrechnungen mit Status und Beträgen im Admin von {{appName}}",
-  },
-  flows: {
-    eyebrow: "Geld rein, Geld raus",
-    title: "Vom Angebot ins Hauptbuch. Ohne Abtippen.",
-    intro:
-      "Jedes Dokument wird mit einer Aktion zum nächsten. Die Buchung passiert unterwegs.",
-    posted: "Im Hauptbuch gebucht",
-    sales: {
-      title: "Verkauf",
-      steps: {
-        estimate: "Angebot",
-        invoice: "Rechnung",
-        payment: "Zahlung erfasst",
-      },
-      note: "Gutschriften, gebrandete PDFs mit ZUGFeRD und Zahlungs-QR-Code, E-Mail-Versand mit Protokoll, wiederkehrende Rechnungen und Online-Zahllinks über Stripe.",
-    },
-    purchasing: {
-      title: "Einkauf",
-      steps: {
-        order: "Bestellung",
-        receipt: "Wareneingang",
-        bill: "Eingangsrechnung",
-        payment: "Bezahlt",
-      },
-      note: "Lieferanten mit Standard-Steuersatz. Teillieferungen pro Position erfasst. Wareneingänge buchen den Bestand ins Lager.",
+    crm: {
+      title: "Angebote rechtzeitig nachfassen",
+      subline:
+        "Sieh, welche Aufträge in Aussicht stehen und wann du dich wieder melden solltest.",
+      body: "Halte fest, was deine Kunden anfragen und wie weit die Gespräche sind. Sobald die Eckdaten stehen, erstellst du das Angebot direkt aus der Verkaufschance.",
+      cta: "Laufende Verkaufschancen prüfen",
     },
     pos: {
-      title: "Kasse",
-      steps: {
-        session: "Kasse öffnen",
-        order: "Kassieren",
-        payment: "Bar, Karte oder Überweisung",
-      },
-      note: "Verkäufe und Erstattungen buchen den Bestand direkt im Lager der Kasse samt Wareneinsatz (COGS) und konfigurierbarer Minusbestandsregel. Beim Abschluss wird das Bargeld gezählt.",
+      title: "Ladenverkäufe jederzeit wiederfinden",
+      subline:
+        "Erfasse Artikel und Zahlungen und schlage abgeschlossene Verkäufe nach.",
+      body: "Öffne eine Kassensitzung und lege die Artikel in den Warenkorb. Nach dem Bezahlen findest du den Verkauf über die Belegnummer wieder.",
+      cta: "Abgeschlossene Verkäufe ansehen",
+    },
+    projects: {
+      title: "Wohin die Stunden fließen",
+      subline:
+        "Jede Aufgabe zeigt, wer daran arbeitet, bis wann sie fertig sein muss und wie viele Stunden schon gebucht sind.",
+      body: "Plane die Arbeit auf einem Aufgabenboard und erfasse die Zeit nebenbei. Ist der Auftrag erledigt, rechnest du die Stunden direkt aus dem Projekt ab.",
+      cta: "Aufgabenliste ansehen",
+    },
+    employees: {
+      title: "Das ganze Team auf einer Liste",
+      subline:
+        "Stellenbezeichnung, Abteilung und Vertragsart für alle, die bei dir arbeiten.",
+      body: "Lege Mitarbeiter an, ordne sie Abteilungen zu und gib Urlaubsanträge frei. Ein Login bekommt nur, wer wirklich einen braucht.",
+      cta: "Teamliste ansehen",
+    },
+    salesOrders: {
+      title: "Verkauft, aber noch nicht berechnet?",
+      subline:
+        "Jeder Auftrag zeigt den Liefertermin und ob er schon abgerechnet ist.",
+      body: "Mach aus einem angenommenen Angebot einen Auftrag, liefere aus und berechne, was rausgegangen ist. So bleibt keine Lieferung ohne Rechnung.",
+      cta: "Offene Aufträge ansehen",
+    },
+    contacts: {
+      title: "Jeder Kunde und Lieferant genau einmal",
+      subline:
+        "Eine Liste mit Adresse, Steuernummer, Zahlungsziel und Bankverbindung.",
+      body: "Kunden und Lieferanten stehen in derselben Liste, also nutzen Rechnungen und Eingangsrechnungen immer dieselben Daten. Ein Filter zeigt nur die eine Seite.",
+      cta: "Kontaktliste ansehen",
+    },
+    purchasing: {
+      title: "Bestellen und die Lieferung im Blick",
+      subline: "Jede Bestellung zeigt Lieferant, Summe und Liefertermin.",
+      body: "Schick die Bestellung raus, buche den Wareneingang und ordne die Lieferantenrechnung zu. Du siehst sofort, was noch unterwegs ist.",
+      cta: "Bestellungen ansehen",
+    },
+    expenses: {
+      title: "Belege rein, Geld zurück",
+      subline:
+        "Mitarbeiter reichen Belege ein, du gibst frei, Buchung und Erstattung folgen.",
+      body: "Ein Mitarbeiter fasst seine Belege zu einer Abrechnung zusammen. Du gibst sie frei oder lehnst ab, buchst sie und markierst sie als erstattet.",
+      cta: "Spesenabrechnungen ansehen",
+    },
+    tax: {
+      title: "Die Umsatzsteuer, schon zusammengerechnet",
+      subline:
+        "Umsatzsteuer, Vorsteuer und Zahllast aus deinen gebuchten Vorgängen.",
+      body: "Zeitraum wählen, fertig. Länder mit eigenem Steuerprofil bekommen das amtliche Formular, alle anderen eine klare Übersicht nach Steuersätzen.",
+      cta: "Umsatzsteuer prüfen",
+    },
+    products: {
+      title: "Eine Preisliste für alles",
+      subline:
+        "Produkte, Leistungen und Preise, gleich für Rechnungen und Kasse.",
+      body: "Den Preis einmal festlegen, und er steht auf Angebot, Rechnung und an der Kasse. Leistungen wie die Montage rechnest du nach Stunden ab.",
+      cta: "Artikel ansehen",
     },
     inventory: {
-      title: "Lager",
-      body: "Lagerorte, Zugänge, Abgänge und Korrekturen, Umlagerungen zwischen Standorten. Jede Bewegung landet in einem unveränderlichen Protokoll, samt Urheber.",
+      title: "Erst den Bestand kennen, dann zusagen",
+      subline:
+        "Vorrätig, reserviert, bestellt und verfügbar für jeden Artikel, mit Warnung bei knappem Bestand.",
+      body: "Der Bestand bewegt sich bei Wareneingang, Verkauf und Umlagerung. Artikel unter dem Meldebestand fallen sofort auf.",
+      cta: "Lagerbestand ansehen",
+    },
+    documents: {
+      title: "Jeder Beleg beim richtigen Vorgang",
+      subline:
+        "Unterschriebene Aufträge, Lieferscheine und Eingangsrechnungen, abgelegt beim passenden Datensatz.",
+      body: "Hänge eine Datei an Auftrag, Rechnung oder Kontakt und finde sie in einer Liste wieder. Fragt die Steuerberatung nach, filterst du nach Belegart.",
+      cta: "Dateiliste ansehen",
+    },
+    notifications: {
+      title: "Erinnert, bevor Fristen ablaufen",
+      subline:
+        "Ein Hinweis, bevor ein Kundenvertrag endet oder die Kündigungsfrist beginnt.",
+      body: "Benachrichtigungen sammeln, was deine Aufmerksamkeit braucht, Ungelesenes zuerst. So entscheidest du rechtzeitig statt zu spät.",
+      cta: "Benachrichtigungen ansehen",
+    },
+    support: {
+      title: "Hilfe, wenn es hakt",
+      subline:
+        "Stell unserem Team eine Frage und verfolge das Ticket bis zur Lösung.",
+      body: "Jede Frage wird zum Ticket mit komplettem Verlauf. Du siehst sofort, wenn eine Antwort auf dich wartet.",
+      cta: "Ticketliste ansehen",
+    },
+    settings: {
+      title: "Firmendaten an einer Stelle",
+      subline:
+        "Name, USt-IdNr., Land, Währung und Kontaktdaten für alle Belege.",
+      body: "Das Firmenprofil einmal pflegen, und jede Rechnung und Auswertung nutzt es. Teammitglieder und eigene Felder verwaltest du in derselben App.",
+      cta: "Firmenprofil ansehen",
+    },
+    chat: {
+      title: "Fragen statt klicken",
+      subline:
+        "Frag ganz normal, und die KI ruft das passende Werkzeug für dich auf.",
+      body: "Hier fragt jemand nach den offenen Rechnungen und bekommt die echte Rechnungsliste zurück. Du wählst gängige, offene oder unzensierte Modelle und so viel Filter, wie du willst.",
+      cta: "Chat ansehen",
     },
   },
-  suite: {
-    eyebrow: "Rund um die Bücher",
-    title: "Der Rest der Firma. Gleiche App.",
-    intro:
-      "Ein Login, eine Datenbank, ein Admin. Kein Abgleich zwischen fünf Abos.",
-    aiLabel: "Jedes Modell",
-    toolCount: "{{count}} Aktionen",
-    cards: {
-      crm: {
-        title: "CRM und Leads",
-        body: "Kontakte per CSV importieren, Deals und Akquise verfolgen, jederzeit exportieren.",
-      },
-      newsletter: {
-        title: "Newsletter und Kampagnen",
-        body: "Double-Opt-in, Abmeldung mit einem Klick, Bounce-Verarbeitung, E-Mail-Strecken.",
-      },
-      messaging: {
-        title: "Posteingang und Nachrichten",
-        body: "Dein Postfach über IMAP und SMTP, dazu SMS, Telegram und WhatsApp Business.",
-      },
-      payments: {
-        title: "Abo-Abrechnung",
-        body: "Checkout über Stripe und Krypto, Webhooks und Erstattungen für Abo-Tarife.",
-      },
-      team: {
-        title: "Firmen und Rollen",
-        body: "Mehrere Firmen in einer Instanz. Lade dein Team als Inhaber, Admin, Buchhalter, Mitglied oder Leser ein.",
-      },
-      ai: {
-        title: "Agenten nach Zeitplan",
-        body: "Agenten erledigen Berichte und Prüfungen nach Zeitplan. Mit deinem {{appName}}-Konto oder eigenem Anbieterschlüssel.",
-      },
+  groups: {
+    sell: {
+      label: "Verkauf",
+      title: "Auftrag gewinnen, Geld bekommen",
+      intro:
+        "Verfolge jeden Deal, halte alle Kunden in einer Kontaktliste und mach aus gelieferten Aufträgen Rechnungen.",
+    },
+    buy: {
+      label: "Einkauf",
+      title: "Bestellen, annehmen, bezahlen",
+      intro:
+        "Schick Bestellungen an Lieferanten, erfasse ihre Rechnungen und erstatte die Belege deiner Mitarbeiter.",
+    },
+    books: {
+      label: "Geld und Buchhaltung",
+      title: "Zahlen fertig fürs Finanzamt",
+      intro:
+        "Ordne Kontobewegungen den Rechnungen zu, lies Gewinn und Verlust ab und prüfe die Umsatzsteuer aus denselben Buchungen.",
+    },
+    shop: {
+      label: "Laden und Lager",
+      title: "Kassenumsatz und Bestand, die stimmen",
+      intro:
+        "Kassiere am Tresen, pflege eine Artikelliste für Laden und Rechnungen und sieh, was noch im Lager liegt.",
+    },
+    team: {
+      label: "Team und Projekte",
+      title: "Arbeit planen, Team auf dem Laufenden halten",
+      intro:
+        "Aufgaben und Stunden je Projekt, Personalakten mit Urlaub, alle angehängten Dokumente und Kundenanfragen, die auf Antwort warten.",
+    },
+    workspace: {
+      label: "Immer dabei",
+      title: "Chat und Einstellungen inklusive",
+      intro:
+        "Frag ein KI-Modell, wenn du nicht weiterkommst, und verwalte Profil, Anmeldung und Abrechnung an einer Stelle.",
     },
   },
-  ai: {
-    eyebrow: "KI, die mitarbeitet",
-    title: "Frag deine Bücher. Antworten statt Diagramme.",
-    intro:
-      "Jede Buchhaltungsaktion ist ein typisiertes Werkzeug. Deine KI ruft denselben Code auf wie die Buttons im Admin, mit denselben Prüfungen.",
-    points: {
-      chat: "Frag in normalen Worten. Das Modell führt den Bericht aus und erklärt ihn.",
-      cli: "Monatsabschluss per Skript aus dem Terminal. Jedes Werkzeug ist ein CLI-Befehl.",
-      mcp: "Claude Code, Cursor und Codex erreichen dieselben Werkzeuge über MCP.",
-      permissions:
-        "Agenten handeln als der Nutzer, der sie startet. Gleiche Firmenrolle, gleiche Prüfungen.",
+  coverage: {
+    title: "Was wo verfügbar ist",
+    tax: {
+      title: "Länderspezifische Steuerprofile",
+      body: "Für {{countries}} gibt es eigene Profile mit lokalen Umsatzsteuerregeln und Berichtsformaten. Für andere Länder steht ein allgemeines Profil zur Verfügung.",
     },
-    demo: {
-      label: "Beispiel",
-      question: "Wer schuldet uns Geld, und wie lange schon?",
-      tool: "Offene Posten nach Fälligkeit",
-      answer:
-        "Drei Kunden sind überfällig, zusammen 4.180 EUR. Der größte Posten, 2.380 EUR, ist 47 Tage drüber. Soll ich die Rechnungsnummern auflisten?",
+    einvoice: {
+      title: "Elektronische Rechnungen",
+      body: "Exportiere XML-Dateien im Peppol- oder XRechnung-Format. Den Peppol-Versand kannst du lokal testen. Für die tatsächliche Zustellung über das Peppol-Netz brauchst du einen aktiven Anbieter.",
     },
-    tabs: {
-      cli: "CLI",
-      mcp: "MCP",
-    },
-  },
-  compare: {
-    eyebrow: "Der Unterschied",
-    title: "Typische Buchhaltungs-SaaS gegen deinen eigenen Server.",
-    intro:
-      "Gehostete Tools sind bequem. Das gibst du dafür ab, und hier sind sie noch vorn.",
-    colSaas: "Typische Buchhaltungs-SaaS",
-    colUs: "{{appName}}, selbst gehostet",
-    colSaasShort: "SaaS",
-    colUsShort: "Selbst gehostet",
-    rows: {
-      data: {
-        label: "Wo deine Bücher liegen",
-        saas: "In deren Cloud, zu deren Bedingungen",
-        us: "Auf deinem Server, in deinem Postgres",
-      },
-      seats: {
-        label: "Preis pro Nutzer",
-        saas: "Monatsgebühr pro Platz",
-        us: "Keine Platzgebühren. Du zahlst Hosting und die KI, die du nutzt.",
-      },
-      ai: {
-        label: "KI",
-        saas: "Als Zusatzpaket oder gar nicht",
-        us: "Jede Funktion ist ein KI-Werkzeug, mit jedem Modell",
-      },
-      code: {
-        label: "Quellcode",
-        saas: "Geschlossen",
-        us: "Offen auf GitHub",
-      },
-      missing: {
-        label: "Eine Funktion fehlt",
-        saas: "Auf die Roadmap warten",
-        us: "Selbst bauen: eine Definitionsdatei",
-      },
-      exit: {
-        label: "Wechsel",
-        saas: "Export, so weit erlaubt",
-        us: "Es ist schon deine Datenbank",
-      },
-      filings: {
-        label: "Bankanbindung und Steuermeldung",
-        saas: "Oft eingebaut",
-        us: "Eingebaut: Bank-Feeds (Enable Banking), Kontoauszug-Import (CAMT.053, MT940, CSV) und Abgleich, dazu DE UStVA/EÜR, AT UVA, SK DPH/KV und allgemeine USt-Exporte.",
-      },
-      hosting: {
-        label: "Betrieb",
-        saas: "Wird für dich erledigt",
-        us: "Du betreibst es. Wir helfen auf Anfrage.",
-      },
+    banks: {
+      title: "Bankanbindungen",
+      body: "Enable Banking listet die verfügbaren Banken nach Land und Kontoart auf. Sieh beim Einrichten nach, ob dein Geschäfts- oder Privatkonto unterstützt wird. Andernfalls kannst du einen Kontoauszug importieren.",
     },
   },
   start: {
-    eyebrow: "Einrichtung",
-    title: "Drei Befehle. Dann deine Firma anlegen.",
+    title: "So richtest du deinen Betrieb ein",
     intro:
-      "Klonen, installieren, starten. Der Einrichtungsassistent erledigt Admin-Login und KI. Dann legst du im Admin deine Firma an. Deutschland, Österreich oder Slowakei: Kontenrahmen, Steuersätze, Kasse und Bankkonto in einem Schritt. Überall sonst: ein allgemeiner IFRS-Kontenrahmen als Basis.",
-    terminalTitle: "Instanz starten",
-    guide: "Komplette Self-Hosting-Anleitung",
-    developers: "Eigene Module bauen",
-    dpaIntro:
-      "Du verarbeitest in unserer gehosteten Version Kunden- oder Mitarbeiterdaten?",
-    dpaLink: "Auftragsverarbeitungsvertrag (Art. 28 DSGVO)",
-  },
-  code: {
-    copy: "Kopieren",
-    copied: "Kopiert",
-    wrap: "Zeilen umbrechen",
+      "Du betreibst die Unternehmenssoftware auf deinem eigenen Server. Wenn du zusätzlich Chat und KI-Werkzeuge von unbottled.ai nutzen möchtest, findest du dafür eigene Guthabentarife.",
+    selfHostTitle: "Software auf deinem Server",
+    selfHostBody:
+      "Für die selbst betriebene Software fällt keine Lizenzgebühr an. Server und angebundene externe Dienste können eigene Kosten verursachen.",
+    selfHostCta: "Einrichtungsanleitung ansehen",
+    plansTitle: "Optionale KI-Tarife",
+    plansBody:
+      "Der KI-Tarif {{plan}} kostet {{price}} im Monat. Die Tarifübersicht zeigt das enthaltene Guthaben und die Zahlungsoptionen.",
+    plansCta: "KI-Tarife vergleichen",
   },
   help: {
-    title: "Du ziehst eine Firma um?",
-    description:
-      "Hilfe bei der Einrichtung, Datenübernahme, eigene Module. Jede Nachricht liest ein Mensch.",
+    title: "Fragen zur Einrichtung?",
+    body: "Sag uns, in welchem Land du tätig bist und welche Rechnungen, Kontoauszüge oder Auswertungen du brauchst.",
+  },
+  sample: {
+    account: "Geschäftskonto",
+    sales: "Möbelverkäufe",
+    materials: "Material und Zubehör",
+    stage: "Angebot versandt",
+    opportunity: "Esszimmermöbel",
+    terminal: "Ladenkasse",
+    project: "Showroom Casa Riva",
+    taskTable: "Esstisch aus Eiche bauen",
+    taskDelivery: "Liefern und aufbauen",
+    carpenter: "Tischler",
+    shopAssistant: "Verkäuferin",
+    workshop: "Werkstatt",
+    shop: "Laden",
+    expenseTrip: "Holzmesse, Bahn und Hotel",
+    expenseSupplies: "Leim und Schleifpapier",
+    productTable: "Esstisch aus Eiche",
+    productBench: "Sitzbank aus Eiche",
+    unitPiece: "Stück",
+    unitHour: "Stunde",
+    stockBoards: "Eichenbretter, 27 mm",
+    warehouse: "Werkstattlager",
+    documentSigned: "Vom Kunden unterschrieben",
+    documentDelivery: "Lieferschein beigefügt",
+    notifyEndingTitle: "Servicevertrag mit Casa Riva endet bald",
+    notifyEndingBody:
+      "Er endet am 31. Januar. Verlängern oder auslaufen lassen.",
+    notifyNoticeTitle: "Kündigungsfrist für Atelier Nora beginnt",
+    notifyNoticeBody:
+      "Bis 15. Januar kündigen, wenn er sich nicht verlängern soll.",
+    ticketTitle: "Wie lege ich ein zweites Lager an?",
+    ticketReply:
+      "Öffne Lager, dann Einstellungen, dann Lagerorte, und leg dort das neue an.",
+    chatQuestion: "Welche Kundenrechnungen sind noch offen?",
   },
 };

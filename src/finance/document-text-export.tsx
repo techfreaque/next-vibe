@@ -52,7 +52,7 @@ export function DocumentTextExportButton({
     }
   };
   const label =
-    lastCopy?.content === content
+    lastCopy !== undefined && lastCopy.content === content
       ? lastCopy.copied
         ? copiedLabel
         : copyErrorLabel

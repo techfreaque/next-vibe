@@ -15,6 +15,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetTranslation,
@@ -39,6 +40,7 @@ export function NotificationsListContainer({
   const logger = useWidgetLogger();
   const t = useWidgetTranslation<typeof definition.GET>();
   const value = useWidgetValue<typeof definition.GET>();
+  const interactive = useWidgetIsInteractive();
 
   const items = value?.notifications ?? [];
   const unreadCount = value?.unreadCount ?? 0;
@@ -63,7 +65,7 @@ export function NotificationsListContainer({
             ? `${unreadCount} ${t("list.get.unread")}`
             : t("list.get.emptyTitle")}
         </Span>
-        {unreadCount > 0 && (
+        {unreadCount > 0 && interactive && (
           <Button
             variant="ghost"
             size="sm"
@@ -112,7 +114,7 @@ export function NotificationsListContainer({
                 </Div>
               </Div>
             );
-            return item.link ? (
+            return item.link && interactive ? (
               <Link
                 key={item.id}
                 href={`/${locale}${item.link}`}

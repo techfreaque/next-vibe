@@ -15,6 +15,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -58,6 +59,9 @@ export function PartnerListWidget(
   const form = useWidgetForm<typeof definition.GET>();
   const onPick = usePickerCallback<{ id: string; name: string }>();
   const isPickerMode = !!onPick;
+  // Read-only views (shared samples, response-only renders) show the list
+  // without filters or row navigation.
+  const interactive = useWidgetIsInteractive();
   const role = form?.watch("role") ?? PartnerRoleFilter.ALL;
   const status = form?.watch("status") ?? PartnerStatusFilter.ACTIVE;
   const search = form?.watch("search") ?? "";
@@ -157,51 +161,53 @@ export function PartnerListWidget(
       />
       <FormAlertWidget field={{}} />
 
-      <Div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-        <Div className="flex flex-wrap gap-2">
-          {ROLES.map((value) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              className="min-h-10 shrink-0 @2xl:min-h-9"
-              aria-pressed={role === value}
-              variant={role === value ? "default" : "outline"}
-              onClick={() =>
-                form?.setValue("role", value, { shouldDirty: true })
+      {interactive ? (
+        <Div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+          <Div className="flex flex-wrap gap-2">
+            {ROLES.map((value) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                className="min-h-10 shrink-0 @2xl:min-h-9"
+                aria-pressed={role === value}
+                variant={role === value ? "default" : "outline"}
+                onClick={() =>
+                  form?.setValue("role", value, { shouldDirty: true })
+                }
+              >
+                {t(value)}
+              </Button>
+            ))}
+            {STATUSES.map((value) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                className="min-h-10 shrink-0 @2xl:min-h-9"
+                aria-pressed={status === value}
+                variant={status === value ? "secondary" : "ghost"}
+                onClick={() =>
+                  form?.setValue("status", value, { shouldDirty: true })
+                }
+              >
+                {t(value)}
+              </Button>
+            ))}
+          </Div>
+          <Div className="w-full @2xl:max-w-xs">
+            <Input
+              type="text"
+              aria-label={t("fields.search.label")}
+              placeholder={t("fields.search.placeholder")}
+              value={search}
+              onChangeText={(value) =>
+                form?.setValue("search", value, { shouldDirty: true })
               }
-            >
-              {t(value)}
-            </Button>
-          ))}
-          {STATUSES.map((value) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              className="min-h-10 shrink-0 @2xl:min-h-9"
-              aria-pressed={status === value}
-              variant={status === value ? "secondary" : "ghost"}
-              onClick={() =>
-                form?.setValue("status", value, { shouldDirty: true })
-              }
-            >
-              {t(value)}
-            </Button>
-          ))}
+            />
+          </Div>
         </Div>
-        <Div className="w-full @2xl:max-w-xs">
-          <Input
-            type="text"
-            aria-label={t("fields.search.label")}
-            placeholder={t("fields.search.placeholder")}
-            value={search}
-            onChangeText={(value) =>
-              form?.setValue("search", value, { shouldDirty: true })
-            }
-          />
-        </Div>
-      </Div>
+      ) : null}
 
       {!data ? (
         <LoadingBlock message={t("widget.loading")} />
@@ -243,14 +249,18 @@ export function PartnerListWidget(
             {partners.map((partner) => (
               <Div
                 key={`${partner.partnerId ?? "user"}:${partner.id}`}
-                tabIndex={0}
-                onClick={() => openPartner(partner)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    openPartner(partner);
-                  }
-                }}
-                className={`flex min-h-14 cursor-pointer flex-col gap-1 px-4 py-3 transition-colors hover:bg-muted/40 @3xl:grid @3xl:items-center @3xl:gap-4 ${GRID} ${partner.isActive ? "" : "opacity-70"} ${partner.parentId ? "@3xl:pl-10" : ""}`}
+                tabIndex={interactive ? 0 : undefined}
+                onClick={interactive ? () => openPartner(partner) : undefined}
+                onKeyDown={
+                  interactive
+                    ? (event) => {
+                        if (event.key === "Enter") {
+                          openPartner(partner);
+                        }
+                      }
+                    : undefined
+                }
+                className={`flex min-h-14 flex-col ${interactive ? "cursor-pointer hover:bg-muted/40" : ""} gap-1 px-4 py-3 transition-colors @3xl:grid @3xl:items-center @3xl:gap-4 ${GRID} ${partner.isActive ? "" : "opacity-70"} ${partner.parentId ? "@3xl:pl-10" : ""}`}
               >
                 <Div className="min-w-0">
                   <Span className="block break-words text-sm font-semibold">
@@ -303,7 +313,11 @@ export function PartnerListWidget(
                     />
                   )}
                 </Div>
-                <ChevronRight className="hidden h-4 w-4 text-muted-foreground @3xl:block" />
+                {interactive ? (
+                  <ChevronRight className="hidden h-4 w-4 text-muted-foreground @3xl:block" />
+                ) : (
+                  <Span />
+                )}
               </Div>
             ))}
           </Div>

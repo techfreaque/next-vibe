@@ -2,247 +2,268 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Księgowość, CRM i AI na własnym serwerze | {{appName}}",
+    title: "Księgowość i obsługa firmy z {{appName}}",
+    category: "Oprogramowanie dla firm",
     description:
-      "Księgowość, faktury, zakupy, magazyn, kasa, CRM i newslettery w jednej aplikacji open source na twoim serwerze. Każda funkcja to narzędzie dla twojego AI.",
-    category: "Biznes",
-    imageAlt: "{{appName}} na własnym serwerze: księgowość, CRM i AI",
-    keywords:
-      "program do księgowości self-hosted, ERP open source, księgowość open source, pełna księgowość, program do faktur, księgowość z AI, CRM na własnym serwerze, {{appName}}",
+      "Faktury, rachunki od dostawców, uzgadnianie banku, księgowość, podatki, CRM, kasa, magazyn, projekty i kadry w jednym pakiecie next-vibe na Twoim serwerze.",
   },
   hero: {
-    badge: "Oprogramowanie dla firm, open source",
-    title: "Twoje księgi. Twój serwer.",
-    titleHighlight: "AI w zestawie.",
+    label: "Księgowość i obsługa firmy",
+    title: "Odzyskaj wieczory po pracy",
     subtitle:
-      "Pełna księgowość, faktury, zakupy, magazyn, kasa, CRM i newslettery w jednej aplikacji open source. Działa na twoim serwerze. Każda funkcja to narzędzie, z którego korzysta twoje AI.",
-    ctaStart: "Uruchom u siebie",
-    ctaGithub: "Zobacz na GitHubie",
-    shotAlt: "Zestawienie obrotów i sald firmy demo: Winien równa się Ma",
-    stats: {
-      actions: "akcji, które wykona twoje AI",
-      reports: "raportów prosto z księgi",
-      charts: "plany kont: SKR03, ÖKR, SK, IFRS",
-      languages: "wbudowanych języków",
-    },
+      "Firma już zamknięta, a Ty wciąż wystawiasz faktury, porządkujesz koszty, szukasz przelewów i zbierasz liczby do rozliczenia podatku.",
+    demo: "Zobacz przykładową firmę",
+    start: "Sprawdź, jak zacząć",
   },
-  trialBalance: {
-    sample: "Wybrane konta · {{date}} · EUR",
-    account: "Konto",
-    debit: "Wn",
-    credit: "Ma",
-    bank: "Bank",
-    sales: "Sprzedaż",
-    wages: "Płace",
-    total: "Suma raportu",
-    open: "Zobacz pełny raport",
+  launcher: {
+    hint: "Kliknij aplikację, aby do niej przejść",
   },
-  ledger: {
-    eyebrow: "Księgi",
-    title: "Podwójny zapis. Bez wyjątków.",
+  workflow: {
+    title: "Od sprzedaży do ksiąg",
     intro:
-      "Faktury sprzedaży i zakupu, płatności i sprzedaż z kasy same trafiają do księgi głównej, w tym zapisy wielowalutowe z dziennymi kursami EBC, zrealizowanymi różnicami kursowymi i wyceną na koniec okresu. Winien musi równać się Ma, inaczej nic się nie zaksięguje.",
-    points: {
-      balanced: {
-        title: "Zbilansowane albo odrzucone",
-        body: "Każdy dekret wymaga co najmniej dwóch pozycji i pełnego bilansu. Sprawdzane przy tworzeniu, księgowaniu i stornie.",
-      },
-      final: {
-        title: "Zaksięgowane znaczy ostateczne",
-        body: "Żadnych cichych poprawek. Błąd koryguje storno, które odwzorowuje oryginał i do niego linkuje.",
-      },
-      periods: {
-        title: "Okresy, które się zamykają",
-        body: "Zapisy muszą trafić do otwartego okresu. Zamknięcie jest zablokowane, dopóki są szkice, i zapisuje, kto zamknął.",
-      },
-      templates: {
-        title: "Start od twojego kraju",
-        body: "Niemcy (SKR03), Austria (ÖKR) albo Słowacja (SK): stawki VAT, kasa i konto bankowe w komplecie. Wszędzie indziej: ogólny plan kont IFRS, stawki dodajesz sam.",
-      },
+      "Każda aplikacja z panelu powyżej, ułożona według tego, czym się zajmuje. Przykłady pokazują prawdziwe ekrany z danymi fikcyjnej pracowni meblarskiej.",
+    sample: "Dane przykładowe · Tylko do odczytu",
+  },
+  features: {
+    invoices: {
+      title: "Sprawdź, kto jeszcze zalega",
+      subline:
+        "Wystawiaj faktury i miej pod ręką listę nieuregulowanych płatności.",
+      body: "Wystaw fakturę na podstawie oferty, a potem zarejestruj wpłatę. W wykazie sprawdzisz kwotę pozostałą do zapłaty i termin.",
+      cta: "Zobacz otwarte faktury",
     },
-    reportsLabel: "Raporty prosto z księgi głównej",
+    bills: {
+      title: "Pilnuj terminów płatności",
+      subline:
+        "Faktury od dostawców, terminy i zaległe kwoty znajdziesz w jednym widoku.",
+      body: "Wprowadź fakturę i zatwierdź ją przed zaksięgowaniem. Przed przelewem sprawdź, ile zostało do zapłaty.",
+      cta: "Sprawdź należności dostawców",
+    },
+    bank: {
+      title: "Powiąż przelewy z fakturami",
+      subline: "Dopasuj wpłaty i wypłaty do dokumentów sprzedaży i zakupu.",
+      body: "Wczytaj wyciąg albo pobierz historię transakcji z obsługiwanego banku. Zweryfikuj proponowane powiązania, zanim je zatwierdzisz.",
+      cta: "Przejrzyj przykładowe operacje",
+    },
     reports: {
-      balanceSheet: "Bilans",
-      profitLoss: "Rachunek zysków i strat",
-      trialBalance: "Zestawienie obrotów i sald",
-      aging: "Wiekowanie należności",
-      vat: "Raport VAT",
-      payablesAging: "Wiekowanie zobowiązań",
-      journalExport: "Eksport dziennika do CSV",
-      taxFilings:
-        "Deklaracje podatkowe wg kraju (DE UStVA/EÜR, AT UVA, SK DPH/KV, ogólny VAT)",
+      title: "Policz, ile zostało w firmie",
+      subline: "Zobacz przychody, koszty i wynik za wybrany okres.",
+      body: "Raporty korzystają z zapisów w księgach. Na koniec miesiąca możesz otworzyć bilans albo raport VAT.",
+      cta: "Otwórz rachunek zysków i strat",
     },
-    shotAlt: "Faktury zakupu ze statusem i kwotami w panelu {{appName}}",
-  },
-  flows: {
-    eyebrow: "Pieniądze na wejściu i wyjściu",
-    title: "Od oferty do księgi bez przepisywania.",
-    intro:
-      "Każdy dokument przechodzi w następny jednym kliknięciem. Księgowanie dzieje się po drodze.",
-    posted: "Zaksięgowane",
-    sales: {
-      title: "Sprzedaż",
-      steps: {
-        estimate: "Oferta",
-        invoice: "Faktura",
-        payment: "Wpłata zapisana",
-      },
-      note: "Faktury korygujące, firmowe PDF-y z ZUGFeRD i kodem QR płatności, wysyłka e-mail z dziennikiem dostarczeń, harmonogramy faktur cyklicznych i linki płatności Stripe.",
-    },
-    purchasing: {
-      title: "Zakupy",
-      steps: {
-        order: "Zamówienie",
-        receipt: "Przyjęcie towaru",
-        bill: "Faktura zakupu",
-        payment: "Opłacona",
-      },
-      note: "Dostawcy z domyślną stawką VAT. Dostawy częściowe śledzone dla każdej pozycji. Przyjęcie towaru księguje stan w magazynie.",
+    crm: {
+      title: "Wróć do klienta w porę",
+      subline: "Zobacz, które rozmowy są w toku i kiedy odezwać się ponownie.",
+      body: "Zapisuj potrzeby klientów oraz etapy rozmów. Gdy klient jest gotowy, utwórz ofertę bezpośrednio z szansy sprzedaży.",
+      cta: "Przejrzyj trwające rozmowy",
     },
     pos: {
-      title: "Kasa",
-      steps: {
-        session: "Otwórz kasę",
-        order: "Nabij sprzedaż",
-        payment: "Gotówka, karta lub przelew",
-      },
-      note: "Sprzedaż i zwroty automatycznie księgują ruch magazynowy i koszt własny sprzedaży (COGS) z konfigurowalną polityką ujemnych stanów. Zamknięcie kasy rozlicza gotówkę.",
+      title: "Odszukaj sprzedaż po paragonie",
+      subline:
+        "Rejestruj produkty i płatności oraz sprawdzaj zakończone transakcje.",
+      body: "Otwórz sesję kasową i dodaj towary do zamówienia. Po pobraniu zapłaty znajdziesz transakcję w historii po numerze paragonu.",
+      cta: "Zobacz zakończone transakcje",
+    },
+    projects: {
+      title: "Zobacz, gdzie idą godziny",
+      subline:
+        "Przy każdym zadaniu widać, kto nad nim pracuje, jaki jest termin i ile godzin już zapisano.",
+      body: "Planuj pracę na tablicy zadań i zapisuj czas na bieżąco. Gdy zlecenie jest gotowe, wystaw fakturę za godziny prosto z projektu.",
+      cta: "Zobacz listę zadań",
+    },
+    employees: {
+      title: "Cały zespół na jednej liście",
+      subline:
+        "Stanowisko, dział i rodzaj umowy każdej osoby, która dla Ciebie pracuje.",
+      body: "Dodawaj pracowników, przypisuj ich do działów i zatwierdzaj wnioski urlopowe. Login dostaje tylko ten, kto go potrzebuje.",
+      cta: "Zobacz listę zespołu",
+    },
+    salesOrders: {
+      title: "Sprzedane, ale bez faktury?",
+      subline:
+        "Każde zamówienie pokazuje termin dostawy i to, czy jest już zafakturowane.",
+      body: "Zamień przyjętą ofertę w zamówienie, dostarcz towar i wystaw fakturę za to, co wyszło. Żadna dostawa nie zostaje bez faktury.",
+      cta: "Zobacz otwarte zamówienia",
+    },
+    contacts: {
+      title: "Każdy klient i dostawca tylko raz",
+      subline:
+        "Jedna lista z adresem, NIP-em, terminem płatności i kontem bankowym.",
+      body: "Klienci i dostawcy są na tej samej liście, więc faktury sprzedaży i zakupu korzystają z tych samych danych. Filtr pokaże tylko jedną stronę.",
+      cta: "Zobacz listę kontaktów",
+    },
+    purchasing: {
+      title: "Zamawiaj i pilnuj dostaw",
+      subline: "Każde zamówienie pokazuje dostawcę, kwotę i termin dostawy.",
+      body: "Wyślij zamówienie, przyjmij dostawę i dopasuj do niej fakturę dostawcy. Od razu widać, co jest jeszcze w drodze.",
+      cta: "Zobacz zamówienia zakupu",
+    },
+    expenses: {
+      title: "Paragony do środka, pieniądze z powrotem",
+      subline:
+        "Pracownicy oddają paragony, Ty zatwierdzasz, a księgowanie i zwrot idą dalej.",
+      body: "Pracownik zbiera paragony w jedno rozliczenie. Zatwierdzasz je lub odrzucasz, księgujesz i oznaczasz jako zwrócone.",
+      cta: "Zobacz rozliczenia wydatków",
+    },
+    tax: {
+      title: "Deklaracja VAT już policzona",
+      subline:
+        "VAT należny, VAT naliczony i kwota do zapłaty z Twoich zaksięgowanych zapisów.",
+      body: "Wybierz okres i liczby gotowe. Kraje z wbudowanym profilem dostają oficjalny formularz, pozostałe przejrzyste zestawienie według stawek.",
+      cta: "Sprawdź liczby VAT",
+    },
+    products: {
+      title: "Jeden cennik do wszystkiego",
+      subline: "Produkty, usługi i ceny, te same na fakturach i przy kasie.",
+      body: "Ustal cenę raz, a pojawi się na ofercie, fakturze i przy kasie. Usługi, na przykład montaż, rozliczasz za godzinę.",
+      cta: "Zobacz produkty",
     },
     inventory: {
-      title: "Magazyn",
-      body: "Magazyny, przyjęcia, wydania i korekty, przesunięcia między lokalizacjami. Każdy ruch trafia do niezmiennego dziennika razem z autorem.",
+      title: "Najpierw sprawdź stan, potem obiecuj",
+      subline:
+        "Na stanie, zarezerwowane, zamówione i dostępne dla każdej pozycji, z ostrzeżeniem o niskim stanie.",
+      body: "Stan zmienia się przy przyjęciu, sprzedaży i przesunięciu towaru. Pozycje poniżej punktu zamówienia od razu rzucają się w oczy.",
+      cta: "Zobacz stany magazynowe",
+    },
+    documents: {
+      title: "Każdy dokument przy swojej sprawie",
+      subline:
+        "Podpisane zamówienia, dowody dostawy i faktury dostawców przypięte do właściwego rekordu.",
+      body: "Dołącz plik do zamówienia, faktury lub kontaktu i znajdź go potem na jednej liście. Gdy księgowa o coś pyta, filtrujesz po rodzaju dokumentu.",
+      cta: "Zobacz listę plików",
+    },
+    notifications: {
+      title: "Przypomnienie, zanim minie termin",
+      subline:
+        "Informacja, zanim umowa z klientem wygaśnie lub zacznie się okres wypowiedzenia.",
+      body: "Powiadomienia zbierają to, co wymaga Twojej uwagi, nieprzeczytane na górze. Decydujesz na czas, a nie po fakcie.",
+      cta: "Zobacz powiadomienia",
+    },
+    support: {
+      title: "Pomoc, gdy coś nie idzie",
+      subline:
+        "Zadaj pytanie naszemu zespołowi i śledź zgłoszenie aż do rozwiązania.",
+      body: "Każde pytanie staje się zgłoszeniem z pełną historią. Od razu widzisz, gdy czeka na Ciebie odpowiedź.",
+      cta: "Zobacz listę zgłoszeń",
+    },
+    settings: {
+      title: "Dane firmy w jednym miejscu",
+      subline:
+        "Nazwa, numer VAT, kraj, waluta i kontakt, z których korzystają Twoje dokumenty.",
+      body: "Uzupełnij profil firmy raz, a każda faktura i raport z niego skorzysta. Członków zespołu i własne pola ustawiasz w tej samej aplikacji.",
+      cta: "Zobacz profil firmy",
+    },
+    chat: {
+      title: "Zapytaj zamiast klikać",
+      subline:
+        "Zapytaj zwykłymi słowami, a AI uruchomi za Ciebie odpowiednie narzędzie.",
+      body: "Tu ktoś pyta, które faktury są jeszcze otwarte, i dostaje prawdziwą listę faktur. Wybierasz popularne, otwarte lub nieocenzurowane modele i tyle filtrowania, ile chcesz.",
+      cta: "Zobacz czat",
     },
   },
-  suite: {
-    eyebrow: "Wokół ksiąg",
-    title: "Reszta firmy w tej samej aplikacji.",
-    intro:
-      "Jedno logowanie, jedna baza danych, jeden panel. Zero synchronizacji między pięcioma abonamentami.",
-    aiLabel: "Dowolny model",
-    toolCount: "Akcje: {{count}}",
-    cards: {
-      crm: {
-        title: "CRM i leady",
-        body: "Import kontaktów z CSV, śledzenie szans sprzedaży i kontaktów, eksport kiedy chcesz.",
-      },
-      newsletter: {
-        title: "Newsletter i kampanie",
-        body: "Podwójna zgoda, wypis jednym kliknięciem, obsługa odbić, sekwencje e-maili.",
-      },
-      messaging: {
-        title: "Skrzynka i wiadomości",
-        body: "Twoja poczta przez IMAP i SMTP, do tego SMS, Telegram i WhatsApp Business.",
-      },
-      payments: {
-        title: "Rozliczanie subskrypcji",
-        body: "Płatności przez Stripe i kryptowaluty, webhooki i zwroty dla planów subskrypcyjnych.",
-      },
-      team: {
-        title: "Firmy i role",
-        body: "Kilka firm w jednej instancji. Zaproś zespół jako właściciela, admina, księgowego, członka lub obserwatora.",
-      },
-      ai: {
-        title: "Agenci według harmonogramu",
-        body: "Agenci robią raporty i kontrole według harmonogramu. Z kontem {{appName}} albo własnym kluczem dostawcy.",
-      },
+  groups: {
+    sell: {
+      label: "Sprzedaż",
+      title: "Zdobądź zlecenie, odbierz pieniądze",
+      intro:
+        "Śledź każdą szansę sprzedaży, trzymaj klientów na jednej liście kontaktów i zamieniaj dostarczone zamówienia w faktury.",
+    },
+    buy: {
+      label: "Zakupy",
+      title: "Zamów, przyjmij, zapłać",
+      intro:
+        "Wysyłaj zamówienia do dostawców, wpisuj ich rachunki i zwracaj pracownikom koszty z paragonów.",
+    },
+    books: {
+      label: "Pieniądze i księgi",
+      title: "Liczby gotowe dla urzędu skarbowego",
+      intro:
+        "Łącz płatności z banku z fakturami i rachunkami, czytaj rachunek zysków i strat i sprawdzaj VAT z tych samych zapisów.",
+    },
+    shop: {
+      label: "Sklep i magazyn",
+      title: "Sprzedaż przy kasie i stany, które się zgadzają",
+      intro:
+        "Nabijaj sprzedaż na kasie, prowadź jedną listę produktów dla sklepu i faktur i sprawdzaj, co zostało w magazynie.",
+    },
+    team: {
+      label: "Zespół i projekty",
+      title: "Zaplanuj pracę, informuj zespół",
+      intro:
+        "Zadania i godziny w projektach, kartoteki pracowników z urlopami, wszystkie załączone dokumenty i pytania klientów czekające na odpowiedź.",
+    },
+    workspace: {
+      label: "Zawsze pod ręką",
+      title: "Czat i ustawienia w zestawie",
+      intro:
+        "Zapytaj model AI, gdy utkniesz, a profil, logowanie i płatności ustawisz w jednym miejscu.",
     },
   },
-  ai: {
-    eyebrow: "AI, które pracuje",
-    title: "Zapytaj swoje księgi. Dostaniesz odpowiedź, nie wykres.",
-    intro:
-      "Każda operacja księgowa to typowane narzędzie. Twoje AI wywołuje ten sam kod co przyciski w panelu, z tymi samymi kontrolami.",
-    points: {
-      chat: "Pytaj zwykłymi słowami. Model uruchamia raport i go wyjaśnia.",
-      cli: "Zamknięcie miesiąca jako skrypt w terminalu. Każde narzędzie to polecenie CLI.",
-      mcp: "Claude Code, Cursor i Codex sięgają po te same narzędzia przez MCP.",
-      permissions:
-        "Agent działa jako użytkownik, który go uruchomił. Ta sama rola w firmie, te same kontrole.",
+  coverage: {
+    title: "Dostępność funkcji",
+    tax: {
+      title: "Profile podatkowe",
+      body: "Profile ze stawkami VAT i formatami raportów zawierają lokalne zasady dla następujących krajów: {{countries}}. Pozostałe kraje korzystają z profilu ogólnego.",
     },
-    demo: {
-      label: "Przykład",
-      question: "Kto jest nam winien pieniądze i jak bardzo się spóźnia?",
-      tool: "Wiekowanie należności",
-      answer:
-        "Trzech klientów zalega łącznie 4180 EUR. Największa kwota, 2380 EUR, jest opóźniona o 47 dni. Podać numery faktur?",
+    einvoice: {
+      title: "Faktury elektroniczne",
+      body: "Pobieraj pliki XML Peppol lub XRechnung. Wysyłkę w Peppol możesz przetestować lokalnie. Prawdziwe doręczenie przez sieć Peppol wymaga aktywnego dostawcy.",
     },
-    tabs: {
-      cli: "CLI",
-      mcp: "MCP",
-    },
-  },
-  compare: {
-    eyebrow: "Różnica",
-    title: "Typowa księgowość w chmurze kontra twój własny serwer.",
-    intro:
-      "Narzędzia w chmurze są wygodne. Oto, co za to oddajesz, i gdzie nadal wygrywają.",
-    colSaas: "Typowa księgowość SaaS",
-    colUs: "{{appName}} na własnym serwerze",
-    colSaasShort: "SaaS",
-    colUsShort: "Własny serwer",
-    rows: {
-      data: {
-        label: "Gdzie leżą twoje księgi",
-        saas: "W ich chmurze, na ich zasadach",
-        us: "Na twoim serwerze, w twoim Postgresie",
-      },
-      seats: {
-        label: "Cena za użytkownika",
-        saas: "Miesięczna opłata za stanowisko",
-        us: "Bez opłat za stanowisko. Płacisz za hosting i AI, którego używasz.",
-      },
-      ai: {
-        label: "AI",
-        saas: "Dodatek albo wcale",
-        us: "Każda funkcja to narzędzie AI, dowolny model",
-      },
-      code: {
-        label: "Kod źródłowy",
-        saas: "Zamknięty",
-        us: "Otwarty na GitHubie",
-      },
-      missing: {
-        label: "Brakuje ci funkcji",
-        saas: "Czekasz na roadmapę",
-        us: "Zbuduj ją: jeden plik definicji",
-      },
-      exit: {
-        label: "Odejście",
-        saas: "Eksport w granicach, na jakie pozwolą",
-        us: "To już jest twoja baza danych",
-      },
-      filings: {
-        label: "Integracja z bankiem i deklaracje",
-        saas: "Często wbudowane",
-        us: "Wbudowane: połączenie z bankiem (Enable Banking), import wyciągów (CAMT.053, MT940, CSV) i parowanie, plus eksporty DE UStVA/EÜR, AT UVA, SK DPH/KV i ogólny VAT.",
-      },
-      hosting: {
-        label: "Utrzymanie",
-        saas: "Robią to za ciebie",
-        us: "Utrzymujesz sam. Pomożemy, jeśli poprosisz.",
-      },
+    banks: {
+      title: "Połączenia z bankami",
+      body: "Enable Banking wyświetla banki zależnie od kraju i typu rachunku. Sprawdź dostępność swojego konta firmowego lub prywatnego w ustawieniach połączenia. Jeśli go nie ma, wczytaj wyciąg.",
     },
   },
   start: {
-    eyebrow: "Instalacja",
-    title: "Trzy polecenia. Potem zakładasz firmę.",
+    title: "Przygotuj system dla swojej firmy",
     intro:
-      "Sklonuj, zainstaluj, uruchom. Kreator ustawi login admina i AI. Potem dodajesz firmę w panelu. Niemcy, Austria albo Słowacja: plan kont, stawki VAT, kasa i konto bankowe w jednym kroku. Wszędzie indziej: ogólny plan kont IFRS jako baza.",
-    terminalTitle: "Uruchom instancję",
-    guide: "Pełny poradnik self-hostingu",
-    developers: "Buduj własne moduły",
-    dpaIntro:
-      "Korzystasz z naszej wersji hostowanej z danymi klientów lub pracowników?",
-    dpaLink: "Umowa powierzenia przetwarzania danych (art. 28 RODO)",
-  },
-  code: {
-    copy: "Kopiuj",
-    copied: "Skopiowano",
-    wrap: "Zawijaj wiersze",
+      "Pakiet możesz uruchomić na własnym serwerze. Jeśli przyda Ci się także czat i narzędzia AI unbottled.ai, mają one osobne pakiety kredytów.",
+    selfHostTitle: "Program na własnym serwerze",
+    selfHostBody:
+      "Samodzielna instalacja nie wymaga opłaty licencyjnej. Za serwer i zewnętrzne usługi możesz zapłacić osobno.",
+    selfHostCta: "Zobacz instrukcję instalacji",
+    plansTitle: "Opcjonalne pakiety AI",
+    plansBody:
+      "Pakiet AI {{plan}} kosztuje {{price}} miesięcznie. W cenniku znajdziesz liczbę kredytów i opcje rozliczeń.",
+    plansCta: "Porównaj pakiety AI",
   },
   help: {
-    title: "Przenosisz firmę?",
-    description:
-      "Pomoc przy wdrożeniu, migracja danych, własne moduły. Każdą wiadomość czyta człowiek.",
+    title: "Masz pytania o wdrożenie?",
+    body: "Napisz, gdzie działa Twoja firma oraz jakich faktur, wyciągów i raportów potrzebujesz.",
+  },
+  sample: {
+    account: "Rachunek firmowy",
+    sales: "Sprzedaż mebli",
+    materials: "Materiały i wyposażenie",
+    stage: "Oferta wysłana",
+    opportunity: "Meble do jadalni",
+    terminal: "Kasa sklepowa",
+    project: "Salon Casa Riva",
+    taskTable: "Zrobić dębowy stół do jadalni",
+    taskDelivery: "Dostawa i montaż",
+    carpenter: "Stolarz",
+    shopAssistant: "Sprzedawczyni",
+    workshop: "Warsztat",
+    shop: "Sklep",
+    expenseTrip: "Targi drewna, pociąg i hotel",
+    expenseSupplies: "Klej i papier ścierny",
+    productTable: "Dębowy stół do jadalni",
+    productBench: "Dębowa ławka",
+    unitPiece: "szt.",
+    unitHour: "godz.",
+    stockBoards: "Deski dębowe, 27 mm",
+    warehouse: "Magazyn warsztatu",
+    documentSigned: "Podpisane przez klienta",
+    documentDelivery: "Dowód dostawy w załączniku",
+    notifyEndingTitle: "Umowa serwisowa z Casa Riva wkrótce wygasa",
+    notifyEndingBody:
+      "Kończy się 31 stycznia. Przedłuż ją albo pozwól jej wygasnąć.",
+    notifyNoticeTitle: "Zaczyna się okres wypowiedzenia dla Atelier Nora",
+    notifyNoticeBody:
+      "Wypowiedz do 15 stycznia, jeśli umowa ma się nie przedłużyć.",
+    ticketTitle: "Jak dodać drugi magazyn?",
+    ticketReply:
+      "Otwórz Magazyn, potem Ustawienia i Magazyny, i dodaj tam nowy.",
+    chatQuestion: "Które faktury dla klientów są jeszcze otwarte?",
   },
 };
