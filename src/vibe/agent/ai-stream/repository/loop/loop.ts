@@ -2684,6 +2684,10 @@ export class StreamLoop implements StreamLoopState {
         announcedImageCap,
         promptImageUrlCount: promptImages.urlCount,
         threadId,
+        // Who the failure hit: the error-log day rows count affected users
+        // and leads from these ids (this row is often the event's only one).
+        userId: this.p.userId ?? null,
+        leadId: this.p.user.leadId,
         transient,
         retried: retryError !== null && retryError.errors.length > 1,
         requestAttempts: retryError?.errors.length,
