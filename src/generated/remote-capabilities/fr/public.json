@@ -44481,6 +44481,30 @@
           },
           "schemaType": "primitive"
         },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID de requête",
+          "description": "Uniquement la génération Studio lancée par la requête web portant cet ID. Laissez vide pour tout afficher.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "items": {
           "type": "container",
           "child": {

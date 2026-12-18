@@ -380971,6 +380971,30 @@
           },
           "schemaType": "primitive"
         },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Anfrage-ID",
+          "description": "Nur der Studio-Auftrag, den die Webanfrage mit dieser ID gestartet hat. Leer lassen, um alles zu sehen.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "items": {
           "type": "container",
           "child": {

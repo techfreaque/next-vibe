@@ -739996,6 +739996,30 @@
           },
           "schemaType": "primitive"
         },
+        "requestId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID da solicitação",
+          "description": "Só a geração do Studio iniciada pela solicitação web com este ID. Deixe em branco para ver tudo.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "items": {
           "type": "container",
           "child": {
