@@ -1446,10 +1446,10 @@ export class TurnTiming {
             if (ownDominates && providerMs < SLOW_PHASE_MS) {
               continue;
             }
-            const steadyBridge =
-              providerMs >= SLOW_PHASE_MS
-                ? steadyBridgeVendor(call, vendor, providerMs)
-                : undefined;
+            // Rate every vendor wait, also one just under the threshold
+            // that our own overhead pushed over it (prod 2026-12-18
+            // INa-HcF-H8LKzBG6: 820 tokens in 19.8 s plus 3 s own work).
+            const steadyBridge = steadyBridgeVendor(call, vendor, providerMs);
             if (steadyBridge) {
               steadyGenerations.push(steadyBridge);
               continue;

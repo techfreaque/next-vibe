@@ -1832,3 +1832,60 @@ it("keeps an interrupted body's supplier receipt before any step finishes", () =
   timing.startStep(1);
   expect(timing.latestBodyReadFailure()).toBeUndefined();
 });
+
+it("counts a bridge description under the vendor threshold written at a model rate as writing", () => {
+  // Prod 2026-12-18 INa-HcF-H8LKzBG6: eight parallel image descriptions on
+  // NanoGPT DeepSeek Flash 1214, 700-860 output tokens each in 19.8-24.5 s.
+  // The one at 19.8 s provider time plus 3 s of our own overhead crossed
+  // 20 s and was blamed on the vendor although it wrote 41 tok/s.
+  const run = (outputTokens: number): ReturnType<typeof mock> => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const end = timing.phase("attachmentBridge");
+      const call = (
+        elapsedMs: number,
+        providerMs: number,
+        tokens: number,
+        requestId: string,
+      ): void =>
+        timing.recordAttachmentBridgeCall({
+          source: "attachment",
+          modality: "image",
+          bridgeModel: "deepseek-v4.1-flash-1214-uncensored",
+          elapsedMs,
+          providerMs,
+          providerMsByVendor: { "nano-gpt": providerMs },
+          providerReceipts: [{
+            provider: "nano-gpt",
+            model: "deepseek-v4.1-flash-1214-uncensored",
+            elapsedMs: providerMs,
+            requestId,
+            outputTokens: tokens,
+          }],
+          outcome: "described",
+        });
+      call(25_489, 24_504, 806, "fixture-bridge-critical");
+      call(22_775, 19_804, outputTokens, "fixture-bridge-under-threshold");
+      now = 25_504;
+      end();
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        "uncensored-ai",
+        "run-fixture",
+      );
+      return warn;
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  expect(run(820)).not.toHaveBeenCalled();
+  // Too little output for the time stays the vendor's slow wait.
+  expect(run(40)).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({ slowPhase: "attachmentBridge" }),
+  );
+});
