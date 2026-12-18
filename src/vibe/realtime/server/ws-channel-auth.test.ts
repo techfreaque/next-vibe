@@ -52,6 +52,7 @@ import {
   isAppUpgradeWithoutCookies,
   isLeadlessAppPageUpgrade,
   isCrawlerPageUpgradeWithoutLead,
+  isUnstampedCookielessUpgrade,
   shouldRefreshSignedInSocketPage,
 } from "./ws-channel-auth";
 
@@ -181,6 +182,46 @@ describe("isCrawlerPageUpgradeWithoutLead", () => {
         searchParams: new URLSearchParams(`leadId=${LEAD}`),
       }),
     ).toBe(false);
+  });
+});
+
+describe("isUnstampedCookielessUpgrade", () => {
+  // Prod Kbwum2eucekbh8pJ (2026-12-18 17:51): Origin header, no Cookie
+  // header, no pageBuild stamp, from a hosting-provider address.
+  const script: Parameters<typeof isUnstampedCookielessUpgrade>[0] = {
+    browserHandshake: true,
+    documentBuildId: null,
+    verifiedCrawler: false,
+    cookieHeader: "",
+    searchParams: new URLSearchParams("requestId=r&rf=1&hb=1"),
+  };
+  it("names a cookieless browser-shaped upgrade our page never stamped", () => {
+    expect(isUnstampedCookielessUpgrade(script)).toBe(true);
+  });
+  it("keeps our pages, credentials and non-browser clients a warning", () => {
+    expect(
+      isUnstampedCookielessUpgrade({
+        ...script,
+        documentBuildId: "c08e5efe15f1c2492d447b42599468c23ec8e951",
+      }),
+    ).toBe(false);
+    expect(
+      isUnstampedCookielessUpgrade({ ...script, cookieHeader: "theme_v2=dark" }),
+    ).toBe(false);
+    expect(
+      isUnstampedCookielessUpgrade({ ...script, browserHandshake: false }),
+    ).toBe(false);
+    expect(
+      isUnstampedCookielessUpgrade({ ...script, verifiedCrawler: true }),
+    ).toBe(false);
+    for (const query of [`leadId=${LEAD}`, "token=t", "ticket=x"]) {
+      expect(
+        isUnstampedCookielessUpgrade({
+          ...script,
+          searchParams: new URLSearchParams(query),
+        }),
+      ).toBe(false);
+    }
   });
 });
 

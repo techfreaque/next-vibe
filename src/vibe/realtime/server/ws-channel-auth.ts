@@ -139,6 +139,36 @@ export function isLeadlessAppPageUpgrade(input: {
 }
 
 /**
+ * A browser-shaped handshake (Origin header) that carries neither a Cookie
+ * header, a query credential nor our page's build stamp. Every socket our web
+ * client opens stamps the document build id on the URL (`pageBuild`, read from
+ * the page's own asset URLs), so this upgrade did not come from one of our
+ * pages: an automation tool or script replaying /ws with a copied Origin.
+ * Prod Kbwum2eucekbh8pJ (2026-12-18 17:51): Chrome/147 on ChromeOS from a
+ * hosting-provider address, no cookies, no build stamp, no fetch metadata,
+ * 14 s after that address accepted the consent screen through real page
+ * requests (which carried their lead). Classification only; the upgrade is
+ * refused either way.
+ */
+export function isUnstampedCookielessUpgrade(input: {
+  browserHandshake: boolean;
+  documentBuildId: string | null;
+  verifiedCrawler: boolean;
+  cookieHeader: string;
+  searchParams: URLSearchParams;
+}): boolean {
+  return (
+    input.browserHandshake &&
+    input.documentBuildId === null &&
+    !input.verifiedCrawler &&
+    input.cookieHeader.length === 0 &&
+    !input.searchParams.has("token") &&
+    !input.searchParams.has("leadId") &&
+    !input.searchParams.has("ticket")
+  );
+}
+
+/**
  * A page rendered for a crawler or automation browser carries no guest lead:
  * the lead middleware serves declared crawlers (HeadlessChrome, ...) and
  * verified search bots their documents without provisioning one. Its socket

@@ -120,6 +120,7 @@ import {
   isCrawlerPageUpgradeWithoutLead,
   isLeadlessAppPageUpgrade,
   isRequestedUidLinkedLead,
+  isUnstampedCookielessUpgrade,
   shouldRefreshSignedInSocketPage,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
@@ -1534,13 +1535,26 @@ export function startWebSocketServer(
               fetchSite,
               ...upgradeOrigin,
             });
+          const unstampedScriptUpgrade =
+            !cookiesClearedByBrowser &&
+            !crawlerPageWithoutLead &&
+            !leadlessAppPage &&
+            isUnstampedCookielessUpgrade({
+              browserHandshake: req.headers.has("origin"),
+              documentBuildId,
+              verifiedCrawler: verifiedCrawler !== null,
+              cookieHeader,
+              searchParams: url.searchParams,
+            });
           const refusalMessage = cookiesClearedByBrowser
             ? OperationalOutcome.WS_UPGRADE_SESSION_COOKIES_CLEARED
             : crawlerPageWithoutLead
               ? OperationalOutcome.WS_CRAWLER_PAGE_UPGRADE_REFUSED
               : leadlessAppPage
                 ? OperationalOutcome.WS_LEADLESS_PAGE_UPGRADE_REFUSED
-                : "[WS] Rejected upgrade - no lead id (cookie or query)";
+                : unstampedScriptUpgrade
+                  ? OperationalOutcome.WS_UNSTAMPED_SCRIPT_UPGRADE_REFUSED
+                  : "[WS] Rejected upgrade - no lead id (cookie or query)";
           const refusalMeta = {
             endpoint: "/ws",
             status: 401,
@@ -1576,7 +1590,8 @@ export function startWebSocketServer(
           if (
             cookiesClearedByBrowser ||
             crawlerPageWithoutLead ||
-            leadlessAppPage
+            leadlessAppPage ||
+            unstampedScriptUpgrade
           ) {
             logger.info(refusalMessage, refusalMeta);
           } else {

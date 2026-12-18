@@ -109,6 +109,8 @@ export const OperationalOutcome = {
     "[WS] Handshake without a valid 24-character key refused",
   WS_CRAWLER_PAGE_UPGRADE_REFUSED:
     "[WS] Upgrade from a crawler page served without a guest lead refused",
+  WS_UNSTAMPED_SCRIPT_UPGRADE_REFUSED:
+    "[WS] Cookieless upgrade without our page's build stamp refused (script, not our page)",
   WS_STALE_GUEST_PAGE_REFRESHED:
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
   WS_SWITCHED_ACCOUNT_PAGE_REFRESHED:
