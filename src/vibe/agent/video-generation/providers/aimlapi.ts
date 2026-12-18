@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -244,6 +245,19 @@ function parseBody(text: string): AimlapiVideoResponse | null {
 }
 
 /** A provider-side failure, classified as refusal or provider error. */
+/** The provider's content policy refused the request (not a job failure). */
+function isAimlapiPolicyRefusal(
+  detail: string,
+  providerModel: string,
+): boolean {
+  return (
+    COPYRIGHT_REFUSAL.test(detail) ||
+    (isGoogleVeo(providerModel) &&
+      (VEO_PROMPT_REFUSAL.test(detail.trim()) ||
+        (RESPONSIBLE_AI_POLICY.test(detail) && POLICY_VIOLATION.test(detail))))
+  );
+}
+
 function aimlapiFailure(
   detail: string,
   t: VideoGenerationT,
@@ -252,12 +266,7 @@ function aimlapiFailure(
 ): ResponseType<never> {
   const withStatus =
     status === undefined ? detail : `${detail} (HTTP ${String(status)})`;
-  if (
-    COPYRIGHT_REFUSAL.test(detail) ||
-    (isGoogleVeo(providerModel) &&
-      (VEO_PROMPT_REFUSAL.test(detail.trim()) ||
-        (RESPONSIBLE_AI_POLICY.test(detail) && POLICY_VIOLATION.test(detail))))
-  ) {
+  if (isAimlapiPolicyRefusal(detail, providerModel)) {
     return fail({
       message: t("post.errors.providerError", {
         // eslint-disable-next-line i18next/no-literal-string
@@ -582,7 +591,7 @@ export async function generateVideoWithAimlapi(params: {
       }
       // "error" / "failed" / anything unknown is final.
       const detail = aimlapiErrorText(pollData, pollText);
-      logger.warn("[AIMLAPI Video] Job ended without a video", {
+      const jobEnd = {
         providerJobId,
         status,
         error: detail.slice(0, 300),
@@ -590,7 +599,15 @@ export async function generateVideoWithAimlapi(params: {
         // Original frame types (before PNG re-encoding) so a format refusal
         // explains itself.
         ...(frameMediaTypes?.length ? { frameMediaTypes } : {}),
-      });
+      };
+      if (isAimlapiPolicyRefusal(detail, body.model)) {
+        // Google's verdict on the user's prompt or image, answered to the
+        // user as a refusal, like the ModelsLab and OpenRouter video paths
+        // (prod 2026-12-18 S5wO4Xd4Ixt9UHQA, s8uj_Cb9Lx5J3HCm).
+        logger.info(OperationalOutcome.AIMLAPI_VIDEO_POLICY_REFUSED, jobEnd);
+      } else {
+        logger.warn("[AIMLAPI Video] Job ended without a video", jobEnd);
+      }
       return aimlapiFailure(detail || status, t, body.model);
     }
 

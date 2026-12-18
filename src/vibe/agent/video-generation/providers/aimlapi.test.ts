@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn, test } from "bun:test";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
@@ -303,6 +304,8 @@ describe("generateVideoWithAimlapi", () => {
         json({ id: "fixture-video-job", status: "queued" }),
         json({ status: "error", error: { message } }),
       ]);
+      const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
       const result = await generateVideoWithAimlapi({
         ...baseParams,
         providerModel,
@@ -313,6 +316,18 @@ describe("generateVideoWithAimlapi", () => {
         logger,
         fetchImpl,
       });
+      // A policy verdict is the user's refusal, a job failure stays a warning
+      // (prod 2026-12-18 s8uj_Cb9Lx5J3HCm).
+      const refusalLogged = info.mock.calls.some(
+        ([event]) => event === OperationalOutcome.AIMLAPI_VIDEO_POLICY_REFUSED,
+      );
+      const jobEndWarned = warn.mock.calls.some(
+        ([event]) => event === "[AIMLAPI Video] Job ended without a video",
+      );
+      warn.mockRestore();
+      info.mockRestore();
+      expect(refusalLogged).toBe(policyRefusal);
+      expect(jobEndWarned).toBe(!policyRefusal);
       expect(result).toMatchObject({
         success: false,
         errorType: policyRefusal

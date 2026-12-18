@@ -378,6 +378,8 @@ export const OperationalOutcome = {
     "[ModelsLab Video] Provider refused generation under its content policy",
   AIMLAPI_IMAGE_POLICY_REFUSED:
     "[AIMLAPI Images] Provider refused generation under its content policy",
+  AIMLAPI_VIDEO_POLICY_REFUSED:
+    "[AIMLAPI Video] Provider refused generation under its content policy",
   AIMLAPI_SEEDREAM_SUBMITTED: "[AIMLAPI Images] Seedream 5.5 request submitted",
   AIMLAPI_SEEDREAM_COPYRIGHT_REFUSED:
     "[AIMLAPI Images] Seedream 5.5 output refused for copyright",
