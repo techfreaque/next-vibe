@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Relancer les remboursements en attente de solde",
-    titleShort: "Relancer les remboursements",
+    title: "Remboursements de protection automatiques",
+    titleShort: "Remboursements auto",
     description:
-      "Renvoie les remboursements de protection refusés par le prestataire faute de solde marchand suffisant. Les crédits restent jusqu’à la confirmation du remboursement ; le client reçoit l’avis une fois tout remboursé.",
+      "Vérifie les packs de crédits achetés avec un nouvel abonnement 24 h après l’achat : moins de 10 % des crédits de l’abonnement et du pack utilisés déclenche un remboursement de protection. Renvoie aussi les remboursements refusés faute de solde marchand. Les crédits restent jusqu’à la confirmation ; le client reçoit l’avis une fois tout remboursé.",
     tag: "Paiements",
     submit: "Lancer maintenant",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Packs vérifiés",
+      packsRefunded: "Packs remboursés",
+      packsDropped: "Packs écartés",
       waitingCount: "Dossiers en attente",
       completedCount: "Entièrement remboursés",
       stillWaitingCount: "Toujours en attente",
@@ -49,8 +52,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Relancer les remboursements en attente de solde",
+    name: "Remboursements de protection automatiques",
     description:
-      "Toutes les 30 minutes : renvoie les remboursements refusés faute de solde",
+      "Toutes les 30 minutes : tranche les packs sur abonnement inutilisé 24 h après l’achat et renvoie les remboursements refusés faute de solde",
   },
 };

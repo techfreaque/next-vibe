@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Riprova i rimborsi in attesa di saldo",
-    titleShort: "Riprova rimborsi",
+    title: "Rimborsi di protezione automatici",
+    titleShort: "Rimborsi automatici",
     description:
-      "Reinvia i rimborsi di protezione che il fornitore ha rifiutato per saldo del venditore insufficiente. I crediti restano finché il rimborso non è confermato; il cliente riceve l’avviso quando tutto è rimborsato.",
+      "Controlla i pacchetti di crediti acquistati con un nuovo abbonamento 24 ore dopo l’acquisto: sotto il 10% dei crediti di abbonamento e pacchetto usati parte un rimborso di protezione. Reinvia anche i rimborsi rifiutati per saldo insufficiente. I crediti restano fino alla conferma; il cliente riceve l’avviso a rimborso completato.",
     tag: "Pagamenti",
     submit: "Esegui ora",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Pacchetti controllati",
+      packsRefunded: "Pacchetti rimborsati",
+      packsDropped: "Pacchetti scartati",
       waitingCount: "Casi in attesa",
       completedCount: "Rimborsati del tutto",
       stillWaitingCount: "Ancora in attesa",
@@ -48,8 +51,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Riprova i rimborsi in attesa di saldo",
+    name: "Rimborsi di protezione automatici",
     description:
-      "Ogni 30 minuti: reinvia i rimborsi rifiutati per saldo insufficiente",
+      "Ogni 30 minuti: decide sui pacchetti con abbonamento inutilizzato 24 ore dopo l’acquisto e reinvia i rimborsi rifiutati per saldo insufficiente",
   },
 };

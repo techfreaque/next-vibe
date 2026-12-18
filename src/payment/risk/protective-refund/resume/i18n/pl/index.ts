@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Ponów zwroty czekające na saldo",
-    titleShort: "Ponów zwroty",
+    title: "Automatyczne zwroty ochronne",
+    titleShort: "Auto-zwroty",
     description:
-      "Wysyła ponownie zwroty ochronne, które operator odrzucił z powodu zbyt niskiego salda sprzedawcy. Kredyty zostają do potwierdzenia zwrotu, a klient dostaje wiadomość, gdy cała sprawa jest zwrócona.",
+      "Sprawdza pakiety kredytów kupione do nowego planu 24 godziny po zakupie: przy zużyciu poniżej 10% kredytów z planu i pakietu uruchamia zwrot ochronny. Ponawia też zwroty odrzucone przez operatora z powodu niskiego salda. Kredyty zostają do potwierdzenia zwrotu, a klient dostaje wiadomość, gdy wszystko jest zwrócone.",
     tag: "Płatności",
     submit: "Uruchom teraz",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Sprawdzone pakiety",
+      packsRefunded: "Zwrócone pakiety",
+      packsDropped: "Odrzucone pakiety",
       waitingCount: "Sprawy w kolejce",
       completedCount: "Zwrócone w całości",
       stillWaitingCount: "Nadal czeka",
@@ -42,8 +45,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Ponów zwroty czekające na saldo",
+    name: "Automatyczne zwroty ochronne",
     description:
-      "Co 30 minut: ponownie wysyła zwroty ochronne odrzucone z powodu niskiego salda",
+      "Co 30 minut: rozstrzyga pakiety do nieużywanych planów 24 godziny po zakupie i ponawia zwroty odrzucone z powodu niskiego salda",
   },
 };

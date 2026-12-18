@@ -65,9 +65,8 @@ import {
   emailDomainCountry,
   knownCountry,
   PAYMENT_RISK_RULES_VERSION,
-  type ScoredPaymentRisk,
+  type PaymentRiskAssessment,
   scorePaymentRisk,
-  unusedSubscriptionPackCase,
 } from "./rules";
 import { usAddressMismatch, usAddressStates } from "./us-address";
 
@@ -267,7 +266,7 @@ async function assessPayment(
   evidence: CardPaymentEvidence,
   logger: EndpointLogger,
   reassessedAt?: Date,
-): Promise<ScoredPaymentRisk | null> {
+): Promise<PaymentRiskAssessment | null> {
   if (!payment.userId) {
     return null;
   }
@@ -395,10 +394,7 @@ async function assessPayment(
     firstPeriodSubscription,
   });
   const values = {
-    score: assessment.score,
-    level: assessment.level,
-    action: assessment.action,
-    signals: assessment.signals,
+    ...assessment,
     attemptActivity,
     rulesVersion: PAYMENT_RISK_RULES_VERSION,
     assessedAt: new Date(),
@@ -420,22 +416,6 @@ async function assessPayment(
           : undefined,
       ),
     });
-  const packCase =
-    payment.status === PaymentStatus.SUCCEEDED
-      ? unusedSubscriptionPackCase(assessment)
-      : null;
-  if (packCase) {
-    const { refundUnusedSubscriptionPack } =
-      await import("./protective-refund/risk-rule");
-    await refundUnusedSubscriptionPack(
-      {
-        userId,
-        packPaymentId: payment.id,
-        subscriptionPaymentId: packCase.subscriptionPaymentId,
-      },
-      logger,
-    );
-  }
   return assessment;
 }
 
@@ -449,7 +429,7 @@ export function assessHeldCardPayment(
   evidence: CardPaymentEvidence,
   heldAt: Date,
   logger: EndpointLogger,
-): Promise<ScoredPaymentRisk | null> {
+): Promise<PaymentRiskAssessment | null> {
   return assessPayment(
     payment,
     { ...evidence, paidAt: evidence.paidAt ?? heldAt.toISOString() },

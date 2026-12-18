@@ -362,7 +362,14 @@ export async function loadFirstPeriodSubscription(
   },
   paidAt: Date,
 ): Promise<PaymentRiskFacts["firstPeriodSubscription"]> {
-  if (packOfferType(pack.metadata) !== "credit_pack") {
+  const offer = offerSchema.safeParse(pack.metadata);
+  const packCredits = offer.success ? offer.data.totalCredits : undefined;
+  if (
+    !offer.success ||
+    offer.data.type !== "credit_pack" ||
+    !packCredits ||
+    packCredits <= 0
+  ) {
     return undefined;
   }
   const grants = await db
@@ -437,18 +444,17 @@ export async function loadFirstPeriodSubscription(
   return {
     usedCredits: Math.max(0, usedAtPack - usedBefore),
     grantedCredits: grant.amount,
+    packCredits,
     subscriptionPaymentId: plan.id,
+    grantedAt: grant.createdAt.toISOString(),
+    paidAt: paidAt.toISOString(),
   };
 }
 
-const offerTypeSchema = z.object({ type: z.string().nullish() });
-
-function packOfferType(
-  metadata: (typeof paymentTransactions.$inferSelect)["metadata"],
-): string | null {
-  const parsed = offerTypeSchema.safeParse(metadata);
-  return parsed.success ? (parsed.data.type ?? null) : null;
-}
+const offerSchema = z.object({
+  type: z.string().nullish(),
+  totalCredits: z.coerce.number().optional(),
+});
 
 /** Find the most recent settled move to a higher tier for the admin view. */
 export async function loadLatestUpgradeAt(

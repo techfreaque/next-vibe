@@ -5,12 +5,12 @@ import { drizzle } from "drizzle-orm/pglite";
 import { CreditTransactionType } from "@/credits/enum";
 
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
-import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
+import { PaymentRiskLevel } from "./enum";
 import { loadFirstPeriodSubscription } from "./repository";
 import {
   type PaymentRiskFacts,
   scorePaymentRisk,
-  unusedSubscriptionPackCase,
+  unusedPackCandidate,
 } from "./rules";
 
 const pg = new PGlite();
@@ -117,9 +117,12 @@ async function use(
 
 function packPayment(): {
   id: string;
-  metadata: { type: string };
+  metadata: { type: string; totalCredits: string };
 } {
-  return { id: crypto.randomUUID(), metadata: { type: "credit_pack" } };
+  return {
+    id: crypto.randomUUID(),
+    metadata: { type: "credit_pack", totalCredits: "500" },
+  };
 }
 
 const base: PaymentRiskFacts = {
@@ -143,7 +146,7 @@ const base: PaymentRiskFacts = {
 };
 
 describe("credit pack on an unused first-period plan", () => {
-  it("triggers on a fresh plan with almost no usage", async () => {
+  it("records a candidate for a fresh plan with almost no usage", async () => {
     const account = await buyer();
     const plan = await subscribe(account, "mem_fresh");
     await use(account, 30, at(2));
@@ -155,22 +158,25 @@ describe("credit pack on an unused first-period plan", () => {
     expect(facts).toEqual({
       usedCredits: 30,
       grantedCredits: 800,
+      packCredits: 500,
       subscriptionPaymentId: plan,
+      grantedAt: start.toISOString(),
+      paidAt: at(5).toISOString(),
     });
     const assessment = scorePaymentRisk({
       ...base,
       firstPeriodSubscription: facts,
     });
-    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
-    expect(unusedSubscriptionPackCase(assessment)).toEqual({
-      subscriptionPaymentId: plan,
-    });
+    expect(assessment.level).toBe(PaymentRiskLevel.LOW);
+    expect(unusedPackCandidate(assessment.signals)?.subscriptionPaymentId).toBe(
+      plan,
+    );
   });
 
-  it("does not trigger after 15% usage", async () => {
+  it("records no candidate after 15% usage of plan + pack", async () => {
     const account = await buyer();
     await subscribe(account, "mem_used");
-    await use(account, 120, at(3));
+    await use(account, 195, at(3));
     // Usage before the plan and after the pack does not count.
     await use(account, 500, at(-5));
     await use(account, 500, at(9));
@@ -179,15 +185,12 @@ describe("credit pack on an unused first-period plan", () => {
       packPayment(),
       at(6),
     );
-    expect(facts?.usedCredits).toBe(120);
+    expect(facts?.usedCredits).toBe(195);
     const assessment = scorePaymentRisk({
       ...base,
       firstPeriodSubscription: facts,
     });
-    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
-    expect(assessment.signals.map(({ code }) => code)).not.toContain(
-      PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
-    );
+    expect(unusedPackCandidate(assessment.signals)).toBeNull();
   });
 
   it("does not trigger on a renewed plan with low usage", async () => {

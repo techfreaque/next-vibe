@@ -69,6 +69,6 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Contestações anteriores",
     confirmedFraud: "Estornos anteriores por fraude",
     packUnusedSubscription:
-      "Pacote de créditos num plano novo com menos de 10% dos créditos usados",
+      "Pacote de créditos num plano novo: uso verificado 24 h após a compra",
   },
 };

@@ -2,10 +2,10 @@
  * Protective refund resume - Repository
  * Server-only.
  *
- * A refund the provider refused for lack of merchant balance leaves its case
- * open (payment marker `awaiting_balance`). Each run sends those refunds
- * again; a confirmed refund revokes its credits and, once the whole case is
- * refunded, the customer notice goes out.
+ * Each run first decides due unused-plan pack candidates (24 h after the
+ * pack), then resends refunds the provider refused for lack of merchant
+ * balance (payment marker `awaiting_balance`); a confirmed refund revokes
+ * its credits and, once the whole case is refunded, the notice goes out.
  */
 
 import "server-only";
@@ -25,6 +25,7 @@ import {
   protectiveRefundProvider,
 } from "../providers";
 import { maybeSendCompletedProtectiveRefund } from "../send-mail";
+import { checkUnusedPackCandidates } from "../unused-pack-check";
 import type {
   ProtectiveRefundResumeRequestOutput,
   ProtectiveRefundResumeResponseOutput,
@@ -39,12 +40,21 @@ export class ProtectiveRefundResumeRepository {
     provider: ProtectiveRefundProvider = protectiveRefundProvider,
   ): Promise<ResponseType<ProtectiveRefundResumeResponseOutput>> {
     try {
+      const packs = await checkUnusedPackCandidates(
+        data.limit,
+        logger,
+        new Date(),
+        provider,
+      );
       const cases = await listCasesAwaitingBalance(data.limit);
       const counts = {
+        packsChecked: packs.checked,
+        packsRefunded: packs.refunded,
+        packsDropped: packs.dropped,
         waitingCount: cases.length,
         completedCount: 0,
         stillWaitingCount: 0,
-        noticesSent: 0,
+        noticesSent: packs.noticesSent,
       };
       for (const owner of cases) {
         const result = await resumeCaseAwaitingBalance(owner, logger, provider);

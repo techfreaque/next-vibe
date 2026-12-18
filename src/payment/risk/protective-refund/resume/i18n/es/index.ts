@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Reintentar reembolsos a la espera de saldo",
-    titleShort: "Reintentar reembolsos",
+    title: "Reembolsos de protección automáticos",
+    titleShort: "Reembolsos auto",
     description:
-      "Vuelve a enviar los reembolsos de protección que el proveedor rechazó por saldo insuficiente del comercio. Los créditos se mantienen hasta que el reembolso se confirma; el cliente recibe el aviso cuando todo está reembolsado.",
+      "Revisa los paquetes de créditos comprados con un plan nuevo 24 h después de la compra: si se usó menos del 10 % de los créditos del plan y del paquete, abre un reembolso de protección. También reenvía los reembolsos rechazados por saldo insuficiente. Los créditos se mantienen hasta confirmar el reembolso; el cliente recibe el aviso cuando todo está reembolsado.",
     tag: "Pagos",
     submit: "Ejecutar ahora",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Paquetes revisados",
+      packsRefunded: "Paquetes reembolsados",
+      packsDropped: "Paquetes descartados",
       waitingCount: "Casos en espera",
       completedCount: "Reembolsados por completo",
       stillWaitingCount: "Siguen en espera",
@@ -45,8 +48,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Reintentar reembolsos a la espera de saldo",
+    name: "Reembolsos de protección automáticos",
     description:
-      "Cada 30 minutos: reenvía reembolsos rechazados por saldo insuficiente",
+      "Cada 30 minutos: decide sobre paquetes con plan sin usar 24 h después de la compra y reenvía reembolsos rechazados por saldo insuficiente",
   },
 };

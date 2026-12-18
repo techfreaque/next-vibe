@@ -45,6 +45,18 @@ export function ProtectiveRefundResumeWidget({
       {data && (
         <DetailGrid columns={2}>
           <DetailField
+            label={t("post.response.packsChecked")}
+            value={data.packsChecked}
+          />
+          <DetailField
+            label={t("post.response.packsRefunded")}
+            value={data.packsRefunded}
+          />
+          <DetailField
+            label={t("post.response.packsDropped")}
+            value={data.packsDropped}
+          />
+          <DetailField
             label={t("post.response.waitingCount")}
             value={data.waitingCount}
           />

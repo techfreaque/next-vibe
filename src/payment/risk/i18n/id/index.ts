@@ -67,6 +67,6 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Sengketa pembayaran sebelumnya",
     confirmedFraud: "Tolak bayar akibat penipuan sebelumnya",
     packUnusedSubscription:
-      "Paket kredit di paket baru yang kreditnya terpakai kurang dari 10%",
+      "Paket kredit di paket langganan baru: pemakaian diperiksa 24 jam setelah pembelian",
   },
 };

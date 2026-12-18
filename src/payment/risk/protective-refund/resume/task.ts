@@ -1,7 +1,8 @@
 /**
  * Protective refund resume - Cron Task
- * Every 30 minutes on production: refunds the provider refused for lack of
- * merchant balance (Whop not_enough_balance) are sent again.
+ * Every 30 minutes on production: unused-plan pack candidates are decided
+ * 24 h after the pack, and refunds the provider refused for lack of merchant
+ * balance (Whop not_enough_balance) are sent again.
  */
 import "server-only";
 

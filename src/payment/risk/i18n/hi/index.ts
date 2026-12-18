@@ -65,6 +65,6 @@ export const translations: typeof enTranslations = {
     priorDisputes: "पहले के विवाद",
     confirmedFraud: "धोखाधड़ी के कारण पहले के चार्जबैक",
     packUnusedSubscription:
-      "नए प्लान पर क्रेडिट पैक, जिसके 10% से कम क्रेडिट इस्तेमाल हुए",
+      "नए प्लान पर क्रेडिट पैक: खरीद के 24 घंटे बाद इस्तेमाल जांचा जाता है",
   },
 };

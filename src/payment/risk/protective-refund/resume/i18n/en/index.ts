@@ -1,9 +1,9 @@
 export const translations = {
   post: {
-    title: "Retry refunds waiting for balance",
-    titleShort: "Retry waiting refunds",
+    title: "Automatic protective refunds",
+    titleShort: "Auto refunds",
     description:
-      "Send protective refunds again that the provider refused because the merchant balance was too low. Credits stay until a refund confirms; the customer gets the notice when the case is fully refunded.",
+      "Checks credit packs bought on a new plan 24 h after purchase: under 10% of plan and pack credits used opens a protective refund. Also resends refunds the provider refused for low merchant balance. Credits stay until a refund confirms; the customer gets the notice when the case is fully refunded.",
     tag: "Payments",
     submit: "Run now",
     fields: {
@@ -13,6 +13,9 @@ export const translations = {
       },
     },
     response: {
+      packsChecked: "Packs checked",
+      packsRefunded: "Packs refunded",
+      packsDropped: "Packs dropped",
       waitingCount: "Cases waiting",
       completedCount: "Fully refunded",
       stillWaitingCount: "Still waiting",
@@ -40,8 +43,8 @@ export const translations = {
     },
   },
   task: {
-    name: "Retry refunds waiting for balance",
+    name: "Automatic protective refunds",
     description:
-      "Every 30 minutes: sends protective refunds again that the provider refused for low balance",
+      "Every 30 minutes: decides unused-plan packs 24 h after purchase and resends refunds refused for low balance",
   },
 };

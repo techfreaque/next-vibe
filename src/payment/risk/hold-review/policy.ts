@@ -24,7 +24,6 @@
 
 import type { WhopPaymentRuleInput } from "../../providers/whop/api";
 import { PaymentRiskLevel, type PaymentRiskLevelValue } from "../enum";
-import type { PaymentRiskClearReason } from "../rules";
 import { HoldDecision, type HoldDecisionValue } from "./enum";
 
 /** Risk levels that void a held payment. Everything else is captured. */
@@ -32,17 +31,10 @@ export const HOLD_VOID_LEVELS: readonly (typeof PaymentRiskLevelValue)[] = [
   PaymentRiskLevel.CLEAR,
 ];
 
-/**
- * A CLEAR that comes only from the unused-plan pack rule is captured: the
- * automatic protective refund then refunds the pack together with the plan.
- */
 export function holdDecisionForLevel(
   level: typeof PaymentRiskLevelValue | null,
-  clearReason?: PaymentRiskClearReason | null,
 ): typeof HoldDecisionValue {
-  return level !== null &&
-    HOLD_VOID_LEVELS.includes(level) &&
-    clearReason !== "unusedSubscriptionPack"
+  return level !== null && HOLD_VOID_LEVELS.includes(level)
     ? HoldDecision.VOID
     : HoldDecision.CAPTURE;
 }

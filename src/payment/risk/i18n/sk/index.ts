@@ -67,6 +67,6 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Predchádzajúce spory",
     confirmedFraud: "Predchádzajúce spätné zúčtovania pre podvod",
     packUnusedSubscription:
-      "Balík kreditov k novému plánu, z ktorého je využitých menej ako 10 % kreditov",
+      "Balík kreditov k novému plánu: využitie sa kontroluje 24 hodín po nákupe",
   },
 };

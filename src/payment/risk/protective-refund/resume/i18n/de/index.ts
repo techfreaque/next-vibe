@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Wartende Erstattungen erneut senden",
-    titleShort: "Erstattungen erneut senden",
+    title: "Automatische Schutz-Erstattungen",
+    titleShort: "Auto-Erstattungen",
     description:
-      "Schutz-Erstattungen erneut senden, die der Anbieter wegen zu niedrigem Händlerguthaben abgelehnt hat. Die Credits bleiben, bis eine Erstattung bestätigt ist; die Kundin oder der Kunde bekommt die Nachricht, sobald alles erstattet ist.",
+      "Prüft Credit-Pakete zu einem neuen Abo 24 Stunden nach dem Kauf: Sind unter 10 % der Abo- und Paket-Credits genutzt, startet eine Schutz-Erstattung. Sendet außerdem Erstattungen erneut, die der Anbieter wegen zu niedrigem Händlerguthaben abgelehnt hat. Die Credits bleiben bis zur bestätigten Erstattung; die Nachricht geht raus, sobald alles erstattet ist.",
     tag: "Zahlungen",
     submit: "Jetzt ausführen",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Pakete geprüft",
+      packsRefunded: "Pakete erstattet",
+      packsDropped: "Pakete verworfen",
       waitingCount: "Wartende Fälle",
       completedCount: "Vollständig erstattet",
       stillWaitingCount: "Wartet weiter",
@@ -49,8 +52,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Wartende Erstattungen erneut senden",
+    name: "Automatische Schutz-Erstattungen",
     description:
-      "Alle 30 Minuten: sendet Schutz-Erstattungen erneut, die wegen zu niedrigem Guthaben abgelehnt wurden",
+      "Alle 30 Minuten: entscheidet über Pakete zu ungenutzten Abos 24 Stunden nach dem Kauf und sendet abgelehnte Erstattungen erneut",
   },
 };

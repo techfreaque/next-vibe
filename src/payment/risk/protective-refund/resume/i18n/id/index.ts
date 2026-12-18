@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Ulangi refund yang menunggu saldo",
-    titleShort: "Ulangi refund",
+    title: "Refund perlindungan otomatis",
+    titleShort: "Refund otomatis",
     description:
-      "Mengirim ulang refund perlindungan yang ditolak penyedia karena saldo merchant kurang. Kredit tetap ada sampai refund terkonfirmasi; pelanggan menerima pemberitahuan setelah semuanya dikembalikan.",
+      "Memeriksa paket kredit yang dibeli bersama paket langganan baru 24 jam setelah pembelian: jika kredit langganan dan paket terpakai kurang dari 10%, refund perlindungan dibuka. Juga mengirim ulang refund yang ditolak karena saldo merchant kurang. Kredit tetap ada sampai refund terkonfirmasi; pelanggan menerima pemberitahuan setelah semuanya dikembalikan.",
     tag: "Pembayaran",
     submit: "Jalankan sekarang",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Paket diperiksa",
+      packsRefunded: "Paket direfund",
+      packsDropped: "Paket dilewati",
       waitingCount: "Kasus menunggu",
       completedCount: "Dikembalikan penuh",
       stillWaitingCount: "Masih menunggu",
@@ -48,8 +51,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Ulangi refund yang menunggu saldo",
+    name: "Refund perlindungan otomatis",
     description:
-      "Setiap 30 menit: mengirim ulang refund yang ditolak karena saldo kurang",
+      "Setiap 30 menit: memutuskan paket kredit dengan langganan tak terpakai 24 jam setelah pembelian dan mengirim ulang refund yang ditolak karena saldo kurang",
   },
 };

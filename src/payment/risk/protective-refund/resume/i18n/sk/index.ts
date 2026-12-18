@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Znova odoslať refundácie čakajúce na zostatok",
-    titleShort: "Znova odoslať refundácie",
+    title: "Automatické ochranné refundácie",
+    titleShort: "Auto refundácie",
     description:
-      "Znova odošle ochranné refundácie, ktoré poskytovateľ odmietol pre nízky zostatok obchodníka. Kredity ostávajú, kým sa refundácia nepotvrdí; zákazník dostane správu, keď je všetko vrátené.",
+      "Kontroluje balíky kreditov kúpené k novému plánu 24 hodín po nákupe: pri využití pod 10 % kreditov plánu a balíka spustí ochrannú refundáciu. Znova odošle aj refundácie odmietnuté pre nízky zostatok. Kredity ostávajú do potvrdenia refundácie; zákazník dostane správu, keď je všetko vrátené.",
     tag: "Platby",
     submit: "Spustiť teraz",
     fields: {
@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      packsChecked: "Skontrolované balíky",
+      packsRefunded: "Vrátené balíky",
+      packsDropped: "Vyradené balíky",
       waitingCount: "Čakajúce prípady",
       completedCount: "Úplne vrátené",
       stillWaitingCount: "Stále čaká",
@@ -45,8 +48,8 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    name: "Znova odoslať refundácie čakajúce na zostatok",
+    name: "Automatické ochranné refundácie",
     description:
-      "Každých 30 minút: znova odošle refundácie odmietnuté pre nízky zostatok",
+      "Každých 30 minút: rozhodne o balíkoch k nevyužitým plánom 24 hodín po nákupe a znova odošle refundácie odmietnuté pre nízky zostatok",
   },
 };

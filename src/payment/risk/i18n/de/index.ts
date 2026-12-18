@@ -70,6 +70,6 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Frühere Zahlungsanfechtungen",
     confirmedFraud: "Frühere Rückbuchungen wegen Betrugs",
     packUnusedSubscription:
-      "Credit-Paket zum neuen Abo, von dessen Credits unter 10 % genutzt sind",
+      "Credit-Paket zum neuen Abo: Nutzung wird 24 Stunden nach dem Kauf geprüft",
   },
 };

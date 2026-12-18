@@ -1160,3 +1160,159 @@ test("a second pack on the same unused plan gets its own case without a conflict
   ]);
   expect(again.data.caseId).toBe(second.data.caseId);
 });
+
+async function packCandidate(usedAfterPack: number): Promise<{
+  userId: string;
+  pack: string;
+  plan: string;
+  wallet: string;
+}> {
+  await pg.exec(
+    "CREATE TABLE IF NOT EXISTS user_lead_links (user_id uuid, lead_id uuid, linked_at timestamp)",
+  );
+  const userId = await account();
+  const pack = await insertPayment(userId, PaymentProvider.WHOP, {
+    type: "credit_pack",
+  });
+  const plan = await insertPayment(userId, PaymentProvider.WHOP, {
+    subscriptionId: `mem_${crypto.randomUUID()}`,
+  });
+  const wallet = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO credit_wallets (id,user_id,balance,free_credits_remaining) VALUES ($1,$2,1300,0)`,
+    [wallet, userId],
+  );
+  for (const [id, credits] of [
+    [pack, 500],
+    [plan, 800],
+  ] as const) {
+    const packId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO credit_packs (id,wallet_id,original_amount,remaining,metadata) VALUES ($1,$2,$3,$3,$4)`,
+      [packId, wallet, credits, { sessionId: `session_${id}` }],
+    );
+    await pg.query(
+      `INSERT INTO credit_transactions (wallet_id,amount,balance_after,type,pack_id,metadata,created_at) VALUES ($1,$2,$2,$3,$4,$5,$6)`,
+      [wallet, credits, CreditTransactionType.PURCHASE, packId, { sessionId: `session_${id}` }, "2026-11-29T12:00:00Z"],
+    );
+  }
+  // Usage inside the 24 h after the pack, and some after the check window.
+  await pg.query(
+    `INSERT INTO credit_transactions (wallet_id,amount,balance_after,type,metadata,created_at) VALUES ($1,$2,0,$3,'{}',$4),($1,-900,0,$3,'{}',$5)`,
+    [wallet, -usedAfterPack, CreditTransactionType.USAGE, "2026-11-29T20:00:00Z", "2026-12-02T12:00:00Z"],
+  );
+  await pg.query(
+    `INSERT INTO payment_risk_assessments (payment_transaction_id,score,level,signals,action,rules_version)
+    VALUES ($1,0,$2,$3,$4,12)`,
+    [
+      pack,
+      PaymentRiskLevel.LOW,
+      JSON.stringify([
+        {
+          code: "signal.packUnusedSubscription",
+          points: 0,
+          evidence: {
+            subscriptionPaymentId: plan,
+            grantedCredits: 800,
+            packCredits: 500,
+            grantedAt: "2026-11-29T12:10:00.000Z",
+            paidAt,
+            usedCredits: 0,
+          },
+        },
+      ]),
+      PaymentRiskAction.NONE,
+    ],
+  );
+  return { userId, pack, plan, wallet };
+}
+
+test("an unused-plan pack candidate is not refunded before 24 h, and dropped at 10% usage or more", async () => {
+  const { checkUnusedPackCandidates } = await import("./unused-pack-check");
+  const { pack } = await packCandidate(140);
+  let refunds = 0;
+  const provider = providerFake({
+    async refund() {
+      refunds++;
+      return "submitted";
+    },
+  });
+  const early = await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-11-30T12:00:00Z"),
+    provider,
+  );
+  expect(early.checked).toBe(0);
+  const due = await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-11-30T12:16:00Z"),
+    provider,
+  );
+  expect(due).toMatchObject({ refunded: 0 });
+  expect(due.dropped).toBeGreaterThanOrEqual(1);
+  expect(refunds).toBe(0);
+  const row = await pg.query<{ signals: { evidence: { decision?: string } }[]; level: string }>(
+    "SELECT signals, level FROM payment_risk_assessments WHERE payment_transaction_id=$1",
+    [pack],
+  );
+  expect(row.rows[0]?.signals[0]?.evidence.decision).toBe("dropped");
+  expect(row.rows[0]?.level).toBe(PaymentRiskLevel.LOW);
+  const cases = await pg.query(
+    "SELECT 1 FROM payment_protective_refund_payments WHERE payment_transaction_id=$1",
+    [pack],
+  );
+  expect(cases.rows).toHaveLength(0);
+});
+
+test("an unused-plan pack candidate under 10% usage at 24 h opens the automatic refund case", async () => {
+  const { checkUnusedPackCandidates } = await import("./unused-pack-check");
+  const { pack, plan, userId } = await packCandidate(120);
+  const refunded = new Set<string>();
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded.has(id)
+        ? confirmed(id)
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund(payment) {
+      refunded.add(payment.providerPaymentId);
+      return "submitted";
+    },
+  });
+  const result = await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-11-30T12:16:00Z"),
+    provider,
+  );
+  expect(result.refunded).toBe(1);
+  const markers = await pg.query<{ payment_transaction_id: string; status: string; trigger: string }>(
+    `SELECT p.payment_transaction_id, p.status, c.trigger FROM payment_protective_refund_payments p
+     JOIN payment_protective_refund_cases c ON c.id = p.case_id WHERE c.user_id=$1 ORDER BY p.payment_transaction_id`,
+    [userId],
+  );
+  expect(markers.rows.map((row) => row.payment_transaction_id).toSorted()).toEqual(
+    [pack, plan].toSorted(),
+  );
+  expect(markers.rows.every((row) => row.status === "refunded" && row.trigger === "risk_rule")).toBe(true);
+  const row = await pg.query<{ signals: { evidence: { decision?: string } }[]; level: string; action: string }>(
+    "SELECT signals, level, action FROM payment_risk_assessments WHERE payment_transaction_id=$1",
+    [pack],
+  );
+  expect(row.rows[0]?.signals[0]?.evidence.decision).toBe("refund");
+  expect(row.rows[0]?.level).toBe(PaymentRiskLevel.CLEAR);
+  expect(row.rows[0]?.action).toBe(PaymentRiskAction.REFUNDED);
+  // A second run does not open another case.
+  const again = await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-11-30T13:00:00Z"),
+    provider,
+  );
+  expect(again.refunded).toBe(0);
+});

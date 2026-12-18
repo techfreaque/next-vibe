@@ -9,8 +9,9 @@ import {
   emailDomainCountry,
   type PaymentRiskFacts,
   type PaymentRiskSignal,
+  isUnusedPlanAndPack,
   scorePaymentRisk,
-  unusedSubscriptionPackCase,
+  unusedPackCandidate,
 } from "./rules";
 import { usAddressMismatch } from "./us-address";
 
@@ -58,7 +59,6 @@ describe("Card payment risk", () => {
       level: PaymentRiskLevel.LOW,
       action: PaymentRiskAction.NONE,
       signals: [],
-      clearReason: null,
     });
     expect(
       scorePaymentRisk({
@@ -641,63 +641,48 @@ it("subtracts ten points once for a verified recovery and floors the score at ze
   expect(scorePaymentRisk({ ...facts, earlyRisingAttempts: 1 }).score).toBe(0);
 });
 
-describe("Credit pack on an unused first-period plan", () => {
-  const subscriptionPaymentId = "6f1c2c51-6c0a-4a58-9e8e-3d1a5e0f9b11";
-  const pack = (usedCredits: number): PaymentRiskFacts => ({
-    ...missingEvidence,
-    usageCredits: usedCredits,
-    firstPeriodSubscription: {
-      usedCredits,
+describe("Credit pack on a first-period plan", () => {
+  const firstPeriodSubscription = {
+    usedCredits: 12,
+    grantedCredits: 800,
+    packCredits: 500,
+    subscriptionPaymentId: "6f1c2c51-6c0a-4a58-9e8e-3d1a5e0f9b11",
+    grantedAt: "2026-12-10T10:00:00.000Z",
+    paidAt: "2026-12-10T10:02:00.000Z",
+  };
+
+  it("records a candidate at pay time without points, CLEAR or review", () => {
+    const base = scorePaymentRisk({ ...missingEvidence, usageCredits: 12 });
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      usageCredits: 12,
+      firstPeriodSubscription,
+    });
+    expect(assessment.score).toBe(base.score);
+    expect(assessment.level).toBe(base.level);
+    expect(assessment.action).toBe(base.action);
+    expect(unusedPackCandidate(assessment.signals)).toEqual({
+      subscriptionPaymentId: firstPeriodSubscription.subscriptionPaymentId,
       grantedCredits: 800,
-      subscriptionPaymentId,
-    },
-  });
-
-  it("is CLEAR with an automatic refund case below 10% usage", () => {
-    const assessment = scorePaymentRisk(pack(12));
-    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
-    expect(assessment.action).toBe(PaymentRiskAction.REFUND_REVIEW);
-    expect(assessment.clearReason).toBe("unusedSubscriptionPack");
-    expect(
-      assessment.signals.find(
-        ({ code }) => code === PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
-      )?.evidence,
-    ).toMatchObject({ usedPercent: 1.5, grantedCredits: 800 });
-    expect(unusedSubscriptionPackCase(assessment)).toEqual({
-      subscriptionPaymentId,
+      packCredits: 500,
+      grantedAt: firstPeriodSubscription.grantedAt,
+      paidAt: firstPeriodSubscription.paidAt,
     });
   });
 
-  it("does not fire at 10% usage or more", () => {
-    for (const used of [80, 120]) {
-      const assessment = scorePaymentRisk(pack(used));
-      expect(signalCodes(pack(used))).not.toContain(
-        PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
-      );
-      expect(assessment.clearReason).toBeNull();
-      expect(unusedSubscriptionPackCase(assessment)).toBeNull();
-    }
-  });
-
-  it("leaves packs without a first-period plan unchanged", () => {
-    const withoutPlan = { ...missingEvidence, usageCredits: 3 };
-    const assessment = scorePaymentRisk(withoutPlan);
-    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
-    expect(assessment.clearReason).toBeNull();
-  });
-
-  it("never lifts a fraud score into fraud CLEAR", () => {
-    const fraudLike: PaymentRiskFacts = { ...risingPlans, usageCredits: 4 };
-    const base = scorePaymentRisk(fraudLike);
-    const withPack = scorePaymentRisk({
-      ...fraudLike,
-      firstPeriodSubscription: {
-        usedCredits: 4,
-        grantedCredits: 800,
-        subscriptionPaymentId,
-      },
+  it("records no candidate at 10% of plan + pack credits or more", () => {
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      firstPeriodSubscription: { ...firstPeriodSubscription, usedCredits: 130 },
     });
-    expect(base.clearReason).not.toBe("fraud");
-    expect(withPack.clearReason).toBe("unusedSubscriptionPack");
+    expect(unusedPackCandidate(assessment.signals)).toBeNull();
+    expect(signalCodes(missingEvidence)).not.toContain(
+      PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
+    );
+  });
+
+  it("compares usage with plan + pack credits", () => {
+    expect(isUnusedPlanAndPack(129.9, { grantedCredits: 800, packCredits: 500 })).toBe(true);
+    expect(isUnusedPlanAndPack(130, { grantedCredits: 800, packCredits: 500 })).toBe(false);
   });
 });

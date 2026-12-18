@@ -64,6 +64,6 @@ export const translations = {
     priorDisputes: "Earlier disputes",
     confirmedFraud: "Earlier fraud chargebacks",
     packUnusedSubscription:
-      "Credit pack on a new plan with under 10% of its credits used",
+      "Credit pack on a new plan: usage checked 24 h after purchase",
   },
 };
