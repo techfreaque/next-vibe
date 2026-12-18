@@ -21,6 +21,13 @@ export const DIRECT_FIRST_SEED_HOSTS: ReadonlySet<string> = new Set([
   "objects.githubusercontent.com",
   "cdn.jsdelivr.net",
   "unpkg.com",
+  // X/Twitter's media CDNs serve public images and videos to any client. A
+  // video link sent to Scrappey cost two paid lanes and an error (prod
+  // 2026-12-18: video.twimg.com, browser lane got the proxy's 407); our own
+  // fetch identifies the file in one request and hands back the download
+  // guidance.
+  "pbs.twimg.com",
+  "video.twimg.com",
 ]);
 
 /** How long a learned host stays direct-first without a new success. */

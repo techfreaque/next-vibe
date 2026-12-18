@@ -171,6 +171,35 @@ describe("direct-first lane", () => {
     }
   });
 
+  it("identifies a media CDN video with our own fetch and calls no scraper", async () => {
+    const { service, storage } = await loadModules();
+    const cache = spyOn(
+      storage.getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const calls: string[] = [];
+    try {
+      const result = await service.fetchUrl(
+        "https://video.twimg.com/ext_tw_video/1/pu/vid/720x1280/clip.mp4",
+        routedFetch(calls, (url) =>
+          url.endsWith("/robots.txt")
+            ? new Response("", { status: 404 })
+            : new Response("binary", {
+                headers: { "content-type": "video/mp4" },
+              }),
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        directOnlyReason: "unsupported-content-type",
+        directLane: { outcome: "unsupported-content-type" },
+      });
+      expect(calls.some((url) => url.includes("scrappey"))).toBe(false);
+    } finally {
+      cache.mockRestore();
+    }
+  });
+
   it("falls through to the scraper when the direct fetch is blocked", async () => {
     const { service, storage } = await loadModules();
     const cache = spyOn(
