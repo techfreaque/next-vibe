@@ -165,30 +165,16 @@ def stage_running_public_images(app, public):
         return stage_public_images(archive, public)
 
 
-# Images built before 2026-12-18 set NEXT_DEPLOYMENT_ID, so their pages request
-# assets as ?dpl=<revision> and the edge serves them from releases/<revision>.
-# Newer images have no deployment ID: their asset URLs stay stable across
-# deploys and both edges serve the union of every staged build from _next/static.
-READ_DEPLOYMENT_ID = "if test -f /app/.vibe-next-deployment-id; then cat /app/.vibe-next-deployment-id; fi"
-
-
-def read_deployment(command):
-    result = subprocess.run(command, text=True, capture_output=True, check=True)
+def running_deployment(app):
+    result = subprocess.run(
+        ["timeout", "10", "docker", "exec", app, "sh", "-c",
+         "if test -f /app/.vibe-next-deployment-id; then cat /app/.vibe-next-deployment-id; fi"],
+        text=True, capture_output=True, check=True,
+    )
     revision = result.stdout.strip()
     if revision and not REVISION.fullmatch(revision):
         raise ValueError("invalid Next deployment ID")
     return revision
-
-
-def running_deployment(app):
-    return read_deployment(["timeout", "10", "docker", "exec", app, "sh", "-c", READ_DEPLOYMENT_ID])
-
-
-def image_deployment(image):
-    return read_deployment([
-        "timeout", "60", "docker", "run", "--rm", "--network", "none", "--read-only",
-        "--pull", "never", "--entrypoint", "sh", image, "-c", READ_DEPLOYMENT_ID,
-    ])
 
 
 def expire_assets(cache, cutoff):
@@ -258,25 +244,19 @@ def main(app, image, edge_dir):
         ).strip()
         if not REVISION.fullmatch(candidate):
             raise ValueError("candidate image is missing its OCI revision")
-        deployment = image_deployment(image)
-        if deployment and deployment != candidate:
-            raise ValueError("candidate deployment ID differs from its OCI revision")
         # Prestage immutable image bytes on both edges. Files patched inside
         # the container are published by --running, after health succeeds.
-        # Stable URLs share one cache: an equal name is an equal pre-patch
-        # file, so the running container's patched copy stays authoritative.
         incoming = stage_release(
             ["docker", "run", "--rm", "--network", "none", "--read-only",
              "--pull", "never", "--entrypoint", "tar", image, *args],
-            release_cache(releases, candidate) if deployment else cache,
+            release_cache(releases, candidate),
             patched=False,
-            authoritative=frozenset(outgoing) if revision == deployment else frozenset(),
-            shared_media=cache if deployment else None,
+            authoritative=frozenset(outgoing) if revision == candidate else frozenset(),
+            shared_media=cache,
         )
         if revision:
             os.utime(releases / revision, None)
-        if deployment:
-            os.utime(releases / candidate, None)
+        os.utime(releases / candidate, None)
         expire_assets(cache, time.time() - RETENTION_SECONDS)
         print(f"Staged {len(outgoing)} outgoing and {len(incoming)} incoming immutable assets, and {images} public images")
 
