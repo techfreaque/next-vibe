@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "{{cost}} kred. za správu",
     estimatedPrice: "Približne {{cost}} kred. za správu",
     free: "Správy zadarmo",
+    subscription: "V rámci vášho predplatného {{subscription}}",
+    noCredits: "Kredity sa neodpočítavajú",
     perMessageHint:
       "Bežná správa má {{input}} vstupných a {{output}} výstupných tokenov. Cena závisí od dĺžky.",
     perMessageWithImageHint:
@@ -134,6 +136,8 @@ export const translations: typeof enTranslations = {
     costQ: "Koľko stojí {{name}}?",
     costA:
       "{{price}} v predvolenej verzii. Platíte kreditmi za každú správu a hostia začínajú s kreditmi zadarmo, bez registrácie.",
+    costSubscription:
+      "U vás beží predvolená verzia na vašom predplatnom {{subscription}}. Správy čerpajú jeho limit, nie vaše kredity.",
     costFree:
       "V predvolenej verzii sú správy zadarmo. Hostia môžu začať hneď, bez registrácie.",
   },

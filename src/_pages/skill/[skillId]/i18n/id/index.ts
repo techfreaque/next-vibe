@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "{{cost}} kredit per pesan",
     estimatedPrice: "Sekitar {{cost}} kredit per pesan",
     free: "Gratis per pesan",
+    subscription: "Sudah termasuk langganan {{subscription}} Anda",
+    noCredits: "Tidak memotong kredit",
     perMessageHint:
       "Pesan biasa: {{input}} token masuk, {{output}} keluar. Tergantung panjangnya.",
     perMessageWithImageHint:
@@ -136,6 +138,8 @@ export const translations: typeof enTranslations = {
     costQ: "Berapa biaya {{name}}?",
     costA:
       "{{price}} di versi default. Anda bayar per pesan dengan kredit, dan tamu langsung dapat kredit gratis, tanpa daftar.",
+    costSubscription:
+      "Untuk Anda, versi default berjalan di langganan {{subscription}} Anda. Pesan memakai kuotanya, bukan kredit Anda.",
     costFree:
       "Versi default gratis per pesan. Tamu bisa langsung mulai, tanpa daftar.",
   },

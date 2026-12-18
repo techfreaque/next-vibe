@@ -116,6 +116,9 @@ export function priceLabel(
   price: SkillMessagePrice,
   t: SkillLandingPageT,
 ): string {
+  if (price.ownerSubscription) {
+    return t("model.subscription", { subscription: price.ownerSubscription });
+  }
   if (price.credits === 0) {
     return t("model.free");
   }
@@ -129,6 +132,9 @@ export function shortPriceLabel(
   price: SkillMessagePrice,
   t: SkillLandingPageT,
 ): string {
+  if (price.ownerSubscription) {
+    return t("model.subscription", { subscription: price.ownerSubscription });
+  }
   if (price.credits === 0) {
     return t("model.free");
   }
@@ -157,7 +163,9 @@ export function PriceText({
         {short ? shortPriceLabel(price, view.t) : priceLabel(price, view.t)}
       </Span>
       <Span className="whitespace-nowrap text-muted-foreground">
-        {formatCreditsAsMoney(price.credits, view.locale)}
+        {price.ownerSubscription
+          ? view.t("model.noCredits")
+          : formatCreditsAsMoney(price.credits, view.locale)}
       </Span>
     </Span>
   );

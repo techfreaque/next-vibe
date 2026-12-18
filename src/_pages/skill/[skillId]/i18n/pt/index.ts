@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "{{cost}} créditos por mensagem",
     estimatedPrice: "Cerca de {{cost}} créditos por mensagem",
     free: "Grátis por mensagem",
+    subscription: "Incluído na sua assinatura {{subscription}}",
+    noCredits: "Nenhum crédito cobrado",
     perMessageHint:
       "Mensagem típica: {{input}} tokens de entrada, {{output}} de saída. Varia com o tamanho.",
     perMessageWithImageHint:
@@ -136,6 +138,8 @@ export const translations: typeof enTranslations = {
     costQ: "Quanto custa {{name}}?",
     costA:
       "{{price}} na versão padrão. Você paga por mensagem em créditos, e visitantes começam com créditos grátis, sem criar conta.",
+    costSubscription:
+      "Para você, a versão padrão roda na sua assinatura {{subscription}}. As mensagens gastam a cota dela, não os seus créditos.",
     costFree:
       "Na versão padrão, as mensagens são grátis. Visitantes começam na hora, sem criar conta.",
   },

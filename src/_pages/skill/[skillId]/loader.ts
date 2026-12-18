@@ -15,6 +15,7 @@ import {
   chatModelDefinitions,
   getBestChatModel,
   getChatModelForUser,
+  getOwnerChatPriceRoute,
 } from "next-vibe/agent/ai-stream/models";
 import {
   formatSkillId,
@@ -22,6 +23,7 @@ import {
   parseSkillId,
 } from "next-vibe/agent/chat/slugify";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { ownerSubscriptionName } from "next-vibe/agent/models/models";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
 import {
@@ -659,6 +661,13 @@ export async function loadSkillLandingPage({
     if (chatModel) {
       chatModelIdByVariant.set(v.id, chatModel.id);
     }
+    // The metered owner sees the route their own turn runs on; on their
+    // Claude Code / Codex / Antigravity login that is a subscription, not
+    // credits. Undefined for every other viewer (listed price unchanged).
+    const ownerRoute = chatModel
+      ? getOwnerChatPriceRoute(chatModel.id, user, availability)
+      : undefined;
+    const priceRoute = ownerRoute ?? chatModel;
     variants.push({
       id: v.id,
       displayName: v.displayName ?? null,
@@ -676,8 +685,12 @@ export async function loadSkillLandingPage({
         : null,
       // Registry names can carry stray whitespace ("Qwen3 235B ").
       chatModelName: chatModel?.name.trim() ?? null,
-      chatMessagePrice: chatModel
-        ? getSkillMessagePrice(chatModel, locale)
+      chatMessagePrice: priceRoute
+        ? getSkillMessagePrice(
+            priceRoute,
+            locale,
+            ownerRoute ? ownerSubscriptionName(ownerRoute) : null,
+          )
         : null,
     });
   }
@@ -895,8 +908,11 @@ function buildSkillFaq(
   if (price) {
     items.push({
       question: t("faq.costQ", { name }),
-      answer:
-        price.credits === 0
+      answer: price.ownerSubscription
+        ? t("faq.costSubscription", {
+            subscription: price.ownerSubscription,
+          })
+        : price.credits === 0
           ? t("faq.costFree")
           : t("faq.costA", {
               price: t(

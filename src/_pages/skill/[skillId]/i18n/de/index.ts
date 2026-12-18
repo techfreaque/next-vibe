@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "{{cost}} Credits pro Nachricht",
     estimatedPrice: "Ca. {{cost}} Credits pro Nachricht",
     free: "Kostenlos pro Nachricht",
+    subscription: "In deinem {{subscription}}-Abo enthalten",
+    noCredits: "Kostet keine Credits",
     perMessageHint:
       "Typische Nachricht: {{input}} Tokens rein, {{output}} raus. Variiert mit der Länge.",
     perMessageWithImageHint:
@@ -136,6 +138,8 @@ export const translations: typeof enTranslations = {
     costQ: "Was kostet {{name}}?",
     costA:
       "{{price}} in der Standardversion. Du zahlst pro Nachricht mit Credits, und Gäste starten mit Gratis-Credits, ganz ohne Anmeldung.",
+    costSubscription:
+      "Bei dir läuft die Standardversion über dein {{subscription}}-Abo. Jede Nachricht geht vom Abo-Kontingent ab, deine Credits bleiben unberührt.",
     costFree:
       "Die Standardversion kostet pro Nachricht nichts. Gäste legen sofort los, ganz ohne Anmeldung.",
   },

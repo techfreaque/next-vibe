@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { ChatModelId, getChatModelById } from "next-vibe/agent/ai-stream/models";
-import { calculateCreditCost } from "next-vibe/agent/models/models";
+import {
+  ChatModelId,
+  getChatModelById,
+  getOwnerChatPriceRoute,
+} from "next-vibe/agent/ai-stream/models";
+import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import {
+  calculateCreditCost,
+  ownerSubscriptionName,
+} from "next-vibe/agent/models/models";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { getSkillMessagePrice } from "./message-price";
 
@@ -49,5 +59,81 @@ describe("skill message price", () => {
     const price = getSkillMessagePrice(model, "en-US");
     expect(price.credits).toBe(calculateCreditCost(model, 16_000, 2_620, 0, 0, 1_120));
     expect(price.basis?.includesImage).toBe(true);
+  });
+});
+
+describe("owner subscription price", () => {
+  const availability: AgentEnvAvailability = {
+    openRouter: true,
+    claudeCode: true,
+    voice: false,
+    braveSearch: false,
+    mojeekSearch: false,
+    yepSearch: false,
+    kagiSearch: false,
+    anySearch: false,
+    uncensoredAI: false,
+    freedomGPT: false,
+    gabAI: false,
+    veniceAI: true,
+    nanoGPT: true,
+    scrappey: false,
+    openAiImages: false,
+    openAiStt: false,
+    replicate: false,
+    falAi: false,
+    modelsLab: false,
+    edenAiStt: false,
+    deepgram: false,
+    openAiTts: false,
+    edenAiTts: false,
+    elevenlabs: false,
+    unbottledSystem: false,
+    unbottledForce: false,
+  };
+  const owner: JwtPayloadType = {
+    isPublic: false,
+    id: "00000000-0000-4000-8000-000000000002",
+    leadId: "00000000-0000-4000-8000-000000000003",
+    roles: [UserPermissionRole.CUSTOMER, UserPermissionRole.ADMIN],
+  };
+  const guest: JwtPayloadType = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000001",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+
+  test("the owner's Claude Code route shows the subscription, no credits", () => {
+    const route = getOwnerChatPriceRoute(
+      ChatModelId.CLAUDE_OPUS_5_5,
+      owner,
+      availability,
+    );
+    expect(route).toBeDefined();
+    if (!route) {
+      return;
+    }
+    const subscription = ownerSubscriptionName(route);
+    expect(subscription).toBe("Claude");
+    expect(getSkillMessagePrice(route, "en-US", subscription)).toEqual({
+      credits: 0,
+      creditLabel: "",
+      basis: null,
+      ownerSubscription: "Claude",
+    });
+  });
+
+  test("other viewers keep the listed price without an owner field", () => {
+    expect(
+      getOwnerChatPriceRoute(ChatModelId.CLAUDE_OPUS_5_5, guest, availability),
+    ).toBeUndefined();
+    const model = getChatModelById(ChatModelId.CLAUDE_OPUS_5_5);
+    expect(model).not.toBeNull();
+    if (!model) {
+      return;
+    }
+    const price = getSkillMessagePrice(model, "en-US");
+    expect(Object.hasOwn(price, "ownerSubscription")).toBe(false);
+    expect(price.credits).toBeGreaterThan(0);
   });
 });

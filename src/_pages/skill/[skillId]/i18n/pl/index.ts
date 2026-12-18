@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "Koszt wiadomości: {{cost}} kr.",
     estimatedPrice: "Koszt wiadomości: ok. {{cost}} kr.",
     free: "Wiadomości bez opłat",
+    subscription: "W ramach Twojej subskrypcji {{subscription}}",
+    noCredits: "Bez pobierania kredytów",
     perMessageHint:
       "Typowa wiadomość: {{input}} tokenów na wejściu, {{output}} na wyjściu. Zależy od długości.",
     perMessageWithImageHint:
@@ -135,6 +137,8 @@ export const translations: typeof enTranslations = {
     costQ: "Ile kosztuje {{name}}?",
     costA:
       "{{price}} w domyślnej wersji. Płacisz kredytami za każdą wiadomość, a goście startują z darmowymi kredytami, bez rejestracji.",
+    costSubscription:
+      "U Ciebie domyślna wersja działa na Twojej subskrypcji {{subscription}}. Wiadomości zużywają jej limit, a kredyty zostają na koncie.",
     costFree:
       "W domyślnej wersji wiadomości są darmowe. Goście zaczynają od razu, bez rejestracji.",
   },

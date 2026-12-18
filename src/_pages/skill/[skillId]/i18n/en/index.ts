@@ -81,6 +81,8 @@ export const translations = {
     fixedPrice: "{{cost}} credits per message",
     estimatedPrice: "About {{cost}} credits per message",
     free: "Free per message",
+    subscription: "Included in your {{subscription}} subscription",
+    noCredits: "No credits charged",
     perMessageHint:
       "Typical message: {{input}} tokens in, {{output}} out. Varies with length.",
     perMessageWithImageHint:
@@ -132,6 +134,8 @@ export const translations = {
     costQ: "How much does {{name}} cost?",
     costA:
       "{{price}} on the default version. You pay per message in credits, and guests start with free credits, no sign-up needed.",
+    costSubscription:
+      "For you, the default version runs on your {{subscription}} subscription. Messages use its quota, not your credits.",
     costFree:
       "The default version is free per message. Guests can start right away, no sign-up needed.",
   },

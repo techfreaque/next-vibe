@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "हर मैसेज {{cost}} क्रेडिट",
     estimatedPrice: "हर मैसेज लगभग {{cost}} क्रेडिट",
     free: "हर मैसेज फ़्री",
+    subscription: "आपके {{subscription}} सब्सक्रिप्शन में शामिल",
+    noCredits: "कोई क्रेडिट नहीं कटेगा",
     perMessageHint:
       "आम मैसेज: {{input}} टोकन इनपुट, {{output}} आउटपुट। लंबाई के साथ बदलता है।",
     perMessageWithImageHint:
@@ -134,6 +136,8 @@ export const translations: typeof enTranslations = {
     costQ: "{{name}} की कीमत कितनी है?",
     costA:
       "डिफ़ॉल्ट वर्ज़न पर {{price}}। आप हर मैसेज के लिए क्रेडिट से पेमेंट करते हैं, और गेस्ट फ़्री क्रेडिट के साथ बिना साइन-अप शुरू करते हैं।",
+    costSubscription:
+      "आपके लिए डिफ़ॉल्ट वर्ज़न आपके {{subscription}} सब्सक्रिप्शन पर चलता है। मैसेज उसकी लिमिट से जाते हैं, आपके क्रेडिट से नहीं।",
     costFree: "डिफ़ॉल्ट वर्ज़न में हर मैसेज फ़्री है। गेस्ट बिना साइन-अप तुरंत शुरू कर सकते हैं।",
   },
 };

@@ -13,12 +13,27 @@ export interface SkillMessagePrice {
   credits: number;
   creditLabel: string;
   basis: { input: string; output: string; includesImage: boolean } | null;
+  /**
+   * Set only for the metered owner whose turn runs on their own subscription
+   * (Claude Code, Codex, Antigravity): no credits are charged. Absent for
+   * every other viewer, so their loader data stays unchanged.
+   */
+  ownerSubscription?: string;
 }
 
+/**
+ * Per-message price of `model`. `ownerSubscription` is the subscription name
+ * of the route the owner's own turn runs on (getOwnerChatPriceRoute +
+ * ownerSubscriptionName); null for every other viewer and paid routes.
+ */
 export function getSkillMessagePrice(
   model: ChatModelOption,
   locale: CountryLanguage,
+  ownerSubscription: string | null = null,
 ): SkillMessagePrice {
+  if (ownerSubscription !== null) {
+    return { credits: 0, creditLabel: "", basis: null, ownerSubscription };
+  }
   const credits = estimateReferenceChatTurnCredits(model);
   const creditLabel = formatCreditAmount(credits, locale);
   if (typeof model.creditCost === "number") {

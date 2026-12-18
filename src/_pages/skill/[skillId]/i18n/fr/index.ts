@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
     fixedPrice: "{{cost}} crédits par message",
     estimatedPrice: "Environ {{cost}} crédits par message",
     free: "Messages gratuits",
+    subscription: "Inclus dans votre abonnement {{subscription}}",
+    noCredits: "Aucun crédit débité",
     perMessageHint:
       "Message typique : {{input}} jetons en entrée, {{output}} en sortie. Varie selon la longueur.",
     perMessageWithImageHint:
@@ -134,6 +136,8 @@ export const translations: typeof enTranslations = {
     costQ: "Combien coûte {{name}} ?",
     costA:
       "{{price}} avec la version par défaut. Chaque message se paie en crédits, et les invités démarrent avec des crédits offerts, sans inscription.",
+    costSubscription:
+      "Chez vous, la version par défaut passe par votre abonnement {{subscription}}. Les messages entament son quota, pas vos crédits.",
     costFree:
       "La version par défaut est gratuite à chaque message. Les invités démarrent tout de suite, sans inscription.",
   },
