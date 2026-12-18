@@ -598,11 +598,21 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     });
 
     resumed?.drop(1006, "");
-    jest.advanceTimersByTime(500);
+    const droppedAt = Date.now();
+    // Retries time out while the page stays awake and visible.
+    while (Date.now() - droppedAt < 19_000) {
+      jest.advanceTimersByTime(250);
+      const retry = TestSocket.sockets.at(-1);
+      if (retry !== resumed && retry?.closeRequest) {
+        retry.drop(1006, "");
+      }
+    }
     const lateRetry = TestSocket.sockets.at(-1);
     expect(lateRetry).not.toBe(resumed);
-    // The event loop handles the open before it runs the overdue check.
-    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 20_000);
+    expect(lateRetry?.closeRequest).toBeNull();
+    // The event loop handles the open before it runs the overdue check. The
+    // timers ran a moment ago, so this is not a device sleep.
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 2_000);
     try {
       lateRetry?.open();
     } finally {

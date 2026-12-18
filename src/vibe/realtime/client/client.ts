@@ -698,6 +698,11 @@ interface DropInfo {
    * (once per outage): which request proved the path and how much wait it saved.
    */
   edgeProvenRetry: { requestId: string; savedMs: number } | null;
+  /**
+   * Time the device slept during this outage while the page stayed visible
+   * (a gap in the liveness timer). Neither deadline clock counts it.
+   */
+  deviceSuspendedDuringDropMs: number;
 }
 // The current outage: its first close, whether it was reported, and how long
 // it lasted while the user could notice it (tab visible + browser online).
@@ -1013,7 +1018,9 @@ function dropDeadlineElapsedMs(droppedAt: number, now: number): number {
   }
   return Math.max(
     visibleMs,
-    now - (drop ? dropWallStartedAt(drop) : droppedAt),
+    now -
+      (drop ? dropWallStartedAt(drop) : droppedAt) -
+      (drop?.deviceSuspendedDuringDropMs ?? 0),
   );
 }
 
@@ -1441,6 +1448,7 @@ function startDropCheck(logger: EndpointLogger): void {
       stopDropCheck();
       return;
     }
+    absorbDeviceSuspend(Date.now());
     if (pendingHandshake !== null) {
       noteHiddenStreamAttempt(
         pendingHandshake.visibleAtStart,
@@ -1554,7 +1562,9 @@ function handleOpen(
   logger: EndpointLogger,
   requestId: string,
   connectStartedAt: number,
+  handshakeVisibleAtStart: boolean,
 ): void {
+  absorbDeviceSuspend(Date.now());
   openedAt = Date.now();
   consecutiveFastRefusals = 0;
   lastFrameAt = null;
@@ -1564,7 +1574,28 @@ function handleOpen(
     // verify whether the client also received its missed application events.
     const downMs = dropDeadlineElapsedMs(disconnectedAt, openedAt);
     const reconnectHandshakeMs = openedAt - connectStartedAt;
-    if (downMs >= DROP_REPORT_AFTER_MS) {
+    const drop = pendingDrop;
+    if (
+      downMs >= DROP_REPORT_AFTER_MS &&
+      drop !== null &&
+      drop.hiddenAtClose &&
+      !isTabVisible() &&
+      currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS &&
+      !handshakeVisibleAtStart &&
+      retryHandshakes.every((retry) => !retry.visibleAtStart)
+    ) {
+      // Closed and reopened while the tab stayed in the background: the
+      // throttled drop check never ran, the open is the first to see the wall
+      // deadline, and nobody saw the outage (prod `Qp5Z6PyRCFhabXTj` 12-18
+      // 12:53: background-tab 1006, 0 ms visible, reopened hidden at 21.6 s).
+      dropReported = true;
+      stopDropCheck();
+      logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN, {
+        ...dropEvidence(openedAt, disconnectedAt),
+        reconnectRequestId: requestId,
+        reconnectHandshakeMs,
+      });
+    } else if (downMs >= DROP_REPORT_AFTER_MS) {
       reportDrop(logger, "deadline", {
         requestId,
         handshakeMs: reconnectHandshakeMs,
@@ -1635,15 +1666,44 @@ function handleOpen(
   scheduleBackgroundPark();
 }
 
+/**
+ * A visible page whose timers stopped for longer than DEVICE_SUSPEND_MIN_MS:
+ * the device slept (laptop lid, phone screen off with the tab in front). That
+ * time is not an outage anyone saw: take it off both deadline clocks of a
+ * pending drop and release a handshake that started before the sleep. Prod
+ * `76VcMk1v9iafeBT3`: a Mac woke, closed the silent socket, slept again with
+ * the reconnect upgrade pending, and on the next wake the first drop check
+ * reported 305 s of "visible" downtime with that upgrade still pending.
+ * Called by every timer that can run first after a wake.
+ */
+function absorbDeviceSuspend(now: number): void {
+  if (lastLivenessTickAt === null || !isTabVisible()) {
+    return;
+  }
+  const suspendStartedAt = lastLivenessTickAt + LIVENESS_TICK_MS;
+  if (now - suspendStartedAt < DEVICE_SUSPEND_MIN_MS) {
+    return;
+  }
+  lastDeviceResumeAt = now;
+  lastLivenessTickAt = now;
+  const drop = pendingDrop;
+  if (disconnectedAt === null || drop === null) {
+    return;
+  }
+  drop.deviceSuspendedDuringDropMs += Math.max(
+    0,
+    now - Math.max(suspendStartedAt, drop.closedAtMs),
+  );
+  if (noticeableSince !== null) {
+    noticeableDownMs += Math.max(0, suspendStartedAt - noticeableSince);
+    noticeableSince = now;
+  }
+  refreshHandshakeDeadline(true);
+}
+
 function livenessTick(): void {
   const now = Date.now();
-  if (
-    lastLivenessTickAt !== null &&
-    isTabVisible() &&
-    now - lastLivenessTickAt - LIVENESS_TICK_MS >= DEVICE_SUSPEND_MIN_MS
-  ) {
-    lastDeviceResumeAt = now;
-  }
+  absorbDeviceSuspend(now);
   lastLivenessTickAt = now;
   // Let queued frames reach a tab that just resumed before replacing a
   // socket on the basis of its last observed heartbeat.
@@ -2322,6 +2382,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
         hiddenTimersStarved: false,
         foregroundWakeRecoveryGranted: false,
         edgeProvenRetry: null,
+        deviceSuspendedDuringDropMs: 0,
         sawOfflineDuringDrop: !onlineAtClose,
         channelCount: channels.size,
         connectedForMs:
@@ -2544,7 +2605,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
         eventStreamSince ??= Date.now();
         scheduleWsProbe(logger);
       }
-      handleOpen(logger, requestId, connectStartedAt);
+      handleOpen(logger, requestId, connectStartedAt, handshakeVisibleAtStart);
     }
   });
   ws.addEventListener("message", handleMessage);

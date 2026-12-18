@@ -82,6 +82,8 @@ export const OperationalOutcome = {
     "[WS Client] Background outage held until the tab returns",
   WS_BACKGROUND_OUTAGE_LEFT_UNSEEN:
     "[WS Client] Page left during a background outage the browser held",
+  WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN:
+    "[WS Client] Background outage recovered before the tab returned",
   WEB_STORAGE_DISABLED_BY_HOST_APP:
     "[storage] Host app WebView has no Web Storage, page uses in-memory storage",
   WS_HANDSHAKE_ALTERED_BY_NETWORK:
@@ -551,6 +553,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
+  OperationalOutcome.WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN,
   OperationalOutcome.WS_HANDSHAKE_ALTERED_BY_NETWORK,
   OperationalOutcome.WS_EVENT_STREAM_FALLBACK,
   OperationalOutcome.WS_EVENT_STREAM_UPGRADED,
