@@ -9,6 +9,7 @@ import {
   emailDomainCountry,
   type PaymentRiskFacts,
   type PaymentRiskSignal,
+  isStolenCardPayment,
   isUnusedPlanAndPack,
   scorePaymentRisk,
   unusedPackCandidate,
@@ -667,7 +668,102 @@ describe("Credit pack on a first-period plan", () => {
       packCredits: 500,
       grantedAt: firstPeriodSubscription.grantedAt,
       paidAt: firstPeriodSubscription.paidAt,
+      factors: [],
     });
+  });
+
+  const verifiedPlan = {
+    threeDsVerified: true,
+    avsCheck: "PASS" as const,
+    cardCountry: "GB",
+    billingCountry: "GB",
+    ipCountry: "GB",
+    processorScore: 20,
+  };
+
+  it("refunds at pay time on a strong fraud factor", () => {
+    for (const facts of [
+      { cardCountry: "IT", checkoutIpCountry: "BR" },
+      { processorScore: 34 },
+      { relatedAccounts: 2 },
+      { recentWhopAccountCount: 2, recentCardCount: 2 },
+    ]) {
+      const assessment = scorePaymentRisk({
+        ...missingEvidence,
+        ...facts,
+        firstPeriodSubscription,
+      });
+      expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
+      expect(assessment.action).toBe(PaymentRiskAction.REFUND_REVIEW);
+      expect(unusedPackCandidate(assessment.signals)?.refundNow).toBe(true);
+    }
+  });
+
+  it("leaves a pack with only weak factors to the 24 h usage check", () => {
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      threeDsVerified: false,
+      avsCheck: "FAIL",
+      cardCountry: "US",
+      billingCountry: "US",
+      checkoutIpCountry: "US",
+      firstPeriodSubscription,
+    });
+    const candidate = unusedPackCandidate(assessment.signals);
+    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
+    expect(candidate?.factors).toEqual(["noThreeDs", "addressCheck"]);
+    expect(candidate?.refundNow).toBeUndefined();
+    expect(candidate?.exempt).toBeUndefined();
+  });
+
+  it("never refunds when the plan passed 3D Secure and the address check", () => {
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      threeDsVerified: false,
+      cardCountry: "GB",
+      billingCountry: "GB",
+      checkoutIpCountry: "IT",
+      firstPeriodSubscription: { ...firstPeriodSubscription, plan: verifiedPlan },
+    });
+    const candidate = unusedPackCandidate(assessment.signals);
+    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
+    expect(candidate?.exempt).toBe(true);
+    expect(candidate?.refundNow).toBeUndefined();
+    expect(candidate?.factors).toEqual(["noThreeDs", "countryMismatch"]);
+  });
+
+  it("does not exempt a plan payment without a passed address check", () => {
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      cardCountry: "GB",
+      checkoutIpCountry: "IT",
+      firstPeriodSubscription: {
+        ...firstPeriodSubscription,
+        plan: { ...verifiedPlan, avsCheck: "UNAVAILABLE" as const },
+      },
+    });
+    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(unusedPackCandidate(assessment.signals)?.exempt).toBeUndefined();
+  });
+
+  it("reads plan payment evidence as factors", () => {
+    const assessment = scorePaymentRisk({
+      ...missingEvidence,
+      firstPeriodSubscription: {
+        ...firstPeriodSubscription,
+        plan: {
+          ...verifiedPlan,
+          threeDsVerified: false,
+          cardCountry: "IT",
+          billingCountry: "US",
+          ipCountry: "BR",
+        },
+      },
+    });
+    expect(unusedPackCandidate(assessment.signals)?.factors).toEqual([
+      "noThreeDs",
+      "countryMismatch",
+    ]);
   });
 
   it("records no candidate at 10% of plan + pack credits or more", () => {
@@ -684,5 +780,46 @@ describe("Credit pack on a first-period plan", () => {
   it("compares usage with plan + pack credits", () => {
     expect(isUnusedPlanAndPack(129.9, { grantedCredits: 800, packCredits: 500 })).toBe(true);
     expect(isUnusedPlanAndPack(130, { grantedCredits: 800, packCredits: 500 })).toBe(false);
+  });
+});
+
+describe("Stolen-card pattern", () => {
+  const threeCountries = {
+    ...missingEvidence,
+    threeDsVerified: false,
+    cardCountry: "IT",
+    billingCountry: "US",
+    checkoutIpCountry: "BR",
+  };
+
+  it("is CLEAR when card, billing and IP country all differ without 3D Secure", () => {
+    expect(isStolenCardPayment(threeCountries)).toBe(true);
+    const assessment = scorePaymentRisk(threeCountries);
+    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(signalCodes(threeCountries)).toContain(
+      PaymentRiskSignalCode.STOLEN_CARD,
+    );
+  });
+
+  it("needs all three countries known and different, and no 3D Secure", () => {
+    expect(
+      isStolenCardPayment({ ...threeCountries, threeDsVerified: true }),
+    ).toBe(false);
+    expect(
+      isStolenCardPayment({ ...threeCountries, threeDsVerified: null }),
+    ).toBe(false);
+    expect(
+      isStolenCardPayment({ ...threeCountries, checkoutIpCountry: "US" }),
+    ).toBe(false);
+    expect(
+      isStolenCardPayment({ ...threeCountries, cardCountry: null }),
+    ).toBe(false);
+    expect(
+      isStolenCardPayment({
+        ...threeCountries,
+        checkoutIpCountry: null,
+        accountIpCountry: "BR",
+      }),
+    ).toBe(true);
   });
 });

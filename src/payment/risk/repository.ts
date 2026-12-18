@@ -36,6 +36,7 @@ import { decimalToMinor } from "../money";
 import { crossContinentBillingMismatch, knownCountry } from "./geography";
 import {
   type CardPaymentEvidence,
+  loadStripeEvidence,
   loadWhopEvidence,
   paymentEvidenceDate,
   WHOP_PAYMENT_PREFIX,
@@ -45,6 +46,7 @@ import {
   EARLY_PURCHASE_WINDOW_MINUTES,
   LOW_USAGE_CREDITS,
   type PaymentRiskFacts,
+  type PlanPaymentEvidence,
 } from "./rules";
 import type { CardRisk, PurchaseRisk } from "./signals";
 import { usAddressMismatch } from "./us-address";
@@ -361,6 +363,7 @@ export async function loadFirstPeriodSubscription(
     metadata: (typeof paymentTransactions.$inferSelect)["metadata"];
   },
   paidAt: Date,
+  logger: EndpointLogger,
 ): Promise<PaymentRiskFacts["firstPeriodSubscription"]> {
   const offer = offerSchema.safeParse(pack.metadata);
   const packCredits = offer.success ? offer.data.totalCredits : undefined;
@@ -400,7 +403,11 @@ export async function loadFirstPeriodSubscription(
   }
   const [[plan], [local]] = await Promise.all([
     db
-      .select({ id: paymentTransactions.id })
+      .select({
+        id: paymentTransactions.id,
+        provider: paymentTransactions.provider,
+        intent: paymentTransactions.providerPaymentIntentId,
+      })
       .from(paymentTransactions)
       .where(
         and(
@@ -437,9 +444,10 @@ export async function loadFirstPeriodSubscription(
   if (!plan || (local?.endedAt && local.endedAt <= paidAt)) {
     return undefined;
   }
-  const [usedBefore, usedAtPack] = await Promise.all([
+  const [usedBefore, usedAtPack, planEvidence] = await Promise.all([
     loadCreditUsageBefore(userId, grant.createdAt),
     loadCreditUsageBefore(userId, paidAt),
+    loadPlanPaymentEvidence(plan, logger),
   ]);
   return {
     usedCredits: Math.max(0, usedAtPack - usedBefore),
@@ -448,6 +456,32 @@ export async function loadFirstPeriodSubscription(
     subscriptionPaymentId: plan.id,
     grantedAt: grant.createdAt.toISOString(),
     paidAt: paidAt.toISOString(),
+    ...(planEvidence && { plan: planEvidence }),
+  };
+}
+
+/** 3D Secure, address check, countries and processor score of the plan payment. */
+async function loadPlanPaymentEvidence(
+  plan: { provider: string; intent: string | null },
+  logger: EndpointLogger,
+): Promise<PlanPaymentEvidence | undefined> {
+  if (!plan.intent) {
+    return undefined;
+  }
+  const evidence =
+    plan.provider === PaymentProvider.WHOP
+      ? (await loadWhopEvidence([plan.intent])).get(plan.intent)
+      : await loadStripeEvidence(plan.intent);
+  if (!evidence) {
+    return undefined;
+  }
+  return {
+    threeDsVerified: evidence.threeDsVerified ?? null,
+    avsCheck: evidence.avsCheck ?? null,
+    cardCountry: knownCountry(evidence.cardCountry),
+    billingCountry: knownCountry(evidence.country),
+    ipCountry: await resolveCheckoutCountry(evidence, logger),
+    processorScore: evidence.riskScore ?? null,
   };
 }
 

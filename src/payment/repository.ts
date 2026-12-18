@@ -714,6 +714,19 @@ export class PaymentRepository {
                   error: parseError(error),
                 });
               }
+              try {
+                const { refundStolenCardAfterAttempt } =
+                  await import("./risk/protective-refund/stolen-card");
+                await refundStolenCardAfterAttempt(eventData.id, logger);
+              } catch (error) {
+                logger.error(
+                  "Stolen-card check after a failed attempt failed",
+                  {
+                    paymentId: eventData.id,
+                    error: parseError(error),
+                  },
+                );
+              }
             }
           }
           break;

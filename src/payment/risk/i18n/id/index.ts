@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Sengketa pembayaran sebelumnya",
     confirmedFraud: "Tolak bayar akibat penipuan sebelumnya",
     packUnusedSubscription:
-      "Paket kredit di paket langganan baru: pemakaian diperiksa 24 jam setelah pembelian",
+      "Paket kredit di paket langganan baru yang hampir belum dipakai",
+    stolenCard:
+      "Kartu, alamat tagihan, dan IP dari tiga negara, tanpa 3D Secure",
   },
 };

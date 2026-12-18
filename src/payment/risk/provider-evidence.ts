@@ -18,6 +18,7 @@ import {
   whopFingerprintCardSchema,
 } from "./card-identity/whop";
 import { stripeChargeIntent, webhookPayload } from "./provider-payload";
+import { avsCheckSchema } from "./rules";
 
 export const WHOP_PAYMENT_PREFIX = "whop_payment_";
 export const whopPaymentData = sql`${webhookPayload(paymentWebhooks.data)}->'data'`;
@@ -65,6 +66,8 @@ const cardEvidenceSchema = z.object({
   checkoutIp: textField,
   avsAddressFailed: z.boolean().optional(),
   avsZipFailed: z.boolean().optional(),
+  /** Merged address check; Whop only (Stripe leaves it unknown). */
+  avsCheck: avsCheckSchema.optional(),
   billingNameIssue: billingNameIssueSchema.optional(),
 });
 export type CardPaymentEvidence = z.infer<typeof cardEvidenceSchema>;
@@ -224,6 +227,7 @@ function whopEvidenceFromRow(
     cardholderKey: cardholderComparisonKey(cardholderName),
     avsAddressFailed: whopAvsFailed(avsAddressCheck),
     avsZipFailed: whopAvsFailed(avsZipCheck),
+    avsCheck: whopAvsCheck(avsAddressCheck, avsZipCheck),
     billingNameIssue: classifyBillingName(cardholderName, cardEvidence.city),
   };
 }

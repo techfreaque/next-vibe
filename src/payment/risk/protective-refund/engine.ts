@@ -1169,6 +1169,27 @@ export function runUnusedSubscriptionPackRefund(
   );
 }
 
+/**
+ * Stolen-card pattern (Max 2026-12-18): refund the buyer's card payments,
+ * end the plan, block card checkout and revoke the remaining credits once
+ * each refund confirms. Payments already in a case keep their case.
+ */
+export function runStolenCardRefund(
+  input: { userId: string; paymentIds: string[] },
+  logger: EndpointLogger,
+  provider = protectiveRefundProvider,
+): Promise<ResponseType<ProtectiveRefundResult>> {
+  return run(
+    {
+      actorUserId: null,
+      scope: { kind: "payments", paymentIds: input.paymentIds },
+      riskRule: { userId: input.userId },
+    },
+    logger,
+    provider,
+  );
+}
+
 /** Open cases with a refund the provider refused for lack of balance. */
 export async function listCasesAwaitingBalance(
   limit: number,

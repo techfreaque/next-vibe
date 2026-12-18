@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Predchádzajúce spory",
     confirmedFraud: "Predchádzajúce spätné zúčtovania pre podvod",
     packUnusedSubscription:
-      "Balík kreditov k novému plánu: využitie sa kontroluje 24 hodín po nákupe",
+      "Balík kreditov k novému plánu, ktorý sa takmer nepoužil",
+    stolenCard: "Karta, fakturačná adresa a IP z troch krajín, bez 3D Secure",
   },
 };

@@ -1,6 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditTransactionType } from "@/credits/enum";
 
@@ -16,6 +18,16 @@ import {
 const pg = new PGlite();
 const db = drizzle(pg);
 void mock.module("next-vibe/database", () => ({ db }));
+
+const logger = createEndpointLogger(false, defaultLocale);
+const loadFacts = (
+  ...args: [
+    Parameters<typeof loadFirstPeriodSubscription>[0],
+    Parameters<typeof loadFirstPeriodSubscription>[1],
+    Parameters<typeof loadFirstPeriodSubscription>[2],
+  ]
+): ReturnType<typeof loadFirstPeriodSubscription> =>
+  loadFirstPeriodSubscription(...args, logger);
 
 const start = new Date("2026-12-10T10:00:00Z");
 const at = (hours: number): Date =>
@@ -38,6 +50,7 @@ beforeAll(async () => {
       balance_after numeric, type text, metadata jsonb DEFAULT '{}', created_at timestamp
     );
     CREATE TABLE user_lead_links (user_id uuid, lead_id uuid, linked_at timestamp);
+    CREATE TABLE payment_webhooks (provider_event_id text PRIMARY KEY, event_type text, data jsonb);
     CREATE TABLE subscriptions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid,
       provider_subscription_id text, ended_at timestamptz
@@ -146,11 +159,53 @@ const base: PaymentRiskFacts = {
 };
 
 describe("credit pack on an unused first-period plan", () => {
+  it("reads 3D Secure, address check and countries of the plan payment", async () => {
+    const account = await buyer();
+    const plan = await subscribe(account, "mem_verified");
+    await pg.query(
+      "UPDATE payment_transactions SET provider_payment_intent_id=$2 WHERE id=$1",
+      [plan, "pay_verified_plan"],
+    );
+    await pg.query(
+      "INSERT INTO payment_webhooks (provider_event_id, event_type, data) VALUES ($1,'checkout.session.completed',$2)",
+      [
+        "whop_payment_pay_verified_plan",
+        {
+          data: {
+            risk_score: 22,
+            three_ds_verified: true,
+            billing_address: { country: "GB" },
+            payment_instrument: { card: { issuing_country: "GB" } },
+            verification_checks: { address_line1: "PASS", zip_code: "PASS" },
+          },
+        },
+      ],
+    );
+    const facts = await loadFacts(account.userId, packPayment(), at(5));
+    expect(facts?.plan).toEqual({
+      threeDsVerified: true,
+      avsCheck: "PASS",
+      cardCountry: "GB",
+      billingCountry: "GB",
+      ipCountry: null,
+      processorScore: 22,
+    });
+    const assessment = scorePaymentRisk({
+      ...base,
+      threeDsVerified: false,
+      cardCountry: "GB",
+      checkoutIpCountry: "IT",
+      firstPeriodSubscription: facts,
+    });
+    expect(unusedPackCandidate(assessment.signals)?.exempt).toBe(true);
+    expect(assessment.level).not.toBe(PaymentRiskLevel.CLEAR);
+  });
+
   it("records a candidate for a fresh plan with almost no usage", async () => {
     const account = await buyer();
     const plan = await subscribe(account, "mem_fresh");
     await use(account, 30, at(2));
-    const facts = await loadFirstPeriodSubscription(
+    const facts = await loadFacts(
       account.userId,
       packPayment(),
       at(5),
@@ -180,7 +235,7 @@ describe("credit pack on an unused first-period plan", () => {
     // Usage before the plan and after the pack does not count.
     await use(account, 500, at(-5));
     await use(account, 500, at(9));
-    const facts = await loadFirstPeriodSubscription(
+    const facts = await loadFacts(
       account.userId,
       packPayment(),
       at(6),
@@ -198,7 +253,7 @@ describe("credit pack on an unused first-period plan", () => {
     await subscribe(account, "mem_renewed", { periods: 2 });
     await use(account, 5, at(725));
     expect(
-      await loadFirstPeriodSubscription(account.userId, packPayment(), at(730)),
+      await loadFacts(account.userId, packPayment(), at(730)),
     ).toBeUndefined();
   });
 
@@ -208,7 +263,7 @@ describe("credit pack on an unused first-period plan", () => {
       switchId: crypto.randomUUID(),
     });
     expect(
-      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+      await loadFacts(account.userId, packPayment(), at(5)),
     ).toBeUndefined();
   });
 
@@ -216,12 +271,12 @@ describe("credit pack on an unused first-period plan", () => {
     const account = await buyer();
     await use(account, 1, at(1));
     expect(
-      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+      await loadFacts(account.userId, packPayment(), at(5)),
     ).toBeUndefined();
     const planned = await buyer();
     await subscribe(planned, "mem_plan_only");
     expect(
-      await loadFirstPeriodSubscription(
+      await loadFacts(
         planned.userId,
         { id: crypto.randomUUID(), metadata: { type: "subscription" } },
         at(5),
@@ -240,7 +295,7 @@ describe("credit pack on an unused first-period plan", () => {
       [at(3)],
     );
     expect(
-      await loadFirstPeriodSubscription(account.userId, packPayment(), at(5)),
+      await loadFacts(account.userId, packPayment(), at(5)),
     ).toBeUndefined();
   });
 
@@ -251,7 +306,7 @@ describe("credit pack on an unused first-period plan", () => {
       "UPDATE payment_transactions SET metadata = metadata - 'subscriptionId' WHERE id = $1",
       [plan],
     );
-    const facts = await loadFirstPeriodSubscription(
+    const facts = await loadFacts(
       account.userId,
       packPayment(),
       at(1),

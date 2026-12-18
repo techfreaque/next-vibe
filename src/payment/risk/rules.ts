@@ -19,6 +19,27 @@ export { knownCountry } from "./geography";
 
 export const EARLY_PURCHASE_WINDOW_MINUTES = 15;
 
+/** Whop's merged address check, also derived for Stripe. */
+export const avsCheckSchema = z.enum([
+  "PASS",
+  "PARTIAL",
+  "FAIL",
+  "UNAVAILABLE",
+  "UNCHECKED",
+]);
+export type AvsCheck = z.infer<typeof avsCheckSchema>;
+
+/** Card evidence of the plan's first payment, read for a pack on that plan. */
+const planPaymentEvidenceSchema = z.object({
+  threeDsVerified: z.boolean().nullable(),
+  avsCheck: avsCheckSchema.nullable(),
+  cardCountry: z.string().nullable(),
+  billingCountry: z.string().nullable(),
+  ipCountry: z.string().nullable(),
+  processorScore: z.number().nullable(),
+});
+export type PlanPaymentEvidence = z.infer<typeof planPaymentEvidenceSchema>;
+
 export const paymentRiskFactsSchema = z.object({
   processorScore: z.number().nullable(),
   processorRiskLevel: z.string().nullable(),
@@ -34,6 +55,7 @@ export const paymentRiskFactsSchema = z.object({
   billingAddressMismatch: z.boolean(),
   avsAddressFailed: z.boolean().optional(),
   avsZipFailed: z.boolean().optional(),
+  avsCheck: avsCheckSchema.optional(),
   billingNameIssue: z.enum(["placeholder", "city", "business_word"]).optional(),
   addressStates: z
     .object({
@@ -75,6 +97,7 @@ export const paymentRiskFactsSchema = z.object({
       subscriptionPaymentId: z.string(),
       grantedAt: z.string(),
       paidAt: z.string(),
+      plan: planPaymentEvidenceSchema.optional(),
     })
     .optional(),
 });
@@ -100,13 +123,50 @@ export interface PaymentRiskAssessment {
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 /**
- * Unused-plan pack rule (Max 2026-12-18): a pack bought while the plan's
- * credits are used below this share is a candidate; plan + pack credits used
- * below it 24 h after the pack payment open an automatic refund case.
+ * Unused-plan pack rule (Max 2026-12-18): a card pack bought while the
+ * plan's credits are used below this share is a candidate.
+ * - The plan's payment passed 3D Secure and the address check: never
+ *   refunded automatically (logged only).
+ * - A strong fraud factor (see unusedPlanPackFactors): refunded at pay time.
+ * - Otherwise plan + pack credits used below the share 24 h after the pack
+ *   payment open the refund case.
  */
 export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
-export const PAYMENT_RISK_RULES_VERSION = 12;
+export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
+export const PAYMENT_RISK_RULES_VERSION = 13;
+
+export const unusedPlanPackFactors = [
+  "noThreeDs",
+  "addressCheck",
+  "countryMismatch",
+  "processorRisk",
+  "relatedAccounts",
+  "otherBuyerAccounts",
+] as const;
+export type UnusedPlanPackFactor = (typeof unusedPlanPackFactors)[number];
+
+/**
+ * Factors that alone refund at pay time. A missing 3D Secure and a failed or
+ * unavailable address check are common on genuine payments (2026-12-18
+ * backtest: a heavy repeat buyer had both), so they only add evidence.
+ */
+const strongUnusedPlanPackFactors: ReadonlySet<UnusedPlanPackFactor> = new Set([
+  "countryMismatch",
+  "processorRisk",
+  "relatedAccounts",
+  "otherBuyerAccounts",
+]);
+
+const factorList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .filter((factor): factor is UnusedPlanPackFactor =>
+        unusedPlanPackFactors.some((known) => known === factor),
+      ),
+  );
 
 export const unusedPackCandidateSchema = z.object({
   subscriptionPaymentId: z.string(),
@@ -114,6 +174,12 @@ export const unusedPackCandidateSchema = z.object({
   packCredits: z.number().positive(),
   grantedAt: z.string(),
   paidAt: z.string(),
+  /** Comma-separated UnusedPlanPackFactor values. */
+  factors: factorList.optional(),
+  /** Plan paid with 3D Secure and a passed address check: log only. */
+  exempt: z.boolean().optional(),
+  /** A strong factor: refund at pay time, without the 24 h wait. */
+  refundNow: z.boolean().optional(),
   decision: z.enum(["refund", "dropped"]).optional(),
 });
 export type UnusedPackCandidate = z.infer<typeof unusedPackCandidateSchema>;
@@ -138,6 +204,93 @@ export function isUnusedPlanAndPack(
     usedCredits <
     (candidate.grantedCredits + candidate.packCredits) *
       UNUSED_SUBSCRIPTION_USAGE_RATIO
+  );
+}
+
+function weakAddress(check: AvsCheck | null | undefined): boolean {
+  return check === "FAIL" || check === "PARTIAL" || check === "UNAVAILABLE";
+}
+
+function countryOf(value: string | null | undefined): string | null {
+  return knownCountry(value);
+}
+
+/** Factors for a pack on an unused plan; missing evidence fires none. */
+export function unusedPlanPackFactorsFor(
+  facts: PaymentRiskFacts,
+): UnusedPlanPackFactor[] {
+  const plan = facts.firstPeriodSubscription?.plan;
+  const factors: UnusedPlanPackFactor[] = [];
+  if (facts.threeDsVerified === false || plan?.threeDsVerified === false) {
+    factors.push("noThreeDs");
+  }
+  if (weakAddress(facts.avsCheck) || weakAddress(plan?.avsCheck)) {
+    factors.push("addressCheck");
+  }
+  const countries = new Set(
+    [
+      facts.cardCountry,
+      facts.billingCountry,
+      facts.checkoutIpCountry ?? facts.accountIpCountry,
+      plan?.cardCountry,
+      plan?.billingCountry,
+      plan?.ipCountry,
+    ].flatMap((value) => {
+      const code = countryOf(value);
+      return code ? [code] : [];
+    }),
+  );
+  if (countries.size > 1) {
+    factors.push("countryMismatch");
+  }
+  if (
+    Math.max(facts.processorScore ?? 0, plan?.processorScore ?? 0) >=
+    UNUSED_PLAN_PACK_PROCESSOR_RISK
+  ) {
+    factors.push("processorRisk");
+  }
+  if (facts.relatedAccounts > 0) {
+    factors.push("relatedAccounts");
+  }
+  if (
+    (facts.recentWhopAccountCount ?? 0) >= 2 &&
+    (facts.recentCardCount ?? 0) >= 2
+  ) {
+    factors.push("otherBuyerAccounts");
+  }
+  return factors;
+}
+
+/** Max's exception: the plan's payment passed 3D Secure and the address check. */
+export function isVerifiedPlanPayment(
+  plan: PlanPaymentEvidence | undefined,
+): boolean {
+  return plan?.threeDsVerified === true && plan.avsCheck === "PASS";
+}
+
+/**
+ * Stolen-card pattern on one payment: card, billing and IP country all known
+ * and all different, without 3D Secure.
+ */
+export function isStolenCardPayment(
+  facts: Pick<
+    PaymentRiskFacts,
+    | "threeDsVerified"
+    | "cardCountry"
+    | "billingCountry"
+    | "checkoutIpCountry"
+    | "accountIpCountry"
+  >,
+): boolean {
+  const countries = [
+    countryOf(facts.cardCountry),
+    countryOf(facts.billingCountry),
+    countryOf(facts.checkoutIpCountry ?? facts.accountIpCountry),
+  ];
+  return (
+    facts.threeDsVerified === false &&
+    countries.every((code) => code !== null) &&
+    new Set(countries).size === 3
   );
 }
 
@@ -442,18 +595,24 @@ export function scorePaymentRisk(
       evidence: { count: priorLostFraudDisputes },
     });
   }
-  // Unused-plan pack: a pack while the plan's own credits are used below 10%
-  // is only a candidate at pay time (0 points, never CLEAR). The 24 h check
-  // decides on the usage against plan + pack credits.
+  // Unused-plan pack: a pack while the plan's own credits are used below 10%.
+  // Verified plan payment: log only. A strong factor: CLEAR and refunded at
+  // pay time. Otherwise a 0-point candidate the 24 h usage check decides.
   const { firstPeriodSubscription } = facts;
+  let unusedPlanPackClear = false;
   if (
     firstPeriodSubscription &&
     firstPeriodSubscription.usedCredits <
       firstPeriodSubscription.grantedCredits * UNUSED_SUBSCRIPTION_USAGE_RATIO
   ) {
+    const factors = unusedPlanPackFactorsFor(facts);
+    const exempt = isVerifiedPlanPayment(firstPeriodSubscription.plan);
+    unusedPlanPackClear =
+      !exempt &&
+      factors.some((factor) => strongUnusedPlanPackFactors.has(factor));
     signals.push({
       code: PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
-      points: 0,
+      points: unusedPlanPackClear ? 40 : 0,
       evidence: {
         subscriptionPaymentId: firstPeriodSubscription.subscriptionPaymentId,
         grantedCredits: firstPeriodSubscription.grantedCredits,
@@ -462,6 +621,21 @@ export function scorePaymentRisk(
         paidAt: firstPeriodSubscription.paidAt,
         usedCredits:
           Math.round(firstPeriodSubscription.usedCredits * 100) / 100,
+        factors: factors.join(","),
+        ...(exempt && { exempt }),
+        ...(unusedPlanPackClear && { refundNow: true }),
+      },
+    });
+  }
+  const stolenCard = isStolenCardPayment(facts);
+  if (stolenCard) {
+    signals.push({
+      code: PaymentRiskSignalCode.STOLEN_CARD,
+      points: 40,
+      evidence: {
+        cardCountry,
+        billingCountry,
+        ipCountry,
       },
     });
   }
@@ -503,6 +677,8 @@ export function scorePaymentRisk(
     threeDsVerified === false;
   const clear =
     cardTesting ||
+    stolenCard ||
+    unusedPlanPackClear ||
     (scoreForClear >= 95 &&
       (immediateEscalation ||
         repeatedVerificationFailure ||

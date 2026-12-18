@@ -69,7 +69,8 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Frühere Rückerstattungen",
     priorDisputes: "Frühere Zahlungsanfechtungen",
     confirmedFraud: "Frühere Rückbuchungen wegen Betrugs",
-    packUnusedSubscription:
-      "Credit-Paket zum neuen Abo: Nutzung wird 24 Stunden nach dem Kauf geprüft",
+    packUnusedSubscription: "Credit-Paket zu einem kaum genutzten neuen Abo",
+    stolenCard:
+      "Karte, Rechnungsadresse und IP aus drei Ländern, ohne 3D Secure",
   },
 };

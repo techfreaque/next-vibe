@@ -45,7 +45,11 @@ import { ATTEMPT_REVIEW_WINDOW_MINUTES } from "./attempt-rules";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
 import { paymentRiskAssessments } from "./db";
-import { PaymentRiskAction, PaymentRiskLevel } from "./enum";
+import {
+  PaymentRiskAction,
+  PaymentRiskLevel,
+  PaymentRiskSignalCode,
+} from "./enum";
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
@@ -322,7 +326,7 @@ async function assessPayment(
       logger,
     ),
     loadHistory(userId, paidAt),
-    loadFirstPeriodSubscription(userId, payment, paidAt),
+    loadFirstPeriodSubscription(userId, payment, paidAt, logger),
   ]);
   const relatedAccounts = related.count;
   const activity = await loadPaymentAttemptActivity({
@@ -378,6 +382,7 @@ async function assessPayment(
       billingCountry === "US" && usAddressMismatch(evidence),
     avsAddressFailed: evidence.avsAddressFailed,
     avsZipFailed: evidence.avsZipFailed,
+    avsCheck: evidence.avsCheck,
     billingNameIssue: evidence.billingNameIssue,
     ...earlyPurchases,
     earlyAvsFailedPayments,
@@ -416,7 +421,46 @@ async function assessPayment(
           : undefined,
       ),
     });
+  if (payment.status === PaymentStatus.SUCCEEDED) {
+    await refundAtPayTime(payment.id, userId, assessment, logger);
+  }
   return assessment;
+}
+
+/**
+ * Max 2026-12-18: a stolen-card pattern refunds the buyer's card payments;
+ * a pack on an unused plan with a strong fraud factor refunds pack and plan.
+ * A held payment is not SUCCEEDED yet: the hold review voids a CLEAR one.
+ */
+async function refundAtPayTime(
+  paymentId: string,
+  userId: string,
+  assessment: PaymentRiskAssessment,
+  logger: EndpointLogger,
+): Promise<void> {
+  const codes = new Set(assessment.signals.map(({ code }) => code));
+  try {
+    if (codes.has(PaymentRiskSignalCode.STOLEN_CARD)) {
+      const { refundStolenCardPayments } =
+        await import("./protective-refund/stolen-card");
+      await refundStolenCardPayments(
+        { userId, reason: "threeCountries", paymentId },
+        logger,
+      );
+      return;
+    }
+    if (codes.has(PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION)) {
+      const { decideUnusedPackAtPayTime } =
+        await import("./protective-refund/unused-pack-check");
+      await decideUnusedPackAtPayTime(paymentId, logger);
+    }
+  } catch (error) {
+    logger.error("Automatic protective refund at pay time failed", {
+      paymentId,
+      userId,
+      error: parseError(error),
+    });
+  }
 }
 
 /**

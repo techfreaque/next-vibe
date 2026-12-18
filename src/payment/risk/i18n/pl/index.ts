@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Wcześniejsze spory",
     confirmedFraud: "Wcześniejsze obciążenia zwrotne z powodu oszustwa",
     packUnusedSubscription:
-      "Pakiet kredytów do nowego planu: zużycie sprawdzane 24 godziny po zakupie",
+      "Pakiet kredytów do nowego planu, który prawie nie był używany",
+    stolenCard:
+      "Karta, adres rozliczeniowy i IP z trzech krajów, bez 3D Secure",
   },
 };

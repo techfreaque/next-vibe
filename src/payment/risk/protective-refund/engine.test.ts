@@ -1161,7 +1161,10 @@ test("a second pack on the same unused plan gets its own case without a conflict
   expect(again.data.caseId).toBe(second.data.caseId);
 });
 
-async function packCandidate(usedAfterPack: number): Promise<{
+async function packCandidate(
+  usedAfterPack: number,
+  extra: Record<string, string | boolean> = {},
+): Promise<{
   userId: string;
   pack: string;
   plan: string;
@@ -1218,6 +1221,7 @@ async function packCandidate(usedAfterPack: number): Promise<{
             grantedAt: "2026-11-29T12:10:00.000Z",
             paidAt,
             usedCredits: 0,
+            ...extra,
           },
         },
       ]),
@@ -1315,4 +1319,211 @@ test("an unused-plan pack candidate under 10% usage at 24 h opens the automatic 
     provider,
   );
   expect(again.refunded).toBe(0);
+});
+
+function refundingProvider(): {
+  provider: ProtectiveRefundProvider;
+  refunded: Set<string>;
+} {
+  const refunded = new Set<string>();
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded.has(id)
+        ? confirmed(id)
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund(payment) {
+      refunded.add(payment.providerPaymentId);
+      return "submitted";
+    },
+  });
+  return { provider, refunded };
+}
+
+async function caseRows(userId: string): Promise<
+  { payment_transaction_id: string; status: string; trigger: string }[]
+> {
+  const result = await pg.query<{
+    payment_transaction_id: string;
+    status: string;
+    trigger: string;
+  }>(
+    `SELECT p.payment_transaction_id, p.status, c.trigger FROM payment_protective_refund_payments p
+     JOIN payment_protective_refund_cases c ON c.id = p.case_id WHERE c.user_id=$1 ORDER BY p.payment_transaction_id`,
+    [userId],
+  );
+  return result.rows;
+}
+
+test("a pack on an unused plan with a strong fraud factor is refunded at pay time", async () => {
+  const { decideUnusedPackAtPayTime } = await import("./unused-pack-check");
+  // 600 credits used after the pack: the 24 h check would drop it.
+  const { pack, plan, userId } = await packCandidate(600, {
+    factors: "noThreeDs,countryMismatch",
+    refundNow: true,
+  });
+  const { provider } = refundingProvider();
+  await decideUnusedPackAtPayTime(pack, logger, provider);
+  const rows = await caseRows(userId);
+  expect(rows.map((row) => row.payment_transaction_id).toSorted()).toEqual(
+    [pack, plan].toSorted(),
+  );
+  expect(rows.every((row) => row.status === "refunded" && row.trigger === "risk_rule")).toBe(true);
+  const row = await pg.query<{ signals: { evidence: { decision?: string } }[]; level: string }>(
+    "SELECT signals, level FROM payment_risk_assessments WHERE payment_transaction_id=$1",
+    [pack],
+  );
+  expect(row.rows[0]?.signals[0]?.evidence.decision).toBe("refund");
+  expect(row.rows[0]?.level).toBe(PaymentRiskLevel.CLEAR);
+});
+
+test("the cron retries a pay-time refund at once, without waiting 24 h", async () => {
+  const { checkUnusedPackCandidates } = await import("./unused-pack-check");
+  const { pack, userId } = await packCandidate(600, {
+    factors: "processorRisk",
+    refundNow: true,
+  });
+  const { provider } = refundingProvider();
+  const early = await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-11-29T12:20:00Z"),
+    provider,
+  );
+  expect(early.refunded).toBeGreaterThanOrEqual(1);
+  expect((await caseRows(userId)).map((row) => row.payment_transaction_id)).toContain(pack);
+});
+
+test("a pack on a plan paid with 3D Secure and a passed address check is never refunded", async () => {
+  const { checkUnusedPackCandidates, decideUnusedPackAtPayTime } =
+    await import("./unused-pack-check");
+  const { pack, userId } = await packCandidate(0, {
+    factors: "noThreeDs,countryMismatch",
+    exempt: true,
+  });
+  let refunds = 0;
+  const provider = providerFake({
+    async refund() {
+      refunds++;
+      return "submitted";
+    },
+  });
+  await decideUnusedPackAtPayTime(pack, logger, provider);
+  await checkUnusedPackCandidates(
+    50,
+    logger,
+    new Date("2026-12-05T12:00:00Z"),
+    provider,
+  );
+  expect(refunds).toBe(0);
+  expect(await caseRows(userId)).toHaveLength(0);
+});
+
+test("a stolen-card pattern refunds every card payment of the buyer", async () => {
+  const { refundStolenCardPayments } = await import("./stolen-card");
+  const userId = await account();
+  const plan = await insertPayment(userId, PaymentProvider.WHOP, {
+    subscriptionId: `mem_${crypto.randomUUID()}`,
+  });
+  const pack = await insertPayment(userId, PaymentProvider.WHOP, {
+    type: "credit_pack",
+  });
+  const crypto_ = await insertPayment(userId, PaymentProvider.NOWPAYMENTS, {
+    type: "credit_pack",
+  });
+  const { provider } = refundingProvider();
+  const outcome = await refundStolenCardPayments(
+    { userId, reason: "threeCountries", paymentId: pack },
+    logger,
+    provider,
+  );
+  expect(outcome.started).toBe(true);
+  const rows = await caseRows(userId);
+  expect(rows.map((row) => row.payment_transaction_id).toSorted()).toEqual(
+    [plan, pack].toSorted(),
+  );
+  expect(rows.map((row) => row.payment_transaction_id)).not.toContain(crypto_);
+  expect(rows.every((row) => row.trigger === "risk_rule")).toBe(true);
+});
+
+async function whopPaid(
+  userId: string,
+  card: { brand: string; issuer_identification_number: string; last4: string },
+  providerAccount: string,
+): Promise<string> {
+  const id = await insertPayment(userId, PaymentProvider.WHOP, {
+    type: "credit_pack",
+  });
+  await pg.query(
+    "INSERT INTO payment_webhooks (provider_event_id, event_type, data) VALUES ($1,'checkout.session.completed',$2)",
+    [
+      `whop_payment_pay_${id}`,
+      {
+        data: {
+          paid_at: paidAt,
+          user: { id: providerAccount },
+          payment_instrument: {
+            card: { ...card, exp_month: 1, exp_year: 2030 },
+          },
+        },
+      },
+    ],
+  );
+  return id;
+}
+
+async function whopFailedAttempt(
+  userId: string,
+  card: { brand: string; issuer_identification_number: string; last4: string },
+  providerAccount: string,
+): Promise<string> {
+  const { whopCardNumberKey } = await import("../card-identity/whop");
+  const attemptId = `pay_attempt_${crypto.randomUUID()}`;
+  await pg.query(
+    `INSERT INTO payment_transactions
+    (id, user_id, provider_payment_intent_id, amount, currency, status, provider, mode, metadata, failure_code, created_at)
+    VALUES ($1,$2,$3,'4.68','EUR',$4,$5,$6,$7,'high_risk','2026-12-01T10:00:00Z')`,
+    [
+      crypto.randomUUID(),
+      userId,
+      attemptId,
+      PaymentStatus.FAILED,
+      PaymentProvider.WHOP,
+      CheckoutMode.PAYMENT,
+      {
+        whopAttempt: {
+          cardNumberKey: whopCardNumberKey({ ...card, exp_month: 1, exp_year: 2031 }),
+          providerAccount,
+          attemptedAt: "2026-12-01T10:00:00.000Z",
+        },
+      },
+    ],
+  );
+  return attemptId;
+}
+
+test("a later attempt with a new card under a new Whop buyer account refunds the paid card payments", async () => {
+  const { refundStolenCardAfterAttempt } = await import("./stolen-card");
+  const paidCard = { brand: "visa", issuer_identification_number: "411111", last4: "1111" };
+  const otherCard = { brand: "mastercard", issuer_identification_number: "555555", last4: "4444" };
+  const { provider } = refundingProvider();
+
+  // Same Whop buyer account with another card: a genuine second card.
+  const sameAccount = await account();
+  await whopPaid(sameAccount, paidCard, "user_paid");
+  const ownAccountAttempt = await whopFailedAttempt(sameAccount, otherCard, "user_paid");
+  expect(await refundStolenCardAfterAttempt(ownAccountAttempt, logger, provider)).toBe(false);
+  // The paid card again under a new Whop account: not another card.
+  const sameCardAttempt = await whopFailedAttempt(sameAccount, paidCard, "user_new");
+  expect(await refundStolenCardAfterAttempt(sameCardAttempt, logger, provider)).toBe(false);
+  expect(await caseRows(sameAccount)).toHaveLength(0);
+
+  const ring = await account();
+  const paid = await whopPaid(ring, paidCard, "user_paid_ring");
+  const attempt = await whopFailedAttempt(ring, otherCard, "user_other_ring");
+  expect(await refundStolenCardAfterAttempt(attempt, logger, provider)).toBe(true);
+  expect((await caseRows(ring)).map((row) => row.payment_transaction_id)).toEqual([paid]);
 });

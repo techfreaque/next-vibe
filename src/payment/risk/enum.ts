@@ -61,4 +61,5 @@ export const {
   PRIOR_DISPUTES: "signal.priorDisputes",
   CONFIRMED_FRAUD: "signal.confirmedFraud",
   PACK_UNUSED_SUBSCRIPTION: "signal.packUnusedSubscription",
+  STOLEN_CARD: "signal.stolenCard",
 });

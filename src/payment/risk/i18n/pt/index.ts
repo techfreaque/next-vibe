@@ -68,7 +68,8 @@ export const translations: typeof enTranslations = {
     priorRefunds: "Reembolsos anteriores",
     priorDisputes: "Contestações anteriores",
     confirmedFraud: "Estornos anteriores por fraude",
-    packUnusedSubscription:
-      "Pacote de créditos num plano novo: uso verificado 24 h após a compra",
+    packUnusedSubscription: "Pacote de créditos num plano novo quase sem uso",
+    stolenCard:
+      "Cartão, morada de faturação e IP de três países, sem 3D Secure",
   },
 };

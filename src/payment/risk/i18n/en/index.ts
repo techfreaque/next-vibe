@@ -63,7 +63,7 @@ export const translations = {
     priorRefunds: "Earlier refunds",
     priorDisputes: "Earlier disputes",
     confirmedFraud: "Earlier fraud chargebacks",
-    packUnusedSubscription:
-      "Credit pack on a new plan: usage checked 24 h after purchase",
+    packUnusedSubscription: "Credit pack on a new plan that is barely used",
+    stolenCard: "Card, billing address and IP in three countries, no 3D Secure",
   },
 };

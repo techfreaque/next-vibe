@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
     priorDisputes: "Litiges antérieurs",
     confirmedFraud: "Rétrofacturations antérieures pour fraude",
     packUnusedSubscription:
-      "Pack de crédits sur un nouvel abonnement : utilisation vérifiée 24 h après l’achat",
+      "Pack de crédits sur un nouvel abonnement presque inutilisé",
+    stolenCard:
+      "Carte, adresse de facturation et IP dans trois pays, sans 3D Secure",
   },
 };
