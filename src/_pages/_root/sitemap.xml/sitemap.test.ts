@@ -25,12 +25,14 @@ import {
   buildSitemapXml,
   collectSitemapEntries,
   listSitemapUrls,
+  modelPageSitemapLocales,
   parseSitemapPart,
   SITEMAP_STATIC_PATHS,
   SITEMAP_TYPES,
   SKILLS_UPDATED_DATE,
   sitemapType,
 } from "./build-sitemap";
+import { MODEL_PAGE_DEMAND } from "./model-demand";
 import * as rootRoute from "./root-route";
 
 /** Every provider key configured. */
@@ -107,7 +109,15 @@ describe("sitemap.xml", () => {
         !url.endsWith("/models/compare") &&
         !url.endsWith("/models/changelog"),
     );
-    expect(modelPages.length).toBe((chat.length + media.length) * n);
+    // Model pages: only the editions modelPageSitemapLocales lists.
+    expect(modelPages.length).toBe(
+      [...chat, ...media].reduce(
+        (sum, facts) =>
+          sum + modelPageSitemapLocales(facts.slug, facts.isLegacy).length,
+        0,
+      ),
+    );
+    expect(modelPages.length).toBeLessThan((chat.length + media.length) * n);
     expect(compare.length).toBeGreaterThan(0);
     expect(pathsUnder(urls, "/skill/").length).toBe(skillPages.length * n);
     const pendingGuides = new Set<string>(
@@ -122,8 +132,6 @@ describe("sitemap.xml", () => {
       expect(urls).toContain(`${BASE}/${locale}/story/uncensored-ai`);
       expect(urls).toContain(`${BASE}/${locale}/story/uncensored-ai-faq`);
       expect(urls).toContain(`${BASE}/${locale}/story/abliterated-ai-chat`);
-      expect(urls).toContain(`${BASE}/${locale}/models/${chat[0]?.slug}`);
-      expect(urls).toContain(`${BASE}/${locale}/models/${media[0]?.slug}`);
       expect(urls).toContain(`${BASE}/${locale}/skill/community-skill`);
       expect(urls).toContain(`${BASE}/${locale}/models/changelog`);
       for (const slug of Object.keys(BLOG_POST_DATES)) {
@@ -133,6 +141,13 @@ describe("sitemap.xml", () => {
           !pending,
         );
       }
+    }
+    for (const facts of [...chat, ...media]) {
+      // Every current model keeps its x-default edition.
+      expect(urls.includes(`${BASE}/en-GLOBAL/models/${facts.slug}`)).toBe(
+        !facts.isLegacy ||
+          modelPageSitemapLocales(facts.slug, true).includes("en-GLOBAL"),
+      );
     }
     const faqEntry = collectSitemapEntries(ALL).find(
       (entry) => entry.path === "/story/uncensored-ai-faq",
@@ -237,6 +252,31 @@ describe("sitemap.xml", () => {
     );
     expect(nonCanonical.status).toBe(404);
   }, 60_000);
+
+  test("lists a model page in x-default plus the locales with search demand", () => {
+    expect(modelPageSitemapLocales("no-such-model-slug", false)).toEqual([
+      "en-GLOBAL",
+    ]);
+    expect(modelPageSitemapLocales("no-such-model-slug", true)).toEqual([]);
+    const [slug, demand] = Object.entries(MODEL_PAGE_DEMAND).find(
+      ([, locales]) => locales.length > 1 && !locales.includes("en-GLOBAL"),
+    ) ?? ["", []];
+    expect(slug).not.toBe("");
+    expect(modelPageSitemapLocales(slug, true)).toEqual(
+      SEO_LOCALES.filter((locale) => demand.includes(locale)),
+    );
+    expect(modelPageSitemapLocales(slug, false)).toEqual(
+      SEO_LOCALES.filter(
+        (locale) => demand.includes(locale) || locale === "en-GLOBAL",
+      ),
+    );
+    // Snapshot holds SEO locales only (en-US folded into en-GLOBAL).
+    for (const locales of Object.values(MODEL_PAGE_DEMAND)) {
+      for (const locale of locales) {
+        expect(SEO_LOCALES).toContain(locale);
+      }
+    }
+  });
 
   test("index splits every URL into exactly one type x locale child", () => {
     const skillPages = [{ id: "community-skill", updatedAt: null }];
@@ -378,6 +418,12 @@ describe("sitemap.xml", () => {
         expect(urls.has(`${BASE}/${locale}${upgradePath}`)).toBe(true);
       }
     }
+    const modelFactsBySlug = new Map(
+      [...listModelFacts(ALL), ...listMediaFacts(ALL)].map((facts) => [
+        facts.slug,
+        facts,
+      ]),
+    );
     for (const block of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
       const page = block[1] ?? "";
       const [url] = locs(page);
@@ -394,7 +440,12 @@ describe("sitemap.xml", () => {
       const pendingTranslation = GUIDES_PENDING_PT_ID.some(
         ([slug]) => localeFreePath === `/story/blog/${slug}`,
       );
-      const editionLocales = pendingTranslation
+      const modelPage = modelFactsBySlug.get(
+        localeFreePath.slice("/models/".length),
+      );
+      const editionLocales = modelPage
+        ? modelPageSitemapLocales(modelPage.slug, modelPage.isLegacy)
+        : pendingTranslation
         ? SEO_LOCALES.filter(
             (locale) => locale !== "pt-BR" && locale !== "id-ID",
           )

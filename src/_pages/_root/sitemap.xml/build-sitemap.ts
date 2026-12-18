@@ -12,6 +12,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  SEO_DEFAULT_LOCALE,
   SEO_LOCALES,
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
@@ -45,6 +46,7 @@ import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
+import { MODEL_PAGE_DEMAND } from "./model-demand";
 
 /** Date of the latest built-in skill landing page and catalog update. */
 export const SKILLS_UPDATED_DATE = "2026-12-14";
@@ -159,6 +161,31 @@ export function collectSitemapEntries(
 }
 
 /**
+ * Sitemap locales of one model page (/models/<slug>). Every edition stays
+ * served, indexable and linked from the model hubs and hreflang tags; the
+ * sitemap lists only the editions with a reason to crawl them:
+ * - the x-default locale for every current model (one canonical URL per
+ *   model, new models included from day one);
+ * - every SEO locale whose edition had search impressions in the
+ *   MODEL_PAGE_DEMAND snapshot (legacy models too, while they are searched).
+ * A locale/model combination with no impressions in 90 days and no backlink
+ * is left out: listing all 12 editions of ~750 models (mostly TTS voices)
+ * made 9k of 14.4k sitemap URLs, while Google left 10.4k URLs "discovered,
+ * currently not indexed", canonical guides included (2026-12-18).
+ */
+export function modelPageSitemapLocales(
+  slug: string,
+  isLegacy: boolean,
+): readonly CountryLanguage[] {
+  const demand = MODEL_PAGE_DEMAND[slug] ?? [];
+  return sitemapLocales().filter(
+    (locale) =>
+      demand.includes(locale) ||
+      (!isLegacy && locale === SEO_DEFAULT_LOCALE),
+  );
+}
+
+/**
  * Model pages and their comparison pages depend only on the static model
  * registry and this instance's provider availability, yet building them is
  * quadratic (every model's comparison suggestions scan every model): ~110 ms
@@ -186,11 +213,11 @@ function modelSitemapEntries(availability: AgentEnvAvailability): {
   const models = listModelFacts(availability);
   const seenPairs = new Set<string>();
   const byId = new Map(models.map((model) => [model.id, model]));
-  for (const facts of models) {
-    entries.push({ path: `/models/${facts.slug}`, lastmod: null });
-  }
-  for (const facts of listMediaFacts(availability)) {
-    entries.push({ path: `/models/${facts.slug}`, lastmod: null });
+  for (const facts of [...models, ...listMediaFacts(availability)]) {
+    const locales = modelPageSitemapLocales(facts.slug, facts.isLegacy);
+    if (locales.length > 0) {
+      entries.push({ path: `/models/${facts.slug}`, lastmod: null, locales });
+    }
   }
   for (const facts of models) {
     for (const other of suggestComparisons(
