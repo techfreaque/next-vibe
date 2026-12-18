@@ -9,8 +9,8 @@
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
-  "/create": "3f21dddc",
-  "/create/[kind]": "f5ca5d69",
+  "/create": "3dde98cf",
+  "/create/[kind]": "6127e8c8",
   "/creator/[userId]": "65216af8",
   "/docs/api": "4f42afb8",
   "/help": "b4f2b18f",
@@ -35,7 +35,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/ai-music-and-voice-generators": "d75cf9a6",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "574c7db5",
   "/story/blog/ai-roleplay-without-filter": "1afc1f68",
-  "/story/blog/ai-video-generators-compared": "5ba6eada",
+  "/story/blog/ai-video-generators-compared": "5854b5bb",
   "/story/blog/ai-with-no-restrictions": "fd30c342",
   "/story/blog/ask-uncensored-ai": "45db43c5",
   "/story/blog/azure-openai-alternatives": "29d056ab",
