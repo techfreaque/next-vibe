@@ -76,6 +76,7 @@ import {
   TOOL_ARGUMENT_REPETITION,
   TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
 } from "./file-tool-repetition";
+import { markProviderFailureLogged } from "./provider-failure-receipt";
 import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
   describeProviderTransportError,
@@ -1457,7 +1458,11 @@ async function* transformEvents(
           }
         }
         if (!canRetry || !retry) {
-          await Promise.reject(next);
+          // An upstream failure is logged above as this request's error row:
+          // the chat loop and the summarizer log their detail at info.
+          await Promise.reject(
+            upstreamFailure ? markProviderFailureLogged(next) : next,
+          );
           return;
         }
         retried = true;

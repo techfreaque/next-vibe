@@ -18,11 +18,12 @@ import {
 } from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { v4 as uuidv4 } from "uuid";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelId, ChatModelOption } from "../../models";
+import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
@@ -308,6 +309,19 @@ export class MidStreamCompactingHandler {
       },
     });
 
+    // The summary is an optimisation while the prompt is under the model's
+    // hard cap: the next step can still run on the original context. A
+    // provider failure of the summary request (prod 2026-12-18 05:44
+    // oR_Oja7877vSGev7: NanoGPT reset the socket 936 ms into the summary
+    // body, after 1,078 summary chars) must not end the user's turn then.
+    // Over the cap the prompt does not fit without the summary.
+    const originalContextFits = params.promptTokens < params.hardCapTokens;
+    const contextFitEvidence = {
+      promptTokens: params.promptTokens,
+      hardCapTokens: params.hardCapTokens,
+      originalContextFits,
+    };
+
     if (outcome.status === "route-paused") {
       // The provider paused this model's family and no other route took the
       // summary; the route-refusal failover logged the failure.
@@ -430,7 +444,8 @@ export class MidStreamCompactingHandler {
         abortSignal.reason instanceof Error && isStreamAbort(abortSignal.reason)
           ? abortSignal.reason
           : null;
-      logger.error("[MidStreamCompacting] Stream error part", errorObj, {
+      const continues = !abortSignal.aborted && originalContextFits;
+      const streamErrorMeta = {
         ...outcome.evidence,
         streamFailureEvidence: {
           threadId,
@@ -449,7 +464,20 @@ export class MidStreamCompactingHandler {
           upstreamConnectionCodes: outcome.evidence.upstreamConnectionCodes,
           requestAttempts: retryError?.errors.length ?? null,
           retryTermination: retryError?.reason ?? null,
+          ...contextFitEvidence,
         },
+      };
+      if (continues) {
+        return await MidStreamCompactingHandler.continueWithOriginalContext({
+          compactingMessageId,
+          error: errorObj,
+          metadata: streamErrorMeta,
+          ctx,
+          logger,
+        });
+      }
+      logger.error("[MidStreamCompacting] Stream error part", errorObj, {
+        ...streamErrorMeta,
       });
       // Don't call handleFailure if the outer abort signal is already set —
       // that means the main stream was cancelled by the user, not by us.
@@ -494,7 +522,7 @@ export class MidStreamCompactingHandler {
       }
 
       const upstreamError = APICallError.isInstance(errorObj) ? errorObj : null;
-      logger.error("[MidStreamCompacting] Compacting failed", errorObj, {
+      const failureMeta = {
         model,
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
@@ -514,7 +542,20 @@ export class MidStreamCompactingHandler {
             providerErrorTranslationKey(errorObj.message),
           upstreamCauseName:
             errorObj.cause instanceof Error ? errorObj.cause.name : null,
+          ...contextFitEvidence,
         },
+      };
+      if (originalContextFits) {
+        return await MidStreamCompactingHandler.continueWithOriginalContext({
+          compactingMessageId,
+          error: errorObj,
+          metadata: failureMeta,
+          ctx,
+          logger,
+        });
+      }
+      logger.error("[MidStreamCompacting] Compacting failed", errorObj, {
+        ...failureMeta,
       });
       await MidStreamCompactingHandler.handleFailure({
         compactingMessageId,
@@ -586,6 +627,39 @@ export class MidStreamCompactingHandler {
     });
 
     return { messages: compacted, compactingMessageId };
+  }
+
+  /**
+   * The summary failed but the original prompt still fits: mark the
+   * compacting bubble failed and let the step run on the uncompacted
+   * messages. A failure the provider wrapper already logged as an error row
+   * stays that one row (this line is info); anything else is a warning.
+   */
+  private static async continueWithOriginalContext(params: {
+    compactingMessageId: string;
+    error: Error;
+    metadata: Record<string, LoggerMetadata>;
+    ctx: ToolExecutionContextImpl;
+    logger: EndpointLogger;
+  }): Promise<null> {
+    const { compactingMessageId, error, metadata, ctx, logger } = params;
+    const message =
+      "[MidStreamCompacting] Summary failed - continuing with the original context";
+    const evidence = {
+      ...metadata,
+      errorName: error.name,
+      errorMessage: error.message.slice(0, 300),
+    };
+    if (isProviderFailureLogged(error)) {
+      logger.info(message, { ...evidence, providerFailureLogged: true });
+    } else {
+      logger.warn(message, evidence);
+    }
+    await ctx.dbWriter.emitCompactingFailed({
+      messageId: compactingMessageId,
+      errorMessage: error.message,
+    });
+    return null;
   }
 
   private static async handleFailure(params: {
