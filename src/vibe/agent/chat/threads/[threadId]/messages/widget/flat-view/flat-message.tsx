@@ -23,6 +23,7 @@ import {
 } from "@/_pages/chat/lib/utils/formatting";
 import { formatPostNumber } from "@/_pages/chat/lib/utils/post-numbers";
 
+import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { getChatModelById } from "../../../../../../ai-stream/models";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
@@ -131,6 +132,7 @@ export const FlatMessage = memo(function FlatMessage({
 }: FlatMessageProps): JSX.Element | null {
   // Navigation state from Zustand store directly
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
+  const canStream = mayStreamInRoot(user, rootFolderId);
   const { push: navigate } = useWidgetNavigation();
   const { t } = scopedTranslation.scopedT(locale);
   const canDelete = useCanDeleteMessage({
@@ -895,59 +897,65 @@ export const FlatMessage = memo(function FlatMessage({
                 : "opacity-0 group-hover/post:opacity-100 focus-within:opacity-100",
             )}
           >
-            {/* Reply - sends a user message as child, then AI responds */}
-            <Button
-              variant="ghost"
-              size="unset"
-              onClick={(): void => startReply(message.id)}
-              className="text-primary hover:text-primary/80 hover:underline transition-colors"
-              title={t("widget.flatView.actions.replyToMessage")}
-            >
-              [{t("widget.flatView.actions.reply")}]
-            </Button>
+            {/* Reply, branch, retry and answer start a model turn: a guest
+                outside incognito gets the composer's sign-up card instead. */}
+            {canStream && (
+              <>
+                {/* Reply - sends a user message as child, then AI responds */}
+                <Button
+                  variant="ghost"
+                  size="unset"
+                  onClick={(): void => startReply(message.id)}
+                  className="text-primary hover:text-primary/80 hover:underline transition-colors"
+                  title={t("widget.flatView.actions.replyToMessage")}
+                >
+                  [{t("widget.flatView.actions.reply")}]
+                </Button>
 
-            {/* Branch - user messages only: creates sibling with edited content */}
-            {isUser && (
-              <Button
-                variant="ghost"
-                size="unset"
-                onClick={(): void => {
-                  startEdit(message.id);
-                }}
-                className="text-foreground hover:text-foreground/80 hover:underline transition-colors"
-                title={t("widget.flatView.actions.branchMessage")}
-              >
-                [{t("widget.flatView.actions.branch")}]
-              </Button>
+                {/* Branch - user messages only: creates sibling with edited content */}
+                {isUser && (
+                  <Button
+                    variant="ghost"
+                    size="unset"
+                    onClick={(): void => {
+                      startEdit(message.id);
+                    }}
+                    className="text-foreground hover:text-foreground/80 hover:underline transition-colors"
+                    title={t("widget.flatView.actions.branchMessage")}
+                  >
+                    [{t("widget.flatView.actions.branch")}]
+                  </Button>
+                )}
+
+                {/* Retry - user messages only: creates sibling with same content, different model */}
+                {isUser && (
+                  <Button
+                    variant="ghost"
+                    size="unset"
+                    onClick={(): void => {
+                      void startRetry(message);
+                    }}
+                    className="text-foreground hover:text-foreground/80 hover:underline transition-colors"
+                    title={t("widget.flatView.actions.retryWithDifferent")}
+                  >
+                    [{t("widget.flatView.actions.retry")}]
+                  </Button>
+                )}
+
+                {/* Answer as AI */}
+                <Button
+                  variant="ghost"
+                  size="unset"
+                  onClick={(): void => {
+                    startAnswer(message.id);
+                  }}
+                  className="text-primary hover:text-primary/80 hover:underline transition-colors"
+                  title={t("widget.flatView.actions.generateAIResponse")}
+                >
+                  [{t("widget.flatView.actions.answerAsAI")}]
+                </Button>
+              </>
             )}
-
-            {/* Retry - user messages only: creates sibling with same content, different model */}
-            {isUser && (
-              <Button
-                variant="ghost"
-                size="unset"
-                onClick={(): void => {
-                  void startRetry(message);
-                }}
-                className="text-foreground hover:text-foreground/80 hover:underline transition-colors"
-                title={t("widget.flatView.actions.retryWithDifferent")}
-              >
-                [{t("widget.flatView.actions.retry")}]
-              </Button>
-            )}
-
-            {/* Answer as AI */}
-            <Button
-              variant="ghost"
-              size="unset"
-              onClick={(): void => {
-                startAnswer(message.id);
-              }}
-              className="text-primary hover:text-primary/80 hover:underline transition-colors"
-              title={t("widget.flatView.actions.generateAIResponse")}
-            >
-              [{t("widget.flatView.actions.answerAsAI")}]
-            </Button>
 
             {/* Copy Link */}
             <Button
