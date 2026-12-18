@@ -408,6 +408,11 @@ export const translations: typeof enTranslations = {
         description: "Wybierz częstotliwość rozliczeń",
         placeholder: "Wybierz okres rozliczeniowy",
       },
+      prefillPaymentEmail: {
+        label: "Wpisz mój e-mail na stronie płatności",
+        description:
+          "Tylko krypto i płatność kartą przez NOWPayments. Przekazujemy Twój potwierdzony e-mail firmie ChangeNOW, która prowadzi tę stronę płatności, więc nie musisz go przepisywać. Po wyłączeniu pole zostaje puste.",
+      },
       provider: {
         label: "Dostawca płatności",
         description: "Wybierz dostawcę płatności",

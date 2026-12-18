@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Politique de confidentialité",
-  lastUpdated: "Dernière mise à jour : 5 décembre 2026",
+  lastUpdated: "Dernière mise à jour : 18 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Les conditions publiques de traitement d’OpenRouter, Inc., de Brave Search API (Brave Software, Inc.) et de Yep (Ahrefs Pte. Ltd.) prévoient les clauses contractuelles types de la Commission européenne pour les transferts vers des pays tiers dans la mesure où ces conditions s’appliquent (art. 46, par. 2, point c du RGPD). Eden AI SAS est établie en France. Son accord de traitement prévoit notamment ces clauses pour les transferts ultérieurs nécessaires hors de l’EEE. Les garanties en cas de transfert ultérieur dépendent du destinataire et du circuit emprunté. Écrivez-nous à {{email}} pour connaître les garanties utilisées ou obtenir une copie des clauses applicables.",
       transferExceptions:
-        "NanoGPT LLC indique ne pas proposer de clauses contractuelles types. Les documents publics de Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. et NOWPayments (FD Transfers LLC) ne confirment pas de certification ou de garantie appropriée applicable à nos transferts. Whop, Inc. cite les clauses contractuelles types comme garantie possible. Sa politique de confidentialité ne précise pas si elles s’appliquent à ces paiements. En l’absence de décision d’adéquation et de garanties appropriées, l’art. 49, par. 1, point b du RGPD ne permet qu’à titre exceptionnel un transfert occasionnel nécessaire à l’exécution de votre contrat avec nous ou à des mesures précontractuelles prises à votre demande. Cette dérogation ne couvre pas les transferts réguliers. Aux États-Unis, en Inde et à Saint-Vincent-et-les-Grenadines, les autorités peuvent accéder aux données en vertu du droit local. Vos droits et voies de recours peuvent y être limités.",
+        "NanoGPT LLC indique ne pas proposer de clauses contractuelles types. Les documents publics de Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) et ChangeNOW (CHN Group LLC) ne confirment pas de certification ou de garantie appropriée applicable à nos transferts. Whop, Inc. cite les clauses contractuelles types comme garantie possible. Sa politique de confidentialité ne précise pas si elles s’appliquent à ces paiements. En l’absence de décision d’adéquation et de garanties appropriées, l’art. 49, par. 1, point b du RGPD ne permet qu’à titre exceptionnel un transfert occasionnel nécessaire à l’exécution de votre contrat avec nous ou à des mesures précontractuelles prises à votre demande. Cette dérogation ne couvre pas les transferts réguliers. Aux États-Unis, en Inde et à Saint-Vincent-et-les-Grenadines, les autorités peuvent accéder aux données en vertu du droit local. Vos droits et voies de recours peuvent y être limités.",
       labels: {
         purpose: "Finalité",
         data: "Données transmises",
@@ -151,7 +151,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Paiements en cryptomonnaies.",
-          data: "L'identifiant de votre compte dans le numéro de commande, produit et montant, données de portefeuille et de transaction. Pour les paiements crypto récurrents, aussi votre adresse e-mail.",
+          data: "L'identifiant de votre compte dans le numéro de commande, produit et montant, données de portefeuille et de transaction. Pour les paiements crypto récurrents, aussi votre adresse e-mail. Pour les nouveaux paiements, votre adresse e-mail confirmée uniquement si vous laissez cochée la case « Pré-remplir mon e-mail sur la page de paiement » au moment de payer. NOWPayments la transmet à ChangeNOW.",
+          location: "Saint-Vincent-et-les-Grenadines",
+        },
+        changenow: {
+          purpose:
+            "Traite le paiement par carte sur la page de paiement NOWPayments, y compris le compte portefeuille ChangeNOW que vous pouvez être invité à y créer. Si vous laissez cochée la case « Pré-remplir mon e-mail sur la page de paiement » au moment de payer, nous transmettons votre adresse e-mail pour vous éviter de la saisir. Si vous la décochez, nous ne transmettons rien.",
+          data: "Votre adresse e-mail confirmée, uniquement si la case reste cochée. Ce que vous saisissez vous-même sur la page de paiement est transmis directement à ChangeNOW et relève de sa propre politique de confidentialité.",
           location: "Saint-Vincent-et-les-Grenadines",
         },
         anthropic: {

@@ -880,6 +880,7 @@ export class SubscriptionRepository {
           planId: data.plan,
           billingInterval: data.billingInterval,
           provider: data.provider,
+          prefillPaymentEmail: data.prefillPaymentEmail,
         },
         user,
         locale,

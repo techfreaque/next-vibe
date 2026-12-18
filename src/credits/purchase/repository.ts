@@ -177,6 +177,7 @@ export class CreditPurchaseRepository {
             locale,
             successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=credits`,
             cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=credits`,
+            prefillEmail: data.prefillPaymentEmail,
             metadata: {
               userId,
               type: "credit_pack",

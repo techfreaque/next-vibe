@@ -19,7 +19,7 @@ describe("buildNowPaymentsInvoicePayload", () => {
     const payload = buildNowPaymentsInvoicePayload(invoice, {
       email: " buyer@example.com ",
       emailVerified: true,
-    });
+    }, true);
     expect(payload).toEqual({
       ...invoice,
       customer_email: "buyer@example.com",
@@ -34,13 +34,23 @@ describe("buildNowPaymentsInvoicePayload", () => {
     const payload = buildNowPaymentsInvoicePayload(invoice, {
       email: "buyer@example.com",
       emailVerified: false,
-    });
+    }, true);
     expect(payload).toEqual(invoice);
     expect("customer_email" in payload).toBe(false);
   });
 
   it("omits customer_email for a guest without an account", () => {
-    const payload = buildNowPaymentsInvoicePayload(invoice, undefined);
+    const payload = buildNowPaymentsInvoicePayload(invoice, undefined, true);
     expect(JSON.stringify(payload)).not.toContain("customer_email");
+  });
+
+  it("omits customer_email when the buyer opted out at checkout", () => {
+    const payload = buildNowPaymentsInvoicePayload(
+      invoice,
+      { email: "buyer@example.com", emailVerified: true },
+      false,
+    );
+    expect(payload).toEqual(invoice);
+    expect(JSON.stringify(payload)).not.toContain("buyer@example.com");
   });
 });

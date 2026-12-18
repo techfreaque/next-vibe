@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Selecciona la frecuencia de facturación",
         placeholder: "Elige la frecuencia de facturación",
       },
+      prefillPaymentEmail: {
+        label: "Rellenar mi email en la página de pago",
+        description:
+          "Solo para cripto y pago con tarjeta vía NOWPayments. Enviamos tu email confirmado a ChangeNOW, que gestiona esa página de pago, para que no tengas que escribirlo. Si lo desactivas, el campo aparece vacío.",
+      },
       provider: {
         label: "Proveedor de pagos",
         description: "Elige cómo pagar",
@@ -210,6 +215,8 @@ export const translations: typeof enTranslations = {
     cardBlockedNoCrypto:
       "Los pagos con tarjeta están desactivados en esta cuenta para proteger contra el fraude con tarjetas robadas.",
     cardBlockedAppeal: "Apelar esta decisión",
+    prefillEmail:
+      "Rellenar mi email en la página de pago (se envía a ChangeNOW)",
     nowpaymentsCardLabel: "Tarjeta o criptomonedas (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay o Bitcoin, Ethereum y más",

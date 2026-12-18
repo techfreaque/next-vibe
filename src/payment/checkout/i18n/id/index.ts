@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Pilih seberapa sering tagihan dikirim",
         placeholder: "Pilih periode penagihan",
       },
+      prefillPaymentEmail: {
+        label: "Isi email saya di halaman pembayaran",
+        description:
+          "Hanya untuk kripto dan kartu lewat NOWPayments. Kami mengirim email terkonfirmasi Anda ke ChangeNOW, yang menjalankan halaman pembayaran itu, jadi Anda tidak perlu mengetiknya. Jika dimatikan, kolomnya kosong.",
+      },
       provider: {
         label: "Penyedia pembayaran",
         description: "Pilih cara bayar",
@@ -211,6 +216,7 @@ export const translations: typeof enTranslations = {
     cardBlockedNoCrypto:
       "Pembayaran dengan kartu dinonaktifkan pada akun ini untuk melindungi dari penipuan kartu curian.",
     cardBlockedAppeal: "Ajukan banding atas keputusan ini",
+    prefillEmail: "Isi email saya di halaman pembayaran (dikirim ke ChangeNOW)",
     nowpaymentsCardLabel: "Kartu atau kripto (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay, atau Bitcoin, Ethereum, dan lainnya",

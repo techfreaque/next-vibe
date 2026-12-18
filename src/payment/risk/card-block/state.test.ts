@@ -209,6 +209,7 @@ test("subscription and credit-pack entry points return the typed refusal before 
           provider,
           planId: SubscriptionPlan.SUBSCRIPTION,
           billingInterval: BillingInterval.MONTHLY,
+          prefillPaymentEmail: true,
         },
         buyer,
         defaultLocale,
@@ -218,7 +219,12 @@ test("subscription and credit-pack entry points return the typed refusal before 
     ).toMatchObject(blockedError);
     expect(
       await CreditPurchaseRepository.createCheckoutSession(
-        { provider, productId: ProductIds.CREDIT_PACK, quantity: 1 },
+        {
+          provider,
+          productId: ProductIds.CREDIT_PACK,
+          quantity: 1,
+          prefillPaymentEmail: true,
+        },
         buyer.id,
         buyer.leadId,
         defaultLocale,

@@ -225,6 +225,13 @@ const { POST } = createEndpoint({
         options: PaymentProviderOptions,
         schema: z.enum(PaymentProviderDB).optional(),
       }),
+      prefillPaymentEmail: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "form.fields.prefillPaymentEmail.label" as const,
+        description: "form.fields.prefillPaymentEmail.description" as const,
+        schema: z.boolean().default(true),
+      }),
       checkoutUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.checkoutUrl",
@@ -256,6 +263,7 @@ const { POST } = createEndpoint({
 });
 
 export type ProviderSwitchGetResponseOutput = typeof GET.types.ResponseOutput;
+export type ProviderSwitchPostRequestOutput = typeof POST.types.RequestOutput;
 export type ProviderSwitchPostResponseOutput = typeof POST.types.ResponseOutput;
 
 const endpoints = { GET, POST };

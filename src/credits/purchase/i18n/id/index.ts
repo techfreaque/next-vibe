@@ -26,6 +26,11 @@ export const translations: typeof enTranslations = {
       description: "Pilih ukuran paket yang ingin dibeli",
       placeholder: "Pilih paket",
     },
+    prefillPaymentEmail: {
+      label: "Isi email saya di halaman pembayaran",
+      description:
+        "Hanya untuk kripto dan kartu lewat NOWPayments. Kami mengirim email terkonfirmasi Anda ke ChangeNOW, yang menjalankan halaman pembayaran itu, jadi Anda tidak perlu mengetiknya. Jika dimatikan, kolomnya kosong.",
+    },
     provider: {
       label: "Pilih metode pembayaran",
       description: "Pilih cara membayar paket kredit Anda",

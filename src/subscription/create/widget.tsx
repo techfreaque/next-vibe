@@ -263,6 +263,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
 
   const handleSubProviderSelect = (
     provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
   ): void => {
     setIsSubProviderModalOpen(false);
     if (!pendingPlan) {
@@ -273,6 +274,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
       shouldDirty: true,
     });
     form.setValue("provider", provider, { shouldDirty: true });
+    form.setValue("prefillPaymentEmail", prefillPaymentEmail, {
+      shouldDirty: true,
+    });
     onSubmit?.();
   };
 
@@ -370,10 +374,12 @@ export function SubscriptionCreateContainer(): JSX.Element {
 
   const handlePackProviderSelect = (
     provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
   ): void => {
     setIsPackProviderModalOpen(false);
     packForm?.setValue("productId", ProductIds.CREDIT_PACK);
     packForm?.setValue("provider", provider);
+    packForm?.setValue("prefillPaymentEmail", prefillPaymentEmail);
     void packSubmit?.();
   };
 
@@ -616,7 +622,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
                 variant="outline"
                 data-testid="whop-card-option"
                 className="h-auto p-4 justify-start whitespace-normal"
-                onClick={() => handlePackProviderSelect(PaymentProvider.WHOP)}
+                onClick={() =>
+                  handlePackProviderSelect(PaymentProvider.WHOP, true)
+                }
               >
                 <CreditCard className="h-6 w-6 text-primary mr-3" />
                 <Div className="min-w-0 text-left">
@@ -637,7 +645,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
                   "h-auto p-4 justify-start whitespace-normal",
                   packVisibility.showCardPausedNotice && "order-last",
                 )}
-                onClick={() => handlePackProviderSelect(PaymentProvider.STRIPE)}
+                onClick={() =>
+                  handlePackProviderSelect(PaymentProvider.STRIPE, true)
+                }
                 disabled={packVisibility.showCardPausedNotice}
               >
                 <CreditCard className="h-6 w-6 text-primary mr-3" />
@@ -653,6 +663,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
             )}
             {packVisibility.showCryptoOption && (
               <CryptoCheckoutOption
+                locale={currentLocale}
                 amountUsd={packUsd * packQty}
                 minimumUsd={cryptoMinUsd}
                 acceptsCards={packVisibility.cryptoAcceptsCards}
@@ -670,8 +681,11 @@ export function SubscriptionCreateContainer(): JSX.Element {
                   "post.provider.cryptoMinimumDisabled",
                   { min: minCryptoPacks },
                 )}
-                onSelect={() =>
-                  handlePackProviderSelect(PaymentProvider.NOWPAYMENTS)
+                onSelect={(prefillEmail) =>
+                  handlePackProviderSelect(
+                    PaymentProvider.NOWPAYMENTS,
+                    prefillEmail,
+                  )
                 }
               />
             )}

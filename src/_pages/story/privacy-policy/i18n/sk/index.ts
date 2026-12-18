@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Zásady ochrany osobných údajov",
-  lastUpdated: "Posledná aktualizácia: 5. decembra 2026",
+  lastUpdated: "Posledná aktualizácia: 18. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Verejné podmienky spracúvania údajov spoločností OpenRouter, Inc., Brave Search API (Brave Software, Inc.) a Yep (Ahrefs Pte. Ltd.) obsahujú štandardné zmluvné doložky Európskej komisie pre prenosy do tretích krajín v rozsahu, v akom sa tieto podmienky uplatňujú (čl. 46 ods. 2 písm. c) GDPR). Eden AI SAS má sídlo vo Francúzsku. Jej zmluva o spracúvaní údajov pri nevyhnutných následných prenosoch mimo EHP počíta okrem iného s týmito doložkami. Záruky pri následnom prenose závisia od príjemcu a spôsobu prenosu. O kópiu príslušných doložiek a informácie o použitých zárukách môžete požiadať na adrese {{email}}.",
       transferExceptions:
-        "NanoGPT LLC uvádza, že neponúka štandardné zmluvné doložky. Verejné dokumenty spoločností Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. a NOWPayments (FD Transfers LLC) nepotvrdzujú certifikáciu ani primeranú záruku pre naše prenosy. Whop, Inc. uvádza štandardné zmluvné doložky ako možnú záruku. Zo zásad ochrany osobných údajov spoločnosti Whop nevyplýva, či sa uplatňujú na tieto platby. Ak neexistuje rozhodnutie o primeranosti ani primerané záruky, čl. 49 ods. 1 písm. b) GDPR sa môže výnimočne použiť len na príležitostný prenos potrebný na plnenie vašej zmluvy s nami alebo na predzmluvné opatrenia, o ktoré ste požiadali. Výnimka sa nevzťahuje na pravidelné prenosy. Orgány v USA, Indii a na Svätom Vincente a Grenadínach môžu získať prístup k údajom podľa miestneho práva. Vaše práva a prostriedky nápravy tam môžu byť obmedzené.",
+        "NanoGPT LLC uvádza, že neponúka štandardné zmluvné doložky. Verejné dokumenty spoločností Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) a ChangeNOW (CHN Group LLC) nepotvrdzujú certifikáciu ani primeranú záruku pre naše prenosy. Whop, Inc. uvádza štandardné zmluvné doložky ako možnú záruku. Zo zásad ochrany osobných údajov spoločnosti Whop nevyplýva, či sa uplatňujú na tieto platby. Ak neexistuje rozhodnutie o primeranosti ani primerané záruky, čl. 49 ods. 1 písm. b) GDPR sa môže výnimočne použiť len na príležitostný prenos potrebný na plnenie vašej zmluvy s nami alebo na predzmluvné opatrenia, o ktoré ste požiadali. Výnimka sa nevzťahuje na pravidelné prenosy. Orgány v USA, Indii a na Svätom Vincente a Grenadínach môžu získať prístup k údajom podľa miestneho práva. Vaše práva a prostriedky nápravy tam môžu byť obmedzené.",
       labels: {
         purpose: "Účel",
         data: "Poskytnuté údaje",
@@ -149,7 +149,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Platby kryptomenami.",
-          data: "ID vášho účtu v čísle objednávky, produkt a suma, údaje o peňaženke a transakcii. Pri opakovaných kryptoplatbách aj vaša e-mailová adresa.",
+          data: "ID vášho účtu v čísle objednávky, produkt a suma, údaje o peňaženke a transakcii. Pri opakovaných kryptoplatbách aj vaša e-mailová adresa. Pri nových platbách vaša potvrdená e-mailová adresa len vtedy, ak pri platbe necháte zaškrtnuté políčko „Vyplniť môj e-mail na platobnej stránke“. NOWPayments ju odovzdá spoločnosti ChangeNOW.",
+          location: "Svätý Vincent a Grenadíny",
+        },
+        changenow: {
+          purpose:
+            "Spracúva platbu kartou na platobnej stránke NOWPayments vrátane účtu peňaženky ChangeNOW, ktorý si tam možno budete musieť založiť. Ak pri platbe necháte zaškrtnuté políčko „Vyplniť môj e-mail na platobnej stránke“, odovzdáme vašu e-mailovú adresu, aby ste ju nemuseli písať. Ak ho odškrtnete, neodovzdáme nič.",
+          data: "Vaša potvrdená e-mailová adresa, len kým políčko zostane zaškrtnuté. Čo na platobnej stránke zadáte sami, ide priamo spoločnosti ChangeNOW a riadi sa jej vlastnými zásadami ochrany súkromia.",
           location: "Svätý Vincent a Grenadíny",
         },
         anthropic: {

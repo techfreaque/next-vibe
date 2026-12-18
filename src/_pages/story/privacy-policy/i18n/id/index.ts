@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Di halaman ini",
   printButton: "Cetak",
   title: "Kebijakan Privasi",
-  lastUpdated: "Terakhir diperbarui: 5 Desember 2026",
+  lastUpdated: "Terakhir diperbarui: 18 Desember 2026",
   bindingVersionNotice:
     "Terjemahan ini hanya untuk informasi. Versi bahasa Jerman dari dokumen ini adalah versi yang mengikat secara hukum.",
   introduction:
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Ketentuan pemrosesan data publik dari OpenRouter, Inc., Brave Search API (Brave Software, Inc.), dan Yep (Ahrefs Pte. Ltd.) mengatur penggunaan klausul kontrak standar Komisi Eropa untuk transfer ke negara ketiga, sejauh ketentuan tersebut berlaku untuk transfer yang bersangkutan (Pasal 46 ayat (2) huruf c GDPR). Eden AI SAS berkedudukan di Prancis. Perjanjian pemrosesan datanya mengatur klausul ini, antara lain, untuk transfer lanjutan yang diperlukan ke luar EEA. Perlindungan untuk transfer lanjutan bergantung pada penerima yang sebenarnya dan jalur transfernya. Kirim email ke {{email}} untuk meminta salinan klausul yang berlaku atau rincian perlindungan yang digunakan.",
       transferExceptions:
-        "NanoGPT LLC menyatakan tidak menawarkan klausul kontrak standar. Untuk Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., dan NOWPayments (FD Transfers LLC), kami tidak dapat memastikan, berdasarkan dokumen yang tersedia untuk umum, adanya sertifikasi atau perlindungan memadai yang berlaku untuk transfer kami. Whop, Inc. menyebut klausul kontrak standar sebagai kemungkinan perlindungan. Kebijakan privasinya tidak mengonfirmasi bahwa klausul tersebut berlaku untuk pembayaran yang bersangkutan. Jika tidak ada keputusan kecukupan atau perlindungan yang memadai, Pasal 49 ayat (1) huruf b GDPR hanya dapat digunakan sebagai pengecualian: transfer harus bersifat sesekali dan diperlukan untuk melaksanakan kontrak Anda dengan kami atau untuk langkah pra-kontrak atas permintaan Anda. Dasar ini tidak mencakup transfer rutin. Otoritas di AS, India, serta Saint Vincent dan Grenadine dapat mengakses data berdasarkan hukum setempat. Hak dan upaya hukum Anda di sana mungkin terbatas.",
+        "NanoGPT LLC menyatakan tidak menawarkan klausul kontrak standar. Untuk Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC), dan ChangeNOW (CHN Group LLC), kami tidak dapat memastikan, berdasarkan dokumen yang tersedia untuk umum, adanya sertifikasi atau perlindungan memadai yang berlaku untuk transfer kami. Whop, Inc. menyebut klausul kontrak standar sebagai kemungkinan perlindungan. Kebijakan privasinya tidak mengonfirmasi bahwa klausul tersebut berlaku untuk pembayaran yang bersangkutan. Jika tidak ada keputusan kecukupan atau perlindungan yang memadai, Pasal 49 ayat (1) huruf b GDPR hanya dapat digunakan sebagai pengecualian: transfer harus bersifat sesekali dan diperlukan untuk melaksanakan kontrak Anda dengan kami atau untuk langkah pra-kontrak atas permintaan Anda. Dasar ini tidak mencakup transfer rutin. Otoritas di AS, India, serta Saint Vincent dan Grenadine dapat mengakses data berdasarkan hukum setempat. Hak dan upaya hukum Anda di sana mungkin terbatas.",
       labels: {
         purpose: "Tujuan",
         data: "Data yang dibagikan",
@@ -147,7 +147,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Pembayaran dengan mata uang kripto.",
-          data: "ID akun Anda dalam nomor pesanan, produk dan jumlah, data dompet dan transaksi. Untuk pembayaran kripto berulang, juga alamat email Anda.",
+          data: "ID akun Anda dalam nomor pesanan, produk dan jumlah, data dompet dan transaksi. Untuk pembayaran kripto berulang, juga alamat email Anda. Untuk pembayaran baru, alamat email Anda yang sudah dikonfirmasi hanya jika saat membayar Anda membiarkan kotak “Isi email saya di halaman pembayaran” tetap dicentang. NOWPayments meneruskannya ke ChangeNOW.",
+          location: "Saint Vincent dan Grenadine",
+        },
+        changenow: {
+          purpose:
+            "Memproses pembayaran kartu di halaman pembayaran NOWPayments, termasuk akun dompet ChangeNOW yang mungkin perlu Anda buat di sana. Jika saat membayar Anda membiarkan kotak “Isi email saya di halaman pembayaran” tetap dicentang, kami meneruskan alamat email Anda agar Anda tidak perlu mengetiknya. Jika centangnya dihapus, kami tidak meneruskan apa pun.",
+          data: "Alamat email Anda yang sudah dikonfirmasi, hanya selama kotak itu tetap dicentang. Apa pun yang Anda ketik sendiri di halaman pembayaran langsung masuk ke ChangeNOW dan tunduk pada kebijakan privasinya sendiri.",
           location: "Saint Vincent dan Grenadine",
         },
         anthropic: {

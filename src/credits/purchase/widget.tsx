@@ -152,9 +152,13 @@ export function CreditsPurchaseContainer({
   const packUsd = cryptoAmountUsd(ProductIds.CREDIT_PACK, "one_time");
   const minCryptoPacks = Math.max(MIN_QTY, Math.ceil(cryptoMinUsd / packUsd));
 
-  function handleProviderSelect(provider: typeof PaymentProviderValue): void {
+  function handleProviderSelect(
+    provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
+  ): void {
     setIsProviderModalOpen(false);
     form.setValue("provider", provider);
+    form.setValue("prefillPaymentEmail", prefillPaymentEmail);
     onSubmit?.();
   }
 
@@ -198,7 +202,7 @@ export function CreditsPurchaseContainer({
                 variant="outline"
                 data-testid="whop-card-option"
                 className="h-auto p-4 justify-start whitespace-normal"
-                onClick={() => handleProviderSelect(PaymentProvider.WHOP)}
+                onClick={() => handleProviderSelect(PaymentProvider.WHOP, true)}
               >
                 <CreditCard className="h-6 w-6 text-primary mr-3" />
                 <Div className="min-w-0 text-left">
@@ -219,7 +223,9 @@ export function CreditsPurchaseContainer({
                   "h-auto p-4 justify-start whitespace-normal",
                   visibility.showCardPausedNotice && "order-last",
                 )}
-                onClick={() => handleProviderSelect(PaymentProvider.STRIPE)}
+                onClick={() =>
+                  handleProviderSelect(PaymentProvider.STRIPE, true)
+                }
                 disabled={visibility.showCardPausedNotice}
               >
                 <CreditCard className="h-6 w-6 text-primary mr-3" />
@@ -235,6 +241,7 @@ export function CreditsPurchaseContainer({
             )}
             {visibility.showCryptoOption && (
               <CryptoCheckoutOption
+                locale={locale}
                 amountUsd={packUsd * quantity}
                 minimumUsd={cryptoMinUsd}
                 acceptsCards={visibility.cryptoAcceptsCards}
@@ -251,8 +258,11 @@ export function CreditsPurchaseContainer({
                 belowMinimumNotice={t("post.provider.cryptoMinimumDisabled", {
                   min: minCryptoPacks,
                 })}
-                onSelect={() =>
-                  handleProviderSelect(PaymentProvider.NOWPAYMENTS)
+                onSelect={(prefillEmail) =>
+                  handleProviderSelect(
+                    PaymentProvider.NOWPAYMENTS,
+                    prefillEmail,
+                  )
                 }
               />
             )}

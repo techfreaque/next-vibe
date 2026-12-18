@@ -86,6 +86,14 @@ const { POST } = createEndpoint({
         schema: z.enum(PaymentProviderDB).default(PaymentProvider.STRIPE),
         hidden: true,
       }),
+      prefillPaymentEmail: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "form.fields.prefillPaymentEmail.label" as const,
+        description: "form.fields.prefillPaymentEmail.description" as const,
+        hidden: true,
+        schema: z.boolean().default(true),
+      }),
       catalogProductId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

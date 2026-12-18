@@ -3,7 +3,9 @@
  *
  * `customer_email` prefills the ChangeNOW Pro wallet signup that card payers
  * go through on the hosted page (NOWPayments support, 2026-12). Only a
- * confirmed address is sent; guests and unconfirmed accounts send none.
+ * confirmed address is sent; guests and unconfirmed accounts send none, and
+ * neither does a buyer who unticked "fill in my email" at checkout
+ * (`prefillEmail: false`, privacy policy: ChangeNOW).
  */
 export interface NowPaymentsInvoicePayload {
   price_amount: number;
@@ -25,7 +27,8 @@ export interface NowPaymentsInvoiceBuyer {
 export function buildNowPaymentsInvoicePayload(
   invoice: Omit<NowPaymentsInvoicePayload, "customer_email">,
   buyer: NowPaymentsInvoiceBuyer | undefined,
+  prefillEmail: boolean,
 ): NowPaymentsInvoicePayload {
-  const email = buyer?.emailVerified ? buyer.email.trim() : "";
+  const email = prefillEmail && buyer?.emailVerified ? buyer.email.trim() : "";
   return email ? { ...invoice, customer_email: email } : invoice;
 }

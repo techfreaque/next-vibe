@@ -69,6 +69,7 @@ import { periodGrantExpiry } from "../yearly-credits/slots";
 import { subscriptionProviderSwitches } from "./db";
 import type {
   ProviderSwitchGetResponseOutput,
+  ProviderSwitchPostRequestOutput,
   ProviderSwitchPostResponseOutput,
 } from "./definition";
 import {
@@ -267,9 +268,10 @@ export class ProviderSwitchRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: SubscriptionProviderSwitchT,
-    provider?: typeof PaymentProviderValue,
+    data: ProviderSwitchPostRequestOutput,
     request?: NextRequest,
   ): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
+    const { provider, prefillPaymentEmail } = data;
     try {
       const candidate = await ProviderSwitchRepository.findCandidate(
         user.id,
@@ -307,6 +309,7 @@ export class ProviderSwitchRepository {
         locale,
         logger,
         request,
+        prefillEmail: prefillPaymentEmail,
         serverErrorMessage: t("errors.server.description"),
         notFoundMessage: t("errors.notFound.description"),
       });
@@ -384,6 +387,8 @@ export class ProviderSwitchRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     request?: NextRequest;
+    /** NOWPayments: the checkout's "fill in my email" box (unset = true). */
+    prefillEmail?: boolean;
     serverErrorMessage: TranslatedKeyType;
     notFoundMessage: TranslatedKeyType;
   }): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
@@ -463,6 +468,7 @@ export class ProviderSwitchRepository {
         // success-redirect handling (NOWPayments) runs unchanged.
         successUrl: `${appUrl}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${appUrl}/${locale}/subscription/overview?payment=canceled&type=subscription`,
+        prefillEmail: params.prefillEmail,
         metadata: {
           type: "subscription",
           userId: userId,

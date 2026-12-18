@@ -214,10 +214,13 @@ function ProviderSwitchCard(): JSX.Element {
 
   const handleMove = async (
     provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
   ): Promise<void> => {
     setChoiceOpen(false);
     setError(null);
-    const result = await mutation.mutateAsync({ requestData: { provider } });
+    const result = await mutation.mutateAsync({
+      requestData: { provider, prefillPaymentEmail },
+    });
     if (result.success) {
       assignUrl(result.data.checkoutUrl);
       return;
@@ -333,8 +336,8 @@ function ProviderSwitchCard(): JSX.Element {
           cryptoMinUsd={data.cryptoMinUsd ?? CRYPTO_FALLBACK_MIN_USD}
           amountUsd={planUsd}
           allowStripe={false}
-          onSelect={(provider) => {
-            void handleMove(provider);
+          onSelect={(provider, prefillEmail) => {
+            void handleMove(provider, prefillEmail);
           }}
         />
 

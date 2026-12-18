@@ -288,7 +288,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
       : coreEnv.NEXT_PUBLIC_APP_URL;
 
     // Only a confirmed address prefills the ChangeNOW Pro signup for card
-    // payers; guests and unconfirmed accounts send none.
+    // payers; guests, unconfirmed accounts and buyers who unticked "fill in
+    // my email" at checkout send none.
     const [buyer] = await db
       .select({ email: users.email, emailVerified: users.emailVerified })
       .from(users)
@@ -306,12 +307,14 @@ export class NOWPaymentsProvider implements PaymentProvider {
         is_fee_paid_by_user: true,
       },
       buyer,
+      params.prefillEmail !== false,
     );
 
     const { customer_email: customerEmail, ...loggedInvoice } = invoiceData;
     logger.info("Creating NOWPayments invoice with data", {
       invoiceData: loggedInvoice,
       hasCustomerEmail: Boolean(customerEmail),
+      emailPrefillOptOut: params.prefillEmail === false,
       apiUrl: this.apiUrl,
     });
 

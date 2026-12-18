@@ -196,6 +196,7 @@ export function CreditOffers({
           quantity: 1,
           productId: ProductIds.CREDIT_PACK,
           provider: cardProvider ?? PaymentProvider.STRIPE,
+          prefillPaymentEmail: true,
         },
       }),
     );
@@ -214,6 +215,7 @@ export function CreditOffers({
           plan: tier.planId,
           billingInterval: BillingInterval.MONTHLY,
           provider: cardProvider ?? PaymentProvider.STRIPE,
+          prefillPaymentEmail: true,
         },
       }),
     );

@@ -20,6 +20,11 @@ export const translations = {
 
   form: {
     fields: {
+      prefillPaymentEmail: {
+        label: "Fill in my email on the payment page",
+        description:
+          "Crypto and NOWPayments card checkout only. We send your confirmed email to ChangeNOW, which runs that payment page, so you don't have to type it. Turn it off and the field starts empty.",
+      },
       provider: {
         label: "Payment method",
         description:

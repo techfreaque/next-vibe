@@ -25,6 +25,11 @@ export const translations: typeof enTranslations = {
       description: "Wybierz rozmiar pakietu",
       placeholder: "Wybierz pakiet",
     },
+    prefillPaymentEmail: {
+      label: "Wpisz mój e-mail na stronie płatności",
+      description:
+        "Tylko krypto i płatność kartą przez NOWPayments. Przekazujemy Twój potwierdzony e-mail firmie ChangeNOW, która prowadzi tę stronę płatności, więc nie musisz go przepisywać. Po wyłączeniu pole zostaje puste.",
+    },
     provider: {
       label: "Wybierz metodę płatności",
       description: "Wybierz sposób płatności za pakiet kredytów",

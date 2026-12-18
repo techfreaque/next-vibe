@@ -135,7 +135,12 @@ describe("pack purchase requires a live plan", () => {
     it(`refuses a ${provider} pack checkout without a plan`, async () => {
       const before = capturedParams.length;
       const res = await CreditPurchaseRepository.createCheckoutSession(
-        { quantity: 1, productId: ProductIds.CREDIT_PACK, provider },
+        {
+          quantity: 1,
+          productId: ProductIds.CREDIT_PACK,
+          provider,
+          prefillPaymentEmail: true,
+        },
         userId,
         leadId,
         "en-US",
@@ -188,7 +193,7 @@ describe("pack purchase requires a live plan", () => {
       it(`creates a ${provider} checkout for ${productId} with a plan`, async () => {
         const before = capturedParams.length;
         const res = await CreditPurchaseRepository.createCheckoutSession(
-          { quantity: 2, productId, provider },
+          { quantity: 2, productId, provider, prefillPaymentEmail: true },
           userId,
           leadId,
           "en-US",

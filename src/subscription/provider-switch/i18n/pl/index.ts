@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
 
   form: {
     fields: {
+      prefillPaymentEmail: {
+        label: "Wpisz mój e-mail na stronie płatności",
+        description:
+          "Tylko krypto i płatność kartą przez NOWPayments. Przekazujemy Twój potwierdzony e-mail firmie ChangeNOW, która prowadzi tę stronę płatności, więc nie musisz go przepisywać. Po wyłączeniu pole zostaje puste.",
+      },
       provider: {
         label: "Metoda płatności",
         description:

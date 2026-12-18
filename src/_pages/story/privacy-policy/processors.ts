@@ -16,6 +16,7 @@ export interface Processor {
     | "stripe"
     | "paypal"
     | "nowpayments"
+    | "changenow"
     | "anthropic"
     | "openrouter"
     | "nanogpt"
@@ -131,6 +132,13 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
         id: "nowpayments",
         name: "NOWPayments (FD Transfers LLC)",
         privacyUrl: "https://nowpayments.io/doc/fd-privacy-policy.pdf",
+      },
+      {
+        // Card payers on the NOWPayments page go through ChangeNOW; the
+        // invoice prefills their email unless they untick it at checkout.
+        id: "changenow",
+        name: "ChangeNOW (CHN Group LLC)",
+        privacyUrl: "https://changenow.io/privacy-policy",
       },
     ],
   },

@@ -24,7 +24,7 @@ export const { GET, POST, tools } = endpointsHandler({
         locale,
         logger,
         t,
-        data.provider,
+        data,
         request,
       ),
   },

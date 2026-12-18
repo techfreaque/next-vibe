@@ -166,12 +166,16 @@ export function CheckoutRetry({
           )
         : 0;
 
-  const startCheckout = (provider: typeof PaymentProviderValue): void => {
+  const startCheckout = (
+    provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
+  ): void => {
     if (kind === "credits") {
       const form = packEndpoint.create?.form;
       form?.setValue("productId", ProductIds.CREDIT_PACK);
       form?.setValue("quantity", quantity);
       form?.setValue("provider", provider);
+      form?.setValue("prefillPaymentEmail", prefillPaymentEmail);
       void packEndpoint.create?.onSubmit?.();
       return;
     }
@@ -182,6 +186,9 @@ export function CheckoutRetry({
     form?.setValue("plan", planId, { shouldDirty: true });
     form?.setValue("billingInterval", interval, { shouldDirty: true });
     form?.setValue("provider", provider, { shouldDirty: true });
+    form?.setValue("prefillPaymentEmail", prefillPaymentEmail, {
+      shouldDirty: true,
+    });
     void planEndpoint.create?.onSubmit?.();
   };
 
@@ -236,7 +243,7 @@ export function CheckoutRetry({
                 data-testid="checkout-retry-card"
                 className="h-auto justify-start whitespace-normal p-4"
                 disabled={submitting}
-                onClick={() => startCheckout(cardProvider)}
+                onClick={() => startCheckout(cardProvider, true)}
               >
                 {submitting ? (
                   <Loader2 className="mr-3 h-6 w-6 shrink-0 animate-spin" />
@@ -255,13 +262,16 @@ export function CheckoutRetry({
             )}
             {visibility.showCryptoOption && (
               <CryptoCheckoutOption
+                locale={locale}
                 amountUsd={amountUsd}
                 minimumUsd={data?.cryptoMinUsd ?? CRYPTO_FALLBACK_MIN_USD}
                 acceptsCards={visibility.cryptoAcceptsCards}
                 title={t("retry.payCrypto")}
                 description={t("retry.payCryptoHint")}
                 belowMinimumNotice={t("availability.cryptoAmountBelowMinimum")}
-                onSelect={() => startCheckout(PaymentProvider.NOWPAYMENTS)}
+                onSelect={(prefillEmail) =>
+                  startCheckout(PaymentProvider.NOWPAYMENTS, prefillEmail)
+                }
               />
             )}
           </Div>

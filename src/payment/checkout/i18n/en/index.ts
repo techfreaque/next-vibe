@@ -29,6 +29,11 @@ export const translations = {
         description: "Select billing frequency",
         placeholder: "Choose billing interval",
       },
+      prefillPaymentEmail: {
+        label: "Fill in my email on the payment page",
+        description:
+          "Crypto and NOWPayments card checkout only. We send your confirmed email to ChangeNOW, which runs that payment page, so you don't have to type it. Turn it off and the field starts empty.",
+      },
       provider: {
         label: "Payment provider",
         description: "Choose how you want to pay",
@@ -207,6 +212,7 @@ export const translations = {
     cardBlockedNoCrypto:
       "Card payments are turned off on this account to protect against stolen-card fraud.",
     cardBlockedAppeal: "Appeal this decision",
+    prefillEmail: "Fill in my email on the payment page (sent to ChangeNOW)",
     nowpaymentsCardLabel: "Card or crypto (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay, or Bitcoin, Ethereum and more",

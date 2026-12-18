@@ -28,6 +28,11 @@ export interface CheckoutSessionParams {
   cancelUrl: string;
   metadata: Record<string, string>;
   cardOnlyPrice?: { amountMinor: number; currency: Currencies };
+  /**
+   * NOWPayments only: pass the buyer's confirmed email so the hosted page
+   * (ChangeNOW) can fill it in. The checkout checkbox; unset = true.
+   */
+  prefillEmail?: boolean;
 }
 
 export interface CheckoutSessionResult {

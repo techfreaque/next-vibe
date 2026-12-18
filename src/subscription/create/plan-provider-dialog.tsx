@@ -20,6 +20,7 @@ import {
 import { Div } from "next-vibe/ui/components/div";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Info } from "next-vibe/ui/components/icons/Info";
+import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
@@ -44,7 +45,11 @@ interface PlanProviderDialogProps {
   /** US list price of the plan being bought (crypto floor check). */
   amountUsd: number;
   allowStripe?: boolean;
-  onSelect: (provider: typeof PaymentProviderValue) => void;
+  /** prefillEmail: NOWPayments "fill in my email" box; true for card picks. */
+  onSelect: (
+    provider: typeof PaymentProviderValue,
+    prefillEmail: boolean,
+  ) => void;
 }
 
 export function PlanProviderDialog({
@@ -75,8 +80,8 @@ export function PlanProviderDialog({
         <DialogHeader>
           <DialogTitle>{t("checkout.form.fields.provider.label")}</DialogTitle>
           <DialogDescription>
-            {t("checkout.form.fields.provider.description")}{" "}
-            {tCheckout("guardianConsent")}
+            {t("checkout.form.fields.provider.description")}
+            <Span className="mt-1 block">{tCheckout("guardianConsent")}</Span>
           </DialogDescription>
         </DialogHeader>
         <Div className="grid gap-4 py-4">
@@ -101,7 +106,7 @@ export function PlanProviderDialog({
               variant="outline"
               data-testid="whop-card-option"
               className="h-auto p-4 justify-start whitespace-normal"
-              onClick={() => onSelect(PaymentProvider.WHOP)}
+              onClick={() => onSelect(PaymentProvider.WHOP, true)}
             >
               <CreditCard className="h-6 w-6 text-primary mr-3" />
               <Div className="min-w-0 text-left">
@@ -122,7 +127,7 @@ export function PlanProviderDialog({
                 "h-auto p-4 justify-start whitespace-normal",
                 visibility.showCardPausedNotice && "order-last",
               )}
-              onClick={() => onSelect(PaymentProvider.STRIPE)}
+              onClick={() => onSelect(PaymentProvider.STRIPE, true)}
               disabled={visibility.showCardPausedNotice}
             >
               <CreditCard className="h-6 w-6 text-primary mr-3" />
@@ -136,6 +141,7 @@ export function PlanProviderDialog({
           )}
           {visibility.showCryptoOption && (
             <CryptoCheckoutOption
+              locale={locale}
               amountUsd={amountUsd}
               minimumUsd={cryptoMinUsd}
               acceptsCards={visibility.cryptoAcceptsCards}
@@ -150,7 +156,9 @@ export function PlanProviderDialog({
                   : t("buy.provider.nowpaymentsDescription")
               }
               belowMinimumNotice={t("buy.provider.cryptoAmountTooLow")}
-              onSelect={() => onSelect(PaymentProvider.NOWPAYMENTS)}
+              onSelect={(prefillEmail) =>
+                onSelect(PaymentProvider.NOWPAYMENTS, prefillEmail)
+              }
             />
           )}
         </Div>

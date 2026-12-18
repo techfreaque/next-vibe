@@ -413,6 +413,11 @@ export const translations: typeof enTranslations = {
         description: "Seleziona la frequenza di fatturazione",
         placeholder: "Scegli la frequenza di fatturazione",
       },
+      prefillPaymentEmail: {
+        label: "Inserisci la mia email nella pagina di pagamento",
+        description:
+          "Solo per crypto e carta tramite NOWPayments. Inviamo la tua email confermata a ChangeNOW, che gestisce quella pagina di pagamento, così non devi digitarla. Se lo disattivi, il campo resta vuoto.",
+      },
       provider: {
         label: "Servizio di pagamento",
         description: "Scegli come pagare",

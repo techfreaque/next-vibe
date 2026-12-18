@@ -370,6 +370,7 @@ describe("subscription reconcile", () => {
           provider: PaymentProvider.NOWPAYMENTS,
           productId: ProductIds.CREDIT_PACK,
           quantity: 1,
+          prefillPaymentEmail: true,
         },
         userId,
         leadId,

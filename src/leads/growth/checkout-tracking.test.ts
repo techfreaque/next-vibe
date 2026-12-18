@@ -223,6 +223,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
         plan: SubscriptionPlan.SUBSCRIPTION,
         billingInterval: BillingInterval.MONTHLY,
         provider: PaymentProvider.WHOP,
+        prefillPaymentEmail: true,
       },
       testUser.user,
       defaultLocale,
@@ -247,6 +248,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
         plan: SubscriptionPlan.SUBSCRIPTION,
         billingInterval: BillingInterval.MONTHLY,
         provider: PaymentProvider.NOWPAYMENTS,
+        prefillPaymentEmail: true,
       },
       testUser.user,
       defaultLocale,
@@ -266,6 +268,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
         planId: SubscriptionPlan.SUBSCRIPTION,
         billingInterval: BillingInterval.MONTHLY,
         provider: PaymentProvider.STRIPE,
+        prefillPaymentEmail: true,
       },
       testUser.user,
       defaultLocale,
@@ -291,6 +294,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
           planId: SubscriptionPlan.SUBSCRIPTION,
           billingInterval: BillingInterval.MONTHLY,
           provider: PaymentProvider.STRIPE,
+          prefillPaymentEmail: true,
         },
         testUser.user,
         defaultLocale,
@@ -327,7 +331,12 @@ describe("checkout conversion tracking across all providers and flows", () => {
     ]) {
       await resetCheckoutColumns();
       const res = await CreditPurchaseRepository.createCheckoutSession(
-        { quantity: 1, productId: ProductIds.CREDIT_PACK, provider },
+        {
+          quantity: 1,
+          productId: ProductIds.CREDIT_PACK,
+          provider,
+          prefillPaymentEmail: true,
+        },
         userId,
         leadId,
         defaultLocale,
@@ -368,7 +377,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
       defaultLocale,
       logger,
       switchT,
-      PaymentProvider.WHOP,
+      { provider: PaymentProvider.WHOP, prefillPaymentEmail: true },
       makeApiRequest(
         `/api/${defaultLocale}/subscription/provider-switch`,
         `/${defaultLocale}/subscription/overview`,

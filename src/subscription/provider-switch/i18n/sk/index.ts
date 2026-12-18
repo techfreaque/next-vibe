@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
 
   form: {
     fields: {
+      prefillPaymentEmail: {
+        label: "Vyplniť môj e-mail na platobnej stránke",
+        description:
+          "Len pre krypto a platbu kartou cez NOWPayments. Tvoj potvrdený e-mail pošleme spoločnosti ChangeNOW, ktorá túto platobnú stránku prevádzkuje, takže ho netreba prepisovať. Po vypnutí zostane pole prázdne.",
+      },
       provider: {
         label: "Spôsob platby",
         description:

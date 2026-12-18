@@ -28,6 +28,11 @@ export const translations: typeof enTranslations = {
         description: "बिलिंग की आवृत्ति चुनें",
         placeholder: "बिलिंग अवधि चुनें",
       },
+      prefillPaymentEmail: {
+        label: "पेमेंट पेज पर मेरा ईमेल भर दें",
+        description:
+          "सिर्फ़ क्रिप्टो और NOWPayments से कार्ड पेमेंट के लिए। हम आपका कन्फ़र्म ईमेल ChangeNOW को भेजते हैं, जो यह पेमेंट पेज चलाता है, ताकि आपको उसे टाइप न करना पड़े। बंद करने पर फ़ील्ड खाली रहेगा।",
+      },
       provider: {
         label: "पेमेंट प्रोवाइडर",
         description: "चुनें कि आप कैसे पेमेंट करना चाहते हैं",
@@ -199,6 +204,7 @@ export const translations: typeof enTranslations = {
     cardBlockedNoCrypto:
       "चोरी हुए कार्ड से होने वाली धोखाधड़ी से बचाव के लिए इस खाते पर कार्ड पेमेंट बंद है।",
     cardBlockedAppeal: "इस निर्णय के खिलाफ अपील करें",
+    prefillEmail: "पेमेंट पेज पर मेरा ईमेल भर दें (ChangeNOW को भेजा जाएगा)",
     nowpaymentsCardLabel: "कार्ड या क्रिप्टो (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay या Bitcoin, Ethereum और दूसरे",

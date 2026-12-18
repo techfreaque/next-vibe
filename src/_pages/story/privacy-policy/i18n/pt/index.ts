@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Nesta página",
   printButton: "Imprimir",
   title: "Política de Privacidade",
-  lastUpdated: "Última atualização: 5 de dezembro de 2026",
+  lastUpdated: "Última atualização: 18 de dezembro de 2026",
   bindingVersionNotice:
     "Esta tradução serve apenas para informação. A versão em alemão deste documento é a juridicamente vinculante.",
   introduction:
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Os termos públicos de tratamento de dados da OpenRouter, Inc., da Brave Search API (Brave Software, Inc.) e do Yep (Ahrefs Pte. Ltd.) preveem as cláusulas contratuais padrão da Comissão Europeia para transferências a países terceiros, na medida em que esses termos se aplicam à respectiva transferência (art. 46, n.º 2, alínea c, do GDPR). A Eden AI SAS tem sede na França. Seu contrato de tratamento de dados prevê essas cláusulas, entre outros casos, para transferências posteriores necessárias para fora do EEE. As garantias nas transferências posteriores dependem do destinatário efetivo e do caminho da transferência. Para receber uma cópia das cláusulas aplicáveis e informações sobre as garantias usadas, escreva para {{email}}.",
       transferExceptions:
-        "A NanoGPT LLC afirma não oferecer cláusulas contratuais padrão. Para Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. e NOWPayments (FD Transfers LLC), não conseguimos confirmar, com base nos documentos públicos, uma certificação ou garantia adequada que se aplique às nossas transferências. A Whop, Inc. menciona cláusulas contratuais padrão como possível garantia. Sua política de privacidade não confirma se elas se aplicam aos pagamentos em questão. Sem decisão de adequação e sem garantias adequadas, o art. 49, n.º 1, alínea b, do GDPR só pode ser aplicado em caráter excepcional: a transferência precisa ser ocasional e necessária para cumprir seu contrato conosco ou para medidas pré-contratuais a seu pedido. Essa exceção não cobre transferências regulares. Nos EUA, na Índia e em São Vicente e Granadinas, autoridades podem acessar dados com base na lei local. Seus direitos e meios de defesa podem ser limitados nesses países.",
+        "A NanoGPT LLC afirma não oferecer cláusulas contratuais padrão. Para Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) e ChangeNOW (CHN Group LLC), não conseguimos confirmar, com base nos documentos públicos, uma certificação ou garantia adequada que se aplique às nossas transferências. A Whop, Inc. menciona cláusulas contratuais padrão como possível garantia. Sua política de privacidade não confirma se elas se aplicam aos pagamentos em questão. Sem decisão de adequação e sem garantias adequadas, o art. 49, n.º 1, alínea b, do GDPR só pode ser aplicado em caráter excepcional: a transferência precisa ser ocasional e necessária para cumprir seu contrato conosco ou para medidas pré-contratuais a seu pedido. Essa exceção não cobre transferências regulares. Nos EUA, na Índia e em São Vicente e Granadinas, autoridades podem acessar dados com base na lei local. Seus direitos e meios de defesa podem ser limitados nesses países.",
       labels: {
         purpose: "Finalidade",
         data: "Dados compartilhados",
@@ -146,7 +146,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Pagamentos com criptomoedas.",
-          data: "ID da sua conta no número do pedido, produto e valor, dados da carteira e da transação. Em pagamentos recorrentes com cripto, também seu endereço de e-mail.",
+          data: "ID da sua conta no número do pedido, produto e valor, dados da carteira e da transação. Em pagamentos recorrentes com cripto, também seu endereço de e-mail. Em pagamentos novos, seu endereço de e-mail confirmado só se você deixar marcada a caixa “Preencher meu e-mail na página de pagamento” ao pagar. A NOWPayments o repassa à ChangeNOW.",
+          location: "São Vicente e Granadinas",
+        },
+        changenow: {
+          purpose:
+            "Processa o pagamento com cartão na página de pagamento da NOWPayments, incluindo a conta de carteira ChangeNOW que você talvez precise criar lá. Se você deixar marcada a caixa “Preencher meu e-mail na página de pagamento” ao pagar, repassamos seu endereço de e-mail para você não precisar digitá-lo. Se desmarcar, não repassamos nada.",
+          data: "Seu endereço de e-mail confirmado, só enquanto a caixa ficar marcada. O que você mesmo digitar na página de pagamento vai direto para a ChangeNOW e segue a política de privacidade dela.",
           location: "São Vicente e Granadinas",
         },
         anthropic: {

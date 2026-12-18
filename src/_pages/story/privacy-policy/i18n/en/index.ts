@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Privacy Policy",
-  lastUpdated: "Last updated: 5 December 2026",
+  lastUpdated: "Last updated: 18 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -100,7 +100,7 @@ export const translations = {
       transferClauses:
         "The public data processing terms of OpenRouter, Inc., Brave Search API (Brave Software, Inc.) and Yep (Ahrefs Pte. Ltd.) provide for the EU Commission’s standard contractual clauses for transfers to third countries where those terms apply (Article 46(2)(c) GDPR). Eden AI SAS is based in France. Its data processing agreement provides for these clauses as one safeguard for necessary onward transfers outside the EEA. Onward transfer safeguards depend on the recipient and the route. Email {{email}} for a copy of the applicable clauses or details of the safeguards used.",
       transferExceptions:
-        "NanoGPT LLC says it does not offer standard contractual clauses. For Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. and NOWPayments (FD Transfers LLC), the public documents do not confirm a certification or appropriate safeguard that applies to our transfers. Whop, Inc. mentions standard contractual clauses as a possible safeguard. Its privacy policy does not confirm they apply to the payments concerned. Where there is no adequacy decision or appropriate safeguard, Article 49(1)(b) GDPR is a fallback only for an occasional transfer necessary to perform your contract with us or take pre-contractual steps at your request. It cannot cover routine transfers. Authorities in the US, India, and Saint Vincent and the Grenadines may access data under local law. Your rights and remedies may be limited there.",
+        "NanoGPT LLC says it does not offer standard contractual clauses. For Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) and ChangeNOW (CHN Group LLC), the public documents do not confirm a certification or appropriate safeguard that applies to our transfers. Whop, Inc. mentions standard contractual clauses as a possible safeguard. Its privacy policy does not confirm they apply to the payments concerned. Where there is no adequacy decision or appropriate safeguard, Article 49(1)(b) GDPR is a fallback only for an occasional transfer necessary to perform your contract with us or take pre-contractual steps at your request. It cannot cover routine transfers. Authorities in the US, India, and Saint Vincent and the Grenadines may access data under local law. Your rights and remedies may be limited there.",
       labels: {
         purpose: "Purpose",
         data: "Data shared",
@@ -147,7 +147,13 @@ export const translations = {
         },
         nowpayments: {
           purpose: "Cryptocurrency payments.",
-          data: "Your account ID in the order number, product and amount, wallet and transaction data. For recurring crypto payments also your email address.",
+          data: "Your account ID in the order number, product and amount, wallet and transaction data. For recurring crypto payments also your email address. At checkout, your confirmed email address only if you leave “Fill in my email on the payment page” ticked at checkout. NOWPayments passes it on to ChangeNOW.",
+          location: "Saint Vincent and the Grenadines",
+        },
+        changenow: {
+          purpose:
+            "Runs the card payment on the NOWPayments payment page, including the ChangeNOW wallet account you may be asked to create there. If you leave “Fill in my email on the payment page” ticked at checkout, we pass on your email address so you don’t have to type it. Untick it and we pass on nothing.",
+          data: "Your confirmed email address, only while that box stays ticked. Anything you type on the payment page yourself goes straight to ChangeNOW under its own privacy policy.",
           location: "Saint Vincent and the Grenadines",
         },
         anthropic: {

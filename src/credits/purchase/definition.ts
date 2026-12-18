@@ -89,6 +89,14 @@ const { POST } = createEndpoint({
         options: PaymentProviderOptions,
       }),
 
+      prefillPaymentEmail: requestField(scopedTranslation, {
+        schema: z.boolean().default(true),
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.prefillPaymentEmail.label" as const,
+        description: "post.prefillPaymentEmail.description" as const,
+      }),
+
       // === RESPONSE FIELDS ===
       checkoutUrl: responseField(scopedTranslation, {
         schema: z.string().url(),

@@ -26,6 +26,11 @@ export const translations: typeof enTranslations = {
       description: "खरीदने के लिए पैक का साइज़ चुनें",
       placeholder: "पैक चुनें",
     },
+    prefillPaymentEmail: {
+      label: "पेमेंट पेज पर मेरा ईमेल भर दें",
+      description:
+        "सिर्फ़ क्रिप्टो और NOWPayments से कार्ड पेमेंट के लिए। हम आपका कन्फ़र्म ईमेल ChangeNOW को भेजते हैं, जो यह पेमेंट पेज चलाता है, ताकि आपको उसे टाइप न करना पड़े। बंद करने पर फ़ील्ड खाली रहेगा।",
+    },
     provider: {
       label: "पेमेंट का तरीका चुनें",
       description: "चुनें कि आप अपने क्रेडिट पैक का पेमेंट कैसे करना चाहते हैं",

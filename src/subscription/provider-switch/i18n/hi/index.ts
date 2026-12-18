@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
 
   form: {
     fields: {
+      prefillPaymentEmail: {
+        label: "पेमेंट पेज पर मेरा ईमेल भर दें",
+        description:
+          "सिर्फ़ क्रिप्टो और NOWPayments से कार्ड पेमेंट के लिए। हम आपका कन्फ़र्म ईमेल ChangeNOW को भेजते हैं, जो यह पेमेंट पेज चलाता है, ताकि आपको उसे टाइप न करना पड़े। बंद करने पर फ़ील्ड खाली रहेगा।",
+      },
       provider: {
         label: "भुगतान का तरीका",
         description: "कार्ड (Whop) या क्रिप्टो (NOWPayments)। डिफ़ॉल्ट मुख्य तरीका है।",

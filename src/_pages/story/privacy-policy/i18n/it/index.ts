@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Informativa sulla privacy",
-  lastUpdated: "Ultimo aggiornamento: 5 dicembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 18 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Le condizioni di trattamento pubblicate da OpenRouter, Inc., Brave Search API (Brave Software, Inc.) e Yep (Ahrefs Pte. Ltd.) prevedono le clausole contrattuali tipo della Commissione europea per i trasferimenti verso paesi terzi, quando queste condizioni si applicano (art. 46, par. 2, lett. c GDPR). Eden AI SAS ha sede in Francia. Il suo accordo sul trattamento prevede anche queste clausole per i trasferimenti successivi necessari fuori dallo SEE. Le garanzie per questi trasferimenti dipendono dal destinatario e dal percorso scelto. Scrivi a {{email}} per sapere quali garanzie usiamo o chiedere una copia delle clausole applicabili.",
       transferExceptions:
-        "NanoGPT LLC dichiara di non offrire clausole contrattuali tipo. I documenti pubblici di Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. e NOWPayments (FD Transfers LLC) non confermano una certificazione o garanzia adeguata applicabile ai nostri trasferimenti. Whop, Inc. indica le clausole contrattuali tipo come possibile garanzia. La sua informativa non precisa se si applichino a questi pagamenti. In assenza di una decisione di adeguatezza e di garanzie adeguate, l’art. 49, par. 1, lett. b GDPR consente in via eccezionale soltanto un trasferimento occasionale necessario per eseguire il tuo contratto con noi o adottare misure precontrattuali che hai richiesto. La deroga non copre i trasferimenti abituali. Le autorità di Stati Uniti, India e Saint Vincent e Grenadine possono accedere ai dati in base alle leggi locali. In questi paesi i tuoi diritti e i mezzi di ricorso possono essere limitati.",
+        "NanoGPT LLC dichiara di non offrire clausole contrattuali tipo. I documenti pubblici di Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) e ChangeNOW (CHN Group LLC) non confermano una certificazione o garanzia adeguata applicabile ai nostri trasferimenti. Whop, Inc. indica le clausole contrattuali tipo come possibile garanzia. La sua informativa non precisa se si applichino a questi pagamenti. In assenza di una decisione di adeguatezza e di garanzie adeguate, l’art. 49, par. 1, lett. b GDPR consente in via eccezionale soltanto un trasferimento occasionale necessario per eseguire il tuo contratto con noi o adottare misure precontrattuali che hai richiesto. La deroga non copre i trasferimenti abituali. Le autorità di Stati Uniti, India e Saint Vincent e Grenadine possono accedere ai dati in base alle leggi locali. In questi paesi i tuoi diritti e i mezzi di ricorso possono essere limitati.",
       labels: {
         purpose: "Finalità",
         data: "Dati condivisi",
@@ -149,7 +149,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Pagamenti in criptovalute.",
-          data: "L'ID del tuo account nel numero d'ordine, prodotto e importo, dati del wallet e della transazione. Per i pagamenti crypto ricorrenti anche il tuo indirizzo email.",
+          data: "L'ID del tuo account nel numero d'ordine, prodotto e importo, dati del wallet e della transazione. Per i pagamenti crypto ricorrenti anche il tuo indirizzo email. Per i nuovi pagamenti, il tuo indirizzo email confermato solo se al pagamento lasci spuntata la casella “Inserisci la mia email nella pagina di pagamento”. NOWPayments lo trasmette a ChangeNOW.",
+          location: "Saint Vincent e Grenadine",
+        },
+        changenow: {
+          purpose:
+            "Gestisce il pagamento con carta sulla pagina di pagamento di NOWPayments, compreso l'account wallet ChangeNOW che potresti dover creare lì. Se al pagamento lasci spuntata la casella “Inserisci la mia email nella pagina di pagamento”, trasmettiamo il tuo indirizzo email così non devi digitarlo. Se la togli, non trasmettiamo nulla.",
+          data: "Il tuo indirizzo email confermato, solo finché la casella resta spuntata. Quello che inserisci tu nella pagina di pagamento va direttamente a ChangeNOW ed è regolato dalla sua informativa sulla privacy.",
           location: "Saint Vincent e Grenadine",
         },
         anthropic: {

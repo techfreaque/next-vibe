@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Datenschutzerklärung",
-  lastUpdated: "Zuletzt aktualisiert: 5. Dezember 2026",
+  lastUpdated: "Zuletzt aktualisiert: 18. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Die öffentlich zugänglichen Auftragsverarbeitungsbedingungen von OpenRouter, Inc., Brave Search API (Brave Software, Inc.) und Yep (Ahrefs Pte. Ltd.) sehen für Drittlandübermittlungen die Standardvertragsklauseln der EU-Kommission vor (Art. 46 Abs. 2 lit. c DSGVO), soweit die Vertragsbedingungen für die jeweilige Übermittlung gelten. Eden AI SAS sitzt in Frankreich. Ihr Auftragsverarbeitungsvertrag sieht diese Klauseln unter anderem für erforderliche Weiterübermittlungen außerhalb des EWR vor. Die Garantien bei Weiterübermittlungen hängen vom tatsächlichen Empfänger und dem Übermittlungsweg ab. Eine Kopie der anwendbaren Klauseln und Auskunft über die verwendeten Garantien erhalten Sie per E-Mail an {{email}}.",
       transferExceptions:
-        "NanoGPT LLC bietet nach eigenen Angaben keine Standardvertragsklauseln an. Für Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. und NOWPayments (FD Transfers LLC) konnten wir anhand der öffentlich verfügbaren Unterlagen keine für unsere Übermittlungen geltende Zertifizierung oder geeignete Garantie bestätigen. Whop, Inc. nennt Standardvertragsklauseln als mögliche Garantie. Ob sie für die betreffenden Zahlungen gelten, geht aus der Datenschutzerklärung von Whop nicht hervor. Ohne Angemessenheitsbeschluss und geeignete Garantien kommt Art. 49 Abs. 1 lit. b DSGVO nur ausnahmsweise in Betracht: Die Übermittlung muss gelegentlich erfolgen und für die Erfüllung Ihres Vertrags mit uns oder für vorvertragliche Maßnahmen auf Ihre Anfrage hin erforderlich sein. Regelmäßige Übermittlungen deckt diese Ausnahme nicht. In den USA, Indien sowie St. Vincent und den Grenadinen können Behörden nach dortigem Recht auf Daten zugreifen. Ihre Rechte und Rechtsbehelfe können dort eingeschränkt sein.",
+        "NanoGPT LLC bietet nach eigenen Angaben keine Standardvertragsklauseln an. Für Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) und ChangeNOW (CHN Group LLC) konnten wir anhand der öffentlich verfügbaren Unterlagen keine für unsere Übermittlungen geltende Zertifizierung oder geeignete Garantie bestätigen. Whop, Inc. nennt Standardvertragsklauseln als mögliche Garantie. Ob sie für die betreffenden Zahlungen gelten, geht aus der Datenschutzerklärung von Whop nicht hervor. Ohne Angemessenheitsbeschluss und geeignete Garantien kommt Art. 49 Abs. 1 lit. b DSGVO nur ausnahmsweise in Betracht: Die Übermittlung muss gelegentlich erfolgen und für die Erfüllung Ihres Vertrags mit uns oder für vorvertragliche Maßnahmen auf Ihre Anfrage hin erforderlich sein. Regelmäßige Übermittlungen deckt diese Ausnahme nicht. In den USA, Indien sowie St. Vincent und den Grenadinen können Behörden nach dortigem Recht auf Daten zugreifen. Ihre Rechte und Rechtsbehelfe können dort eingeschränkt sein.",
       labels: {
         purpose: "Zweck",
         data: "Übermittelte Daten",
@@ -149,7 +149,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Zahlungen mit Kryptowährungen.",
-          data: "Ihre Konto-ID in der Bestellnummer, Produkt und Betrag, Wallet- und Transaktionsdaten. Bei wiederkehrenden Kryptozahlungen zusätzlich Ihre E-Mail-Adresse.",
+          data: "Ihre Konto-ID in der Bestellnummer, Produkt und Betrag, Wallet- und Transaktionsdaten. Bei wiederkehrenden Kryptozahlungen zusätzlich Ihre E-Mail-Adresse. Bei neuen Zahlungen Ihre bestätigte E-Mail-Adresse nur dann, wenn beim Bezahlen das Häkchen bei „Meine E-Mail auf der Zahlungsseite eintragen“ gesetzt bleibt. NOWPayments gibt sie an ChangeNOW weiter.",
+          location: "St. Vincent und die Grenadinen",
+        },
+        changenow: {
+          purpose:
+            "Wickelt auf der Zahlungsseite von NOWPayments die Kartenzahlung ab, einschließlich des ChangeNOW-Wallet-Kontos, das Sie dort eventuell anlegen. Lassen Sie beim Bezahlen das Häkchen bei „Meine E-Mail auf der Zahlungsseite eintragen“ gesetzt, geben wir Ihre E-Mail-Adresse weiter, damit Sie sie nicht abtippen müssen. Ohne Häkchen geben wir nichts weiter.",
+          data: "Ihre bestätigte E-Mail-Adresse, nur solange das Häkchen gesetzt ist. Was Sie auf der Zahlungsseite selbst eingeben, geht direkt an ChangeNOW und unterliegt dessen Datenschutzerklärung.",
           location: "St. Vincent und die Grenadinen",
         },
         anthropic: {

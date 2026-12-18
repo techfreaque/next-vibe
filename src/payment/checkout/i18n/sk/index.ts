@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Vyber, ako často chceš platiť",
         placeholder: "Vyber interval fakturácie",
       },
+      prefillPaymentEmail: {
+        label: "Vyplniť môj e-mail na platobnej stránke",
+        description:
+          "Len pre krypto a platbu kartou cez NOWPayments. Tvoj potvrdený e-mail pošleme spoločnosti ChangeNOW, ktorá túto platobnú stránku prevádzkuje, takže ho netreba prepisovať. Po vypnutí zostane pole prázdne.",
+      },
       provider: {
         label: "Poskytovateľ platby",
         description: "Vyber si spôsob platby",
@@ -210,6 +215,8 @@ export const translations: typeof enTranslations = {
     cardBlockedNoCrypto:
       "Platby kartou sú na tomto účte vypnuté na ochranu pred podvodmi s ukradnutými kartami.",
     cardBlockedAppeal: "Odvolať sa proti tomuto rozhodnutiu",
+    prefillEmail:
+      "Vyplniť môj e-mail na platobnej stránke (dostane ho ChangeNOW)",
     nowpaymentsCardLabel: "Karta alebo kryptomeny (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay alebo bitcoin, ether a ďalšie",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Polityka prywatności",
-  lastUpdated: "Ostatnia aktualizacja: 5 grudnia 2026",
+  lastUpdated: "Ostatnia aktualizacja: 18 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       transferClauses:
         "Publicznie dostępne warunki przetwarzania danych OpenRouter, Inc., Brave Search API (Brave Software, Inc.) i Yep (Ahrefs Pte. Ltd.) przewidują standardowe klauzule umowne Komisji Europejskiej przy przekazywaniu danych do państw trzecich (art. 46 ust. 2 lit. c RODO), w zakresie, w jakim warunki te mają zastosowanie. Eden AI SAS ma siedzibę we Francji. Jej umowa powierzenia przetwarzania danych przewiduje między innymi takie klauzule, gdy dalsze przekazanie poza EOG jest konieczne. Zabezpieczenia przy dalszym przekazywaniu zależą od odbiorcy i ścieżki przekazania. O informacje o zastosowanych zabezpieczeniach i kopię właściwych klauzul możesz poprosić pod adresem {{email}}.",
       transferExceptions:
-        "NanoGPT LLC informuje, że nie oferuje standardowych klauzul umownych. Dokumenty publiczne Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. i NOWPayments (FD Transfers LLC) nie potwierdzają certyfikacji ani odpowiednich zabezpieczeń dla przekazywanych przez nas danych. Whop, Inc. wskazuje standardowe klauzule jako możliwe zabezpieczenie. Z polityki prywatności Whop nie wynika, czy mają zastosowanie do tych płatności. Bez decyzji stwierdzającej odpowiedni stopień ochrony i odpowiednich zabezpieczeń art. 49 ust. 1 lit. b RODO można zastosować wyjątkowo do sporadycznego przekazania danych niezbędnego do wykonania umowy z Tobą lub do działań przed jej zawarciem na Twoje żądanie. Wyjątek nie obejmuje regularnego przekazywania danych. Organy USA, Indii oraz Saint Vincent i Grenadyn mogą uzyskać dostęp do danych na podstawie lokalnego prawa. Twoje prawa i środki odwoławcze mogą tam być ograniczone.",
+        "NanoGPT LLC informuje, że nie oferuje standardowych klauzul umownych. Dokumenty publiczne Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc., NOWPayments (FD Transfers LLC) i ChangeNOW (CHN Group LLC) nie potwierdzają certyfikacji ani odpowiednich zabezpieczeń dla przekazywanych przez nas danych. Whop, Inc. wskazuje standardowe klauzule jako możliwe zabezpieczenie. Z polityki prywatności Whop nie wynika, czy mają zastosowanie do tych płatności. Bez decyzji stwierdzającej odpowiedni stopień ochrony i odpowiednich zabezpieczeń art. 49 ust. 1 lit. b RODO można zastosować wyjątkowo do sporadycznego przekazania danych niezbędnego do wykonania umowy z Tobą lub do działań przed jej zawarciem na Twoje żądanie. Wyjątek nie obejmuje regularnego przekazywania danych. Organy USA, Indii oraz Saint Vincent i Grenadyn mogą uzyskać dostęp do danych na podstawie lokalnego prawa. Twoje prawa i środki odwoławcze mogą tam być ograniczone.",
       labels: {
         purpose: "Cel",
         data: "Przekazywane dane",
@@ -148,7 +148,13 @@ export const translations: typeof enTranslations = {
         },
         nowpayments: {
           purpose: "Płatności kryptowalutami.",
-          data: "ID Twojego konta w numerze zamówienia, produkt i kwota, dane portfela i transakcji. Przy cyklicznych płatnościach krypto także Twój adres e-mail.",
+          data: "ID Twojego konta w numerze zamówienia, produkt i kwota, dane portfela i transakcji. Przy cyklicznych płatnościach krypto także Twój adres e-mail. Przy nowych płatnościach Twój potwierdzony adres e-mail tylko wtedy, gdy przy płatności zostawisz zaznaczone pole „Wpisz mój e-mail na stronie płatności”. NOWPayments przekazuje go do ChangeNOW.",
+          location: "Saint Vincent i Grenadyny",
+        },
+        changenow: {
+          purpose:
+            "Obsługuje płatność kartą na stronie płatności NOWPayments, w tym konto portfela ChangeNOW, które możesz tam założyć. Jeśli przy płatności zostawisz zaznaczone pole „Wpisz mój e-mail na stronie płatności”, przekażemy Twój adres e-mail, żebyś nie musiał go wpisywać. Gdy odznaczysz pole, nie przekazujemy nic.",
+          data: "Twój potwierdzony adres e-mail, tylko gdy pole zostaje zaznaczone. To, co sam wpiszesz na stronie płatności, trafia bezpośrednio do ChangeNOW i podlega jego polityce prywatności.",
           location: "Saint Vincent i Grenadyny",
         },
         anthropic: {

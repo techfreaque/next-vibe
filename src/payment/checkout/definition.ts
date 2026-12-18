@@ -120,6 +120,15 @@ const { POST } = createEndpoint({
         schema: z.enum(PaymentProviderDB).default(PaymentProvider.STRIPE),
       }),
 
+      prefillPaymentEmail: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "form.fields.prefillPaymentEmail.label" as const,
+        description: "form.fields.prefillPaymentEmail.description" as const,
+        columns: 12,
+        schema: z.boolean().default(true),
+      }),
+
       metadata: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.JSON,

@@ -119,6 +119,7 @@ describe.skipIf(!isTestKey)("subscription tier change (Stripe test mode)", () =>
         planId: SubscriptionPlan.PLUS,
         billingInterval: BillingInterval.MONTHLY,
         provider: PaymentProvider.STRIPE,
+        prefillPaymentEmail: true,
       },
       user.user,
       defaultLocale,
