@@ -54295,7 +54295,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 183 },
+        paging: { kind: "complete", max: 195 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
