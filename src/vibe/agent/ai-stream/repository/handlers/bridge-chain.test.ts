@@ -1023,6 +1023,112 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     }
   });
 
+  test("a video the video models refuse is described from still frames by an image model", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const path = await import("node:path");
+    const dir = mkdtempSync(path.join(tmpdir(), "bridge-frames-test-"));
+    const clip = path.join(dir, "clip.mp4");
+    const made = spawnSync("ffmpeg", [
+      "-v", "error", "-y", "-f", "lavfi",
+      "-i", "testsrc=size=64x64:rate=10:duration=4",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p", clip,
+    ]);
+    expect(made.status).toBe(0);
+    const mp4 = readFileSync(clip);
+    spawnSync("find", [dir, "-delete"]);
+
+    const videoModel = videoVisionModelOptions[0];
+    const imageModel = imageVisionModelOptions[0];
+    if (!videoModel || !imageModel) {
+      throw new Error("vision model options missing");
+    }
+    const videoIds = new Set<string>(videoVisionModelOptions.map((m) => m.id));
+    const calls: { modelId: string; options: LanguageModelV4CallOptions }[] = [];
+    const provider = spyOn(ProviderFactory, "getProviderForModel").mockImplementation(
+      (model) => ({
+        chat: () =>
+          new MockLanguageModelV4({
+            doGenerate: async (options) => {
+              calls.push({ modelId: model.id, options });
+              return {
+                content: [{
+                  type: "text" as const,
+                  text: videoIds.has(model.id)
+                    ? "I'm sorry, but I can't help with that."
+                    : "A colour test pattern with a counter.",
+                }],
+                finishReason: { unified: "stop" as const, raw: "stop" },
+                usage: {
+                  inputTokens: { total: 900, noCache: 900, cacheRead: undefined, cacheWrite: undefined },
+                  outputTokens: { total: 20, text: 20, reasoning: undefined },
+                },
+                warnings: [],
+              };
+            },
+          }),
+      }),
+    );
+    const resolveVideo = spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(videoModel);
+    const resolveImage = spyOn(ModalityResolver, "resolveImageVisionFallback").mockReturnValue(imageModel);
+    const { logger, info, warn, error } = loggerSpies();
+    const user: JwtPayloadType = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000001",
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const toolExecutionContext = rootlessToolExecutionContext();
+    const dbWriter = new MessageDbWriter(
+      true,
+      logger,
+      creditsScopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      createMessagesEmitter(logger, user, {
+        threadId: "00000000-0000-4000-8000-000000000002",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      () => undefined,
+      toolExecutionContext,
+    );
+    try {
+      const output = await BridgeCall.bridgeAttachment({
+        chatMessageId: null,
+        bridgeContext: { skill: null, favorite: null },
+        dbWriter,
+        abortSignal: new AbortController().signal,
+        logger,
+        user,
+        toolExecutionContext,
+        locale: defaultLocale,
+        availability: await getEnvAvailability(),
+        part: { type: "file", data: mp4, mediaType: "video/mp4" },
+      });
+
+      expect(output).toStartWith("[Described from 6 still frames (");
+      expect(output).toContain("A colour test pattern with a counter.");
+      const frameCall = calls.find((call) => call.modelId === imageModel.id);
+      const frameParts = frameCall?.options.prompt
+        .flatMap((message) => (message.role === "user" ? message.content : []))
+        .filter((part) => part.type === "file");
+      expect(frameParts?.map((part) => part.mediaType)).toEqual(Array(6).fill("image/jpeg"));
+      expect(calls.some((call) => videoIds.has(call.modelId))).toBe(true);
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
+        expect.objectContaining({ source: "chat-bridge", frameCount: 6 }),
+      );
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("bridge failed"),
+        expect.anything(),
+      );
+    } finally {
+      provider.mockRestore();
+      resolveVideo.mockRestore();
+      resolveImage.mockRestore();
+    }
+  });
+
   test("sends the route's output budget, waits without an attempt deadline and records why an answer was empty", async () => {
     const calls: LanguageModelV4CallOptions[] = [];
     const provider = mockProvider("  ", "The clip is a German monologue", calls);

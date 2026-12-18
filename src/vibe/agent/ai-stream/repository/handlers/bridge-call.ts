@@ -35,6 +35,10 @@ import {
   compactVideoForVision,
   type UnplayableVideoReason,
 } from "../../../describe-video/compact-video";
+import {
+  extractVideoFrames,
+  type VideoFrame,
+} from "../../../describe-video/video-frames";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
 import {
@@ -753,6 +757,9 @@ export async function attemptBridgeModel(params: {
   model: BridgeModelOption;
   toolExecutionContext: ToolExecutionContext;
   contentPart: ImagePart | FilePart;
+  /** Several media parts sent together (video still frames); replaces
+   *  contentPart in the request, contentPart then only describes the input. */
+  contentParts?: readonly FilePart[];
   promptText: string;
   abortSignal: AbortSignal;
   logger: EndpointLogger;
@@ -789,7 +796,10 @@ export async function attemptBridgeModel(params: {
   const messages: ModelMessage[] = [
     {
       role: "user" as const,
-      content: [contentPart, { type: "text" as const, text: promptText }],
+      content: [
+        ...(params.contentParts ?? [contentPart]),
+        { type: "text" as const, text: promptText },
+      ],
     },
   ];
   // The route's own output limit (output-token-limit.ts), like every chat
@@ -1226,13 +1236,19 @@ export async function runBridgeChain(params: {
   logger: EndpointLogger;
   errorLabel: string;
   streamRunId?: string;
+  /**
+   * The caller tries another way when this chain gives no description (a
+   * refused video goes on as still frames): a chain without a provider error
+   * then logs a warn and the caller logs the terminal row.
+   */
+  continuesWith?: string;
 }): Promise<
   | {
       kind: "ok";
       model: BridgeModelOption;
       outcome: Extract<BridgeAttemptOutcome, { kind: "ok" }>;
     }
-  | { kind: "fail"; reason: string }
+  | { kind: "fail"; reason: string; walletRefused?: true }
   | { kind: "aborted" }
 > {
   const { model, resolveFallback, bridgeType, modality, logger, errorLabel } =
@@ -1242,6 +1258,7 @@ export async function runBridgeChain(params: {
   const refused: BridgeModelOption[] = [];
   const failureClasses: BridgeFailureClass[] = [];
   const reasons: string[] = [];
+  let walletRefused = false;
   let current: BridgeModelOption | null = model;
 
   const chainContext = (): Record<
@@ -1328,9 +1345,10 @@ export async function runBridgeChain(params: {
     addBridgeProviderTime(attempts.slice(attemptsBefore));
     if (outcome.kind === "wallet-refused") {
       if (attempts.length === 0) {
-        return { kind: "fail", reason: outcome.reason };
+        return { kind: "fail", reason: outcome.reason, walletRefused: true };
       }
       reasons.push(outcome.reason);
+      walletRefused = true;
       break;
     }
     if (outcome.kind === "aborted") {
@@ -1459,10 +1477,23 @@ export async function runBridgeChain(params: {
       OperationalOutcome.GAP_FILL_BRIDGE_CONTENT_REFUSED,
       failureMeta,
     );
+  } else if (
+    params.continuesWith &&
+    !walletRefused &&
+    !failureClasses.includes("provider-error")
+  ) {
+    logger.warn(
+      `[GapFill] ${errorLabel} bridge gave no description, trying ${params.continuesWith}`,
+      failureMeta,
+    );
   } else {
     logger.error(`[GapFill] ${errorLabel} bridge failed`, failureMeta);
   }
-  return { kind: "fail", reason: reasons.join("; ") };
+  return {
+    kind: "fail",
+    reason: reasons.join("; "),
+    ...(walletRefused ? { walletRefused: true as const } : {}),
+  };
 }
 
 /**
@@ -1492,6 +1523,16 @@ async function runBridgeCall(params: {
   errorLabel: string;
   /** Present only for LLM calls describing uploaded audio. */
   audioTextEvidence?: Pick<BridgeTextSource, "reason" | "sttFallback">;
+  /** Several media parts sent together (see attemptBridgeModel). */
+  contentParts?: readonly FilePart[];
+  /**
+   * Another way to describe the media when the chain gave none (not on a
+   * wallet refusal or abort): a refused video goes on as still frames.
+   */
+  onChainFailed?: {
+    label: string;
+    run: (reason: string) => Promise<BridgeCallResult>;
+  };
 }): Promise<BridgeCallResult> {
   const {
     model,
@@ -1582,11 +1623,19 @@ async function runBridgeCall(params: {
       logger,
       errorLabel,
       streamRunId: execution.streamRunId,
+      continuesWith: params.onChainFailed?.label,
     });
     if (chain.kind === "aborted") {
       return null;
     }
     if (chain.kind === "fail") {
+      if (
+        params.onChainFailed &&
+        !chain.walletRefused &&
+        !params.abortSignal.aborted
+      ) {
+        return await params.onChainFailed.run(chain.reason);
+      }
       return bridgeFail(chain.reason);
     }
     const usedModel = chain.model;
@@ -1679,6 +1728,118 @@ async function runBridgeCall(params: {
   }
 }
 
+type RunBridgeCallParams = Parameters<typeof runBridgeCall>[0];
+
+const VIDEO_FRAMES_LABEL = "still frames";
+
+/**
+ * A video the video bridge models gave no description for, described from
+ * evenly spaced still frames by the image vision chain (uncensored routes
+ * first). Every video route is a mainstream model behind provider moderation
+ * (prod 2026-12-18 Gq0FSzaO2QXSvLfs, same chain as the describe_video tool).
+ * The text says it came from frames, so the chat model never claims to have
+ * seen motion or heard audio.
+ */
+async function bridgeVideoFromFrames(
+  params: Omit<
+    RunBridgeCallParams,
+    | "model"
+    | "resolveFallback"
+    | "contentPart"
+    | "contentParts"
+    | "promptText"
+    | "creditFeaturePrefix"
+    | "errorLabel"
+    | "onChainFailed"
+  > & {
+    videoData: FilePart["data"];
+    videoReason: string;
+    availability: AgentEnvAvailability;
+  },
+): Promise<BridgeCallResult> {
+  const { videoData, videoReason, availability, logger, user, ...call } =
+    params;
+  const imageModel = ModalityResolver.resolveImageVisionFallback(
+    null,
+    user,
+    availability,
+  );
+  const videoBytes = imageModel ? await mediaAttachmentBytes(videoData) : null;
+  const frames = videoBytes
+    ? await extractVideoFrames(videoBytes, logger)
+    : null;
+  if (!imageModel || !frames?.ok) {
+    const framesReason = !imageModel
+      ? "no image vision model available"
+      : !videoBytes
+        ? "video bytes unavailable"
+        : `frames unavailable (${frames && !frames.ok ? frames.reason : "unknown"})`;
+    logger.error("[GapFill] Video vision bridge failed", {
+      videoReason,
+      framesFallback: framesReason,
+      modality: call.modality,
+      bridgeType: call.bridgeType,
+    });
+    return bridgeFail(`${videoReason}; ${framesReason}`);
+  }
+  const frameParts: FilePart[] = frames.frames.map((frame) => ({
+    type: "file",
+    data: frame.bytes,
+    mediaType: frame.mimeType,
+  }));
+  const [firstFrame] = frameParts;
+  if (!firstFrame) {
+    return bridgeFail(`${videoReason}; frames unavailable (no-picture)`);
+  }
+  const described = await runBridgeCall({
+    ...call,
+    logger,
+    user,
+    model: imageModel,
+    resolveFallback: bridgeFallbackResolver("image", user, availability),
+    contentPart: firstFrame,
+    contentParts: frameParts,
+    promptText: videoFramesBridgePrompt(frames.frames, frames.durationSeconds),
+    creditFeaturePrefix: "video-frames-bridge",
+    errorLabel: "Video frames vision",
+  });
+  if (described === null) {
+    return null;
+  }
+  // isBridgeFail narrows a plain string to never in its false branch.
+  const description: string = described;
+  if (isBridgeFail(described)) {
+    return bridgeFail(`${videoReason}; ${getBridgeFailReason(described)}`);
+  }
+  logger.info(OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES, {
+    source: "chat-bridge",
+    videoReason,
+    imageModelId: imageModel.id,
+    frameCount: frames.frames.length,
+    durationSeconds: frames.durationSeconds,
+  });
+  return `${videoFramesNote(frames.frames)}\n\n${description}`;
+}
+
+function frameTimeLabel(frame: VideoFrame): string {
+  return `${frame.atSeconds.toFixed(1)}s`;
+}
+
+function videoFramesBridgePrompt(
+  frames: readonly VideoFrame[],
+  durationSeconds: number,
+): string {
+  return `These ${frames.length} images are still frames from one ${durationSeconds.toFixed(1)}-second video, in order, taken at ${frames.map(frameTimeLabel).join(", ")}.
+
+${BRIDGE_PROMPTS.video}
+
+There is no audio track available to you: describe only what the frames show, and say how people, objects and scenes change from one frame to the next.`;
+}
+
+function videoFramesNote(frames: readonly VideoFrame[]): string {
+  return `[Described from ${frames.length} still frames (${frames.map(frameTimeLabel).join(", ")}) because the video models refused this clip. Motion between frames and audio were not observed.]`;
+}
+
 /** File extension speech providers read the format from, per audio MIME type. */
 const AUDIO_UPLOAD_EXTENSIONS: Record<string, string> = {
   "audio/mpeg": "mp3",
@@ -1691,8 +1852,8 @@ const AUDIO_UPLOAD_EXTENSIONS: Record<string, string> = {
   "audio/x-flac": "flac",
 };
 
-/** Raw bytes of an audio attachment part (inline data or our storage URL). */
-async function audioAttachmentBytes(
+/** Raw bytes of an audio or video attachment part (inline data or our storage URL). */
+async function mediaAttachmentBytes(
   data: FilePart["data"],
 ): Promise<Buffer | null> {
   const inline = inlineDataToBuffer(data);
@@ -1763,7 +1924,7 @@ async function transcribeAudioAttachment(params: {
   toolExecutionContext: ToolExecutionContext;
 }): Promise<SttAttachmentOutcome> {
   const { part, fileData, logger, user, canFallBackToDescription } = params;
-  const bytes = await audioAttachmentBytes(fileData.data);
+  const bytes = await mediaAttachmentBytes(fileData.data);
   if (params.abortSignal.aborted) {
     return { kind: "aborted" };
   }
@@ -2305,6 +2466,7 @@ export class BridgeCall {
       }
     }
 
+    const videoData = fileData.data;
     return runBridgeCall({
       model: videoVisionModel,
       resolveFallback: bridgeFallbackResolver("video", user, availability),
@@ -2321,6 +2483,24 @@ export class BridgeCall {
       user,
       logger,
       errorLabel: "Video vision",
+      onChainFailed: {
+        label: VIDEO_FRAMES_LABEL,
+        run: (videoReason) =>
+          bridgeVideoFromFrames({
+            videoData,
+            videoReason,
+            availability,
+            toolExecutionContext: params.toolExecutionContext,
+            abortSignal: params.abortSignal,
+            chatMessageId,
+            attachmentId: attachmentIdOfPart(part),
+            bridgeType,
+            modality,
+            dbWriter,
+            user,
+            logger,
+          }),
+      },
     });
   }
 
@@ -2470,6 +2650,29 @@ export class BridgeCall {
       user,
       logger,
       errorLabel: `${modality} tool-result vision`,
+      ...(modality === "video"
+        ? {
+            onChainFailed: {
+              label: VIDEO_FRAMES_LABEL,
+              run: (videoReason: string): Promise<BridgeCallResult> =>
+                bridgeVideoFromFrames({
+                  videoData: mediaData,
+                  videoReason,
+                  availability,
+                  toolExecutionContext: params.toolExecutionContext,
+                  abortSignal,
+                  chatMessageId,
+                  attachmentId: undefined,
+                  bridgeType: "vision",
+                  modality,
+                  billWithoutMessage: true,
+                  dbWriter,
+                  user,
+                  logger,
+                }),
+            },
+          }
+        : {}),
     });
   }
 }
