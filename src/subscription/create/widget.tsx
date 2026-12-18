@@ -105,9 +105,7 @@ function formatPrice(price: number, locale: string, currency: string): string {
   return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency,
-  }).format(
-    price,
-  );
+  }).format(price);
 }
 
 function usageColor(percent: number): string {
@@ -528,7 +526,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
             {packIsSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {packQty > 1
               ? tPurchase("post.pack.totalSummary", {
-                  totalCredits: totalCredits.toLocaleString(toIntlLocale(locale)),
+                  totalCredits: totalCredits.toLocaleString(
+                    toIntlLocale(locale),
+                  ),
                   totalPrice: formatPrice(
                     totalPrice,
                     locale,

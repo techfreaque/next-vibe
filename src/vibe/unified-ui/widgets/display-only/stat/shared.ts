@@ -4,8 +4,8 @@
  * Used by both React and CLI implementations
  */
 
-import type { StatFormat } from "./types";
 import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
+import type { StatFormat } from "./types";
 
 /**
  * Format stat value based on format type and locale

@@ -48,7 +48,9 @@ export function formatQuantity(
   locale: CountryLanguage,
 ): string {
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat(stableIntlLocale(locale), { maximumFractionDigits: 4 }).format(amount)
+    ? new Intl.NumberFormat(stableIntlLocale(locale), {
+        maximumFractionDigits: 4,
+      }).format(amount)
     : "-";
 }
 

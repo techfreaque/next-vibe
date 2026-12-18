@@ -305,8 +305,9 @@ export function stableIntlLocale(locale: string): string {
     : locale;
 }
 
-const COUNTRY_LANGUAGES: ReadonlyMap<Countries, readonly Languages[]> =
-  new Map(availableCountries.map((info) => [info.code, info.languages]));
+const COUNTRY_LANGUAGES: ReadonlyMap<Countries, readonly Languages[]> = new Map(
+  availableCountries.map((info) => [info.code, info.languages]),
+);
 
 function countryInfoLanguages(country: Countries): readonly Languages[] {
   return COUNTRY_LANGUAGES.get(country) ?? [];
