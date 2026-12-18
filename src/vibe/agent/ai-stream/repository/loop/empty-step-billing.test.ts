@@ -31,7 +31,8 @@ import {
   listedCostToCredits,
 } from "../../../models/models";
 import { creditsWithoutPlatformMarkup } from "../../../models/models";
-import { ChatModelId, getChatModelById } from "../../models";
+import { type ChatModelOption, ChatModelId, getChatModelById } from "../../models";
+import { chatModelDefinitions } from "../../models-definitions";
 import * as recorder from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
 import { createNanoGPT } from "../../providers/nano-gpt";
@@ -121,10 +122,25 @@ interface Harness {
   >[0][];
 }
 
+/** The catalog option, or the model's route on one provider when named. */
+function routeModelConfig(
+  model: ChatModelId,
+  routeProvider: ApiProvider | undefined,
+): ChatModelOption {
+  const option = getChatModelById(model);
+  const route = chatModelDefinitions[model]?.providers.find(
+    (p) => p.apiProvider === routeProvider,
+  );
+  return route
+    ? { ...option, apiProvider: route.apiProvider, providerModel: route.providerModel }
+    : option;
+}
+
 function setup(
   model: ChatModelId,
   body: string,
   providerOverride?: StreamLoopParams["provider"],
+  routeProvider?: ApiProvider,
 ): Harness {
   const logger = createEndpointLogger(false, defaultLocale);
   const warning = spyOn(logger, "warn");
@@ -183,7 +199,7 @@ function setup(
   const providerModel = provider.chat("fixture");
   const loop = new StreamLoop({
     provider,
-    modelConfig: getChatModelById(model),
+    modelConfig: routeModelConfig(model, routeProvider),
     messages: [],
     streamAbortController: new AbortController(),
     systemPrompt: "",
@@ -297,6 +313,8 @@ describe("turn completion (models without tools)", () => {
         ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
         body,
         provider,
+        // The model's NanoGPT route sorts first at the same price.
+        ApiProvider.VENICE_AI,
       );
       const result = run();
       if (tracked) {

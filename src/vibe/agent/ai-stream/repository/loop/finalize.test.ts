@@ -348,8 +348,10 @@ it.each(completionCases)(
             outputTokens: 3,
           }),
           providerStepEvidence: expect.objectContaining({
+            // The response id of the step names the terminal request
+            // (e27a7e9bfa); the in-flight id is only the fallback.
             terminalStep: {
-              requestId: "fixture-terminal-attempt",
+              requestId: "filter-fixture",
               answerTextStreamed: false,
               outputChars: 0,
             },
