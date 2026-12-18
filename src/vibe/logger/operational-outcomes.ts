@@ -51,6 +51,9 @@ export const OperationalOutcome = {
   // load: the translator's file, not one the app references.
   TRANSLATOR_STYLESHEET_LOAD_FAILED:
     "[browser] Google Translate stylesheet failed to load",
+  // The logo inside Google Translate's injected tooltip did not load.
+  TRANSLATOR_IMAGE_LOAD_FAILED:
+    "[browser] Google Translate tooltip logo failed to load",
   // play() refused a streamed TTS chunk (autoplay policy: the tap that unlocked
   // playback expired before the answer arrived). The chunk and the rest of the
   // queue wait, and a tap-to-play control resumes them.
@@ -490,6 +493,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
   OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED,
+  OperationalOutcome.TRANSLATOR_IMAGE_LOAD_FAILED,
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
   OperationalOutcome.FOREIGN_SOURCELESS_MEDIA,
   OperationalOutcome.TTS_AUTOPLAY_BLOCKED,

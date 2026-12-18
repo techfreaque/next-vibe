@@ -20,6 +20,7 @@ import {
   describeConnectionTiming,
   describeResourceResponse,
   isApplicationBundlePath,
+  isGoogleTranslateLogo,
   isGoogleTranslateStylesheet,
   resourceSourceKind,
   resourceTiming,
@@ -43,6 +44,25 @@ describe("browser failure attribution", () => {
     expect(
       isGoogleTranslateStylesheet("https://translate.googleapis.com/other.css"),
     ).toBe(false);
+  });
+
+  it("recognizes Google Translate's tooltip logo only on gstatic (prod KoawEGA3SBhpjt7n)", () => {
+    expect(
+      isGoogleTranslateLogo(
+        "https://www.gstatic.com/images/branding/productlogos/translate_2026/v1/web-24dp/logo_translate_color_1x_web_24dp.png",
+      ),
+    ).toBe(true);
+    expect(
+      isGoogleTranslateLogo(
+        "https://www.gstatic.com/images/branding/productlogos/maps/v1/logo.png",
+      ),
+    ).toBe(false);
+    expect(
+      isGoogleTranslateLogo(
+        "https://cdn.example.test/images/branding/productlogos/translate/logo.png",
+      ),
+    ).toBe(false);
+    expect(isGoogleTranslateLogo(null)).toBe(false);
   });
 
   it("joins only local attachment targets across locales and image loaders", async () => {

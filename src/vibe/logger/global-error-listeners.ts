@@ -110,6 +110,7 @@ import {
   describeUrl,
   executingScriptEvidence,
   isApplicationBundlePath,
+  isGoogleTranslateLogo,
   isGoogleTranslateStylesheet,
   navigationTimingEvidence,
   observeRecentResourceTimings,
@@ -2303,7 +2304,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const linkStylesheet = link?.relList.contains("stylesheet") ?? false;
       const foreignElement = !applicationBundle && !isReactRendered(target);
       const resourceOwner =
-        foreignElement && linkStylesheet && isGoogleTranslateStylesheet(src)
+        foreignElement &&
+        ((linkStylesheet && isGoogleTranslateStylesheet(src)) ||
+          (image !== null && isGoogleTranslateLogo(src)))
           ? "Google Translate"
           : null;
       const scriptOrLink = script !== null || link !== null;
@@ -2464,13 +2467,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);
         return;
       }
-      // resourceOwner is only set for a stylesheet our app never rendered
-      // whose URL is Google Translate's own (isGoogleTranslateStylesheet).
+      // resourceOwner is only set for a stylesheet or image our app never
+      // rendered whose URL is Google Translate's own.
       if (event.isTrusted && resourceOwner === "Google Translate") {
-        logger.info(OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED, {
-          resource: details.resource,
-          resourceFailureKind: details.resourceFailureKind,
-        });
+        logger.info(
+          image
+            ? OperationalOutcome.TRANSLATOR_IMAGE_LOAD_FAILED
+            : OperationalOutcome.TRANSLATOR_STYLESHEET_LOAD_FAILED,
+          {
+            resource: details.resource,
+            resourceFailureKind: details.resourceFailureKind,
+          },
+        );
         return;
       }
       if (

@@ -117,6 +117,19 @@ export function isGoogleTranslateStylesheet(src: string | null): boolean {
   );
 }
 
+/**
+ * Google Translate's own product logo, shown in the tooltip it injects
+ * (`div#goog-gt-tt`). Prod KoawEGA3SBhpjt7n: the translator's popup logo
+ * failed in a hidden tab; the app never references it.
+ */
+export function isGoogleTranslateLogo(src: string | null): boolean {
+  const url = src ? parseUrl(src) : null;
+  return (
+    url?.origin === "https://www.gstatic.com" &&
+    url.pathname.startsWith("/images/branding/productlogos/translate")
+  );
+}
+
 type ScriptLocationEvidence = {
   kind:
     | "inline"
