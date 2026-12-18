@@ -1603,3 +1603,77 @@ describe("malformed Next-Action ids", () => {
     expect(response.status).toBe(200);
   });
 });
+
+it("sends immutable browser assets with a Content-Length, never chunked", async () => {
+  // prod 12-17/18: Next answered a static chunk compressed and chunked, the
+  // proxy streamed it on, and a transfer cut short was cached for a year as
+  // a complete 512-byte chunk (ChunkLoadError after an automatic reload).
+  const chunk = "self.webpackChunk=1;\n".repeat(400);
+  const renderer = Bun.serve({
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      const stream = new ReadableStream({
+        start(controller): void {
+          const bytes = new TextEncoder().encode(chunk);
+          controller.enqueue(bytes.subarray(0, 4096));
+          controller.enqueue(bytes.subarray(4096));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "content-type": path.endsWith(".css")
+            ? "text/css"
+            : "application/javascript",
+          "cache-control": "public, max-age=31536000, immutable",
+        },
+      });
+    },
+  });
+  const proxy = Bun.serve({
+    port: 0,
+    fetch(request) {
+      return handleHttpProxy(request, {
+        nextPort: renderer.port ?? 0,
+        logger,
+        isShuttingDown: () => false,
+      });
+    },
+  });
+  const fetchRaw = (
+    path: string,
+  ): Promise<{ length: string | undefined; chunked: boolean; body: string }> =>
+    new Promise((resolve, reject) => {
+      requestHttp(new URL(path, proxy.url), (response) => {
+        response.setEncoding("utf8");
+        let body = "";
+        response.on("data", (part: string) => {
+          body += part;
+        });
+        response.on("end", () => {
+          resolve({
+            length: response.headers["content-length"],
+            chunked: response.headers["transfer-encoding"] === "chunked",
+            body,
+          });
+        });
+      })
+        .on("error", reject)
+        .end();
+    });
+  try {
+    const asset = await fetchRaw(
+      "/_next/static/chunks/486147-49ed48a3f953da9b.js",
+    );
+    expect(asset.body).toBe(chunk);
+    expect(asset.length).toBe(String(Buffer.byteLength(chunk)));
+    expect(asset.chunked).toBe(false);
+    // Other streamed responses keep streaming.
+    const api = await fetchRaw("/api/en-US/streamed");
+    expect(api.chunked).toBe(true);
+  } finally {
+    await proxy.stop(true);
+    await renderer.stop(true);
+  }
+});

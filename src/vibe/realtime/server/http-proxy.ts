@@ -1265,6 +1265,29 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   if (tracked) {
     tracked.responseReceiptId = responseReceiptId;
   }
+  // Immutable browser assets are cached for a year. A streamed body goes out
+  // chunked without a Content-Length (Bun drops it for stream bodies, and
+  // Next compresses on the fly), so a transfer cut short looks complete and
+  // the browser keeps the truncated chunk (prod 12-17/18 ChunkLoadError rows:
+  // 4096 encoded / 512 decoded bytes). Buffer them: a buffered body carries
+  // its exact length, so a cut transfer fails and is fetched again.
+  if (
+    req.method === "GET" &&
+    status === 200 &&
+    url.pathname.startsWith("/_next/static/")
+  ) {
+    return bufferedDocumentResponse({
+      a,
+      upstream,
+      edgeRequestId,
+      inFlight,
+      tracked,
+      status,
+      resHeaders,
+      abortBody,
+      recordResponseReceipt,
+    });
+  }
   if (
     Number.isSafeInteger(declaredLength) &&
     declaredLength >= PASSTHROUGH_DIRECT_BYTES
