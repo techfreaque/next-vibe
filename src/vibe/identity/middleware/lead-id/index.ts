@@ -432,6 +432,17 @@ export async function createLeadId(
   const ipAddress = clientIpFromHeaders(request.headers);
   const userAgent = request.headers.get("user-agent");
   const declaredCrawler = describeDeclaredCrawlerRequest(request);
+  // Headless Chromium can run the interactive public chat. Its first
+  // document needs the same guest identity as a headed browser, before
+  // the consent status and protected chat requests run during hydration.
+  const isPublicChatBrowserNavigation =
+    declaredCrawler?.crawler === "headlesschrome" &&
+    request.method === "GET" &&
+    request.headers.get("sec-fetch-mode") === "navigate" &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    /^\/[a-z]{2}-[A-Z]+\/threads\/public(?:\/|$)/.test(
+      request.nextUrl.pathname,
+    );
 
   // Crawlers get full SSR HTML without a lead or a cookie. A self-declared
   // crawler UA is enough for any anonymous document read with no carried
@@ -444,7 +455,8 @@ export async function createLeadId(
   ) {
     const remainingMs = Math.max(0, deadlineMs - performance.now());
     const botFamily =
-      declaredCrawler?.scope === "anonymous-document"
+      declaredCrawler?.scope === "anonymous-document" &&
+      !isPublicChatBrowserNavigation
         ? declaredCrawler.botFamily
         : (
             await verifyCrawler(userAgent, ipAddress, {

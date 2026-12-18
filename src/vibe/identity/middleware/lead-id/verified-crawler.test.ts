@@ -426,7 +426,51 @@ describe("lead-id middleware verified crawler bypass", () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it("serves every anonymous page to declared crawlers without a guest lead", async () => {
+  it("provisions a guest for Headless Chromium navigating to public chat", async () => {
+    spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
+    const leadId = "00000000-0000-4000-8000-000000000123";
+    const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      leadId,
+    );
+    const headers = {
+      "user-agent": "Mozilla/5.0 HeadlessChrome/131.0.0.0",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+    };
+    const root = "/en-US/threads/public";
+    for (const path of [
+      root,
+      `${root}/00000000-0000-4000-8000-000000000456/00000000-0000-4000-8000-000000000789`,
+    ]) {
+      const response = await createLeadId(
+        new NextRequest(`https://example.test${path}`, { headers }),
+        defaultLocale,
+      );
+      expect(response.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+      expect(forwardVerifiedCrawlerDocument(new Headers(), response)).toBe(
+        false,
+      );
+    }
+
+    for (const crawlerHeaders of [
+      new Headers({ "user-agent": headers["user-agent"] }),
+      new Headers({ ...headers, "user-agent": "GPTBot/1.2" }),
+    ]) {
+      const response = await createLeadId(
+        new NextRequest(`https://example.test${root}`, {
+          headers: crawlerHeaders,
+        }),
+        defaultLocale,
+      );
+      expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+      expect(forwardVerifiedCrawlerDocument(new Headers(), response)).toBe(
+        true,
+      );
+    }
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("serves anonymous page reads to declared crawlers without a guest lead", async () => {
     spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
     const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
       "00000000-0000-4000-8000-000000000123",
