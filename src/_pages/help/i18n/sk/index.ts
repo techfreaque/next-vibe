@@ -77,6 +77,25 @@ export const translations: typeof enTranslations = {
         discord: "Discord",
         discordUrl: "Pridaj sa k nám na Discorde",
       },
+      notAllowed: {
+        title: "Čo nie je dovolené",
+        intro:
+          "Nepridávame žiadne vlastné filtre a urážlivý, ale legálny obsah je v poriadku. Toto je nezákonné bez ohľadu na model a na {{appName}} zakázané:",
+        items: {
+          csam: "Sexuálny obsah s maloletými v akejkoľvek podobe, aj kreslený, fiktívny či vytvorený AI.",
+          intimate:
+            "Intímne alebo sexuálne obrázky, videá či nahrávky skutočnej osoby bez jej súhlasu vrátane deepfakov.",
+          deepfakes:
+            "Falošné obrázky alebo klony hlasu skutočných ľudí vydávané za pravé s cieľom klamať, ohovárať, obťažovať či vydierať.",
+          impersonation:
+            "Vydávanie sa za skutočnú osobu, firmu alebo úrad s cieľom podvodu či phishingu.",
+          otherLaw:
+            "Čokoľvek iné, čo porušuje zákon, napríklad podnecovanie k násiliu.",
+        },
+        consequences:
+          "Ak sa o tom dozvieme, môžeme obsah odstrániť a účet bez varovania zrušiť. Ak to vyžaduje zákon, najmä pri materiáloch so sexuálnym zneužívaním detí, nahlásime to úradom.",
+        link: "Všetky pravidlá v našich Podmienkach používania",
+      },
       guides: {
         title: "Obľúbené návody",
       },

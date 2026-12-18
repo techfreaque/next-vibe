@@ -21,6 +21,7 @@ import { Server } from "next-vibe/ui/components/icons/Server";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { SiDiscord } from "next-vibe/ui/components/icons/SiDiscord";
+import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
@@ -190,6 +191,14 @@ export default function HelpPageClient({
     },
   ];
 
+  const notAllowedItems = [
+    t("pages.help.notAllowed.items.csam"),
+    t("pages.help.notAllowed.items.intimate"),
+    t("pages.help.notAllowed.items.deepfakes"),
+    t("pages.help.notAllowed.items.impersonation"),
+    t("pages.help.notAllowed.items.otherLaw"),
+  ];
+
   return (
     <Div className={cn(SITE_CONTAINER, "py-8")}>
       <Div className="text-center mb-10">
@@ -300,6 +309,37 @@ export default function HelpPageClient({
             </Div>
           ))}
         </Div>
+      </Section>
+
+      {/* What's not allowed: plain summary of the ToS "Illegal Use" section */}
+      <Section
+        id="not-allowed"
+        className="mb-16 scroll-mt-24 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8"
+      >
+        <H2 className="mb-3 border-none p-0 text-2xl font-bold">
+          {t("pages.help.notAllowed.title")}
+        </H2>
+        <P className="mt-0 mb-4 text-gray-600 dark:text-gray-300">
+          {t("pages.help.notAllowed.intro", { appName })}
+        </P>
+        <Div className="mb-4 flex flex-col gap-3">
+          {notAllowedItems.map((item) => (
+            <Div key={item} className="flex items-start gap-3">
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+              <P className="m-0 text-gray-700 dark:text-gray-200">{item}</P>
+            </Div>
+          ))}
+        </Div>
+        <P className="mt-0 mb-4 text-gray-600 dark:text-gray-300">
+          {t("pages.help.notAllowed.consequences")}
+        </P>
+        <Link
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          href={`/${locale}/story/terms-of-service#illegal-use`}
+        >
+          {t("pages.help.notAllowed.link")}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </Section>
 
       {/* Guides */}

@@ -75,6 +75,25 @@ export const translations = {
         discord: "Discord",
         discordUrl: "Join our Discord community",
       },
+      notAllowed: {
+        title: "What's not allowed",
+        intro:
+          "We add no filters of our own, and offensive but legal content is fine. These uses are illegal whichever model you pick, and banned on {{appName}}:",
+        items: {
+          csam: "Sexual content involving minors, in any form. Drawings, fiction and AI images included.",
+          intimate:
+            "Nude or sexual images, video or audio of a real person without their consent, deepfakes included.",
+          deepfakes:
+            "Fake images or voice clones of real people passed off as genuine to deceive, defame, harass or blackmail.",
+          impersonation:
+            "Pretending to be a real person, company or authority to commit fraud or phishing.",
+          otherLaw:
+            "Anything else that breaks the law, for example calls to violence.",
+        },
+        consequences:
+          "If we learn about it, we can remove the content and close the account without warning. Where the law requires it, especially for child sexual abuse material, we report it to the authorities.",
+        link: "Full rules in our Terms of Service",
+      },
       guides: {
         title: "Popular guides",
       },

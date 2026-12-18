@@ -77,6 +77,25 @@ export const translations: typeof enTranslations = {
         discord: "Discord",
         discordUrl: "Unisciti alla nostra community Discord",
       },
+      notAllowed: {
+        title: "Cosa non è consentito",
+        intro:
+          "Non aggiungiamo filtri nostri e i contenuti offensivi ma legali vanno bene. Questi usi sono illegali con qualunque modello e vietati su {{appName}}:",
+        items: {
+          csam: "Contenuti sessuali con minori in qualsiasi forma, anche disegni, finzione o immagini create con l'IA.",
+          intimate:
+            "Immagini, video o audio intimi o sessuali di una persona reale senza il suo consenso, deepfake compresi.",
+          deepfakes:
+            "Immagini false o cloni vocali di persone reali spacciati per veri per ingannare, diffamare, molestare o ricattare.",
+          impersonation:
+            "Fingersi una persona, un'azienda o un'autorità reale per truffare o fare phishing.",
+          otherLaw:
+            "Qualsiasi altro uso contro la legge, per esempio l'incitamento alla violenza.",
+        },
+        consequences:
+          "Se ne veniamo a conoscenza, possiamo rimuovere i contenuti e chiudere l'account senza preavviso. Quando la legge lo impone, soprattutto per materiale pedopornografico, lo segnaliamo alle autorità.",
+        link: "Tutte le regole nelle nostre Condizioni di servizio",
+      },
       guides: {
         title: "Guide più lette",
       },

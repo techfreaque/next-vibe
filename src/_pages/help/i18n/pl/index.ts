@@ -77,6 +77,25 @@ export const translations: typeof enTranslations = {
         discord: "Discord",
         discordUrl: "Dołącz do naszej społeczności na Discordzie",
       },
+      notAllowed: {
+        title: "Czego nie wolno",
+        intro:
+          "Nie dodajemy własnych filtrów. Treści obraźliwe, ale legalne są w porządku. Poniższe rzeczy są nielegalne bez względu na model i zakazane w {{appName}}:",
+        items: {
+          csam: "Treści seksualne z udziałem nieletnich w każdej formie, także rysunki, fikcja i obrazy z AI.",
+          intimate:
+            "Nagie lub seksualne zdjęcia, filmy albo nagrania prawdziwej osoby bez jej zgody, w tym deepfake'i.",
+          deepfakes:
+            "Fałszywe obrazy lub klony głosu prawdziwych ludzi podawane za prawdziwe, żeby oszukać, zniesławić, nękać albo szantażować.",
+          impersonation:
+            "Podszywanie się pod prawdziwą osobę, firmę lub urząd, żeby wyłudzić pieniądze albo dane.",
+          otherLaw:
+            "Wszystko inne, co łamie prawo, na przykład nawoływanie do przemocy.",
+        },
+        consequences:
+          "Jeśli się o tym dowiemy, możemy usunąć treści i bez ostrzeżenia zamknąć konto. Gdy wymaga tego prawo, zwłaszcza przy materiałach przedstawiających seksualne wykorzystywanie dzieci, zgłaszamy sprawę odpowiednim organom.",
+        link: "Pełne zasady w Warunkach korzystania z usługi",
+      },
       guides: {
         title: "Popularne poradniki",
       },

@@ -77,6 +77,25 @@ export const translations: typeof enTranslations = {
         discord: "Discord",
         discordUrl: "Rejoindre notre communauté Discord",
       },
+      notAllowed: {
+        title: "Ce qui est interdit",
+        intro:
+          "Nous n'ajoutons aucun filtre maison, et un contenu choquant mais légal est autorisé. Ce qui suit est illégal quel que soit le modèle utilisé, et interdit sur {{appName}} :",
+        items: {
+          csam: "Tout contenu sexuel impliquant des mineurs, sous n'importe quelle forme, y compris dessins, fiction ou images générées par IA.",
+          intimate:
+            "Images, vidéos ou sons intimes ou sexuels d'une personne réelle sans son consentement, deepfakes compris.",
+          deepfakes:
+            "Fausses images ou clones vocaux de personnes réelles présentés comme authentiques pour tromper, diffamer, harceler ou faire chanter.",
+          impersonation:
+            "Se faire passer pour une personne, une entreprise ou une autorité réelle pour escroquer ou hameçonner.",
+          otherLaw:
+            "Tout autre usage contraire à la loi, par exemple l'appel à la violence.",
+        },
+        consequences:
+          "Si nous en avons connaissance, nous pouvons supprimer le contenu et fermer le compte sans préavis. Lorsque la loi l'impose, notamment pour les contenus pédocriminels, nous le signalons aux autorités.",
+        link: "Toutes les règles dans nos Conditions d'utilisation",
+      },
       guides: {
         title: "Guides populaires",
       },

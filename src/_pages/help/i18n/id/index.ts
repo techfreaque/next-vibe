@@ -77,6 +77,25 @@ export const translations: typeof enTranslations = {
         discord: "Discord",
         discordUrl: "Gabung komunitas Discord kami",
       },
+      notAllowed: {
+        title: "Yang tidak diperbolehkan",
+        intro:
+          "Kami tidak menambahkan filter sendiri, dan konten yang menyinggung tetapi legal tetap boleh. Hal-hal berikut ilegal dengan model apa pun dan dilarang di {{appName}}:",
+        items: {
+          csam: "Konten seksual yang melibatkan anak di bawah umur dalam bentuk apa pun, termasuk gambar, fiksi, atau gambar AI.",
+          intimate:
+            "Foto, video, atau audio intim atau seksual dari orang sungguhan tanpa persetujuannya, termasuk deepfake.",
+          deepfakes:
+            "Gambar palsu atau kloning suara orang sungguhan yang diklaim asli untuk menipu, mencemarkan nama baik, melecehkan, atau memeras.",
+          impersonation:
+            "Menyamar sebagai orang, perusahaan, atau instansi sungguhan untuk menipu atau phishing.",
+          otherLaw:
+            "Penggunaan lain apa pun yang melanggar hukum, misalnya menghasut kekerasan.",
+        },
+        consequences:
+          "Jika kami mengetahuinya, kami dapat menghapus konten dan menutup akun tanpa peringatan. Jika diwajibkan hukum, terutama untuk materi pelecehan seksual anak, kami melaporkannya ke pihak berwenang.",
+        link: "Semua aturan ada di Ketentuan Layanan kami",
+      },
       guides: {
         title: "Panduan populer",
       },
