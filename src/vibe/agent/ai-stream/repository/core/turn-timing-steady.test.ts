@@ -989,11 +989,12 @@ it("attributes slow video generation to the video provider with job timing", () 
     {
       provider: "aimlapi",
       model: "google/veo-3.1-t2v-fast",
-      elapsedMs: 52_000,
+      // Above the 70 s video floor: Veo normally needs about a minute.
+      elapsedMs: 92_000,
       requestId: "fixture-video-receipt",
       jobTiming: {
         submitMs: 420,
-        pollDelayMs: 50_000,
+        pollDelayMs: 90_000,
         pollRequestMs: 1_580,
         pollCount: 5,
         failedPollCount: 0,
@@ -1012,9 +1013,9 @@ it("attributes slow video generation to the video provider with job timing", () 
   });
   timing.sdkStepEnded(
     0,
-    60_000,
+    100_000,
     5_500,
-    { "video-call": 54_500 },
+    { "video-call": 94_500 },
     {
       toolCalls: [
         {
@@ -1038,7 +1039,7 @@ it("attributes slow video generation to the video provider with job timing", () 
     expect.objectContaining({
       slowPhase: "tool-execution",
       slowCause: "generate_video",
-      upstreamMs: 52_000,
+      upstreamMs: 92_000,
       slowTurnTiming: expect.objectContaining({
         mediaTool: expect.objectContaining({
           tool: "generate_video",
@@ -1176,11 +1177,12 @@ function logMediaTool(
     elapsedMs: number;
     initialEtaSeconds?: number;
   },
+  tool: "generate_image" | "generate_video" = "generate_image",
 ): ReturnType<typeof mock> {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
   recordMediaToolTiming("media-call", {
-    tool: "generate_image",
+    tool,
     referenceMs: 30,
     deliveryMs: 700,
     attempts: [
@@ -1208,7 +1210,7 @@ function logMediaTool(
       {
         toolCallId: "media-call",
         toolName: "execute-tool",
-        input: { toolName: "generate_image", input: { prompt: "fixture" } },
+        input: { toolName: tool, input: { prompt: "fixture" } },
       },
     ],
     content: [],
@@ -1268,6 +1270,29 @@ it("keeps an image generation within its model's normal time out of the slow war
   ).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: aimlapi",
     expect.objectContaining({ upstreamMs: 45_705 }),
+  );
+});
+
+it("measures a video job without a measured baseline against the video floor", () => {
+  // Prod 2026-12-18 cBhadXFBYXOHnjVb: AI/ML API Veo 3.1 Fast refused after
+  // 23 s and was reported against the flat 20 s threshold.
+  expect(
+    logMediaTool(
+      { provider: "aimlapi", model: "google/veo-3.1-t2v-fast", elapsedMs: 22_971 },
+      "generate_video",
+    ),
+  ).not.toHaveBeenCalled();
+  expect(
+    logMediaTool(
+      { provider: "aimlapi", model: "google/veo-3.1-t2v-fast", elapsedMs: 95_000 },
+      "generate_video",
+    ),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: aimlapi",
+    expect.objectContaining({
+      upstreamMs: 95_000,
+      slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 70_000 }),
+    }),
   );
 });
 

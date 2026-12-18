@@ -391,11 +391,24 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
  * model's normal time, or the vendor's own estimate for this job (ModelsLab
  * reports an ETA per job), never under SLOW_PHASE_MS.
  */
-function expectedMediaAttemptMs(attempt: MediaProviderAttempt): number {
+/**
+ * Normal time of a video job whose model has no measured baseline above.
+ * Every completed video model on prod needs about 60 s or more (see the
+ * Seedance 2.5 Flash entry): the flat SLOW_PHASE_MS reported a Veo 3.1 Fast
+ * job that Google refused after 23 s as a slow AI/ML API wait (prod
+ * 2026-12-18 cBhadXFBYXOHnjVb).
+ */
+const VIDEO_JOB_FLOOR_MS = 70_000;
+
+function expectedMediaAttemptMs(
+  attempt: MediaProviderAttempt,
+  tool: string | undefined,
+): number {
   const etaSeconds = attempt.jobTiming?.initialEtaSeconds ?? 0;
+  const measured = MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`);
   return Math.max(
     SLOW_PHASE_MS,
-    MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`) ?? 0,
+    measured ?? (tool === "generate_video" ? VIDEO_JOB_FLOOR_MS : 0),
     Math.round(etaSeconds * 1000),
   );
 }
@@ -1361,6 +1374,7 @@ export class TurnTiming {
       elapsed: number,
       stepIndex: number,
       attempts: readonly MediaProviderAttempt[],
+      tool?: string,
     ): void => {
       const byVendor = new Map<
         string,
@@ -1374,7 +1388,7 @@ export class TurnTiming {
             waitMs: (entry?.waitMs ?? 0) + attempt.elapsedMs,
             expectedMs: Math.max(
               entry?.expectedMs ?? 0,
-              expectedMediaAttemptMs(attempt),
+              expectedMediaAttemptMs(attempt, tool),
             ),
           });
           providerMs += attempt.elapsedMs;
@@ -1546,6 +1560,7 @@ export class TurnTiming {
           step.longestToolMs,
           step.index,
           media.attempts,
+          media.tool,
         );
       } else if (
         fetchLanes &&
