@@ -642,7 +642,9 @@ function wireMessages(body: BodyInit | null | undefined): WireMessage[] {
     return [];
   }
   try {
-    return lastMessageRoleSchema.safeParse(JSON.parse(body)).data?.messages ?? [];
+    return (
+      lastMessageRoleSchema.safeParse(JSON.parse(body)).data?.messages ?? []
+    );
   } catch {
     return [];
   }
@@ -668,7 +670,9 @@ function wireAnswerText(message: WireMessage): string {
  * read, so the request counted as owing an answer, and the AI/ML API
  * replacement's correct empty close was logged as recovered: false.
  */
-export function requestOwesNoAnswer(body: BodyInit | null | undefined): boolean {
+export function requestOwesNoAnswer(
+  body: BodyInit | null | undefined,
+): boolean {
   const messages = wireMessages(body);
   if (messages.at(-1)?.role !== "tool") {
     return false;
