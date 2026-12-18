@@ -246,6 +246,34 @@ const INJECTED_GLOBAL_PATTERNS = INJECTED_GLOBALS.map((global) => ({
  * one document frame at 1:66 on /story). The app defines no such global.
  */
 export const FRIENDLY_IOS_INJECTED_GLOBAL = "__<n>_Friendly";
+/**
+ * An Android in-app browser (WebView host app) evaluates its own auto-fill and
+ * CSS-injection helpers in our page through evaluateJavascript and reads its
+ * bridge global before it exists (prod CfqKplnloSywa4zA / Bv_Mwc5RPWrPTGEG
+ * 2026-12-18: `execute_auto_fill` and `needInjectCss` at `<anonymous>:1:N` on
+ * /story, Android 15 WebView "Version/4.0"). Neither global exists in our code.
+ * Only attributed when every stack frame is evaluated code (`<anonymous>`), so a
+ * bundle frame naming the same identifier stays ours.
+ */
+export const ANDROID_WEBVIEW_HOST_INJECTOR =
+  "Android in-app browser WebView (host auto-fill / CSS script)";
+const ANDROID_WEBVIEW_HOST_GLOBAL = /^(swbrowser|xbrowser) is not defined$/;
+const EVALUATED_FRAME = /^\s*at (?:[\w$.]+ \()?<anonymous>:\d+:\d+\)?\s*$/;
+
+function androidWebViewHostGlobal(
+  message: string,
+  stack: string,
+): string | null {
+  const name = ANDROID_WEBVIEW_HOST_GLOBAL.exec(message)?.[1];
+  if (!name) {
+    return null;
+  }
+  const frames = stack.split(/\r?\n/).filter((line) => /^\s*at /.test(line));
+  return frames.length > 0 && frames.every((line) => EVALUATED_FRAME.test(line))
+    ? name
+    : null;
+}
+
 const FRIENDLY_IOS_GLOBAL = /(?<![\w$])__\d+_Friendly(?![\w$])/;
 
 function findInjectedGlobal(
@@ -445,6 +473,16 @@ export function classifyErrorSource(
 
   // Before the location checks: iOS in-app scripts report the page URL (our
   // origin) as their file, so the location alone would look like ours.
+  const webViewHostGlobal = androidWebViewHostGlobal(input.message, stack);
+  if (webViewHostGlobal) {
+    return {
+      ...base,
+      errorSource: "injected-global",
+      injectedGlobal: webViewHostGlobal,
+      injectedBy: ANDROID_WEBVIEW_HOST_INJECTOR,
+    };
+  }
+
   const injected = findInjectedGlobal(input.message);
   if (injected) {
     let injectedBy = injected.injector;

@@ -6,6 +6,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  ANDROID_WEBVIEW_HOST_INJECTOR,
   classifyErrorSource,
   type ErrorSourceInput,
   errorSourceTag,
@@ -353,6 +354,39 @@ describe("classifyErrorSource", () => {
           "ReferenceError: WebViewJavascriptBridge is not defined\n    at f (https://unbottled.ai/_next/static/chunks/app.js:1:100)",
       }).errorSource,
     ).toBe("our-bundle");
+  });
+
+  it("attributes Android WebView host helpers only when every frame is evaluated code", () => {
+    // prod CfqKplnloSywa4zA / Bv_Mwc5RPWrPTGEG 2026-12-18 (Android 15 WebView)
+    const autoFill = classify("xbrowser is not defined", {
+      filename: pageUrl,
+      lineno: 1,
+      stack:
+        "ReferenceError: xbrowser is not defined\n    at execute_auto_fill (<anonymous>:1:226)",
+    });
+    expect(autoFill.errorSource).toBe("injected-global");
+    expect(errorSourceTag(autoFill)).toBe("[injected-global: xbrowser]");
+    expect(autoFill.injectedBy).toBe(ANDROID_WEBVIEW_HOST_INJECTOR);
+
+    const css = classify("swbrowser is not defined", {
+      filename: pageUrl,
+      lineno: 1,
+      stack:
+        "ReferenceError: swbrowser is not defined\n    at needInjectCss (<anonymous>:1:1410)\n    at <anonymous>:1:1669",
+    });
+    expect(css.injectedGlobal).toBe("swbrowser");
+
+    expect(
+      classify("swbrowser is not defined", {
+        filename: pageUrl,
+        stack:
+          "ReferenceError: swbrowser is not defined\n    at f (https://unbottled.ai/_next/static/chunks/app.js:1:100)",
+      }).errorSource,
+    ).toBe("our-bundle");
+    expect(
+      classify("swbrowser is not defined", { filename: pageUrl, lineno: 1 })
+        .errorSource,
+    ).toBe("inline-or-unknown");
   });
 
   it("matches injected globals as whole identifiers only", () => {
