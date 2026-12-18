@@ -589,6 +589,62 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     },
   );
 
+  it.each([true, false])(
+    "counts an open abort that arrives after a hidden spell as the hidden-tab read (prod Sm4R8jqe_DSwzOl4, recovered %s)",
+    async (recovered) => {
+      // iOS GSA 12-17 22:00: the upgrade open aborted after 129.5 s while the
+      // page was visible again; the retry read the value.
+      installLocalStorage(new FakeLocalStorage());
+      const captured: LoggedCall[] = [];
+      const infoLogger = createCapturingLogger(captured, true);
+      const { backend } = createMemoryBackend();
+      let reads = 0;
+      backend.get = (): ReturnType<LargeStoreBackend["get"]> => {
+        reads++;
+        return Promise.resolve(
+          reads === 2 && recovered
+            ? { ok: true, value: "[saved attachment]" }
+            : {
+                ok: false,
+                error: new DOMException(
+                  "The operation was aborted.",
+                  "AbortError",
+                ),
+                stage: "open-request",
+                openRequest: {
+                  elapsedMs: 129_569,
+                  upgradeStarted: true,
+                  hiddenDuringRequest: true,
+                },
+              },
+        );
+      };
+      const store = createLargeStorage(() => backend);
+      const result = await store.getItem("incognito_attachments", infoLogger);
+      expect(result).toBe(recovered ? "[saved attachment]" : null);
+      expect(reads).toBe(2);
+      if (recovered) {
+        expect(captured).toEqual([
+          {
+            level: "info",
+            message: OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED,
+            context: { key: "incognito_attachments" },
+          },
+        ]);
+      } else {
+        expect(captured).toHaveLength(1);
+        expect(captured[0]).toMatchObject({
+          level: "warn",
+          context: {
+            indexedDbStage: "open-request",
+            indexedDbOpenHiddenDuringRequest: true,
+            indexedDbReadRetryRecovered: false,
+          },
+        });
+      }
+    },
+  );
+
   it("reconnects concurrent reads on a closing database and keeps the new connection", async () => {
     installLocalStorage(new FakeLocalStorage());
     const closing = Object.assign(new EventTarget(), {

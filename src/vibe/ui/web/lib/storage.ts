@@ -705,6 +705,12 @@ interface LargeStoreFailure {
   openRequest?: {
     elapsedMs: number;
     upgradeStarted: boolean;
+    /**
+     * The page was hidden at some point while the open request was pending.
+     * Mobile WebKit suspends a hidden tab and aborts its pending open; the
+     * abort can arrive after the tab is visible again.
+     */
+    hiddenDuringRequest?: boolean;
   };
   retainedForPage?: true;
   foregroundWriteRetry?: true;
@@ -917,6 +923,25 @@ export function createIndexedDbBackend(options?: {
       const requestStartedAt = performance.now();
       let upgradeStarted = false;
       let blocked = false;
+      let hiddenDuringRequest = isDocumentHidden();
+      const onVisibility = (): void => {
+        if (isDocumentHidden()) {
+          hiddenDuringRequest = true;
+        }
+      };
+      // Evidence only: a document without listeners (workers, test doubles)
+      // must never stop the open itself.
+      const watchVisibility =
+        typeof document !== "undefined" &&
+        typeof document.addEventListener === "function";
+      const stopVisibilityWatch = (): void => {
+        if (watchVisibility) {
+          document.removeEventListener("visibilitychange", onVisibility);
+        }
+      };
+      if (watchVisibility) {
+        document.addEventListener("visibilitychange", onVisibility);
+      }
       let request: IDBOpenDBRequest;
       try {
         request =
@@ -924,6 +949,7 @@ export function createIndexedDbBackend(options?: {
             ? indexedDB.open(IDB_NAME)
             : indexedDB.open(IDB_NAME, version);
       } catch (error) {
+        stopVisibilityWatch();
         resolve({
           ok: false,
           error: error instanceof Error ? error : String(error),
@@ -938,6 +964,7 @@ export function createIndexedDbBackend(options?: {
         }
       });
       request.addEventListener("success", () => {
+        stopVisibilityWatch();
         const db = request.result;
         // A blocked request can still open later, after its caller has
         // moved on and opened a newer connection. Release the abandoned
@@ -979,6 +1006,7 @@ export function createIndexedDbBackend(options?: {
         resolve({ ok: true, value: connection });
       });
       request.addEventListener("error", () => {
+        stopVisibilityWatch();
         resolve({
           ok: false,
           error: domError(request.error, "indexedDB.open failed"),
@@ -986,10 +1014,12 @@ export function createIndexedDbBackend(options?: {
           openRequest: {
             elapsedMs: Math.round(performance.now() - requestStartedAt),
             upgradeStarted,
+            hiddenDuringRequest,
           },
         });
       });
       request.addEventListener("blocked", () => {
+        stopVisibilityWatch();
         blocked = true;
         resolve({
           ok: false,
@@ -1288,6 +1318,8 @@ async function reportIdb(
       ...(failure.openRequest && {
         indexedDbOpenRequestElapsedMs: failure.openRequest.elapsedMs,
         indexedDbOpenUpgradeStarted: failure.openRequest.upgradeStarted,
+        indexedDbOpenHiddenDuringRequest:
+          failure.openRequest.hiddenDuringRequest ?? null,
       }),
       ...(readRetryRecovered !== undefined && {
         indexedDbReadRetryRecovered: readRetryRecovered,
@@ -1529,18 +1561,23 @@ export function createLargeStorage(
         return local;
       }
       let stored = await backend.get(key);
+      const openAborted =
+        !stored.ok &&
+        stored.stage === "open-request" &&
+        typeof stored.error !== "string" &&
+        stored.error.name === "AbortError";
       if (
         !stored.ok &&
-        isDocumentHidden() &&
-        ((stored.stage === "open-request" &&
-          typeof stored.error !== "string" &&
-          stored.error.name === "AbortError") ||
-          isReadOnlyOpenFailure(stored))
+        ((isDocumentHidden() &&
+          (openAborted || isReadOnlyOpenFailure(stored))) ||
+          (openAborted && stored.openRequest?.hiddenDuringRequest === true))
       ) {
         // Mobile WebKit (iOS in-app WebView preloads, prod Sm4R8jqe_DSwzOl4)
         // suspends hidden tabs during `indexedDB.open` upgrades and aborts the
-        // request. Wait for foreground visibility before retrying so the user
-        // keeps their data if they open the tab, or exit cleanly on pagehide.
+        // request, sometimes only once the tab is visible again (12-17 22:00:
+        // iOS GSA, abort after 129.5 s with the page visible). Wait for
+        // foreground visibility before retrying so the user keeps their data
+        // if they open the tab, or exit cleanly on pagehide.
         const becameVisible = await waitForPageVisibleOrUnload();
         const latest = pendingValue(key);
         if (latest !== undefined) {
