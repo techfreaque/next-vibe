@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -7,6 +7,7 @@ import {
   createFixtureDownload,
   downloadVisionMedia,
   type FixtureDownloadEvidence,
+  redirectEvidence,
 } from "./fixture-download";
 
 test("records what a video download handed to the model without logging its URL or bytes", async () => {
@@ -187,6 +188,7 @@ test("downloads remote vision data and reports refusals without including URLs",
         disposition: "policy-refusal",
         redirectHops: 1,
         policyReason: "URL must use http or https",
+        redirectHosts: [expect.stringMatching(/^[a-z]+:$/)],
         host: "127.0.0.1",
         elapsedMs: expect.any(Number),
       },
@@ -255,4 +257,20 @@ test("createFixtureDownload refuses non-http URLs and redirects to non-http sche
   } finally {
     await server.stop(true);
   }
+});
+
+describe("redirectEvidence (prod euhBY_Qjz6gxBvzM)", () => {
+  it("flags a chain through a sign-in host and keeps plain chains unflagged", () => {
+    expect(
+      redirectEvidence(["drive.usercontent.google.com", "accounts.google.com"]),
+    ).toEqual({
+      redirectHosts: ["drive.usercontent.google.com", "accounts.google.com"],
+      signInRequired: true,
+    });
+    expect(redirectEvidence(["cdn.example.com"])).toEqual({
+      redirectHosts: ["cdn.example.com"],
+    });
+    expect(redirectEvidence([])).toEqual({});
+    expect(redirectEvidence(undefined)).toEqual({});
+  });
 });

@@ -654,6 +654,75 @@ it("a direct link whose host does not exist (NXDOMAIN) is an info receipt, not a
   );
 });
 
+it("tells the model a link that redirects to a sign-in page is not shared publicly (prod euhBY_Qjz6gxBvzM)", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "drive.google.com",
+      elapsedMs: 392,
+      disposition: "policy-refusal",
+      policyReason: "Redirect limit exceeded",
+      redirectHops: 4,
+      redirectHosts: [
+        "drive.usercontent.google.com",
+        "accounts.google.com",
+        "accounts.google.com",
+        "accounts.google.com",
+      ],
+      signInRequired: true,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPq/view" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  if (!result.success) {
+    expect(result.message).toContain("Anyone with the link");
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_MEDIA_SIGN_IN_REQUIRED,
+    expect.objectContaining({ tool: "describe-image", host: "drive.google.com" }),
+  );
+});
+
 it("rejects a downloaded HTML webpage before calling any vision model", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);

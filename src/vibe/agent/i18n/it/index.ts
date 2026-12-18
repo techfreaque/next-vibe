@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "L’immagine non è disponibile a questo indirizzo. Caricala o inserisci un link diretto al file.",
+    remoteSignInRequired:
+      "Il link apre una pagina di accesso, quindi il file non è condiviso pubblicamente. Chiedi all’utente di impostare la condivisione su «Chiunque abbia il link» o di caricare il file.",
     pdfInImageTool:
       "Questo strumento analizza immagini. Allega il PDF alla chat per leggerne il testo oppure carica una pagina come immagine per esaminarla.",
     unsupportedImageFormat:

@@ -222,11 +222,16 @@ export async function fetchPublicUrl(
     refusal: string | null;
     /** The URL that answered (after redirects); set when no hop was refused. */
     finalUrl?: string;
+    /** Host of every redirect target, in order (hosts only, never paths). */
+    redirectHosts?: string[];
   }) => void,
   authorizeUrl?: (url: string) => boolean,
   onCheckProgress?: (progress: PublicUrlCheckProgress) => void,
 ): Promise<Response | null> {
   let current = url;
+  const redirectHosts: string[] = [];
+  const hops = (): { redirectHosts?: string[] } =>
+    redirectHosts.length > 0 ? { redirectHosts: [...redirectHosts] } : {};
   // Next.js patches globalThis.fetch with createDedupeFetch, which tees every
   // GET/HEAD response without options.signal and holds the second branch alive
   // in React.cache. Per the WHATWG Streams spec, cancelling one branch of a
@@ -239,6 +244,7 @@ export async function fetchPublicUrl(
       onOutcome?.({
         redirectHops: hop,
         refusal: "Target refused by fetch policy",
+        ...hops(),
       });
       return null;
     }
@@ -255,7 +261,7 @@ export async function fetchPublicUrl(
       });
     }
     if (refusal !== null) {
-      onOutcome?.({ redirectHops: hop, refusal });
+      onOutcome?.({ redirectHops: hop, refusal, ...hops() });
       return null;
     }
     if (signal.aborted) {
@@ -269,7 +275,12 @@ export async function fetchPublicUrl(
     const response = await fetchImpl(request.url, request.init);
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
-      onOutcome?.({ redirectHops: hop, refusal: null, finalUrl: current });
+      onOutcome?.({
+        redirectHops: hop,
+        refusal: null,
+        finalUrl: current,
+        ...hops(),
+      });
       return response;
     }
     void response.body?.cancel().catch(() => undefined);
@@ -278,14 +289,17 @@ export async function fetchPublicUrl(
       onOutcome?.({
         redirectHops: hop + 1,
         refusal: "Invalid redirect URL",
+        ...hops(),
       });
       return null;
     }
+    redirectHosts.push(nextUrl.hostname || nextUrl.protocol);
     current = nextUrl.toString();
   }
   onOutcome?.({
     redirectHops: MAX_REDIRECTS + 1,
     refusal: "Redirect limit exceeded",
+    ...hops(),
   });
   return null;
 }

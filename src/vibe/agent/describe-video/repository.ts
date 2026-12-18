@@ -47,6 +47,7 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
+  rejectPrivateRemoteMedia,
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
@@ -170,6 +171,14 @@ export class DescribeVideoRepository {
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
       downloadMs = Math.round(performance.now() - downloadStartedAt);
+      if (downloaded?.evidence.signInRequired) {
+        return rejectPrivateRemoteMedia(
+          "describe-video",
+          locale,
+          logger,
+          downloaded.evidence,
+        );
+      }
       if (downloaded && !downloaded.ok) {
         logger.warn("[DescribeVideo] Remote media could not be loaded", {
           mediaDownload: downloaded.evidence,

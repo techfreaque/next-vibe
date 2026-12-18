@@ -169,3 +169,51 @@ describe("fetchPublicUrl DNS rebinding", () => {
     expect(calls).toEqual([]);
   });
 });
+
+// Prod 2026-12-18 euhBY_Qjz6gxBvzM: a private Google Drive link ran out of
+// redirects on its way to the sign-in page; the row named no hop.
+describe("fetchPublicUrl redirect evidence", () => {
+  it("reports the host of every redirect target, also when the limit is hit", async () => {
+    const { fetchPublicUrl } = await loadGuard();
+    answers = Array.from({ length: 5 }, () => ["93.184.216.34"]);
+    const chain = [
+      "https://drive.usercontent.example/download?id=x",
+      "https://accounts.google.com/ServiceLogin?continue=x",
+      "https://accounts.google.com/InteractiveLogin?continue=x",
+      "https://accounts.google.com/v3/signin/identifier?continue=x",
+    ];
+    let hop = 0;
+    const redirecting = Object.assign(
+      (): Promise<Response> => {
+        const location = chain[hop];
+        hop += 1;
+        return Promise.resolve(
+          new Response(null, {
+            status: 302,
+            headers: location ? { location } : {},
+          }),
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    const outcomes: { refusal: string | null; redirectHosts?: string[] }[] = [];
+    const response = await fetchPublicUrl(
+      "https://drive.example/uc?export=download&id=x",
+      redirecting,
+      {},
+      (outcome) => outcomes.push(outcome),
+    );
+    expect(response).toBeNull();
+    expect(outcomes).toEqual([
+      expect.objectContaining({
+        refusal: "Redirect limit exceeded",
+        redirectHosts: [
+          "drive.usercontent.example",
+          "accounts.google.com",
+          "accounts.google.com",
+          "accounts.google.com",
+        ],
+      }),
+    ]);
+  });
+});

@@ -42,6 +42,7 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
+  rejectPrivateRemoteMedia,
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
@@ -168,6 +169,14 @@ export class DescribeAudioRepository {
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
       downloadMs = Math.round(performance.now() - downloadStartedAt);
+      if (downloaded?.evidence.signInRequired) {
+        return rejectPrivateRemoteMedia(
+          "describe-audio",
+          locale,
+          logger,
+          downloaded.evidence,
+        );
+      }
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;
         const ownPath = describeOwnMediaPath(remoteUrl);

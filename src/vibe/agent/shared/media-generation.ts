@@ -257,6 +257,31 @@ export function rejectMissingRemoteImage(
 }
 
 /**
+ * A media link that redirected to a sign-in page points at a private file
+ * (prod 2026-12-18 euhBY_Qjz6gxBvzM: a Google Drive link that was not shared
+ * publicly ran out of redirects on its way to the Google sign-in). The model
+ * is told to ask for public link sharing or an upload.
+ */
+export function rejectPrivateRemoteMedia(
+  tool: "describe-image" | "describe-video" | "describe-audio",
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  evidence: { host?: string; redirectHosts?: string[] },
+): ResponseType<never> {
+  const { t } = agentScopedTranslation.scopedT(locale);
+  logger.info(OperationalOutcome.REMOTE_MEDIA_SIGN_IN_REQUIRED, {
+    tool,
+    host: evidence.host,
+    redirectHosts: evidence.redirectHosts?.join(","),
+  });
+  return fail({
+    message: t("media.remoteSignInRequired"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    expected: true,
+  });
+}
+
+/**
  * Node/Bun timers are objects with unref(). Taken as a parameter so the union
  * survives regardless of which setInterval overload the active lib picked.
  */

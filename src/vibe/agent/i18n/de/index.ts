@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Der Link führt zu keinem Bild. Lade das Bild hoch oder gib einen Link direkt zur Bilddatei an.",
+    remoteSignInRequired:
+      "Der Link führt zu einer Anmeldeseite, die Datei ist also nicht öffentlich freigegeben. Bitte den Nutzer, die Freigabe auf „Jeder mit dem Link“ zu stellen oder die Datei hochzuladen.",
     pdfInImageTool:
       "Dieses Werkzeug braucht ein Bild. Hänge die PDF im Chat an, um den Text auszulesen. Für eine Bildanalyse lade die gewünschte Seite als Bild hoch.",
     unsupportedImageFormat:

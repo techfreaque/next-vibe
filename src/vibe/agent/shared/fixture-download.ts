@@ -47,7 +47,37 @@ export type FixtureDownloadEvidence = {
    * 3p4TDdNrl95ttPbo: an Instagram CDN link answered 403 text/plain).
    */
   failureBodyStart?: string;
+  /** Host of every redirect target, in order (hosts only, never paths). */
+  redirectHosts?: string[];
+  /**
+   * A redirect went to a sign-in page: the file is not shared publicly
+   * (prod 2026-12-18 euhBY_Qjz6gxBvzM: a Google Drive link ran out of
+   * redirects on its way to the Google sign-in).
+   */
+  signInRequired?: true;
 };
+
+/** Hosts whose pages are sign-in forms: a media link redirected there is private. */
+const SIGN_IN_HOSTS: ReadonlySet<string> = new Set([
+  "accounts.google.com",
+  "login.live.com",
+  "login.microsoftonline.com",
+]);
+
+/** Evidence fields for the redirect chain of one download. */
+export function redirectEvidence(
+  redirectHosts: string[] | undefined,
+): Pick<FixtureDownloadEvidence, "redirectHosts" | "signInRequired"> {
+  if (!redirectHosts || redirectHosts.length === 0) {
+    return {};
+  }
+  return {
+    redirectHosts,
+    ...(redirectHosts.some((host) => SIGN_IN_HOSTS.has(host.toLowerCase()))
+      ? { signInRequired: true as const }
+      : {}),
+  };
+}
 
 /** Bytes of a refusal body read for evidence. */
 const FAILURE_BODY_EVIDENCE_BYTES = 160;
@@ -295,6 +325,7 @@ export async function downloadVisionMedia(
     let redirectHops: number | undefined;
     let policyReason: string | undefined;
     let terminalOwnPathKind: FixtureDownloadEvidence["terminalOwnPathKind"];
+    let redirectHosts: string[] | undefined;
     const response = await fetchPublicUrl(
       url.href,
       fetchImpl,
@@ -302,6 +333,7 @@ export async function downloadVisionMedia(
       (outcome) => {
         redirectHops = outcome.redirectHops;
         policyReason = outcome.refusal ?? undefined;
+        redirectHosts = outcome.redirectHosts;
         terminalOwnPathKind = describeOwnMediaPath(
           URL.parse(outcome.finalUrl ?? ""),
         ).ownPathKind;
@@ -314,6 +346,7 @@ export async function downloadVisionMedia(
           disposition: "policy-refusal",
           redirectHops,
           policyReason,
+          ...redirectEvidence(redirectHosts),
           ...settled(),
         },
       };
@@ -323,6 +356,7 @@ export async function downloadVisionMedia(
       status: response.status,
       mimeType: reportedMediaType(mediaType),
       redirectHops,
+      ...redirectEvidence(redirectHosts),
     };
     if (!response.ok) {
       // Our own hosts answer with receipts below; only a foreign host's

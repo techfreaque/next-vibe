@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Ce lien ne donne accès à aucune image. Importez l’image ou indiquez un lien direct vers le fichier.",
+    remoteSignInRequired:
+      "Ce lien ouvre une page de connexion : le fichier n’est pas partagé publiquement. Demande à l’utilisateur d’activer « Tous les utilisateurs disposant du lien » ou d’envoyer le fichier.",
     pdfInImageTool:
       "Cet outil analyse des images. Joignez le PDF à la conversation pour en lire le texte, ou importez une page sous forme d’image pour l’examiner.",
     unsupportedImageFormat:

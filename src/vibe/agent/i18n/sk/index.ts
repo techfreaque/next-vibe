@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Odkaz nevedie na obrázok. Nahraj obrázok alebo zadaj priamy odkaz na súbor.",
+    remoteSignInRequired:
+      "Odkaz otvára prihlasovaciu stránku, takže súbor nie je zdieľaný verejne. Požiadaj používateľa, aby nastavil zdieľanie na „Ktokoľvek s odkazom“ alebo súbor nahral.",
     pdfInImageTool:
       "Tento nástroj pracuje s obrázkami. Priložte PDF k rozhovoru, ak chcete prečítať text. Na analýzu strany ju nahrajte ako obrázok.",
     unsupportedImageFormat:

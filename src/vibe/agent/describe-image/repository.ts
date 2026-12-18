@@ -56,6 +56,7 @@ import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
   rejectPdfInImageTool,
+  rejectPrivateRemoteMedia,
   rejectUnsupportedImageFormat,
   resolveMediaReference,
 } from "../shared/media-generation";
@@ -225,6 +226,14 @@ export class DescribeImageRepository {
           })
         : undefined;
       downloadMs = Math.round(performance.now() - downloadStartedAt);
+      if (downloaded?.evidence.signInRequired) {
+        return rejectPrivateRemoteMedia(
+          "describe-image",
+          locale,
+          logger,
+          downloaded.evidence,
+        );
+      }
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;
         const ownPath = describeOwnMediaPath(remoteUrl);

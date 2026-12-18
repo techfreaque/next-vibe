@@ -3,6 +3,8 @@ export const translations = {
   media: {
     remoteImageMissing:
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
+    remoteSignInRequired:
+      "That link opens a sign-in page, so the file isn’t shared publicly. Ask the user to set link sharing to “Anyone with the link” or to upload the file.",
     pdfInImageTool:
       "This tool needs an image. Attach the PDF to a chat to read its text, or upload a page as an image to inspect it.",
     unsupportedImageFormat:

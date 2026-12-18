@@ -269,6 +269,9 @@ export const OperationalOutcome = {
     "[AI Media] Video described from still frames after the video models refused",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
+  // The media link redirected to a sign-in page: the file is not public.
+  REMOTE_MEDIA_SIGN_IN_REQUIRED:
+    "[AI Media] Media link leads to a sign-in page (file not shared publicly)",
   // A generation reference link that delivered no media of its kind (web
   // page, 403/404, timeout, refused address): refused before the provider
   // call, no charge.
