@@ -7,6 +7,8 @@ import "server-only";
 
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
+
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
@@ -22,7 +24,9 @@ import {
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
 import { securityClientIp } from "../../security-event";
+import type { EndpointLogger } from "../../types";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
+import { classifyAutomatedClient } from "./automated-client";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./constants";
 import type {
   ClientLogRequestOutput,
@@ -122,6 +126,7 @@ export class ClientLogRepository {
     locale: CountryLanguage,
     user: JwtPayloadType,
     request?: NextRequest,
+    logger?: EndpointLogger,
   ): Promise<ResponseType<ClientLogResponseOutput>> {
     if (
       data.level === "warn" &&
@@ -169,6 +174,20 @@ export class ClientLogRepository {
             securityClientIp(request.headers),
           )
         : null;
+    // A stale browser or a header-less one on a cloud network is a fleet,
+    // not a visitor; the row names it and keeps its level.
+    const automatedClient =
+      request && logger
+        ? classifyAutomatedClient({
+            hostingAsn: hostingAsnFromCache(
+              securityClientIp(request.headers),
+              logger,
+            ),
+            userAgent: request.headers.get("user-agent"),
+            acceptLanguage: request.headers.get("accept-language"),
+            now: Date.now(),
+          })
+        : null;
     // What the app nodes saw of the failed request (upload cut at byte N,
     // browser left before the response, or no abort seen at all).
     const requestReceipt = WEBSOCKET_FAILURE_MESSAGES.has(data.message)
@@ -188,6 +207,7 @@ export class ClientLogRepository {
         userRoles: (user.roles ?? []).join(","),
       },
       ...(leadNetwork ? [leadNetwork] : []),
+      ...(automatedClient ? [automatedClient] : []),
       ...(requestReceipt ? [requestReceipt] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),
       ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),

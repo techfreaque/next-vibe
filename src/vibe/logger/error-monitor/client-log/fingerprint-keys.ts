@@ -111,6 +111,11 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "websocketServerReceipts",
   "recentEngagementCount",
   "recentEngagementNetworkCount",
+  // automated-client.ts: the boolean splits fleets from visitors; the
+  // network and version readings vary per report
+  "automatedClientSignals",
+  "uploaderHostingAsn",
+  "claimedChromeMajorsBehind",
   "browserTransportDetail",
   "bodyReadEvidence",
   "requestPagehide",

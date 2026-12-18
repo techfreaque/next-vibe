@@ -10,7 +10,7 @@ import { ClientLogRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: ({ data, locale, user, request }) =>
-      ClientLogRepository.log(data, locale, user, request),
+    handler: ({ data, locale, user, request, logger }) =>
+      ClientLogRepository.log(data, locale, user, request, logger),
   },
 });
