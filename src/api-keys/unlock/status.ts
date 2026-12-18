@@ -78,8 +78,11 @@ const unlockedCache = new Map<
 /** Decision per /v1 request, so gate and output bound query once. */
 const perRequest = new WeakMap<Request, Promise<ApiUnlockDecision>>();
 
-/** Locked accounts already reported today ("<userId>:<day>"). */
-const alertedToday = new Set<string>();
+/**
+ * Locked accounts already reported: "<userId>:<day>" for the waiting-period
+ * allowance, "<userId>:refund-lock:<since>" once per refund or dispute lock.
+ */
+const alertedLocks = new Set<string>();
 
 export function apiUnlockConfig(): ApiUnlockConfig {
   return {
@@ -94,7 +97,7 @@ export function resetApiUnlockCache(userId?: string): void {
     unlockedCache.delete(userId);
   } else {
     unlockedCache.clear();
-    alertedToday.clear();
+    alertedLocks.clear();
   }
 }
 
@@ -587,6 +590,11 @@ export function apiUnlockForRequest(
  * Once per account and UTC day: log and mail ops that a locked account used
  * up its /v1 allowance. A string of these right after a first card purchase
  * is the fraud pattern this lock exists for.
+ *
+ * An account locked by a refund or dispute (AWAITING_CARD_PAYMENT) did not
+ * use anything up: the refund locked it. Ops hear that once per lock, not per
+ * refused attempt or day (prod 2026-12-18: a protectively refunded account
+ * was reported as "used up its waiting-period allowance").
  */
 export async function reportLockedCapReached(
   user: JwtPrivatePayloadType,
@@ -597,32 +605,45 @@ export async function reportLockedCapReached(
   if (decision.hold === ApiUnlockHold.PAYMENT_RISK) {
     return;
   }
-  const marker = `${user.id}:${spendDayOf(now)}`;
-  if (alertedToday.has(marker)) {
+  const refundLock = decision.hold === ApiUnlockHold.AWAITING_CARD_PAYMENT;
+  const lockedSince = decision.holdSince?.toISOString() ?? null;
+  const marker = refundLock
+    ? `${user.id}:refund-lock:${lockedSince ?? "unknown"}`
+    : `${user.id}:${spendDayOf(now)}`;
+  if (alertedLocks.has(marker)) {
     return;
   }
-  alertedToday.add(marker);
+  alertedLocks.add(marker);
   const config = apiUnlockConfig();
   const details = {
     userId: user.id,
     windowCreditLimit: config.windowCredits,
     unlocksAt: decision.unlocksAt?.toISOString() ?? null,
     hold: decision.hold,
+    lockedSince,
     trustedCreditsLeft: decision.trustedCreditsLeft,
     windowCreditsLeft: decision.windowCreditsLeft,
     allowanceRemaining: decision.allowanceRemaining,
   };
   const allowanceExhausted = decision.allowanceRemaining <= 0;
-  const lines = [
-    allowanceExhausted
-      ? "A card-funded account used up its /v1 waiting-period allowance."
-      : "This /v1 request needed more credits than the locked account had left.",
-    `Allowance remaining: ${Math.round(decision.allowanceRemaining * 100) / 100} credits`,
-    `User: ${user.id}`,
-    `Waiting-period allowance: ${config.windowCredits} credits`,
-    `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
-    "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
-  ];
+  const lines = refundLock
+    ? [
+        "A /v1 request was refused: this account's API is locked because its card payment was refunded or disputed.",
+        `Locked since: ${lockedSince ?? "unknown"}`,
+        `User: ${user.id}`,
+        "It stays locked until a new card payment starts a new waiting period or an ID check is approved. This alert is sent once per lock, not per refused request.",
+        "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
+      ]
+    : [
+        allowanceExhausted
+          ? "A card-funded account used up its /v1 waiting-period allowance."
+          : "This /v1 request needed more credits than the locked account had left.",
+        `Allowance remaining: ${Math.round(decision.allowanceRemaining * 100) / 100} credits`,
+        `User: ${user.id}`,
+        `Waiting-period allowance: ${config.windowCredits} credits`,
+        `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
+        "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
+      ];
   try {
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
@@ -639,9 +660,11 @@ export async function reportLockedCapReached(
             ),
           ),
           text: lines.join("\n\n"),
-          subject: allowanceExhausted
-            ? `API cap reached by a locked account (${user.id.slice(0, 8)})`
-            : `API request exceeded a locked account's remaining allowance (${user.id.slice(0, 8)})`,
+          subject: refundLock
+            ? `API locked after a refund or dispute (${user.id.slice(0, 8)})`
+            : allowanceExhausted
+              ? `API cap reached by a locked account (${user.id.slice(0, 8)})`
+              : `API request exceeded a locked account's remaining allowance (${user.id.slice(0, 8)})`,
           toEmail: to,
           toName: to,
           locale: defaultLocale,
@@ -664,7 +687,12 @@ export async function reportLockedCapReached(
       }
     }
     if (acceptedRecipients === API_UNLOCK_ALERT_RECIPIENTS.length) {
-      if (allowanceExhausted) {
+      if (refundLock) {
+        logger.info(
+          "Locked API account refused after a refund or dispute",
+          details,
+        );
+      } else if (allowanceExhausted) {
         logger.info(
           "Locked API account reached its /v1 waiting-period allowance",
           details,

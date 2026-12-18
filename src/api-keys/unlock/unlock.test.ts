@@ -125,6 +125,7 @@ describe("unlock rules", () => {
       unlocked: false,
       source: ApiUnlockSource.LOCKED,
       hold: ApiUnlockHold.PAYMENT_RISK,
+      holdSince: null,
       unlocksAt: null,
       allowanceRemaining: 0,
       windowCreditsLeft: 0,

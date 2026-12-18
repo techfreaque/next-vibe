@@ -13,7 +13,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { API_UNLOCK_ALERT_RECIPIENTS } from "./constants";
-import { ApiUnlockSource } from "./enum";
+import { ApiUnlockHold, ApiUnlockSource } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { reportLockedCapReached, resetApiUnlockCache } from "./status";
 
@@ -30,6 +30,7 @@ const decision = {
   source: ApiUnlockSource.LOCKED,
   unlocksAt: new Date("2026-12-10T12:00:00Z"),
   hold: null,
+  holdSince: null,
   windowCreditsLeft: 0,
   allowanceRemaining: 0,
   trustedCreditsLeft: 0,
@@ -105,4 +106,48 @@ it("keeps failed API cap alert delivery at error level", async () => {
     expect.objectContaining({ allowanceRemaining: 0 }),
   );
   expect(info).not.toHaveBeenCalled();
+});
+
+it("reports a refund lock once per lock, not as a used-up allowance", async () => {
+  const send = spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(
+    success(accepted),
+  );
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const refunded = {
+    ...decision,
+    unlocksAt: null,
+    hold: ApiUnlockHold.AWAITING_CARD_PAYMENT,
+    holdSince: new Date("2026-12-18T19:03:00Z"),
+  };
+
+  await reportLockedCapReached(user, refunded, logger);
+  // Later attempts, also on a later day, stay quiet for the same lock.
+  await reportLockedCapReached(user, refunded, logger);
+  await reportLockedCapReached(
+    user,
+    refunded,
+    logger,
+    new Date("2026-12-20T12:00:00Z"),
+  );
+
+  expect(send).toHaveBeenCalledTimes(API_UNLOCK_ALERT_RECIPIENTS.length);
+  const mail = send.mock.calls[0]?.[0];
+  expect(mail?.subject).toStartWith("API locked after a refund or dispute");
+  expect(mail?.text).not.toContain("used up");
+  expect(info).toHaveBeenCalledWith(
+    "Locked API account refused after a refund or dispute",
+    expect.objectContaining({ lockedSince: "2026-12-18T19:03:00.000Z" }),
+  );
+  expect(info).not.toHaveBeenCalledWith(
+    "Locked API account reached its /v1 waiting-period allowance",
+    expect.anything(),
+  );
+
+  // A new refund after a new card payment is a new lock: one more alert.
+  await reportLockedCapReached(
+    user,
+    { ...refunded, holdSince: new Date("2026-12-25T10:00:00Z") },
+    logger,
+  );
+  expect(send).toHaveBeenCalledTimes(API_UNLOCK_ALERT_RECIPIENTS.length * 2);
 });

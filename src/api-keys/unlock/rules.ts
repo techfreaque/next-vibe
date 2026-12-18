@@ -82,6 +82,12 @@ export type ApiUnlockDecision =
       unlocksAt: Date | null;
       /** Why no waiting period runs; null = it runs (unlocksAt is set). */
       hold: typeof ApiUnlockHoldValue | null;
+      /**
+       * When the hold began: the refund or dispute behind
+       * AWAITING_CARD_PAYMENT; null for every other state. One lock = one
+       * ops alert, keyed by this time.
+       */
+      holdSince: Date | null;
       /** Credits /v1 may still bill from the window and trusted balances. */
       allowanceRemaining: number;
       windowCreditsLeft: number;
@@ -116,6 +122,7 @@ export function decideApiUnlock(
       unlocked: false,
       source: ApiUnlockSource.LOCKED,
       hold: ApiUnlockHold.PAYMENT_RISK,
+      holdSince: null,
       unlocksAt: null,
       allowanceRemaining: 0,
       windowCreditsLeft: 0,
@@ -153,6 +160,10 @@ export function decideApiUnlock(
     source: ApiUnlockSource.LOCKED,
     unlocksAt: endsAt,
     hold,
+    holdSince:
+      hold === ApiUnlockHold.AWAITING_CARD_PAYMENT
+        ? facts.lastRefundOrDisputeAt
+        : null,
     allowanceRemaining: windowCreditsLeft + trustedCreditsLeft,
     windowCreditsLeft,
     trustedCreditsLeft,
