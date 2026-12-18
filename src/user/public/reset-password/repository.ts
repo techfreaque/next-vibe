@@ -7,7 +7,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -36,12 +36,15 @@ import { RESET_TOKEN_EXPIRY } from "@/env/constants";
 import { scopedTranslation as passwordScopedTranslation } from "../../private/me/password/i18n";
 import { PasswordUpdateRepository } from "../../private/me/password/repository";
 import type { ResetPasswordConfirmPostResponseOutput } from "./confirm/definition";
-import type { NewPasswordReset, PasswordReset } from "./db";
+import type { PasswordReset } from "./db";
 import { insertPasswordResetSchema, passwordResets } from "./db";
 import type { ResetPasswordT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import type { ResetPasswordRequestPostResponseOutput } from "./request/definition";
 import type { ResetPasswordValidateGetResponseOutput } from "./validate/definition";
+
+/** Minimum time between two reset mails for one account. */
+const RESET_REQUEST_COOLDOWN_MS = 2 * 60 * 1000;
 
 /**
  * Password reset token payload
@@ -149,8 +152,7 @@ export class PasswordRepository {
     userId: string,
     logger: EndpointLogger,
     t: ResetPasswordT,
-    locale: CountryLanguage,
-  ): Promise<ResponseType<string>> {
+  ): Promise<ResponseType<string | null>> {
     try {
       const SECRET_KEY = new TextEncoder().encode(identityEnv.JWT_SECRET_KEY);
       const RESET_TOKEN_EXPIRY_STRING = `${RESET_TOKEN_EXPIRY}h`;
@@ -165,40 +167,32 @@ export class PasswordRepository {
       const expiryDate = new Date(
         Date.now() + RESET_TOKEN_EXPIRY * 60 * 60 * 1000,
       );
-      const existingRecordResponse = await this.findByUserId(
-        userId,
-        logger,
-        locale,
-      );
-
-      if (existingRecordResponse.success && existingRecordResponse.data) {
-        await db
-          .update(passwordResets)
-          .set({
+      // One reset mail per account per cooldown: a newer link replaces the
+      // previous one only once the cooldown has passed. The upsert decides
+      // atomically, so parallel requests cannot each mail a link.
+      const [stored] = await db
+        .insert(passwordResets)
+        .values(
+          insertPasswordResetSchema.parse({
+            userId,
             token,
             expiresAt: expiryDate,
-          })
-          .where(eq(passwordResets.userId, userId));
-      } else {
-        const resetData: NewPasswordReset = {
+          }),
+        )
+        .onConflictDoUpdate({
+          target: passwordResets.userId,
+          set: { token, expiresAt: expiryDate },
+          setWhere: lt(
+            passwordResets.expiresAt,
+            new Date(expiryDate.getTime() - RESET_REQUEST_COOLDOWN_MS),
+          ),
+        })
+        .returning({ id: passwordResets.id });
+      if (!stored) {
+        logger.debug("Password reset link already sent within the cooldown", {
           userId,
-          token,
-          expiresAt: expiryDate,
-        };
-
-        const validatedData = insertPasswordResetSchema.parse(resetData);
-
-        const results = await db
-          .insert(passwordResets)
-          .values(validatedData)
-          .returning();
-
-        if (!results || results.length === 0) {
-          return fail({
-            message: t("errors.tokenCreationFailed"),
-            errorType: ErrorResponseTypes.DATABASE_ERROR,
-          });
-        }
+        });
+        return success(null);
       }
 
       return success(token);
@@ -227,6 +221,7 @@ export class PasswordRepository {
         const { payload } = await jwtVerify<PasswordResetTokenPayload>(
           token,
           SECRET_KEY,
+          { algorithms: ["HS256"] },
         );
 
         const resetRecordResponse = await this.findByUserId(
@@ -288,7 +283,7 @@ export class PasswordRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: ResetPasswordT,
-  ): Promise<ResponseType<string>> {
+  ): Promise<ResponseType<string | null>> {
     try {
       logger.debug("Creating password reset token", { email });
 
@@ -307,7 +302,7 @@ export class PasswordRepository {
 
       const userId = userResponse.data.id;
 
-      return await this.generateJwtToken(email, userId, logger, t, locale);
+      return await this.generateJwtToken(email, userId, logger, t);
     } catch (error) {
       logger.error("Error creating password reset token", parseError(error));
       return fail({

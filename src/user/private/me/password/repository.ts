@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -17,10 +17,17 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { hashPassword, verifyPassword } from "next-vibe/identity/auth/password";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  BEARER_LEAD_ID_SEPARATOR,
+} from "@/env/constants";
 
 import type {
   PasswordPostRequestOutput,
@@ -41,6 +48,7 @@ export class PasswordUpdateRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: MePasswordT,
+    request?: Pick<NextRequest, "headers" | "cookies">,
   ): Promise<ResponseType<PasswordPostResponseOutput>> {
     const userId = user.id;
 
@@ -114,11 +122,14 @@ export class PasswordUpdateRepository {
       // Two-factor auth is not implemented — no TOTP code is checked here (a
       // placeholder that accepted any 6 digits was removed: fake security).
 
+      // Every other session ends with the old password; the one making the
+      // change stays signed in.
       const setPasswordResponse = await this.setPassword(
         userId,
         newPassword,
         logger,
         t,
+        PasswordUpdateRepository.currentSessionToken(request),
       );
       if (!setPasswordResponse.success) {
         return setPasswordResponse;
@@ -144,27 +155,55 @@ export class PasswordUpdateRepository {
     }
   }
 
+  /** The session token the caller authenticated with (bearer first, then cookie). */
+  private static currentSessionToken(
+    request: Pick<NextRequest, "headers" | "cookies"> | undefined,
+  ): string | undefined {
+    const authHeader = request?.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      return (
+        authHeader.slice(7).split(BEARER_LEAD_ID_SEPARATOR)[0] || undefined
+      );
+    }
+    return request?.cookies.get(AUTH_TOKEN_COOKIE_NAME)?.value || undefined;
+  }
+
   /**
-   * Set a user's password (for initial setup and password reset)
+   * Set a user's password (for initial setup and password reset).
+   * Revokes every session of the user except `keepSessionToken`, so a stolen
+   * or forgotten login does not outlive the old password.
    */
   static async setPassword(
     userId: string,
     newPassword: string,
     logger: EndpointLogger,
     t: MePasswordT,
+    keepSessionToken?: string,
   ): Promise<ResponseType<null>> {
     try {
       logger.debug("Setting password", { userId });
 
       const hashedPassword = await hashPassword(newPassword);
 
-      await db
-        .update(users)
-        .set({
-          password: hashedPassword,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, userId));
+      await db.transaction(async (tx) => {
+        await tx
+          .update(users)
+          .set({
+            password: hashedPassword,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, userId));
+        await tx
+          .delete(sessions)
+          .where(
+            and(
+              eq(sessions.userId, userId),
+              keepSessionToken
+                ? ne(sessions.token, keepSessionToken)
+                : undefined,
+            ),
+          );
+      });
 
       return success(null);
     } catch (error) {

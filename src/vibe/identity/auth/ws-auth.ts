@@ -50,6 +50,7 @@ export async function verifyWsJwt(
     const { payload } = await jwtVerify<JwtPrivatePayloadType>(
       token,
       getSecretKey(),
+      { algorithms: ["HS256"] },
     );
 
     if (!payload.id || typeof payload.id !== "string") {

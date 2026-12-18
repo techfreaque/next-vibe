@@ -928,6 +928,7 @@ export class AuthRepository {
       const { payload } = await jwtVerify<JwtPrivatePayloadType>(
         token,
         AuthRepository.SECRET_KEY,
+        { algorithms: ["HS256"] },
       );
 
       // Validate the payload structure

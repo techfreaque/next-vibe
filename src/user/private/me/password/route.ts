@@ -12,7 +12,14 @@ export const { POST, tools } = endpointsHandler({
   endpoint: passwordEndpoints,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ user, data, locale, logger, t }) =>
-      PasswordUpdateRepository.updatePassword(user, data, locale, logger, t),
+    handler: ({ user, data, locale, logger, t, request }) =>
+      PasswordUpdateRepository.updatePassword(
+        user,
+        data,
+        locale,
+        logger,
+        t,
+        request,
+      ),
   },
 });

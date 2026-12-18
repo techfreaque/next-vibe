@@ -266,6 +266,10 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
       }
 
       const token = tokenResponse.data;
+      if (token === null) {
+        // A link went out moments ago; it stays valid.
+        return success({ skip: true as const, reason: "reset cooldown" });
+      }
       const passwordResetUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/reset-password/${token}`;
 
       const templateProps: PasswordResetRequestProps = {

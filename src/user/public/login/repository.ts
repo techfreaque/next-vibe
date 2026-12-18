@@ -130,6 +130,62 @@ export class LoginRepository {
     t: LoginT,
     deliver?: Parameters<typeof requestAccountChallenge>[4],
   ): Promise<ResponseType<LoginPostResponseOutput>> {
+    // The lockout reads the failure count before the password check and
+    // records the result after it. Attempts for one email or one address run
+    // one at a time on this node, so a burst of parallel guesses cannot all
+    // pass the check before the first failure is recorded.
+    const ipAddress = request
+      ? request.headers.get("x-forwarded-for") ||
+        request.headers.get("x-real-ip") ||
+        "unknown"
+      : "cli";
+    return LoginRepository.serialized(`email:${data.email.toLowerCase()}`, () =>
+      LoginRepository.serialized(`ip:${ipAddress}`, () =>
+        LoginRepository.attemptLogin(
+          data,
+          user,
+          locale,
+          request,
+          logger,
+          platform,
+          t,
+          deliver,
+        ),
+      ),
+    );
+  }
+
+  /** Tail of the queue of in-flight login attempts per email / address. */
+  private static readonly attemptQueues = new Map<string, Promise<void>>();
+
+  /** Run `work` after every earlier attempt queued under `key` has settled. */
+  static async serialized<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const previous =
+      LoginRepository.attemptQueues.get(key) ?? Promise.resolve();
+    const done = Promise.withResolvers<void>();
+    const tail = previous.then(() => done.promise);
+    LoginRepository.attemptQueues.set(key, tail);
+    await previous;
+    try {
+      return await work();
+    } finally {
+      done.resolve();
+      if (LoginRepository.attemptQueues.get(key) === tail) {
+        LoginRepository.attemptQueues.delete(key);
+      }
+    }
+  }
+
+  private static async attemptLogin(
+    data: LoginPostRequestOutput,
+    user: JWTPublicPayloadType,
+    locale: CountryLanguage,
+    request: NextRequest | undefined,
+    logger: EndpointLogger,
+    platform: Platform,
+    t: LoginT,
+    deliver?: Parameters<typeof requestAccountChallenge>[4],
+  ): Promise<ResponseType<LoginPostResponseOutput>> {
     // Extract data from request
     const { email, password, rememberMe } = data;
     const leadsT = leadsScopedTranslation.scopedT(locale).t;

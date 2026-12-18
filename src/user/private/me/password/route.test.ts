@@ -157,5 +157,6 @@ describe("POST /user/private/me/password", () => {
     } finally {
       await deleteTestUser(created.data.user.id);
     }
-  });
+    // Signup, two Argon2 hashes and the account purge outlast the 5 s default.
+  }, 30_000);
 });
