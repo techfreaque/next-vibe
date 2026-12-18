@@ -3097,6 +3097,10 @@ export const translations: typeof enTranslations = {
       results: "Risultati della ricerca",
     },
     card: {
+      description: {
+        showMore: "Leggi tutta la descrizione",
+        showLess: "Mostra meno",
+      },
       actions: {
         inCollection: "Nella tua raccolta",
         addAnother: "Aggiungine un altro",

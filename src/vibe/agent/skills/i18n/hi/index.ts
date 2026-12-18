@@ -2948,6 +2948,10 @@ export const translations: typeof enTranslations = {
       results: "सर्च के नतीजे",
     },
     card: {
+      description: {
+        showMore: "पूरा विवरण देखें",
+        showLess: "कम दिखाएं",
+      },
       actions: {
         inCollection: "आपके कलेक्शन में",
         addAnother: "एक और जोड़ें",

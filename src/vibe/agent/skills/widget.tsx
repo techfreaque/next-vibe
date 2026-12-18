@@ -6,7 +6,7 @@
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -46,6 +46,7 @@ import {
 } from "next-vibe/ui/components/tooltip";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
+import { useResizeObserver } from "next-vibe/ui/hooks/use-resize-observer";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import { getCurrentSearch } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -64,7 +65,7 @@ import IconWidget from "next-vibe/unified-ui/widgets/display-only/icon/widget";
 import TextWidget from "next-vibe/unified-ui/widgets/display-only/text/widget";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useModelSelectorState } from "../chat/model-selector-state";
 import { useChatSettings } from "../chat/settings/hooks";
@@ -813,6 +814,10 @@ export function CollapsibleSkillSection({
  * body, so the whole card opens the skill page while crawlers and middle-click
  * get a plain <a>. Without it (popover/modal) the body opens the inline view.
  * Actions sit above the link overlay and never trigger it.
+ *
+ * A description longer than two lines gets a chevron that shows it in full
+ * (T-145: cut-off text with no way to read it). Native never clamps, so the
+ * measurement there reports no overflow and no chevron shows.
  */
 function SkillCardBody({
   href,
@@ -824,6 +829,7 @@ function SkillCardBody({
   description,
   meta,
   actions,
+  t,
 }: {
   href: string | undefined;
   onOpen: () => void;
@@ -834,7 +840,25 @@ function SkillCardBody({
   description: React.ReactNode;
   meta?: React.ReactNode;
   actions?: React.ReactNode;
+  t: SkillsT;
 }): React.JSX.Element {
+  const descriptionRef = useRef<DivRefObject>(null);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [descriptionClamped, setDescriptionClamped] = useState(false);
+
+  // Re-measure when the card resizes (grid columns, popover width)
+  const { width: descriptionWidth } = useResizeObserver(descriptionRef);
+
+  useEffect(() => {
+    const element = descriptionRef.current;
+    // Width 0 = not laid out yet (or native, which never clamps)
+    if (!element || descriptionExpanded || descriptionWidth <= 0) {
+      return;
+    }
+    const clamped = element.scrollHeight > element.clientHeight + 1;
+    setDescriptionClamped((prev) => (prev === clamped ? prev : clamped));
+  }, [descriptionExpanded, descriptionWidth]);
+
   return (
     <Div
       className={cn(
@@ -859,7 +883,12 @@ function SkillCardBody({
             )}
             {badges}
           </Div>
-          <Div className="min-w-0 [&_span]:block [&_span]:truncate">
+          <Div
+            className={cn(
+              "min-w-0 [&_span]:block",
+              !descriptionExpanded && "[&_span]:truncate",
+            )}
+          >
             {tagline}
           </Div>
         </Div>
@@ -872,8 +901,50 @@ function SkillCardBody({
           </Div>
         )}
       </Div>
-      {/* TextWidget renders a flex span; clamp that span itself */}
-      <Div className="[&_span]:line-clamp-2">{description}</Div>
+      {/* TextWidget renders a flex span: render it inline so the wrapper
+          clamps (and can measure the overflow) */}
+      <Div className="flex items-start gap-1">
+        <Div
+          ref={descriptionRef}
+          className={cn(
+            "min-w-0 flex-1 text-xs leading-4 [&_span]:inline",
+            !descriptionExpanded && "line-clamp-2",
+          )}
+        >
+          {description}
+        </Div>
+        {(descriptionClamped || descriptionExpanded) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            data-testid="skill-description-toggle"
+            aria-expanded={descriptionExpanded}
+            aria-label={
+              descriptionExpanded
+                ? t("get.card.description.showLess")
+                : t("get.card.description.showMore")
+            }
+            title={
+              descriptionExpanded
+                ? t("get.card.description.showLess")
+                : t("get.card.description.showMore")
+            }
+            className="relative z-[1] -mr-1 h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDescriptionExpanded((v) => !v);
+            }}
+          >
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform",
+                descriptionExpanded && "rotate-180",
+              )}
+            />
+          </Button>
+        )}
+      </Div>
       {meta !== undefined && (
         <Div className="mt-auto flex flex-col">{meta}</Div>
       )}
@@ -997,6 +1068,7 @@ export function VariantGroupCard({
     >
       {/* Group header - whole area opens the skill (a real link on the page) */}
       <SkillCardBody
+        t={t}
         href={href}
         onOpen={openDetail}
         icon={
@@ -1485,6 +1557,7 @@ export function SkillCard({
     >
       {/* Main content - always visible, opens the skill */}
       <SkillCardBody
+        t={t}
         href={href}
         onOpen={openDetail}
         icon={
@@ -2409,9 +2482,9 @@ export function FavoritesList({
                   </Span>
                 )}
               </Div>
-              <Div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <Icon icon={fav.modelIcon} className="h-3 w-3 flex-shrink-0" />
-                <Span className="truncate">{fav.modelInfo}</Span>
+                <Span className="min-w-0 break-words">{fav.modelInfo}</Span>
                 {fav.modelId && (
                   <>
                     <ViewerModelCreditDisplay

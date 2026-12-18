@@ -50,7 +50,7 @@ export function ModelRowContent({
         <Span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <Span
             className={cn(
-              "max-w-full truncate text-sm font-medium",
+              "max-w-full break-words text-sm font-medium",
               selected && "text-primary",
               nameClassName,
             )}
@@ -62,8 +62,10 @@ export function ModelRowContent({
           </Span>
           {badges}
         </Span>
+        {/* Wraps instead of truncating: maker, notes and the phone price
+            must stay readable to compare models (T-145) */}
         {subtitle ? (
-          <Span className="truncate text-xs text-muted-foreground">
+          <Span className="break-words text-xs text-muted-foreground">
             {subtitle}
           </Span>
         ) : null}

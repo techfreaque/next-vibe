@@ -3019,6 +3019,10 @@ export const translations = {
       results: "Search results",
     },
     card: {
+      description: {
+        showMore: "Show full description",
+        showLess: "Show less",
+      },
       actions: {
         inCollection: "In your collection",
         addAnother: "Add another",

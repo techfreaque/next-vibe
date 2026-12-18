@@ -3023,6 +3023,10 @@ export const translations: typeof enTranslations = {
       results: "Wyniki wyszukiwania",
     },
     card: {
+      description: {
+        showMore: "Pokaż cały opis",
+        showLess: "Zwiń",
+      },
       actions: {
         inCollection: "W twojej kolekcji",
         addAnother: "Dodaj kolejną",

@@ -501,17 +501,18 @@ const VariantRow = React.memo(function VariantRow({
           <Div className="flex min-w-0 flex-1 flex-col">
             <Span
               className={cn(
-                "truncate text-sm font-medium leading-tight",
+                "break-words text-sm font-medium leading-tight",
                 isActive && "text-primary",
               )}
             >
               {title}
             </Span>
-            {/* Phones: price (credits + money) gets its own line so the model name never truncates to one letter */}
-            <Span className="flex min-w-0 flex-col items-start gap-x-1.5 text-xs leading-tight text-muted-foreground sm:flex-row sm:items-center">
-              <Span className="max-w-full truncate">{subtitle}</Span>
+            {/* Full model name and price, never cut off (T-145): the name
+                wraps, and on phones the price gets its own line */}
+            <Span className="flex min-w-0 flex-col items-start gap-x-1.5 text-xs leading-tight text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center">
+              <Span className="max-w-full break-words">{subtitle}</Span>
               {item.modelId ? (
-                <>
+                <Span className="flex shrink-0 items-center gap-x-1.5">
                   <Span
                     aria-hidden
                     className="hidden h-1 w-1 shrink-0 rounded-full bg-current opacity-40 sm:block"
@@ -524,7 +525,7 @@ const VariantRow = React.memo(function VariantRow({
                     locale={deps.locale}
                     user={deps.user}
                   />
-                </>
+                </Span>
               ) : null}
             </Span>
           </Div>
@@ -756,7 +757,7 @@ const SortableGroup = React.memo(function SortableGroup({
               {group.name}
             </Span>
             {group.tagline ? (
-              <Span className="truncate text-xs leading-tight text-muted-foreground">
+              <Span className="break-words text-xs leading-tight text-muted-foreground">
                 {group.tagline}
               </Span>
             ) : null}

@@ -3100,6 +3100,10 @@ export const translations: typeof enTranslations = {
       results: "Výsledky hľadania",
     },
     card: {
+      description: {
+        showMore: "Zobraziť celý popis",
+        showLess: "Zobraziť menej",
+      },
       actions: {
         inCollection: "V tvojej zbierke",
         addAnother: "Pridať ďalšie",

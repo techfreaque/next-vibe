@@ -702,23 +702,25 @@ function FavSlotCollapsed({
                 </Span>
               )}
             </Div>
-            <Div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+            <Div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground mt-0.5">
               {fav.modelIcon && (
                 <Icon icon={fav.modelIcon} className="h-3 w-3 shrink-0" />
               )}
               {fav.modelInfo && (
-                <Span className="truncate">{fav.modelInfo}</Span>
+                <Span className="min-w-0 break-words">{fav.modelInfo}</Span>
               )}
               {fav.modelProvider && (
                 <>
                   <Div className="h-1 w-1 rounded-full bg-muted-foreground/40 shrink-0" />
-                  <Span className="truncate">{fav.modelProvider}</Span>
+                  <Span className="min-w-0 break-words">
+                    {fav.modelProvider}
+                  </Span>
                 </>
               )}
               {costLabel ? (
                 <>
                   <Div className="h-1 w-1 rounded-full bg-muted-foreground/40 shrink-0" />
-                  <Span className="truncate">{costLabel}</Span>
+                  <Span className="min-w-0 break-words">{costLabel}</Span>
                 </>
               ) : (
                 fav.modelId && (

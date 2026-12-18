@@ -3148,6 +3148,10 @@ export const translations: typeof enTranslations = {
       results: "Hasil pencarian",
     },
     card: {
+      description: {
+        showMore: "Lihat deskripsi lengkap",
+        showLess: "Tampilkan lebih sedikit",
+      },
       actions: {
         inCollection: "Sudah di koleksi Anda",
         addAnother: "Tambah lagi",

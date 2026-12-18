@@ -3103,6 +3103,10 @@ export const translations: typeof enTranslations = {
       results: "Resultados de la búsqueda",
     },
     card: {
+      description: {
+        showMore: "Ver descripción completa",
+        showLess: "Ver menos",
+      },
       actions: {
         inCollection: "En tu colección",
         addAnother: "Añadir otra",

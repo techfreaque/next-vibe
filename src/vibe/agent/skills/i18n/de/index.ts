@@ -3048,6 +3048,10 @@ export const translations: typeof enTranslations = {
       results: "Suchergebnisse",
     },
     card: {
+      description: {
+        showMore: "Ganze Beschreibung lesen",
+        showLess: "Weniger anzeigen",
+      },
       actions: {
         inCollection: "In deiner Sammlung",
         addAnother: "Weitere hinzufügen",
