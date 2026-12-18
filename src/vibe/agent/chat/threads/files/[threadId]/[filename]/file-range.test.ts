@@ -592,6 +592,48 @@ test("a missing file measures how far its id is from the closest stored id (prod
   }
 });
 
+test("an AI tool naming an id never stored in its own thread is answered, not an error (prod nQggUZqh)", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { OperationalOutcome } = await import(
+    "next-vibe/logger/operational-outcomes"
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const stem = storedFilename.slice(0, storedFilename.indexOf("."));
+    // Same length, no character in common: an id the model wrote itself.
+    const invented = [...stem]
+      .map((char) => (char === "-" ? "-" : char === "z" ? "y" : "z"))
+      .join("");
+    const missing = await ChatFileRepository.getFile(
+      { threadId, filename: `${invented}.png` },
+      user,
+      logger,
+      defaultLocale,
+      "ImageCrop",
+    );
+    expect(missing.failure).toBe("attachment-no-thread-or-metadata");
+    expect(error.mock.calls).toHaveLength(0);
+    const outcome = info.mock.calls.find(
+      ([message]) =>
+        message === OperationalOutcome.AI_TOOL_UNSTORED_FILE_ID_IN_OWN_THREAD,
+    );
+    expect(outcome?.[1]).toMatchObject({
+      namespaceListing: { callerOwnsAFile: true },
+      refusalDetail: { inProcessCaller: "ImageCrop" },
+    });
+  } finally {
+    error.mockRestore();
+    info.mockRestore();
+  }
+});
+
 test("a missing file records request context without storing credentials or the referrer", async () => {
   const { ChatFileRepository } = await import("./repository");
   const { scopedTranslation } = await import("./i18n");

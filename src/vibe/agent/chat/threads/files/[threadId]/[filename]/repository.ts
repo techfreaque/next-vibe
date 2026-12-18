@@ -693,36 +693,59 @@ export class ChatFileRepository {
                 ),
               ].slice(0, 5),
             };
-            logger.error(
-              "Chat file not found: no thread row and no file metadata",
-              {
-                storageType: agentEnv.CHAT_STORAGE_TYPE,
-                isPublic: user.isPublic,
-                isSkillAvatarNamespace:
-                  data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
-                referencedByStoredRecord,
-                namespaceListing: namespaceEvidence ?? "failed",
-                namespaceIsCallerLead:
-                  !!user.leadId &&
-                  data.threadId.toLowerCase() === user.leadId.toLowerCase(),
-                refusalDetail: {
-                  ...describeAttachmentRequest(request),
-                  attachmentTargetTag: await attachmentTargetTag(
-                    targetUrl,
-                    targetUrl,
-                  ),
-                  threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
-                  namespaceReferenceLookup:
-                    namespaceReferences === undefined
-                      ? "not-applicable"
-                      : namespaceReferences === null
-                        ? "failed"
-                        : "completed",
-                  ...(request ? {} : { inProcessCaller: boundedCaller }),
-                  fileExtension: knownFileExtension(data.filename),
-                },
+            // An AI tool (in process) named a file id in a thread where the
+            // caller's own files sit, and the id shares fewer than half its
+            // characters with every stored id of the same length: the model
+            // wrote an id that was never stored here, not a link we mangled.
+            // The tool answers it to use the exact link it was given, and the
+            // model's next call uses it (prod nQggUZqhZt5Gu3kb /
+            // cWRxS6g6y8Mljm7U 2026-12-18: crop_image, distance 26 and 28 of
+            // 36, the retry 11 s later cropped). A mangled copy (distance
+            // under half) or a namespace without the caller's files stays an
+            // error.
+            const requestedStemLength = fileStem(data.filename).length;
+            const modelInventedFileId =
+              !request &&
+              boundedCaller !== null &&
+              namespaceEvidence !== null &&
+              namespaceEvidence.callerOwnsAFile &&
+              namespaceEvidence.nearestFileIdDistance !== null &&
+              namespaceEvidence.nearestFileIdDistance * 2 > requestedStemLength;
+            (modelInventedFileId
+              ? logger.info.bind(
+                  logger,
+                  OperationalOutcome.AI_TOOL_UNSTORED_FILE_ID_IN_OWN_THREAD,
+                )
+              : logger.error.bind(
+                  logger,
+                  "Chat file not found: no thread row and no file metadata",
+                ))({
+              storageType: agentEnv.CHAT_STORAGE_TYPE,
+              isPublic: user.isPublic,
+              isSkillAvatarNamespace:
+                data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+              referencedByStoredRecord,
+              namespaceListing: namespaceEvidence ?? "failed",
+              namespaceIsCallerLead:
+                !!user.leadId &&
+                data.threadId.toLowerCase() === user.leadId.toLowerCase(),
+              refusalDetail: {
+                ...describeAttachmentRequest(request),
+                attachmentTargetTag: await attachmentTargetTag(
+                  targetUrl,
+                  targetUrl,
+                ),
+                threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                namespaceReferenceLookup:
+                  namespaceReferences === undefined
+                    ? "not-applicable"
+                    : namespaceReferences === null
+                      ? "failed"
+                      : "completed",
+                ...(request ? {} : { inProcessCaller: boundedCaller }),
+                fileExtension: knownFileExtension(data.filename),
               },
-            );
+            });
           }
           return {
             source: null,
