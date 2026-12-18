@@ -207,7 +207,10 @@ export function describeSupplierAccessRefusal(
 const proxyStatusSchema = z.object({
   data: proxyBodyStatusSchema.optional().catch(undefined),
   status: proxyBodyStatusSchema.optional().catch(undefined),
-  session: z.uuid().optional().catch(undefined),
+  // Any token: a non-UUID session (prod Hzv3qRDTYX3_bPWC / MPw93Ibbt7cNxVMY
+  // 2026-12-18) was dropped here and reported as "absent", so its receipt was
+  // lost. provider-receipts stores safe tokens and reports others malformed.
+  session: z.string().min(1).max(256).optional().catch(undefined),
   error: z.string().max(512).optional().catch(undefined),
   timeElapsed: z.number().nonnegative().optional().catch(undefined),
   solution: z

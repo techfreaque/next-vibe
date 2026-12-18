@@ -107,6 +107,27 @@ it("uses the temporary Scrappey session when the response has no request ID head
   });
 });
 
+it("stores a receipt for a Scrappey session that is not a UUID", async () => {
+  const session = `fixture-session-${crypto.randomUUID().slice(0, 8)}`;
+  const url = "https://example.test/non-uuid-session";
+  const fetchImpl = Object.assign(
+    mock(async () => Response.json({
+      session,
+      data: "success",
+      solution: { currentUrl: url, statusCode: 200, verified: true, response: "Fixture page" },
+    })),
+    { preconnect: globalThis.fetch.preconnect },
+  );
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  expect(await service.fetchRawHtml(url, withFetchProviderReceipts(fetchImpl, user, logger, false))).toMatchObject({
+    ok: true,
+  });
+  expect(await findFetchProviderReceipt("scrappey", session)).toMatchObject({
+    ownerType: "user",
+    ownerId: user.id,
+  });
+});
+
 it("says which identifiers a Scrappey answer lacked when none can be stored", async () => {
   const warn = mock<EndpointLogger["warn"]>();
   const watched: EndpointLogger = { ...logger, warn };
