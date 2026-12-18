@@ -85,6 +85,17 @@ export type MediaToolTiming =
       durationSeconds: number;
     }
   | {
+      /** Our own ffmpeg audio tools: sound track out of a video, audio cut. */
+      tool: "extract_video_audio" | "trim_audio";
+      loadMs: number;
+      probeMs: number;
+      encodeMs: number;
+      outputMs: number;
+      storeMs: number;
+      reencoded: boolean;
+      durationSeconds: number;
+    }
+  | {
       tool: "mux_video_audio";
       loadMs: number;
       probeMs: number;

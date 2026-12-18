@@ -25,6 +25,7 @@ import {
 
 import { DefaultFolderId } from "../../../core/execution-context";
 import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "../../audio-trim/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
 import { CORTEX_WRITE_ALIAS } from "../../cortex/constants";
@@ -41,6 +42,7 @@ import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
 import { VOICE_UPLOAD_ALIAS } from "../../text-to-speech/voices/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../video-audio-mux/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
@@ -546,12 +548,20 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
         `- \`${AUDIO_CONCAT_ALIAS}\` joins 2-50 of the user's MP3 clips into one file, in order (free). Send \`{"audioUrls":["<exact audioUrl 1>","<exact audioUrl 2>"]}\` in \`input\`. Use it after splitting a long text-to-speech job into parts.`,
       ],
       [
+        AUDIO_TRIM_ALIAS,
+        `- \`${AUDIO_TRIM_ALIAS}\` cuts one of the user's audio files (or a video's sound track) to a time range (free, no AI). Send \`{"inputAudioUrl":"<exact audioUrl>","startMs":12500,"endMs":95000}\` in \`input\` (either bound is optional; AAC/MP3 keep their codec by stream copy, accurate to ~25 ms; \`"reencode":true\` cuts to the exact millisecond; \`"format":"mp3"\` before ${AUDIO_CONCAT_ALIAS}).`,
+      ],
+      [
         IMAGE_AUDIO_VIDEO_ALIAS,
         `- \`${IMAGE_AUDIO_VIDEO_ALIAS}\` turns one image plus one audio file into an MP4 (the image stays on screen for the whole audio; no video model, free). Send \`{"imageUrl":"<exact imageUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`.`,
       ],
       [
         VIDEO_FRAME_ALIAS,
         `- \`${VIDEO_FRAME_ALIAS}\` saves one frame of the user's video as an image (free, no AI). Send \`{"videoUrl":"<exact videoUrl>"}\` in \`input\` for the last frame, \`"position":"first"\` for the first, or \`"timestamp":"0:14.9"\` for that moment. To continue a clip, pass the returned imageUrl to generate_video as \`frameReferences: [{"url":"<imageUrl>","role":"first"}]\`.`,
+      ],
+      [
+        VIDEO_AUDIO_EXTRACT_ALIAS,
+        `- \`${VIDEO_AUDIO_EXTRACT_ALIAS}\` saves the sound track of the user's video as an audio file (free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>"}\` in \`input\`; AAC/MP3 tracks are copied without quality loss, others become AAC .m4a. Add \`"format":"mp3"\` when the audio goes into ${AUDIO_CONCAT_ALIAS}.`,
       ],
       [
         VIDEO_CONCAT_ALIAS,

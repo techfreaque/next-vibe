@@ -433,7 +433,7 @@ function expectedMediaAttemptMs(
 
 /**
  * Our own ffmpeg tools (concat_video, trim_video, mux_video_audio,
- * image_audio_to_video) take time in proportion to the media they write, so
+ * image_audio_to_video, extract_video_audio, trim_audio) take time in proportion to the media they write, so
  * a flat SLOW_PHASE_MS reported normal runs as slow tool code (prod
  * 2026-12-18 LO7y: image_audio_to_video wrote a 1,106 s 1072x1920 video,
  * encode 25.7 s = 0.023 s per output second; QpaZ: concat_video re-encoded
@@ -444,6 +444,11 @@ function expectedMediaAttemptMs(
 const OWN_MEDIA_STILL_ENCODE_MS_PER_SECOND = 50;
 const OWN_MEDIA_REENCODE_MS_PER_SECOND = 1_200;
 const OWN_MEDIA_COPY_MS_PER_SECOND = 20;
+/**
+ * extract_video_audio / trim_audio re-encoding audio only: AAC and MP3 encode
+ * at 50x+ real time, so about twice 20 ms per output second.
+ */
+const OWN_MEDIA_AUDIO_ENCODE_MS_PER_SECOND = 40;
 /** concat_video rows recorded before durationSeconds: a generated clip's length. */
 const OWN_MEDIA_CLIP_SECONDS_FALLBACK = 10;
 const FULL_HD_PIXELS = 1920 * 1080;
@@ -477,6 +482,15 @@ export function expectedOwnMediaToolMs(
       return Math.round(
         SLOW_PHASE_MS +
           timing.durationSeconds * ownMediaMsPerSecond(timing.reencoded),
+      );
+    case "extract_video_audio":
+    case "trim_audio":
+      return Math.round(
+        SLOW_PHASE_MS +
+          timing.durationSeconds *
+            (timing.reencoded
+              ? OWN_MEDIA_AUDIO_ENCODE_MS_PER_SECOND
+              : OWN_MEDIA_COPY_MS_PER_SECOND),
       );
     case "mux_video_audio":
       return Math.round(
