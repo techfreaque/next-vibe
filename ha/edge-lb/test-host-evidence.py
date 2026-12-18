@@ -1967,6 +1967,49 @@ class Evidence(unittest.TestCase):
         self.assertEqual(reports[1]["message"], "HA DNS health removed node from rotation")
         self.assertNotIn("203.0.113.10", json.dumps(reports))
 
+    def test_docker_dns_row_says_whether_every_upstream_failed_the_query(self):
+        def dns_line(ts, port, server, name):
+            return {
+                "_SYSTEMD_UNIT": "docker.service",
+                "SYSLOG_IDENTIFIER": "dockerd",
+                "__REALTIME_TIMESTAMP": str(ts * 1_000_000),
+                "MESSAGE": (
+                    'time="2026-12-18T23:30:34Z" level=error msg="[resolver] failed to query external DNS server" '
+                    f'client-addr="udp:203.0.113.7:{port}" dns-server="udp:{server}:53" '
+                    f'error="read udp 203.0.113.7:{port}->{server}:53: i/o timeout" question=";{name}.\\tIN\\t AAAA"'
+                ),
+            }
+
+        entries = [
+            # One upstream timed out, dockerd went on to the next: recovered.
+            dns_line(101, 46065, "192.0.2.53", "mail.example.com"),
+            # All three upstreams failed the same query: the lookup failed.
+            dns_line(102, 50000, "192.0.2.53", "mx.example.net"),
+            dns_line(103, 50000, "198.51.100.53", "mx.example.net"),
+            dns_line(104, 50000, "203.0.113.53", "mx.example.net"),
+        ]
+        raw = "\n".join(json.dumps(e) for e in entries).encode()
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+        ), patch.object(host, "docker_dns_upstream_count", return_value=3):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_journald(db, db, {"HA_APP_CONTAINER": "next-vibe-app"}, {"node": "s1"}, 100, 120)
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+        by_message = {r["message"]: r for r in reports}
+        self.assertEqual(len(reports), 2)
+        recovered = by_message["Docker DNS resolver query failed"]
+        self.assertEqual(recovered["level"], "warn")
+        receipt = recovered["metadata"][0]["hostRuntimeReceipt"]
+        self.assertEqual(receipt["dnsOutcome"], "next-upstream-tried")
+        self.assertEqual(receipt["dnsUpstreams"], "3")
+        failed = by_message["Docker DNS resolver: every upstream failed a query"]
+        self.assertEqual(failed["level"], "error")
+        self.assertEqual(failed["metadata"][0]["occurrences"], 1)
+        serialized = json.dumps(reports)
+        for private in ("203.0.113.7", "example.com", "example.net", "192.0.2.53"):
+            self.assertNotIn(private, serialized)
+
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [
             # At exact start boundary -> excluded so adjacent windows never double-count

@@ -1871,6 +1871,65 @@ def journal_diagnostic_receipt(entry, app_container):
 READINESS_SHUTDOWN_WINDOW_US = 3_000_000
 
 
+DOCKER_DNS_CLIENT = re.compile(r'\bclient-addr="([^"]{1,80})"')
+DOCKER_DNS_SERVER = re.compile(r'\bdns-server="([^"]{1,80})"')
+DOCKER_DNS_QUESTION = re.compile(r'\bquestion="([^"]{1,300})"')
+HOST_RESOLV_CONFS = ("/run/systemd/resolve/resolv.conf", "/etc/resolv.conf")
+
+
+def docker_dns_upstream_count():
+    """Upstream servers dockerd's embedded resolver forwards to, in order."""
+    for path in HOST_RESOLV_CONFS:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                servers = [
+                    line.split()[1]
+                    for line in handle
+                    if line.startswith("nameserver") and len(line.split()) > 1
+                ]
+        except OSError:
+            continue
+        if servers:
+            return len(servers)
+    return None
+
+
+def docker_dns_failed_upstreams(raw):
+    """Distinct upstreams that failed per (client socket, question).
+
+    dockerd logs "failed to query external DNS server" once per upstream it
+    tried and moves on to the next one; the container's lookup failed only
+    when every configured upstream failed for the same query (prod
+    2026-12-18 23:30:34 S1: one 1.1.1.1 timeout, no app-side DNS error).
+    """
+    failed = {}
+    for line in raw.decode("utf-8", errors="replace").splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict):
+            continue
+        message = entry.get("MESSAGE")
+        if not isinstance(message, str) or "failed to query external DNS server" not in message:
+            continue
+        client = DOCKER_DNS_CLIENT.search(message)
+        server = DOCKER_DNS_SERVER.search(message)
+        question = DOCKER_DNS_QUESTION.search(message)
+        if client and server and question:
+            failed.setdefault((client.group(1), question.group(1)), set()).add(server.group(1))
+    return failed
+
+
+def docker_dns_query_key(entry):
+    message = entry.get("MESSAGE")
+    if not isinstance(message, str):
+        return None
+    client = DOCKER_DNS_CLIENT.search(message)
+    question = DOCKER_DNS_QUESTION.search(message)
+    return (client.group(1), question.group(1)) if client and question else None
+
+
 def readiness_shutdown_exits(raw, readiness_unit):
     """Microsecond timestamps of the readiness exec being killed (exit 137)."""
     exits = []
@@ -1924,6 +1983,9 @@ def collect_journald(db, private, env, cfg, start, end):
     end_us = end * 1_000_000
     groups = {}
     shutdown_exits = readiness_shutdown_exits(raw, f"ha-app-readiness@{app_container}.service")
+    dns_failures = docker_dns_failed_upstreams(raw)
+    dns_upstreams = docker_dns_upstream_count() if dns_failures else None
+    dns_reported = set()
     for line in raw.decode("utf-8", errors="replace").splitlines():
         if not line.strip():
             continue
@@ -1958,6 +2020,26 @@ def collect_journald(db, private, env, cfg, start, end):
             # (prod 2026-12-15 04:29:13, old container, r1215f swap). The edge
             # routed to the peer; no user saw it.
             continue
+        if message == "Docker DNS resolver query failed":
+            query = docker_dns_query_key(entry)
+            failed = len(dns_failures.get(query, ())) if query else 0
+            if query and dns_upstreams and failed >= dns_upstreams:
+                # Every upstream failed this query: the container's lookup
+                # got no answer. One row per query, not per upstream.
+                if query in dns_reported:
+                    continue
+                dns_reported.add(query)
+                level = "error"
+                message = "Docker DNS resolver: every upstream failed a query"
+                details = {**details, "dnsUpstreams": str(dns_upstreams)}
+            else:
+                # Fewer failed upstreams than configured: dockerd moved on to
+                # the next one. Unparsable lines stay "unknown".
+                details = {
+                    **details,
+                    "dnsOutcome": "next-upstream-tried" if query and dns_upstreams else "unknown",
+                    "dnsUpstreams": str(dns_upstreams or "unknown"),
+                }
         key = (level, message, source_unit, tuple(sorted(details.items())))
         count, first, last = groups.get(key, (0, timestamp, timestamp))
         groups[key] = (count + 1, min(timestamp, first), max(timestamp, last))
