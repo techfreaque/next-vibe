@@ -279,6 +279,9 @@ let pendingHandshake: {
   resumedFromBackgroundPark: boolean;
   wakeVisibleMs: number;
   wakeVisibleSince: number | null;
+  /** The tab hid while this upgrade was connecting, before any deadline
+   *  could fire: `refreshHandshakeDeadline` suspends it until the tab is back. */
+  hiddenBeforeDeadlineAt: number | null;
 } | null = null;
 let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
@@ -826,7 +829,8 @@ function updateDropVisibility(): void {
     if (
       pendingDrop !== null &&
       (pendingDrop.hiddenAtClose ||
-        noticeableDownMs < UNSEEN_OUTAGE_MAX_VISIBLE_MS) &&
+        noticeableDownMs < UNSEEN_OUTAGE_MAX_VISIBLE_MS ||
+        isSuspendedForegroundRetry(pendingDrop)) &&
       !pendingDrop.foregroundWakeRecoveryGranted &&
       !dropReported &&
       isTabVisible() &&
@@ -925,7 +929,30 @@ function noteHiddenStreamAttempt(
  * socket before the wake, so the outage is measured in visible-online time
  * like a visibility-held retry, and the wake gets the full recovery budget.
  */
+/**
+ * The only retry so far started in front, and the tab hid before even the
+ * shortest upgrade deadline: our own policy suspends that deadline while the
+ * tab is hidden, so the attempt can neither fail nor succeed until the wake
+ * (prod `PhBgxALrYEsYw4zo` 12-18 03:15: heartbeat close 4002 in front, the
+ * reconnect started 0.4 s later, the tab hid 1.2 s into it, and the drop
+ * check reported 60 s of wall time while hidden after 1.6 s visible).
+ */
+function isSuspendedForegroundRetry(drop: DropInfo): boolean {
+  const handshake = pendingHandshake;
+  return (
+    handshake !== null &&
+    handshake.visibleAtStart &&
+    !handshake.timedOut &&
+    handshake.hiddenBeforeDeadlineAt !== null &&
+    drop.backgroundStreamRetryUntil === null &&
+    failedHandshakesDuringDrop === 0
+  );
+}
+
 function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
+  if (isSuspendedForegroundRetry(drop)) {
+    return true;
+  }
   return (
     // A tab hidden right after the close counts too: under a second of
     // visible downtime (prod `uFAUD0NKlji0i3rS` 12-10 19:23: a park-resume
@@ -2612,6 +2639,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       resumedFromBackgroundPark && handshakeVisibleAtStart && isOnline()
         ? connectStartedAt
         : null,
+    hiddenBeforeDeadlineAt: null,
   };
   refreshHandshakeDeadline();
 
@@ -2942,6 +2970,17 @@ if (typeof document !== "undefined") {
   });
   addDocumentListener("visibilitychange", () => {
     lastVisibilityChangeAt = Date.now();
+    const connecting = pendingHandshake;
+    if (
+      connecting !== null &&
+      !isTabVisible() &&
+      connecting.visibleAtStart &&
+      !connecting.timedOut &&
+      connecting.hiddenBeforeDeadlineAt === null &&
+      lastVisibilityChangeAt - connecting.startedAt < FIRST_WAKE_HANDSHAKE_MS
+    ) {
+      connecting.hiddenBeforeDeadlineAt = lastVisibilityChangeAt;
+    }
     // Hidden tabs throttle timers on purpose; only a gap while visible is a
     // device suspend.
     if (lastLivenessTickAt !== null) {
