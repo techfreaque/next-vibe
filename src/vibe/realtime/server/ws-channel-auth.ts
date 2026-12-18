@@ -19,8 +19,9 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
-import { Methods } from "../../core/definition/enums";
-import { DefaultFolderId } from "../../core/execution-context";
+import { z } from "zod";
+
+import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -631,6 +632,48 @@ export async function describeGuestLeadMismatch(
 
 // ─── Channel authorization ────────────────────────────────────────────────────
 
+const flatKeyPartSchema = z.record(z.string(), z.string());
+const LEGACY_KEY_PARTS = /^-(\{[^{}]*\})(?:-(\{[^{}]*\}))?$/;
+
+/**
+ * Rebuild the descriptor an older chat tab omitted from its user channel:
+ * `user/{uid}/ws-<path>-<method>-{urlPathParams}[-{cacheKeyFields}]`. Only flat
+ * string records are accepted (the chat channels key on ids). Returns
+ * undefined for anything else, which keeps the descriptor-missing denial.
+ */
+function readLegacyChatDescriptor(
+  endpoint: CreateApiEndpointAny,
+  channel: string,
+  userId: string,
+  logger: EndpointLogger,
+): WsChannelDescriptor | undefined {
+  const base = buildUserWsChannel(endpoint, userId, {}, undefined, logger);
+  const match = LEGACY_KEY_PARTS.exec(channel.slice(base.length));
+  if (!match?.[1]) {
+    return undefined;
+  }
+  const readPart = (part: string): Record<string, string> | undefined => {
+    try {
+      const parsed = flatKeyPartSchema.safeParse(JSON.parse(part));
+      return parsed.success ? parsed.data : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const urlPathParams = readPart(match[1]);
+  const requestData = match[2] ? readPart(match[2]) : {};
+  if (!urlPathParams || !requestData) {
+    return undefined;
+  }
+  return {
+    endpointPath: endpoint.path,
+    method: endpoint.method,
+    urlPathParams,
+    requestData,
+  };
+}
+
+
 type WsChannelAccess =
   | { allowed: true; publicFolderRestricted?: true }
   | {
@@ -709,26 +752,20 @@ export async function authorizeWsChannel(
     if (!chatChannel) {
       return { allowed: true };
     }
-    // Older tabs subscribed to the signed-in background root without a
-    // descriptor. Rebuild that exact fixed channel from the authenticated ID.
-    // It still goes through endpoint permission and the folder resolver.
-    const { endpoint } = chatChannel.entry;
-    const backgroundRoot = { rootFolderId: DefaultFolderId.BACKGROUND };
-    if (
-      !suppliedDescriptor &&
-      !user.isPublic &&
-      endpoint.method === Methods.GET &&
-      endpoint.path.join("/") ===
-        "vibe/agent/chat/folder-contents/[rootFolderId]" &&
-      channel ===
-        buildUserWsChannel(endpoint, userId, backgroundRoot, undefined, logger)
-    ) {
-      legacyDescriptor = {
-        endpointPath: endpoint.path,
-        method: endpoint.method,
-        urlPathParams: backgroundRoot,
-        requestData: {},
-      };
+    // Tabs rendered before the chat channels required a descriptor (prod
+    // r1217j and older) still subscribe with the bare channel string. The
+    // client never re-renders them, so without this every such tab lost its
+    // thread and folder updates until a reload. Read the flat JSON key parts
+    // back into a descriptor: it only proposes. The canonical rebuild below
+    // must equal the requested channel byte for byte, and endpoint permission
+    // plus the folder/thread resolver still decide admission.
+    if (!suppliedDescriptor) {
+      legacyDescriptor = readLegacyChatDescriptor(
+        chatChannel.entry.endpoint,
+        channel,
+        userId,
+        logger,
+      );
     }
   } else if (!channel.startsWith("ws-")) {
     return { allowed: false, reason: "channel-format" };

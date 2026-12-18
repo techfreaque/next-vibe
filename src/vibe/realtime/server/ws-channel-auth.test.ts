@@ -732,13 +732,14 @@ describe("WebSocket browser session authorization", () => {
         expected: { allowed: false, reason: "identity-mismatch" },
       },
       {
-        user: loggedIn,
-        channel: buildUserWsChannel(endpoint, USER, params, { ...rootRequestData, subFolderId: THREAD }, logger),
-        expected: { allowed: false, reason: "descriptor-missing" },
-      },
-      {
         user: guest,
         channel: buildUserWsChannel(endpoint, LEAD, params, rootRequestData, logger),
+        expected: { allowed: false, reason: "sign-in-required" },
+      },
+      {
+        // Only flat id records are read back; anything else stays denied.
+        user: loggedIn,
+        channel: `${buildUserWsChannel(endpoint, USER, {}, undefined, logger)}-{"rootFolderId":{"x":1}}`,
         expected: { allowed: false, reason: "descriptor-missing" },
       },
     ];
@@ -746,6 +747,50 @@ describe("WebSocket browser session authorization", () => {
       expect(await authorizeWsChannel(user, channel, undefined, logger, defaultLocale))
         .toMatchObject(expected);
     }
+  });
+
+  it("authorizes a legacy thread messages channel through the thread resolver", async () => {
+    // Tabs from before the descriptor requirement (prod r1217j, 01:33Z 12-18:
+    // JEJbFBOApp44MuNJ, IQqW81xYcQVhBa8J) subscribe with the bare channel.
+    const messages = messagesEndpoints.GET;
+    const publicThread = "8e2f4b61-3c9a-4d7e-b1f0-6a5c2d8e9f13";
+    await pg.query(
+      "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
+      [publicThread, OTHER, DefaultFolderId.PUBLIC, ThreadModerationStatus.VISIBLE],
+    );
+    const threadChannel = (uid: string, rootFolderId: DefaultFolderId): string =>
+      buildUserWsChannel(messages, uid, { threadId: publicThread }, { rootFolderId }, logger);
+    expect(
+      await authorizeWsChannel(loggedIn, threadChannel(USER, DefaultFolderId.PUBLIC), undefined, logger, defaultLocale),
+    ).toEqual({ allowed: true, publicFolderRestricted: true });
+    // OTHER's private thread: the resolver refuses like with a descriptor.
+    const privateThread = "5d1c7a52-0d7e-4f8e-9a8c-3b6f1e2d4c71";
+    await pg.query(
+      "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
+      [privateThread, OTHER, DefaultFolderId.PRIVATE, ThreadModerationStatus.VISIBLE],
+    );
+    expect(
+      await authorizeWsChannel(
+        loggedIn,
+        buildUserWsChannel(messages, USER, { threadId: privateThread }, { rootFolderId: DefaultFolderId.PRIVATE }, logger),
+        undefined,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ allowed: false, reason: "resource-denied" });
+    expect(
+      await authorizeWsChannel(loggedIn, threadChannel(OTHER, DefaultFolderId.PUBLIC), undefined, logger, defaultLocale),
+    ).toMatchObject({ allowed: false, reason: "identity-mismatch" });
+    // Extra key parts never parse into a descriptor.
+    expect(
+      await authorizeWsChannel(
+        loggedIn,
+        `${threadChannel(USER, DefaultFolderId.PUBLIC)}-{"a":"b"}`,
+        undefined,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ allowed: false, reason: "descriptor-missing" });
   });
 
   it("reports which authorization gate denied the subscription", async () => {
