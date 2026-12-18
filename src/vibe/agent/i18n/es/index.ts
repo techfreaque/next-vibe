@@ -1493,8 +1493,6 @@ export const translations: typeof enTranslations = {
           "El modelo de razonamiento Qwen 3.6 Plus de Alibaba, con los rechazos eliminados, disponible en Venice. Uno de los modelos sin censura más potentes para código y análisis. Lee imágenes, usa herramientas y tiene contexto de 256K. Responde con libertad y conserva el entrenamiento y la perspectiva de Qwen. Para una visión política diferente, elige UncensoredLM. Cuesta más que los modelos Flash. Otra opción potente es GLM 5.3 Uncensored, con contexto de 1M y solo texto.",
         glm47FlashHeretic:
           "GLM 4.7 Flash con el comportamiento de rechazo eliminado mediante abliteración. Responde de frente, usa herramientas y cuesta pocos centavos por mensaje. Rápido para conversar sin censura y escribir ficción. Conserva el entrenamiento y la visión del GLM base. Flojo en análisis profundo. GLM 5.3 Flash Uncensored razona mejor y cuesta un poco más.",
-        glm53Abliterated:
-          "GLM 5.3 completo, con los rechazos eliminados de los pesos por Abliteration.ai. Razonamiento de primer nivel, herramientas y contexto de 1M. El modelo más potente de la familia. No rechaza, pero conserva el entrenamiento y el enfoque del GLM base.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash sin rechazos, de Abliteration.ai. MoE de 552B, razona a fondo, lee imágenes y llama herramientas. Ya no dice que no, pero conserva el enfoque propio de DeepSeek.",
         mimoV26FlashAbliterated:
@@ -1921,6 +1919,30 @@ export const translations: typeof enTranslations = {
           "La versión de Orca de Inkling 2 Mini, sin censura, interpreta imágenes, usa herramientas y razona con rapidez.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro sin censura, en la versión de Obliteratus, programa con herramientas y razona a partir de texto e imágenes.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 sin negativas. Lee imágenes, usa herramientas y puede razonar antes de responder.",
+        glm53Abliterated:
+          "GLM 5.3 sin negativas. Solo texto; siempre razona y usa herramientas para programar y analizar.",
+        glm53UncensoredTee:
+          "El GLM 5.3 sin censura de Phala se ejecuta en un enclave con atestación. Solo texto; siempre razona y usa herramientas.",
+        qwen38_27bHeabsy:
+          "El Qwen 3.8 27B abliterado de Heabsy para trabajar con texto, con herramientas, salida JSON y razonamiento opcional.",
+        qwen38_27bUncensoredTee:
+          "Un Qwen 3.8 27B ajustado sin censura que corre en un enclave con atestación. Lee imágenes, usa herramientas y puede razonar.",
+        qwen4AbliteratedRouterHub:
+          "El Qwen4 abliterado de RouterHub para textos largos, con herramientas y un razonamiento que puedes desactivar.",
+        gemma4ChimeraXHeretic:
+          "Un Gemma 4 ajustado para escritura creativa, diálogos expresivos y rol. Lee imágenes y usa herramientas.",
+        gemma4_31bGembrainHeretic:
+          "Un Gemma 4 31B ajustado por la comunidad para ficción y rol. Razona, lee imágenes y usa herramientas.",
+        gemma4_31bSdftHereticRp:
+          "Un Gemma 4 31B ajustado para rol y diálogos entre personajes. Lee imágenes, razona y usa herramientas.",
+        gemma4UncensoredTee:
+          "Gemma 4 sin censura en un enclave con atestación. Solo texto, con herramientas para programar y respuestas rápidas.",
+        abliteratedModel:
+          "El modelo multimodal de Abliteration AI sin negativas. Lee imágenes y razona, pero no usa herramientas.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Un Qwen3.5 9B pequeño, entrenado por DeepSeek V4 Pro en matemáticas y ciencias, sin negativas. Responde directamente.",
         inkling2Small:
           "El modelo de pesos abiertos de Thinking Machines Lab programa con herramientas y razona a partir de imágenes y texto.",
         qwenFlash:

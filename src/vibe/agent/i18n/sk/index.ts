@@ -1478,8 +1478,6 @@ export const translations: typeof enTranslations = {
           "Model Qwen 3.6 Plus od Alibaby s odstráneným odmietaním cez Venice. Patrí medzi najsilnejšie modely bez cenzúry na programovanie a analýzu. Spracúva obrázky, volá nástroje a má kontext 256 000 tokenov. Zachováva pohľad pôvodného modelu. Odlišný politický pohľad ponúka UncensoredLM. Stojí viac ako modely Flash. Ďalšou výkonnou možnosťou je GLM 5.3 Uncensored s kontextom 1 milión tokenov a textovým vstupom.",
         glm47FlashHeretic:
           "GLM 4.7 Flash s odstráneným odmietaním. Odpovedá rýchlo, volá nástroje a jedna správa stojí pár centov. Hodí sa na četovanie bez cenzúry aj tvorivé písanie. Tréning a pohľad základného GLM zostali rovnaké. Pri dôkladnej analýze je slabší. Novší a schopnejší GLM 5.3 Flash Uncensored stojí o niečo viac.",
-        glm53Abliterated:
-          "Plný GLM 5.3 s odmietaním odstráneným z váh od Abliteration.ai. Ponúka špičkové uvažovanie, volanie nástrojov a kontext 1 milión tokenov. Zachováva pohľad a rámec základného modelu GLM.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash bez odmietania od Abliteration.ai. Model MoE s 552 miliardami parametrov zvláda náročné uvažovanie, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Zachováva pohľad základného modelu DeepSeek.",
         mimoV26FlashAbliterated:
@@ -1903,6 +1901,30 @@ export const translations: typeof enTranslations = {
           "Necenzurovaný Inkling 2 Mini od Orcy rozumie obrázkom, používa nástroje a rýchlo uvažuje.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro v necenzurovanej verzii od Obliteratus pri programovaní používa nástroje a vyhodnocuje text aj obrázky.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 bez odmietnutí. Číta obrázky, používa nástroje a na požiadanie si odpoveď najprv premyslí.",
+        glm53Abliterated:
+          "GLM 5.3 bez odmietnutí. Len text; vždy uvažuje a pri programovaní a analýze používa nástroje.",
+        glm53UncensoredTee:
+          "Necenzurovaný GLM 5.3 od Phaly beží v izolovanom prostredí s atestáciou. Len text; vždy uvažuje a používa nástroje.",
+        qwen38_27bHeabsy:
+          "Qwen 3.8 27B od Heabsy bez odmietnutí na prácu s textom: nástroje, výstup v JSON a voliteľné uvažovanie.",
+        qwen38_27bUncensoredTee:
+          "Necenzurovaná verzia Qwen 3.8 27B v izolovanom prostredí s atestáciou. Číta obrázky, používa nástroje a vie uvažovať.",
+        qwen4AbliteratedRouterHub:
+          "Qwen4 od RouterHub bez odmietnutí na dlhé texty, s nástrojmi a uvažovaním, ktoré sa dá vypnúť.",
+        gemma4ChimeraXHeretic:
+          "Verzia Gemmy 4 na kreatívne písanie, živé dialógy a hranie rolí. Číta obrázky a používa nástroje.",
+        gemma4_31bGembrainHeretic:
+          "Komunitná verzia Gemmy 4 31B na fikciu a hranie rolí. Uvažuje, číta obrázky a používa nástroje.",
+        gemma4_31bSdftHereticRp:
+          "Verzia Gemmy 4 31B stavaná na hranie rolí a dialógy postáv. Číta obrázky, uvažuje a používa nástroje.",
+        gemma4UncensoredTee:
+          "Necenzurovaná Gemma 4 v izolovanom prostredí s atestáciou. Len text, s nástrojmi na kód a rýchle odpovede.",
+        abliteratedModel:
+          "Multimodálny model od Abliteration AI bez odmietnutí. Číta obrázky a uvažuje, ale nepoužíva nástroje.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Malý Qwen3.5 9B, ktorého DeepSeek V4 Pro naučil matematiku a prírodné vedy, bez odmietnutí. Odpovedá priamo.",
         inkling2Small:
           "Model s otvorenými váhami od Thinking Machines Lab. Pri programovaní používa nástroje a dokáže uvažovať na základe obrázkov aj textu.",
         qwenFlash:

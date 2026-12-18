@@ -1479,8 +1479,6 @@ export const translations: typeof enTranslations = {
           "Le modèle de raisonnement Qwen 3.6 Plus d'Alibaba, refus retirés, servi par Venice. L'un des meilleurs codeurs et analystes de la gamme non censurée. Lit les images, appelle des outils, contexte de 256K. Il ne refuse plus, mais l'entraînement et la vision du monde de Qwen restent ; pour un autre regard sur la politique, UncensoredLM a le sien. Plus cher que les modèles Flash. GLM 5.3 Uncensored est l'autre poids lourd, avec un contexte de 1M mais texte uniquement.",
         glm47FlashHeretic:
           "Un GLM 4.7 Flash ablitéré : le comportement de refus a été retiré, il répond au lieu de faire la leçon. Quelques centimes par message, rapide, appelle des outils, bien pour le chat sans censure et l'écriture créative. Même entraînement, même vision du monde que le GLM de base : il arrête juste d'esquiver. Faible en analyse approfondie. GLM 5.3 Flash Uncensored est le choix non censuré plus récent et plus intelligent, pour un peu plus cher.",
-        glm53Abliterated:
-          "GLM 5.3 complet, refus retirés directement des poids par Abliteration.ai. Raisonnement de pointe, outils, contexte de 1M. Le poids lourd. Aucun refus, mais l'entraînement et le cadrage du GLM de base demeurent.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash sans refus, par Abliteration.ai. MoE de 552B, raisonne en profondeur, lit les images, appelle des outils. Contexte de 1M. Il ne dit plus non ; le cadrage propre à DeepSeek reste.",
         mimoV26FlashAbliterated:
@@ -1907,6 +1905,30 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini dans la version non censurée d’Orca analyse les images, appelle des outils et raisonne rapidement.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro dans la version non censurée d’Obliteratus écrit du code avec des outils et raisonne sur le texte et les images.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 débarrassé de ses refus. Il lit les images, appelle des outils et peut réfléchir avant de répondre.",
+        glm53Abliterated:
+          "GLM 5.3 débarrassé de ses refus. Texte uniquement ; il raisonne toujours et appelle des outils pour coder et analyser.",
+        glm53UncensoredTee:
+          "Le GLM 5.3 non censuré de Phala tourne dans une enclave attestée. Texte uniquement ; il raisonne toujours et appelle des outils.",
+        qwen38_27bHeabsy:
+          "Le Qwen 3.8 27B abliteré de Heabsy pour le texte, avec appels d’outils, sortie JSON et raisonnement à la demande.",
+        qwen38_27bUncensoredTee:
+          "Une version non censurée de Qwen 3.8 27B dans une enclave attestée. Elle lit les images, appelle des outils et peut raisonner.",
+        qwen4AbliteratedRouterHub:
+          "Le Qwen4 abliteré de RouterHub pour les longs textes, avec appels d’outils et un raisonnement que vous pouvez couper.",
+        gemma4ChimeraXHeretic:
+          "Une variante de Gemma 4 pour l’écriture créative, les dialogues vivants et le jeu de rôle. Elle lit les images et appelle des outils.",
+        gemma4_31bGembrainHeretic:
+          "Une variante communautaire de Gemma 4 31B pour la fiction et le jeu de rôle. Elle raisonne, lit les images et appelle des outils.",
+        gemma4_31bSdftHereticRp:
+          "Une variante de Gemma 4 31B conçue pour le jeu de rôle et les dialogues de personnages. Elle lit les images, raisonne et appelle des outils.",
+        gemma4UncensoredTee:
+          "Gemma 4 non censuré dans une enclave attestée. Texte uniquement, avec appels d’outils pour coder et répondre vite.",
+        abliteratedModel:
+          "Le modèle multimodal d’Abliteration AI débarrassé de ses refus. Il lit les images et raisonne, mais n’appelle pas d’outils.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Un petit Qwen3.5 9B formé par DeepSeek V4 Pro aux maths et aux sciences, sans refus. Il répond directement.",
         inkling2Small:
           "Le modèle à poids ouverts de Thinking Machines Lab sait coder avec des outils et raisonner à partir d’images ou de texte.",
         qwenFlash:

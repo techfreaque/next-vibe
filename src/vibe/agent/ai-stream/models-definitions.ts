@@ -189,6 +189,18 @@ export enum ChatModelId {
   INKLING_2_SMALL = "inkling-2-small",
   INKLING_2_MINI_ORCA = "inkling-2-mini-orca",
   KIMI_K3_1_PRO_OBLITERATUS = "kimi-k3.1-pro-obliteratus",
+  APEX_FLASH_1_ABLITERATED = "apex-flash-1-abliterated",
+  GLM_5_3_ABLITERATED = "glm-5.3-abliterated",
+  GLM_5_3_UNCENSORED_TEE = "glm-5.3-uncensored-tee",
+  QWEN_3_8_27B_HEABSY = "qwen3.8-27b-abliterated-heabsy",
+  QWEN_3_8_27B_UNCENSORED_TEE = "qwen3.8-27b-uncensored-tee",
+  QWEN4_ABLITERATED_ROUTERHUB = "qwen4-abliterated-routerhub",
+  GEMMA_4_CHIMERA_X_HERETIC = "gemma-4-26b-chimera-x-heretic",
+  GEMMA_4_31B_GEMBRAIN_HERETIC = "gemma-4-31b-gembrain-heretic",
+  GEMMA_4_31B_SDFT_HERETIC_RP = "gemma-4-31b-sdft-heretic-rp",
+  GEMMA_4_UNCENSORED_TEE = "gemma-4-26b-uncensored-tee",
+  ABLITERATED_MODEL = "abliterated-model",
+  DEEPSEEK_V4_PRO_QWEN_3_5_9B_HERETIC = "deepseek-v4-pro-qwen3.5-9b-heretic",
   QWEN_FLASH = "qwen-flash",
   SUPERGEMMA_4_26B = "supergemma4-26b-uncensored",
   DEEPSEEK_V4_1_FLASH_CSF = "deepseek-v4.1-flash-1017-abliterated-csf",
@@ -648,6 +660,17 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.8018, // updated: 2026-12-04 from unbottled.ai
         outputTokenCost: 2.4053, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.441, // updated: 2026-12-04 from unbottled.ai
+      },
+      {
+        id: ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "xiaomi/mimo-v2.6-flash-uncensored",
+        inputs: ["text"],
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.5, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.5, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.1995, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
     utilities: [
@@ -8203,6 +8226,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 2.1167, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.0133, // updated: 2026-12-04 from unbottled.ai
       },
+      {
+        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.33, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.32, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.011, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
+      },
     ],
     utilities: [
       ModelUtility.LEGACY,
@@ -8714,6 +8747,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 4.9389, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.2406, // updated: 2026-12-04 from unbottled.ai
       },
+      {
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "astorias/kimi-k3.1-pro-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 10, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.4, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-18 from nano-gpt-api
+      },
     ],
     utilities: [
       ModelUtility.UNCENSORED,
@@ -9213,6 +9256,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.12, // updated: 2026-12-06 from openuncensored-api
         outputTokenCost: 0.6, // updated: 2026-12-06 from openuncensored-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openuncensored-api
+      },
+      {
+        id: ChatModelId.QWEN_4_35B_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "qwen/qwen4-35b-a3b-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.2, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.2, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.02, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
     utilities: [
@@ -9914,6 +9967,27 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 0.45, // updated: 2026-12-16 from uncensored-ai-api
         maxOutputTokens: 262144, // updated: 2026-12-16 from uncensored-ai-api
       },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "heabsy/deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.99, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.009, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "dealignai/deepseek-v4.1-flash-1214-uncensored",
+        inputs: ["text"],
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.6, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-18 from nano-gpt-api
+      },
     ],
     utilities: [
       ModelUtility.UNCENSORED,
@@ -10006,6 +10080,418 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
     features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.APEX_FLASH_1_ABLITERATED]: {
+    name: "Apex Flash 1 Abliterated",
+    by: "zAi",
+    description: "chat.models.descriptions.apexFlash1Abliterated",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.APEX_FLASH_1_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "z-ai/glm-5.3-flash-apex-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.5, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.075, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_3_ABLITERATED]: {
+    name: "GLM 5.3 Abliterated",
+    by: "zAi",
+    description: "chat.models.descriptions.glm53Abliterated",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_3_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "z-ai/glm-5.3-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.429, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.452, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.165, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_3_UNCENSORED_TEE]: {
+    name: "GLM 5.3 Uncensored TEE",
+    by: "zAi",
+    description: "chat.models.descriptions.glm53UncensoredTee",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_3_UNCENSORED_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/glm-5.3-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.4, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 4.4, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.26, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.QWEN_3_8_27B_HEABSY]: {
+    name: "Qwen 3.8 27B Abliterated (Heabsy)",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen38_27bHeabsy",
+    parameterCount: 27,
+    contextWindow: 1048576, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN_3_8_27B_HEABSY,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "heabsy/qwen3.8-27b-uncensored-fast",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 3, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.22, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 235929, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.QWEN_3_8_27B_UNCENSORED_TEE]: {
+    name: "Qwen 3.8 27B Uncensored TEE",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen38_27bUncensoredTee",
+    parameterCount: 27,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN_3_8_27B_UNCENSORED_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/qwen3.8-27b-uncensored-fp8",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.06, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.5, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.QWEN4_ABLITERATED_ROUTERHUB]: {
+    name: "Qwen4 Abliterated (RouterHub)",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen4AbliteratedRouterHub",
+    parameterCount: undefined,
+    contextWindow: 1000000, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN4_ABLITERATED_ROUTERHUB,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "routerhub/qwen4-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.25, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 1.5, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.025, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.GEMMA_4_CHIMERA_X_HERETIC]: {
+    name: "Gemma 4 26B Chimera X Heretic",
+    by: "google",
+    description: "chat.models.descriptions.gemma4ChimeraXHeretic",
+    parameterCount: 26,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-googlegemini",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMMA_4_CHIMERA_X_HERETIC,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "gemma-4-26b-a4b-it-chimeraxheretic",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.12, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.38, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.06, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CREATIVE,
+      ModelUtility.ROLEPLAY,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: {
+    name: "Gemma 4 31B Gembrain Uncensored Heretic",
+    by: "google",
+    description: "chat.models.descriptions.gemma4_31bGembrainHeretic",
+    parameterCount: 31,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-googlegemini",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "Gemma-4-31B-Gembrain-uncensored-heretic",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.306, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.306, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.153, // updated: 2026-12-18 from nano-gpt-api
+        // NanoGPT lists no limit for this id; its hosts (Aoru, ArliAI) cap
+        // their other Gemma 4 31B fine-tunes at 32,768.
+        maxOutputTokens: 32768,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CREATIVE,
+      ModelUtility.ROLEPLAY,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: {
+    name: "Gemma 4 31B SDFT Heretic RP",
+    by: "google",
+    description: "chat.models.descriptions.gemma4_31bSdftHereticRp",
+    parameterCount: 31,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-googlegemini",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "Gemma-4-31B-SDFT-Heretic-RP",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.306, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.306, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.153, // updated: 2026-12-18 from nano-gpt-api
+        // NanoGPT lists no limit for this id; its hosts (Aoru, ArliAI) cap
+        // their other Gemma 4 31B fine-tunes at 32,768.
+        maxOutputTokens: 32768,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.ROLEPLAY,
+      ModelUtility.CREATIVE,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.GEMMA_4_UNCENSORED_TEE]: {
+    name: "Gemma 4 26B Uncensored TEE",
+    by: "google",
+    description: "chat.models.descriptions.gemma4UncensoredTee",
+    parameterCount: 26,
+    contextWindow: 65536, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-googlegemini",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMMA_4_UNCENSORED_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/gemma-4-26b-a4b-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.7, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.05, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.ABLITERATED_MODEL]: {
+    name: "Abliterated Model (Abliteration AI)",
+    by: "abliterationAI",
+    description: "chat.models.descriptions.abliteratedModel",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-18 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.ABLITERATED_MODEL,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "abliteration-ai/abliterated-model",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 3, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 262134, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: false },
+  },
+  [ChatModelId.DEEPSEEK_V4_PRO_QWEN_3_5_9B_HERETIC]: {
+    name: "DeepSeek V4 Pro Qwen3.5 9B Heretic",
+    by: "alibaba",
+    description: "chat.models.descriptions.deepseekV4ProQwen35_9bHeretic",
+    parameterCount: 9,
+    contextWindow: 32768, // updated: 2026-12-18 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_V4_PRO_QWEN_3_5_9B_HERETIC,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel:
+          "xtools-at/deepseek-v4-pro-qwen3.5-9b-uncensored-heretic",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.28, // updated: 2026-12-18 from nano-gpt-api
+        outputTokenCost: 0.28, // updated: 2026-12-18 from nano-gpt-api
+        cacheReadTokenCost: 0.14, // updated: 2026-12-18 from nano-gpt-api
+        maxOutputTokens: 8192, // updated: 2026-12-18 from nano-gpt-api
+      },
+    ],
+    utilities: [ModelUtility.UNCENSORED, ModelUtility.CHAT, ModelUtility.FAST],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: false },
   },
 };
 

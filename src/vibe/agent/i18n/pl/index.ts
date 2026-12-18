@@ -1453,8 +1453,6 @@ export const translations: typeof enTranslations = {
           "Model rozumujący Qwen 3.6 Plus od Alibaby bez odmów, dostarczany przez Venice. Jeden z najmocniejszych programistów i analityków wśród modeli bez cenzury. Czyta obrazy, wywołuje narzędzia, 256K kontekstu. Już nie odmawia, ale trening i światopogląd Qwena zostają; po inne spojrzenie na politykę sięgnij po UncensoredLM, który ma własne. Droższy od modeli flash. Drugi ciężki zawodnik to GLM 5.3 Uncensored: 1M kontekstu, ale tylko tekst.",
         glm47FlashHeretic:
           "Abliterowany GLM 4.7 Flash: odmowy usunięte, więc odpowiada zamiast prawić kazania. Grosze za wiadomość, szybki, obsługuje narzędzia, dobry do rozmów bez cenzury i pisania twórczego. Ten sam trening i światopogląd co bazowy GLM: po prostu przestał się wykręcać. Słaby w głębokiej analizie. GLM 5.3 Flash Uncensored to nowszy i bystrzejszy wybór bez cenzury, trochę droższy.",
-        glm53Abliterated:
-          "Pełny GLM 5.3, któremu Abliteration.ai wycięło odmowy prosto z wag. Czołowe rozumowanie, narzędzia, kontekst 1M. Najcięższy kaliber. Odmów brak, ale trening i spojrzenie bazowego GLM zostają.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash bez odmów od Abliteration.ai. MoE 552B, mocne rozumowanie, rozumie obrazy, używa narzędzi. Kontekst 1M. Przestaje mówić nie, ale spojrzenie DeepSeeka zostaje.",
         mimoV26FlashAbliterated:
@@ -1876,6 +1874,30 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini w wersji Orca bez cenzury analizuje obrazy, wywołuje narzędzia i szybko rozumuje.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro bez cenzury w wersji Obliteratus programuje z użyciem narzędzi i rozumuje na podstawie tekstu i obrazów.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 bez odmów. Czyta obrazy, używa narzędzi i na życzenie przemyśli odpowiedź, zanim ją poda.",
+        glm53Abliterated:
+          "GLM 5.3 bez odmów. Tylko tekst; zawsze rozumuje i używa narzędzi przy programowaniu i analizie.",
+        glm53UncensoredTee:
+          "Nieocenzurowany GLM 5.3 od Phali działa w środowisku izolowanym z atestacją. Tylko tekst; zawsze rozumuje i używa narzędzi.",
+        qwen38_27bHeabsy:
+          "Qwen 3.8 27B od Heabsy z usuniętymi odmowami, do pracy z tekstem: narzędzia, odpowiedzi w JSON i opcjonalne rozumowanie.",
+        qwen38_27bUncensoredTee:
+          "Nieocenzurowana wersja Qwen 3.8 27B w środowisku izolowanym z atestacją. Czyta obrazy, używa narzędzi i potrafi rozumować.",
+        qwen4AbliteratedRouterHub:
+          "Qwen4 od RouterHub z usuniętymi odmowami, do długich tekstów, z narzędziami i rozumowaniem, które można wyłączyć.",
+        gemma4ChimeraXHeretic:
+          "Wersja Gemmy 4 do pisania kreatywnego, wyrazistych dialogów i roleplayu. Czyta obrazy i używa narzędzi.",
+        gemma4_31bGembrainHeretic:
+          "Społecznościowa wersja Gemmy 4 31B do fikcji i roleplayu. Rozumuje, czyta obrazy i używa narzędzi.",
+        gemma4_31bSdftHereticRp:
+          "Wersja Gemmy 4 31B stworzona do roleplayu i dialogów postaci. Czyta obrazy, rozumuje i używa narzędzi.",
+        gemma4UncensoredTee:
+          "Nieocenzurowana Gemma 4 w środowisku izolowanym z atestacją. Tylko tekst, z narzędziami do kodu i szybkich odpowiedzi.",
+        abliteratedModel:
+          "Multimodalny model Abliteration AI bez odmów. Czyta obrazy i rozumuje, ale nie używa narzędzi.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Mały Qwen3.5 9B uczony przez DeepSeek V4 Pro matematyki i nauk ścisłych, bez odmów. Odpowiada od razu.",
         inkling2Small:
           "Model o otwartych wagach od Thinking Machines Lab. Programuje z użyciem narzędzi i rozwiązuje zadania na podstawie obrazów i tekstu.",
         qwenFlash:

@@ -1470,8 +1470,6 @@ export const translations = {
           "Alibaba's Qwen 3.6 Plus reasoning model with the refusals removed, served by Venice. One of the strongest coders and analysts in the uncensored set. Reads images, calls tools, 256K context. It no longer refuses, but Qwen's training and worldview stay; for a different take on politics, UncensoredLM has its own. Costs more than the flash models. GLM 5.3 Uncensored is the other heavy hitter, with 1M context but text only.",
         glm47FlashHeretic:
           "An abliterated GLM 4.7 Flash: refusal behavior stripped out, so it answers instead of lecturing. Pennies per message, fast, calls tools, good for uncensored chat and creative writing. Same training, same worldview as base GLM: it just stops dodging. Weak at deep analysis. GLM 5.3 Flash Uncensored is the newer, smarter uncensored pick for a bit more.",
-        glm53Abliterated:
-          "Full GLM 5.3 with the refusals cut out of the weights by Abliteration.ai. Frontier reasoning, tools, 1M context. The heavy hitter. No refusals, but base GLM's training and framing remain.",
         deepseekV41FlashAbliterated:
           "Abliteration.ai's refusal-free DeepSeek V4.1 Flash. 552B MoE, reasons hard, reads images, calls tools. 1M context. It stops saying no; DeepSeek's own framing stays.",
         mimoV26FlashAbliterated:
@@ -1896,6 +1894,30 @@ export const translations = {
           "Orca’s uncensored Inkling 2 Mini handles images, tool calls and quick reasoning.",
         kimiK31ProObliteratus:
           "Obliteratus’s uncensored Kimi K3.1 Pro for coding with tools and reasoning from text and images.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 with its refusals removed. It reads images, calls tools and can reason before it answers.",
+        glm53Abliterated:
+          "GLM 5.3 with its refusals removed. Text only; it always reasons and calls tools for coding and analysis.",
+        glm53UncensoredTee:
+          "Phala’s uncensored GLM 5.3 runs in an attested enclave. Text only; it always reasons and calls tools.",
+        qwen38_27bHeabsy:
+          "Heabsy’s abliterated Qwen 3.8 27B for text work, with tool calls, JSON output and optional reasoning.",
+        qwen38_27bUncensoredTee:
+          "An uncensored Qwen 3.8 27B fine-tune in an attested enclave. It reads images, calls tools and can reason.",
+        qwen4AbliteratedRouterHub:
+          "RouterHub’s abliterated Qwen4 for long text work, with tool calls and reasoning you can switch off.",
+        gemma4ChimeraXHeretic:
+          "A Gemma 4 fine-tune for creative writing, expressive dialogue and roleplay. It reads images and calls tools.",
+        gemma4_31bGembrainHeretic:
+          "A community Gemma 4 31B fine-tune for fiction and roleplay. It reasons, reads images and calls tools.",
+        gemma4_31bSdftHereticRp:
+          "A Gemma 4 31B fine-tune built for roleplay and character dialogue. It reads images, reasons and calls tools.",
+        gemma4UncensoredTee:
+          "Uncensored Gemma 4 in an attested enclave. Text only, with tool calls for coding and quick answers.",
+        abliteratedModel:
+          "Abliteration AI’s multimodal model with its refusals removed. It reads images and reasons but cannot call tools.",
+        deepseekV4ProQwen35_9bHeretic:
+          "A small Qwen3.5 9B taught by DeepSeek V4 Pro on math and science, with its refusals removed. It answers directly.",
         inkling2Small:
           "Thinking Machines Lab’s open-weight model for coding with tools and reasoning from images as well as text.",
         qwenFlash:

@@ -1483,8 +1483,6 @@ export const translations: typeof enTranslations = {
           "Qwen 3.6 Plus, model penalaran Alibaba, tersedia di Venice dengan perilaku penolakan yang sudah dihapus. Termasuk yang paling andal untuk pemrograman dan analisis di jajaran tanpa sensor. Membaca gambar dan memanggil alat, dengan konteks 256K. Pelatihan dan sudut pandang Qwen tetap sama. Untuk pandangan politik berbeda, pilih UncensoredLM. Biayanya di atas model Flash. GLM 5.3 Uncensored juga andal, dengan konteks 1M dan masukan teks saja.",
         glm47FlashHeretic:
           "GLM 4.7 Flash yang sudah melalui ablasi untuk menghapus perilaku menolak. Responsnya cepat dan murah per pesan, mendukung panggilan alat, serta cocok untuk obrolan tanpa sensor dan penulisan kreatif. Pelatihan dan sudut pandangnya tetap mengikuti GLM dasar. Kurang cocok untuk analisis mendalam. GLM 5.3 Flash Uncensored adalah pilihan tanpa sensor yang lebih baru dan lebih cerdas dengan biaya sedikit lebih tinggi.",
-        glm53Abliterated:
-          "GLM 5.3 versi penuh dengan perilaku menolak yang dihapus dari bobot model oleh Abliteration.ai. Penalaran papan atas, panggilan alat, dan konteks 1M. Model ini menjawab tanpa menolak sambil tetap mengikuti pelatihan dan sudut pandang GLM dasar.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash dari Abliteration.ai yang sudah dilatih agar tidak menolak. Arsitektur MoE 552B dengan penalaran mendalam, pembacaan gambar, panggilan alat, dan konteks 1M. Sudut pandang DeepSeek tetap dipertahankan.",
         mimoV26FlashAbliterated:
@@ -1911,6 +1909,30 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini versi Orca tanpa sensor bisa membaca gambar, memanggil alat, dan bernalar cepat.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro versi Obliteratus tanpa sensor bisa memakai alat untuk menulis kode dan bernalar dari teks maupun gambar.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 tanpa penolakan. Bisa membaca gambar, memakai alat, dan berpikir dulu sebelum menjawab.",
+        glm53Abliterated:
+          "GLM 5.3 tanpa penolakan. Hanya teks; selalu bernalar dan memakai alat untuk coding dan analisis.",
+        glm53UncensoredTee:
+          "GLM 5.3 tanpa sensor dari Phala berjalan di enklave yang terverifikasi. Hanya teks; selalu bernalar dan memakai alat.",
+        qwen38_27bHeabsy:
+          "Qwen 3.8 27B versi abliterated dari Heabsy untuk kerja teks, dengan pemanggilan alat, keluaran JSON, dan penalaran opsional.",
+        qwen38_27bUncensoredTee:
+          "Qwen 3.8 27B tanpa sensor yang berjalan di enklave terverifikasi. Bisa membaca gambar, memakai alat, dan bernalar.",
+        qwen4AbliteratedRouterHub:
+          "Qwen4 versi abliterated dari RouterHub untuk teks panjang, dengan pemanggilan alat dan penalaran yang bisa dimatikan.",
+        gemma4ChimeraXHeretic:
+          "Gemma 4 hasil fine-tune untuk menulis kreatif, dialog yang hidup, dan roleplay. Bisa membaca gambar dan memakai alat.",
+        gemma4_31bGembrainHeretic:
+          "Gemma 4 31B hasil fine-tune komunitas untuk fiksi dan roleplay. Bisa bernalar, membaca gambar, dan memakai alat.",
+        gemma4_31bSdftHereticRp:
+          "Gemma 4 31B hasil fine-tune untuk roleplay dan dialog antar karakter. Bisa membaca gambar, bernalar, dan memakai alat.",
+        gemma4UncensoredTee:
+          "Gemma 4 tanpa sensor di enklave terverifikasi. Hanya teks, dengan pemanggilan alat untuk coding dan jawaban cepat.",
+        abliteratedModel:
+          "Model multimodal Abliteration AI tanpa penolakan. Bisa membaca gambar dan bernalar, tetapi tidak memakai alat.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Qwen3.5 9B kecil yang dilatih DeepSeek V4 Pro di matematika dan sains, tanpa penolakan. Langsung menjawab.",
         inkling2Small:
           "Model berbobot terbuka dari Thinking Machines Lab ini bisa menulis kode dengan alat dan menalar dari gambar serta teks.",
         qwenFlash:

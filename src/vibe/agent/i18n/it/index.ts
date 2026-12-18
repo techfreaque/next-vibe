@@ -1491,8 +1491,6 @@ export const translations: typeof enTranslations = {
           "Il modello di ragionamento Qwen 3.6 Plus di Alibaba, con i rifiuti rimossi, su Venice. Tra i modelli senza censura più forti per codice e analisi. Legge immagini, usa strumenti e ha 256K di contesto. Risponde liberamente e conserva l’addestramento e la prospettiva di Qwen. Per una lettura politica diversa scegli UncensoredLM. Costa più dei modelli Flash. L’altra opzione potente è GLM 5.3 Uncensored, con 1M di contesto e solo testo.",
         glm47FlashHeretic:
           "GLM 4.7 Flash con il comportamento di rifiuto rimosso tramite abliterazione. Risponde direttamente, usa strumenti e costa pochi spiccioli a messaggio. Rapido per la chat senza censura e la scrittura creativa. Conserva l’addestramento e la visione del GLM di base. Debole nell’analisi approfondita. GLM 5.3 Flash Uncensored ragiona meglio e costa poco di più.",
-        glm53Abliterated:
-          "GLM 5.3 completo, con i rifiuti eliminati dai pesi da Abliteration.ai. Ragionamento da modello di frontiera, strumenti, contesto da 1M. Il pezzo da novanta. Niente rifiuti, ma addestramento e impostazione del GLM di base restano.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash senza rifiuti, firmato Abliteration.ai. MoE da 552B, ragiona a fondo, legge immagini, usa strumenti. Contesto da 1M. Smette di dire no; l’impostazione di DeepSeek resta.",
         mimoV26FlashAbliterated:
@@ -1918,6 +1916,30 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini di Orca, senza censura, interpreta le immagini, usa strumenti e ragiona in fretta.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro nella versione senza censura di Obliteratus programma con gli strumenti e ragiona su testi e immagini.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 senza rifiuti. Legge le immagini, usa gli strumenti e può ragionare prima di rispondere.",
+        glm53Abliterated:
+          "GLM 5.3 senza rifiuti. Solo testo; ragiona sempre e usa gli strumenti per programmare e analizzare.",
+        glm53UncensoredTee:
+          "Il GLM 5.3 senza censura di Phala gira in un enclave attestato. Solo testo; ragiona sempre e usa gli strumenti.",
+        qwen38_27bHeabsy:
+          "Il Qwen 3.8 27B abliterato di Heabsy per lavorare sul testo, con strumenti, output JSON e ragionamento facoltativo.",
+        qwen38_27bUncensoredTee:
+          "Una versione senza censura di Qwen 3.8 27B in un enclave attestato. Legge le immagini, usa gli strumenti e sa ragionare.",
+        qwen4AbliteratedRouterHub:
+          "Il Qwen4 abliterato di RouterHub per testi lunghi, con strumenti e un ragionamento che puoi disattivare.",
+        gemma4ChimeraXHeretic:
+          "Una versione di Gemma 4 per scrittura creativa, dialoghi espressivi e gioco di ruolo. Legge le immagini e usa gli strumenti.",
+        gemma4_31bGembrainHeretic:
+          "Una versione di Gemma 4 31B creata dalla community per narrativa e gioco di ruolo. Ragiona, legge immagini e usa strumenti.",
+        gemma4_31bSdftHereticRp:
+          "Una versione di Gemma 4 31B pensata per gioco di ruolo e dialoghi tra personaggi. Legge immagini, ragiona e usa strumenti.",
+        gemma4UncensoredTee:
+          "Gemma 4 senza censura in un enclave attestato. Solo testo, con strumenti per programmare e risposte rapide.",
+        abliteratedModel:
+          "Il modello multimodale di Abliteration AI senza rifiuti. Legge le immagini e ragiona, ma non usa strumenti.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Un piccolo Qwen3.5 9B addestrato da DeepSeek V4 Pro su matematica e scienze, senza rifiuti. Risponde subito.",
         inkling2Small:
           "Il modello a pesi aperti di Thinking Machines Lab programma con gli strumenti e ragiona a partire da immagini e testo.",
         qwenFlash:

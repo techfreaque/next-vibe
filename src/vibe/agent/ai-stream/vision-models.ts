@@ -342,6 +342,24 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.KIMI_K3_1_PRO_OBLITERATUS]: makeImageVisionOption(
     ImageVisionModelId.KIMI_K3_1_PRO_OBLITERATUS,
   ),
+  [ImageVisionModelId.APEX_FLASH_1_ABLITERATED]: makeImageVisionOption(
+    ImageVisionModelId.APEX_FLASH_1_ABLITERATED,
+  ),
+  [ImageVisionModelId.QWEN_3_8_27B_UNCENSORED_TEE]: makeImageVisionOption(
+    ImageVisionModelId.QWEN_3_8_27B_UNCENSORED_TEE,
+  ),
+  [ImageVisionModelId.GEMMA_4_CHIMERA_X_HERETIC]: makeImageVisionOption(
+    ImageVisionModelId.GEMMA_4_CHIMERA_X_HERETIC,
+  ),
+  [ImageVisionModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: makeImageVisionOption(
+    ImageVisionModelId.GEMMA_4_31B_GEMBRAIN_HERETIC,
+  ),
+  [ImageVisionModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: makeImageVisionOption(
+    ImageVisionModelId.GEMMA_4_31B_SDFT_HERETIC_RP,
+  ),
+  [ImageVisionModelId.ABLITERATED_MODEL]: makeImageVisionOption(
+    ImageVisionModelId.ABLITERATED_MODEL,
+  ),
   [ImageVisionModelId.INKLING_2_SMALL]: makeImageVisionOption(
     ImageVisionModelId.INKLING_2_SMALL,
   ),

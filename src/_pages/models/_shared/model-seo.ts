@@ -388,6 +388,12 @@ const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]:
     "DeepSeek Flash 1214 Uncensored",
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: "Kimi K3.1 Pro Obliteratus",
+  [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: "Gembrain 31B Heretic",
+  [ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: "Gemma 31B SDFT RP",
+  [ChatModelId.QWEN_3_8_27B_HEABSY]: "Heabsy Qwen 3.8 27B",
+  [ChatModelId.ABLITERATED_MODEL]: "Abliterated Model",
+  [ChatModelId.DEEPSEEK_V4_PRO_QWEN_3_5_9B_HERETIC]: "Qwen3.5 9B Heretic",
+  [ChatModelId.GEMMA_4_CHIMERA_X_HERETIC]: "Chimera X Heretic",
 };
 
 /** Keep model variants distinct when full names do not fit in search results. */

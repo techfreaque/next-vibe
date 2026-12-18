@@ -1465,8 +1465,6 @@ export const translations: typeof enTranslations = {
           "Alibabas Reasoning-Modell Qwen 3.6 Plus ohne Verweigerungen, bereitgestellt über Venice. Einer der stärksten Programmierer und Analysten unter den unzensierten Modellen. Liest Bilder, ruft Tools auf, 256K Kontext. Es verweigert nicht mehr, doch Qwens Training und Weltbild bleiben; für einen anderen Blick auf Politik hat UncensoredLM ein eigenes. Teurer als die Flash-Modelle. Das andere Schwergewicht ist GLM 5.3 Uncensored, mit 1M Kontext, aber nur Text.",
         glm47FlashHeretic:
           "Ein abliteriertes GLM 4.7 Flash: Verweigerungen herausgelöst, es antwortet statt zu belehren. Centbeträge pro Nachricht, schnell, mit Tools, gut für unzensierten Chat und kreatives Schreiben. Gleiches Training, gleiches Weltbild wie das Basis-GLM: Es weicht nur nicht mehr aus. Schwach bei tiefer Analyse. GLM 5.3 Flash Uncensored ist die neuere, klügere unzensierte Wahl, etwas teurer.",
-        glm53Abliterated:
-          "Das volle GLM 5.3, dem Abliteration.ai die Verweigerungen direkt aus den Gewichten entfernt hat. Spitzen-Reasoning, Tools, 1M Kontext. Das Schwergewicht. Keine Absagen mehr, Training und Grundhaltung des Basis-GLM bleiben.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash ohne Verweigerungen, von Abliteration.ai. 552B-MoE, starkes Reasoning, versteht Bilder, nutzt Tools. 1M Kontext. Es sagt nicht mehr nein, die Sichtweise von DeepSeek bleibt.",
         mimoV26FlashAbliterated:
@@ -1892,6 +1890,30 @@ export const translations: typeof enTranslations = {
           "Orcas unzensiertes Inkling 2 Mini wertet Bilder aus, ruft Werkzeuge auf und zieht schnell Schlüsse.",
         kimiK31ProObliteratus:
           "Obliteratus’ unzensiertes Kimi K3.1 Pro hilft beim Programmieren mit Werkzeugen und zieht Schlüsse aus Texten und Bildern.",
+        apexFlash1Abliterated:
+          "Apex Flash 1 ohne Verweigerungen. Liest Bilder, ruft Werkzeuge auf und denkt auf Wunsch vor der Antwort nach.",
+        glm53Abliterated:
+          "GLM 5.3 ohne Verweigerungen. Nur Text, denkt immer mit und ruft Werkzeuge für Programmierung und Analyse auf.",
+        glm53UncensoredTee:
+          "Phalas unzensiertes GLM 5.3 läuft in einer überprüfbaren geschützten Umgebung. Nur Text, denkt immer mit und ruft Werkzeuge auf.",
+        qwen38_27bHeabsy:
+          "Heabsys abliteriertes Qwen 3.8 27B für Textarbeit, mit Werkzeugaufrufen, JSON-Ausgabe und zuschaltbarem Denken.",
+        qwen38_27bUncensoredTee:
+          "Eine unzensierte Qwen-3.8-27B-Variante in einer überprüfbaren geschützten Umgebung. Liest Bilder, ruft Werkzeuge auf und kann mitdenken.",
+        qwen4AbliteratedRouterHub:
+          "RouterHubs abliteriertes Qwen4 für lange Texte, mit Werkzeugaufrufen und abschaltbarem Denken.",
+        gemma4ChimeraXHeretic:
+          "Eine Gemma-4-Variante für kreatives Schreiben, lebendige Dialoge und Rollenspiel. Liest Bilder und ruft Werkzeuge auf.",
+        gemma4_31bGembrainHeretic:
+          "Eine Community-Variante von Gemma 4 31B für Fiktion und Rollenspiel. Denkt mit, liest Bilder und ruft Werkzeuge auf.",
+        gemma4_31bSdftHereticRp:
+          "Eine Gemma-4-31B-Variante für Rollenspiel und Figurendialoge. Liest Bilder, denkt mit und ruft Werkzeuge auf.",
+        gemma4UncensoredTee:
+          "Unzensiertes Gemma 4 in einer überprüfbaren geschützten Umgebung. Nur Text, mit Werkzeugaufrufen für Code und schnelle Antworten.",
+        abliteratedModel:
+          "Das multimodale Modell von Abliteration AI ohne Verweigerungen. Liest Bilder und denkt mit, ruft aber keine Werkzeuge auf.",
+        deepseekV4ProQwen35_9bHeretic:
+          "Ein kleines Qwen3.5 9B, von DeepSeek V4 Pro in Mathe und Naturwissenschaften trainiert, ohne Verweigerungen. Antwortet direkt.",
         inkling2Small:
           "Das Modell von Thinking Machines Lab hat offene Gewichte. Es kann beim Programmieren Werkzeuge aufrufen und Aufgaben mit Bildern oder Text lösen.",
         qwenFlash:
