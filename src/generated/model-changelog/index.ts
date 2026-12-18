@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1495
+ * events: 1496
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,19 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-18",
+    commit: "cebe761782",
+    type: "repriced",
+    modelId: "deepseek-v4.1-flash-1214-uncensored",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash 1214 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.192423, to: 0.15041 },
+      { metric: "output", from: 0.721585, to: 0.601321 },
+    ],
+  },
   {
     date: "2026-12-18",
     commit: "ef3bccb38b",
