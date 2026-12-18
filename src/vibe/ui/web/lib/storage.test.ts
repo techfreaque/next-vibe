@@ -1556,6 +1556,36 @@ describe("setLocalItem quota failure", () => {
     });
   });
 
+  it("keeps a value larger than the whole budget in memory as an outcome, not an error", async () => {
+    // Prod qET0Izu: 11.4 M chars of draft attachments, ~4 K chars stored.
+    const local = new FakeLocalStorage(1_000);
+    local.items.set("chat-favorites-v2", "f".repeat(5));
+    installLocalStorage(local);
+    setIndexedDbBackendForTests(null);
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls, true);
+
+    setLocalItem("chat-draft:incognito:new-attachments", "a".repeat(5_000), logger);
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+    }
+
+    expect(getLocalItem("chat-draft:incognito:new-attachments", logger)).toBe(
+      "a".repeat(5_000),
+    );
+    expect(calls.filter((call) => call.level !== "info")).toEqual([]);
+    const outcome = calls.find(
+      (call) =>
+        call.message === OperationalOutcome.LOCAL_STORAGE_VALUE_OVER_BUDGET,
+    );
+    expect(outcome?.context).toMatchObject({
+      key: "chat-draft:incognito:new-attachments",
+      valueLength: 5_000,
+      usedCharsAfterCleanup: 22,
+      fallback: "memory",
+    });
+  });
+
   it("moves a stale large value to IndexedDB and restores the overflowed write", async () => {
     const local = new FakeLocalStorage(100);
     local.items.set("incognito_messages", "m".repeat(90));

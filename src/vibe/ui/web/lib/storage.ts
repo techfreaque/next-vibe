@@ -266,6 +266,12 @@ export function resetWebStorageFallbackForTests(): void {
 const LARGE_VALUE_KEY = /^incognito_|^chat-draft:.+-attachments$/;
 
 /**
+ * A quota failure while everything else stored is under 1% of the value:
+ * freeing the rest could never make room for it.
+ */
+const VALUE_OVER_BUDGET_FACTOR = 100;
+
+/**
  * Values a full localStorage could not take, kept for this page view. Later
  * writes of the same key go here directly (no repeated failing setItem) until
  * freeing quota lets them move back.
@@ -441,6 +447,27 @@ export function setLocalItem(
       return;
     }
     void freeLocalQuota(store, logger).then(() => {
+      const usedCharsAfterCleanup = storageUsage(store).usedChars ?? null;
+      // The area is all but empty and the write still failed: the value by
+      // itself is larger than this browser's localStorage budget, so no
+      // cleanup can ever make room (prod qET0Izu/30OCXFJ/gcGiCSg: 11.4 M char
+      // draft attachments next to ~5 K chars in X's iOS in-app browser,
+      // which has no IndexedDB). It lives in memory for this page.
+      if (
+        quotaOverflow.has(key) &&
+        usedCharsAfterCleanup !== null &&
+        usedCharsAfterCleanup * VALUE_OVER_BUDGET_FACTOR < value.length
+      ) {
+        logger.info(OperationalOutcome.LOCAL_STORAGE_VALUE_OVER_BUDGET, {
+          key,
+          valueLength: value.length,
+          usedCharsAfterCleanup,
+          keyCount: usage.keyCount ?? null,
+          hasIndexedDb: getIndexedDbBackend() !== null,
+          fallback: "memory",
+        });
+        return undefined;
+      }
       // Reported once per key and page, after the cleanup, so the row says
       // whether the value is safe again or only lives until reload.
       reportStorageFailure(logger, {
@@ -454,7 +481,7 @@ export function setLocalItem(
         extra: {
           fallback: "memory",
           recoveredAfterCleanup: !quotaOverflow.has(key),
-          usedCharsAfterCleanup: storageUsage(store).usedChars ?? null,
+          usedCharsAfterCleanup,
         },
       });
       return undefined;

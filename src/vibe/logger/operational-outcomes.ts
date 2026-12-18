@@ -359,6 +359,8 @@ export const OperationalOutcome = {
   STT_MIC_TAP_DISCARDED: "STT: Mic tap shorter than one second discarded",
   INDEXED_DB_BACKING_STORE_UNAVAILABLE:
     "[storage] IndexedDB backing store unavailable, localStorage used",
+  LOCAL_STORAGE_VALUE_OVER_BUDGET:
+    "[storage] Value larger than the browser's whole localStorage budget kept for this page",
   INDEXED_DB_REMOVE_VERIFIED:
     "[storage] IndexedDB key already absent after interrupted removal",
   INDEXED_DB_HIDDEN_WRITE_RECOVERED:
@@ -527,6 +529,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.STT_MIC_TAP_DISCARDED,
   OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+  OperationalOutcome.LOCAL_STORAGE_VALUE_OVER_BUDGET,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED,
