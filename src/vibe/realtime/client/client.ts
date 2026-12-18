@@ -38,6 +38,7 @@ import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
   browserTransportComparison,
+  onBrowserEdgeResponse,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
@@ -284,6 +285,8 @@ let reconnectAttempts = 0;
 // Once fast retries run out, an active tab retries at a slower rate.
 let reconnectPaused = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+/** When the pending reconnect timer fires (null = none scheduled). */
+let reconnectTimerDueAt: number | null = null;
 
 // Virtual channel subscriptions: channel → ChannelState
 const channels = new Map<string, ChannelState>();
@@ -690,6 +693,11 @@ interface DropInfo {
   deviceSuspendedMs: number | null;
   /** Time since the last device suspend of a visible page ended. */
   msSinceDeviceResume: number | null;
+  /**
+   * An HTTP answer from our edge cut this outage's reconnect backoff short
+   * (once per outage): which request proved the path and how much wait it saved.
+   */
+  edgeProvenRetry: { requestId: string; savedMs: number } | null;
 }
 // The current outage: its first close, whether it was reported, and how long
 // it lasted while the user could notice it (tab visible + browser online).
@@ -1244,7 +1252,14 @@ interface SubscriptionRecovery {
   incomplete: boolean;
   retrySent: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | null;
+  /** Visible time already spent waiting for the acks. */
+  visibleWaitMs: number;
+  /** Start of the current visible stretch (null while hidden). */
+  visibleSince: number | null;
+  /** Hidden time inside the window: a suspended page cannot get acks. */
+  hiddenWaitMs: number;
+  hiddenSince: number | null;
 }
 
 let subscriptionRecovery: SubscriptionRecovery | null = null;
@@ -1254,9 +1269,107 @@ function clearSubscriptionRecovery(): void {
     if (subscriptionRecovery.retryTimer !== null) {
       clearTimeout(subscriptionRecovery.retryTimer);
     }
-    clearTimeout(subscriptionRecovery.timer);
+    if (subscriptionRecovery.timer !== null) {
+      clearTimeout(subscriptionRecovery.timer);
+    }
     subscriptionRecovery = null;
   }
+}
+
+/** Resend the subscribes of the window that are still unacknowledged. */
+function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
+  if (
+    sharedWs?.readyState !== WS_OPEN ||
+    pageUnloading ||
+    !isTabVisible() ||
+    !isOnline()
+  ) {
+    return;
+  }
+  let resent = 0;
+  for (const channel of recovery.pending) {
+    const state = channels.get(channel);
+    if (state && !state.acked && !state.identityStale) {
+      sendSubscribe(channel, state);
+      resent++;
+    }
+  }
+  if (resent > 0) {
+    recovery.retrySent = true;
+  }
+}
+
+function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
+  if (recovery.timer !== null) {
+    clearTimeout(recovery.timer);
+  }
+  recovery.timer = setTimeout(
+    () => {
+      if (subscriptionRecovery !== recovery) {
+        return;
+      }
+      recovery.timer = null;
+      reportUnrestoredSubscriptions(recovery);
+    },
+    Math.max(0, DROP_REPORT_AFTER_MS - recovery.visibleWaitMs),
+  );
+}
+
+function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
+  const now = Date.now();
+  recovery.logger.error(
+    "[WS Client] Reconnected socket did not restore subscriptions",
+    {
+      ...recovery.evidence,
+      unacknowledgedChannels: recovery.pending.size,
+      subscriptionRetrySent: recovery.retrySent,
+      visibleAtDeadline: isTabVisible(),
+      onlineAtDeadline: isOnline(),
+      subscriptionVisibleWaitMs:
+        recovery.visibleWaitMs +
+        (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
+      subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
+    },
+  );
+  clearSubscriptionRecovery();
+}
+
+/**
+ * The ack window runs on the visible clock. iOS suspends a hidden page: a
+ * socket that opened just before the tab went to the background (prod
+ * `7Jh4KtnmfW7AUXe1`: CriOS, reconnect opened hidden, deadline fired on the
+ * return) cannot receive its acks while frozen. Hidden time pauses the window;
+ * the return resends the unacknowledged subscribes and the remaining visible
+ * budget decides. A socket that died meanwhile goes through the drop path.
+ */
+function updateSubscriptionRecoveryVisibility(): void {
+  const recovery = subscriptionRecovery;
+  if (!recovery) {
+    return;
+  }
+  const now = Date.now();
+  if (!isTabVisible()) {
+    if (recovery.visibleSince !== null) {
+      recovery.visibleWaitMs += now - recovery.visibleSince;
+      recovery.visibleSince = null;
+    }
+    recovery.hiddenSince ??= now;
+    if (recovery.timer !== null) {
+      clearTimeout(recovery.timer);
+      recovery.timer = null;
+    }
+    return;
+  }
+  if (recovery.visibleSince !== null) {
+    return;
+  }
+  if (recovery.hiddenSince !== null) {
+    recovery.hiddenWaitMs += now - recovery.hiddenSince;
+    recovery.hiddenSince = null;
+  }
+  recovery.visibleSince = now;
+  resendPendingSubscriptions(recovery);
+  armSubscriptionDeadline(recovery);
 }
 
 function verifyReconnectedSubscriptions(
@@ -1272,58 +1385,32 @@ function verifyReconnectedSubscriptions(
   if (pending.size === 0) {
     return;
   }
-  const retryTimer = setTimeout(() => {
-    const recovery = subscriptionRecovery;
-    if (recovery?.pending !== pending) {
-      return;
-    }
-    recovery.retryTimer = null;
-    if (
-      sharedWs?.readyState !== WS_OPEN ||
-      pageUnloading ||
-      !isTabVisible() ||
-      !isOnline()
-    ) {
-      return;
-    }
-    let resent = 0;
-    for (const channel of pending) {
-      const state = channels.get(channel);
-      if (state && !state.acked && !state.identityStale) {
-        sendSubscribe(channel, state);
-        resent++;
-      }
-    }
-    if (resent > 0) {
-      recovery.retrySent = true;
-    }
-  }, SUBSCRIPTION_RECOVERY_RETRY_MS);
-  const timer = setTimeout(() => {
-    const recovery = subscriptionRecovery;
-    if (recovery?.pending !== pending) {
-      return;
-    }
-    logger.error(
-      "[WS Client] Reconnected socket did not restore subscriptions",
-      {
-        ...evidence,
-        unacknowledgedChannels: pending.size,
-        subscriptionRetrySent: recovery.retrySent,
-        visibleAtDeadline: isTabVisible(),
-        onlineAtDeadline: isOnline(),
-      },
-    );
-    clearSubscriptionRecovery();
-  }, DROP_REPORT_AFTER_MS);
-  subscriptionRecovery = {
+  const now = Date.now();
+  const visible = isTabVisible();
+  const recovery: SubscriptionRecovery = {
     logger,
     evidence,
     pending,
     incomplete: false,
     retrySent: false,
-    retryTimer,
-    timer,
+    retryTimer: null,
+    timer: null,
+    visibleWaitMs: 0,
+    visibleSince: visible ? now : null,
+    hiddenWaitMs: 0,
+    hiddenSince: visible ? null : now,
   };
+  subscriptionRecovery = recovery;
+  recovery.retryTimer = setTimeout(() => {
+    if (subscriptionRecovery !== recovery) {
+      return;
+    }
+    recovery.retryTimer = null;
+    resendPendingSubscriptions(recovery);
+  }, SUBSCRIPTION_RECOVERY_RETRY_MS);
+  if (visible) {
+    armSubscriptionDeadline(recovery);
+  }
 }
 
 function settleReconnectedSubscription(
@@ -1796,14 +1883,54 @@ function clearReconnectTimer(): void {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
   }
+  reconnectTimerDueAt = null;
+}
+
+/**
+ * A visible tab whose socket is down and waiting out its backoff just got an
+ * HTTP answer from our edge: the network path works again, so reconnect now
+ * instead of after the remaining backoff. Prod `NhUReZgdh_PnN18B`: after a 2 h
+ * background the device's pooled connections were dead for ~20 s (every fetch
+ * and upgrade failed without a request start, no edge saw them); the first
+ * request on a fresh connection was answered at 15:05:09.5, the socket waited
+ * its 4 s backoff and opened 1.3 s after the 20 s deadline. Once per outage, so
+ * a path that answers HTTP but blocks upgrades keeps its backoff and fallback.
+ */
+function retryAfterEdgeResponse(requestId: string): void {
+  const drop = pendingDrop;
+  const dueAt = reconnectTimerDueAt;
+  if (
+    drop === null ||
+    drop.edgeProvenRetry !== null ||
+    dueAt === null ||
+    reconnectTimer === null ||
+    sharedWs !== null ||
+    pendingHandshake !== null ||
+    lastLogger === null ||
+    pageUnloading ||
+    reconnectPaused ||
+    channels.size === 0 ||
+    !isTabVisible() ||
+    !isOnline()
+  ) {
+    return;
+  }
+  drop.edgeProvenRetry = {
+    requestId,
+    savedMs: Math.max(0, dueAt - Date.now()),
+  };
+  clearReconnectTimer();
+  connect(lastLogger);
 }
 
 function scheduleReconnect(logger: EndpointLogger, delay: number): void {
   clearReconnectTimer();
   const scheduledDrop = pendingDrop;
   const reconnectDueAt = Date.now() + delay;
+  reconnectTimerDueAt = reconnectDueAt;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
+    reconnectTimerDueAt = null;
     if (
       channels.size === 0 ||
       pageUnloading ||
@@ -2194,6 +2321,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
         backgroundNetworkBlocked: false,
         hiddenTimersStarved: false,
         foregroundWakeRecoveryGranted: false,
+        edgeProvenRetry: null,
         sawOfflineDuringDrop: !onlineAtClose,
         channelCount: channels.size,
         connectedForMs:
@@ -2684,6 +2812,7 @@ function resumeReconnect(): void {
 // Guard: this module is also loaded during SSR (TanStack/Vite), where `document`
 // doesn't exist. Only register the listener in a real browser context.
 if (typeof document !== "undefined") {
+  onBrowserEdgeResponse(({ requestId }) => retryAfterEdgeResponse(requestId));
   addWindowListener("pagehide", () => {
     pageUnloading = true;
     clearWsProbe();
@@ -2733,6 +2862,7 @@ if (typeof document !== "undefined") {
       lastLivenessTickAt = lastVisibilityChangeAt;
     }
     updateDropVisibility();
+    updateSubscriptionRecoveryVisibility();
     refreshHandshakeDeadline();
     if (isTabVisible()) {
       clearParkTimer();

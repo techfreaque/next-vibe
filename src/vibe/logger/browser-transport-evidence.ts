@@ -117,8 +117,26 @@ function nearestSample<T extends Failure>(
   return nearest;
 }
 
+const edgeResponseListeners = new Set<(response: EdgeResponse) => void>();
+
+/**
+ * Notified when an HTTP request got an answer from our edge: proof that this
+ * page's network path to us works right now.
+ */
+export function onBrowserEdgeResponse(
+  listener: (response: EdgeResponse) => void,
+): () => void {
+  edgeResponseListeners.add(listener);
+  return () => {
+    edgeResponseListeners.delete(listener);
+  };
+}
+
 export function recordBrowserEdgeResponse(response: EdgeResponse): void {
   recordSample(edgeResponses, response);
+  for (const listener of edgeResponseListeners) {
+    listener(response);
+  }
 }
 
 function nearbyBrowserEdgeResponse(
