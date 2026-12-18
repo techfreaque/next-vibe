@@ -4,14 +4,26 @@
  * and captured or voided at once; credits follow only from the
  * payment.succeeded Whop sends after the capture.
  *
- * The risk score and the platform mailer are stubbed (the scoring rules have
- * their own tests); every Whop API call goes to a local fetch stub.
+ * The risk score and both mail paths are stubbed (the scoring rules and the
+ * mails have their own tests): the platform mailer for hold notices, and the
+ * SMTP sender behind the credit-pack and ops mails a granted pack triggers
+ * (rendering and sending those added ~1 s to the low-risk case).
+ * Every Whop API call goes to a local fetch stub.
  */
 
 import { z } from "zod";
 
-import { afterEach, beforeEach, expect, it, mock } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -26,6 +38,7 @@ import type {
 } from "@/messenger/system-mailbox/platform-send";
 
 import { creditPacks } from "../../../credits/db";
+import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
 import {
   RISK_HOLD_METADATA_KEY,
   RISK_HOLD_VOID_FAILURE_CODE,
@@ -85,6 +98,24 @@ void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   },
 }));
 
+// The pack confirmation and ops mails a granted pack sends.
+const smtpMails: string[] = [];
+spyOn(EmailSendingRepository, "sendEmail").mockImplementation((params) => {
+  smtpMails.push(params.subject);
+  return Promise.resolve(
+    success({
+      result: {
+        messageId: "stub",
+        accountId: "stub",
+        accountName: "stub",
+        accepted: [params.toEmail],
+        rejected: [],
+        response: "",
+      },
+    }),
+  );
+});
+
 const logger = createEndpointLogger(false, "en-US");
 const secret = getWhopCredentials().webhookSecret;
 const realFetch = globalThis.fetch;
@@ -102,6 +133,7 @@ beforeEach(() => {
   calls = [];
   answers = {};
   mails.length = 0;
+  smtpMails.length = 0;
   scoringCalls = 0;
   globalThis.fetch = Object.assign(
     (input: string | URL | Request, init?: RequestInit) => {
@@ -189,16 +221,41 @@ interface Fixture {
   paid: { [key: string]: Json };
 }
 
-async function withHeldPack(run: (fixture: Fixture) => Promise<void>) {
+/**
+ * The buyer of the current case: a fresh account per case, made and deleted
+ * in the hooks. A real signup and a real account deletion cost ~1 s each
+ * through the shared PGlite, so inside the case they ate half of its 5 s
+ * budget and the first case (which also loads the webhook modules) timed out.
+ */
+let buyerId: string | null = null;
+
+async function createBuyer(): Promise<void> {
   await pgliteReady;
   const created = await createTestUser(
     `whop-hold-${crypto.randomUUID()}@example.test`,
   );
   expect(created.success).toBe(true);
-  if (!created.success) {
+  buyerId = created.success ? created.data.user.id : null;
+}
+
+async function deleteBuyer(): Promise<void> {
+  const userId = buyerId;
+  buyerId = null;
+  if (!userId) {
     return;
   }
-  const userId = created.data.user.id;
+  await db
+    .delete(cardPaymentBlockDecisions)
+    .where(eq(cardPaymentBlockDecisions.userId, userId));
+  await deleteTestUser(userId);
+}
+
+async function withHeldPack(run: (fixture: Fixture) => Promise<void>) {
+  const userId = buyerId;
+  expect(userId).not.toBeNull();
+  if (!userId) {
+    return;
+  }
   const checkoutId = `ch_${crypto.randomUUID().replaceAll("-", "")}`;
   const paymentId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
   const metadata = {
@@ -250,10 +307,6 @@ async function withHeldPack(run: (fixture: Fixture) => Promise<void>) {
     await db
       .delete(paymentHoldReviews)
       .where(eq(paymentHoldReviews.providerPaymentId, paymentId));
-    await db
-      .delete(cardPaymentBlockDecisions)
-      .where(eq(cardPaymentBlockDecisions.userId, userId));
-    await deleteTestUser(userId);
   }
 }
 
@@ -382,148 +435,155 @@ it("watches only typed-in cards with a failed address check and no 3DS", () => {
   expect(whopPaymentNeedsWatch("not json")).toBe(false);
 });
 
-it.skipIf(!secret)(
-  "captures a low-risk hold at once and grants credits only after Whop confirms the capture",
-  async () => {
-    await withHeldPack(async ({ checkoutId, paymentId, held, paid }) => {
-      nextScore = assessment(PaymentRiskLevel.LOW);
-      answers.capture = () => Response.json(paid);
-      const result = await deliver("payment.authorized", held);
-      expect(result.success, JSON.stringify(result)).toBe(true);
+describe.skipIf(!secret)("held Whop payments", () => {
+  beforeEach(createBuyer);
+  afterEach(deleteBuyer);
 
-      expect(calls.filter((call) => call.method === "POST")).toEqual([
-        {
-          method: "POST",
-          path: `/api/v1/payments/${paymentId}/capture`,
-          idempotencyKey: `hold-capture-${paymentId}`,
-        },
-      ]);
-      expect(await reviewOf(paymentId)).toMatchObject({
-        decision: HoldDecision.CAPTURE,
-        reason: HoldReason.SCORE,
-        level: PaymentRiskLevel.LOW,
-        outcome: HoldOutcome.CAPTURED,
+  it(
+    "captures a low-risk hold at once and grants credits only after Whop confirms the capture",
+    async () => {
+      await withHeldPack(async ({ checkoutId, paymentId, held, paid }) => {
+        nextScore = assessment(PaymentRiskLevel.LOW);
+        answers.capture = () => Response.json(paid);
+        const result = await deliver("payment.authorized", held);
+        expect(result.success, JSON.stringify(result)).toBe(true);
+
+        expect(calls.filter((call) => call.method === "POST")).toEqual([
+          {
+            method: "POST",
+            path: `/api/v1/payments/${paymentId}/capture`,
+            idempotencyKey: `hold-capture-${paymentId}`,
+          },
+        ]);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          decision: HoldDecision.CAPTURE,
+          reason: HoldReason.SCORE,
+          level: PaymentRiskLevel.LOW,
+          outcome: HoldOutcome.CAPTURED,
+        });
+        expect(holdState(await checkoutOf(checkoutId))).toBe(
+          RiskHoldState.CAPTURED,
+        );
+        // Captured, but Whop's payment.succeeded has not arrived: no credits.
+        expect(await packsFor(checkoutId)).toEqual([]);
+
+        const settled = await deliver("payment.succeeded", paid);
+        expect(settled.success, JSON.stringify(settled)).toBe(true);
+        expect(await packsFor(checkoutId)).toEqual([6000]);
+        expect(mails).toHaveLength(0);
+        // The buyer's pack confirmation and the ops mail, once each.
+        expect(smtpMails).toHaveLength(2);
       });
-      expect(holdState(await checkoutOf(checkoutId))).toBe(
-        RiskHoldState.CAPTURED,
-      );
-      // Captured, but Whop's payment.succeeded has not arrived: no credits.
-      expect(await packsFor(checkoutId)).toEqual([]);
+    },
+  );
 
-      const settled = await deliver("payment.succeeded", paid);
-      expect(settled.success, JSON.stringify(settled)).toBe(true);
-      expect(await packsFor(checkoutId)).toEqual([6000]);
-      expect(mails).toHaveLength(0);
-    });
-  },
-);
+  it(
+    "voids a CLEAR hold, blocks card payments and tells the buyer once",
+    async () => {
+      await withHeldPack(async ({ userId, checkoutId, paymentId, held }) => {
+        nextScore = assessment(PaymentRiskLevel.CLEAR);
+        answers.void = () =>
+          Response.json({ ...held, status: "void", substatus: "canceled" });
+        expect((await deliver("payment.authorized", held)).success).toBe(true);
+        // A second delivery of the same hold changes nothing.
+        expect((await deliver("payment.authorized", held)).success).toBe(true);
 
-it.skipIf(!secret)(
-  "voids a CLEAR hold, blocks card payments and tells the buyer once",
-  async () => {
-    await withHeldPack(async ({ userId, checkoutId, paymentId, held }) => {
-      nextScore = assessment(PaymentRiskLevel.CLEAR);
-      answers.void = () =>
-        Response.json({ ...held, status: "void", substatus: "canceled" });
-      expect((await deliver("payment.authorized", held)).success).toBe(true);
-      // A second delivery of the same hold changes nothing.
-      expect((await deliver("payment.authorized", held)).success).toBe(true);
-
-      expect(
-        calls.filter((call) => call.method === "POST").map((call) => call.path),
-      ).toEqual([`/api/v1/payments/${paymentId}/void`]);
-      expect(scoringCalls).toBe(1);
-      expect(await reviewOf(paymentId)).toMatchObject({
-        decision: HoldDecision.VOID,
-        outcome: HoldOutcome.VOIDED,
+        expect(
+          calls.filter((call) => call.method === "POST").map((call) => call.path),
+        ).toEqual([`/api/v1/payments/${paymentId}/void`]);
+        expect(scoringCalls).toBe(1);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          decision: HoldDecision.VOID,
+          outcome: HoldOutcome.VOIDED,
+        });
+        const row = await checkoutOf(checkoutId);
+        expect(row).toMatchObject({
+          status: PaymentStatus.FAILED,
+          failureCode: RISK_HOLD_VOID_FAILURE_CODE,
+        });
+        expect(holdState(row)).toBe(RiskHoldState.VOIDED);
+        const blocks = await db
+          .select()
+          .from(cardPaymentBlockDecisions)
+          .where(eq(cardPaymentBlockDecisions.userId, userId));
+        expect(blocks).toHaveLength(1);
+        expect(blocks[0]?.blocked).toBe(true);
+        expect(mails).toHaveLength(1);
+        expect(mails[0]?.subject).toBe(
+          "Your payment was cancelled. Nothing was charged.",
+        );
+        expect(await packsFor(checkoutId)).toEqual([]);
       });
-      const row = await checkoutOf(checkoutId);
-      expect(row).toMatchObject({
-        status: PaymentStatus.FAILED,
-        failureCode: RISK_HOLD_VOID_FAILURE_CODE,
-      });
-      expect(holdState(row)).toBe(RiskHoldState.VOIDED);
-      const blocks = await db
-        .select()
-        .from(cardPaymentBlockDecisions)
-        .where(eq(cardPaymentBlockDecisions.userId, userId));
-      expect(blocks).toHaveLength(1);
-      expect(blocks[0]?.blocked).toBe(true);
-      expect(mails).toHaveLength(1);
-      expect(mails[0]?.subject).toBe(
-        "Your payment was cancelled. Nothing was charged.",
-      );
-      expect(await packsFor(checkoutId)).toEqual([]);
-    });
-  },
-);
+    },
+  );
 
-it.skipIf(!secret)(
-  "retries a failed capture on redelivery without scoring twice",
-  async () => {
+  it(
+    "retries a failed capture on redelivery without scoring twice",
+    async () => {
+      await withHeldPack(async ({ paymentId, held, paid }) => {
+        nextScore = assessment(PaymentRiskLevel.HIGH_UNCLEAR);
+        answers.capture = () => new Response("upstream down", { status: 502 });
+        answers.get = () => Response.json(held);
+        const first = await deliver("payment.authorized", held);
+        expect(first.success).toBe(false);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          decision: HoldDecision.CAPTURE,
+          outcome: HoldOutcome.PENDING,
+        });
+
+        answers.capture = () => Response.json(paid);
+        const retry = await deliver("payment.authorized", held);
+        expect(retry.success, JSON.stringify(retry)).toBe(true);
+        expect(scoringCalls).toBe(1);
+        const captures = calls.filter((call) => call.path.endsWith("/capture"));
+        expect(captures).toHaveLength(2);
+        expect(new Set(captures.map((call) => call.idempotencyKey)).size).toBe(1);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          outcome: HoldOutcome.CAPTURED,
+          providerError: null,
+        });
+      });
+    },
+  );
+
+  it("captures when scoring fails", async () => {
     await withHeldPack(async ({ paymentId, held, paid }) => {
-      nextScore = assessment(PaymentRiskLevel.HIGH_UNCLEAR);
-      answers.capture = () => new Response("upstream down", { status: 502 });
-      answers.get = () => Response.json(held);
-      const first = await deliver("payment.authorized", held);
-      expect(first.success).toBe(false);
+      nextScore = "throw";
+      answers.capture = () => Response.json(paid);
+      expect((await deliver("payment.authorized", held)).success).toBe(true);
       expect(await reviewOf(paymentId)).toMatchObject({
         decision: HoldDecision.CAPTURE,
-        outcome: HoldOutcome.PENDING,
-      });
-
-      answers.capture = () => Response.json(paid);
-      const retry = await deliver("payment.authorized", held);
-      expect(retry.success, JSON.stringify(retry)).toBe(true);
-      expect(scoringCalls).toBe(1);
-      const captures = calls.filter((call) => call.path.endsWith("/capture"));
-      expect(captures).toHaveLength(2);
-      expect(new Set(captures.map((call) => call.idempotencyKey)).size).toBe(1);
-      expect(await reviewOf(paymentId)).toMatchObject({
+        reason: HoldReason.SCORING_FAILED,
+        score: null,
         outcome: HoldOutcome.CAPTURED,
-        providerError: null,
       });
-    });
-  },
-);
-
-it.skipIf(!secret)("captures when scoring fails", async () => {
-  await withHeldPack(async ({ paymentId, held, paid }) => {
-    nextScore = "throw";
-    answers.capture = () => Response.json(paid);
-    expect((await deliver("payment.authorized", held)).success).toBe(true);
-    expect(await reviewOf(paymentId)).toMatchObject({
-      decision: HoldDecision.CAPTURE,
-      reason: HoldReason.SCORING_FAILED,
-      score: null,
-      outcome: HoldOutcome.CAPTURED,
     });
   });
-});
 
-it.skipIf(!secret)(
-  "settles races with Whop's automatic capture",
-  async () => {
-    await withHeldPack(async ({ userId, paymentId, held, paid }) => {
-      nextScore = assessment(PaymentRiskLevel.CLEAR);
-      answers.void = () =>
-        Response.json(
-          { error: { message: "Payment is not voidable" } },
-          { status: 400 },
-        );
-      answers.get = () => Response.json(paid);
-      expect((await deliver("payment.authorized", held)).success).toBe(true);
-      expect(await reviewOf(paymentId)).toMatchObject({
-        decision: HoldDecision.VOID,
-        outcome: HoldOutcome.CAPTURED_BEFORE_VOID,
+  it(
+    "settles races with Whop's automatic capture",
+    async () => {
+      await withHeldPack(async ({ userId, paymentId, held, paid }) => {
+        nextScore = assessment(PaymentRiskLevel.CLEAR);
+        answers.void = () =>
+          Response.json(
+            { error: { message: "Payment is not voidable" } },
+            { status: 400 },
+          );
+        answers.get = () => Response.json(paid);
+        expect((await deliver("payment.authorized", held)).success).toBe(true);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          decision: HoldDecision.VOID,
+          outcome: HoldOutcome.CAPTURED_BEFORE_VOID,
+        });
+        // Nothing was voided: no "nothing was charged" mail, no block.
+        expect(mails).toHaveLength(0);
+        const blocks = await db
+          .select()
+          .from(cardPaymentBlockDecisions)
+          .where(eq(cardPaymentBlockDecisions.userId, userId));
+        expect(blocks).toHaveLength(0);
       });
-      // Nothing was voided: no "nothing was charged" mail, no block.
-      expect(mails).toHaveLength(0);
-      const blocks = await db
-        .select()
-        .from(cardPaymentBlockDecisions)
-        .where(eq(cardPaymentBlockDecisions.userId, userId));
-      expect(blocks).toHaveLength(0);
-    });
-  },
-);
+    },
+  );
+});
