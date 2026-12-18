@@ -47,6 +47,7 @@ import { ProviderFactory } from "./infra";
 import {
   activeFamilyHoldForModel,
   isLoggedUncensoredRouteFilter,
+  logRouteRefusalOutcome,
   modelFamilyPausedMessage,
   withRouteRefusalFailover,
 } from "./route-refusal-failover";
@@ -999,5 +1000,45 @@ describe("safety filter on an uncensored route", () => {
       "[Route failover] Content-policy refusal outcome",
       expect.objectContaining({ kind: "content-policy", ending: "no-other-route" }),
     );
+  });
+});
+
+describe("next route that fails before its provider answers", () => {
+  it("is our failover failing: an error row, not the refusal's info line (prod 12-17 c1vzH9dD)", () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const sonnet = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.CLAUDE_SONNET_5_5 &&
+        option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    const aiml = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.CLAUDE_SONNET_5_5 &&
+        option.apiProvider === ApiProvider.AIMLAPI,
+    );
+    if (!sonnet || !aiml) {
+      expect.unreachable("Claude Sonnet 5.5 routes missing");
+      return;
+    }
+    const context = { logger, threadId: null, source: "chat" as const };
+    logRouteRefusalOutcome(
+      sonnet,
+      {
+        kind: "content-policy",
+        recovered: false,
+        ending: "next-route-failed",
+        error: new Error("Provider content filter before any output"),
+        nextError: new Error("Unsupported content part"),
+      },
+      context,
+      aiml,
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Next route failed before its provider answered",
+      expect.objectContaining({ kind: "content-policy" }),
+    );
+    expect(info).not.toHaveBeenCalled();
   });
 });

@@ -322,6 +322,31 @@ function streamPartError(part: LanguageModelV4StreamPart): Error {
 const PRELUDE_PART_TYPES: ReadonlySet<LanguageModelV4StreamPart["type"]> =
   new Set(["stream-start", "response-metadata", "raw"]);
 
+/**
+ * A text or reasoning block that has shown nothing yet: its start and end
+ * markers and empty or whitespace-only deltas. Held like the prelude, so a
+ * content-filter finish right after them still counts as a refusal before
+ * any output. Prod 2026-12-18 05:00 vwhzQazJ70rZZj_Q (GPT-6.1 Terra on
+ * NanoGPT: an empty text block, then content_filter) and 06:04
+ * qdOq1hSj0idBXSlh (Gemini 4 Neon on NanoGPT: 360 reasoning tokens with no
+ * reasoning text, then content_filter) ended in the content-filter bubble
+ * without trying the model's next route.
+ */
+function isBlankBlockPart(part: LanguageModelV4StreamPart): boolean {
+  switch (part.type) {
+    case "text-start":
+    case "text-end":
+    case "reasoning-start":
+    case "reasoning-end":
+      return true;
+    case "text-delta":
+    case "reasoning-delta":
+      return part.delta.trim().length === 0;
+    default:
+      return false;
+  }
+}
+
 /** NanoGPT's 400 content_policy_violation ("blocked by safety filters"). */
 export function isContentPolicyRefusal(error: Error | APICallError): boolean {
   return classifyRouteRefusal(error) === "content-policy";
@@ -360,7 +385,12 @@ export interface RouteRefusalOutcome {
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
   readonly maxOutputTokens?: number;
-  /** Runs once, before the next route's first request. */
+  /**
+   * Runs once when the next route takes the request: before its request for
+   * a refused HTTP answer, after its stream started for a refusal sent as the
+   * stream's first event (a start that fails leaves the refused request as
+   * the step's answer, on the refused route).
+   */
   readonly onFailover: () => void;
 }
 
@@ -468,6 +498,22 @@ function observeReplacementOutput(
   });
 }
 
+/** The call options with the serving route's output limit applied. */
+function withOutputLimit(
+  options: LanguageModelV4CallOptions,
+  outputLimit: number | undefined,
+): LanguageModelV4CallOptions {
+  return outputLimit === undefined
+    ? options
+    : {
+        ...options,
+        maxOutputTokens: Math.min(
+          options.maxOutputTokens ?? outputLimit,
+          outputLimit,
+        ),
+      };
+}
+
 /**
  * Wrap a route's model: a route refusal before any output sends the same
  * request to `resolveNext` (undefined = no other route: the refusal
@@ -497,16 +543,7 @@ export function withContentRefusalFailover(
 
   const servingOptions = (
     options: LanguageModelV4CallOptions,
-  ): LanguageModelV4CallOptions =>
-    servingOutputLimit === undefined
-      ? options
-      : {
-          ...options,
-          maxOutputTokens: Math.min(
-            options.maxOutputTokens ?? servingOutputLimit,
-            servingOutputLimit,
-          ),
-        };
+  ): LanguageModelV4CallOptions => withOutputLimit(options, servingOutputLimit);
 
   const run = async <T>(
     options: LanguageModelV4CallOptions,
@@ -698,7 +735,7 @@ export function withContentRefusalFailover(
             controller.enqueue(part);
             return;
           }
-          if (PRELUDE_PART_TYPES.has(part.type)) {
+          if (PRELUDE_PART_TYPES.has(part.type) || isBlankBlockPart(part)) {
             held.push(part);
             continue;
           }
@@ -726,15 +763,25 @@ export function withContentRefusalFailover(
             controller.enqueue(part);
             return;
           }
-          next.onFailover();
-          serving = next.model;
-          servingOutputLimit = next.maxOutputTokens;
+          // The next route serves the turn only once its stream started.
+          // A start that fails (no request sent, or rejected) leaves the
+          // refused request as the step's answer: switching the turn's route
+          // first billed and recorded that refusal under the next route
+          // (prod 2026-12-17 17:07 and 20:26, c1vzH9dD: one NanoGPT Claude
+          // Sonnet 5.5 refusal, request req_5a214c1a, stored twice as an
+          // unpaid attempt, as nano-gpt and as aimlapi) and sent the turn's
+          // later steps to a route that had just failed.
           const started = await Promise.resolve(
-            next.model.doStream(servingOptions(options)),
+            next.model.doStream(withOutputLimit(options, next.maxOutputTokens)),
           ).then(
             (value) => ({ ok: true as const, value }),
             (nextError: Error) => ({ ok: false as const, error: nextError }),
           );
+          if (started.ok) {
+            next.onFailover();
+            serving = next.model;
+            servingOutputLimit = next.maxOutputTokens;
+          }
           if (!started.ok) {
             onOutcome?.({
               kind,

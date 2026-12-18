@@ -99,8 +99,9 @@ export async function nextRouteAfter(
 
 /**
  * The route a refusal of `refused` continues on: the model's next configured
- * route that is not held, for this user. `onServing` runs before the next
- * route's first request so the caller bills and records that route.
+ * route that is not held, for this user. `onServing` runs when the next
+ * route takes the request (ContentRefusalFailoverTarget.onFailover) so the
+ * caller bills and records that route.
  */
 export async function resolveRouteRefusalFailover(
   refused: ChatModelOption,
@@ -268,6 +269,21 @@ export function logRouteRefusalOutcome(
   if (outcome.kind === "provider-unreachable") {
     context.logger.error(
       "[Route failover] Provider unavailable on route",
+      metadata,
+    );
+    return;
+  }
+  // The next route threw before any provider answered (request conversion,
+  // a local hold, no connection): our failover failed, not the provider's
+  // refusal. Logged as such, so the refusal is not the only trace of it.
+  if (
+    outcome.ending === "next-route-failed" &&
+    outcome.nextError !== null &&
+    outcome.replacementStream === undefined &&
+    !APICallError.isInstance(outcome.nextError)
+  ) {
+    context.logger.error(
+      "[Route failover] Next route failed before its provider answered",
       metadata,
     );
     return;

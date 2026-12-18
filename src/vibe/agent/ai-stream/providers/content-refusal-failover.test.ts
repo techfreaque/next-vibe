@@ -382,6 +382,113 @@ describe("in-stream route refusal failover", () => {
     expect(next.calls).toBe(2);
   });
 
+  it("fails over a content filter that follows only blank text or reasoning blocks (prod 12-18 vwhz, qdOq)", async () => {
+    const contentFilter = {
+      ...finish,
+      finishReason: { unified: "content-filter" as const, raw: "content_filter" },
+    };
+    const nano = partsModel("nano", [
+      { type: "stream-start", warnings: [] },
+      { type: "reasoning-start", id: "r" },
+      { type: "reasoning-delta", id: "r", delta: "" },
+      { type: "reasoning-end", id: "r" },
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", delta: "  " },
+      { type: "text-end", id: "t" },
+      contentFilter,
+    ]);
+    const next = partsModel("aiml", [
+      { type: "stream-start", warnings: [] },
+      { type: "text-delta", id: "a", delta: "answer" },
+      { ...finish, finishReason: { unified: "stop", raw: "stop" } },
+    ]);
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      nano,
+      async () => ({ model: next, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    const parts = await readParts(model);
+    expect(parts.map((part) => part.type)).toEqual([
+      "stream-start",
+      "text-delta",
+      "finish",
+    ]);
+    expect(outcomes.map((o) => [o.kind, o.ending])).toEqual([
+      ["content-policy", "recovered"],
+    ]);
+  });
+
+  it("passes a stream through once a block shows text", async () => {
+    const nano = partsModel("nano", [
+      { type: "stream-start", warnings: [] },
+      { type: "reasoning-start", id: "r" },
+      { type: "reasoning-delta", id: "r", delta: "Thinking" },
+      { type: "reasoning-end", id: "r" },
+      {
+        ...finish,
+        finishReason: { unified: "content-filter", raw: "content_filter" },
+      },
+    ]);
+    const next = partsModel("aiml", []);
+    const model = withContentRefusalFailover(
+      nano,
+      async () => ({ model: next, onFailover: () => undefined }),
+      undefined,
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    expect((await readParts(model)).map((part) => part.type)).toEqual([
+      "stream-start",
+      "reasoning-start",
+      "reasoning-delta",
+      "reasoning-end",
+      "finish",
+    ]);
+    expect(next.calls).toBe(0);
+  });
+
+  it("keeps the turn on the refused route when the next route fails to start (prod 12-17 c1vzH9dD)", async () => {
+    const nano = partsModel("nano", inStreamRefusal);
+    const startError = new Error("Unsupported content part");
+    let nextCalls = 0;
+    const next: LanguageModelV4 = {
+      ...partsModel("aiml", []),
+      doStream: (): Promise<LanguageModelV4StreamResult> => {
+        nextCalls += 1;
+        return Promise.reject(startError);
+      },
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    let failovers = 0;
+    const model = withContentRefusalFailover(
+      nano,
+      async () => ({
+        model: next,
+        onFailover: (): void => {
+          failovers += 1;
+        },
+      }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    const parts = await readParts(model);
+    expect(parts.map((part) => part.type)).toContain("finish");
+    // The refused request stays the refused route's: the turn's route never
+    // switched, so the refusal is billed and recorded once, under NanoGPT.
+    expect(failovers).toBe(0);
+    expect(outcomes).toMatchObject([
+      { kind: "content-policy", ending: "next-route-failed", nextError: startError },
+    ]);
+    // The turn's later requests stay on the route its billing names.
+    await readParts(model);
+    expect(nano.calls).toBe(2);
+    expect(nextCalls).toBe(1);
+  });
+
   it("does not report recovery when a replacement stream ends without an answer", async () => {
     const refusal = new APICallError({
       message: "The NanoGPT model returned an empty response",
