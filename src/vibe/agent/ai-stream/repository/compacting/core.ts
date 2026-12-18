@@ -42,6 +42,10 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import {
+  GARBLED_REPLACE_HEADER,
+  garbledRetryMarkerSchema,
+} from "../../providers/openrouter/garbled-guard";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
@@ -794,9 +798,28 @@ export async function runCompactingLLM(params: {
     };
   };
 
+  // The provider wrappers that re-send a broken attempt (body read reset,
+  // busy, malformed tool call, garbled output) do so after summary text was
+  // already streamed only when the caller handles their replace marker. Prod
+  // 2026-12-18 LcN3GFJrMkHohPcD / oMan7v4V3BRLsjJZ: NanoGPT reset the socket
+  // 3,862 summary chars into a DeepSeek summary; the retry was refused as
+  // "cannot-replace-forwarded-output" and the user's turn failed. A summary
+  // restarts from nothing, so it always can take the replacement.
+  const replaceMarkerParams =
+    modelConfig.apiProvider === ApiProvider.OPENROUTER ||
+    modelConfig.apiProvider === ApiProvider.NANO_GPT ||
+    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
+    modelConfig.apiProvider === ApiProvider.GAB_AI
+      ? {
+          includeRawChunks: true,
+          headers: { [GARBLED_REPLACE_HEADER]: "1" },
+        }
+      : {};
+
   try {
     const streamResult = streamText({
       model: summarizerModel,
+      ...replaceMarkerParams,
       // Do NOT pass system prompt or tools - compacting is a pure summarization
       // task that should not be influenced by skill personas, tool definitions,
       // or other system-level instructions that would bloat the context.
@@ -848,7 +871,7 @@ export async function runCompactingLLM(params: {
     });
 
     // Inline <think>…</think> reasoning never belongs in the summary.
-    const inlineThink = new InlineThinkSplitter();
+    let inlineThink = new InlineThinkSplitter();
     const appendSummary = (events: InlineThinkEvent[]): void => {
       for (const event of events) {
         if (event.type === "text") {
@@ -874,6 +897,19 @@ export async function runCompactingLLM(params: {
       }
     };
     for await (const part of streamResult.fullStream) {
+      if (part.type === "raw") {
+        // Raw chunks only carry the replace marker here; the parsed parts
+        // follow as usual. The dropped attempt's text leaves the summary and
+        // the live view; the retry's answer is the whole summary.
+        if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+          compactedSummary = "";
+          inlineThink = new InlineThinkSplitter();
+          providerTiming.summaryRetries =
+            (providerTiming.summaryRetries ?? 0) + 1;
+          ctx.dbWriter.emitContentReplaced(compactingMessageId, "");
+        }
+        continue;
+      }
       lastPartType = part.type;
       if (part.type === "abort") {
         break;

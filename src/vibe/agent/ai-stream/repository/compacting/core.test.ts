@@ -607,6 +607,127 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
   }
 });
 
+it("restarts the summary when the provider wrapper replaces a reset attempt", async () => {
+  // Prod 2026-12-18 LcN3GFJrMkHohPcD: NanoGPT reset the socket 3,862 summary
+  // chars in; the wrapper's retry needs the replace marker to take over.
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const replaced = spyOn(ctx.dbWriter, "emitContentReplaced");
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 1.5 }));
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+  }
+  let requestHeaders: Record<string, string | undefined> | undefined;
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (options): Promise<LanguageModelV4StreamResult> => {
+      requestHeaders = options.headers;
+      return {
+        stream: new ReadableStream<LanguageModelV4StreamPart>({
+          start(controller): void {
+            controller.enqueue({ type: "stream-start", warnings: [] });
+            controller.enqueue({ type: "text-start", id: "t1" });
+            controller.enqueue({
+              type: "text-delta",
+              id: "t1",
+              delta: "Half of the first attempt",
+            });
+            controller.enqueue({
+              type: "raw",
+              rawValue: {
+                unbottled_garbled_retry: {
+                  rule: "upstream-body-read",
+                  host: "nano-gpt",
+                },
+              },
+            });
+            controller.enqueue({
+              type: "text-delta",
+              id: "t1",
+              delta: "Retry summary.",
+            });
+            controller.enqueue({ type: "text-end", id: "t1" });
+            controller.enqueue({
+              type: "finish",
+              finishReason: { unified: "stop", raw: "stop" },
+              usage: {
+                inputTokens: {
+                  total: 1000,
+                  noCache: 1000,
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                },
+                outputTokens: { total: 50, text: 50, reasoning: 0 },
+              },
+              providerMetadata: {
+                openrouter: { provider: "Relace", usage: { cost: 0.008 } },
+              },
+            });
+            controller.close();
+          },
+        }),
+      };
+    },
+  });
+
+  try {
+    const compactingMessageId = crypto.randomUUID();
+    const result = await runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 100,
+      model: modelConfig.id,
+      compactingMessageId,
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+
+    expect(requestHeaders?.["x-unbottled-garbled-replace"]).toBe("1");
+    expect(result).toEqual({
+      status: "done",
+      compactedSummary: "Retry summary.",
+    });
+    expect(replaced).toHaveBeenCalledWith(compactingMessageId, "");
+  } finally {
+    deductSpy.mockRestore();
+    replaced.mockRestore();
+  }
+});
+
 it("summarizes a thread whose single attachment text is larger than the summarizer window", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);

@@ -523,6 +523,8 @@ export type CompactionProviderTiming = {
   lastSummaryMs?: number;
   summaryDeltaCount?: number;
   longestSummaryGapMs?: number;
+  /** Provider attempts replaced mid-summary by the wrapper's retry. */
+  summaryRetries?: number;
   midStreamPartition?: {
     triggerTokens: number;
     fixedContextTokens: number;
