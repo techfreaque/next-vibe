@@ -42,11 +42,11 @@ import {
   parseProviderContextOverflow,
 } from "./shared/context-overflow-retry";
 import { logProviderRequest } from "./shared/debug-file-logger";
+import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import {
   gatedFetch,
   providerConcurrencyGate,
 } from "./shared/provider-concurrency-gate";
-import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import { markProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   type OpenAIResponse as StreamingChunk,
@@ -170,7 +170,9 @@ async function isWrappedConcurrencyRefusal(
 async function isProviderConcurrencyRefusal(
   response: Response,
 ): Promise<boolean> {
-  return response.status === 546 || (await isWrappedConcurrencyRefusal(response));
+  return (
+    response.status === 546 || (await isWrappedConcurrencyRefusal(response))
+  );
 }
 
 /**

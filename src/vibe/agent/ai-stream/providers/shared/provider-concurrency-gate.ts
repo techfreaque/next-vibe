@@ -193,7 +193,10 @@ declare global {
 export function providerConcurrencyGate(
   options: ProviderConcurrencyGateOptions,
 ): ProviderConcurrencyGate {
-  const gates = (globalThis.__vibeProviderConcurrencyGates ??= new Map());
+  const gates = (globalThis.__vibeProviderConcurrencyGates ??= new Map<
+    string,
+    ProviderConcurrencyGate
+  >());
   const existing = gates.get(options.provider);
   if (existing) {
     return existing;
@@ -255,7 +258,10 @@ export function releaseWithBody(
  * refusal apart (it frees the slot and lowers the limit).
  */
 export function gatedFetch(
-  fetchImpl: typeof globalThis.fetch,
+  fetchImpl: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => Promise<Response>,
   gate: ProviderConcurrencyGate,
   isConcurrencyRefusal: (response: Response) => Promise<boolean>,
   logger: EndpointLogger,
