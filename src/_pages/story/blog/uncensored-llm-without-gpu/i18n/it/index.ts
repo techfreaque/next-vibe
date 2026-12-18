@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro: "Non tutti i modelli senza censura lo sono allo stesso modo.",
     abliterated:
       "Versioni abliterate e fine-tuned: modelli mainstream o aperti, leggermente modificati per non schivare più le domande. Stesso addestramento, stessa visione del mondo. Rispondono e basta.",
-    own: "{{ownModel}}: addestrato su libri e documenti banditi dall'internet mainstream. Il risultato è un modello con opinioni politiche controcorrente. Gira in hosting, tramite uncensored.ai.",
+    own: "{{ownModel}}: addestrato su libri e documenti banditi dall'internet mainstream.\u00A0Il risultato è un modello con opinioni politiche controcorrente.\u00A0Gira in hosting, tramite uncensored.ai.",
     link: "Abliterati, fine-tuned o visione propria: le differenze",
   },
   privacy: {

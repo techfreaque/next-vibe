@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       "Abliterado: un modelo convencional o abierto al que se le ha quitado de los pesos el comportamiento de negativa. Mismo entrenamiento, mismo conocimiento, misma visión del mundo. Solo responde. La opción por defecto para la mayoría de las apps.",
     fineTuned:
       "Ajustado: un modelo abierto entrenado además con datos sin censura. Suele ser más suelto en el tono, popular para ficción y roleplay.",
-    own: "{{ownModel}}, de uncensored.ai: entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias, posturas que los modelos convencionales no te dan.",
+    own: "{{ownModel}}, de uncensored.ai: entrenado con libros y documentos prohibidos en el internet convencional.\u00A0El resultado es un modelo con opiniones políticas contrarias, posturas que los modelos convencionales no te dan.",
     link: "Abliterado, ajustado o con visión propia: la explicación completa",
   },
   limits: {

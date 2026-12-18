@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Własny światopogląd: inny materiał treningowy",
-      how: "Dwie pierwsze metody biorą model z mainstreamu i zdejmują hamulce. {{ownName}} idzie inną drogą: jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
+      how: "Dwie pierwsze metody biorą model z mainstreamu i zdejmują hamulce. {{ownName}} idzie inną drogą: jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.\u00A0Efekt to model z przeciwnymi poglądami politycznymi.",
       keeps:
         "Zostaje: nic z ramy interpretacyjnej modeli mainstream. Nie ma linii konsensusu, do której mógłby wracać.",
       changes:

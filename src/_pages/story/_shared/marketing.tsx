@@ -385,7 +385,10 @@ export function FeatureCard({
   );
 }
 
-/** Text link styled as an action, ≥44px tall for touch. */
+/**
+ * Text link styled as an action, ≥44px tall for touch. An empty label (copy
+ * whose model is unavailable) renders nothing.
+ */
 export function CardLink({
   href,
   label,
@@ -394,7 +397,10 @@ export function CardLink({
   href: string;
   label: string;
   external?: boolean;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (label === "") {
+    return null;
+  }
   const className =
     "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4";
   const content = (
@@ -496,7 +502,11 @@ export function Callout({
   icon?: IconComponent;
   tone?: "primary" | "neutral" | "warning" | "success";
   className?: string;
-}): JSX.Element {
+}): JSX.Element | null {
+  // An empty string is copy whose model is unavailable (model-copy.ts).
+  if (children === "") {
+    return null;
+  }
   return (
     <Div
       className={cn(

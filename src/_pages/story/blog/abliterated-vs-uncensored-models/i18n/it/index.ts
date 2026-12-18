@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     ownWorldview: {
       title:
         "3. Visione del mondo propria: cambiano i materiali di addestramento",
-      how: "I primi due metodi partono da un modello tradizionale e gli tolgono i freni. {{ownName}} segue un’altra strada. È addestrato su libri e documenti banditi dall’Internet mainstream. Il risultato è un modello con opinioni politiche controcorrente.",
+      how: "I primi due metodi partono da un modello tradizionale e gli tolgono i freni. {{ownName}} segue un’altra strada.\u00A0È addestrato su libri e documenti banditi dall’Internet mainstream.\u00A0Il risultato è un modello con opinioni politiche controcorrente.",
       keeps:
         "L’impostazione dei modelli tradizionali non resta. Il modello non torna alla posizione di consenso.",
       changes:

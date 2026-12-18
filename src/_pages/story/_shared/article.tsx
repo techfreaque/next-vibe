@@ -236,13 +236,17 @@ export function ArticleH2({
   );
 }
 
+/** Renders nothing for an empty string (copy whose model is unavailable). */
 export function ArticleH3({
   children,
   className,
 }: {
   children: ReactNode;
   className?: string;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (children === "") {
+    return null;
+  }
   return (
     <H3
       className={cn(
@@ -255,13 +259,17 @@ export function ArticleH3({
   );
 }
 
+/** Renders nothing for an empty string (copy whose model is unavailable). */
 export function ArticleP({
   children,
   className,
 }: {
   children: ReactNode;
   className?: string;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (children === "") {
+    return null;
+  }
   return (
     <P
       className={cn(
@@ -294,9 +302,14 @@ export function ArticleList({
   items: ReadonlyArray<ReactNode>;
   ordered?: boolean;
 }): JSX.Element {
+  // Empty strings are items whose model is unavailable (model-copy.ts).
+  const shown = items.filter(
+    (item) =>
+      item !== "" && item !== null && item !== undefined && item !== false,
+  );
   return (
     <Ul className="flex flex-col gap-3">
-      {items.map((item, index) => (
+      {shown.map((item, index) => (
         <Li
           key={index}
           className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2 text-[1.0625rem] leading-[1.7] text-foreground/90 md:text-lg"

@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Tanpa sensor: nol penolakan. Eksplisit, keras, tabu: adegan berjalan sesuai yang ditulis.",
     twoKinds:
-      "Tanpa sensor ada dua jenis. Kebanyakan model tanpa sensor adalah model mainstream yang penolakannya dipangkas, lewat abliteration atau fine-tune penghapus sensor. Model ini berhenti berkata tidak, tetapi tetap membawa cara pandang model dasarnya, jadi adegan gelap masih bisa melenceng ke arah yang lebih jinak. {{ownName}} adalah jenis lainnya: dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Cara pandangnya sendiri, tanpa dorongan halus yang menarik cerita kembali ke zona aman.",
+      "Tanpa sensor ada dua jenis. Kebanyakan model tanpa sensor adalah model mainstream yang penolakannya dipangkas, lewat abliteration atau fine-tune penghapus sensor. Model ini berhenti berkata tidak, tetapi tetap membawa cara pandang model dasarnya, jadi adegan gelap masih bisa melenceng ke arah yang lebih jinak.",
+    twoKindsOwn:
+      "{{ownName}} adalah jenis lainnya: dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Cara pandangnya sendiri, tanpa dorongan halus yang menarik cerita kembali ke zona aman.",
   },
   table: {
     title: "Perbandingan model roleplay",
@@ -163,7 +165,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Adakah chat roleplay AI tanpa sensor?",
-      a: "Ada. {{appName}} menjalankan model tanpa sensor yang dibuat untuk fiksi: {{ownName}}, {{tuneName}}, {{roleplayName}}, dan masih banyak lagi. Tanpa penolakan, tanpa ceramah, tanpa tokoh keluar peran. Konfirmasi 18+ sekali saja untuk membukanya.",
+      a: "Ada. {{appName}} menjalankan model tanpa sensor yang dibuat untuk fiksi: {{fictionModels}}, dan masih banyak lagi. Tanpa penolakan, tanpa ceramah, tanpa tokoh keluar peran. Konfirmasi 18+ sekali saja untuk membukanya.",
     },
     free: {
       q: "Apakah roleplay AI tanpa sensor gratis?",

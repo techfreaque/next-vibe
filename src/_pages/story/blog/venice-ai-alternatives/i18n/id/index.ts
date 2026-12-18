@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. Ganti di tengah chat. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     venice:
-      "Venice di dalamnya: {{veniceModels}} model kami berjalan lewat Venice, termasuk {{veniceExamples}}. Model yang sama, satu akun bersama yang lainnya.",
+      "Venice di dalamnya: {{veniceModels}} model kami berjalan lewat Venice, termasuk {{veniceExamples}}.\u00A0Model yang sama, satu akun bersama yang lainnya.",
     privacy:
       "Privasi: chat incognito tetap di penyimpanan lokal browser Anda, tanpa perlu akun. Chat privat hanya disimpan di akun Anda.",
     price:

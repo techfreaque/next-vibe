@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Pandangan dunia sendiri: materi latih yang berbeda",
-      how: "Dua metode pertama berangkat dari model mainstream lalu melepas remnya. {{ownName}} mengambil jalan lain: dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Hasilnya adalah model dengan opini politik yang berlawanan.",
+      how: "Dua metode pertama berangkat dari model mainstream lalu melepas remnya. {{ownName}} mengambil jalan lain: dilatih dengan buku dan dokumen yang dilarang di internet mainstream.\u00A0Hasilnya adalah model dengan opini politik yang berlawanan.",
       keeps:
         "Tetap: tidak ada sama sekali dari cara pandang model mainstream. Tidak ada garis konsensus untuk dikembalikan.",
       changes:

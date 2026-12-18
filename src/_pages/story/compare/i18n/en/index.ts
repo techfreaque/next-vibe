@@ -130,7 +130,7 @@ export const translations = {
       differTitle: "How {{appName}} differs",
       differ: {
         models:
-          "Mainstream, abliterated and truly uncensored models in one account: {{modelCount}} chat models ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored), switchable per message.",
+          "Mainstream, abliterated and truly uncensored models in one account: {{catalogChatCount}} chat models ({{modelCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored), switchable per message.",
         filter:
           "You set the filter level, not us. Uncensored models unlock after a one-time 18+ confirmation, with no refusal layer of ours on top.",
         api: "The same models over an OpenAI and Anthropic compatible API, unlocked by any plan from {{apiSubPrice}} a month.",
@@ -153,7 +153,7 @@ export const translations = {
     price:
       "Plans: {{planList}} a month. Credit packs ({{packCredits}} credits for {{packPrice}}) top up an active plan and never expire. Payment: {{payment}}.",
     models:
-      "{{modelCount}} chat models from {{labCount}} labs ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
+      "{{catalogChatCount}} chat models from {{catalogLabCount}} labs ({{modelCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
     filter:
       "Three levels: mainstream, open, uncensored. You pick the model per message. Uncensored models unlock after a one-time 18+ confirmation. No refusal layer on top. Mainstream models keep their vendor's own filters.",
     privacy:
@@ -545,7 +545,7 @@ export const translations = {
       finetuned:
         "Decensored fine-tunes (Dolphin, Venice Uncensored): retrained on data that drops refusals. Same idea, different method.",
       ownWorldview:
-        "Own worldview: {{ownModel}} is trained on books and documents banned from the mainstream internet. It does not just stop refusing, it argues takes the mainstream models will not give you.",
+        "Own worldview: {{ownModel}} is trained on books and documents banned from the mainstream internet.\u00A0It does not just stop refusing, it argues takes the mainstream models will not give you.",
       filtered:
         'Filtered: mainstream models and apps like Character.AI. A safety layer decides before you type. On most "uncensored" platforms, the mainstream models keep their vendor\'s filters too.',
       tradeoff:
@@ -575,7 +575,7 @@ export const translations = {
       intro:
         "We are not a model lab. We are the chat that puts every kind of model in one place and lets you choose the filter.",
       models:
-        "{{modelCount}} chat models from {{labCount}} labs, {{currentCount}} of them current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored. You pick the model per message, so one thread can mix Claude and an abliterated model.",
+        "{{catalogChatCount}} chat models from {{catalogLabCount}} labs, {{modelCount}} of them current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored. You pick the model per message, so one thread can mix Claude and an abliterated model.",
       upstream:
         "Our uncensored models come from providers on this page. Venice serves {{veniceModels}} of our models, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. We aggregate, we do not train.",
       consent:
@@ -699,7 +699,7 @@ export const translations = {
         p2: "Venice facts from its own pricing, privacy and docs pages, checked {{date}}. Ours read live from our config.",
       },
       relation:
-        "We are a Venice customer: {{veniceModels}} of our models run through Venice's API ({{veniceUncensored}} of them uncensored), including {{veniceExamples}}. Same models, different app around them.",
+        "We are a Venice customer: {{veniceModels}} of our models run through Venice's API ({{veniceUncensored}} of them uncensored), including {{veniceExamples}}.\u00A0Same models, different app around them.",
       verdict:
         "Pick Venice if you want its full catalog, local-only history and the cheapest per-token price on its own models, and you are fine paying for Pro to drop the mature filter. Pick {{appName}} if you want Venice's uncensored models next to Claude, GPT, uncensored.ai's model and abliterated GLM and DeepSeek builds from other providers, in one chat, with uncensored models unlocked by a one-time 18+ confirmation.",
       themPros: {
@@ -1084,7 +1084,7 @@ export const translations = {
         p2: "Gab AI facts from its homepage, pricing page, API page, terms and privacy policy, checked {{date}}. Ours read live from our config.",
       },
       relation:
-        "We are a Gab AI customer: {{gabAiExamples}} runs on {{appName}} through Gab's own API. Same model, different app and different rules around it.",
+        "We are a Gab AI customer: {{gabAiExamples}} runs on {{appName}} through Gab's own API.\u00A0Same model, different app and different rules around it.",
       verdict:
         "Pick Gab AI if you want Arya with Gab's agent mode, desktop apps and a catalog of 214 models under one conservative brand, and you never need adult content. Pick {{appName}} if you want Arya next to {{ownModel}} and abliterated GLM and DeepSeek builds in one chat, adult fiction on the uncensored models that allow it, and chats that can stay in your browser.",
       themPros: {
@@ -1161,7 +1161,7 @@ export const translations = {
         p2: "uncensored.ai facts from its pricing, API and about pages, checked {{date}}. Its privacy policy and terms did not load for us that day. Ours read live from our config.",
       },
       relation:
-        "We are an uncensored.ai customer: {{uncensoredAiExamples}} runs on {{appName}} through uncensored.ai's API. Same model, our chat, our billing.",
+        "We are an uncensored.ai customer: {{uncensoredAiExamples}} runs on {{appName}} through uncensored.ai's API.\u00A0Same model, our chat, our billing.",
       verdict:
         "Pick uncensored.ai if you want unlimited chats with this one model for a flat Pro price locked for life, plus its forum and voice mode. Pick {{appName}} if you want {{ownModel}} next to {{modelCount}} other models, so one thread can check its take against Claude, GPT or an abliterated model, with images, video and music on the same balance.",
       themPros: {

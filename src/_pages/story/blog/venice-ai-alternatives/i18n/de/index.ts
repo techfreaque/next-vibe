@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. Wechsel mitten im Chat. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     venice:
-      "Venice an Bord: {{veniceModels}} unserer Modelle laufen über Venice, darunter {{veniceExamples}}. Dieselben Modelle, ein Konto mit allen anderen.",
+      "Venice an Bord: {{veniceModels}} unserer Modelle laufen über Venice, darunter {{veniceExamples}}.\u00A0Dieselben Modelle, ein Konto mit allen anderen.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig. Private Chats werden nur in deinem Konto gespeichert.",
     price:

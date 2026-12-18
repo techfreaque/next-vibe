@@ -38,6 +38,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { getModelFacts } from "@/_pages/models/_shared/model-facts";
 import { chatHref, formatMoney } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
@@ -212,7 +213,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -237,14 +238,15 @@ export function TanstackPage({
   uncensored,
   pairs,
 }: GeminiVsGptPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const row = (id: ChatModelId): FamilyRow | undefined =>
     rows.find((candidate) => candidate.id === id) ??
     uncensored.find((candidate) => candidate.id === id);
   const name = (id: ChatModelId): string =>
     row(id)?.name ?? chatModelDefinitions[id].name;
-  const price = (id: ChatModelId): string => row(id)?.messagePrice ?? "";
+  const price = (id: ChatModelId): string | number =>
+    modelFact(row(id), (m) => m.messagePrice);
   const cheapest = rows.toSorted(
     (a, b) => a.creditsPerMessage - b.creditsPerMessage,
   )[0];

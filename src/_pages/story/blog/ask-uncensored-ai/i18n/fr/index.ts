@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     facts:
       "Faits, santé, droit, sécurité : demandez à un modèle ablitéré comme {{fastName}} ou {{smartName}}. Ils gardent ce que savait le modèle d'origine et cessent de tourner autour du pot.",
     politics:
-      "Politique, histoire, tout sujet qui fâche : posez la même question à {{ownName}} et à un modèle ablitéré. Ils divergent par construction, et c'est l'écart qui vous apprend quelque chose.",
+      "Politique, histoire, tout sujet qui fâche : posez la même question à {{ownName}} et à un modèle ablitéré.\u00A0Ils divergent par construction, et c'est l'écart qui vous apprend quelque chose.",
     fiction:
       "Fiction et jeu de rôle : demandez à un modèle fait pour ça, comme {{roleplayName}}. Il reste dans son personnage et écrit des scènes sombres sans s'interrompre pour vous mettre en garde.",
   },

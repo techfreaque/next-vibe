@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro: "Tidak semua model tanpa sensor bebas sensor dengan cara yang sama.",
     abliterated:
       "Build abliterated dan fine-tuned: model mainstream atau open yang sedikit diubah supaya berhenti menghindari pertanyaan. Pelatihan sama, pandangan dunia sama. Hanya saja mereka menjawab.",
-    own: "{{ownModel}}: dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan. Model ini disajikan secara hosted, lewat uncensored.ai.",
+    own: "{{ownModel}}: dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.\u00A0Model ini disajikan secara hosted, lewat uncensored.ai.",
     link: "Abliterated, fine-tuned, atau pandangan dunia sendiri: apa bedanya",
   },
   privacy: {

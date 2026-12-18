@@ -32,6 +32,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import {
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
@@ -150,7 +151,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -180,7 +181,7 @@ export function TanstackPage({
   relatedModels,
   budget,
 }: FreeUncensoredAiPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -189,7 +190,7 @@ export function TanstackPage({
     ...us,
     date: formatCompareDate(COMPARE_LATEST_CHECK_DATE, locale),
     count: FREE_OPTIONS.length,
-    cheapName: budget[0]?.name ?? "",
+    cheapName: modelFact(budget[0], (m) => m.name),
     cheapMessages: messagesFor(us.guestCredits, budget[0]),
   };
   const rows = [

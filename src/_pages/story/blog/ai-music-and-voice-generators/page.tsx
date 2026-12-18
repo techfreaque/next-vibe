@@ -75,6 +75,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import {
   listMediaFacts,
@@ -422,7 +423,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const { audioCounts, voices } = await tanstackLoader({ params });
@@ -627,7 +628,7 @@ export function TanstackPage({
   payment,
   packCredits,
 }: AudioPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -683,25 +684,25 @@ export function TanstackPage({
     defaultMusic: defaultMusicName,
     defaultVoice: defaultVoiceName,
     defaultStt: defaultSttName,
-    cheapMusicName: cheapMusic?.name ?? "",
-    cheapMusicCredits: num(cheapMusic?.clipCredits ?? 0),
-    cheapMusicPrice: cheapMusic?.clipPrice ?? "",
-    priceyMusicName: priceyMusic?.name ?? "",
-    priceyMusicCredits: num(priceyMusic?.clipCredits ?? 0),
-    priceyMusicPrice: priceyMusic?.clipPrice ?? "",
+    cheapMusicName: modelFact(cheapMusic, (m) => m.name),
+    cheapMusicCredits: modelFact(cheapMusic, (m) => num(m.clipCredits)),
+    cheapMusicPrice: modelFact(cheapMusic, (m) => m.clipPrice),
+    priceyMusicName: modelFact(priceyMusic, (m) => m.name),
+    priceyMusicCredits: modelFact(priceyMusic, (m) => num(m.clipCredits)),
+    priceyMusicPrice: modelFact(priceyMusic, (m) => m.clipPrice),
     longestMusic,
-    cheapVoiceName: cheapVoice?.name ?? "",
-    cheapVoiceCredits: fine(cheapVoice?.creditsPer1k ?? 0),
-    cheapVoiceMinute: cheapVoice?.minutePrice ?? "",
-    priceyVoiceName: priceyVoice?.name ?? "",
-    priceyVoiceCredits: fine(priceyVoice?.creditsPer1k ?? 0),
-    priceyVoiceMinute: priceyVoice?.minutePrice ?? "",
-    cheapSttName: cheapStt?.name ?? "",
-    cheapSttCredits: fine(cheapStt?.creditsPerMinute ?? 0),
-    cheapSttHour: cheapStt?.hourPrice ?? "",
-    priceySttName: priceySttRow?.name ?? "",
-    priceySttCredits: fine(priceySttRow?.creditsPerMinute ?? 0),
-    priceySttHour: priceySttRow?.hourPrice ?? "",
+    cheapVoiceName: modelFact(cheapVoice, (m) => m.name),
+    cheapVoiceCredits: modelFact(cheapVoice, (m) => fine(m.creditsPer1k)),
+    cheapVoiceMinute: modelFact(cheapVoice, (m) => m.minutePrice),
+    priceyVoiceName: modelFact(priceyVoice, (m) => m.name),
+    priceyVoiceCredits: modelFact(priceyVoice, (m) => fine(m.creditsPer1k)),
+    priceyVoiceMinute: modelFact(priceyVoice, (m) => m.minutePrice),
+    cheapSttName: modelFact(cheapStt, (m) => m.name),
+    cheapSttCredits: modelFact(cheapStt, (m) => fine(m.creditsPerMinute)),
+    cheapSttHour: modelFact(cheapStt, (m) => m.hourPrice),
+    priceySttName: modelFact(priceySttRow, (m) => m.name),
+    priceySttCredits: modelFact(priceySttRow, (m) => fine(m.creditsPerMinute)),
+    priceySttHour: modelFact(priceySttRow, (m) => m.hourPrice),
     charsPerMinute: num(SPOKEN_CHARS_PER_MINUTE),
     ttsMaxChars: num(TTS_MAX_CHARS),
     promptMaxChars: num(MUSIC_PROMPT_MAX_CHARS),

@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Over si fakty",
-      body: "Keď si modely protirečia v overiteľných tvrdeniach, pozri sa do zdrojov. {{ownModel}} podáva sporné tvrdenia rovnako sebavedomo ako overené fakty. To isté platí pre ostatné modely, len pri iných tvrdeniach.",
+      body: "Keď si modely protirečia v overiteľných tvrdeniach, pozri sa do zdrojov. {{ownModel}} podáva sporné tvrdenia rovnako sebavedomo ako overené fakty.\u00A0To isté platí pre ostatné modely, len pri iných tvrdeniach.",
     },
   },
   skills: {

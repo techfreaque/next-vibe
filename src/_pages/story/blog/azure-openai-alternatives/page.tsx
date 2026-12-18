@@ -23,6 +23,7 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import {
   buildPublicApiBaseUrl,
   CODING_TOOL_UNCENSORED_MODEL,
@@ -124,7 +125,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -144,7 +145,7 @@ export function TanstackPage({
   rows,
   prices,
 }: AzureOpenAiAlternativesPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const checked = formatCompareDate(CLOUD_CHECKED_DATE, locale);
   const example =

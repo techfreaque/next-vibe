@@ -27,6 +27,7 @@ import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
 } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -141,7 +142,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -161,7 +162,7 @@ export function TanstackPage({
   pickRows,
   pairs,
 }: ClaudeWithoutFiltersPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const claude = claudeRows[0];
   const picks = PICKS.flatMap(([key, id]) => {
@@ -173,7 +174,7 @@ export function TanstackPage({
     ...us,
     count: picks.length,
     claudeName: claude?.name ?? "Claude",
-    firstName: firstPick?.name ?? "",
+    firstName: modelFact(firstPick, (m) => m.name),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

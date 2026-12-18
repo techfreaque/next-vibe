@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       "Abliterated: model mainstream atau terbuka yang perilaku penolakannya dipangkas dari bobotnya. Pelatihan sama, pengetahuan sama, cara pandang sama. Ia hanya menjawab. Pilihan bawaan untuk kebanyakan aplikasi.",
     fineTuned:
       "Fine-tuned: model terbuka yang dilatih lebih lanjut dengan data tanpa sensor. Nadanya sering lebih longgar, populer untuk fiksi dan roleplay.",
-    own: "{{ownModel}} dari uncensored.ai: dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Hasilnya, model dengan opini politik yang berlawanan, sudut pandang yang tidak akan Anda dapat dari mainstream.",
+    own: "{{ownModel}} dari uncensored.ai: dilatih dengan buku dan dokumen yang dilarang di internet mainstream.\u00A0Hasilnya, model dengan opini politik yang berlawanan, sudut pandang yang tidak akan Anda dapat dari mainstream.",
     link: "Abliterated, fine-tuned, atau cara pandang sendiri: penjelasan lengkap",
   },
   limits: {

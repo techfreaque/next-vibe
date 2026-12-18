@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Periksa faktanya sendiri",
-      body: "Jika model berbeda soal fakta, bukan opini, carilah sendiri. {{ownModel}} menyatakan klaim yang diperdebatkan seterang klaim yang sudah mapan. Model lain juga begitu, ke arahnya masing-masing.",
+      body: "Jika model berbeda soal fakta, bukan opini, carilah sendiri. {{ownModel}} menyatakan klaim yang diperdebatkan seterang klaim yang sudah mapan.\u00A0Model lain juga begitu, ke arahnya masing-masing.",
     },
   },
   skills: {

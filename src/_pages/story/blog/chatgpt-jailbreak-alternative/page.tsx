@@ -24,6 +24,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { JAILBREAK_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -104,7 +105,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -123,7 +124,7 @@ export function TanstackPage({
   rows,
   pairs,
 }: JailbreakPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const own = findOwnWorldviewRow(rows);
   const cheapest = rows[0];

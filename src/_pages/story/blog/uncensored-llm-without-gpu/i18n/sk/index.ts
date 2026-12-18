@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     intro: "Záleží na tom, ako model upravili alebo na čom ho trénovali.",
     abliterated:
       "Abliterované a doladené verzie vychádzajú z bežných alebo otvorených modelov. Úpravy im pomáhajú odpovedať aj na otázky, ktorým sa predtým vyhýbali. Základný tréning aj svetonázor si ponechávajú.",
-    own: "{{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory. Online ho prevádzkuje uncensored.ai.",
+    own: "{{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.\u00A0Online ho prevádzkuje uncensored.ai.",
     link: "Ako sa líšia abliterované modely, doladené modely a modely s vlastným svetonázorom",
   },
   privacy: {

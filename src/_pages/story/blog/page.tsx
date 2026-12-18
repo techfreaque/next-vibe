@@ -20,6 +20,7 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   buildBreadcrumbList,
@@ -212,7 +213,7 @@ export function TanstackPage({
   const earnCard: BlogCardData = {
     href: `/${locale}/story/earn`,
     date: undefined,
-    title: t("posts.referralLanding.title"),
+    title: t("posts.referralLanding.title", getReferralRateParams(locale)),
     category: t("posts.referralLanding.category"),
     excerpt: t("posts.referralLanding.excerpt"),
     readTime: t("posts.referralLanding.readTime"),

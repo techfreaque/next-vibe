@@ -12,10 +12,7 @@
  */
 
 import type { Metadata } from "next";
-import {
-  chatModelDefinitions,
-  ChatModelId,
-} from "next-vibe/agent/ai-stream/models";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -37,6 +34,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatMoney, modelHref } from "@/_pages/models/_shared/model-format";
 import {
   createPageHref,
@@ -225,7 +223,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -254,7 +252,7 @@ export function TanstackPage({
   images,
   video,
 }: BestUncensoredAiPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
 
   const used = new Set<string>();
@@ -269,14 +267,11 @@ export function TanstackPage({
     used.add(row.id);
     return [{ key: job.key, row }];
   });
-  const chatName = (key: ChatJob): string => {
-    const pick = chatPicks.find((entry) => entry.key === key);
-    const fallback = CHAT_JOBS.find((job) => job.key === key)?.prefer[0];
-    return (
-      pick?.row.name ??
-      (fallback === undefined ? "" : chatModelDefinitions[fallback].name)
+  const chatName = (key: ChatJob): string | number =>
+    modelFact(
+      chatPicks.find((entry) => entry.key === key),
+      (pick) => pick.row.name,
     );
-  };
   const imagePick = images.find((entry) => !entry.editsImages);
   const editPick = images.find((entry) => entry.editsImages);
   const top =
@@ -290,12 +285,12 @@ export function TanstackPage({
     codingModel: chatName("coding"),
     fictionModel: chatName("fiction"),
     viewpointModel: chatName("viewpoint"),
-    imageModel: imagePick?.name ?? "",
-    imagePrice: imagePick?.price ?? "",
-    editModel: editPick?.name ?? "",
-    videoModel: video?.name ?? "",
-    videoPrice: video?.price ?? "",
-    videoSeconds: video?.seconds ?? 0,
+    imageModel: modelFact(imagePick, (m) => m.name),
+    imagePrice: modelFact(imagePick, (m) => m.price),
+    editModel: modelFact(editPick, (m) => m.name),
+    videoModel: modelFact(video, (m) => m.name),
+    videoPrice: modelFact(video, (m) => m.price),
+    videoSeconds: modelFact(video, (m) => m.seconds ?? 0),
     uncensoredImageCount: images.length,
   };
 

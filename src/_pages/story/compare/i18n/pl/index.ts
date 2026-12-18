@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Czym {{appName}} się wyróżnia",
       differ: {
         models:
-          "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie: {{modelCount}} modeli czatu ({{currentCount}} aktualnych: {{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury), do zmiany przy każdej wiadomości.",
+          "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie: {{catalogChatCount}} modeli czatu ({{modelCount}} aktualnych: {{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury), do zmiany przy każdej wiadomości.",
         filter:
           "Poziom filtra ustawiasz Ty, nie my. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu.",
         api: "Te same modele przez API zgodne z OpenAI i Anthropic, odblokowane każdym planem od {{apiSubPrice}} miesięcznie.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Plany: {{planList}} miesięcznie. Pakiety kredytów ({{packCredits}} kredytów za {{packPrice}}) doładowują aktywny plan i nigdy nie wygasają. Płatność: {{payment}}.",
     models:
-      "{{modelCount}} modeli czatu od {{labCount}} laboratoriów ({{currentCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
+      "{{catalogChatCount}} modeli czatu od {{catalogLabCount}} laboratoriów ({{modelCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
     filter:
       "Trzy poziomy: mainstream, open, bez cenzury. Model wybierasz przy każdej wiadomości. Modele bez cenzury odblokowujesz jednorazowym potwierdzeniem 18+. Żadnej dodatkowej warstwy odmów. Modele mainstream zachowują filtry swoich producentów.",
     privacy:
@@ -551,7 +551,7 @@ export const translations: typeof enTranslations = {
       finetuned:
         "Fine-tuny bez cenzury (Dolphin, Venice Uncensored): douczone na danych bez odmów. Ten sam cel, inna metoda.",
       ownWorldview:
-        "Własny światopogląd: {{ownModel}} trenowano na książkach i dokumentach usuniętych z mainstreamowego internetu. Nie tylko przestaje odmawiać. Broni poglądów, których modele mainstream Ci nie dadzą.",
+        "Własny światopogląd: {{ownModel}} trenowano na książkach i dokumentach usuniętych z mainstreamowego internetu.\u00A0Nie tylko przestaje odmawiać.\u00A0Broni poglądów, których modele mainstream Ci nie dadzą.",
       filtered:
         "Z filtrem: modele mainstream i aplikacje jak Character.AI. Warstwa bezpieczeństwa decyduje, zanim zaczniesz pisać. Na większości platform „bez cenzury” modele mainstream też zachowują filtry producentów.",
       tradeoff:
@@ -581,7 +581,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Nie jesteśmy laboratorium modeli. Jesteśmy czatem, który zbiera każdy rodzaj modelu w jednym miejscu i daje Ci wybór filtra.",
       models:
-        "{{modelCount}} modeli czatu od {{labCount}} laboratoriów, w tym {{currentCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury. Model wybierasz przy każdej wiadomości, więc w jednym wątku możesz mieszać Claude i model abliterowany.",
+        "{{catalogChatCount}} modeli czatu od {{catalogLabCount}} laboratoriów, w tym {{modelCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury. Model wybierasz przy każdej wiadomości, więc w jednym wątku możesz mieszać Claude i model abliterowany.",
       upstream:
         "Nasze modele bez cenzury pochodzą od dostawców z tej strony. Venice obsługuje {{veniceModels}} naszych modeli, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Agregujemy, nie trenujemy.",
       consent:
@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
         p2: "Dane o Venice z jej cennika, polityki prywatności i dokumentacji, sprawdzone {{date}}. Nasze czytane na żywo z naszej konfiguracji.",
       },
       relation:
-        "Jesteśmy klientem Venice: {{veniceModels}} naszych modeli działa przez API Venice (w tym {{veniceUncensored}} bez cenzury), m.in. {{veniceExamples}}. Te same modele, inna aplikacja wokół nich.",
+        "Jesteśmy klientem Venice: {{veniceModels}} naszych modeli działa przez API Venice (w tym {{veniceUncensored}} bez cenzury), m.in. {{veniceExamples}}.\u00A0Te same modele, inna aplikacja wokół nich.",
       verdict:
         "Wybierz Venice, jeśli chcesz jej pełnego katalogu, historii tylko na urządzeniu i najniższej ceny za token na jej własnych modelach, a zapłata za Pro, żeby zdjąć Mature Filter, Ci nie przeszkadza. Wybierz {{appName}}, jeśli chcesz modeli bez cenzury od Venice obok Claude, GPT, modelu od uncensored.ai oraz abliterowanych wersji GLM i DeepSeek od innych dostawców, w jednym czacie, z modelami bez cenzury odblokowanymi jednym potwierdzeniem 18+.",
       themPros: {
@@ -1094,7 +1094,7 @@ export const translations: typeof enTranslations = {
         p2: "Dane o Gab AI ze strony głównej, cennika, strony API, regulaminu i polityki prywatności, sprawdzone {{date}}. Nasze czytane na żywo z naszej konfiguracji.",
       },
       relation:
-        "Jesteśmy klientem Gab AI: {{gabAiExamples}} działa w {{appName}} przez własne API Gab. Ten sam model, inna aplikacja i inne zasady wokół niego.",
+        "Jesteśmy klientem Gab AI: {{gabAiExamples}} działa w {{appName}} przez własne API Gab.\u00A0Ten sam model, inna aplikacja i inne zasady wokół niego.",
       verdict:
         "Wybierz Gab AI, jeśli chcesz Aryi z trybem agenta Gab, aplikacjami desktopowymi i katalogiem 214 modeli pod jedną konserwatywną marką, a treści dla dorosłych nigdy nie potrzebujesz. Wybierz {{appName}}, jeśli chcesz Aryi obok {{ownModel}} i abliterowanych wersji GLM i DeepSeek w jednym czacie, fikcji dla dorosłych na modelach bez cenzury, które na nią pozwalają, i czatów, które mogą zostać w Twojej przeglądarce.",
       themPros: {
@@ -1171,7 +1171,7 @@ export const translations: typeof enTranslations = {
         p2: "Fakty o uncensored.ai ze stron z cennikiem, API i informacjami o firmie, sprawdzone {{date}}. Jego polityka prywatności i regulamin nie załadowały się nam tego dnia. Nasze dane czytamy na żywo z naszej konfiguracji.",
       },
       relation:
-        "Jesteśmy klientem uncensored.ai: {{uncensoredAiExamples}} działa w {{appName}} przez API uncensored.ai. Ten sam model, nasz czat, nasze rozliczenia.",
+        "Jesteśmy klientem uncensored.ai: {{uncensoredAiExamples}} działa w {{appName}} przez API uncensored.ai.\u00A0Ten sam model, nasz czat, nasze rozliczenia.",
       verdict:
         "Wybierz uncensored.ai, jeśli chcesz nielimitowanych czatów z tym jednym modelem za stałą cenę Pro zablokowaną dożywotnio, do tego forum i trybu głosowego. Wybierz {{appName}}, jeśli chcesz {{ownModel}} obok {{modelCount}} innych modeli, żeby w jednym wątku sprawdzić jego zdanie na tle Claude, GPT albo modelu abliterowanego, z obrazami, wideo i muzyką na tym samym saldzie.",
       themPros: {

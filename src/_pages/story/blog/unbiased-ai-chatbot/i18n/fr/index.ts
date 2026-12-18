@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Vérifiez les faits vous-même",
-      body: "Là où les modèles divergent sur des faits, pas sur des opinions, vérifiez. {{ownModel}} présente les affirmations contestées aussi nettement que les faits établis. Les autres aussi, dans leur propre direction.",
+      body: "Là où les modèles divergent sur des faits, pas sur des opinions, vérifiez. {{ownModel}} présente les affirmations contestées aussi nettement que les faits établis.\u00A0Les autres aussi, dans leur propre direction.",
     },
   },
   skills: {

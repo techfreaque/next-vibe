@@ -84,7 +84,7 @@ export const translations = {
       "Abliterated: a mainstream or open model with the refusal behaviour cut out of its weights. Same training, same knowledge, same worldview. It just answers. The default for most apps.",
     fineTuned:
       "Fine-tuned: an open model trained further on uncensored data. Often looser in tone, popular for fiction and roleplay.",
-    own: "{{ownModel}} from uncensored.ai: trained on books and documents banned from the mainstream internet. The result is a model with contrary political opinions, takes the mainstream won't give you.",
+    own: "{{ownModel}} from uncensored.ai: trained on books and documents banned from the mainstream internet.\u00A0The result is a model with contrary political opinions, takes the mainstream won't give you.",
     link: "Abliterated, fine-tuned or own worldview: the full explainer",
   },
   limits: {

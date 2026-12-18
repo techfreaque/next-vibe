@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "En qué se diferencia {{appName}}",
       differ: {
         models:
-          "Modelos convencionales, abliterados y realmente sin censura en una sola cuenta: {{modelCount}} modelos de chat ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura), y cambias de modelo en cada mensaje.",
+          "Modelos convencionales, abliterados y realmente sin censura en una sola cuenta: {{catalogChatCount}} modelos de chat ({{modelCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura), y cambias de modelo en cada mensaje.",
         filter:
           "El nivel de filtro lo decides tú, no nosotros. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima.",
         api: "Los mismos modelos por una API compatible con OpenAI y Anthropic, desbloqueada con cualquier plan desde {{apiSubPrice}} al mes.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Planes mensuales: {{planList}}. Con un plan activo puedes recargar {{packCredits}} créditos por {{packPrice}}. Los créditos comprados no caducan. Pago: {{payment}}.",
     models:
-      "{{modelCount}} modelos de chat de {{labCount}} laboratorios ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
+      "{{catalogChatCount}} modelos de chat de {{catalogLabCount}} laboratorios ({{modelCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
     filter:
       "Elige un modelo convencional, abierto o sin censura en cada mensaje. Para desbloquear los modelos sin censura, confirma una sola vez que tienes 18 años o más. No añadimos filtros. Los modelos convencionales conservan los de sus proveedores.",
     privacy:
@@ -556,7 +556,7 @@ export const translations: typeof enTranslations = {
       finetuned:
         "Ajuste fino sin censura: modelos como Dolphin y Venice Uncensored se vuelven a entrenar con datos elegidos para reducir los rechazos.",
       ownWorldview:
-        "Punto de vista propio: {{ownModel}} se entrenó con libros y documentos vetados en los grandes sitios de internet. Ofrece posturas poco habituales en los modelos convencionales.",
+        "Punto de vista propio: {{ownModel}} se entrenó con libros y documentos vetados en los grandes sitios de internet.\u00A0Ofrece posturas poco habituales en los modelos convencionales.",
       filtered:
         "Con filtros: apps como Character.AI y modelos convencionales aplican reglas de seguridad. Los modelos convencionales suelen conservar las reglas de sus proveedores incluso en plataformas sin censura.",
       tradeoff:
@@ -586,7 +586,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Reunimos modelos de distintos proveedores en un solo chat. Tú eliges qué modelo y qué filtros usar.",
       models:
-        "{{modelCount}} modelos de chat de {{labCount}} laboratorios, {{currentCount}} de ellos actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura. En un mismo chat puedes pasar de Claude a un modelo con los rechazos eliminados.",
+        "{{catalogChatCount}} modelos de chat de {{catalogLabCount}} laboratorios, {{modelCount}} de ellos actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura. En un mismo chat puedes pasar de Claude a un modelo con los rechazos eliminados.",
       upstream:
         "Estos proveedores nos sirven modelos: Venice.ai ({{veniceModels}}), NanoGPT ({{nanoGptModels}}), uncensored.ai ({{uncensoredAiModels}}), FreedomGPT ({{freedomGptModels}}) y Gab AI ({{gabAiModels}}).",
       consent:
@@ -1099,7 +1099,7 @@ export const translations: typeof enTranslations = {
         p2: "Datos de Gab AI sacados de su página principal, su página de precios, su página de API, sus términos y su política de privacidad, consultados el {{date}}. Los nuestros se leen en directo de nuestra configuración.",
       },
       relation:
-        "Somos clientes de Gab AI: {{gabAiExamples}} funciona en {{appName}} a través de la API de Gab. El mismo modelo, otra app y otras reglas a su alrededor.",
+        "Somos clientes de Gab AI: {{gabAiExamples}} funciona en {{appName}} a través de la API de Gab.\u00A0El mismo modelo, otra app y otras reglas a su alrededor.",
       verdict:
         "Elige Gab AI si quieres Arya con el modo agente de Gab, apps de escritorio y un catálogo de 214 modelos bajo una sola marca conservadora, y nunca necesitas contenido adulto. Elige {{appName}} si quieres Arya junto a {{ownModel}} y versiones abliteradas de GLM y DeepSeek en un mismo chat, ficción para adultos en los modelos sin censura que la permiten y chats que pueden quedarse en tu navegador.",
       themPros: {
@@ -1178,7 +1178,7 @@ export const translations: typeof enTranslations = {
         p2: "Datos de uncensored.ai tomados de sus páginas de precios, API y acerca de, comprobados el {{date}}. Su política de privacidad y sus términos no cargaron ese día. Los nuestros se leen en directo de nuestra configuración.",
       },
       relation:
-        "Somos clientes de uncensored.ai: {{uncensoredAiExamples}} funciona en {{appName}} a través de la API de uncensored.ai. El mismo modelo, nuestro chat, nuestra facturación.",
+        "Somos clientes de uncensored.ai: {{uncensoredAiExamples}} funciona en {{appName}} a través de la API de uncensored.ai.\u00A0El mismo modelo, nuestro chat, nuestra facturación.",
       verdict:
         "Elige uncensored.ai si quieres chats ilimitados con este único modelo por un precio fijo de Pro bloqueado de por vida, además de su foro y su modo de voz. Elige {{appName}} si quieres {{ownModel}} junto a otros {{modelCount}} modelos, para que un mismo hilo contraste su postura con Claude, GPT o un modelo abliterado, con imágenes, vídeo y música en el mismo saldo.",
       themPros: {

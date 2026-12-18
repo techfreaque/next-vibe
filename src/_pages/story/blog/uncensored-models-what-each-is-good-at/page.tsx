@@ -33,6 +33,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { UNCENSORED_USE_CASE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import {
   isAvailableComparison,
   toModelSlug,
@@ -68,7 +69,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const availability = await getEnvAvailability();
@@ -229,7 +230,7 @@ function ModelCard({
   cardKey: CardKey;
   locale: CountryLanguage;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const id = CARD_MODEL[cardKey];
   const name = modelName(id);
   const context = formatContextWindow(
@@ -292,7 +293,7 @@ function TopPick({
   comparisons: typeof UNCENSORED_USE_CASE_PAIRS;
   locale: CountryLanguage;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const id = CARD_MODEL[pick.card];
   const name = modelName(id);
   const otherId = CARD_MODEL[pick.compareWith];
@@ -342,7 +343,7 @@ export function TanstackPage({
   rows,
   us,
 }: UncensoredGuidePageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {

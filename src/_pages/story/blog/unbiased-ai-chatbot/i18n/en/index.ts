@@ -79,7 +79,7 @@ export const translations = {
     },
     check: {
       title: "Check the facts yourself",
-      body: "Where the models disagree on facts, not opinions, look it up. {{ownModel}} states contested claims as plainly as settled ones. So do the others, in their own direction.",
+      body: "Where the models disagree on facts, not opinions, look it up. {{ownModel}} states contested claims as plainly as settled ones.\u00A0So do the others, in their own direction.",
     },
   },
   skills: {

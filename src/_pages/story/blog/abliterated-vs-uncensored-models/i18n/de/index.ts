@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Eigenes Weltbild: anderes Trainingsmaterial",
-      how: "Die ersten beiden Methoden starten bei einem Mainstream-Modell und lösen die Bremsen. {{ownName}} geht einen anderen Weg: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      how: "Die ersten beiden Methoden starten bei einem Mainstream-Modell und lösen die Bremsen. {{ownName}} geht einen anderen Weg: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.\u00A0Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
       keeps:
         "Bleibt: nichts vom Framing eines Mainstream-Modells. Es gibt keine Konsenslinie, zu der es zurücksteuert.",
       changes:

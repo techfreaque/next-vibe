@@ -350,7 +350,7 @@ export function TanstackPage({
               t("example.bOne"),
               t("example.bTwo"),
               t("example.bThree"),
-              t("example.bFour"),
+              t("example.bFour", stats),
             ]}
           />
         </ArticleSection>

@@ -38,6 +38,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import {
   API_KEY_PLACEHOLDER,
   buildPublicApiBaseUrl,
@@ -190,7 +191,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -232,7 +233,7 @@ export function TanstackPage({
   pairs,
   baseUrl,
 }: GlmUncensoredGuideData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const flash = pickRow(rows, [FLASH_ID]);
   const full = pickRow(rows, [FULL_ID]);
@@ -251,12 +252,12 @@ export function TanstackPage({
       chatModelDefinitions[FULL_ID].contextWindow,
       locale,
     ),
-    flashName: flash?.name ?? "",
-    flashId: flash?.id ?? "",
-    flashPrice: flash?.messagePrice ?? "",
-    fullName: full?.name ?? "",
-    fullId: full?.id ?? "",
-    fullPrice: full?.messagePrice ?? "",
+    flashName: modelFact(flash, (m) => m.name),
+    flashId: modelFact(flash, (m) => m.id),
+    flashPrice: modelFact(flash, (m) => m.messagePrice),
+    fullName: modelFact(full, (m) => m.name),
+    fullId: modelFact(full, (m) => m.id),
+    fullPrice: modelFact(full, (m) => m.messagePrice),
     flashQ4: flashParams === null ? 0 : weightGigabytes(flashParams, 4),
     checked: formatCompareDate(SOURCES_CHECKED, locale),
   };
@@ -472,7 +473,11 @@ export function TanstackPage({
           intro={t("builds.intro")}
         >
           <ArticleList
-            items={[t("builds.venice"), t("builds.nano"), t("builds.ours")]}
+            items={[
+              t("builds.venice"),
+              t("builds.nano"),
+              t("builds.ours", stats),
+            ]}
           />
           <Callout icon={Layers} tone="neutral">
             {t("builds.callout", stats)}

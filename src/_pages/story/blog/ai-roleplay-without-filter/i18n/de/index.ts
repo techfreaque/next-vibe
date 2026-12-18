@@ -39,7 +39,9 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Unzensiert: null Ablehnungen. Explizit, brutal, tabu: Die Szene läuft so, wie sie geschrieben ist.",
     twoKinds:
-      "Unzensiert gibt es in zwei Arten. Die meisten unzensierten Modelle sind Mainstream-Modelle, denen die Ablehnungen herausgeschnitten wurden, per Abliteration oder Decensoring-Finetune. Sie sagen nicht mehr nein, behalten aber das Weltbild des Basismodells. Eine düstere Szene kann also trotzdem ins Harmlose kippen. {{ownName}} ist die andere Art: trainiert auf Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Ein eigenes Weltbild, nichts schiebt die Geschichte zurück auf sicheres Terrain.",
+      "Unzensiert gibt es in zwei Arten. Die meisten unzensierten Modelle sind Mainstream-Modelle, denen die Ablehnungen herausgeschnitten wurden, per Abliteration oder Decensoring-Finetune. Sie sagen nicht mehr nein, behalten aber das Weltbild des Basismodells. Eine düstere Szene kann also trotzdem ins Harmlose kippen.",
+    twoKindsOwn:
+      "{{ownName}} ist die andere Art: trainiert auf Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Ein eigenes Weltbild, nichts schiebt die Geschichte zurück auf sicheres Terrain.",
   },
   table: {
     title: "Die Rollenspielmodelle im direkten Vergleich",
@@ -164,7 +166,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Gibt es einen unzensierten KI-Rollenspiel-Chat?",
-      a: "Ja. {{appName}} betreibt unzensierte Modelle für Fiktion: {{ownName}}, {{tuneName}}, {{roleplayName}} und weitere. Keine Ablehnungen, keine Belehrungen, keine Figur, die aus der Rolle fällt. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
+      a: "Ja. {{appName}} betreibt unzensierte Modelle für Fiktion: {{fictionModels}} und weitere. Keine Ablehnungen, keine Belehrungen, keine Figur, die aus der Rolle fällt. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
     },
     free: {
       q: "Ist unzensiertes KI-Rollenspiel kostenlos?",

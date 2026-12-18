@@ -14,6 +14,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import {
   canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
@@ -149,7 +150,7 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   return metadataGenerator(locale, {
     path: "story/uncensored-ai",
@@ -168,7 +169,7 @@ export function TanstackPage({
   comparisons,
   keyFacts,
 }: PageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const { t: faqT } = faqScopedTranslation.scopedT(locale);
@@ -188,9 +189,9 @@ export function TanstackPage({
     0,
   );
   const pickVars = {
-    cheapest: firstModel?.name ?? "",
+    cheapest: modelFact(firstModel, (m) => m.name),
     context: formatContextWindow(maxContext, locale),
-    model: worldviewModel?.name ?? "",
+    model: modelFact(worldviewModel, (m) => m.name),
   };
   const appName = configT("appName");
   const costAnswer = [

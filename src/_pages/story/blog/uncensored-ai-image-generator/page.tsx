@@ -52,6 +52,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
@@ -319,7 +320,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const { rows } = await tanstackLoader({ params });
@@ -370,7 +371,7 @@ export function TanstackPage({
   payment,
   packCredits,
 }: ImagePostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -394,17 +395,17 @@ export function TanstackPage({
     mainstreamCount: rows.filter((r) => r.content === ContentLevel.MAINSTREAM)
       .length,
     editCount: rows.filter((r) => r.edits).length,
-    cheapestName: cheapest?.name ?? "",
-    cheapestCredits: num(cheapest?.credits ?? 0),
-    cheapestPrice: cheapest?.price ?? "",
-    cheapestPerUnit: num(cheapest?.perUnit ?? 0),
-    priciestName: priciest?.name ?? "",
-    priciestCredits: num(priciest?.credits ?? 0),
-    priciestPrice: priciest?.price ?? "",
-    uncensoredName: cheapestUncensored?.name ?? "",
-    uncensoredCredits: num(cheapestUncensored?.credits ?? 0),
-    uncensoredPrice: cheapestUncensored?.price ?? "",
-    uncensoredPerUnit: num(cheapestUncensored?.perUnit ?? 0),
+    cheapestName: modelFact(cheapest, (m) => m.name),
+    cheapestCredits: modelFact(cheapest, (m) => num(m.credits)),
+    cheapestPrice: modelFact(cheapest, (m) => m.price),
+    cheapestPerUnit: modelFact(cheapest, (m) => num(m.perUnit)),
+    priciestName: modelFact(priciest, (m) => m.name),
+    priciestCredits: modelFact(priciest, (m) => num(m.credits)),
+    priciestPrice: modelFact(priciest, (m) => m.price),
+    uncensoredName: modelFact(cheapestUncensored, (m) => m.name),
+    uncensoredCredits: modelFact(cheapestUncensored, (m) => num(m.credits)),
+    uncensoredPrice: modelFact(cheapestUncensored, (m) => m.price),
+    uncensoredPerUnit: modelFact(cheapestUncensored, (m) => num(m.perUnit)),
     freeUncensoredImages: num(
       cheapestUncensored
         ? Math.floor(FREE_CREDIT_SIGNED_IN_TOTAL / cheapestUncensored.credits)

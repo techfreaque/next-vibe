@@ -18,6 +18,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 
 import {
   ArticleBody,
@@ -157,7 +158,7 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("title"),
@@ -200,7 +201,7 @@ export function TanstackPage({
   us,
   relatedModels,
 }: PageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: compareT } = compareTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("back") };
   const stats = { ...us, date: formatCompareDate(CHECKED, locale) };
@@ -371,7 +372,7 @@ export function TanstackPage({
           intro={t("us.models", stats)}
         >
           <ArticleP>{t("us.skills")}</ArticleP>
-          {us.ownModel ? <ArticleP>{t("us.example", stats)}</ArticleP> : null}
+          <ArticleP>{t("us.example", stats)}</ArticleP>
           <ArticleP>{t("us.limit", stats)}</ArticleP>
           <CardLink
             href={`/${locale}/skill/${roleplaySkillSkill.id}`}

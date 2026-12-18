@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Abliterowany: model z głównego nurtu albo otwarty, z wyciętym z wag odruchem odmowy. Ten sam trening, ta sama wiedza, ten sam światopogląd. Po prostu odpowiada. Domyślny wybór dla większości aplikacji.",
     fineTuned:
       "Dostrojony: otwarty model douczony na niecenzurowanych danych. Często luźniejszy w tonie, popularny w fikcji i roleplayu.",
-    own: "{{ownModel}}: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi. Wybierz go, gdy chcesz stanowisk, których mainstream nie poda.",
+    own: "{{ownModel}}: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.\u00A0Efekt to model z przeciwnymi poglądami politycznymi.\u00A0Wybierz go, gdy chcesz stanowisk, których mainstream nie poda.",
     link: "Abliterowany, dostrojony czy z własnym światopoglądem: pełne wyjaśnienie",
   },
   limits: {

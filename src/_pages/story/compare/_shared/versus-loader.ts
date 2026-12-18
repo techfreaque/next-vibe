@@ -11,6 +11,8 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
+
 import {
   canonicalComparisonPath,
   getModelFacts,
@@ -88,7 +90,7 @@ export async function buildVersusMetadata(
   props: VersusProps,
 ): Promise<Metadata> {
   const data = await loadVersusPage(versus, props);
-  const { t } = scopedTranslation.scopedT(data.locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(data.locale));
   const stats = pageParams(data);
   return metadataGenerator(data.locale, {
     path: versusPath(versus).slice(1),

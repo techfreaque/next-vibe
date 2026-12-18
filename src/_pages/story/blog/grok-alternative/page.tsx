@@ -25,6 +25,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { GROK_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import {
   createPageHref,
   listMediaFacts,
@@ -147,7 +148,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -167,7 +168,7 @@ export function TanstackPage({
   pairs,
   imagine,
 }: GrokAlternativePageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const grok = pickRow(rows, [GROK_ID]);
   const alternatives = NEEDS.flatMap(([need, id]) => {
@@ -178,10 +179,10 @@ export function TanstackPage({
   const stats = {
     ...us,
     count: alternatives.length,
-    grokName: grok?.name ?? "",
-    grokTier: grok?.tier ?? "",
-    grokPrice: grok?.messagePrice ?? "",
-    firstName: firstAlternative?.name ?? "",
+    grokName: modelFact(grok, (m) => m.name),
+    grokTier: modelFact(grok, (m) => m.tier),
+    grokPrice: modelFact(grok, (m) => m.messagePrice),
+    firstName: modelFact(firstAlternative, (m) => m.name),
     imagineNames: imagine.map((media) => media.name).join(", "),
   };
   const faqKeys = FAQ_KEYS.filter(

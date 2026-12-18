@@ -32,6 +32,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
@@ -168,7 +169,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const { title, description } = searchTopicCopy(PATH, locale);
@@ -218,7 +219,7 @@ export function TanstackPage({
   us,
   prices,
 }: UncensoredApiPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -229,8 +230,8 @@ export function TanstackPage({
     appName,
     count: rows.length,
     subPrice,
-    ownModel: own?.name ?? "",
-    example: example?.id ?? "",
+    ownModel: modelFact(own, (m) => m.name),
+    example: modelFact(example, (m) => m.id),
     markup: us.markup,
     packCreditsFormatted: formatNumber(Number(us.packCredits), locale),
     date: formatCompareDate(CLOUD_CHECKED_DATE, locale),

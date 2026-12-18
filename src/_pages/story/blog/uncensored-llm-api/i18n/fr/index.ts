@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       "Ablitéré : un modèle grand public ou ouvert dont le comportement de refus a été retiré des poids. Même entraînement, mêmes connaissances, même vision du monde. Il répond, c'est tout. Le choix par défaut pour la plupart des applications.",
     fineTuned:
       "Affiné : un modèle ouvert entraîné en plus sur des données non censurées. Souvent plus libre dans le ton, apprécié pour la fiction et le jeu de rôle.",
-    own: "{{ownModel}}, d'uncensored.ai : entraîné sur des livres et des documents bannis de l'internet grand public. Résultat : un modèle aux opinions politiques à contre-courant, des positions que le grand public ne vous donnera pas.",
+    own: "{{ownModel}}, d'uncensored.ai : entraîné sur des livres et des documents bannis de l'internet grand public.\u00A0Résultat : un modèle aux opinions politiques à contre-courant, des positions que le grand public ne vous donnera pas.",
     link: "Ablitéré, affiné ou vision du monde propre : l'explication complète",
   },
   limits: {

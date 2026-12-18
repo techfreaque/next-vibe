@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. Changez en pleine conversation. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     venice:
-      "Venice à l'intérieur : {{veniceModels}} de nos modèles passent par Venice, dont {{veniceExamples}}. Les mêmes modèles, un seul compte avec tous les autres.",
+      "Venice à l'intérieur : {{veniceModels}} de nos modèles passent par Venice, dont {{veniceExamples}}.\u00A0Les mêmes modèles, un seul compte avec tous les autres.",
     privacy:
       "Confidentialité : les chats incognito restent dans le stockage local de votre navigateur, sans compte. Les chats privés sont enregistrés uniquement dans votre compte.",
     price:

@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     account:
       "Akun gratis: {{freeCredits}} kredit per bulan, {{maxCredits}} dengan newsletter. Chat tersimpan di semua perangkat.",
     models:
-      "Semua model termasuk: {{uncensored}} model tanpa sensor di samping Claude, GPT, Gemini dan model terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Hasilnya model dengan opini politik yang berlawanan.",
+      "Semua model termasuk: {{uncensored}} model tanpa sensor di samping Claude, GPT, Gemini dan model terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream.\u00A0Hasilnya model dengan opini politik yang berlawanan.",
     consent:
       "Untuk model tanpa sensor, Anda cukup sekali mengonfirmasi bahwa usia Anda 18 tahun atau lebih. Tidak ditanya lagi.",
     after:

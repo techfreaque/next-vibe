@@ -34,6 +34,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_ENV,
@@ -184,7 +185,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -250,7 +251,7 @@ export function TanstackPage({
   stockId,
   relatedModels,
 }: DeepseekApiQuickstartPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -266,8 +267,8 @@ export function TanstackPage({
     appName,
     count: builds.length,
     subPrice,
-    modelId: first?.id ?? "",
-    modelName: first?.name ?? "",
+    modelId: modelFact(first, (m) => m.id),
+    modelName: modelFact(first, (m) => m.name),
     stockId,
     keyPrefix: API_KEY_PREFIX,
     envName: API_KEY_ENV,

@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Comprueba los hechos tú mismo",
-      body: "Donde los modelos discrepen en hechos, no en opiniones, compruébalo. {{ownModel}} expone las afirmaciones discutidas con la misma claridad que las probadas. Los demás también, en su propia dirección.",
+      body: "Donde los modelos discrepen en hechos, no en opiniones, compruébalo. {{ownModel}} expone las afirmaciones discutidas con la misma claridad que las probadas.\u00A0Los demás también, en su propia dirección.",
     },
   },
   skills: {

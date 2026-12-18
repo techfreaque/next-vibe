@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. Zmiana w trakcie rozmowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     venice:
-      "Venice w środku: {{veniceModels}} naszych modeli działa przez Venice, w tym {{veniceExamples}}. Te same modele, jedno konto z całą resztą.",
+      "Venice w środku: {{veniceModels}} naszych modeli działa przez Venice, w tym {{veniceExamples}}.\u00A0Te same modele, jedno konto z całą resztą.",
     privacy:
       "Prywatność: czaty incognito zostają w pamięci lokalnej twojej przeglądarki, bez konta. Prywatne czaty zapisują się tylko na twoim koncie.",
     price:

@@ -33,6 +33,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -123,7 +124,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -142,7 +143,7 @@ export function TanstackPage({
   us,
   rows,
 }: AiWithNoRestrictionsPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const name = (id: ChatModelId): string =>
     pickRow(rows, [id])?.name ?? chatModelDefinitions[id].name;
@@ -156,8 +157,8 @@ export function TanstackPage({
     codeName: name(CODE_ID),
     roleplayName: name(ROLEPLAY_ID),
     ownName: name(OWN_ID),
-    fastPrice: fast?.messagePrice ?? "",
-    deepPrice: deep?.messagePrice ?? "",
+    fastPrice: modelFact(fast, (m) => m.messagePrice),
+    deepPrice: modelFact(deep, (m) => m.messagePrice),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

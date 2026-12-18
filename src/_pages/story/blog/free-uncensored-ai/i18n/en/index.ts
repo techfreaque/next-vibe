@@ -74,7 +74,7 @@ export const translations = {
     account:
       "Free account: {{freeCredits}} credits a month, {{maxCredits}} with the newsletter. Chats are saved across devices.",
     models:
-      "Every model is included: {{uncensored}} uncensored ones next to Claude, GPT, Gemini and open models. {{ownModel}} is trained on books and documents banned from the mainstream internet. The result is a model with contrary political opinions.",
+      "Every model is included: {{uncensored}} uncensored ones next to Claude, GPT, Gemini and open models. {{ownModel}} is trained on books and documents banned from the mainstream internet.\u00A0The result is a model with contrary political opinions.",
     consent:
       "For uncensored models you confirm once that you are 18 or older. Nobody asks again.",
     after:

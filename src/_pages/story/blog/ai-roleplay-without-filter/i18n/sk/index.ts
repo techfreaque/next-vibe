@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Necenzurované modely: žiadne odmietnutia. Explicitné, násilné aj tabuizované scény rozvíjajú presne podľa zadania.",
     twoKinds:
-      "Necenzurované modely sú dvojaké. Väčšina vychádza z bežných modelov, ktorým vývojári upravili mechanizmus odmietania odpovedí alebo ich dodatočne natrénovali na necenzurované odpovede. Prestávajú odmietať, no zachovávajú si pohľad pôvodného modelu. Aj temnú scénu tak môžu nečakane zmierniť. {{ownName}} vznikol inak. Učil sa aj z kníh a dokumentov zakázaných na hlavných internetových platformách a príbeh automaticky nevracia k umiernenejšiemu podaniu.",
+      "Necenzurované modely sú dvojaké. Väčšina vychádza z bežných modelov, ktorým vývojári upravili mechanizmus odmietania odpovedí alebo ich dodatočne natrénovali na necenzurované odpovede. Prestávajú odmietať, no zachovávajú si pohľad pôvodného modelu. Aj temnú scénu tak môžu nečakane zmierniť.",
+    twoKindsOwn:
+      "{{ownName}} vznikol inak. Učil sa aj z kníh a dokumentov zakázaných na hlavných internetových platformách a príbeh automaticky nevracia k umiernenejšiemu podaniu.",
   },
   table: {
     title: "Porovnanie modelov na hranie rolí",
@@ -164,7 +166,7 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     exists: {
       q: "Existuje AI čet na hranie rolí bez cenzúry?",
-      a: "Áno. Na {{appName}} nájdeš necenzurované modely určené na fikciu vrátane {{ownName}}, {{tuneName}} a {{roleplayName}}. Scénu neprerušujú odmietaním či poučovaním a nevystupujú z roly. Stačí raz potvrdiť vek 18+.",
+      a: "Áno. Na {{appName}} nájdeš necenzurované modely určené na fikciu vrátane {{fictionModels}}. Scénu neprerušujú odmietaním či poučovaním a nevystupujú z roly. Stačí raz potvrdiť vek 18+.",
     },
     free: {
       q: "Dá sa hrať roly bez cenzúry aj zadarmo?",

@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Confira os fatos você mesmo",
-      body: "Onde os modelos discordam sobre fatos, e não opiniões, pesquise. O {{ownModel}} afirma teses contestadas com a mesma firmeza que fatos consolidados. Os outros também, na direção deles.",
+      body: "Onde os modelos discordam sobre fatos, e não opiniões, pesquise. O {{ownModel}} afirma teses contestadas com a mesma firmeza que fatos consolidados.\u00A0Os outros também, na direção deles.",
     },
   },
   skills: {

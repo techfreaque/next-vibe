@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Nie każdy nieocenzurowany model jest nieocenzurowany w ten sam sposób.",
     abliterated:
       "Wersje abliterowane i dostrojone: modele z głównego nurtu albo otwarte, lekko zmienione, żeby przestały unikać pytań. Ten sam trening, ten sam światopogląd. Po prostu odpowiadają.",
-    own: "{{ownModel}}: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi. Działa w hostingu, przez uncensored.ai.",
+    own: "{{ownModel}}: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.\u00A0Efekt to model z przeciwnymi poglądami politycznymi.\u00A0Działa w hostingu, przez uncensored.ai.",
     link: "Abliterowane, dostrojone czy z własnym światopoglądem: czym się różnią",
   },
   privacy: {

@@ -24,6 +24,7 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -176,7 +177,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -202,18 +203,18 @@ export function TanstackPage({
   cheapest,
   relatedModels,
 }: FanfictionWorkflowPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: skillPageT } = skillPageScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {
     ...us,
     fictionCount,
-    longestName: longest?.name ?? "",
-    longestPages: longest?.pages ?? "",
-    longestPrice: longest?.price ?? "",
-    cheapestName: cheapest?.name ?? "",
-    cheapestPages: cheapest?.pages ?? "",
-    cheapestPrice: cheapest?.price ?? "",
+    longestName: modelFact(longest, (m) => m.name),
+    longestPages: modelFact(longest, (m) => m.pages),
+    longestPrice: modelFact(longest, (m) => m.price),
+    cheapestName: modelFact(cheapest, (m) => m.name),
+    cheapestPages: modelFact(cheapest, (m) => m.pages),
+    cheapestPrice: modelFact(cheapest, (m) => m.price),
     date: formatCompareDate(SOURCES_CHECKED, locale),
   };
   const faq = FAQ_KEYS.map((key) => ({

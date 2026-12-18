@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Sa propre vision du monde : un autre matériau d'entraînement",
-      how: "Les deux premières méthodes partent d'un modèle grand public et retirent les freins. {{ownName}} prend une autre voie : il est entraîné sur des livres et des documents bannis de l'internet grand public. Résultat : un modèle aux opinions politiques à contre-courant.",
+      how: "Les deux premières méthodes partent d'un modèle grand public et retirent les freins. {{ownName}} prend une autre voie : il est entraîné sur des livres et des documents bannis de l'internet grand public.\u00A0Résultat : un modèle aux opinions politiques à contre-courant.",
       keeps:
         "Conserve : rien du cadrage d'un modèle grand public. Il n'y a aucune ligne consensuelle vers laquelle revenir.",
       changes:

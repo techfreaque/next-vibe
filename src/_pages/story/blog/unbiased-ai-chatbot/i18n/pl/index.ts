@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Sprawdź fakty sam",
-      body: "Tam, gdzie modele różnią się co do faktów, a nie opinii, sprawdź to. {{ownModel}} podaje sporne twierdzenia równie wprost jak ustalone. Pozostałe też, tylko w swoją stronę.",
+      body: "Tam, gdzie modele różnią się co do faktów, a nie opinii, sprawdź to. {{ownModel}} podaje sporne twierdzenia równie wprost jak ustalone.\u00A0Pozostałe też, tylko w swoją stronę.",
     },
   },
   skills: {

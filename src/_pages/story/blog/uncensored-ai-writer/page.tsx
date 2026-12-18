@@ -25,6 +25,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { WRITING_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -203,7 +204,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -222,7 +223,7 @@ export function TanstackPage({
   rows,
   pairs,
 }: WriterPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const picks = buildPicks(rows);
   const own = findOwnWorldviewRow(rows);
@@ -232,9 +233,8 @@ export function TanstackPage({
     ...us,
     count: rows.length,
     ownModel: own?.name ?? us.ownModel,
-    ownPages: own === undefined ? "" : formatNumber(own.contextPages, locale),
-    maxPages:
-      longest === undefined ? "" : formatNumber(longest.contextPages, locale),
+    ownPages: modelFact(own, (m) => formatNumber(m.contextPages, locale)),
+    maxPages: modelFact(longest, (m) => formatNumber(m.contextPages, locale)),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

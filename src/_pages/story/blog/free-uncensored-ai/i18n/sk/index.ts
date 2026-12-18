@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     account:
       "Bezplatný účet: {{freeCredits}} kred. mesačne alebo {{maxCredits}} pri odbere noviniek. Čety máš dostupné na viacerých zariadeniach.",
     models:
-      "Prídel platí pre všetky modely: Claude, GPT, Gemini, otvorené modely aj {{uncensored}} modelov bez cenzúry. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "Prídel platí pre všetky modely: Claude, GPT, Gemini, otvorené modely aj {{uncensored}} modelov bez cenzúry. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu.\u00A0Vyjadruje aj odlišné politické názory.",
     consent:
       "Pri prvom použití modelu bez cenzúry raz potvrdíš, že máš aspoň 18 rokov.",
     after:

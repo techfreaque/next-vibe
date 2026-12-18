@@ -27,6 +27,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { DEEPSEEK_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -114,7 +115,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -133,7 +134,7 @@ export function TanstackPage({
   rows,
   pairs,
 }: DeepseekUncensoredPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const builds = rows.filter((row) =>
     UNCENSORED_IDS.some((id) => id === row.id),
@@ -144,16 +145,16 @@ export function TanstackPage({
   const stats = {
     ...us,
     count: builds.length,
-    buildName: firstBuild?.name ?? "",
-    buildPrice: firstBuild?.messagePrice ?? "",
-    stockName: stock?.name ?? "",
-    buildId: firstBuild?.id ?? "",
+    buildName: modelFact(firstBuild, (m) => m.name),
+    buildPrice: modelFact(firstBuild, (m) => m.messagePrice),
+    stockName: modelFact(stock, (m) => m.name),
+    buildId: modelFact(firstBuild, (m) => m.id),
     flashName:
       pickRow(rows, [ChatModelId.DEEPSEEK_V4_1_FLASH_1214])?.name ??
       chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214].name,
     proName:
       pro?.name ?? chatModelDefinitions[ChatModelId.DEEPSEEK_V4_PRO].name,
-    proTier: pro?.tier ?? "",
+    proTier: modelFact(pro, (m) => m.tier),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Verifica i fatti da solo",
-      body: "Dove i modelli non concordano sui fatti, non sulle opinioni, controlla. {{ownModel}} presenta le affermazioni contestate con la stessa nettezza dei fatti assodati. Lo fanno anche gli altri, nella loro direzione.",
+      body: "Dove i modelli non concordano sui fatti, non sulle opinioni, controlla. {{ownModel}} presenta le affermazioni contestate con la stessa nettezza dei fatti assodati.\u00A0Lo fanno anche gli altri, nella loro direzione.",
     },
   },
   skills: {

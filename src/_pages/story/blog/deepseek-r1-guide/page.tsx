@@ -38,6 +38,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { getModelFacts } from "@/_pages/models/_shared/model-facts";
 import {
   chatHref,
@@ -186,7 +187,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -210,7 +211,7 @@ export function TanstackPage({
   rows,
   successorName,
 }: DeepseekR1PageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const row = (id: ChatModelId): DeepseekRow | undefined =>
     rows.find((candidate) => candidate.id === id);
@@ -226,16 +227,13 @@ export function TanstackPage({
     uncensoredName: name(FLASH_UNCENSORED),
     csfName: name(CSF),
     successor: successorName ?? name(PRO),
-    r1Price: r1?.messagePrice ?? "",
-    proPrice: row(PRO)?.messagePrice ?? "",
-    flashPrice: row(FLASH)?.messagePrice ?? "",
-    uncensoredPrice: row(FLASH_UNCENSORED)?.messagePrice ?? "",
-    r1Context: r1?.context ?? "",
-    proContext: row(PRO)?.context ?? "",
+    r1Price: modelFact(r1, (m) => m.messagePrice),
+    proPrice: modelFact(row(PRO), (m) => m.messagePrice),
+    flashPrice: modelFact(row(FLASH), (m) => m.messagePrice),
+    uncensoredPrice: modelFact(row(FLASH_UNCENSORED), (m) => m.messagePrice),
+    r1Context: modelFact(r1, (m) => m.context),
+    proContext: modelFact(row(PRO), (m) => m.context),
     checked: formatCompareDate(SOURCES_CHECKED, locale),
-    ownModel:
-      us.ownModel ||
-      chatModelDefinitions[ChatModelId.UNCENSORED_LM_V1_2].name.trim(),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

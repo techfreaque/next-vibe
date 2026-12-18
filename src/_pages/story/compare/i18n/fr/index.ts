@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Ce qui distingue {{appName}}",
       differ: {
         models:
-          "Modèles grand public, ablitérés et vraiment non censurés sur un seul compte : {{modelCount}} modèles de chat ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
+          "Modèles grand public, ablitérés et vraiment non censurés sur un seul compte : {{catalogChatCount}} modèles de chat ({{modelCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
         filter:
           "Le niveau de filtre, c'est vous qui le fixez, pas nous. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part.",
         api: "Les mêmes modèles via une API compatible OpenAI et Anthropic, débloquée par toute formule dès {{apiSubPrice}} par mois.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Paiement : {{payment}}.",
     models:
-      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
+      "{{catalogChatCount}} modèles de chat issus de {{catalogLabCount}} labos ({{modelCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
     filter:
       "Trois niveaux : grand public, open source, non censuré. Vous choisissez le modèle à chaque message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+). Aucune couche de refus par-dessus. Les modèles grand public gardent les filtres de leur éditeur.",
     privacy:
@@ -555,7 +555,7 @@ export const translations: typeof enTranslations = {
       finetuned:
         "Fine-tunes décensurés (Dolphin, Venice Uncensored) : réentraînés sur des données sans refus. Même idée, autre méthode.",
       ownWorldview:
-        "Vision du monde propre : {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public. Il ne se contente pas d'arrêter de refuser : il défend des positions que les modèles grand public ne vous donneront pas.",
+        "Vision du monde propre : {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public.\u00A0Il ne se contente pas d'arrêter de refuser : il défend des positions que les modèles grand public ne vous donneront pas.",
       filtered:
         "Filtré : les modèles grand public et les applis comme Character.AI. Une couche de sécurité tranche avant même que vous tapiez. Sur la plupart des plateformes « sans censure », les modèles grand public gardent aussi les filtres de leur éditeur.",
       tradeoff:
@@ -585,7 +585,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Nous ne sommes pas un labo de modèles. Nous sommes le chat qui réunit tous les types de modèles au même endroit et vous laisse choisir le filtre.",
       models:
-        "{{modelCount}} modèles de chat issus de {{labCount}} labos, dont {{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. Vous choisissez le modèle à chaque message : un même fil peut mêler Claude et un modèle ablitéré.",
+        "{{catalogChatCount}} modèles de chat issus de {{catalogLabCount}} labos, dont {{modelCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. Vous choisissez le modèle à chaque message : un même fil peut mêler Claude et un modèle ablitéré.",
       upstream:
         "Nos modèles non censurés viennent de fournisseurs présents sur cette page. Venice sert {{veniceModels}} de nos modèles, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Nous agrégeons, nous n'entraînons pas.",
       consent:
@@ -709,7 +709,7 @@ export const translations: typeof enTranslations = {
         p2: "Infos sur Venice tirées de ses pages tarifs, confidentialité et documentation, vérifiées le {{date}}. Les nôtres sont lues en direct dans notre configuration.",
       },
       relation:
-        "Nous sommes client de Venice : {{veniceModels}} de nos modèles passent par l'API de Venice (dont {{veniceUncensored}} non censurés), notamment {{veniceExamples}}. Mêmes modèles, autre appli autour.",
+        "Nous sommes client de Venice : {{veniceModels}} de nos modèles passent par l'API de Venice (dont {{veniceUncensored}} non censurés), notamment {{veniceExamples}}.\u00A0Mêmes modèles, autre appli autour.",
       verdict:
         "Choisissez Venice si vous voulez son catalogue complet, un historique uniquement local et le prix au token le plus bas sur ses propres modèles, et que payer Pro pour couper le filtre adulte ne vous gêne pas. Choisissez {{appName}} si vous voulez les modèles non censurés de Venice à côté de Claude, GPT, du modèle d'uncensored.ai et de versions ablitérées de GLM et DeepSeek venues d'autres fournisseurs, dans un seul chat, avec les modèles non censurés débloqués par une confirmation unique de majorité (18+).",
       themPros: {
@@ -1098,7 +1098,7 @@ export const translations: typeof enTranslations = {
         p2: "Infos sur Gab AI tirées de sa page d'accueil, de sa page tarifs, de sa page API, de ses conditions et de sa politique de confidentialité, vérifiées le {{date}}. Les nôtres sont lues en direct dans notre configuration.",
       },
       relation:
-        "Nous sommes client de Gab AI : {{gabAiExamples}} tourne sur {{appName}} via l'API de Gab. Même modèle, autre appli, autres règles autour.",
+        "Nous sommes client de Gab AI : {{gabAiExamples}} tourne sur {{appName}} via l'API de Gab.\u00A0Même modèle, autre appli, autres règles autour.",
       verdict:
         "Choisissez Gab AI si vous voulez Arya avec le mode agent de Gab, ses applis de bureau et un catalogue de 214 modèles sous une seule marque conservatrice, et que vous n'avez jamais besoin de contenus pour adultes. Choisissez {{appName}} si vous voulez Arya à côté de {{ownModel}} et de versions ablitérées de GLM et DeepSeek dans un seul chat, de la fiction adulte sur les modèles non censurés qui l'autorisent, et des chats qui peuvent rester dans votre navigateur.",
       themPros: {
@@ -1177,7 +1177,7 @@ export const translations: typeof enTranslations = {
         p2: "Faits sur uncensored.ai tirés de ses pages de tarifs, d’API et de présentation, vérifiés le {{date}}. Sa politique de confidentialité et ses conditions ne se sont pas chargées ce jour-là. Nos données sont lues en direct dans notre configuration.",
       },
       relation:
-        "Nous sommes client d'uncensored.ai : {{uncensoredAiExamples}} tourne sur {{appName}} via l'API d'uncensored.ai. Même modèle, notre chat, notre facturation.",
+        "Nous sommes client d'uncensored.ai : {{uncensoredAiExamples}} tourne sur {{appName}} via l'API d'uncensored.ai.\u00A0Même modèle, notre chat, notre facturation.",
       verdict:
         "Choisissez uncensored.ai si vous voulez des chats illimités avec ce seul modèle pour un prix Pro fixe garanti à vie, plus son forum et son mode vocal. Choisissez {{appName}} si vous voulez {{ownModel}} à côté de {{modelCount}} autres modèles, pour confronter sa position à Claude, GPT ou un modèle ablitéré dans un même fil, avec images, vidéo et musique sur le même solde.",
       themPros: {

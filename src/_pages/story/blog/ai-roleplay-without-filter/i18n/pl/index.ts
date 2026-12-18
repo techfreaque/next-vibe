@@ -39,7 +39,9 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Bez cenzury: zero odmów. Dosłownie, brutalnie, bez tabu: scena idzie tak, jak ją napiszesz.",
     twoKinds:
-      "Modele bez cenzury są dwojakie. Większość to modele z głównego nurtu, którym wycięto odmowy, przez abliterację albo dostrajanie usuwające cenzurę. Przestają mówić nie, ale zachowują światopogląd modelu bazowego, więc mroczna scena wciąż może zjechać w bezpieczniejszą stronę. {{ownName}} to ten drugi rodzaj: trenowany na książkach i dokumentach usuniętych z głównego nurtu internetu. Własny światopogląd, nic nie ściąga historii z powrotem na bezpieczny grunt.",
+      "Modele bez cenzury są dwojakie. Większość to modele z głównego nurtu, którym wycięto odmowy, przez abliterację albo dostrajanie usuwające cenzurę. Przestają mówić nie, ale zachowują światopogląd modelu bazowego, więc mroczna scena wciąż może zjechać w bezpieczniejszą stronę.",
+    twoKindsOwn:
+      "{{ownName}} to ten drugi rodzaj: trenowany na książkach i dokumentach usuniętych z głównego nurtu internetu. Własny światopogląd, nic nie ściąga historii z powrotem na bezpieczny grunt.",
   },
   table: {
     title: "Modele do roleplayu obok siebie",
@@ -164,7 +166,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Czy jest czat do roleplayu AI bez cenzury?",
-      a: "Tak. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: {{ownName}}, {{tuneName}}, {{roleplayName}} i inne. Bez odmów, bez wykładów, bez wychodzenia z roli. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
+      a: "Tak. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: {{fictionModels}} i inne. Bez odmów, bez wykładów, bez wychodzenia z roli. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
     },
     free: {
       q: "Czy roleplay AI bez cenzury jest darmowy?",

@@ -38,6 +38,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { chatHref } from "@/_pages/models/_shared/model-format";
 import {
   API_KEY_PLACEHOLDER,
@@ -159,7 +160,7 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<VeniceUncensoredGuideData> {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
   const [facts, rows, pairs] = await Promise.all([
@@ -202,7 +203,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -237,7 +238,7 @@ export function TanstackPage({
   baseUrl,
   promptHref,
 }: VeniceUncensoredGuideData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const general = pickRow(rows, [GENERAL_ID]);
   const roleplay = pickRow(rows, [ROLEPLAY_ID]);
@@ -245,13 +246,13 @@ export function TanstackPage({
   const prompt = t("workflow.prompt");
   const stats = {
     ...us,
-    generalName: general?.name ?? "",
-    generalId: general?.id ?? "",
-    generalPrice: general?.messagePrice ?? "",
-    roleplayName: roleplay?.name ?? "",
-    roleplayId: roleplay?.id ?? "",
-    roleplayPrice: roleplay?.messagePrice ?? "",
-    stepUpName: stepUp?.name ?? "",
+    generalName: modelFact(general, (m) => m.name),
+    generalId: modelFact(general, (m) => m.id),
+    generalPrice: modelFact(general, (m) => m.messagePrice),
+    roleplayName: modelFact(roleplay, (m) => m.name),
+    roleplayId: modelFact(roleplay, (m) => m.id),
+    roleplayPrice: modelFact(roleplay, (m) => m.messagePrice),
+    stepUpName: modelFact(stepUp, (m) => m.name),
     checked: formatCompareDate(SOURCES_CHECKED, locale),
   };
   const faq = FAQ_KEYS.map((key) => ({

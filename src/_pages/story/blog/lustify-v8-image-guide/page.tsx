@@ -50,6 +50,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
@@ -260,7 +261,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -286,7 +287,7 @@ export function TanstackPage({
   rows,
   subPrice,
 }: LustifyGuidePageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -300,7 +301,7 @@ export function TanstackPage({
   const stats = {
     appName,
     credits: num(lustifyCredits),
-    price: lustify?.price ?? "",
+    price: modelFact(lustify, (m) => m.price),
     markup: formatModelMarkupRange(locale),
     creditValue: formatCreditUnitPrice(locale),
     runs: ITERATION_RUNS,
@@ -311,7 +312,7 @@ export function TanstackPage({
       lustifyCredits > 0
         ? Math.floor(FREE_CREDIT_ALLOWANCE.guest / lustifyCredits)
         : 0,
-    chromaCredits: num(chroma?.credits ?? 0),
+    chromaCredits: modelFact(chroma, (m) => num(m.credits)),
     sizes: VENICE_PIXEL_SIZES,
     subPrice,
     count: rows.length,

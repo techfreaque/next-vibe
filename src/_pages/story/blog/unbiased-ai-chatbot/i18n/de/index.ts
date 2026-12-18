@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     check: {
       title: "Prüf die Fakten selbst",
-      body: "Wo die Modelle bei Fakten uneins sind, nicht bei Meinungen, schlag nach. {{ownModel}} trägt umstrittene Behauptungen so klar vor wie gesicherte. Die anderen tun das auch, nur in ihre eigene Richtung.",
+      body: "Wo die Modelle bei Fakten uneins sind, nicht bei Meinungen, schlag nach. {{ownModel}} trägt umstrittene Behauptungen so klar vor wie gesicherte.\u00A0Die anderen tun das auch, nur in ihre eigene Richtung.",
     },
   },
   skills: {

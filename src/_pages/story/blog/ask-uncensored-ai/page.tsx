@@ -11,10 +11,7 @@
  */
 
 import type { Metadata } from "next";
-import {
-  chatModelDefinitions,
-  ChatModelId,
-} from "next-vibe/agent/ai-stream/models";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -33,6 +30,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -132,7 +130,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -151,10 +149,10 @@ export function TanstackPage({
   us,
   rows,
 }: AskUncensoredPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
-  const name = (id: ChatModelId): string =>
-    pickRow(rows, [id])?.name ?? chatModelDefinitions[id].name;
+  const name = (id: ChatModelId): string | number =>
+    modelFact(pickRow(rows, [id]), (m) => m.name);
   const fast = pickRow(rows, [FAST_ID, DEEP_ID]);
   const smart = pickRow(rows, [SMART_ID, DEEP_ID, FAST_ID]);
   const own = pickRow(rows, [OWN_ID]);
@@ -166,8 +164,8 @@ export function TanstackPage({
     smartName: name(SMART_ID),
     ownName: name(OWN_ID),
     roleplayName: name(ROLEPLAY_ID),
-    fastPrice: fast?.messagePrice ?? "",
-    smartPrice: smart?.messagePrice ?? "",
+    fastPrice: modelFact(fast, (m) => m.messagePrice),
+    smartPrice: modelFact(smart, (m) => m.messagePrice),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

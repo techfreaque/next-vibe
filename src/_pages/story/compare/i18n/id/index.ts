@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Apa bedanya {{appName}}",
       differ: {
         models:
-          "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun: {{modelCount}} model chat ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor), bisa diganti di setiap pesan.",
+          "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun: {{catalogChatCount}} model chat ({{modelCount}} terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor), bisa diganti di setiap pesan.",
         filter:
           "Anda yang menentukan tingkat filter, bukan kami. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali, tanpa lapisan penolakan tambahan dari kami.",
         api: "Model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, terbuka dengan paket apa pun mulai {{apiSubPrice}} per bulan.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Paket: {{planList}} per bulan. Paket kredit ({{packCredits}} kredit seharga {{packPrice}}) menambah saldo paket aktif dan tidak pernah kedaluwarsa. Pembayaran: {{payment}}.",
     models:
-      "{{modelCount}} model chat dari {{labCount}} lab ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor). {{refusalsRemoved}} model tanpa sensor adalah model mainstream atau open yang penolakannya dibuang. {{ownModel}} punya pandangan dunia sendiri: dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
+      "{{catalogChatCount}} model chat dari {{catalogLabCount}} lab ({{modelCount}} terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor). {{refusalsRemoved}} model tanpa sensor adalah model mainstream atau open yang penolakannya dibuang. {{ownModel}} punya pandangan dunia sendiri: dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
     filter:
       "Tiga tingkat: mainstream, open, tanpa sensor. Anda memilih model di setiap pesan. Model tanpa sensor terbuka setelah konfirmasi 18+ satu kali. Tidak ada lapisan penolakan tambahan. Model mainstream tetap memakai filter bawaan vendornya.",
     privacy:
@@ -551,7 +551,7 @@ export const translations: typeof enTranslations = {
       finetuned:
         "Fine-tune yang dibuka sensornya (Dolphin, Venice Uncensored): dilatih ulang dengan data yang membuang penolakan. Ide sama, metode berbeda.",
       ownWorldview:
-        "Pandangan dunia sendiri: {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Model ini bukan sekadar berhenti menolak, tapi menyampaikan pendapat yang tidak akan Anda dapat dari model mainstream.",
+        "Pandangan dunia sendiri: {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream.\u00A0Model ini bukan sekadar berhenti menolak, tapi menyampaikan pendapat yang tidak akan Anda dapat dari model mainstream.",
       filtered:
         'Berfilter: model dan aplikasi mainstream seperti Character.AI. Lapisan keamanan sudah memutuskan sebelum Anda mengetik. Di kebanyakan platform "tanpa sensor", model mainstream juga tetap memakai filter vendornya.',
       tradeoff:
@@ -581,7 +581,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Kami bukan lab model. Kami chat yang menyatukan semua jenis model di satu tempat dan membiarkan Anda memilih filternya.",
       models:
-        "{{modelCount}} model chat dari {{labCount}} lab, {{currentCount}} di antaranya terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor. Anda memilih model di setiap pesan, jadi satu thread bisa mencampur Claude dan model abliterated.",
+        "{{catalogChatCount}} model chat dari {{catalogLabCount}} lab, {{modelCount}} di antaranya terkini: {{mainstream}} mainstream, {{open}} open, {{uncensored}} tanpa sensor. Anda memilih model di setiap pesan, jadi satu thread bisa mencampur Claude dan model abliterated.",
       upstream:
         "Model tanpa sensor kami berasal dari penyedia di halaman ini. Venice menyajikan {{veniceModels}} model kami, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Kami mengumpulkan, kami tidak melatih.",
       consent:
@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
         p2: "Fakta Venice dari halaman harga, privasi, dan dokumentasinya sendiri, dicek {{date}}. Fakta kami dibaca langsung dari konfigurasi kami.",
       },
       relation:
-        "Kami pelanggan Venice: {{veniceModels}} model kami berjalan lewat API Venice ({{veniceUncensored}} di antaranya tanpa sensor), termasuk {{veniceExamples}}. Model sama, aplikasi berbeda.",
+        "Kami pelanggan Venice: {{veniceModels}} model kami berjalan lewat API Venice ({{veniceUncensored}} di antaranya tanpa sensor), termasuk {{veniceExamples}}.\u00A0Model sama, aplikasi berbeda.",
       verdict:
         "Pilih Venice jika Anda ingin katalog lengkapnya, riwayat yang hanya lokal, dan harga per token termurah untuk model miliknya, dan tidak keberatan membayar Pro untuk mematikan filter dewasa. Pilih {{appName}} jika Anda ingin model tanpa sensor Venice berdampingan dengan Claude, GPT, model uncensored.ai, serta build abliterated GLM dan DeepSeek dari penyedia lain, dalam satu chat, dengan model tanpa sensor yang terbuka lewat konfirmasi 18+ satu kali.",
       themPros: {
@@ -1092,7 +1092,7 @@ export const translations: typeof enTranslations = {
         p2: "Fakta Gab AI dari beranda, halaman harga, halaman API, ketentuan, dan kebijakan privasinya, dicek {{date}}. Fakta kami dibaca langsung dari konfigurasi kami.",
       },
       relation:
-        "Kami pelanggan Gab AI: {{gabAiExamples}} berjalan di {{appName}} lewat API milik Gab. Model sama, aplikasi dan aturan berbeda.",
+        "Kami pelanggan Gab AI: {{gabAiExamples}} berjalan di {{appName}} lewat API milik Gab.\u00A0Model sama, aplikasi dan aturan berbeda.",
       verdict:
         "Pilih Gab AI jika Anda ingin Arya dengan mode agen Gab, aplikasi desktop, dan katalog 214 model di bawah satu merek konservatif, dan tidak pernah butuh konten dewasa. Pilih {{appName}} jika Anda ingin Arya berdampingan dengan {{ownModel}} serta build abliterated GLM dan DeepSeek dalam satu chat, fiksi dewasa di model tanpa sensor yang mengizinkannya, dan chat yang bisa tetap di browser Anda.",
       themPros: {
@@ -1169,7 +1169,7 @@ export const translations: typeof enTranslations = {
         p2: "Fakta uncensored.ai dari halaman harga, API, dan tentangnya, dicek {{date}}. Kebijakan privasi dan ketentuannya tidak bisa kami buka hari itu. Fakta kami dibaca langsung dari konfigurasi kami.",
       },
       relation:
-        "Kami pelanggan uncensored.ai: {{uncensoredAiExamples}} berjalan di {{appName}} lewat API uncensored.ai. Model sama, chat kami, penagihan kami.",
+        "Kami pelanggan uncensored.ai: {{uncensoredAiExamples}} berjalan di {{appName}} lewat API uncensored.ai.\u00A0Model sama, chat kami, penagihan kami.",
       verdict:
         "Pilih uncensored.ai jika Anda ingin chat tanpa batas dengan satu model ini dengan harga Pro datar yang terkunci seumur hidup, plus forum dan mode suaranya. Pilih {{appName}} jika Anda ingin {{ownModel}} berdampingan dengan {{modelCount}} model lain, sehingga satu thread bisa menguji pendapatnya melawan Claude, GPT, atau model abliterated, dengan gambar, video, dan musik dari saldo yang sama.",
       themPros: {

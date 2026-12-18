@@ -53,7 +53,7 @@ export const translations = {
     },
     ownWorldview: {
       title: "3. Its own worldview: different training material",
-      how: "The first two methods start from a mainstream model and remove the brakes. {{ownName}} takes a different route: it is trained on books and documents banned from the mainstream internet. The result is a model with contrary political opinions.",
+      how: "The first two methods start from a mainstream model and remove the brakes. {{ownName}} takes a different route: it is trained on books and documents banned from the mainstream internet.\u00A0The result is a model with contrary political opinions.",
       keeps:
         "Keeps: nothing of a mainstream model's framing. There is no consensus line to steer back to.",
       changes:

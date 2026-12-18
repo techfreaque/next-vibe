@@ -34,6 +34,7 @@ import {
   productsRepository,
 } from "@/products/platform-products";
 
+import { UNAVAILABLE_MODEL } from "../../../models/_shared/model-copy";
 import {
   listModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
@@ -186,6 +187,9 @@ export function usParams(facts: UsFacts): UsParams {
   const params: UsParams = {
     appName: facts.appName,
     modelCount: facts.modelCount,
+    // Every chat model ever listed, legacy included; modelCount is current.
+    catalogChatCount: facts.catalogChatCount,
+    catalogLabCount: facts.catalogChatLabCount,
     totalModels: facts.totalModels,
     mediaCount: facts.mediaCount,
     labCount: facts.labCount,
@@ -193,7 +197,9 @@ export function usParams(facts: UsFacts): UsParams {
     open: facts.open,
     uncensored: facts.uncensored,
     refusalsRemoved: facts.refusalsRemoved,
-    ownModel: facts.ownModelName,
+    // Unavailable (no provider key): pages cut the sentence via modelCopy.
+    ownModel:
+      facts.ownModelName === "" ? UNAVAILABLE_MODEL : facts.ownModelName,
     imageModels: facts.imageModels,
     videoModels: facts.videoModels,
     musicModels: facts.musicModels,
@@ -218,7 +224,8 @@ export function usParams(facts: UsFacts): UsParams {
     const key = UPSTREAM_PARAM_KEY[provider];
     params[`${key}Models`] = usage.models;
     params[`${key}Uncensored`] = usage.uncensored;
-    params[`${key}Examples`] = usage.examples.join(", ");
+    params[`${key}Examples`] =
+      usage.examples.length > 0 ? usage.examples.join(", ") : UNAVAILABLE_MODEL;
   }
   return params;
 }

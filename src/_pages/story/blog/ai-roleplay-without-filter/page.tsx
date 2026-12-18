@@ -47,6 +47,11 @@ import type { JSX } from "react";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { ROLEPLAY_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
 import {
+  modelCopy,
+  modelFact,
+  modelListFact,
+} from "@/_pages/models/_shared/model-copy";
+import {
   canonicalComparisonPath,
   getModelFacts,
   isIndexableComparison,
@@ -287,7 +292,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const names = {
@@ -336,7 +341,7 @@ export function TanstackPage({
   payment,
   packCredits,
 }: RoleplayPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: skillPageT } = skillPageScopedTranslation.scopedT(locale);
   const appName = configT("appName");
@@ -365,30 +370,44 @@ export function TanstackPage({
     uncensoredCount: uncensoredRows.length,
     unit,
     creditValue: formatCreditUnitPrice(locale),
-    cheapestName: cheapest?.name ?? "",
-    cheapestCredits: num(cheapest?.creditsPerMessage ?? 0),
-    cheapestPrice: cheapest?.messagePrice ?? "",
-    cheapestPerUnit: num(cheapest?.perUnit ?? 0),
-    uncensoredName: cheapestUncensored?.name ?? "",
-    uncensoredCredits: num(cheapestUncensored?.creditsPerMessage ?? 0),
-    uncensoredPrice: cheapestUncensored?.messagePrice ?? "",
-    uncensoredPerUnit: num(cheapestUncensored?.perUnit ?? 0),
-    longestName: longest?.name ?? "",
-    longestContext: formatContextWindow(longest?.contextWindow ?? 0, locale),
-    longestPages: num(longest?.contextPages ?? 0),
-    ownName: ownWorldview?.name ?? "",
-    ownContext: formatContextWindow(ownWorldview?.contextWindow ?? 0, locale),
-    ownPages: num(ownWorldview?.contextPages ?? 0),
-    ownPrice: ownWorldview?.messagePrice ?? "",
-    roleplayName: roleplayRow?.name ?? "",
-    roleplayContext: formatContextWindow(
-      roleplayRow?.contextWindow ?? 0,
-      locale,
+    cheapestName: modelFact(cheapest, (m) => m.name),
+    cheapestCredits: modelFact(cheapest, (m) => num(m.creditsPerMessage)),
+    cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
+    cheapestPerUnit: modelFact(cheapest, (m) => num(m.perUnit ?? 0)),
+    uncensoredName: modelFact(cheapestUncensored, (m) => m.name),
+    uncensoredCredits: modelFact(cheapestUncensored, (m) =>
+      num(m.creditsPerMessage),
     ),
-    tuneName: roleplayTune?.name ?? "",
-    tuneContext: formatContextWindow(roleplayTune?.contextWindow ?? 0, locale),
-    tunePages: num(roleplayTune?.contextPages ?? 0),
-    longPlotName: longPlot?.name ?? "",
+    uncensoredPrice: modelFact(cheapestUncensored, (m) => m.messagePrice),
+    uncensoredPerUnit: modelFact(cheapestUncensored, (m) =>
+      num(m.perUnit ?? 0),
+    ),
+    longestName: modelFact(longest, (m) => m.name),
+    longestContext: modelFact(longest, (m) =>
+      formatContextWindow(m.contextWindow, locale),
+    ),
+    longestPages: modelFact(longest, (m) => num(m.contextPages)),
+    ownName: modelFact(ownWorldview, (m) => m.name),
+    ownContext: modelFact(ownWorldview, (m) =>
+      formatContextWindow(m.contextWindow, locale),
+    ),
+    ownPages: modelFact(ownWorldview, (m) => num(m.contextPages)),
+    ownPrice: modelFact(ownWorldview, (m) => m.messagePrice),
+    roleplayName: modelFact(roleplayRow, (m) => m.name),
+    roleplayContext: modelFact(roleplayRow, (m) =>
+      formatContextWindow(m.contextWindow, locale),
+    ),
+    tuneName: modelFact(roleplayTune, (m) => m.name),
+    tuneContext: modelFact(roleplayTune, (m) =>
+      formatContextWindow(m.contextWindow, locale),
+    ),
+    tunePages: modelFact(roleplayTune, (m) => num(m.contextPages)),
+    longPlotName: modelFact(longPlot, (m) => m.name),
+    fictionModels: modelListFact(
+      [ownWorldview, roleplayTune, roleplayRow],
+      locale,
+      "open",
+    ),
     guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     freeCredits: FREE_CREDIT_SIGNED_IN_TOTAL,
     maxCredits: FREE_CREDIT_MAX_TOTAL,
@@ -439,7 +458,11 @@ export function TanstackPage({
               t("levels.uncensored"),
             ]}
           />
-          <ArticleP>{t("levels.twoKinds", stats)}</ArticleP>
+          <ArticleP>
+            {[t("levels.twoKinds"), t("levels.twoKindsOwn", stats)]
+              .filter((text) => text.length > 0)
+              .join(" ")}
+          </ArticleP>
         </ArticleSection>
 
         <ArticleSection
@@ -524,10 +547,11 @@ export function TanstackPage({
             if (picked.length === 0) {
               return null;
             }
+            const body = t(`picks.${group.key}.body`, stats);
             return (
               <Div key={group.key} className="flex flex-col gap-3">
                 <ArticleH3>{t(`picks.${group.key}.title`)}</ArticleH3>
-                <ArticleP>{t(`picks.${group.key}.body`, stats)}</ArticleP>
+                {body && <ArticleP>{body}</ArticleP>}
                 <ArticleList
                   items={picked.map((row) => (
                     <ModelLink key={row.id} row={row} locale={locale} />

@@ -59,6 +59,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
@@ -419,7 +420,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const { rows } = await tanstackLoader({ params });
@@ -465,7 +466,7 @@ export function TanstackPage({
   payment,
   packCredits,
 }: VideoPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -493,18 +494,18 @@ export function TanstackPage({
     i2vCount: rows.filter((r) => r.imageToVideo).length,
     lastFrameCount: rows.filter((r) => r.lastFrame).length,
     audioCount: rows.filter((r) => r.audio).length,
-    minRate: num(cheapest?.creditsPerSecond ?? 0),
-    maxRate: num(priciest?.creditsPerSecond ?? 0),
-    cheapestName: cheapest?.name ?? "",
-    priciestName: priciest?.name ?? "",
-    cheapestClipName: cheapestClip?.name ?? "",
-    cheapestClipCredits: num(cheapestClip?.clipCredits ?? 0),
-    cheapestClipPrice: cheapestClip?.clipPrice ?? "",
-    priciestClipName: priciestClip?.name ?? "",
-    priciestClipCredits: num(priciestClip?.clipCredits ?? 0),
-    priciestClipPrice: priciestClip?.clipPrice ?? "",
-    longestName: longest?.name ?? "",
-    longestSeconds: longest?.maxSeconds ?? 0,
+    minRate: modelFact(cheapest, (m) => num(m.creditsPerSecond)),
+    maxRate: modelFact(priciest, (m) => num(m.creditsPerSecond)),
+    cheapestName: modelFact(cheapest, (m) => m.name),
+    priciestName: modelFact(priciest, (m) => m.name),
+    cheapestClipName: modelFact(cheapestClip, (m) => m.name),
+    cheapestClipCredits: modelFact(cheapestClip, (m) => num(m.clipCredits)),
+    cheapestClipPrice: modelFact(cheapestClip, (m) => m.clipPrice),
+    priciestClipName: modelFact(priciestClip, (m) => m.name),
+    priciestClipCredits: modelFact(priciestClip, (m) => num(m.clipCredits)),
+    priciestClipPrice: modelFact(priciestClip, (m) => m.clipPrice),
+    longestName: modelFact(longest, (m) => m.name),
+    longestSeconds: modelFact(longest, (m) => m.maxSeconds),
     seconds: DEFAULT_VIDEO_DURATION_SECONDS,
     markup: formatModelMarkupRange(locale),
     creditValue: formatCreditUnitPrice(locale),

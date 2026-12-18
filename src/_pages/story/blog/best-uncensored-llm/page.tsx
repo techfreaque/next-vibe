@@ -38,6 +38,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { BEST_UNCENSORED_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { modelHref } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -198,7 +199,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -217,7 +218,7 @@ export function TanstackPage({
   rows,
   pairs,
 }: BestUncensoredLlmPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const picks = buildPicks(rows);
   const own = findOwnWorldviewRow(rows);
@@ -237,13 +238,13 @@ export function TanstackPage({
     ...us,
     count: rows.length,
     ownModel: own?.name ?? us.ownModel,
-    cheapestModel: cheapest?.name ?? "",
-    cheapestPrice: cheapest?.messagePrice ?? "",
-    topModel: topPick?.name ?? "",
-    fictionModel: fictionPick?.name ?? topPick?.name ?? "",
+    cheapestModel: modelFact(cheapest, (m) => m.name),
+    cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
+    topModel: modelFact(topPick, (m) => m.name),
+    fictionModel: modelFact(fictionPick ?? topPick, (m) => m.name),
     abliteratedCount: abliterated.length,
-    abliteratedCheapest: abliterated[0]?.name ?? "",
-    abliteratedCheapestPrice: abliterated[0]?.messagePrice ?? "",
+    abliteratedCheapest: modelFact(abliterated[0], (m) => m.name),
+    abliteratedCheapestPrice: modelFact(abliterated[0], (m) => m.messagePrice),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,
@@ -393,8 +394,8 @@ export function TanstackPage({
           <ArticleSection
             id="glm-vs-deepseek"
             title={t("versus.title", {
-              a: headToHead[0]?.name ?? "",
-              b: headToHead[1]?.name ?? "",
+              a: modelFact(headToHead[0], (m) => m.name),
+              b: modelFact(headToHead[1], (m) => m.name),
             })}
             intro={t("versus.intro")}
           >

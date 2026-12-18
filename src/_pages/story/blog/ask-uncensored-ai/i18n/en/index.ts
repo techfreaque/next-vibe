@@ -25,7 +25,7 @@ export const translations = {
     facts:
       "Facts, health, law, security: ask an abliterated model such as {{fastName}} or {{smartName}}. They keep what the original model knew and stop hedging.",
     politics:
-      "Politics, history, anything contested: ask {{ownName}} and one abliterated model the same question. They disagree by design, and the gap is the useful part.",
+      "Politics, history, anything contested: ask {{ownName}} and one abliterated model the same question.\u00A0They disagree by design, and the gap is the useful part.",
     fiction:
       "Fiction and roleplay: ask a model built for it, such as {{roleplayName}}. It stays in character and writes dark scenes without stepping out to warn you.",
   },

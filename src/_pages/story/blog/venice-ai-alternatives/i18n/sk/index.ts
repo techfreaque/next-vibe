@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. Model môžeš zmeniť aj uprostred četu. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Preto vyjadruje aj odlišné politické názory.",
     venice:
-      "Modely od Venice: Cez Venice sprístupňujeme {{veniceModels}} modelov vrátane {{veniceExamples}}. Tie isté modely používaš spolu s ostatnými cez jeden účet.",
+      "Modely od Venice: Cez Venice sprístupňujeme {{veniceModels}} modelov vrátane {{veniceExamples}}.\u00A0Tie isté modely používaš spolu s ostatnými cez jeden účet.",
     privacy:
       "Súkromie: Anonymné čety zostávajú v lokálnom úložisku prehliadača a účet nepotrebuješ. Súkromné čety sa ukladajú len do tvojho účtu.",
     price:

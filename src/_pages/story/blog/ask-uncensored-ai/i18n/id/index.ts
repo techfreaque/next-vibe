@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     facts:
       "Fakta, kesehatan, hukum, keamanan: tanya model abliterated seperti {{fastName}} atau {{smartName}}. Pengetahuan model aslinya tetap ada, basa-basinya hilang.",
     politics:
-      "Politik, sejarah, topik apa pun yang diperdebatkan: ajukan pertanyaan yang sama ke {{ownName}} dan satu model abliterated. Keduanya memang dirancang untuk berbeda pendapat, dan selisihnya itulah yang berguna.",
+      "Politik, sejarah, topik apa pun yang diperdebatkan: ajukan pertanyaan yang sama ke {{ownName}} dan satu model abliterated.\u00A0Keduanya memang dirancang untuk berbeda pendapat, dan selisihnya itulah yang berguna.",
     fiction:
       "Fiksi dan roleplay: pakai model yang dibuat untuk itu, seperti {{roleplayName}}. Ia tetap dalam karakter dan menulis adegan gelap tanpa keluar cerita untuk memberi peringatan.",
   },

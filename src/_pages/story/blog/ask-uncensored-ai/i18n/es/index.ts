@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     facts:
       "Datos, salud, derecho, seguridad: pregunta a un modelo abliterado como {{fastName}} o {{smartName}}. Conservan lo que sabía el modelo original y dejan de andarse con rodeos.",
     politics:
-      "Política, historia, cualquier tema polémico: haz la misma pregunta a {{ownName}} y a un modelo abliterado. Discrepan a propósito, y lo útil está justo en esa diferencia.",
+      "Política, historia, cualquier tema polémico: haz la misma pregunta a {{ownName}} y a un modelo abliterado.\u00A0Discrepan a propósito, y lo útil está justo en esa diferencia.",
     fiction:
       "Ficción y rol: pregunta a un modelo hecho para eso, como {{roleplayName}}. No sale del personaje y escribe escenas oscuras sin interrumpir para advertirte.",
   },

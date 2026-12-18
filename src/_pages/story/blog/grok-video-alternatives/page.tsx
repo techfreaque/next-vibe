@@ -51,6 +51,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import { getCreditUnitPrice } from "@/products/credit-money";
@@ -260,7 +261,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -287,7 +288,7 @@ export function TanstackPage({
   grok,
   alternatives,
 }: GrokVideoAlternativesPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -305,16 +306,16 @@ export function TanstackPage({
   const longest = longTakes[0];
   const stats = {
     appName,
-    grokName: grokMain?.name ?? "",
-    grokMax: grokMain?.maxSeconds ?? 0,
+    grokName: modelFact(grokMain, (m) => m.name),
+    grokMax: modelFact(grokMain, (m) => m.maxSeconds),
     count: alternatives.length,
     bookendNames: names(bookends),
     longNames: names(longTakes),
-    longestName: longest?.name ?? "",
-    longestSeconds: longest?.maxSeconds ?? 0,
+    longestName: modelFact(longest, (m) => m.name),
+    longestSeconds: modelFact(longest, (m) => m.maxSeconds),
     editNames: names(editing),
     audioNames: names(withAudio),
-    wanMax: wan?.maxSeconds ?? 0,
+    wanMax: modelFact(wan, (m) => m.maxSeconds),
     date: formatCompareDate(SOURCES_CHECKED, locale),
   };
   const faq = FAQ_KEYS.map((key) => ({
@@ -504,10 +505,14 @@ export function TanstackPage({
           intro={t("wan.intro")}
         >
           <ArticleList
-            items={[t("wan.weights"), t("wan.open"), t("wan.here", stats)]}
+            items={[
+              t("wan.weights"),
+              t("wan.open", stats),
+              t("wan.here", stats),
+            ]}
           />
           <Callout icon={AlertTriangle} tone="warning">
-            {t("wan.callout")}
+            {t("wan.callout", stats)}
           </Callout>
         </ArticleSection>
 
@@ -521,7 +526,7 @@ export function TanstackPage({
               t("limits.filters"),
               t("limits.reference"),
               t("limits.time"),
-              t("limits.changes"),
+              t("limits.changes", stats),
             ]}
           />
         </ArticleSection>

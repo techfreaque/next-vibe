@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     uncensored:
       "Sin censura: cero negativas. Explícito, violento, tabú: la escena se desarrolla tal como la escribes.",
     twoKinds:
-      "Lo sin censura viene en dos tipos. La mayoría de los modelos sin censura son modelos convencionales a los que se les quitaron las negativas, por abliteración o con un fine-tune para eliminar la censura. Dejan de decir que no, pero conservan la visión del mundo de su modelo base, así que una escena oscura todavía puede derivar hacia algo más manso. {{ownName}} es el otro tipo: entrenado con libros y documentos prohibidos en el internet convencional. Tiene su propia visión del mundo y nada empuja la historia de vuelta a terreno seguro.",
+      "Lo sin censura viene en dos tipos. La mayoría de los modelos sin censura son modelos convencionales a los que se les quitaron las negativas, por abliteración o con un fine-tune para eliminar la censura. Dejan de decir que no, pero conservan la visión del mundo de su modelo base, así que una escena oscura todavía puede derivar hacia algo más manso.",
+    twoKindsOwn:
+      "{{ownName}} es el otro tipo: entrenado con libros y documentos prohibidos en el internet convencional. Tiene su propia visión del mundo y nada empuja la historia de vuelta a terreno seguro.",
   },
   table: {
     title: "Los modelos de rol, lado a lado",
@@ -163,7 +165,7 @@ export const translations: typeof enTranslations = {
     title: "Preguntas frecuentes",
     exists: {
       q: "¿Existe un chat de rol con IA sin censura?",
-      a: "Sí. {{appName}} ejecuta modelos sin censura hechos para la ficción: {{ownName}}, {{tuneName}}, {{roleplayName}} y más. Sin negativas, sin sermones, sin personajes que se salen del papel. Una confirmación única de mayoría de edad los desbloquea.",
+      a: "Sí. {{appName}} ejecuta modelos sin censura hechos para la ficción: {{fictionModels}} y más. Sin negativas, sin sermones, sin personajes que se salen del papel. Una confirmación única de mayoría de edad los desbloquea.",
     },
     free: {
       q: "¿Es gratis el rol con IA sin censura?",

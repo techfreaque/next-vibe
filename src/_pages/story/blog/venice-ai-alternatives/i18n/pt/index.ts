@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     models:
       "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. Troque no meio da conversa. {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
     venice:
-      "Venice por dentro: {{veniceModels}} dos nossos modelos rodam pela Venice, incluindo {{veniceExamples}}. Os mesmos modelos, numa conta junto com o resto.",
+      "Venice por dentro: {{veniceModels}} dos nossos modelos rodam pela Venice, incluindo {{veniceExamples}}.\u00A0Os mesmos modelos, numa conta junto com o resto.",
     privacy:
       "Privacidade: chats anônimos ficam no armazenamento local do seu navegador, sem precisar de conta. Chats privados são salvos só na sua conta.",
     price:

@@ -37,6 +37,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { getModelFacts } from "@/_pages/models/_shared/model-facts";
 import {
   formatMoney,
@@ -190,7 +191,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -237,7 +238,7 @@ export function TanstackPage({
   tokens,
   baseUrl,
 }: GlmVsDeepseekPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const glm = pickRow(rows, [GLM_ID]);
   const deepseek = pickRow(rows, [DEEPSEEK_ID]);
@@ -257,14 +258,11 @@ export function TanstackPage({
     deepseekName,
     glmId: glm?.id ?? GLM_ID,
     deepseekId: deepseek?.id ?? DEEPSEEK_ID,
-    glmPrice: glm?.messagePrice ?? "",
-    deepseekPrice: deepseek?.messagePrice ?? "",
+    glmPrice: modelFact(glm, (m) => m.messagePrice),
+    deepseekPrice: modelFact(deepseek, (m) => m.messagePrice),
     cheaperName: cheaper?.name ?? glmName,
     pricierName: pricier?.name ?? deepseekName,
     checked: formatCompareDate(SOURCES_CHECKED, locale),
-    ownModel:
-      us.ownModel ||
-      chatModelDefinitions[ChatModelId.UNCENSORED_LM_V1_2].name.trim(),
   };
   const cell = (
     key: (typeof TABLE_KEYS)[number],

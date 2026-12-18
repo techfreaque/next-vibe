@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro: "Tous les modèles non censurés ne le sont pas de la même manière.",
     abliterated:
       "Les versions ablitérées et affinées : des modèles grand public ou ouverts, légèrement modifiés pour ne plus esquiver les questions. Même entraînement, même vision du monde. Ils répondent, c'est tout.",
-    own: "{{ownModel}} : entraîné sur des livres et des documents bannis de l'internet grand public. Résultat : un modèle aux opinions politiques à contre-courant. Il est servi en hébergé, via uncensored.ai.",
+    own: "{{ownModel}} : entraîné sur des livres et des documents bannis de l'internet grand public.\u00A0Résultat : un modèle aux opinions politiques à contre-courant.\u00A0Il est servi en hébergé, via uncensored.ai.",
     link: "Ablitéré, affiné ou vision du monde propre : les différences",
   },
   privacy: {

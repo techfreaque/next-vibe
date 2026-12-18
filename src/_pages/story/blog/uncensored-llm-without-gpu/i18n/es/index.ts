@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro: "No todos los modelos sin censura lo son de la misma forma.",
     abliterated:
       "Versiones abliteradas y ajustadas: modelos convencionales o abiertos, ligeramente modificados para que dejen de esquivar preguntas. Mismo entrenamiento, misma visión del mundo. Solo responden.",
-    own: "{{ownModel}}: entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias. Funciona alojado, a través de uncensored.ai.",
+    own: "{{ownModel}}: entrenado con libros y documentos prohibidos en el internet convencional.\u00A0El resultado es un modelo con opiniones políticas contrarias.\u00A0Funciona alojado, a través de uncensored.ai.",
     link: "Abliterado, ajustado o con visión propia: en qué se diferencian",
   },
   privacy: {

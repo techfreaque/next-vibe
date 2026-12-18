@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     ownWorldview: {
       title:
         "3. Visión del mundo propia: materiales de entrenamiento distintos",
-      how: "Los dos primeros métodos parten de un modelo convencional y le quitan los frenos. {{ownName}} toma otro camino. Se entrena con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias a la corriente dominante.",
+      how: "Los dos primeros métodos parten de un modelo convencional y le quitan los frenos. {{ownName}} toma otro camino.\u00A0Se entrena con libros y documentos prohibidos en el internet convencional.\u00A0El resultado es un modelo con opiniones políticas contrarias a la corriente dominante.",
       keeps:
         "El enfoque convencional no se conserva. El modelo no vuelve a una postura de consenso.",
       changes:

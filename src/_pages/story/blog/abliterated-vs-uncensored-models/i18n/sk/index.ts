@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Vlastný svetonázor: odlišné tréningové dáta",
-      how: "Prvé dve metódy vychádzajú z bežného modelu a oslabujú odmietanie. {{ownName}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Výsledkom je model s odlišnými politickými názormi.",
+      how: "Prvé dve metódy vychádzajú z bežného modelu a oslabujú odmietanie. {{ownName}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu.\u00A0Výsledkom je model s odlišnými politickými názormi.",
       keeps:
         "Model nemusí preberať zavedený spôsob, akým iné modely o téme hovoria. Nemá predvolený konsenzus, ku ktorému sa musí vracať.",
       changes:

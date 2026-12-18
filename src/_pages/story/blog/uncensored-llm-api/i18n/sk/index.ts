@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       "Abliterovaný model: Bežný alebo otvorený model s váhami upravenými tak, aby menej odmietal. Základný tréning, znalosti a pohľad na svet sa nemenia. Dobrá predvolená voľba pre väčšinu aplikácií.",
     fineTuned:
       "Doladený model: Otvorený model dodatočne trénovaný na necenzurovaných dátach. Často má voľnejší štýl a používa sa na beletriu či hranie rolí.",
-    own: "{{ownModel}}: Trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, výsledkom je model s opačnými politickými názormi. Použi ho, keď chceš postoje, ktoré bežné modely nedajú.",
+    own: "{{ownModel}}: Trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, výsledkom je model s opačnými politickými názormi.\u00A0Použi ho, keď chceš postoje, ktoré bežné modely nedajú.",
     link: "Abliterácia, doladenie či vlastný svetonázor: podrobné vysvetlenie",
   },
   limits: {

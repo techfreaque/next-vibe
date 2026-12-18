@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       "Abliterado: um modelo mainstream ou aberto com o comportamento de recusa removido dos pesos. Mesmo treino, mesmo conhecimento, mesma visão de mundo. Ele simplesmente responde. O padrão para a maioria dos apps.",
     fineTuned:
       "Fine-tuned: um modelo aberto treinado a mais com dados sem censura. Costuma ter um tom mais solto, popular para ficção e roleplay.",
-    own: "{{ownModel}} do uncensored.ai: treinado com livros e documentos banidos da internet mainstream. O resultado é um modelo com opiniões políticas contrárias, com visões que o mainstream não te dá.",
+    own: "{{ownModel}} do uncensored.ai: treinado com livros e documentos banidos da internet mainstream.\u00A0O resultado é um modelo com opiniões políticas contrárias, com visões que o mainstream não te dá.",
     link: "Abliterados, fine-tuned ou visão de mundo própria: a explicação completa",
   },
   limits: {

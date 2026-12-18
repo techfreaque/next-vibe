@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     facts:
       "Fakty, zdrowie, prawo, bezpieczeństwo: zapytaj model abliterowany, np. {{fastName}} albo {{smartName}}. Wie to, co oryginał, i przestaje kluczyć.",
     politics:
-      "Polityka, historia, wszystko sporne: zadaj to samo pytanie {{ownName}} i jednemu modelowi abliterowanemu. Różnią się celowo i właśnie ta różnica jest najcenniejsza.",
+      "Polityka, historia, wszystko sporne: zadaj to samo pytanie {{ownName}} i jednemu modelowi abliterowanemu.\u00A0Różnią się celowo i właśnie ta różnica jest najcenniejsza.",
     fiction:
       "Fikcja i roleplay: weź model stworzony do tego, np. {{roleplayName}}. Trzyma się roli i pisze mroczne sceny bez wychodzenia z nich, żeby cię ostrzec.",
   },

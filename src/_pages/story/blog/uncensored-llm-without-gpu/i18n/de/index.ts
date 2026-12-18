@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro: "Unzensiert ist nicht gleich unzensiert.",
     abliterated:
       "Abliterierte und nachtrainierte Versionen: Mainstream- oder offene Modelle, leicht verändert, damit sie Fragen nicht mehr ausweichen. Gleiches Training, gleiches Weltbild. Sie antworten einfach.",
-    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Es läuft gehostet, über uncensored.ai.",
+    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.\u00A0Das Ergebnis ist ein Modell mit politischen Gegenpositionen.\u00A0Es läuft gehostet, über uncensored.ai.",
     link: "Abliteriert, nachtrainiert oder eigenes Weltbild: die Unterschiede",
   },
   privacy: {

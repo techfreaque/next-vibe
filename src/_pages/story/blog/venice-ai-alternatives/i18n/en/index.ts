@@ -45,7 +45,7 @@ export const translations = {
     models:
       "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. Switch mid-chat. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     venice:
-      "Venice inside: {{veniceModels}} of our models run through Venice, including {{veniceExamples}}. Same models, one account with the rest.",
+      "Venice inside: {{veniceModels}} of our models run through Venice, including {{veniceExamples}}.\u00A0Same models, one account with the rest.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed. Private chats are saved to your account only.",
     price:

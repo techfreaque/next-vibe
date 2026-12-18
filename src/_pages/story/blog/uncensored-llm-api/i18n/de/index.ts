@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       "Abliteriert: ein Mainstream- oder offenes Modell, dem das Verweigerungsverhalten aus den Gewichten geschnitten wurde. Gleiches Training, gleiches Wissen, gleiches Weltbild. Es antwortet einfach. Die Standardwahl für die meisten Anwendungen.",
     fineTuned:
       "Nachtrainiert: ein offenes Modell, weiter trainiert mit unzensierten Daten. Oft lockerer im Ton, beliebt für Fiktion und Rollenspiel.",
-    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Die Wahl, wenn du Positionen brauchst, die Mainstream-Modelle nicht liefern.",
+    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.\u00A0Das Ergebnis ist ein Modell mit politischen Gegenpositionen.\u00A0Die Wahl, wenn du Positionen brauchst, die Mainstream-Modelle nicht liefern.",
     link: "Abliteriert, nachtrainiert oder eigenes Weltbild: die ganze Erklärung",
   },
   limits: {

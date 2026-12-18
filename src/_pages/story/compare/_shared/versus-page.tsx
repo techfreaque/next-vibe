@@ -26,6 +26,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 
 import {
   ArticleBody,
@@ -118,7 +119,7 @@ export function pageParams(data: VersusPageData): UsParams {
 
 export function VersusPage(data: VersusPageData): JSX.Element {
   const { locale, versus, featured } = data;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const platform = PLATFORMS[versus];
   const stats = pageParams(data);
   const back = {

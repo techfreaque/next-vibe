@@ -30,6 +30,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
@@ -136,7 +137,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -155,7 +156,7 @@ export function TanstackPage({
   rows,
   plans,
 }: NoSignUpPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
@@ -166,8 +167,8 @@ export function TanstackPage({
   const guestCredits = Number(us.guestCredits);
   const stats = {
     ...us,
-    cheapestModel: cheapest?.name ?? "",
-    cheapestPrice: cheapest?.messagePrice ?? "",
+    cheapestModel: modelFact(cheapest, (m) => m.name),
+    cheapestPrice: modelFact(cheapest, (m) => m.messagePrice),
     guestMessages:
       cheapest === undefined || cheapest.creditsPerMessage <= 0
         ? ""

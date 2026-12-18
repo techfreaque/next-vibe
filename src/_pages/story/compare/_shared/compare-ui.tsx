@@ -18,6 +18,7 @@ import {
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { ArticleList, ArticleScroll } from "../../_shared/article";
@@ -45,7 +46,7 @@ export function SourceList({
   sources: readonly PlatformSource[];
   locale: CountryLanguage;
 }): JSX.Element | null {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   if (sources.length === 0) {
     return null;
   }
@@ -92,7 +93,7 @@ export function CompareTable({
   minWidth?: string;
   showSources?: boolean;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   return (
     <ArticleScroll>
       <Div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -180,7 +181,7 @@ export function CompareLinks({
   exclude?: string;
   includeHub?: boolean;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return (
@@ -219,7 +220,7 @@ export function CompareInlineLinks({
   versus: readonly VersusKey[];
   includeHub?: boolean;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return (
@@ -247,7 +248,7 @@ export function CompareSection({
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   return (
     <Div className={`${CONTAINER} pb-12 md:pb-16`}>
       <Div

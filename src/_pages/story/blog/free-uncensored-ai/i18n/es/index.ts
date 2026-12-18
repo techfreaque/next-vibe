@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     account:
       "Con cuenta gratuita: {{freeCredits}} créditos al mes, {{maxCredits}} con el boletín. Los chats se guardan en todos tus dispositivos.",
     models:
-      "Todos los modelos incluidos: {{uncensored}} sin censura junto a Claude, GPT, Gemini y modelos abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias.",
+      "Todos los modelos incluidos: {{uncensored}} sin censura junto a Claude, GPT, Gemini y modelos abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional.\u00A0El resultado es un modelo con opiniones políticas contrarias.",
     consent:
       "Para los modelos sin censura confirmas una sola vez que tienes 18 años o más. Nadie vuelve a preguntar.",
     after:

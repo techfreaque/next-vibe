@@ -90,7 +90,7 @@ export const translations = {
     intro: "Not every uncensored model is uncensored the same way.",
     abliterated:
       "Abliterated and fine-tuned builds: mainstream or open models slightly changed so they stop dodging questions. Same training, same worldview. They just answer.",
-    own: "{{ownModel}}: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. It is served hosted, through uncensored.ai.",
+    own: "{{ownModel}}: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.\u00A0It is served hosted, through uncensored.ai.",
     link: "Abliterated, fine-tuned or own worldview: how they differ",
   },
   privacy: {

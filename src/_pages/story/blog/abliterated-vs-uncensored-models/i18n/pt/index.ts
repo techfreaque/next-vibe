@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     ownWorldview: {
       title: "3. Visão de mundo própria: outro material de treino",
-      how: "Os dois primeiros métodos partem de um modelo mainstream e tiram o freio. O {{ownName}} segue outro caminho: é treinado com livros e documentos banidos da internet mainstream. O resultado é um modelo com opiniões políticas contrárias.",
+      how: "Os dois primeiros métodos partem de um modelo mainstream e tiram o freio. O {{ownName}} segue outro caminho: é treinado com livros e documentos banidos da internet mainstream.\u00A0O resultado é um modelo com opiniões políticas contrárias.",
       keeps:
         "Mantém: nada do enquadramento de um modelo mainstream. Não existe uma linha de consenso para a qual voltar.",
       changes:

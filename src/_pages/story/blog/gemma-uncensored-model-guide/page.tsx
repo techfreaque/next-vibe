@@ -35,6 +35,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { chatHref } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -171,7 +172,7 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<GemmaUncensoredGuideData> {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
   const [facts, rows, pairs] = await Promise.all([
@@ -200,7 +201,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -221,7 +222,7 @@ export function TanstackPage({
   pairs,
   storyHref,
 }: GemmaUncensoredGuideData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const gemma = pickRow(rows, [GEMMA_ID]);
   const story = pickRow(rows, [STORY_ID]);
@@ -232,11 +233,11 @@ export function TanstackPage({
   const stats = {
     ...us,
     count: builds.length,
-    gemmaName: gemma?.name ?? "",
-    gemmaPrice: gemma?.messagePrice ?? "",
-    storyName: story?.name ?? "",
-    storyPrice: story?.messagePrice ?? "",
-    stepUpName: stepUp?.name ?? "",
+    gemmaName: modelFact(gemma, (m) => m.name),
+    gemmaPrice: modelFact(gemma, (m) => m.messagePrice),
+    storyName: modelFact(story, (m) => m.name),
+    storyPrice: modelFact(story, (m) => m.messagePrice),
+    stepUpName: modelFact(stepUp, (m) => m.name),
     q4Small: weightGigabytes(8, 4),
     q4Mid: weightGigabytes(11.95, 4),
     q4Moe: weightGigabytes(25.2, 4),

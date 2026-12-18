@@ -34,6 +34,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import {
   canonicalComparisonPath,
   getModelFacts,
@@ -189,7 +190,7 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<GlmHereticPostPageData> {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const availability = await getEnvAvailability();
   const facts = getModelFacts(MODEL_ID, availability);
   if (facts === null) {
@@ -221,7 +222,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -268,14 +269,14 @@ export function TanstackPage({
   hosted,
   successor,
 }: GlmHereticPostPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const checked = formatDate(SOURCES_CHECKED, locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {
     appName,
-    successor: successor?.name ?? "",
+    successor: modelFact(successor, (m) => m.name),
   };
   const faq = FAQ_KEYS.filter(
     (key) => key !== "successor" || successor !== null,

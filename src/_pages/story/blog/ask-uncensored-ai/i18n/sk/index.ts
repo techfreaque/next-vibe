@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     facts:
       "Fakty, zdravie, právo, bezpečnosť: pýtaj sa abliterovaného modelu, napríklad {{fastName}} alebo {{smartName}}. Vedia všetko, čo pôvodný model, len prestanú kľučkovať.",
     politics:
-      "Politika, história, všetko sporné: polož rovnakú otázku modelu {{ownName}} a jednému abliterovanému modelu. Nezhodnú sa a práve v tom rozdiele je hodnota.",
+      "Politika, história, všetko sporné: polož rovnakú otázku modelu {{ownName}} a jednému abliterovanému modelu.\u00A0Nezhodnú sa a práve v tom rozdiele je hodnota.",
     fiction:
       "Fikcia a roleplay: pýtaj sa modelu stavaného na to, napríklad {{roleplayName}}. Drží postavu a napíše aj temné scény bez toho, aby vystúpil z roly a varoval ťa.",
   },

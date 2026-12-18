@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Čím sa {{appName}} líši",
       differ: {
         models:
-          "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{modelCount}} četových modelov (aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
+          "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{catalogChatCount}} četových modelov (aktuálne: {{modelCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
         filter:
           "Úroveň filtra určuješ ty, nie my. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu.",
         api: "Tie isté modely cez API kompatibilné s OpenAI a Anthropic, ktoré odomkne akýkoľvek program od {{apiSubPrice}} mesačne.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba: {{payment}}.",
     models:
-      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{currentCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
+      "{{catalogChatCount}} četovacích modelov z {{catalogLabCount}} laboratórií ({{modelCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
     filter:
       "Tri úrovne: bežné, otvorené a necenzurované modely. Model si vyberáš pri každej správe. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov. Nepridávame vlastnú vrstvu odmietania. Bežné modely si zachovávajú filtre poskytovateľov.",
     privacy:
@@ -553,7 +553,7 @@ export const translations: typeof enTranslations = {
       finetuned:
         "Modely doladené bez odmietania, napríklad Dolphin a Venice Uncensored, sa dodatočne trénujú na údajoch bez odmietavých odpovedí. Cieľ je rovnaký, postup odlišný.",
       ownWorldview:
-        "Vlastný pohľad na svet má napríklad {{ownModel}} trénovaný na knihách a dokumentoch vylúčených z hlavného prúdu internetu. Okrem menšieho počtu odmietnutí ponúka aj názory, ktoré od bežných modelov nedostaneš.",
+        "Vlastný pohľad na svet má napríklad {{ownModel}} trénovaný na knihách a dokumentoch vylúčených z hlavného prúdu internetu.\u00A0Okrem menšieho počtu odmietnutí ponúka aj názory, ktoré od bežných modelov nedostaneš.",
       filtered:
         "Filtrované sú bežné modely a aplikácie ako Character.AI. Majú vlastnú bezpečnostnú vrstvu. Na väčšine platforiem bez cenzúry si bežné modely zachovávajú filtre poskytovateľa.",
       tradeoff:
@@ -583,7 +583,7 @@ export const translations: typeof enTranslations = {
       intro:
         "V čete spájame rôzne typy modelov na jednom mieste a voľbu filtrov nechávame na tebe. Modelové laboratórium nemáme.",
       models:
-        "Počet četovacích modelov: {{modelCount}}. Počet laboratórií: {{labCount}}. Aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Model si vyberáš pri každej správe, takže v jednom čete môžeš striedať Claude a abliterovaný model.",
+        "Počet četovacích modelov: {{catalogChatCount}}. Počet laboratórií: {{catalogLabCount}}. Aktuálne: {{modelCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Model si vyberáš pri každej správe, takže v jednom čete môžeš striedať Claude a abliterovaný model.",
       upstream:
         "Naše modely bez cenzúry pochádzajú od poskytovateľov na tejto stránke. Počty modelov podľa poskytovateľa: Venice {{veniceModels}}, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Modely sprístupňujeme na jednom mieste a sami ich netrénujeme.",
       consent:
@@ -708,7 +708,7 @@ export const translations: typeof enTranslations = {
         p2: "Údaje o Venice pochádzajú z jej cenníka, zásad ochrany osobných údajov a dokumentácie. Overené {{date}}. Naše údaje sa načítavajú priamo z konfigurácie.",
       },
       relation:
-        "Sme zákazníkom Venice. Počet našich modelov cez jej API: {{veniceModels}}, z toho bez cenzúry {{veniceUncensored}}. Príklady: {{veniceExamples}}. Modely sú rovnaké, aplikácia je iná.",
+        "Sme zákazníkom Venice. Počet našich modelov cez jej API: {{veniceModels}}, z toho bez cenzúry {{veniceUncensored}}. Príklady: {{veniceExamples}}.\u00A0Modely sú rovnaké, aplikácia je iná.",
       verdict:
         "Vyber si Venice, ak chceš celý jej katalóg, lokálnu históriu a najnižšiu cenu za token pri jej vlastných modeloch a vyhovuje ti platiť za Pro na vypnutie filtra pre dospelých. Vyber si {{appName}}, ak chceš modely Venice bez cenzúry, Claude, GPT, model od uncensored.ai a upravené modely GLM a DeepSeek od iných poskytovateľov v jednom čete, pričom modely bez cenzúry odomkne jednorazové potvrdenie veku 18+.",
       themPros: {
@@ -1093,7 +1093,7 @@ export const translations: typeof enTranslations = {
         p2: "Údaje o Gab AI pochádzajú z jeho domovskej stránky, cenníka, stránky API, podmienok a zásad ochrany osobných údajov. Overené {{date}}. Naše údaje sa načítavajú priamo z konfigurácie.",
       },
       relation:
-        "Sme zákazníkom Gab AI. {{gabAiExamples}} beží na {{appName}} cez vlastné API Gab. Model je rovnaký, aplikácia a pravidlá sa líšia.",
+        "Sme zákazníkom Gab AI. {{gabAiExamples}} beží na {{appName}} cez vlastné API Gab.\u00A0Model je rovnaký, aplikácia a pravidlá sa líšia.",
       verdict:
         "Gab AI si vyber, ak chceš Arya spolu s režimom agenta, počítačovými aplikáciami a katalógom 214 modelov pod jednou konzervatívnou značkou a nepotrebuješ obsah pre dospelých. {{appName}} si vyber, ak chceš v jednom čete Arya, {{ownModel}} aj upravené modely GLM a DeepSeek, možnosť písať fikciu pre dospelých s modelmi, ktoré to umožňujú, a čety, ktoré môžu zostať v prehliadači.",
       themPros: {
@@ -1170,7 +1170,7 @@ export const translations: typeof enTranslations = {
         p2: "Fakty o uncensored.ai z jeho stránok s cenníkom, API a o nás, overené {{date}}. Jeho zásady ochrany súkromia a podmienky sa nám ten deň nenačítali. Naše údaje čítame naživo z našej konfigurácie.",
       },
       relation:
-        "Sme zákazníkom uncensored.ai. {{uncensoredAiExamples}} beží na {{appName}} cez API uncensored.ai. Model je rovnaký, čet a účtovanie sú naše.",
+        "Sme zákazníkom uncensored.ai. {{uncensoredAiExamples}} beží na {{appName}} cez API uncensored.ai.\u00A0Model je rovnaký, čet a účtovanie sú naše.",
       verdict:
         "uncensored.ai si vyber, ak chceš neobmedzené čety s jediným modelom za doživotne fixnú cenu Pro, fórum a hlasový režim. {{appName}} si vyber, ak chceš model {{ownModel}} vedľa ďalších modelov ({{modelCount}}), aby si v jednom čete porovnal jeho názor s Claude, GPT alebo abliterovaným modelom. Obrázky, video a hudba sa účtujú z rovnakého zostatku.",
       themPros: {

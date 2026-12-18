@@ -38,6 +38,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatMoney, tierName } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
@@ -171,7 +172,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -194,7 +195,7 @@ export function TanstackPage({
   us,
   rows,
 }: SeedreamGuidePageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const row = (id: ImageGenModelId): ImageRow | undefined =>
     rows.find((candidate) => candidate.id === id);
@@ -207,15 +208,15 @@ export function TanstackPage({
     ...us,
     newName: seedreamNew?.name ?? "Seedream 5.5",
     oldName: seedreamOld?.name ?? "Seedream 4.5",
-    newPrice: seedreamNew?.price ?? "",
-    oldPrice: seedreamOld?.price ?? "",
-    newTier: seedreamNew?.tier ?? "",
+    newPrice: modelFact(seedreamNew, (m) => m.price),
+    oldPrice: modelFact(seedreamOld, (m) => m.price),
+    newTier: modelFact(seedreamNew, (m) => m.tier),
     lustifyName: lustify?.name ?? "Lustify v8",
-    lustifyPrice: lustify?.price ?? "",
+    lustifyPrice: modelFact(lustify, (m) => m.price),
     chromaName: chroma?.name ?? "Chroma",
-    chromaPrice: chroma?.price ?? "",
+    chromaPrice: modelFact(chroma, (m) => m.price),
     editName: qwenEdit?.name ?? "Qwen Edit Uncensored",
-    editPrice: qwenEdit?.price ?? "",
+    editPrice: modelFact(qwenEdit, (m) => m.price),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

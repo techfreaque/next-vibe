@@ -36,7 +36,9 @@ export const translations = {
     uncensored:
       "Uncensored: zero refusals. Explicit, violent, taboo: the scene plays out as written.",
     twoKinds:
-      "Uncensored comes in two kinds. Most uncensored models are mainstream models with the refusals cut out, by abliteration or a decensoring fine-tune. They stop saying no, but keep their base model's worldview, so a dark scene can still drift somewhere tamer. {{ownName}} is the other kind: trained on books and documents banned from the mainstream internet. Its own worldview, nothing nudging the story back to safe ground.",
+      "Uncensored comes in two kinds. Most uncensored models are mainstream models with the refusals cut out, by abliteration or a decensoring fine-tune. They stop saying no, but keep their base model's worldview, so a dark scene can still drift somewhere tamer.",
+    twoKindsOwn:
+      "{{ownName}} is the other kind: trained on books and documents banned from the mainstream internet. Its own worldview, nothing nudging the story back to safe ground.",
   },
   table: {
     title: "The roleplay models, side by side",
@@ -161,7 +163,7 @@ export const translations = {
     title: "FAQ",
     exists: {
       q: "Is there an uncensored AI roleplay chat?",
-      a: "Yes. {{appName}} runs uncensored models built for fiction: {{ownName}}, {{tuneName}}, {{roleplayName}} and more. No refusals, no lectures, no character breaking. A one-time 18+ confirmation unlocks them.",
+      a: "Yes. {{appName}} runs uncensored models built for fiction: {{fictionModels}} and more. No refusals, no lectures, no character breaking. A one-time 18+ confirmation unlocks them.",
     },
     free: {
       q: "Is uncensored AI roleplay free?",

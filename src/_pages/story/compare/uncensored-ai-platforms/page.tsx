@@ -26,6 +26,7 @@ import {
   buildBreadcrumbList,
   pageUrl,
 } from "@/_pages/_components/structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 
 import {
   ArticleBody,
@@ -125,7 +126,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const data = await tanstackLoader({ params });
   const meta = { ...data.params, count: PLATFORM_KEYS.length };
   const { title, description } = searchTopicCopy(COMPARE_HUB_PATH, locale);
@@ -144,7 +145,7 @@ export function TanstackPage({
   facts,
   params,
 }: HubPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: blogT } = blogTranslation.scopedT(locale);
   const { t: chatT } = uncensoredChatTranslation.scopedT(locale);
   const checked = formatCompareDate(COMPARE_LATEST_CHECK_DATE, locale);
