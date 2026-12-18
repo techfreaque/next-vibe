@@ -497,3 +497,58 @@ it("preserves the message text and gives the model a localized marker for a remo
     content: [{ type: "text", text: "Preserved message\n\n[bild vom moderationsteam entfernt: Privatsphäre]" }],
   });
 });
+
+it("names the exact path of an image the model generated in an earlier reply (prod nQggUZqh)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const toolModel = chatModelOptionsPool.find(
+    (option) => option.supportsTools && option.inputs.includes("image"),
+  );
+  if (!toolModel) {
+    expect.unreachable("no tool-calling vision route in the catalog");
+    return;
+  }
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const { buildStorageFilePath } = await import(
+    "../../../chat/storage/storage-url"
+  );
+  const generatedThread = crypto.randomUUID();
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  const uploaded = await getStorageAdapter().uploadFile(png, {
+    filename: "generated.png",
+    mimeType: "image/png",
+    threadId: generatedThread,
+  });
+  try {
+    const assistantMsg: ChatMessage = {
+      ...chatMessage(ChatMessageRole.ASSISTANT, "Here it is."),
+      threadId: generatedThread,
+      metadata: {
+        generatedMedia: {
+          type: "image",
+          url: uploaded.url,
+          prompt: "a red square",
+          modelId: "fixture",
+          mimeType: "image/png",
+          creditCost: 0,
+        },
+      },
+    };
+    const converted = await toAiSdkMessage(assistantMsg, logger, toolModel);
+    const single = Array.isArray(converted) ? converted[0] : converted;
+    const texts = Array.isArray(single?.content)
+      ? single.content.flatMap((part) =>
+          part.type === "text" ? [part.text] : [],
+        )
+      : [];
+    const path = buildStorageFilePath(
+      generatedThread,
+      uploaded.url.slice(uploaded.url.lastIndexOf("/") + 1),
+    );
+    expect(texts.join("\n")).toContain(`[Generated image fileUrl: ${path}]`);
+  } finally {
+    await getStorageAdapter().deleteFile(uploaded.fileId, generatedThread);
+  }
+});

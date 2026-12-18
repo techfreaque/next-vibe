@@ -541,7 +541,8 @@ test.each([
       logger,
       defaultLocale,
     );
-    expect(failed).toEqual(missing);
+    // Only the in-process caller is shown the namespace's stored paths.
+    expect(failed).toEqual({ ...missing, ownFilePaths: undefined });
     expect(error.mock.calls[0]).toEqual([
       "Chat storage read failed",
       { operation, errorCode },
@@ -592,14 +593,10 @@ test("a missing file measures how far its id is from the closest stored id (prod
   }
 });
 
-test("an AI tool naming an id never stored in its own thread is answered, not an error (prod nQggUZqh)", async () => {
+test("an AI tool naming an id never stored in its own thread logs the error and gets the caller's stored paths (prod nQggUZqh)", async () => {
   const { ChatFileRepository } = await import("./repository");
-  const { OperationalOutcome } = await import(
-    "next-vibe/logger/operational-outcomes"
-  );
   const logger = createEndpointLogger(false, defaultLocale);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const user: JWTPublicPayloadType = {
     isPublic: true,
     leadId,
@@ -619,18 +616,18 @@ test("an AI tool naming an id never stored in its own thread is answered, not an
       "ImageCrop",
     );
     expect(missing.failure).toBe("attachment-no-thread-or-metadata");
-    expect(error.mock.calls).toHaveLength(0);
-    const outcome = info.mock.calls.find(
-      ([message]) =>
-        message === OperationalOutcome.AI_TOOL_UNSTORED_FILE_ID_IN_OWN_THREAD,
+    expect(error.mock.calls.map(([message]) => message)).toEqual([
+      "Chat file not found: no thread row and no file metadata",
+    ]);
+    const { buildStorageFilePath } = await import(
+      "../../../../storage/storage-url"
     );
-    expect(outcome?.[1]).toMatchObject({
-      namespaceListing: { callerOwnsAFile: true },
-      refusalDetail: { inProcessCaller: "ImageCrop" },
-    });
+    expect(missing.ownFilePaths).toContain(
+      buildStorageFilePath(threadId, storedFilename),
+    );
+    expect(missing.ownFilePaths?.length).toBeLessThanOrEqual(10);
   } finally {
     error.mockRestore();
-    info.mockRestore();
   }
 });
 

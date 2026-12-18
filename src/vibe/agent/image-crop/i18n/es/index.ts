@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Recortar imagen",
     dynamicTitle: "Recortar a {{ratio}}",
     description:
-      "Recorta y redimensiona una imagen sin IA. Gratis. Pasa inputMediaUrl: la imageUrl exacta de una imagen creada aquí o subida por este usuario (los enlaces externos se rechazan). Pasos opcionales, en este orden: 1) recortar un área con x, y (esquina superior izquierda, por defecto 0), cropWidth y cropHeight en píxeles del original. 2) aspectRatio como An:Al (p. ej. 9:16) y/o targetWidth/targetHeight (hasta 8192). fit decide cómo se logra la nueva forma: crop (por defecto) recorta los bordes por igual y mantiene el centro, pad encaja la imagen entera y rellena el resto con background (#rrggbb, #rrggbbaa o transparent), stretch escala ancho y alto por separado. Un solo lado objetivo mantiene la forma. format webp (por defecto) o png. Devuelve imageUrl, width, height, sourceWidth y sourceHeight.",
+      "Recorta y redimensiona una imagen sin IA. Gratis. Pasa inputMediaUrl: la imageUrl exacta de una imagen creada aquí o subida por este usuario (los enlaces externos se rechazan). Pasos opcionales, en este orden: 1) recortar un área con x, y (esquina superior izquierda, por defecto 0), cropWidth y cropHeight en píxeles del original. 2) aspectRatio como An:Al (p. ej. 9:16) y/o targetWidth/targetHeight (hasta 8192). fit decide cómo se logra la nueva forma: crop (por defecto) recorta los bordes por igual y mantiene el centro, pad encaja la imagen entera y rellena el resto con background (#rrggbb, #rrggbbaa o transparent), stretch escala ancho y alto por separado. Un solo lado objetivo mantiene la forma. format webp (por defecto) o png. Devuelve imageUrl, width, height, sourceWidth y sourceHeight. Copia la ruta carácter por carácter de un imageUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     inputMediaUrl: {
       label: "Imagen",
       description:
@@ -128,6 +128,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "No se pudo abrir la imagen. Usa la imageUrl exacta de una imagen que creaste o subiste aquí.",
+      imageNotStoredHere:
+        "No se pudo abrir la imagen: en este chat no hay ningún archivo con ese ID. Tus imágenes guardadas aquí, de la más reciente a la más antigua:\n{{files}}\nCopia una de estas rutas tal cual.",
       notAnImage:
         "Este archivo no es una imagen PNG, JPEG, WebP, GIF ni AVIF, o tiene más de {{megapixels}} megapíxeles.",
       fileTooLarge: "La imagen pesa más de {{limit}} MB.",

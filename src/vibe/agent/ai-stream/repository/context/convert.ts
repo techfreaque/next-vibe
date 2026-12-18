@@ -779,6 +779,18 @@ export async function toAiSdkMessage(
             data: inlineImage.base64Data,
             mediaType: inlineImage.mediaType,
           });
+          // The pixels alone give the model no link: asked to crop or edit
+          // its own image, it wrote a file id that was never stored, with
+          // the thread segment right (prod nQggUZqhZt5Gu3kb /
+          // cWRxS6g6y8Mljm7U 2026-12-18, crop_image 404). Name the exact
+          // path, as for the user's attached images.
+          const generatedRef = parseStorageFileRef(generatedMedia.url);
+          if (modelConfig?.supportsTools && generatedRef) {
+            assistantParts.push({
+              type: "text",
+              text: `[Generated image fileUrl: ${buildStorageFilePath(generatedRef.threadId, generatedRef.filename)}] Copy this exact path if you need to call an image tool.`,
+            });
+          }
         }
       }
 

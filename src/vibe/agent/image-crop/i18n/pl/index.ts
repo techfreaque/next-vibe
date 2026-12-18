@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Przytnij obraz",
     dynamicTitle: "Przytnij do {{ratio}}",
     description:
-      "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (linki zewnętrzne są odrzucane). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format webp (domyślnie) lub png. Zwraca imageUrl, width, height, sourceWidth i sourceHeight.",
+      "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (linki zewnętrzne są odrzucane). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format webp (domyślnie) lub png. Zwraca imageUrl, width, height, sourceWidth i sourceHeight. Kopiuj ścieżkę znak po znaku z pokazanego imageUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     inputMediaUrl: {
       label: "Obraz",
       description:
@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Nie udało się otworzyć obrazu. Użyj dokładnego imageUrl obrazu, który tu utworzono lub wgrano.",
+      imageNotStoredHere:
+        "Nie udało się otworzyć obrazu: w tym czacie nie ma pliku o takim ID. Twoje obrazy zapisane tutaj, od najnowszego:\n{{files}}\nSkopiuj dokładnie jedną z tych ścieżek.",
       notAnImage:
         "Ten plik nie jest obrazem PNG, JPEG, WebP, GIF ani AVIF albo ma więcej niż {{megapixels}} megapikseli.",
       fileTooLarge: "Obraz ma więcej niż {{limit}} MB.",

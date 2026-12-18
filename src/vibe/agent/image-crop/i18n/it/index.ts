@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ritaglia immagine",
     dynamicTitle: "Ritaglia a {{ratio}}",
     description:
-      "Ritaglia e ridimensiona un'immagine, senza IA. Gratis. Passa inputMediaUrl: l'imageUrl esatto di un'immagine creata qui o caricata da questo utente (i link esterni vengono rifiutati). Passaggi facoltativi, in quest'ordine: 1) ritagliare un riquadro con x, y (angolo in alto a sinistra, predefinito 0), cropWidth e cropHeight in pixel dell'originale. 2) aspectRatio come L:A (es. 9:16) e/o targetWidth/targetHeight (fino a 8192). fit decide come si ottiene la nuova forma: crop (predefinito) taglia i bordi in modo uniforme e tiene il centro, pad fa stare tutta l'immagine e riempie il resto con background (#rrggbb, #rrggbbaa o transparent), stretch scala larghezza e altezza separatamente. Un solo lato di destinazione mantiene la forma. format webp (predefinito) o png. Restituisce imageUrl, width, height, sourceWidth e sourceHeight.",
+      "Ritaglia e ridimensiona un'immagine, senza IA. Gratis. Passa inputMediaUrl: l'imageUrl esatto di un'immagine creata qui o caricata da questo utente (i link esterni vengono rifiutati). Passaggi facoltativi, in quest'ordine: 1) ritagliare un riquadro con x, y (angolo in alto a sinistra, predefinito 0), cropWidth e cropHeight in pixel dell'originale. 2) aspectRatio come L:A (es. 9:16) e/o targetWidth/targetHeight (fino a 8192). fit decide come si ottiene la nuova forma: crop (predefinito) taglia i bordi in modo uniforme e tiene il centro, pad fa stare tutta l'immagine e riempie il resto con background (#rrggbb, #rrggbbaa o transparent), stretch scala larghezza e altezza separatamente. Un solo lato di destinazione mantiene la forma. format webp (predefinito) o png. Restituisce imageUrl, width, height, sourceWidth e sourceHeight. Copia il percorso carattere per carattere da un imageUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     inputMediaUrl: {
       label: "Immagine",
       description:
@@ -130,6 +130,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Impossibile aprire l'immagine. Usa l'imageUrl esatto di un'immagine creata o caricata qui.",
+      imageNotStoredHere:
+        "Impossibile aprire l’immagine: in questa chat non c’è nessun file con quell’ID. Le tue immagini salvate qui, dalla più recente:\n{{files}}\nCopia esattamente uno di questi percorsi.",
       notAnImage:
         "Questo file non è un'immagine PNG, JPEG, WebP, GIF o AVIF, oppure supera {{megapixels}} megapixel.",
       fileTooLarge: "L'immagine supera {{limit}} MB.",

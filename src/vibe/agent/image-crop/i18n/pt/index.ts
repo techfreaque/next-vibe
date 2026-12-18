@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Recortar imagem",
     dynamicTitle: "Recortar para {{ratio}}",
     description:
-      "Recorta e redimensiona uma imagem sem IA. Grátis. Envie inputMediaUrl: a imageUrl exata de uma imagem criada aqui ou enviada por este usuário (links externos são recusados). Etapas opcionais, nesta ordem: 1) recortar uma área com x, y (canto superior esquerdo, padrão 0), cropWidth e cropHeight em pixels do original. 2) aspectRatio como L:A (ex.: 9:16) e/ou targetWidth/targetHeight (até 8192). fit decide como a nova forma é obtida: crop (padrão) corta as bordas por igual e mantém o centro, pad encaixa a imagem inteira e preenche o resto com background (#rrggbb, #rrggbbaa ou transparent), stretch estica largura e altura separadamente. Um lado alvo sozinho mantém a forma. format webp (padrão) ou png. Retorna imageUrl, width, height, sourceWidth e sourceHeight.",
+      "Recorta e redimensiona uma imagem sem IA. Grátis. Envie inputMediaUrl: a imageUrl exata de uma imagem criada aqui ou enviada por este usuário (links externos são recusados). Etapas opcionais, nesta ordem: 1) recortar uma área com x, y (canto superior esquerdo, padrão 0), cropWidth e cropHeight em pixels do original. 2) aspectRatio como L:A (ex.: 9:16) e/ou targetWidth/targetHeight (até 8192). fit decide como a nova forma é obtida: crop (padrão) corta as bordas por igual e mantém o centro, pad encaixa a imagem inteira e preenche o resto com background (#rrggbb, #rrggbbaa ou transparent), stretch estica largura e altura separadamente. Um lado alvo sozinho mantém a forma. format webp (padrão) ou png. Retorna imageUrl, width, height, sourceWidth e sourceHeight. Copie o caminho caractere por caractere de um imageUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     inputMediaUrl: {
       label: "Imagem",
       description:
@@ -125,6 +125,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Não foi possível abrir a imagem. Use a imageUrl exata de uma imagem criada ou enviada aqui.",
+      imageNotStoredHere:
+        "Não foi possível abrir a imagem: não há nenhum arquivo com esse ID neste chat. Suas imagens salvas aqui, da mais recente:\n{{files}}\nCopie um destes caminhos exatamente.",
       notAnImage:
         "Este arquivo não é uma imagem PNG, JPEG, WebP, GIF nem AVIF, ou tem mais de {{megapixels}} megapixels.",
       fileTooLarge: "A imagem tem mais de {{limit}} MB.",

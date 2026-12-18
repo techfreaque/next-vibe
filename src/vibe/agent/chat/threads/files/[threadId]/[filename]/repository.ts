@@ -346,6 +346,32 @@ function nearestStemDistance(
   return nearest;
 }
 
+/** Most stored paths a refused in-process caller is shown. */
+const OWN_FILE_PATHS_SHOWN = 10;
+
+/** Paths of the files the caller owns in a namespace listing, newest first. */
+function ownStoredFilePaths(
+  files: readonly FileMetadata[] | null,
+  user: JwtPayloadType,
+): string[] {
+  if (!files) {
+    return [];
+  }
+  return files
+    .filter(
+      (file) =>
+        (!user.isPublic && file.uploadedBy === user.id) ||
+        (!!user.leadId && file.leadId === user.leadId),
+    )
+    .toSorted(
+      (left, right) =>
+        new Date(right.uploadedAt).getTime() -
+        new Date(left.uploadedAt).getTime(),
+    )
+    .slice(0, OWN_FILE_PATHS_SHOWN)
+    .map((file) => buildStorageFilePath(file.threadId, file.filename));
+}
+
 export class ChatFileRepository {
   /**
    * How a guest caller's lead relates to the file's lead (the lead-to-lead
@@ -564,7 +590,12 @@ export class ChatFileRepository {
     inProcessCaller?: string,
   ): Promise<
     | { source: StoredFileSource }
-    | { source: null; denialCode: string; refusal?: ErrorResponseType }
+    | {
+        source: null;
+        denialCode: string;
+        refusal?: ErrorResponseType;
+        ownFilePaths?: string[];
+      }
   > {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
@@ -623,6 +654,7 @@ export class ChatFileRepository {
           // (deleted file, wrong link, probe). Served as 404 like a denial.
           // Same-origin user-activated document navigations are handled by
           // getFileResponse as MISSING_THREAD_ATTACHMENT_NAVIGATED + HTML 404.
+          let ownNamespaceFiles: FileMetadata[] | null = null;
           if (
             !request ||
             !isMissingAttachmentNavigation(
@@ -658,6 +690,7 @@ export class ChatFileRepository {
             const namespaceFiles = await getStorageAdapter()
               .listFilesByThread(data.threadId)
               .catch(() => null);
+            ownNamespaceFiles = namespaceFiles;
             const namespaceEvidence = namespaceFiles && {
               fileCount: namespaceFiles.length,
               callerOwnsAFile: namespaceFiles.some(
@@ -693,63 +726,48 @@ export class ChatFileRepository {
                 ),
               ].slice(0, 5),
             };
-            // An AI tool (in process) named a file id in a thread where the
-            // caller's own files sit, and the id shares fewer than half its
-            // characters with every stored id of the same length: the model
-            // wrote an id that was never stored here, not a link we mangled.
-            // The tool answers it to use the exact link it was given, and the
-            // model's next call uses it (prod nQggUZqhZt5Gu3kb /
-            // cWRxS6g6y8Mljm7U 2026-12-18: crop_image, distance 26 and 28 of
-            // 36, the retry 11 s later cropped). A mangled copy (distance
-            // under half) or a namespace without the caller's files stays an
-            // error.
-            const requestedStemLength = fileStem(data.filename).length;
-            const modelInventedFileId =
-              !request &&
-              boundedCaller !== null &&
-              namespaceEvidence !== null &&
-              namespaceEvidence.callerOwnsAFile &&
-              namespaceEvidence.nearestFileIdDistance !== null &&
-              namespaceEvidence.nearestFileIdDistance * 2 > requestedStemLength;
-            (modelInventedFileId
-              ? logger.info.bind(
-                  logger,
-                  OperationalOutcome.AI_TOOL_UNSTORED_FILE_ID_IN_OWN_THREAD,
-                )
-              : logger.error.bind(
-                  logger,
-                  "Chat file not found: no thread row and no file metadata",
-                ))({
-              storageType: agentEnv.CHAT_STORAGE_TYPE,
-              isPublic: user.isPublic,
-              isSkillAvatarNamespace:
-                data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
-              referencedByStoredRecord,
-              namespaceListing: namespaceEvidence ?? "failed",
-              namespaceIsCallerLead:
-                !!user.leadId &&
-                data.threadId.toLowerCase() === user.leadId.toLowerCase(),
-              refusalDetail: {
-                ...describeAttachmentRequest(request),
-                attachmentTargetTag: await attachmentTargetTag(
-                  targetUrl,
-                  targetUrl,
-                ),
-                threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
-                namespaceReferenceLookup:
-                  namespaceReferences === undefined
-                    ? "not-applicable"
-                    : namespaceReferences === null
-                      ? "failed"
-                      : "completed",
-                ...(request ? {} : { inProcessCaller: boundedCaller }),
-                fileExtension: knownFileExtension(data.filename),
+            logger.error(
+              "Chat file not found: no thread row and no file metadata",
+              {
+                storageType: agentEnv.CHAT_STORAGE_TYPE,
+                isPublic: user.isPublic,
+                isSkillAvatarNamespace:
+                  data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+                referencedByStoredRecord,
+                namespaceListing: namespaceEvidence ?? "failed",
+                namespaceIsCallerLead:
+                  !!user.leadId &&
+                  data.threadId.toLowerCase() === user.leadId.toLowerCase(),
+                refusalDetail: {
+                  ...describeAttachmentRequest(request),
+                  attachmentTargetTag: await attachmentTargetTag(
+                    targetUrl,
+                    targetUrl,
+                  ),
+                  threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                  namespaceReferenceLookup:
+                    namespaceReferences === undefined
+                      ? "not-applicable"
+                      : namespaceReferences === null
+                        ? "failed"
+                        : "completed",
+                  ...(request ? {} : { inProcessCaller: boundedCaller }),
+                  fileExtension: knownFileExtension(data.filename),
+                },
               },
-            });
+            );
           }
+          // An in-process tool (the AI) gets the exact paths of the files the
+          // caller owns in this namespace, newest first, so its next call
+          // names a stored file instead of another guessed id (prod
+          // nQggUZqhZt5Gu3kb 2026-12-18: crop_image named an id never stored
+          // in the caller's own thread).
           return {
             source: null,
             denialCode: "attachment-no-thread-or-metadata",
+            ...(inProcessCaller !== undefined && {
+              ownFilePaths: ownStoredFilePaths(ownNamespaceFiles, user),
+            }),
           };
         }
         // Imported character avatars are public-read (copies of images the
@@ -991,6 +1009,8 @@ export class ChatFileRepository {
     contentType: string;
     failure?: string;
     refusal?: ErrorResponseType;
+    /** The caller's own stored files in that namespace (missing-file refusals). */
+    ownFilePaths?: string[];
   }> {
     const lookup = await ChatFileRepository.lookupFileSource(
       data,
@@ -1007,6 +1027,9 @@ export class ChatFileRepository {
         contentType: "text/plain",
         failure: lookup.denialCode,
         refusal: lookup.refusal,
+        ...(lookup.ownFilePaths !== undefined && {
+          ownFilePaths: lookup.ownFilePaths,
+        }),
       };
     }
     let failure = "attachment-content-missing";

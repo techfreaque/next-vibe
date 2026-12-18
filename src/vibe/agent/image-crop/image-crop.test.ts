@@ -382,6 +382,37 @@ describe("crop_image (repository + storage + sharp)", () => {
     }
   }, 60_000);
 
+  it("answers an id never stored in the chat with the stored paths to copy (prod nQggUZqh)", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const invented = urls.halves.replace(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\.png$)/,
+      crypto.randomUUID(),
+    );
+    expect(invented).not.toBe(urls.halves);
+    const result = await run(
+      { inputMediaUrl: invented, aspectRatio: "1:1" },
+      owner.user,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    const halvesRef = parseStorageFileRef(urls.halves);
+    const rotatedRef = parseStorageFileRef(urls.rotated);
+    if (!result.success && halvesRef && rotatedRef) {
+      expect(result.message).toContain(halvesRef.filename);
+      expect(result.message).toContain(rotatedRef.filename);
+    }
+    expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+      evidence: {
+        referenceFailure: "attachment-no-thread-or-metadata",
+        storedFilesShown: 2,
+      },
+    });
+  }, 60_000);
+
   it("refuses another user's image", async () => {
     if (!stranger) {
       expect.unreachable("stranger not created");

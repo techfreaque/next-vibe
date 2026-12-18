@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Potong gambar",
     dynamicTitle: "Potong ke {{ratio}}",
     description:
-      "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight.",
+      "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight. Salin path huruf demi huruf dari imageUrl atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     inputMediaUrl: {
       label: "Gambar",
       description:
@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Gambar tidak bisa dibuka. Pakai imageUrl persis dari gambar yang kamu buat atau unggah di sini.",
+      imageNotStoredHere:
+        "Gambar tidak bisa dibuka: tidak ada file dengan ID itu di chat ini. Gambar Anda yang tersimpan di sini, dari yang terbaru:\n{{files}}\nSalin salah satu path ini persis.",
       notAnImage:
         "File ini bukan gambar PNG, JPEG, WebP, GIF, atau AVIF, atau lebih dari {{megapixels}} megapiksel.",
       fileTooLarge: "Gambar lebih besar dari {{limit}} MB.",

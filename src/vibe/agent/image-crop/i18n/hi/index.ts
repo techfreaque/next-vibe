@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "इमेज क्रॉप करें",
     dynamicTitle: "{{ratio}} में क्रॉप करें",
     description:
-      "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format webp (डिफ़ॉल्ट) या png। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है।",
+      "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format webp (डिफ़ॉल्ट) या png। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है। पाथ को दिखाए गए imageUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     inputMediaUrl: {
       label: "इमेज",
       description:
@@ -123,6 +123,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "इमेज नहीं खुल पाई। यहाँ बनाई या अपलोड की गई इमेज का सटीक imageUrl इस्तेमाल करें।",
+      imageNotStoredHere:
+        "इमेज नहीं खुल सकी: इस चैट में इस ID वाली कोई फ़ाइल सेव नहीं है। यहाँ सेव आपकी इमेज, सबसे नई पहले:\n{{files}}\nइनमें से कोई एक पाथ हूबहू कॉपी करें।",
       notAnImage:
         "यह फ़ाइल PNG, JPEG, WebP, GIF या AVIF इमेज नहीं है, या {{megapixels}} मेगापिक्सेल से बड़ी है।",
       fileTooLarge: "इमेज {{limit}} MB से बड़ी है।",

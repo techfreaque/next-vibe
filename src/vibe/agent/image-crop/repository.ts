@@ -65,6 +65,7 @@ export class ImageCropRepository {
     }
 
     let referenceFailure = "unavailable";
+    let ownFilePaths: readonly string[] = [];
     const loaded = await loadOwnMediaFile({
       url: data.inputMediaUrl,
       position: 1,
@@ -72,19 +73,28 @@ export class ImageCropRepository {
       locale,
       logger,
       logTag: LOG_TAG,
-      onFailure: (reason) => {
+      onFailure: (reason, storedPaths) => {
         referenceFailure = reason;
+        ownFilePaths = storedPaths ?? [];
       },
     });
     if (!loaded) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.imageUnavailable"),
+          // A link to a file id never stored in this chat: name the stored
+          // files so the next call copies a real path (prod
+          // nQggUZqhZt5Gu3kb 2026-12-18).
+          message:
+            ownFilePaths.length > 0
+              ? t("post.errors.imageNotStoredHere", {
+                  files: ownFilePaths.join("\n"),
+                })
+              : t("post.errors.imageUnavailable"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",
         "image-crop-source-unavailable",
-        { referenceFailure },
+        { referenceFailure, storedFilesShown: ownFilePaths.length },
       );
     }
     if (loaded.bytes.length > IMAGE_TOOL_MAX_INPUT_BYTES) {

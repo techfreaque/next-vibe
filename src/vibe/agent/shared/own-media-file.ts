@@ -53,7 +53,12 @@ export async function loadOwnMediaFile(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   logTag: string;
-  onFailure?: (reason: string) => void;
+  /**
+   * Why the file could not be used. For a link to a file id that is not
+   * stored, `ownFilePaths` lists the exact paths of the caller's own files in
+   * that thread (newest first), for the tool's answer to the model.
+   */
+  onFailure?: (reason: string, ownFilePaths?: readonly string[]) => void;
   /** Accept a public https link, downloading at most `maxBytes`. */
   publicUrl?: { maxBytes: number; fetchImpl: typeof globalThis.fetch };
 }): Promise<OwnMediaFile | null> {
@@ -68,7 +73,7 @@ export async function loadOwnMediaFile(params: {
       logTag,
     );
     if (file.buffer.length === 0) {
-      onFailure?.(file.failure ?? "empty");
+      onFailure?.(file.failure ?? "empty", file.ownFilePaths);
       logger.info(`${logTag} File not readable`, {
         position,
         reason: file.failure ?? "empty",
@@ -151,7 +156,12 @@ async function loadPublicMediaUrl(params: {
   position: number;
   logger: EndpointLogger;
   logTag: string;
-  onFailure?: (reason: string) => void;
+  /**
+   * Why the file could not be used. For a link to a file id that is not
+   * stored, `ownFilePaths` lists the exact paths of the caller's own files in
+   * that thread (newest first), for the tool's answer to the model.
+   */
+  onFailure?: (reason: string, ownFilePaths?: readonly string[]) => void;
   maxBytes: number;
   fetchImpl: typeof globalThis.fetch;
 }): Promise<OwnMediaFile | null> {

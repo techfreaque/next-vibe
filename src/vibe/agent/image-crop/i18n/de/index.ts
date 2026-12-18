@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Bild zuschneiden",
     dynamicTitle: "Auf {{ratio}} zuschneiden",
     description:
-      "Schneidet ein Bild zu und ändert die Größe, ohne KI. Kostenlos. Übergib inputMediaUrl: die exakte imageUrl eines Bildes, das hier erstellt oder von diesem Nutzer hochgeladen wurde (externe Links werden abgelehnt). Optionale Schritte in dieser Reihenfolge: 1) einen Ausschnitt mit x, y (obere linke Ecke, Standard 0), cropWidth und cropHeight in Pixeln des Originals. 2) aspectRatio als B:H (z. B. 9:16) und/oder targetWidth/targetHeight (bis 8192). fit bestimmt, wie die neue Form entsteht: crop (Standard) beschneidet die Ränder gleichmäßig und behält die Mitte, pad zeigt das ganze Bild und füllt den Rest mit background (#rrggbb, #rrggbbaa oder transparent), stretch skaliert Breite und Höhe getrennt. Eine Zielseite allein behält die Form. format webp (Standard) oder png. Gibt imageUrl, width, height, sourceWidth und sourceHeight zurück.",
+      "Schneidet ein Bild zu und ändert die Größe, ohne KI. Kostenlos. Übergib inputMediaUrl: die exakte imageUrl eines Bildes, das hier erstellt oder von diesem Nutzer hochgeladen wurde (externe Links werden abgelehnt). Optionale Schritte in dieser Reihenfolge: 1) einen Ausschnitt mit x, y (obere linke Ecke, Standard 0), cropWidth und cropHeight in Pixeln des Originals. 2) aspectRatio als B:H (z. B. 9:16) und/oder targetWidth/targetHeight (bis 8192). fit bestimmt, wie die neue Form entsteht: crop (Standard) beschneidet die Ränder gleichmäßig und behält die Mitte, pad zeigt das ganze Bild und füllt den Rest mit background (#rrggbb, #rrggbbaa oder transparent), stretch skaliert Breite und Höhe getrennt. Eine Zielseite allein behält die Form. format webp (Standard) oder png. Gibt imageUrl, width, height, sourceWidth und sourceHeight zurück. Kopiere den Pfad Zeichen für Zeichen aus einer imageUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     inputMediaUrl: {
       label: "Bild",
       description:
@@ -126,6 +126,8 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Das Bild ließ sich nicht öffnen. Nutze die exakte imageUrl eines Bildes, das du hier erstellt oder hochgeladen hast.",
+      imageNotStoredHere:
+        "Das Bild ließ sich nicht öffnen: In diesem Chat ist keine Datei mit dieser ID gespeichert. Deine hier gespeicherten Bilder, neueste zuerst:\n{{files}}\nKopiere einen dieser Pfade exakt.",
       notAnImage:
         "Diese Datei ist kein PNG-, JPEG-, WebP-, GIF- oder AVIF-Bild oder hat mehr als {{megapixels}} Megapixel.",
       fileTooLarge: "Das Bild ist größer als {{limit}} MB.",
