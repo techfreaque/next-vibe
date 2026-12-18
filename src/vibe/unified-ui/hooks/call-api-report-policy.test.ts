@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import {
   callApiReportsFailure,
+  extensionFetchWrapperFailure,
   isContentBlockedWebVitalsResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   serverLoggedPublicRefusal,
@@ -189,5 +190,37 @@ describe("client failure report policy", () => {
         sawVisibleBeforeUnload: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("extensionFetchWrapperFailure", () => {
+  const vpnStack = [
+    "TypeError: Failed to fetch",
+    "    at chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js:1:3633",
+    "    at chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js:1:1266",
+    "    at L (https://example.com/_next/static/chunks/130824.js:1:32029)",
+  ].join("\n");
+
+  it("names the extension whose own fetch threw (prod oJ0W725RXJW9vOIk)", () => {
+    expect(extensionFetchWrapperFailure("Failed to fetch", vpnStack)).toEqual({
+      extensionId: "eppiocemhmnlbhjplcgkofciiegomcon",
+    });
+  });
+
+  it("keeps the page's own and the browser's fetch failures", () => {
+    const ownStack = [
+      "TypeError: Failed to fetch",
+      "    at N (https://example.com/_next/static/chunks/130824.js:1:35584)",
+      "    at chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js:1:3633",
+    ].join("\n");
+    expect(extensionFetchWrapperFailure("Failed to fetch", ownStack)).toBe(
+      null,
+    );
+    expect(extensionFetchWrapperFailure("Failed to fetch", undefined)).toBe(
+      null,
+    );
+    expect(
+      extensionFetchWrapperFailure("Unexpected token <", vpnStack),
+    ).toBe(null);
   });
 });

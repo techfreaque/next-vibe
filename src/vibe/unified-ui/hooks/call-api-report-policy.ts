@@ -300,3 +300,32 @@ export function isForeignProxyGatewayTimeoutWebVitalsResponse(
     isForeignProxyGatewayTimeoutResponse(params)
   );
 }
+
+const EXTENSION_FRAME =
+  /^at (?:.*\()?(?:chrome|moz|safari-web)-extension:\/\/([A-Za-z0-9_-]+)\//;
+const NETWORK_FETCH_FAILURE =
+  /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
+
+/**
+ * The browser extension whose own fetch failed in place of ours: a VPN/proxy
+ * extension (Urban VPN Proxy) replaces `window.fetch` and sends the request
+ * itself, so the network error is thrown from its frames above ours (prod
+ * oJ0W725RXJW9vOIk + 3e4e9qnqGcdAcT_q 12-18: top frames
+ * chrome-extension://eppioc.../libs/requests.js, retry failed in 5 ms with
+ * nothing on the wire, no edge saw either request). Null when the topmost
+ * frame is the page's own code or the browser's native fetch.
+ */
+export function extensionFetchWrapperFailure(
+  message: string,
+  stack: string | null | undefined,
+): { extensionId: string } | null {
+  if (!NETWORK_FETCH_FAILURE.test(message.trim()) || !stack) {
+    return null;
+  }
+  const top = stack
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("at "));
+  const extensionId = top ? EXTENSION_FRAME.exec(top)?.[1] : undefined;
+  return extensionId === undefined ? null : { extensionId };
+}

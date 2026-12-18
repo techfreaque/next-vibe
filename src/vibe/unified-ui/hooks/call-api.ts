@@ -67,6 +67,7 @@ import {
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
+import { KNOWN_BROWSER_EXTENSIONS } from "../../logger/error-source";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -93,6 +94,7 @@ import {
 import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
+  extensionFetchWrapperFailure,
   isContentBlockedWebVitalsResponse,
   isForeignProxyGatewayTimeoutResponse,
   isForeignProxyGatewayTimeoutWebVitalsResponse,
@@ -1699,6 +1701,26 @@ function reportApiFailure(
   }
   if (isContentBlockedWebVitalsResponse(receiptEvidence)) {
     logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
+    return;
+  }
+  // A VPN/proxy extension sent the request itself and its fetch failed
+  // before any HTTP response: the visitor's extension, not our path.
+  const wrapperFailure =
+    noHttpResponse && diag.thrown !== undefined && !isAbort
+      ? extensionFetchWrapperFailure(diag.thrown.message, diag.thrown.stack)
+      : null;
+  if (wrapperFailure) {
+    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+      source: "endpoint-transport",
+      extensionFailureKind: "extension-fetch-wrapper-network-failure",
+      extensionId: wrapperFailure.extensionId,
+      extensionName:
+        KNOWN_BROWSER_EXTENSIONS[wrapperFailure.extensionId] ?? null,
+      endpoint: endpointPath,
+      method: endpoint.method,
+      retryOutcome: diag.retryOutcome?.outcome ?? null,
+    });
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   // A web vitals batch the network lost before any HTTP response (after
