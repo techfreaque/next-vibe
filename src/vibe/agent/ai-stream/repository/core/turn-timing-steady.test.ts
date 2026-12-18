@@ -1360,6 +1360,40 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
   );
 });
 
+it("counts a first output that is the flushed tool-call arguments as writing", () => {
+  // Prod 2026-12-18 (SoAvbBPG): NanoGPT DeepSeek V4.1 Flash 1214 answered
+  // headers after 9 s, 7 keep-alive frames, then both tool calls (4,306
+  // chars, 1,859 tokens) in one event at 38 s. ja86gW2W: 16,842 chars after
+  // 85 s, 6,453 tokens.
+  const soav = {
+    provider: "nano-gpt",
+    model: ChatModelId.DEEPSEEK_V4_1_FLASH,
+    sdkProviderMs: 38_417,
+    firstByteMs: 9_300,
+    toolInputEvents: 1,
+    chars: { text: 0, reasoning: 0, toolInput: 4_306 },
+    completion: {
+      finishReason: "tool-calls" as const,
+      outputTokens: 1_859,
+      reasoningTokens: 0,
+      firstOutputMs: 38_412,
+      longestOutputGapMs: 2,
+    },
+  };
+  expect(logWiredProviderStep(soav).warn).not.toHaveBeenCalled();
+  // A short call flushed after the same kind of wait is still a stall.
+  const stalled = logWiredProviderStep({
+    ...soav,
+    sdkProviderMs: 90_005,
+    chars: { text: 0, reasoning: 0, toolInput: 400 },
+    completion: { ...soav.completion, outputTokens: 100, firstOutputMs: 90_000 },
+  });
+  expect(stalled.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({ slowPhase: "provider-first-output" }),
+  );
+});
+
 it("attributes response wait to the provider that served the replacement attempt", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

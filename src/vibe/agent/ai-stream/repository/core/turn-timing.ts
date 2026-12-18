@@ -1726,9 +1726,27 @@ export class TurnTiming {
             (streamedChars?.reasoning ?? 0) / CHARS_PER_OUTPUT_TOKEN,
         ),
       );
+      // A step whose only output is tool-call arguments the upstream flushed
+      // at the end shows its first output when the model has written the
+      // whole call. Prod 2026-12-18 (SoAvbBPG): NanoGPT DeepSeek V4.1 Flash
+      // 1214 sent headers after 9 s, then only keep-alive frames until two
+      // tool calls (4,306 chars, 1,859 tokens) arrived in one event at 38 s;
+      // ja86gW2W: 16,842 chars (6,453 tokens) in one event at 85 s.
+      // That wait is the model writing the arguments, not the vendor stalling:
+      // the flushed arguments extend the first-output allowance at the
+      // steady-rate floor, as they do for a quiet stretch (bufferedQuiet).
+      const flushedToolInputOnlyMs =
+        streamedChars &&
+        streamedChars.text === 0 &&
+        streamedChars.reasoning === 0 &&
+        bufferedToolInputChars > 0 &&
+        steadyWriting
+          ? bufferedToolInputMs
+          : 0;
       const firstOutputThreshold =
         firstByteThreshold +
-        (hiddenReasoningTokens / STEADY_OUTPUT_TOKENS_PER_SECOND) * 1000;
+        (hiddenReasoningTokens / STEADY_OUTPUT_TOKENS_PER_SECOND) * 1000 +
+        flushedToolInputOnlyMs;
       // SDK output timestamps include discarded attempts and time between
       // requests. When both sides of a resend are observed on the wire, use
       // the clocks and serving provider of each request.
