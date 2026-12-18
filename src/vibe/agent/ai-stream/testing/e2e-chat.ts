@@ -109,3 +109,38 @@ export async function sendThroughDevRestart<
     );
   }
 }
+
+/**
+ * Wait for a tool card in the chat. Tool calls fold under a "Used N tools"
+ * summary by default (Compact), so open every folded steps group until the
+ * card titled `title` shows. Returns the card title, ready to click open.
+ */
+export async function revealToolCard(
+  page: Page,
+  title: string,
+  timeoutMs = 120_000,
+): Promise<Locator> {
+  const card = page.getByText(title, { exact: true }).first();
+  const folded = page.locator(
+    '[data-testid="steps-summary"][aria-expanded="false"]',
+  );
+  await until(
+    `tool card "${title}"`,
+    async () => {
+      if (await card.isVisible()) {
+        return true;
+      }
+      const count = await folded.count();
+      for (let index = 0; index < count; index++) {
+        // A re-render can swap the button out under us: the next poll retries
+        await folded
+          .first()
+          .click({ timeout: 2_000 })
+          .catch(() => undefined);
+      }
+      return card.isVisible();
+    },
+    timeoutMs,
+  );
+  return card;
+}

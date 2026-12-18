@@ -21,7 +21,11 @@ import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { ChatModelId } from "../ai-stream/models";
-import { until, waitVisibleThroughDevReload } from "../ai-stream/testing/e2e-chat";
+import {
+  revealToolCard,
+  until,
+  waitVisibleThroughDevReload,
+} from "../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
 import { scopedTranslation as streamScopedTranslation } from "../ai-stream/stream/i18n";
 import { STORAGE_KEYS } from "../chat/constants";
@@ -141,10 +145,10 @@ describe("E2E: run_code", () => {
     await composer.fill(PROMPT);
     await page.getByTitle(streamT("actions.sendMessage"), { exact: true }).click();
 
-    // The running card stays folded; opened, it says the run waits for the
-    // sandbox, then it delivers the file
-    const card = page.getByText(runCodeT("post.title"), { exact: true }).first();
-    await waitVisibleThroughDevReload(page, card, undefined, 120_000);
+    // Tool calls fold under the steps summary and the running card stays
+    // folded too; opened, it says the run waits for the sandbox, then it
+    // delivers the file
+    const card = await revealToolCard(page, runCodeT("post.title"));
     await card.click();
     await waitVisibleThroughDevReload(
       page,
