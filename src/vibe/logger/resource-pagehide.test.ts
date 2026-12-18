@@ -681,6 +681,10 @@ describe("isHiddenAbortedEdgeImage", () => {
 
   it("matches same-origin edge-200 images aborted mid-body while the tab is hidden on a healthy page", () => {
     expect(isHiddenAbortedEdgeImage(hiddenEdgeImage)).toBe(true);
+    // _RNqESdwchrd2WRK: TwitterAndroid WebView publishes no content type
+    expect(
+      isHiddenAbortedEdgeImage({ ...hiddenEdgeImage, responseMediaType: null }),
+    ).toBe(true);
   });
 
   it("keeps visible failures, HTTP errors, cross-origin assets, non-images, and unhealthy pages at warning", () => {

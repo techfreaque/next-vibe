@@ -1826,6 +1826,9 @@ export function isHiddenUnansweredSameOriginImage(details: {
  * `q-kQTvQms1zSwVHO`). Defer rechecking until the tab returns visible so
  * components like `ImageLogo` can retry cleanly; keep visible failures,
  * non-200 HTTP errors, and unrecovered visible retries at warning level.
+ * Hidden Android WebViews (TwitterAndroid, prod `_RNqESdwchrd2WRK`: a footer
+ * badge SVG, full 8 KB body from our edge, page unloaded while still hidden)
+ * publish no content type in Resource Timing; an unknown type counts as image.
  */
 export function isHiddenAbortedEdgeImage(details: {
   tag: string;
@@ -1845,7 +1848,8 @@ export function isHiddenAbortedEdgeImage(details: {
     details.resourceOrigin === "same-origin" &&
     details.responseSource === "edge" &&
     details.responseStatus === 200 &&
-    details.responseMediaType === "image" &&
+    (details.responseMediaType === "image" ||
+      details.responseMediaType === null) &&
     ((details.nearbyAssetEdgeTransfers ?? 0) > 0 ||
       (details.nearbyAssetResponses === 0 &&
         (details.durationMs ?? 0) >= 15_000)) &&
