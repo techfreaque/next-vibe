@@ -737,6 +737,15 @@ function waitForRetryBackoff(
   });
 }
 
+/** Ms from `startedAt` to a non-persisted pagehide after it, else null. */
+function pageUnloadedSince(startedAt: number): number | null {
+  return lastPagehide !== null &&
+    !lastPagehide.persisted &&
+    lastPagehide.at >= startedAt
+    ? lastPagehide.at - startedAt
+    : null;
+}
+
 function browserCanRetryRead(): boolean {
   return currentVisibility() === "visible" && browserOnline();
 }
@@ -1862,6 +1871,11 @@ function reportApiFailure(
           ...context,
           lostWriteAttempts: settlement.lostAttempts,
           lostWriteSettledBy: settlement.settledBy,
+          // Firefox rejects in-flight fetches with "NetworkError" when the
+          // document starts to unload, before pagehide fires (prod
+          // a_YdKZQAtIFQSIjI 12-18: 742-byte send failed 1.3 s in, resend
+          // never started on a visible, online page).
+          lostWritePageUnloadedAfterStartMs: pageUnloadedSince(diag.startedAt),
         };
         if (settlement.recovered) {
           logger.info(

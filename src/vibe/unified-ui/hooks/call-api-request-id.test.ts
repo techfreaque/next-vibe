@@ -1166,6 +1166,7 @@ describe("request id propagation", () => {
       expect.objectContaining({
         lostWriteAttempts: 1,
         lostWriteSettledBy: "resend-failed",
+        lostWritePageUnloadedAfterStartMs: null,
       }),
     );
   });
