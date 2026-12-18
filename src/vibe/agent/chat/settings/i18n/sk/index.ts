@@ -267,6 +267,11 @@ export const translations: typeof enTranslations = {
       label: "Pripnuté nástroje na bočnom paneli webu",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Príliš častý plán",
+        description:
+          "Relácie na pozadí môžu bežať najviac raz za {{minutes}} minút. Každé spustenie je platená relácia AI. Vyber plán každú hodinu alebo denne.",
+      },
       validation: {
         title: "Chyba overenia",
         description: "Zadané nastavenia sú neplatné",

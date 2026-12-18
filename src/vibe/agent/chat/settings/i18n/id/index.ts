@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
       label: "Alat yang disematkan di bilah samping web",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Jadwal terlalu sering",
+        description:
+          "Sesi latar belakang paling sering berjalan setiap {{minutes}} menit. Setiap jalannya adalah sesi AI berbayar. Pilih jadwal per jam atau harian.",
+      },
       validation: {
         title: "Kesalahan validasi",
         description: "Pengaturan yang diberikan tidak valid",

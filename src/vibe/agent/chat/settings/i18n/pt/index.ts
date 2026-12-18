@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
       label: "Ferramentas fixadas na barra lateral da web",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Agendamento frequente demais",
+        description:
+          "As sessões em segundo plano rodam no máximo a cada {{minutes}} minutos. Cada execução é uma sessão de IA cobrada. Escolha um agendamento por hora ou diário.",
+      },
       validation: {
         title: "Erro de validação",
         description: "As configurações informadas são inválidas",

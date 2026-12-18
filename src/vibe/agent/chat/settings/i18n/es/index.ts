@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
       label: "Herramientas fijadas en la barra lateral web",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Programación demasiado frecuente",
+        description:
+          "Las sesiones en segundo plano pueden ejecutarse como máximo cada {{minutes}} minutos. Cada ejecución es una sesión de IA que se cobra. Elige una programación por horas o diaria.",
+      },
       validation: {
         title: "Error de validación",
         description: "Configuración no válida",

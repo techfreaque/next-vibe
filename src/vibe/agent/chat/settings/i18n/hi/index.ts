@@ -264,6 +264,11 @@ export const translations: typeof enTranslations = {
       label: "वेब साइडबार में पिन किए टूल",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "शेड्यूल बहुत बार है",
+        description:
+          "बैकग्राउंड सेशन ज़्यादा से ज़्यादा हर {{minutes}} मिनट में एक बार चल सकते हैं। हर रन एक पेड AI सेशन है। हर घंटे या रोज़ का शेड्यूल चुनें।",
+      },
       validation: {
         title: "वैलिडेशन एरर",
         description: "दी गई सेटिंग्स ग़लत हैं",

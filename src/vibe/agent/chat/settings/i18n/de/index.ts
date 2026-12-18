@@ -269,6 +269,11 @@ export const translations: typeof enTranslations = {
       label: "In Seitenleiste angeheftete Tools",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Zeitplan zu häufig",
+        description:
+          "Hintergrund-Sitzungen laufen höchstens alle {{minutes}} Minuten. Jeder Lauf ist eine kostenpflichtige KI-Sitzung. Wähle einen stündlichen oder täglichen Zeitplan.",
+      },
       validation: {
         title: "Validierungsfehler",
         description: "Ungültige Einstellungen",

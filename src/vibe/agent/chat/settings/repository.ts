@@ -33,6 +33,10 @@ import type {
 } from "./definition";
 import type { SettingsT } from "./i18n";
 import {
+  isPulseScheduleTooFrequent,
+  PULSE_MIN_INTERVAL_MINUTES,
+} from "./pulse/constants";
+import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   DREAM_DEFAULT_SCHEDULE,
   ensureAutopilotTask,
@@ -275,6 +279,30 @@ export class ChatSettingsRepository {
         .select()
         .from(chatSettings)
         .where(eq(chatSettings.userId, userId));
+
+      // A new pulse schedule may not start AI sessions more than once an hour.
+      // A schedule already saved stays as the user set it.
+      const stored = existing[0];
+      const tooFrequent = (
+        [
+          [data.dreamerSchedule, stored?.dreamerSchedule],
+          [data.autopilotSchedule, stored?.autopilotSchedule],
+          [data.mamaSchedule, stored?.mamaSchedule],
+        ] as const
+      ).some(
+        ([next, current]) =>
+          typeof next === "string" &&
+          next !== current &&
+          isPulseScheduleTooFrequent(next),
+      );
+      if (tooFrequent) {
+        return fail({
+          message: t("post.errors.scheduleTooFrequent.description", {
+            minutes: PULSE_MIN_INTERVAL_MINUTES,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
 
       const defaults = ChatSettingsRepositoryClient.getDefaults(
         user,

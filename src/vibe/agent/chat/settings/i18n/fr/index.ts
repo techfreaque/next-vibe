@@ -272,6 +272,11 @@ export const translations: typeof enTranslations = {
       label: "Outils épinglés dans la barre latérale web",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Planification trop fréquente",
+        description:
+          "Les sessions en arrière-plan tournent au plus toutes les {{minutes}} minutes. Chaque exécution est une session d'IA facturée. Choisissez une fréquence horaire ou quotidienne.",
+      },
       validation: {
         title: "Erreur de validation",
         description: "Paramètres fournis invalides",

@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
       label: "Strumenti fissati nella barra laterale web",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Pianificazione troppo frequente",
+        description:
+          "Le sessioni in background possono partire al massimo ogni {{minutes}} minuti. Ogni esecuzione è una sessione IA a pagamento. Scegli una pianificazione oraria o giornaliera.",
+      },
       validation: {
         title: "Errore di convalida",
         description: "Impostazioni non valide",

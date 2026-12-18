@@ -65,14 +65,16 @@ interface Preset {
   key: PresetKey;
   cron: string;
   group: "minutes" | "hours" | "daily" | "weekly" | "monthly";
+  /** Minutes between two runs; set on the sub-hourly presets. */
+  gapMinutes?: number;
 }
 
 const PRESETS: Preset[] = [
   // Minutes
-  { key: "everyMinute", cron: "* * * * *", group: "minutes" },
-  { key: "every5m", cron: "*/5 * * * *", group: "minutes" },
-  { key: "every15m", cron: "*/15 * * * *", group: "minutes" },
-  { key: "every30m", cron: "*/30 * * * *", group: "minutes" },
+  { key: "everyMinute", cron: "* * * * *", group: "minutes", gapMinutes: 1 },
+  { key: "every5m", cron: "*/5 * * * *", group: "minutes", gapMinutes: 5 },
+  { key: "every15m", cron: "*/15 * * * *", group: "minutes", gapMinutes: 15 },
+  { key: "every30m", cron: "*/30 * * * *", group: "minutes", gapMinutes: 30 },
   // Hours
   { key: "everyHour", cron: "0 * * * *", group: "hours" },
   { key: "every2h", cron: "0 */2 * * *", group: "hours" },
@@ -321,6 +323,11 @@ interface ScheduleAutocompleteProps {
   name?: string;
   locale: CountryLanguage;
   timezone?: string;
+  /**
+   * Shortest allowed gap between runs. Presets and builder units below it
+   * are not offered (AI pulse schedules: 60, each run is a billed session).
+   */
+  minIntervalMinutes?: number;
   // Legacy props (ignored in new implementation)
   searchPlaceholder?: string;
   allowCustom?: boolean;
@@ -342,6 +349,7 @@ export function ScheduleAutocomplete({
   name,
   locale,
   timezone: taskTimezone,
+  minIntervalMinutes = 0,
 }: ScheduleAutocompleteProps): JSX.Element {
   const { t } = cronIdScopedTranslation.scopedT(locale);
   const logger = useLogger();
@@ -447,11 +455,14 @@ export function ScheduleAutocomplete({
     for (const group of GROUP_ORDER) {
       groups.set(
         group,
-        PRESETS.filter((p) => p.group === group),
+        PRESETS.filter(
+          (p) =>
+            p.group === group && (p.gapMinutes ?? 60) >= minIntervalMinutes,
+        ),
       );
     }
     return groups;
-  }, []);
+  }, [minIntervalMinutes]);
 
   return (
     <Div className={cn("relative", className)}>
@@ -493,6 +504,9 @@ export function ScheduleAutocomplete({
               <Div className="flex flex-col gap-2">
                 {GROUP_ORDER.map((group) => {
                   const presets = presetsByGroup.get(group) ?? [];
+                  if (presets.length === 0) {
+                    return null;
+                  }
                   return (
                     <Div key={group} className="flex flex-wrap gap-1.5">
                       {presets.map((preset) => {
@@ -556,6 +570,7 @@ export function ScheduleAutocomplete({
                   currentCron={value}
                   t={t}
                   onSwitchToAdvanced={handleOpenAdvanced}
+                  allowMinutes={minIntervalMinutes < 60}
                 />
               )}
 
@@ -593,7 +608,9 @@ function CustomBuilder({
   currentCron,
   t,
   onSwitchToAdvanced,
+  allowMinutes,
 }: {
+  allowMinutes: boolean;
   state: CustomState;
   locale: CountryLanguage;
   timezone: string;
@@ -667,15 +684,17 @@ function CustomBuilder({
           <SelectContent>
             {(
               ["minutes", "hours", "days", "weeks", "months"] as FrequencyUnit[]
-            ).map((u) => (
-              <SelectItem key={u} value={u}>
-                {t(
-                  `widget.schedulePicker.custom.unit.${u}` as Parameters<
-                    typeof t
-                  >[0],
-                )}
-              </SelectItem>
-            ))}
+            )
+              .filter((u) => allowMinutes || u !== "minutes")
+              .map((u) => (
+                <SelectItem key={u} value={u}>
+                  {t(
+                    `widget.schedulePicker.custom.unit.${u}` as Parameters<
+                      typeof t
+                    >[0],
+                  )}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </Div>

@@ -266,6 +266,11 @@ export const translations = {
       label: "Web sidebar pinned tools",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Schedule too frequent",
+        description:
+          "Background sessions can run at most once every {{minutes}} minutes. Each run is a billed AI session. Pick an hourly or daily schedule.",
+      },
       validation: {
         title: "Validation Error",
         description: "Invalid settings provided",

@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
       label: "Przypięte narzędzia w panelu bocznym",
     },
     errors: {
+      scheduleTooFrequent: {
+        title: "Za częsty harmonogram",
+        description:
+          "Sesje w tle mogą działać najwyżej co {{minutes}} minut. Każde uruchomienie to płatna sesja AI. Wybierz harmonogram co godzinę albo codziennie.",
+      },
       validation: {
         title: "Błąd walidacji",
         description: "Nieprawidłowe ustawienia",

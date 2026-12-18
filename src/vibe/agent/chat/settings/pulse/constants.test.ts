@@ -55,3 +55,26 @@ describe("user pulse default schedule staggering", () => {
     }
   });
 });
+
+describe("pulse schedule floor", () => {
+  it("measures the shortest gap between runs", async () => {
+    const { shortestCronGapMinutes } = await import("./constants");
+    expect(shortestCronGapMinutes("* * * * *")).toBe(1);
+    expect(shortestCronGapMinutes("*/30 * * * *")).toBe(30);
+    expect(shortestCronGapMinutes("0,45 * * * *")).toBe(15);
+    expect(shortestCronGapMinutes("17 * * * *")).toBe(60);
+    expect(shortestCronGapMinutes("19 */4 * * *")).toBe(240);
+    expect(shortestCronGapMinutes("17 2 * * *")).toBe(1440);
+    expect(shortestCronGapMinutes("not a cron")).toBeNull();
+  });
+
+  it("refuses AI pulse schedules more frequent than hourly", async () => {
+    const { isPulseScheduleTooFrequent } = await import("./constants");
+    for (const schedule of ["* * * * *", "*/5 * * * *", "*/30 * * * *", "0,30 * * * *"]) {
+      expect(isPulseScheduleTooFrequent(schedule)).toBe(true);
+    }
+    for (const schedule of ["0 * * * *", DREAM_DEFAULT_SCHEDULE, AUTOPILOT_DEFAULT_SCHEDULE, MAMA_DEFAULT_SCHEDULE, "manual-garbage"]) {
+      expect(isPulseScheduleTooFrequent(schedule)).toBe(false);
+    }
+  });
+});
