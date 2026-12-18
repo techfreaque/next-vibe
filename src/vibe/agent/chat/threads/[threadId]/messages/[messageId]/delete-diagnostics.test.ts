@@ -165,9 +165,23 @@ it("distinguishes a missing thread from a missing message during delete", async 
           threadStreamingState: ThreadStreamingState.IDLE,
           threadHasStreamingRun: false,
           threadUpdatedAgeMs: expect.any(Number),
+          deletedOnThisNodeAgoMs: null,
           reportedPageBuildId: null,
         },
       },
     ],
   ]);
+});
+
+it("remembers which messages this node deleted lately (prod D5xAQp8MUuccivAl)", async () => {
+  const { messageDeletedAgoMs, rememberMessageDelete } = await import(
+    "./repository"
+  );
+  const id = crypto.randomUUID();
+  const now = 1_797_600_000_000;
+  expect(messageDeletedAgoMs(id, now)).toBeNull();
+  rememberMessageDelete(id, now);
+  expect(messageDeletedAgoMs(id, now + 54_000)).toBe(54_000);
+  // Past the window the id is no longer evidence of a repeated delete.
+  expect(messageDeletedAgoMs(id, now + 16 * 60_000)).toBeNull();
 });

@@ -61,6 +61,39 @@ import type { MessageByIdT } from "./i18n";
 /**
  * Message Repository Implementation
  */
+/**
+ * Message ids this node deleted lately (id -> deletedAt). A delete that finds
+ * no row says whether this node removed it moments ago (a second tap, a
+ * second tab) or never held it (prod 2026-12-18 11:19 D5xAQp8MUuccivAl).
+ */
+const recentMessageDeletes = new Map<string, number>();
+const RECENT_DELETE_WINDOW_MS = 15 * 60_000;
+const RECENT_DELETE_LIMIT = 2_000;
+
+export function rememberMessageDelete(messageId: string, now: number): void {
+  recentMessageDeletes.delete(messageId);
+  recentMessageDeletes.set(messageId, now);
+  for (const [id, deletedAt] of recentMessageDeletes) {
+    if (
+      recentMessageDeletes.size <= RECENT_DELETE_LIMIT &&
+      now - deletedAt <= RECENT_DELETE_WINDOW_MS
+    ) {
+      break;
+    }
+    recentMessageDeletes.delete(id);
+  }
+}
+
+export function messageDeletedAgoMs(
+  messageId: string,
+  now: number,
+): number | null {
+  const deletedAt = recentMessageDeletes.get(messageId);
+  return deletedAt !== undefined && now - deletedAt <= RECENT_DELETE_WINDOW_MS
+    ? now - deletedAt
+    : null;
+}
+
 export class MessageRepository {
   private static getAttachedFilenames(
     metadata: MessageMetadata | null,
@@ -434,6 +467,10 @@ export class MessageRepository {
           threadStreamingState: thread.streamingState,
           threadHasStreamingRun: thread.streamingRunId !== null,
           threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
+          deletedOnThisNodeAgoMs: messageDeletedAgoMs(
+            urlPathParams.messageId,
+            Date.now(),
+          ),
           reportedPageBuildId: readPageBuildId(
             request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
           ),
@@ -631,6 +668,9 @@ export class MessageRepository {
         });
       }
       const [deletedMessage] = deleted;
+      if (deletedMessage) {
+        rememberMessageDelete(deletedMessage.id, Date.now());
+      }
       if (!deletedMessage) {
         return fail({
           message: t("delete.errors.messageNotFound.title"),
