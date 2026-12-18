@@ -9,6 +9,7 @@ import multiprocessing
 from pathlib import Path
 import sqlite3
 import tempfile
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -630,6 +631,47 @@ class Evidence(unittest.TestCase):
             self.assertEqual(records[0]["hostRuntimeReceipt"]["disconnectProof"], "peer-public-edge")
             self.assertNotIn("disconnectProof", records[1]["hostRuntimeReceipt"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 1)
+
+    def test_recent_relay_cancel_waits_for_the_peers_deferred_public_receipt(self):
+        """Prod 12-18 20:27 rd2t: S1 deferred its collection during its deploy gap,
+        so S2's lookup found no public receipt yet and reported the client's own
+        7 ms cancel as a warning. A recent relay row stays pending instead."""
+        late = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        timestamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        stdout = f"{timestamp} " + json.dumps({
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "host": "example.test", "remote_ip": "203.0.113.10",
+                "proto": "HTTP/2.0", "uri": "/ws/events", "method": "GET",
+                "headers": {"X-HA-Relay": ["1"], "X-Vibe-Edge-Request-Id": [late]},
+            },
+        }) + "\n"
+        peer = {"HA_PEER_WG": "192.0.2.1"}
+        with closing(sqlite3.connect(":memory:")) as db:
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            for start, (lines, matches) in enumerate([(stdout, set()), ("", {late})], 1):
+                proc = MagicMock(stdout=io.StringIO(lines), stderr=io.StringIO(), **{"wait.return_value": 0})
+                with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                    host, "peer_public_disconnect_ids", return_value=matches,
+                ):
+                    host.collect_logs(
+                        db, "caddy", start, start + 1, "caddy",
+                        {"node": "s2", "domain": "example.test"}, peer_env=peer,
+                    )
+                if start == 1:
+                    # No receipt yet and inside the wait: nothing reported, still pending.
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM pending_relay_disconnects").fetchone()[0], 1)
+            records = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines")]
+            self.assertEqual([(r["level"], r["hostRuntimeReceipt"].get("disconnectProof")) for r in records],
+                             [("info", "peer-public-edge")])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM pending_relay_disconnects").fetchone()[0], 0)
 
     def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
         known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"

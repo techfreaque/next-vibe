@@ -564,6 +564,13 @@ def request_uuid(value):
 
 
 DISCONNECT_QUERY_LIMIT = 200
+# A relay hop's canceled caller is proven by the public edge's receipt for the
+# same request. When the public edge is the peer, its collector can be
+# minutes late by nothing but its deploy gap ("app replacement canary pending;
+# collection deferred", prod 2026-12-18 20:28 S1 during r1218o: S2 reported
+# rd2t at once, S1 recorded the client's 7 ms cancel minutes later). Keep the
+# relay row pending for this long before reporting it unproven.
+RELAY_PROOF_WAIT_SECONDS = 1200
 DISCONNECT_QUERY_BYTES = DISCONNECT_QUERY_LIMIT * 37
 
 
@@ -1486,21 +1493,33 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         # cancellation. Give the next successful Caddy collection a chance
         # to supply that exact receipt, across collector restarts as well.
         pending_disconnects = db.execute(
-            "SELECT pending.request_id, pending.payload, public.request_id IS NOT NULL"
+            "SELECT pending.rowid, pending.request_id, pending.payload, public.request_id IS NOT NULL"
             " FROM pending_relay_disconnects pending LEFT JOIN public_response_disconnects public"
             " USING (request_id) ORDER BY pending.rowid"
         ).fetchall()
         peer_matches = set()
         if peer_env:
             missing = list(dict.fromkeys(
-                request_id for request_id, _, local_match in pending_disconnects if not local_match
+                request_id for _, request_id, _, local_match in pending_disconnects if not local_match
             ))
             # One batched lookup per sweep. Every unchecked or unmatched
             # relay still reports at its original severity.
             peer_matches = peer_public_disconnect_ids(peer_env, missing[:DISCONNECT_QUERY_LIMIT])
-        for request_id, payload, local_match in pending_disconnects:
+        now = time.time()
+        for rowid, request_id, payload, local_match in pending_disconnects:
             report = json.loads(payload)
             metadata = report["metadata"][0]
+            if not (local_match or request_id in peer_matches):
+                try:
+                    last_seen = datetime.datetime.fromisoformat(
+                        metadata["lastSeen"].replace("Z", "+00:00")
+                    ).timestamp()
+                except (KeyError, TypeError, ValueError):
+                    last_seen = 0
+                if now - last_seen < RELAY_PROOF_WAIT_SECONDS:
+                    # The peer may still collect the public receipt.
+                    continue
+            db.execute("DELETE FROM pending_relay_disconnects WHERE rowid=?", (rowid,))
             if local_match or request_id in peer_matches:
                 metadata["hostRuntimeReceipt"]["disconnectProof"] = (
                     "local-public-edge" if local_match else "peer-public-edge"
@@ -1517,7 +1536,6 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     json.dumps({"level": archived_level, "message": report["message"], **metadata}),
                 ),
             )
-        db.execute("DELETE FROM pending_relay_disconnects")
     # A single close can yield warnings at the inner hops on either side of
     # a collection boundary. The exact public receipt connects a relay's
     # writer failure or canceled caller to the original client disconnect.
