@@ -300,6 +300,62 @@ describe("echoed tool results", () => {
     expect(toolCalls).toEqual([]);
   });
 
+  // Prod BkNCGxl8eoqxY01u 2026-12-18: the whole 49-token reply was the echo,
+  // finish "stop", and the user got an empty answer error.
+  it("re-sends once when the whole reply was an echoed tool result", async () => {
+    const streamLogger = createEndpointLogger(false, defaultLocale);
+    const warn = mock(() => undefined);
+    streamLogger.warn = warn;
+    const resend = mock(async () => {
+      const body = await upstream(["The title is set."], "stop").text();
+      return new Response(body, {
+        headers: { "content-type": "text/event-stream" },
+      });
+    });
+    const out = await processStreamingResponseWithToolCalls(
+      upstream([RESULT], "stop"), streamLogger, "UncensoredAI", true,
+      undefined, true, undefined, undefined, { resend },
+    );
+    const text = await out.text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(text).toContain('"content":"The title is set."');
+    expect(text).not.toContain("Tool Result for");
+    expect(text.match(/"finish_reason":"stop"/g)?.length).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[UncensoredAI] Reply was only an echoed tool result, re-sent once",
+      expect.objectContaining({ echoedBlocks: 1 }),
+    );
+  });
+
+  it("finishes empty once when the re-sent reply is an echo again", async () => {
+    const resend = mock(async () => {
+      const body = await upstream([RESULT], "stop").text();
+      return new Response(body, {
+        headers: { "content-type": "text/event-stream" },
+      });
+    });
+    const out = await processStreamingResponseWithToolCalls(
+      upstream([RESULT], "stop"), logger, "UncensoredAI", true,
+      undefined, true, undefined, undefined, { resend },
+    );
+    const text = await out.text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(text).not.toContain("Tool Result for");
+    expect(text.match(/"finish_reason":"stop"/g)?.length).toBe(1);
+  });
+
+  it("keeps the answer without a re-send when text follows the echo", async () => {
+    const resend = mock(async () => new Response(null));
+    const out = await processStreamingResponseWithToolCalls(
+      upstream([RESULT, "Done."], "stop"), logger, "UncensoredAI", true,
+      undefined, true, undefined, undefined, { resend },
+    );
+    expect(await out.text()).toContain('"content":"Done."');
+    expect(resend).not.toHaveBeenCalled();
+  });
+
   it("keeps ordinary bracketed text and an unfinished header at the end", () => {
     expect(stripEchoedToolResults("See [Tool docs] and [1].", 0, true)).toEqual(
       {

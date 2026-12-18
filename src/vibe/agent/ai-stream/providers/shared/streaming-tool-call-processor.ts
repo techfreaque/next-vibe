@@ -406,6 +406,15 @@ export async function processStreamingResponseWithToolCalls(
   let lastScanLength = 0;
   /** Echoed "[Tool Result for ...]" blocks dropped from the visible text. */
   let echoedToolResults = 0;
+  /**
+   * The finished reply was nothing but echoed tool results: the final chunks
+   * wait while the request is re-sent once (prod BkNCGxl8eoqxY01u
+   * 2026-12-18: UncensoredLM answered a tool step with 49 tokens that were
+   * all an echoed tool result, finish "stop", and the user got an empty
+   * answer error; RROHPowmZFZ7nQR2 12-16 was the same).
+   */
+  let echoOnlyRetryRequested = false;
+  let echoOnlyRetried = false;
 
   const enqueueContent = (
     controller: ReadableStreamDefaultController,
@@ -455,6 +464,20 @@ export async function processStreamingResponseWithToolCalls(
       );
       echoedToolResults += echo.stripped;
       accumulatedContent = echo.content;
+    }
+    if (
+      !echoOnlyRetried &&
+      retryEmptyStream !== undefined &&
+      !retryEmptyStream.signal?.aborted &&
+      finishReason === "stop" &&
+      echoedToolResults > 0 &&
+      !hasDetectedToolCalls &&
+      accumulatedContent.trim() === "" &&
+      forwardedReasoningChars === 0
+    ) {
+      echoOnlyRetryRequested = true;
+      hasSentFinalChunks = false;
+      return;
     }
     if (echoedToolResults > 0) {
       logger.info(`[${providerName}] Dropped echoed tool-result blocks`, {
@@ -817,6 +840,74 @@ export async function processStreamingResponseWithToolCalls(
       let missingChoiceIndexEvents = 0;
       let retriedEmptyStream = false;
       let firstIncomplete: Record<string, LoggerMetadata> | undefined;
+      let echoOnlyResend = false;
+      const resendEchoOnlyReply = async (): Promise<boolean> => {
+        if (retryEmptyStream === undefined || retriedEmptyStream) {
+          return false;
+        }
+        retriedEmptyStream = true;
+        const echoEvidence = {
+          model: requestedModel ?? model,
+          providerModel: model || undefined,
+          echoedBlocks: echoedToolResults,
+          outputTokens: usage?.completion_tokens,
+          responseId: readStreamTraceId(baseId),
+        };
+        const retryResponse = await retryEmptyStream.resend().catch(() => null);
+        if (cancelled) {
+          void retryResponse?.body?.cancel().catch(() => undefined);
+          return true;
+        }
+        if (
+          !retryResponse ||
+          !retryResponse.ok ||
+          !retryResponse.body ||
+          !retryResponse.headers
+            .get("content-type")
+            ?.includes("text/event-stream") ||
+          retryEmptyStream.signal?.aborted
+        ) {
+          void retryResponse?.body?.cancel().catch(() => undefined);
+          logger.warn(
+            `[${providerName}] Reply was only an echoed tool result; the re-send failed`,
+            { ...echoEvidence, resendStatus: retryResponse?.status ?? null },
+          );
+          return false;
+        }
+        logger.warn(
+          `[${providerName}] Reply was only an echoed tool result, re-sent once`,
+          echoEvidence,
+        );
+        retryEmptyStream.onAccepted?.(retryResponse);
+        activeResponse = retryResponse;
+        reader.releaseLock();
+        reader = retryResponse.body.getReader();
+        activeReader = reader;
+        events = new SseEventDecoder();
+        openedAt = performance.now();
+        firstChunkAt = null;
+        lastChunkAt = null;
+        receivedChunks = 0;
+        sawDoneMarker = false;
+        dataAfterDone = false;
+        malformedEvents = 0;
+        missingChoiceIndexEvents = 0;
+        upstreamToolCallChunks = 0;
+        baseId = "";
+        created = 0;
+        model = "";
+        usage = undefined;
+        accumulatedContent = "";
+        forwardedUpTo = 0;
+        forwardedReasoningChars = 0;
+        finishReason = null;
+        hasFinished = false;
+        hasSentFinalChunks = false;
+        hasDetectedToolCalls = false;
+        toolMarkupStart = 0;
+        lastScanLength = 0;
+        return true;
+      };
 
       try {
         while (true) {
@@ -844,6 +935,13 @@ export async function processStreamingResponseWithToolCalls(
               if (hasFinished && finishReason && !upstreamErrorReceived) {
                 if (!hasSentFinalChunks) {
                   sendFinalChunks(controller);
+                }
+                if (echoOnlyRetryRequested) {
+                  if (!done) {
+                    void reader.cancel().catch(() => undefined);
+                  }
+                  echoOnlyResend = true;
+                  break;
                 }
                 // The completion has terminated. A gateway can leave its HTTP
                 // body open after DONE, so waiting for EOF stalls the SDK.
@@ -1145,6 +1243,28 @@ export async function processStreamingResponseWithToolCalls(
           }
           if (runawayCutOff) {
             break;
+          }
+          if (!echoOnlyResend && done && echoOnlyRetryRequested) {
+            echoOnlyResend = true;
+          }
+          if (!echoOnlyResend && done && hasFinished && finishReason) {
+            // EOF without DONE: the final chunks decide the echo-only case.
+            if (!hasSentFinalChunks && !upstreamErrorReceived) {
+              sendFinalChunks(controller);
+            }
+            echoOnlyResend = echoOnlyRetryRequested;
+          }
+          if (echoOnlyResend) {
+            echoOnlyResend = false;
+            echoOnlyRetryRequested = false;
+            echoOnlyRetried = true;
+            if (await resendEchoOnlyReply()) {
+              continue;
+            }
+            // The re-send failed: finish with what the first reply left.
+            sendFinalChunks(controller);
+            controller.close();
+            return;
           }
           if (done || (upstreamErrorReceived && sawDoneMarker)) {
             if (!done) {
