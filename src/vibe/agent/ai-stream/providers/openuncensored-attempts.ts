@@ -208,6 +208,8 @@ export interface OpenUncensoredAttempt {
   abortReason?: string;
   cancelSource?: string;
   timeout?: StreamTimeoutDetail;
+  /** Loop guard stop: the share of the output the user got (0 = none). */
+  repetitionDeliveredShare?: number;
   readErrorName?: string;
   transportFailure?: {
     signalAborted: boolean;
@@ -246,12 +248,16 @@ function wireErrorEvidence(error: JSONValue): {
 
 function readAttemptAbort(
   signal: AbortSignal | null | undefined,
-): Pick<OpenUncensoredAttempt, "abortReason" | "cancelSource" | "timeout"> {
+): Pick<
+  OpenUncensoredAttempt,
+  "abortReason" | "cancelSource" | "timeout" | "repetitionDeliveredShare"
+> {
   if (signal?.reason instanceof Error && isStreamAbort(signal.reason)) {
     return {
       abortReason: signal.reason.reason,
       cancelSource: signal.reason.cancelSource,
       timeout: signal.reason.detail,
+      repetitionDeliveredShare: signal.reason.repetitionDeliveredShare,
     };
   }
   return signal?.reason instanceof DOMException &&
@@ -281,6 +287,7 @@ function finishAttempt(
   attempt.abortReason = abort?.abortReason;
   attempt.cancelSource = abort?.cancelSource;
   attempt.timeout = abort?.timeout;
+  attempt.repetitionDeliveredShare = abort?.repetitionDeliveredShare;
   attempt.readErrorName = readError?.name;
   if (endedBy === "transport-error" || endedBy === "body-error") {
     attempt.transportFailure = {

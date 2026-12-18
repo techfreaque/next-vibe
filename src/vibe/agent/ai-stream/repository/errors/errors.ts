@@ -75,6 +75,7 @@ import {
   estimateTokensFromContext,
 } from "../core/token-estimator";
 import type { TurnTiming } from "../core/turn-timing";
+import { deliveredShareCredits } from "../loop/repetition-billing";
 import {
   billsUpstreamCost,
   type CutOffStepEstimate,
@@ -679,6 +680,16 @@ export class AbortErrorHandler {
     const partialFinishReason = isRepetitionLoop
       ? REPETITION_LOOP_FINISH_REASON
       : "stop";
+    // The output guard's cut (not a tool-argument repeat) carries the share
+    // of the step the user got: 0 = cut while reasoning, nothing delivered,
+    // the step is absorbed; else only the prompt and the kept text are
+    // billed, never the repeats it cut (loop/repetition-billing.ts).
+    const loopDeliveredShare = isRepetitionLoop
+      ? streamAbort?.repetitionDeliveredShare
+      : undefined;
+    const loopStopNoAnswer = loopDeliveredShare === 0;
+    const loopStopPartial =
+      loopDeliveredShare !== undefined && loopDeliveredShare > 0;
 
     logger.debug("[AI Stream] Stream aborted", {
       reason: streamAbort?.reason ?? error.name,
@@ -724,8 +735,9 @@ export class AbortErrorHandler {
               .filter(Boolean)
               .join("\n\n") || undefined;
 
-          // The provider generated (and charges) the repeated text the loop
-          // guard cut from the answer, up to the abort: count it too.
+          // The repeated text the loop guard cut is the model's fault: a
+          // stop with a delivered share bills only the kept text. A
+          // tool-argument repeat (no share) still counts the cut text.
           const usage = settledNativeUsage
             ? {
                 promptTokens: settledNativeUsage.inputTokens,
@@ -735,16 +747,20 @@ export class AbortErrorHandler {
                 systemPrompt: fullSystemPrompt,
                 messages,
                 tools,
-                aiResponse: ctx.currentAssistantContent + ctx.stepLoopCutText,
+                aiResponse:
+                  loopDeliveredShare === undefined
+                    ? ctx.currentAssistantContent + ctx.stepLoopCutText
+                    : ctx.currentAssistantContent,
               });
           // Reasoning and tool input the attempt streamed count even where
           // the visible content no longer holds them.
-          const estimatedCompletionTokens = settledNativeUsage
-            ? usage.completionTokens
-            : Math.max(
-                usage.completionTokens,
-                estimateCompletionTokens(cutOffOutputChars),
-              );
+          const estimatedCompletionTokens =
+            settledNativeUsage || loopStopPartial
+              ? usage.completionTokens
+              : Math.max(
+                  usage.completionTokens,
+                  estimateCompletionTokens(cutOffOutputChars),
+                );
 
           // Delivered images are priced at the image token rate: the text
           // estimate above never sees them.
@@ -769,7 +785,8 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled &&
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
-            !providerTimedOut;
+            !providerTimedOut &&
+            !loopStopNoAnswer;
           if (params.cutOffStepFailedOver) {
             logger.info(
               "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
@@ -778,6 +795,21 @@ export class AbortErrorHandler {
                 apiProvider: modelConfig.apiProvider,
                 abortReason: streamAbort?.reason ?? error.name,
                 estimatedCredits: stepEstimate.credits,
+              },
+            );
+          } else if (
+            loopStopNoAnswer &&
+            !params.openUncensoredSettled &&
+            !params.cutOffStepSettled
+          ) {
+            logger.info(
+              "[AI Stream] Loop guard stopped the step before any answer - not billed, absorbed",
+              {
+                model,
+                apiProvider: modelConfig.apiProvider,
+                estimatedCredits: stepEstimate.credits,
+                streamedChars: ctx.currentAssistantContent.length,
+                loopCutChars: ctx.stepLoopCutText.length,
               },
             );
           } else if (
@@ -798,8 +830,12 @@ export class AbortErrorHandler {
           }
 
           // Start the provider cost lookup before saving the partial reply.
+          // A partial loop stop bills the kept text, not the provider's
+          // receipt for the whole step (which includes the cut repeats).
           const costLookup =
-            billsCutOffStep && billsUpstreamCost(modelConfig)
+            billsCutOffStep &&
+            !loopStopPartial &&
+            billsUpstreamCost(modelConfig)
               ? reconcileCutOffStepCost({
                   apiProvider: modelConfig.apiProvider,
                   generationId: ctx.activeProviderRequestId,
@@ -873,7 +909,13 @@ export class AbortErrorHandler {
             typeof modelConfig.creditCost !== "number"
               ? upstreamCostToCredits(costResult.costUsd, modelConfig)
               : billsCutOffStep
-                ? stepEstimate.credits
+                ? loopStopPartial && typeof modelConfig.creditCost === "number"
+                  ? // A flat per-request price: the delivered share of it.
+                    deliveredShareCredits(
+                      stepEstimate.credits,
+                      loopDeliveredShare ?? 1,
+                    )
+                  : stepEstimate.credits
                 : 0;
           totalCredits += modelCreditCost;
 

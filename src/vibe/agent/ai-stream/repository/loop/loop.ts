@@ -169,7 +169,7 @@ import {
   runAbortHandler,
 } from "./finalize";
 import {
-  DEFAULT_TEMPERATURE,
+  chatSamplingParams,
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
   isThreadRenameCall,
@@ -182,6 +182,7 @@ import {
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "./prompt-size";
+import { repetitionDeliveredShare } from "./repetition-billing";
 import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
@@ -1468,12 +1469,9 @@ export class StreamLoop implements StreamLoopState {
     ctx.stepPricingStartedAt = ctx.requestStartTime;
     ctx.activeProviderRequestId = null;
 
-    // Some models (e.g. gpt-5-image via OpenRouter) reject the temperature
-    // parameter. Only send it when the model explicitly supports it.
-    const temperatureParam =
-      modelConfig.features.supportsTemperature !== false
-        ? { temperature: DEFAULT_TEMPERATURE }
-        : {};
+    // The vendor's sampling (GLM 5, MiMo V2: a colder default made their
+    // reasoning loop); none for models that reject temperature.
+    const temperatureParam = chatSamplingParams(modelConfig.features);
 
     this.lastPromptMessages = messages;
     let nextStep: PreparedStep | null = null;
@@ -2938,9 +2936,14 @@ export class StreamLoop implements StreamLoopState {
       },
     });
     if (!streamAbortController.signal.aborted) {
-      streamAbortController.abort(
-        new StreamAbortError(AbortReason.REPETITION_LOOP),
+      const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
+      // A reasoning-only cut delivered nothing: billing absorbs it; an answer
+      // cut bills only the kept part (repetition-billing.ts).
+      stop.repetitionDeliveredShare = repetitionDeliveredShare(
+        ctx.currentAssistantContent,
+        ctx.stepLoopCutText.length,
       );
+      streamAbortController.abort(stop);
     }
   }
 

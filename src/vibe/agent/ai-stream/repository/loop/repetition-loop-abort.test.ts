@@ -30,6 +30,7 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import * as stream from "../core/stream";
+import { estimateTokensFromContext } from "../core/token-estimator";
 import { estimateCutOffStepCost } from "./token-accumulator";
 import { StreamLoop } from "./loop";
 
@@ -266,6 +267,13 @@ it("aborts the provider request when the answer loops and bills only what stream
   expect(
     reason instanceof Error && isStreamAbort(reason) ? reason.reason : null,
   ).toBe(AbortReason.REPETITION_LOOP);
+  // An answer was delivered: the stop carries the kept share for billing.
+  const share =
+    reason instanceof Error && isStreamAbort(reason)
+      ? reason.repetitionDeliveredShare
+      : undefined;
+  expect(share).toBeGreaterThan(0);
+  expect(share).toBeLessThan(1);
   expect(pulled()).toBeLessThan(200);
 
   // The delivered answer is kept with one occurrence of the phrase.
@@ -305,11 +313,23 @@ it("aborts the provider request when the answer loops and bills only what stream
     ),
   ).toEqual([]);
 
-  // One cut-off charge: what streamed (answer + the repeats up to the cut),
-  // not the 8,000 completion tokens a full loop would have cost.
+  // One cut-off charge for what was delivered (the prompt and the kept
+  // answer), never the repeats the guard cut, let alone the 8,000
+  // completion tokens a full loop would have cost.
   expect(deduction).toHaveBeenCalledTimes(1);
   const charged = deduction.mock.calls[0]?.[0].amount ?? 0;
   expect(charged).toBeGreaterThan(0);
+  const kept = estimateTokensFromContext({
+    messages: [{ role: "user", content: "Update the three files." }],
+    aiResponse: `${ANSWER}${LOOP_UNIT}`,
+  });
+  const deliveredOnly = estimateCutOffStepCost(
+    getChatModelById(ChatModelId.GROK_4_7),
+    kept.promptTokens,
+    kept.completionTokens,
+    0,
+  ).credits;
+  expect(charged).toBe(deliveredOnly);
   const fullLoop = estimateCutOffStepCost(
     getChatModelById(ChatModelId.GROK_4_7),
     50,
@@ -320,15 +340,28 @@ it("aborts the provider request when the answer loops and bills only what stream
   expect(ctx.stepLoopCutText.length).toBeGreaterThan(0);
 });
 
-it("closes a repetitive reasoning block and stops its provider stream", async () => {
-  const { loop, ctx, pulled } = setup("reasoning");
+it("closes a repetitive reasoning block, stops its provider stream and absorbs the step", async () => {
+  const { loop, ctx, pulled, requestSignal } = setup("reasoning");
   const done = spyOn(ctx.dbWriter, "emitContentDoneRaw");
   const notice = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
-  spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+  const deduction = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+  const info = spyOn(loop.p.logger, "info");
 
   await loop.run();
 
   expect(pulled()).toBeLessThan(200);
+  const reason: Error | undefined = requestSignal()?.reason;
+  expect(
+    reason instanceof Error && isStreamAbort(reason)
+      ? reason.repetitionDeliveredShare
+      : undefined,
+  ).toBe(0);
+  // No answer was delivered: the user pays nothing for the looping step.
+  expect(deduction.mock.calls.every(([event]) => event.amount === 0)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    "[AI Stream] Loop guard stopped the step before any answer - not billed, absorbed",
+    expect.objectContaining({ model: ChatModelId.GROK_4_7 }),
+  );
   expect(done.mock.calls[0]?.[0]).toMatchObject({
     content: `<think>${LOOP_UNIT}</think>`,
     finishReason: REPETITION_LOOP_FINISH_REASON,

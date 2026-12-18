@@ -50,7 +50,9 @@ export interface ProviderCutStep {
     | "provider-timeout"
     | "stream-failed"
     | "content-filter"
-    | "empty-stop";
+    | "empty-stop"
+    /** Our loop guard stopped a model looping before any answer text. */
+    | "repetition-loop";
   /** Usage the provider reported for the step, when it reported any. */
   inputTokens: number;
   outputTokens: number;
@@ -171,7 +173,9 @@ export function absorbProviderCutStep(
       ? "[AI Stream] Empty AI/ML API refusal charged to platform"
       : emptyStop
         ? "[AI Stream] Empty provider response charged to platform"
-        : "[AI Stream] Provider cut the step - not billed, absorbed",
+        : step.cause === "repetition-loop"
+          ? "[AI Stream] Looping step stopped before any answer - not billed, absorbed"
+          : "[AI Stream] Provider cut the step - not billed, absorbed",
     {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,

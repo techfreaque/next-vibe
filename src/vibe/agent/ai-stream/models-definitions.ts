@@ -9,6 +9,8 @@ import {
   ApiProvider,
   calculateCreditCost,
   defaultFeatures,
+  GLM_5_SAMPLING,
+  MIMO_V2_SAMPLING,
   type ModelDefinition,
 } from "../models/models";
 import { ContentLevel, IntelligenceLevel } from "../skills/enum";
@@ -659,7 +661,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5_3_UNCENSORED]: {
     name: "GLM 5.3 Uncensored",
@@ -736,7 +742,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5_3_FLASH_UNCENSORED]: {
     name: "GLM 5.3 Flash Uncensored",
@@ -806,7 +816,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   // [ModelId.DOLPHIN_LLAMA_3_70B]: {
   //   id: ModelId.DOLPHIN_LLAMA_3_70B,
@@ -7566,7 +7580,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
 
   [ChatModelId.GLM_5_3_FLASH]: {
@@ -7608,7 +7626,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
 
   [ChatModelId.MIMO_V2_6_PRO]: {
@@ -7651,7 +7673,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
 
   [ChatModelId.MIMO_V2_6_FLASH]: {
@@ -7693,7 +7719,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
 
   [ChatModelId.META_MUSE_SPARK_1_3]: {
@@ -8968,7 +8998,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.MINIMAX_M4]: {
     // MiniMax's open-weight flagship (2026-12-03): 2.74T MoE, 66B active,
@@ -9606,7 +9640,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GEMMA_4_ROUTERHUB]: {
     name: "Gemma 4 26B Uncensored (RouterHub)",

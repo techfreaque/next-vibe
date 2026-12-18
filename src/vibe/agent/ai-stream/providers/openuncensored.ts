@@ -469,7 +469,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     let cachedInputTokens = 0;
     let cacheWriteTokens = 0;
     const providerRequests: UsageProviderRequest[] = [];
-    for (const charge of charges) {
+    // USD the user pays for: a loop-stopped attempt with a delivered answer
+    // bills only that share; the rest of its receipt is ours.
+    let billedUsd = 0;
+    for (const [index, charge] of charges.entries()) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
         continue;
@@ -481,12 +484,19 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         measured = true;
         upstreamCostUsd += charge.receipt.usd;
       }
+      const attempt = attempts[index];
+      billedUsd +=
+        attempt?.abortReason === AbortReason.REPETITION_LOOP &&
+        attempt.repetitionDeliveredShare !== undefined
+          ? charge.receipt.usd *
+            Math.min(1, Math.max(0, attempt.repetitionDeliveredShare))
+          : charge.receipt.usd;
       upstreamProvider = charge.host ?? upstreamProvider;
       cachedInputTokens += charge.cachedInputTokens;
       cacheWriteTokens += charge.cacheWriteTokens;
     }
     return {
-      credits: upstreamCostToCredits(upstreamCostUsd + fallbackCostUsd),
+      credits: upstreamCostToCredits(billedUsd),
       upstreamCost: {
         upstreamCostUsd,
         fallbackCostUsd,
@@ -882,7 +892,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           attempt.bodyKind === "sse" &&
           attempt.wireFinishReason === undefined) ||
         abortReason === AbortReason.PROVIDER_STALL_TIMEOUT ||
-        abortReason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
+        abortReason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT ||
+        // Our loop guard stopped a model looping before any answer text:
+        // the user got nothing (repetition-billing.ts).
+        (loopStopped && attempt.repetitionDeliveredShare === 0),
     };
   }
 

@@ -61,7 +61,29 @@ export interface ModelFeatures {
   toolCalling: boolean;
   /** When false, temperature must not be sent (e.g. gpt-5-image via OpenRouter rejects it) */
   supportsTemperature?: boolean;
+  /**
+   * The vendor's published sampling for chat (model card or the official
+   * generation_config). Unset: the loop's default temperature, no top_p.
+   * Reasoning models run colder than they were trained for fall into
+   * repetition loops (prod 2026-12-16..18: GLM 5.3 and MiMo reasoning cut
+   * by the loop guard at temperature 0.7).
+   */
+  sampling?: ModelSampling;
 }
+
+export interface ModelSampling {
+  temperature: number;
+  topP?: number;
+}
+
+/** GLM-5 family: zai-org/GLM-5 generation_config.json (temperature 1.0, top_p 0.95). */
+export const GLM_5_SAMPLING: ModelSampling = { temperature: 1, topP: 0.95 };
+
+/**
+ * MiMo V2 family: XiaomiMiMo/MiMo-V2-Flash model card, chat and writing
+ * (temperature 0.8, top_p 0.95; 0.3 is for agentic coding runs).
+ */
+export const MIMO_V2_SAMPLING: ModelSampling = { temperature: 0.8, topP: 0.95 };
 
 /**
  * Model type discriminant - determines which interface the UI renders

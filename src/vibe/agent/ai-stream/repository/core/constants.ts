@@ -227,6 +227,13 @@ export class StreamAbortError extends Error {
     this.detail = detail;
   }
 
+  /**
+   * REPETITION_LOOP only: the share of the stopped step's output the user got
+   * (0 = cut while reasoning, no answer). Billing charges only that share
+   * (loop/repetition-billing.ts).
+   */
+  repetitionDeliveredShare?: number;
+
   get isToolPause(): boolean {
     return (
       this.reason === AbortReason.TOOL_CONFIRMATION ||

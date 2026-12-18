@@ -14,11 +14,34 @@ import { z } from "zod";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import type { ModelFeatures } from "../../../models/models";
 import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
 import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
 import { splitInlineThink } from "../core/inline-think-splitter";
 
 export const DEFAULT_TEMPERATURE = 0.7;
+
+/**
+ * Sampling sent with every chat step: the vendor's published settings when
+ * the model has them (ModelFeatures.sampling), else DEFAULT_TEMPERATURE.
+ * Nothing for models that reject temperature (e.g. gpt-5-image on
+ * OpenRouter).
+ */
+export function chatSamplingParams(features: ModelFeatures): {
+  temperature?: number;
+  topP?: number;
+} {
+  if (features.supportsTemperature === false) {
+    return {};
+  }
+  const { sampling } = features;
+  return sampling
+    ? {
+        temperature: sampling.temperature,
+        ...(sampling.topP === undefined ? {} : { topP: sampling.topP }),
+      }
+    : { temperature: DEFAULT_TEMPERATURE };
+}
 
 /**
  * Injected as a system message on the FINAL permitted step (maxToolCalls cap,

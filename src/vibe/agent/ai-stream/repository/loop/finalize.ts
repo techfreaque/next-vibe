@@ -512,8 +512,14 @@ export async function runAbortHandler(
   // (thrown as an APICallError on the 2xx response). The handler billed
   // nothing for it; the request is absorbed provider cost. A user stop or a
   // client disconnect keeps its own billing in the handler.
+  // The loop guard cut the step before any answer text (repetition-billing.ts):
+  // the handler billed nothing, the request is absorbed like a provider cut.
+  const loopStopNoAnswer =
+    isStreamAbort(error) &&
+    error.reason === AbortReason.REPETITION_LOOP &&
+    error.repetitionDeliveredShare === 0;
   const providerCut = isStreamAbort(error)
-    ? isProviderTimeoutAbort(error)
+    ? isProviderTimeoutAbort(error) || loopStopNoAnswer
     : !result.wasHandled && isResponseBodyFailure(error);
   if (
     providerCut &&
@@ -526,7 +532,11 @@ export async function runAbortHandler(
     absorbProviderCutStep(
       state.p.modelConfig,
       {
-        cause: isStreamAbort(error) ? "provider-timeout" : "stream-failed",
+        cause: loopStopNoAnswer
+          ? "repetition-loop"
+          : isStreamAbort(error)
+            ? "provider-timeout"
+            : "stream-failed",
         inputTokens: 0,
         outputTokens: 0,
         reportedCostUsd: null,
