@@ -1620,6 +1620,18 @@ export class TurnTiming {
           if (vendor === "scrappey" && waitMs < SCRAPPEY_FETCH_P99_MS) {
             continue;
           }
+          // Our direct lane ran into its own deadline: the site never
+          // answered and the fetch failed, which the tool's "Fetch URL
+          // error" row already records with the lane, phase and elapsed
+          // time. One failed fetch, one row (prod 2026-12-17/18 EQzH, JZVb,
+          // zpqp, PTRu, 4riq: robots.txt or the page hung for the full
+          // 25 s lane, each also an error row of its own).
+          if (
+            vendor === "direct-fetch" &&
+            fetchLanes.directLane?.outcome === "deadline"
+          ) {
+            continue;
+          }
           consider(
             "tool-execution",
             step.longestToolMs,

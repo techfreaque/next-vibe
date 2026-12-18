@@ -772,6 +772,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
     ownMs: number,
     directLaneMs?: number,
     fetchMs = 19_845,
+    directOutcome?: "deadline",
   ): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
@@ -787,6 +788,16 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       supplierMs: 17_094,
       supplierTransitMs: 2_642,
       directLaneMs,
+      ...(directOutcome && {
+        directLane: {
+          outcome: directOutcome,
+          phase: "robots-request",
+          deadlineMs: 25_000,
+          robotsRequestsStarted: 1,
+          robotsHeadersReceived: 0,
+          robotsLastRequestMs: 24_988,
+        },
+      }),
       otherLane: { mode: "request", outcome: "failed" },
     });
     timing.sdkStepEnded(0, fetchMs + 3_652, 2_892, { slow: fetchMs + 752 }, {
@@ -862,6 +873,17 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       slowCause: "fetch-url",
       upstreamMs: 19_500,
     }),
+  );
+  // Prod 2026-12-17 23:27 (JZVb): robots.txt hung for the whole 25 s direct
+  // lane; the fetch failed and its "Fetch URL error" row is the record.
+  const deadline = run(13, 25_000, 25_013, "deadline");
+  expect(deadline.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: direct-fetch",
+    expect.anything(),
+  );
+  expect(deadline.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
   );
 });
 
