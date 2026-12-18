@@ -338,11 +338,13 @@ export class V1ChatCompletionsRepository {
         converted.estimatedInputTokens +
         Math.ceil(JSON.stringify(data.tools ?? []).length / CHARS_PER_TOKEN),
       tools,
-      toolChoice: toolChoiceFor(data.tool_choice),
-      temperature: data.temperature,
-      topP: data.top_p,
-      maxOutputTokens: data.max_completion_tokens ?? data.max_tokens,
-      stopSequences: stopSequences(data.stop),
+      // OpenAI clients send null for unset parameters: null means "unset".
+      toolChoice: toolChoiceFor(data.tool_choice ?? undefined),
+      temperature: data.temperature ?? undefined,
+      topP: data.top_p ?? undefined,
+      maxOutputTokens:
+        data.max_completion_tokens ?? data.max_tokens ?? undefined,
+      stopSequences: stopSequences(data.stop ?? undefined),
       request,
       locale,
       logger,
