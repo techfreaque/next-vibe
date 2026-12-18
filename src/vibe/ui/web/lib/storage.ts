@@ -323,9 +323,11 @@ function freeLocalQuota(
           continue;
         }
         // largeStorage reads IndexedDB first: an existing copy there is the
-        // live one and the localStorage copy is dead weight
+        // live one and the localStorage copy is dead weight, unless the copy
+        // was written while IndexedDB could not open (then it is newer).
         const existing = await backend.get(largeKey);
-        if (!(existing.ok && existing.value !== null)) {
+        const deferred = isDeferredToLocal(largeKey, logger);
+        if (deferred || !(existing.ok && existing.value !== null)) {
           const put = await backend.put(largeKey, legacy);
           if (!put.ok) {
             await reportIdb(
@@ -338,6 +340,9 @@ function freeLocalQuota(
             );
             continue;
           }
+        }
+        if (deferred) {
+          clearDeferredToLocal(largeKey, logger);
         }
         try {
           store.removeItem(largeKey);
@@ -1107,6 +1112,32 @@ function isIndexedDbFileUnavailable(failure: LargeStoreFailure): boolean {
   );
 }
 
+/**
+ * Some in-app browsers never open IndexedDB (prod YR-zKOx9X4hi2S6T: X for
+ * iOS, "Unable to open database file on disk" again after the retry). Values
+ * written then live in localStorage, which reads already fall back to. This
+ * marker says the localStorage copy is newer than anything IndexedDB holds,
+ * so a later page where IndexedDB opens moves it over instead of reading an
+ * older IndexedDB copy.
+ */
+const IDB_DEFERRED_PREFIX = "vibe-idb-deferred:";
+
+function isPersistentFileFailure(failure: LargeStoreFailure): boolean {
+  return isIndexedDbFileUnavailable(failure) && failure.openRetried === true;
+}
+
+function markDeferredToLocal(key: string, logger: EndpointLogger): void {
+  setLocalItem(`${IDB_DEFERRED_PREFIX}${key}`, "1", logger);
+}
+
+function isDeferredToLocal(key: string, logger: EndpointLogger): boolean {
+  return getLocalItem(`${IDB_DEFERRED_PREFIX}${key}`, logger) !== null;
+}
+
+function clearDeferredToLocal(key: string, logger: EndpointLogger): void {
+  removeLocalItem(`${IDB_DEFERRED_PREFIX}${key}`, logger);
+}
+
 function isReadOnlyOpenFailure(failure: LargeStoreFailure): boolean {
   return (
     failure.stage === "open-request" &&
@@ -1467,18 +1498,24 @@ export function createLargeStorage(
         );
         return fallback;
       }
-      if (stored.value !== null) {
+      const deferred = isDeferredToLocal(key, logger);
+      if (stored.value !== null && !deferred) {
         return stored.value;
       }
-      // Not in IndexedDB yet: an older build may have left it in localStorage
+      // Not in IndexedDB yet, or written to localStorage while IndexedDB
+      // could not open: move the localStorage copy over.
       const legacy = getLocalItem(key, logger);
       if (legacy === null) {
-        return null;
+        if (deferred) {
+          clearDeferredToLocal(key, logger);
+        }
+        return stored.value;
       }
       const moved = await backend.put(key, legacy);
       if (moved.ok) {
         // Free the localStorage quota the value was blocking
         removeLocalItem(key, logger);
+        clearDeferredToLocal(key, logger);
       } else {
         // Value stays readable from localStorage; the move retries next read
         await reportIdb(backend, "migrate", key, moved, logger, legacy.length);
@@ -1514,6 +1551,7 @@ export function createLargeStorage(
           }
           // Drop any pre-migration copy so it can never shadow or hog quota
           removeLocalItem(key, logger);
+          clearDeferredToLocal(key, logger);
         }
         return;
       }
@@ -1560,6 +1598,19 @@ export function createLargeStorage(
         (typeof written.error === "string"
           ? written.error
           : written.error.message) === "transaction aborted";
+      if (currentWrite && isPersistentFileFailure(written)) {
+        // IndexedDB failed to open twice in a row: keep the value across
+        // reloads in localStorage, like a missing backing store.
+        retainedValues.delete(key);
+        logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+          operation: "set",
+          valueLength: value.length,
+          cause: "database-file-unavailable",
+        });
+        markDeferredToLocal(key, logger);
+        setLocalItem(key, value, logger);
+        return;
+      }
       if (
         currentWrite &&
         (visibleCommitAborted ||
@@ -1738,6 +1789,7 @@ export function createLargeStorage(
       }
       if (writeVersions.get(key) === version) {
         removeLocalItem(key, logger);
+        clearDeferredToLocal(key, logger);
       }
     },
   };

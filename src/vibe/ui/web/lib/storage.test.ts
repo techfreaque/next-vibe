@@ -847,6 +847,62 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(data.has("incognito_folders")).toBe(false);
   });
 
+  it("keeps values across reloads in localStorage when IndexedDB never opens (prod YR-zKOx9X4hi2S6T)", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    const put = backend.put;
+    const get = backend.get;
+    const persistent = {
+      ok: false,
+      stage: "open-request",
+      error: new DOMException(
+        "Unable to open database file on disk",
+        "UnknownError",
+      ),
+      openRetried: true,
+    } as const;
+    backend.put = async () => persistent;
+    backend.get = async () => persistent;
+    data.set("incognito_threads", "[older copy]");
+
+    await createLargeStorage(() => backend).setItem(
+      "incognito_threads",
+      "[new chat]",
+      logger,
+    );
+    expect(local.items.get("incognito_threads")).toBe("[new chat]");
+    // Persisted: no lost-write error
+    expect(calls).toHaveLength(0);
+    // Reload, IndexedDB still closed: the localStorage copy answers.
+    expect(
+      await createLargeStorage(() => backend).getItem(
+        "incognito_threads",
+        logger,
+      ),
+    ).toBe("[new chat]");
+
+    // Reload, IndexedDB opens again with its older copy: the newer local
+    // copy wins and moves over.
+    backend.put = put;
+    backend.get = get;
+    expect(
+      await createLargeStorage(() => backend).getItem(
+        "incognito_threads",
+        logger,
+      ),
+    ).toBe("[new chat]");
+    expect(data.get("incognito_threads")).toBe("[new chat]");
+    expect(local.items.has("incognito_threads")).toBe(false);
+    expect(local.items.has("vibe-idb-deferred:incognito_threads")).toBe(false);
+    expect(
+      await createLargeStorage(() => backend).getItem(
+        "incognito_threads",
+        logger,
+      ),
+    ).toBe("[new chat]");
+  });
+
   it("keeps incognito changes readable after an open fails before any upgrade", async () => {
     const { backend, data } = createMemoryBackend();
     const put = backend.put;
