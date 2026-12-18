@@ -40,7 +40,6 @@ import type {
   JwtPrivatePayloadType,
 } from "../../identity/auth/types";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
-import { Platform } from "../../platforms/platforms";
 import { cronTaskExecutions, cronTasks } from "../../tasks/cron/db";
 import type { CronTaskStatusDB } from "../../tasks/enum";
 import {
@@ -733,7 +732,9 @@ export class LocalExecutionAsync {
           user: ctx.user,
           locale: ctx.locale,
           logger,
-          platform: Platform.MCP,
+          // The caller's own surface, exactly as on the WAIT path: a fixed
+          // MCP platform let detached AI calls skip AI_TOOL_OFF and WEB_OFF.
+          platform: ctx.platform,
           cronTaskId: taskId,
           toolExecutionContext: {
             ...goroutinetoolExecutionContext,

@@ -318,3 +318,67 @@ it("reports a detached provider failure through await-task, including older task
     parked.mockRestore();
   }
 });
+
+it.each([Platform.AI, Platform.NEXT_API, Platform.CLI])(
+  "runs a detached task under the caller's own platform (%s)",
+  async (platform) => {
+    const { RouteExecutionExecutor } = await import("./core");
+    const { TaskCompletion } = await import("./completion");
+    const { LocalExecutionAsync } = await import("./local-async");
+    const { t } = scopedTranslation.scopedT("en-US");
+    const logger: EndpointLogger = {
+      isDebugEnabled: false,
+      error: () => undefined,
+      debug: () => undefined,
+      info: () => undefined,
+      warn: () => undefined,
+      vibe: () => undefined,
+    };
+    const seenPlatform = Promise.withResolvers<Platform>();
+    const handler = spyOn(
+      RouteExecutionExecutor,
+      "executeGenericHandler",
+    ).mockImplementation(async (params) => {
+      seenPlatform.resolve(params.platform);
+      return success();
+    });
+    const parked = spyOn(
+      TaskCompletion,
+      "enableAndFireParkedResumeTask",
+    ).mockResolvedValue(false);
+    const finished = Promise.withResolvers<void>();
+    const context = makeHeadlessContext(undefined, undefined, "UTC");
+    const taskId = crypto.randomUUID();
+    context.remoteDispatchCallId = taskId;
+    context.onAsyncTaskSettled = mock(async () => finished.resolve());
+    const user: JwtPayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.ADMIN],
+    };
+    try {
+      const dispatched = await LocalExecutionAsync.executeAsync({
+        ctx: {
+          toolName: "fixture",
+          logger,
+          t,
+          locale: "en-US",
+          user,
+          toolExecutionContext: context,
+          platform,
+        },
+        input: {},
+        mode: CallbackMode.DETACH,
+      });
+      expect(dispatched.success).toBe(true);
+      // A detached call must pass the same platform gate as a WAIT call:
+      // running it as MCP skipped AI_TOOL_OFF and WEB_OFF for AI callers.
+      expect(await seenPlatform.promise).toBe(platform);
+      await finished.promise;
+    } finally {
+      handler.mockRestore();
+      parked.mockRestore();
+    }
+  },
+);
