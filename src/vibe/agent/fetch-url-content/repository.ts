@@ -3037,6 +3037,39 @@ export class FetchUrlContentRepository {
         );
       }
 
+      if (
+        phases.length === 0 &&
+        failureStage === "direct-fetch" &&
+        result.directLane?.outcome === "deadline" &&
+        result.directLane.phase === "robots-request" &&
+        result.directLane.robotsHeadersReceived === 0 &&
+        result.directLane.robotsUrlChecks?.lastDnsOutcome === "resolved" &&
+        (result.directLane.peerDirectHeadersDuringRobots ?? 0) > 0
+      ) {
+        // The site's server sent nothing for robots.txt until the deadline,
+        // while other sites answered this process in the same window: our
+        // network worked, the site did not answer (prod SEaaXprUZFxMoU8p: a
+        // host silent for 25 s, also from outside). RFC 9309 treats an
+        // unreachable robots.txt as a full disallow, so no lane could have
+        // read the page. A silent robots.txt with no other traffic to compare
+        // keeps the error.
+        logger.info("[Fetch URL] Site returned a refusal", {
+          ...evidence,
+          failureStage: "target-network",
+          failureKind: "robots-no-response",
+        });
+        recordLaneTiming(undefined, undefined);
+        return success(
+          {
+            message: t("get.errors.target.network.timeout"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const isWarn = result.isCallerError;
       // A caller error from a script that is provably not our client (prod
       // KNanWBxhB-EYYNPO: curl probing localtest.me through the scraper) got

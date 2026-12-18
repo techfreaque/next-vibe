@@ -428,6 +428,76 @@ it("answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch err
   }
 });
 
+it.each([
+  { peers: 3, refusal: true },
+  { peers: 0, refusal: false },
+])(
+  "answers a robots.txt silent while other sites answered as the site's refusal (peers $peers)",
+  async ({ peers, refusal }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Direct fetch could not read the page",
+      failureStage: "direct-fetch",
+      isTimeout: true,
+      directOnlyReason: "instance-mode",
+      directLane: {
+        outcome: "deadline",
+        phase: "robots-request",
+        elapsedMs: 25_000,
+        deadlineMs: 25_000,
+        robotsRequestsStarted: 1,
+        robotsHeadersReceived: 0,
+        robotsUrlChecks: { started: 1, completed: 1, lastDnsOutcome: "resolved" },
+        peerDirectHeadersDuringRobots: peers,
+      },
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const url = "https://silent.example/page";
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (refusal) {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { message: t("get.errors.target.network.timeout"), content: "", fetchedUrl: url },
+        });
+        expect(error).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          "[Fetch URL] Site returned a refusal",
+          expect.objectContaining({
+            provider: "direct",
+            failureStage: "target-network",
+            failureKind: "robots-no-response",
+          }),
+        );
+      } else {
+        // Nothing else answered meanwhile: our own network may be the cause.
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({ provider: "direct" }),
+        );
+      }
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+    }
+  },
+);
+
 const rawDownloadCases: {
   primaryStatus: number;
   modes: ScrapeAttempt["mode"][];

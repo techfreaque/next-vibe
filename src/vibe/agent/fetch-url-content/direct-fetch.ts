@@ -87,6 +87,42 @@ const robotsPolicyCaches = new WeakMap<
   Map<string, CachedRobotsPolicy>
 >();
 
+/**
+ * Responses (headers) any direct fetch of this process received, per fetch
+ * implementation. A robots.txt request that got no headers before its
+ * deadline while other sites answered this process proves the site, not our
+ * network, stayed silent (prod SEaaXprUZFxMoU8p: robots.txt silent 25 s,
+ * the host also never answered from outside).
+ */
+const directHeadersReceived = new WeakMap<typeof globalThis.fetch, number>();
+const robotsRequestPeerStart = new WeakMap<DirectLaneEvidence, number>();
+
+function countDirectHeaders(fetchImpl: typeof globalThis.fetch): void {
+  directHeadersReceived.set(
+    fetchImpl,
+    (directHeadersReceived.get(fetchImpl) ?? 0) + 1,
+  );
+}
+
+/** Record how many other direct responses arrived while robots.txt was silent. */
+function recordRobotsDeadlinePeers(
+  fetchImpl: typeof globalThis.fetch,
+  evidence: DirectLaneEvidence,
+): void {
+  const start = robotsRequestPeerStart.get(evidence);
+  if (
+    start === undefined ||
+    evidence.outcome !== "deadline" ||
+    evidence.phase !== "robots-request"
+  ) {
+    return;
+  }
+  evidence.peerDirectHeadersDuringRobots =
+    (directHeadersReceived.get(fetchImpl) ?? 0) -
+    start -
+    (evidence.robotsHeadersReceived ?? 0);
+}
+
 function robotsCacheWindows(
   headers: Headers,
   requestStartedAt: number,
@@ -236,6 +272,11 @@ export interface DirectLaneEvidence {
   robotsBodyReadMs?: number;
   robotsUrlChecks?: DirectUrlChecks;
   robotsUnavailableReason?: "server-error" | "too-large" | "challenge";
+  /**
+   * Set on a robots.txt deadline: responses other direct fetches of this
+   * process received meanwhile (> 0: our network was answering).
+   */
+  peerDirectHeadersDuringRobots?: number;
   robotsChallengeMarker?: BotChallengeMarker;
   /** Compare refusals against the same policy revision without logging its text. */
   robotsPolicyTag?: string;
@@ -486,6 +527,7 @@ export async function fetchDirect(
   ): { ok: false; evidence: DirectLaneEvidence } => {
     evidence.outcome = outcome;
     evidence.elapsedMs = Math.round(performance.now() - startedAt);
+    recordRobotsDeadlinePeers(fetchImpl, evidence);
     return { ok: false, evidence };
   };
   const target = URL.parse(url);
@@ -613,6 +655,10 @@ async function checkRobots(
   evidence.phase = "robots-request";
   evidence.robotsRequestsStarted = 0;
   evidence.robotsHeadersReceived = 0;
+  robotsRequestPeerStart.set(
+    evidence,
+    directHeadersReceived.get(fetchImpl) ?? 0,
+  );
   const policies =
     robotsPolicyCaches.get(fetchImpl) ?? new Map<string, CachedRobotsPolicy>();
   robotsPolicyCaches.set(fetchImpl, policies);
@@ -642,6 +688,7 @@ async function checkRobots(
         (evidence.robotsRequestsStarted ?? 0) + 1;
       try {
         const response = await fetchImpl(input, requestInit);
+        countDirectHeaders(fetchImpl);
         evidence.robotsHeadersReceived =
           (evidence.robotsHeadersReceived ?? 0) + 1;
         return response;
@@ -813,6 +860,7 @@ function withTargetRequestEvidence(
         (evidence.targetRequestsStarted ?? 0) + 1;
       try {
         const response = await fetchImpl(input, init);
+        countDirectHeaders(fetchImpl);
         evidence.targetHeadersReceived =
           (evidence.targetHeadersReceived ?? 0) + 1;
         return response;
@@ -833,6 +881,7 @@ function withTargetRequestEvidence(
         requestStartedAt = performance.now();
         evidence.targetRequestsStarted++;
         const response = await fetchImpl(input, init);
+        countDirectHeaders(fetchImpl);
         evidence.targetHeadersReceived =
           (evidence.targetHeadersReceived ?? 0) + 1;
         return response;
@@ -906,6 +955,7 @@ export async function fetchDirectFile(
   ): { ok: false; evidence: DirectLaneEvidence } => {
     evidence.outcome = outcome;
     evidence.elapsedMs = Math.round(performance.now() - startedAt);
+    recordRobotsDeadlinePeers(fetchImpl, evidence);
     return { ok: false, evidence };
   };
   const target = URL.parse(url);

@@ -532,6 +532,51 @@ describe("direct fetch deadline evidence", () => {
     }
   });
 
+  it("counts other sites' responses while a robots.txt request stays silent (prod SEaaXprUZFxMoU8p)", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = {
+      "silent.example.com": ["93.184.215.14"],
+      "public.example.com": ["93.184.215.15"],
+    };
+    const timeout = new DOMException("request timed out", "TimeoutError");
+    let releaseSilent: () => void = () => undefined;
+    const silentStarted = new Promise<void>((resolve) => {
+      releaseSilent = resolve;
+    });
+    let failSilent: (error: Error) => void = () => undefined;
+    const fetchImpl = Object.assign(
+      (input: string | URL | Request): Promise<Response> => {
+        if (new URL(String(input)).hostname === "silent.example.com") {
+          releaseSilent();
+          return new Promise<Response>((_resolve, reject) => {
+            failSilent = reject;
+          });
+        }
+        return Promise.resolve(
+          String(input).endsWith("/robots.txt")
+            ? new Response(null, { status: 404 })
+            : new Response("readable text"),
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    const silent = fetchDirect("https://silent.example.com/page", fetchImpl, 5_000);
+    await silentStarted;
+    expect(
+      await fetchDirect("https://public.example.com/page", fetchImpl, 5_000),
+    ).toMatchObject({ ok: true });
+    failSilent(timeout);
+    expect(await silent).toMatchObject({
+      ok: false,
+      evidence: {
+        outcome: "deadline",
+        phase: "robots-request",
+        robotsHeadersReceived: 0,
+        peerDirectHeadersDuringRobots: 2,
+      },
+    });
+  });
+
   it("distinguishes a stalled robots response from a stalled target request", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };
