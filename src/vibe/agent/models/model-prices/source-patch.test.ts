@@ -210,6 +210,31 @@ describe("settings update", () => {
     );
     expect(result.content).toContain('          "conditioningScale",\n');
   });
+
+  it("patches a route whose providerModel follows a comment line", () => {
+    const happywan = `
+      {
+        id: VideoGenModelId.HAPPYWAN,
+        apiProvider: ApiProvider.VENICE_AI,
+        // Text-to-video id; the provider swaps in happywan-image-to-video.
+        providerModel: "happywan-text-to-video",
+        creditCostPerSecond: 26, // updated: 2026-12-17 from venice-api
+        pricingByResolution: { "480p": 6.5112, "720p": 13, "1080p": 26 }, // updated: 2026-12-17 from venice-api
+      },
+`;
+    const result = applySettingsUpdate(happywan, {
+      apiProvider: ApiProvider.VENICE_AI,
+      providerModel: "happywan-text-to-video",
+      source: "venice-api",
+      field: "pricingByResolution",
+      tsLiteral: '{"480p":4.56,"720p":9.1,"1080p":18.2}',
+    });
+    expect(result.changed).toBe(true);
+    expect(result.content).toContain(
+      'pricingByResolution: { "480p": 4.56, "720p": 9.1, "1080p": 18.2 },',
+    );
+    expect(result.content).toContain("// Text-to-video id;");
+  });
 });
 
 describe("literal helpers", () => {

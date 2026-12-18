@@ -2392,9 +2392,9 @@ export const videoGenModelDefinitions: Record<
       {
         id: VideoGenModelId.FLUX_3_1_VIDEO,
         apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "flux-3-1-text-to-video",
         // Text-to-video id; the provider swaps in flux-3-1-image-to-video
         // when a seed image is sent.
-        providerModel: "flux-3-1-text-to-video",
         // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
         // 10 s at 720p $1.32, 1080p $2.42.
         creditCostPerSecond: 13.2, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
@@ -2743,10 +2743,10 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAPPYWAN_PRIME,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "happywan-prime-text-to-video",
-        // POST /video/quote 2026-12-18: 20 s 480p $1.24, 720p $2.55, 1080p
-        // $5.10 (the 12-17 rates were Venice's quote that day, 1/0.7 higher).
+        // POST /video/quote 2026-12-18, 45 s: 480p $2.78, 720p $5.73, 1080p
+        // $11.47 (the 12-17 rates were Venice's quote that day, 1/0.7 higher).
         creditCostPerSecond: 25.5, // updated: 2026-12-18 from venice-api video/quote
-        pricingByResolution: { "480p": 6.2, "720p": 12.75, "1080p": 25.5 }, // updated: 2026-12-18 from venice-api video/quote
+        pricingByResolution: { "480p": 6.18, "720p": 12.74, "1080p": 25.5 }, // updated: 2026-12-18 from venice-api video/quote
         generateAudio: true,
         supportedFrameImages: ["first_frame"],
         supportedResolutions: ["480p", "720p", "1080p"],
@@ -2959,14 +2959,14 @@ export const videoGenModelDefinitions: Record<
       {
         id: VideoGenModelId.HAPPYWAN,
         apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "happywan-text-to-video",
         // Text-to-video id; the provider swaps in happywan-image-to-video
         // when a seed image is sent.
-        providerModel: "happywan-text-to-video",
         // Venice quotes 1080p when the request omits resolution, for both modes.
         // POST /video/quote 2026-12-18: 20 s 480p $0.91, 720p $1.82, 1080p
         // $3.64; a real 5 s 480p job debited exactly the $0.23 quote.
         creditCostPerSecond: 18.2, // updated: 2026-12-18 from venice-api video/quote
-        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-18 from venice-api video/quote
+        pricingByResolution: { "480p": 4.56, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-18 from venice-api video/quote
         generateAudio: true, // updated: 2026-12-11 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from venice.ai
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-11 from venice.ai
@@ -3183,10 +3183,10 @@ export const videoGenModelDefinitions: Record<
       {
         id: VideoGenModelId.SEEDANCE_2_5_FLASH,
         apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "seedance-2-5-flash-text-to-video-basic",
         // Text-to-video id; the provider swaps in
         // seedance-2-5-flash-image-to-video-basic when a seed image is sent
         // (same price, https://api.venice.ai/api/v1/video/quote 2026-12-03).
-        providerModel: "seedance-2-5-flash-text-to-video-basic",
         // Venice bills linearly per second, audio on or off: 480p $0.084/s
         // (10s quote $0.84), 720p $0.189/s (10s quote $1.89; 720p is Venice's
         // default when no resolution is sent). Raised from $0.055 / $0.123.
@@ -3408,9 +3408,9 @@ export const videoGenModelDefinitions: Record<
       {
         id: VideoGenModelId.WAN_3_0_UNCENSORED,
         apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "wan-3-0-text-to-video",
         // Text-to-video id; the provider swaps in wan-3-0-image-to-video
         // (aspect ratio "adaptive") when a first frame is sent.
-        providerModel: "wan-3-0-text-to-video",
         // POST https://api.venice.ai/api/v1/video/quote (2026-12-18), same
         // for both modes and audio on or off: 480p 30 s $1.36, 720p 30 s
         // $2.73, 1080p 30 s $5.46. Venice quotes 1080p when the request
@@ -3456,8 +3456,8 @@ export const videoGenModelDefinitions: Record<
       {
         id: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
         apiProvider: ApiProvider.VENICE_AI,
-        // Image-to-video only: Venice has no text-to-video id for it.
         providerModel: "wan-2-2-enhanced-image-to-video",
+        // Image-to-video only: Venice has no text-to-video id for it.
         // POST https://api.venice.ai/api/v1/video/quote (2026-12-18): 480p
         // 5 s $0.20 / 8 s $0.32, 720p 5 s $0.40 / 8 s $0.64. Venice quotes
         // 720p when the request omits resolution.

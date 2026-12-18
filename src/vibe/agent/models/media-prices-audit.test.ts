@@ -12,6 +12,46 @@ import {
 } from "../video-generation/models";
 import { ApiProvider } from "./models";
 
+/**
+ * Allowed relative gap between the catalog and the audited live price. The
+ * price refresh rewrites these values from noisy provider numbers; the
+ * tolerance absorbs that noise while a real tariff change (e.g. Venice's 30%
+ * move on 2026-12-18) still fails.
+ */
+const TOLERANCE = {
+  // Venice rounds each clip quote to the cent; on the long clips audited here
+  // (>= 20 s, >= $0.90) that is under 0.6% of the per-second rate.
+  venice: 0.01,
+  // Replicate's p50 is a median of recent runs and jitters a cent around
+  // $0.05 per clip; the refresh keeps the higher value within a 5% band
+  // (stickyMedianPrice).
+  replicateMedian: 0.05,
+} as const;
+
+function expectNear(
+  actual: number | undefined,
+  expected: number,
+  tolerance: number,
+): void {
+  expect(actual).toBeDefined();
+  expect(Math.abs((actual ?? 0) - expected) / expected).toBeLessThanOrEqual(
+    tolerance,
+  );
+}
+
+function expectRatesNear(
+  actual: Partial<Record<string, number>> | false | undefined,
+  expected: Record<string, number>,
+  tolerance: number,
+): void {
+  expect(actual ? Object.keys(actual).toSorted() : []).toEqual(
+    Object.keys(expected).toSorted(),
+  );
+  for (const [resolution, rate] of Object.entries(expected)) {
+    expectNear(actual ? actual[resolution] : undefined, rate, tolerance);
+  }
+}
+
 describe("audited media prices", () => {
   it("Seedance 2.5 Flash on Venice reflects current video/quote rates", () => {
     const def = videoGenModelDefinitions[VideoGenModelId.SEEDANCE_2_5_FLASH];
@@ -30,11 +70,12 @@ describe("audited media prices", () => {
     }
     // POST https://api.venice.ai/api/v1/video/quote (2026-12-18):
     // 20s default/720p = $2.65 -> 13.25 cr/s; 20s 480p = $1.18 -> 5.9 cr/s.
-    expect(venice.creditCostPerSecond).toBe(13.25);
-    expect(venice.pricingByResolution).toEqual({
-      "480p": 5.9,
-      "720p": 13.25,
-    });
+    expectNear(venice.creditCostPerSecond, 13.25, TOLERANCE.venice);
+    expectRatesNear(
+      venice.pricingByResolution,
+      { "480p": 5.9, "720p": 13.25 },
+      TOLERANCE.venice,
+    );
   });
 
   it("HappyWan on Venice bills omitted resolution at the 1080p rate", () => {
@@ -42,30 +83,26 @@ describe("audited media prices", () => {
       VideoGenModelId.HAPPYWAN
     ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
     // Venice's live quote for 40 seconds without a resolution is $7.28.
-    expect(venice?.creditCostPerSecond).toBe(18.2);
-    expect(
+    expectNear(venice?.creditCostPerSecond, 18.2, TOLERANCE.venice);
+    expectRatesNear(
       venice && "pricingByResolution" in venice && venice.pricingByResolution,
-    ).toEqual({
-      "480p": 4.55,
-      "720p": 9.1,
-      "1080p": 18.2,
-    });
+      { "480p": 4.55, "720p": 9.1, "1080p": 18.2 },
+      TOLERANCE.venice,
+    );
   });
 
   it("HappyWan Prime on Venice reflects current video/quote rates", () => {
     const venice = videoGenModelDefinitions[
       VideoGenModelId.HAPPYWAN_PRIME
     ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
-    // 2026-12-18 quotes: 20 s 480p $1.24, 720p $2.55, 1080p $5.10 (the
-    // default when no resolution is sent).
-    expect(venice?.creditCostPerSecond).toBe(25.5);
-    expect(
+    // 2026-12-18 quotes for 45 s: 480p $2.78, 720p $5.73, 1080p $11.47
+    // (the default when no resolution is sent).
+    expectNear(venice?.creditCostPerSecond, 25.5, TOLERANCE.venice);
+    expectRatesNear(
       venice && "pricingByResolution" in venice && venice.pricingByResolution,
-    ).toEqual({
-      "480p": 6.2,
-      "720p": 12.75,
-      "1080p": 25.5,
-    });
+      { "480p": 6.18, "720p": 12.74, "1080p": 25.5 },
+      TOLERANCE.venice,
+    );
   });
 
   it("MusicGen Stereo on Replicate reflects current p50 price and unbottled resale", () => {
@@ -90,8 +127,8 @@ describe("audited media prices", () => {
     }
     // https://replicate.com/meta/musicgen (2026-12-18): p50price "$0.050" -> 5 cr.
     // The p50 median moves a cent either way between refreshes (4.9 on 12-12,
-    // 5.1 on 12-17); the price updater tracks it daily.
-    expect(replicate.creditCostPerClip).toBe(5);
+    // 5.1 on 12-17).
+    expectNear(replicate.creditCostPerClip, 5, TOLERANCE.replicateMedian);
     // The unbottled relay row refreshes from prod (markup moves); it must
     // never resell below the upstream clip price.
     expect(unbottled.creditCostPerClip ?? 0).toBeGreaterThanOrEqual(

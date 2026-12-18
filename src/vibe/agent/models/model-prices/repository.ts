@@ -307,12 +307,23 @@ export function applySettingsUpdate(
     Object.entries(ApiProvider).find(
       ([, value]) => value === update.apiProvider,
     )?.[0];
-  const providerLine = providerKey
-    ? `apiProvider: ApiProvider.${providerKey},\n        `
-    : "";
   const marker = `providerModel: "${update.providerModel}"`;
-  const match = scope.indexOf(providerLine + marker);
-  const pmIdx = match < 0 ? -1 : scopeStart + match + providerLine.length;
+  // Comment lines may sit between apiProvider and providerModel (a route
+  // note); requiring adjacency silently skipped those routes, so their
+  // pricingByResolution never refreshed (Venice Seedance 2.5 Flash, HappyWan
+  // until 2026-12-18).
+  const routeStart = providerKey
+    ? new RegExp(
+        `apiProvider: ApiProvider\\.${providerKey},\\n(?:\\s*//[^\\n]*\\n)*\\s*${marker.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      ).exec(scope)
+    : null;
+  const match = providerKey ? (routeStart?.index ?? -1) : scope.indexOf(marker);
+  const pmIdx =
+    match < 0
+      ? -1
+      : scopeStart +
+        match +
+        (routeStart ? routeStart[0].length - marker.length : 0);
   if (pmIdx === -1) {
     return { content, changed: false };
   }

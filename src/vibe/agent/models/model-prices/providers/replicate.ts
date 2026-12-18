@@ -16,6 +16,7 @@ import { musicGenModelDefinitions } from "../../../music-generation/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";
+import { stickyMedianPrice } from "./price-stability";
 
 interface ReplicateModelResponse {
   billing?: {
@@ -76,7 +77,14 @@ export class ReplicatePriceFetcher extends PriceFetcher {
             name: def.name,
             provider: ApiProvider.REPLICATE,
             field: isImage ? "creditCostPerImage" : "creditCostPerClip",
-            value: this.usdToCredits(result.usd),
+            value: result.source.endsWith("p50")
+              ? stickyMedianPrice(
+                  isImage
+                    ? providerConfig.creditCostPerImage
+                    : providerConfig.creditCostPerClip,
+                  this.usdToCredits(result.usd),
+                )
+              : this.usdToCredits(result.usd),
             source: result.source,
             providerModel: providerConfig.providerModel,
           });

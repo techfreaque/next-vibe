@@ -26,6 +26,7 @@ import {
 } from "../../models";
 import type { ProviderPriceResult, SettingsUpdate } from "./base";
 import { PriceFetcher } from "./base";
+import { rateFromCentRoundedQuote } from "./price-stability";
 import {
   collectTokenPriceUpdates,
   type TokenPriceEntry,
@@ -329,7 +330,8 @@ export class VenicePriceFetcher extends PriceFetcher {
 
   /**
    * Venice video routes: quote the longest clip per resolution (quotes are
-   * rounded to the cent, a long clip keeps $/s exact) plus one quote without
+   * rounded to the cent, a long clip keeps $/s tight; rateFromCentRoundedQuote
+   * then picks the plain tariff inside that rounding) plus one quote without
    * a resolution, which is what Venice bills when none is sent (the base
    * creditCostPerSecond).
    */
@@ -369,7 +371,7 @@ export class VenicePriceFetcher extends PriceFetcher {
           name: def.name,
           provider: ApiProvider.VENICE_AI,
           field: "creditCostPerSecond",
-          value: this.usdToCredits(base / seconds),
+          value: rateFromCentRoundedQuote(base, seconds),
           source: "venice-api",
           providerModel: providerConfig.providerModel,
         });
@@ -387,7 +389,7 @@ export class VenicePriceFetcher extends PriceFetcher {
           if (usd === undefined) {
             break;
           }
-          creditsByRes[resolution] = this.usdToCredits(usd / seconds);
+          creditsByRes[resolution] = rateFromCentRoundedQuote(usd, seconds);
         }
         // All or nothing: a partial map would bill missing tiers the base rate.
         if (Object.keys(creditsByRes).length === resolutions.length) {
