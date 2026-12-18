@@ -518,7 +518,12 @@ test.each([
     ]);
     expect(error.mock.calls[0]?.[1]).toMatchObject({
       // The fixture namespace holds the stored attachment of this lead.
-      namespaceListing: { fileCount: expect.any(Number), callerOwnsAFile: expect.any(Boolean) },
+      namespaceListing: {
+        fileCount: expect.any(Number),
+        callerOwnsAFile: expect.any(Boolean),
+        nearestFileIdDistance: null,
+        otherExtensions: expect.arrayContaining([".mp4", ".pcm"]),
+      },
       namespaceIsCallerLead: false,
       refusalDetail: {
         transport: "in-process",
@@ -542,6 +547,46 @@ test.each([
       { operation, errorCode },
     ]);
     expect(error.mock.calls).toHaveLength(2);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+test("a missing file measures how far its id is from the closest stored id (prod qb895GIF)", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const stem = storedFilename.slice(0, storedFilename.indexOf("."));
+    // The id with two characters changed, as a model copying it might.
+    const mangled = `${stem.slice(0, -2)}${stem.endsWith("00") ? "11" : "00"}`;
+    const missing = await ChatFileRepository.getFile(
+      { threadId, filename: `${mangled}.png` },
+      user,
+      logger,
+      defaultLocale,
+      "generate_image",
+    );
+    expect(missing.failure).toBe("attachment-no-thread-or-metadata");
+    // Read before toMatchObject, which writes its matchers into the object.
+    expect(JSON.stringify(error.mock.calls[0]?.[1])).toMatch(
+      /"nearestFileIdDistance":[12],/,
+    );
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      namespaceListing: {
+        callerOwnsAFile: true,
+        sameExtensionFiles: 0,
+        nearestFileIdDistance: expect.any(Number),
+        otherExtensions: expect.arrayContaining([".mp4"]),
+      },
+      refusalDetail: { fileExtension: ".png", inProcessCaller: "generate_image" },
+    });
+    expect(JSON.stringify(error.mock.calls)).not.toContain(stem);
   } finally {
     error.mockRestore();
   }

@@ -310,6 +310,41 @@ export function buildDeletedAttachmentNotFoundResponse(
   });
 }
 
+/** Media extension of a stored filename, or null (never free text). */
+function knownFileExtension(filename: string): string | null {
+  return (
+    /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
+      .exec(path.extname(filename))?.[0]
+      ?.toLowerCase() ?? null
+  );
+}
+
+/** File id: the filename up to its first dot (how metadata is keyed). */
+function fileStem(filename: string): string {
+  return (filename.split(".")[0] ?? "").toLowerCase();
+}
+
+/** Fewest differing characters to a stored id of the same length, or null. */
+function nearestStemDistance(
+  requested: string,
+  stored: readonly string[],
+): number | null {
+  let nearest: number | null = null;
+  for (const candidate of stored) {
+    if (candidate.length !== requested.length) {
+      continue;
+    }
+    let distance = 0;
+    for (let index = 0; index < candidate.length; index++) {
+      if (candidate[index] !== requested[index]) {
+        distance++;
+      }
+    }
+    nearest = nearest === null ? distance : Math.min(nearest, distance);
+  }
+  return nearest;
+}
+
 export class ChatFileRepository {
   private static async describeFileLeadAccountState(
     fileLeadId: string | undefined,
@@ -595,6 +630,28 @@ export class ChatFileRepository {
                   path.extname(file.filename).toLowerCase() ===
                   path.extname(data.filename).toLowerCase(),
               ).length,
+              // Characters between the requested file id and the closest
+              // stored one of the same length: a small number is a link with
+              // a mangled id, null a name unlike any stored file (prod
+              // qb895GIF 2026-12-18: generate_image asked for a .png in a
+              // namespace whose one caller-owned file had another id and
+              // extension). Metadata is looked up by file id, so an exact id
+              // match never reaches this branch.
+              nearestFileIdDistance: nearestStemDistance(
+                fileStem(data.filename),
+                namespaceFiles.map((file) => fileStem(file.filename)),
+              ),
+              otherExtensions: [
+                ...new Set(
+                  namespaceFiles
+                    .map((file) => knownFileExtension(file.filename))
+                    .filter(
+                      (ext) =>
+                        ext !== knownFileExtension(data.filename) &&
+                        ext !== null,
+                    ),
+                ),
+              ].slice(0, 5),
             };
             logger.error(
               "Chat file not found: no thread row and no file metadata",
@@ -622,10 +679,7 @@ export class ChatFileRepository {
                         ? "failed"
                         : "completed",
                   ...(request ? {} : { inProcessCaller: boundedCaller }),
-                  fileExtension:
-                    /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
-                      .exec(path.extname(data.filename))?.[0]
-                      ?.toLowerCase() ?? null,
+                  fileExtension: knownFileExtension(data.filename),
                 },
               },
             );
