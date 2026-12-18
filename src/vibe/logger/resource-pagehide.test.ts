@@ -35,6 +35,7 @@ import {
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
+  isExternalImageBlockedByClient,
   isHiddenDecodedExternalImageFallback,
   isHiddenUnansweredSameOriginImage,
   isHostInjectedOpaqueScriptError,
@@ -2025,5 +2026,66 @@ describe("extensionWrappedFetchFailure", () => {
     expect(extensionWrappedFetchFailure("Failed to fetch", own)).toBeNull();
     expect(extensionWrappedFetchFailure("Boom", stack)).toBeNull();
     expect(extensionWrappedFetchFailure("Failed to fetch", null)).toBeNull();
+  });
+});
+
+describe("isExternalImageBlockedByClient (prod 3A6zoOu_8NZ8t4sE 12-18)", () => {
+  const blocked = {
+    tag: "img",
+    resourceOrigin: "cross-origin",
+    resourceFailureKind: "opaque-or-no-response",
+    durationMs: 6,
+    externalImageFallback: "fallback-image-load-failed",
+    copy: {
+      sameOrigin: true,
+      entries: 1,
+      responseStatus: 0,
+      transferSize: 0,
+      decodedBodySize: 0,
+      durationMs: 9,
+      nextHopProtocol: null,
+    },
+  };
+
+  it("counts a badge and its same-origin copy both refused before any request", () => {
+    expect(isExternalImageBlockedByClient(blocked)).toBe(true);
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.EXTERNAL_IMAGE_BLOCKED_BY_CLIENT,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps a copy our edge answered, a slow copy and a slow badge as warnings", () => {
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        copy: { ...blocked.copy, responseStatus: 503, nextHopProtocol: "h2" },
+      }),
+    ).toBe(false);
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        copy: { ...blocked.copy, durationMs: 4_000 },
+      }),
+    ).toBe(false);
+    expect(
+      isExternalImageBlockedByClient({ ...blocked, durationMs: 38_600 }),
+    ).toBe(false);
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        copy: { ...blocked.copy, sameOrigin: false },
+      }),
+    ).toBe(false);
+    expect(isExternalImageBlockedByClient({ ...blocked, copy: null })).toBe(
+      false,
+    );
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        externalImageFallback: "fallback-image-loading",
+      }),
+    ).toBe(false);
   });
 });

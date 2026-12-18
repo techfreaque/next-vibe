@@ -391,6 +391,8 @@ export const OperationalOutcome = {
     "[storage] IndexedDB backing store unavailable, localStorage used",
   LOCAL_STORAGE_VALUE_OVER_BUDGET:
     "[storage] Value larger than the browser's whole localStorage budget kept for this page",
+  EXTERNAL_IMAGE_BLOCKED_BY_CLIENT:
+    "[client] External image and its self-hosted copy blocked by the visitor's content blocker",
   LARGE_VALUE_KEPT_FOR_PAGE:
     "[storage] Attachment draft kept for this page only, IndexedDB unavailable",
   INDEXED_DB_REMOVE_VERIFIED:
@@ -568,6 +570,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
   OperationalOutcome.LOCAL_STORAGE_VALUE_OVER_BUDGET,
   OperationalOutcome.LARGE_VALUE_KEPT_FOR_PAGE,
+  OperationalOutcome.EXTERNAL_IMAGE_BLOCKED_BY_CLIENT,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED,

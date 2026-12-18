@@ -74,6 +74,8 @@ import {
   describeExternalImageFallback,
   describeMarkdownImageFallback,
   externalFallbackCopyDecoded,
+  externalFallbackCopyTransfer,
+  type FallbackCopyTransfer,
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
@@ -1684,6 +1686,47 @@ export function isHandledExternalImagePreviewFallback(details: {
   );
 }
 
+/** A request the browser ends this fast with nothing on the wire never left it. */
+const BLOCKED_BEFORE_REQUEST_MAX_MS = 50;
+
+/**
+ * Both the hotlinked badge and its self-hosted copy failed without a request:
+ * the copy is same-origin (its status is visible) and ended with status 0, no
+ * bytes and no protocol within milliseconds, like the external image. That is
+ * the visitor's content blocker refusing badge images (prod 3A6zoOu_8NZ8t4sE
+ * 12-18 14:35: LaunchNest badge 6 ms, copy /images/badges/launchnest-dark.svg
+ * failed too; reproduced in Chromium with requests blocked by client: copy
+ * entry status 0, transfer 0, 9 ms). A copy our edge failed to serve has a
+ * status, bytes or a protocol, or takes network time, and stays a warning.
+ */
+export function isExternalImageBlockedByClient(details: {
+  tag: string;
+  resourceOrigin: string | null;
+  resourceFailureKind: string | null;
+  durationMs: number | null;
+  externalImageFallback: string;
+  copy: FallbackCopyTransfer | null;
+}): boolean {
+  const { copy } = details;
+  return (
+    details.tag === "img" &&
+    details.resourceOrigin === "cross-origin" &&
+    details.resourceFailureKind === "opaque-or-no-response" &&
+    (details.durationMs === null ||
+      details.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS) &&
+    details.externalImageFallback === "fallback-image-load-failed" &&
+    copy !== null &&
+    copy.sameOrigin &&
+    copy.entries > 0 &&
+    copy.responseStatus === 0 &&
+    copy.transferSize === 0 &&
+    copy.decodedBodySize === 0 &&
+    copy.nextHopProtocol === null &&
+    copy.durationMs !== null &&
+    copy.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS
+  );
+}
+
 /**
  * Headless crawlers and text-to-speech readers (Google-Read-Aloud, HubSpot
  * Crawler) execute page scripts cleanly while suppressing `<img>` downloads
@@ -2921,6 +2964,28 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           });
           return;
         }
+        const fallbackCopyTransfer =
+          completed && image && resource !== null && !resource.startsWith("/")
+            ? externalFallbackCopyTransfer(event, src)
+            : null;
+        if (
+          event.isTrusted &&
+          isExternalImageBlockedByClient({
+            tag,
+            resourceOrigin: details.resourceOrigin,
+            resourceFailureKind: details.resourceFailureKind,
+            durationMs: details.durationMs,
+            externalImageFallback: describeExternalImageFallback(event, src),
+            copy: fallbackCopyTransfer,
+          })
+        ) {
+          logger.info(OperationalOutcome.EXTERNAL_IMAGE_BLOCKED_BY_CLIENT, {
+            failedHost: externalHostOf(src),
+            durationMs: details.durationMs,
+            copyDurationMs: fallbackCopyTransfer?.durationMs ?? null,
+          });
+          return;
+        }
         if (
           completed &&
           image &&
@@ -3030,6 +3095,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                           event,
                           src,
                         ),
+                        fallbackCopyTransfer,
                         markdownImageFallback:
                           describeMarkdownImageFallback(event),
                       }

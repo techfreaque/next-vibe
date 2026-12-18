@@ -243,6 +243,58 @@ export function externalFallbackCopyDecoded(
   );
 }
 
+/** The network record of a fallback copy image, read from Resource Timing. */
+export type FallbackCopyTransfer = {
+  sameOrigin: boolean;
+  entries: number;
+  responseStatus: number | null;
+  transferSize: number | null;
+  decodedBodySize: number | null;
+  durationMs: number | null;
+  nextHopProtocol: string | null;
+};
+
+/**
+ * How the recorded fallback copy of a failed external image travelled: a
+ * same-origin copy exposes its status, so a copy that "failed" with no bytes,
+ * no protocol and no status within milliseconds never reached our edge.
+ */
+export function externalFallbackCopyTransfer(
+  failure: Event,
+  failedUrl: string | null,
+): FallbackCopyTransfer | null {
+  const replacement = externalImageFallback(
+    failure,
+    failedUrl,
+  )?.replacementImage;
+  if (
+    !replacement ||
+    typeof performance === "undefined" ||
+    typeof location === "undefined" ||
+    !URL.canParse(replacement.url, location.href)
+  ) {
+    return null;
+  }
+  const url = new URL(replacement.url, location.href);
+  const entries = performance
+    .getEntriesByName(url.href, "resource")
+    .filter(
+      (entry): entry is PerformanceResourceTiming =>
+        typeof PerformanceResourceTiming !== "undefined" &&
+        entry instanceof PerformanceResourceTiming,
+    );
+  const last = entries.at(-1);
+  return {
+    sameOrigin: url.origin === location.origin,
+    entries: entries.length,
+    responseStatus: last?.responseStatus ?? null,
+    transferSize: last?.transferSize ?? null,
+    decodedBodySize: last?.decodedBodySize ?? null,
+    durationMs: last ? Math.round(last.duration) : null,
+    nextHopProtocol: last ? last.nextHopProtocol || null : null,
+  };
+}
+
 export function pendingExternalFallbackImage(
   failure: Event,
   failedUrl: string,
