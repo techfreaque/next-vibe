@@ -77,6 +77,7 @@ import {
 } from "./shared/refusal-field";
 import {
   requestAnswersToolResults,
+  requestOwesNoAnswer,
   UPSTREAM_COMPLETION_MISSING,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
@@ -2045,6 +2046,9 @@ export function createOpenUncensored(
           readResponseHost: (retryResponse) =>
             readResponseHost(retryResponse.headers),
           logger,
+          // A clean empty close after the answer and a silent rename is the
+          // complete answer: the outcome (and the retry rows) say recovered.
+          owesNoAnswer: requestOwesNoAnswer(init?.body),
           retry: {
             replaceVisible: replaceVisibleRequested,
             bodyReadBeforeFirstByteOnly: true,

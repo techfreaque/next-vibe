@@ -475,6 +475,8 @@ const receiptUsageSchema = z.object({
 
 type StreamOutcome = {
   recovered: boolean;
+  /** Recovered by a clean empty close the request legitimately allowed. */
+  nothingOwed?: true;
   providerRequestId: string | null;
   providerEdgeId: string | null;
   servingHost: string | null;
@@ -587,6 +589,12 @@ export interface ToolCallBufferOptions {
    * final step after tool calls; the user saw only the earlier step's text).
    */
   readonly answersToolResults?: boolean;
+  /**
+   * The request only follows up on silent renames after the written answer
+   * ({@link requestOwesNoAnswer}): a clean `stop` without text and without a
+   * tool call is the complete answer, so the outcome counts as recovered.
+   */
+  readonly owesNoAnswer?: boolean;
 }
 
 const lastMessageRoleSchema = z.object({
@@ -627,48 +635,89 @@ function wrappedToolName(args: string | undefined): string | undefined {
   }
 }
 
+type WireMessage = z.infer<typeof lastMessageRoleSchema>["messages"][number];
+
+function wireMessages(body: BodyInit | null | undefined): WireMessage[] {
+  if (typeof body !== "string") {
+    return [];
+  }
+  try {
+    return lastMessageRoleSchema.safeParse(JSON.parse(body)).data?.messages ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function wireAnswerText(message: WireMessage): string {
+  const content = message.content;
+  return (
+    typeof content === "string"
+      ? content
+      : (content ?? []).map((part) => part.text ?? "").join("")
+  ).trim();
+}
+
+/**
+ * The wire twin of `promptOwesNoAnswer` (loop/helpers.ts): the body's last
+ * message is a tool result, and walking back to the user's message the
+ * nearest assistant message with text called nothing but the silent
+ * rename-thread, with no other tool call after it. A clean close without text
+ * is then the model's legitimate answer. Prod 2026-12-18 14:00
+ * (w7mYmQaSJtnKOTll + AhlhmdWJJ-r3cgVn, GPT-6.1 Terra): the answer step was
+ * followed by a textless rename step; only the last assistant message was
+ * read, so the request counted as owing an answer, and the AI/ML API
+ * replacement's correct empty close was logged as recovered: false.
+ */
+export function requestOwesNoAnswer(body: BodyInit | null | undefined): boolean {
+  const messages = wireMessages(body);
+  if (messages.at(-1)?.role !== "tool") {
+    return false;
+  }
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.role === "user" || message.role === "system") {
+      return false;
+    }
+    if (message.role !== "assistant") {
+      continue;
+    }
+    const calls = message.tool_calls ?? [];
+    // A tool result always follows a tool call; text without one is no
+    // rename follow-up.
+    if (calls.length === 0) {
+      return false;
+    }
+    const onlyRenames = calls.every((call) =>
+      isThreadRenameCall(
+        call.function.name,
+        wrappedToolName(call.function.arguments),
+      ),
+    );
+    if (!onlyRenames) {
+      return false;
+    }
+    if (wireAnswerText(message) !== "") {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The chat-completions body's last message is a tool result, so the response
  * is the step that answers it ({@link ToolCallBufferOptions.answersToolResults}).
- * Not when the assistant turn before it already wrote its answer and called
- * only the silent rename-thread: the close after it may be empty (prod
- * 2026-12-15: Gemini 4 Argon and GPT-6.1 Terra closed such steps with 1-4
- * tokens on NanoGPT and on AI/ML API alike, so the failover bought a second
- * empty request).
+ * Not when the turn already wrote its answer and since then called only the
+ * silent rename-thread ({@link requestOwesNoAnswer}): the close after it may
+ * be empty (prod 2026-12-15: Gemini 4 Argon and GPT-6.1 Terra closed such
+ * steps with 1-4 tokens on NanoGPT and on AI/ML API alike, so the failover
+ * bought a second empty request).
  */
 export function requestAnswersToolResults(
   body: BodyInit | null | undefined,
 ): boolean {
-  if (typeof body !== "string") {
-    return false;
-  }
-  try {
-    const messages =
-      lastMessageRoleSchema.safeParse(JSON.parse(body)).data?.messages ?? [];
-    if (messages.at(-1)?.role !== "tool") {
-      return false;
-    }
-    const assistant = messages.findLast((m) => m.role === "assistant");
-    const calls = assistant?.tool_calls ?? [];
-    const content = assistant?.content;
-    const answerText = (
-      typeof content === "string"
-        ? content
-        : (content ?? []).map((part) => part.text ?? "").join("")
-    ).trim();
-    const renameRodeAnswer =
-      answerText !== "" &&
-      calls.length > 0 &&
-      calls.every((call) =>
-        isThreadRenameCall(
-          call.function.name,
-          wrappedToolName(call.function.arguments),
-        ),
-      );
-    return !renameRodeAnswer;
-  } catch {
-    return false;
-  }
+  return (
+    wireMessages(body).at(-1)?.role === "tool" && !requestOwesNoAnswer(body)
+  );
 }
 
 function nonEmpty(text: string | null | undefined): boolean {
@@ -865,11 +914,23 @@ async function* transformEvents(
     }
   }
 
+  /** A clean empty close of a request that owed no answer (opts.owesNoAnswer). */
+  function closedWithNothingOwed(): boolean {
+    return (
+      opts.owesNoAnswer === true &&
+      readProgress.finishBoundary === "stop" &&
+      readProgress.answerChars === 0 &&
+      readProgress.toolInputEvents === 0 &&
+      !toolCallsForwarded
+    );
+  }
+
   function streamOutcome(recovered: boolean): StreamOutcome {
     const callerAborted = opts.retry?.signal?.aborted === true;
     const consumerCancelled = !responseCompleted && signal.aborted;
     return {
       recovered,
+      ...(recovered && closedWithNothingOwed() && { nothingOwed: true }),
       providerRequestId: providerRequestId ?? null,
       providerEdgeId: providerEdgeId ?? null,
       servingHost: responseHost ?? host,
@@ -2312,7 +2373,8 @@ async function* transformEvents(
       ((readProgress.finishBoundary === "tool-calls" && toolCallsForwarded) ||
         ((readProgress.finishBoundary === "stop" ||
           readProgress.finishBoundary === "length") &&
-          readProgress.answerChars > 0));
+          readProgress.answerChars > 0) ||
+        closedWithNothingOwed());
     for (const report of replacementOutcomes) {
       report(recovered);
     }

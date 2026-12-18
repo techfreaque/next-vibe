@@ -87,6 +87,7 @@ import {
 } from "./shared/refusal-field";
 import {
   requestAnswersToolResults,
+  requestOwesNoAnswer,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
@@ -1531,6 +1532,9 @@ export function createNanoGPT(
             ? fileToolRepetitionPrompt(requestModel, init?.body)
             : undefined,
           logger,
+          // A clean empty close after the answer and a silent rename is the
+          // complete answer: the outcome (and the retry rows) say recovered.
+          owesNoAnswer: requestOwesNoAnswer(init?.body),
           retry: {
             replaceVisible: replaceVisibleRequested,
             signal: init?.signal,

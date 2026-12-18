@@ -30,6 +30,7 @@ import {
   preserveMalformedOpenRouterToolInput,
   repairToolArguments,
   requestAnswersToolResults,
+  requestOwesNoAnswer,
   takeToolCallWireEvidence,
   toolInputPreviewSchema,
   withBufferedToolCalls,
@@ -1600,6 +1601,70 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         body("Looking.", [call("execute-tool", '{"toolName":"web-search"}')]),
       ),
     ).toBe(true);
+  });
+
+  it("walks back past a textless rename step to the written answer", async () => {
+    // Prod 2026-12-18 14:00 (w7mYmQaSJtnKOTll, GPT-6.1 Terra): answer step,
+    // then a textless rename-only step, then the closing request. NanoGPT
+    // answered 502 empty_response, AI/ML API closed cleanly with no text, and
+    // the rows said recovered: false.
+    const call = (name: string, args = "{}"): object => ({
+      id: `call-${name}`,
+      type: "function",
+      function: { name, arguments: args },
+    });
+    const body = (answerCalls: object[]): string =>
+      JSON.stringify({
+        model: "m",
+        messages: [
+          { role: "user", content: "q" },
+          { role: "assistant", content: "The answer.", tool_calls: answerCalls },
+          ...answerCalls.map(() => ({ role: "tool", content: "{}" })),
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [call("rename-thread", '{"title":"t"}')],
+          },
+          { role: "tool", content: "{}" },
+        ],
+      });
+    const rename = call("rename-thread", '{"title":"x"}');
+    expect(requestOwesNoAnswer(body([rename]))).toBe(true);
+    expect(requestAnswersToolResults(body([rename]))).toBe(false);
+    // A lookup the answer step called still owes its answer.
+    expect(requestOwesNoAnswer(body([call("web-search")]))).toBe(false);
+    expect(requestAnswersToolResults(body([call("web-search")]))).toBe(true);
+    // Not a tool follow-up at all.
+    expect(
+      requestOwesNoAnswer(
+        JSON.stringify({ messages: [{ role: "user", content: "q" }] }),
+      ),
+    ).toBe(false);
+
+    const outcomes: Array<
+      Parameters<
+        NonNullable<Parameters<typeof withBufferedToolCalls>[1]["onStreamOutcome"]>
+      >[0]
+    > = [];
+    for (const owesNoAnswer of [true, false]) {
+      const response = withBufferedToolCalls(sse([finish("stop")]), {
+        provider: "NanoGPT",
+        logger,
+        owesNoAnswer,
+        onStreamOutcome: (outcome) => {
+          outcomes.push({ ...outcome });
+        },
+      });
+      await response.text();
+    }
+    expect(outcomes[0]).toMatchObject({
+      recovered: true,
+      nothingOwed: true,
+      finishBoundary: "stop",
+      answerChars: 0,
+    });
+    expect(outcomes[1]).toMatchObject({ recovered: false, answerChars: 0 });
+    expect(outcomes[1]?.nothingOwed).toBeUndefined();
   });
 
   it("keeps the malformed error when answer text went out and cannot be replaced", async () => {
