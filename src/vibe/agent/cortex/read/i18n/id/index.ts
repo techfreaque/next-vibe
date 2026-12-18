@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
         "{{path}} adalah folder. Lihat berkasnya dengan cortex-list, lalu baca salah satunya.",
       pathEncoding:
         "Salin jalur file dari cortex-list. Pertahankan spasi dan hindari kode URL seperti %20.",
+      isDirectoryNoList:
+        "{{path}} adalah folder. Baca salah satu berkasnya dengan jalur lengkapnya.",
+      pathEncodingNoList:
+        "Gunakan jalur file persis seperti tertulis: pertahankan spasi dan hapus kode URL seperti %20.",
       validation: {
         title: "Masukan tidak valid",
         description: "Periksa jalur file",

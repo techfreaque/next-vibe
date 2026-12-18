@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} nie jest dostępne w tym wątku. Wywołuj bezpośrednio narzędzia z Twojej listy.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} nie należy do narzędzi skilla {{skill}}. Wywołuj bezpośrednio narzędzia z Twojej listy. Inny skill może je mieć.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} nie należy do narzędzi tego uruchomienia. Wywołuj bezpośrednio narzędzia z Twojej listy.",
+        },
         emptyInput: {
           title:
             '{{error}} Twoje wywołanie nie miało pola input. Argumenty dla {{toolName}} umieść w input: {"toolName": "{{toolName}}", "input": { ... }}.',

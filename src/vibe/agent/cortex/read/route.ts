@@ -8,7 +8,15 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, user, locale, logger, t, request }) =>
+    handler: async ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      request,
+      toolExecutionContext,
+    }) =>
       CortexReadRepository.readOrDownload({
         userId: user.id,
         user,
@@ -18,6 +26,7 @@ export const { GET, tools } = endpointsHandler({
         maxLines: data.maxLines,
         download: data.download,
         request,
+        toolExecutionContext,
         logger,
         t,
       }),

@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} n'est pas disponible dans ce fil. Appelez directement les outils de votre liste d'outils.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} ne fait pas partie des outils du skill {{skill}}. Appelle directement les outils de ta liste. Un autre skill peut l'inclure.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} ne fait pas partie des outils de cette exécution. Appelle directement les outils de ta liste.",
+        },
         emptyInput: {
           title:
             '{{error}} Votre appel n\'avait pas de champ input. Placez les arguments de {{toolName}} dans input : {"toolName": "{{toolName}}", "input": { ... }}.',

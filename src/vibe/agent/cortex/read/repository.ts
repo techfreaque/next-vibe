@@ -1,6 +1,7 @@
 import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
@@ -39,6 +40,7 @@ import {
   loadWorkspaceFileBytes,
   workspaceBinaryPointer,
 } from "../_shared/workspace-files";
+import { CORTEX_LIST_ALIAS } from "../constants";
 import { CortexNodeType } from "../enum";
 import {
   basename,
@@ -89,6 +91,30 @@ export class CortexReadRepository {
    * GET handler: the read result with its stable `downloadUrl`, or with
    * `download: true` the whole file itself (owner-only like every read).
    */
+  /**
+   * Whether an error text may point at cortex-list: a run whose tool list
+   * leaves it out (prod 4lqjeENzXa8CyxNb: thea cron, 8 tools) got "list it
+   * with cortex-list" and then a refusal. No tool context = a direct caller
+   * (web, CLI, MCP, fetch-url) that can list.
+   */
+  private static async listToolCallable(params: {
+    toolExecutionContext: ToolExecutionContext | undefined;
+    user: JwtPrivatePayloadType;
+    logger: EndpointLogger;
+  }): Promise<boolean> {
+    if (!params.toolExecutionContext) {
+      return true;
+    }
+    const { ExecuteToolGuards } =
+      await import("next-vibe/execute-tool/repository/guards");
+    return ExecuteToolGuards.isToolCallable({
+      toolName: CORTEX_LIST_ALIAS,
+      toolExecutionContext: params.toolExecutionContext,
+      user: params.user,
+      logger: params.logger,
+    });
+  }
+
   static async readOrDownload({
     download,
     startLine,
@@ -104,6 +130,8 @@ export class CortexReadRepository {
     download?: boolean;
     /** The incoming HTTP request, when there is one (not for AI/MCP/CLI). */
     request?: Request;
+    /** The caller's tool context: error hints name only tools it may call. */
+    toolExecutionContext?: ToolExecutionContext;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
@@ -233,6 +261,7 @@ export class CortexReadRepository {
     logger,
     t,
     resolveByName = true,
+    toolExecutionContext,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -240,6 +269,8 @@ export class CortexReadRepository {
     path: string;
     logger: EndpointLogger;
     t: CortexReadT;
+    /** The caller's tool context: error hints name only tools it may call. */
+    toolExecutionContext?: ToolExecutionContext;
     /** Look a missing path up by its filename (off for the resolved retry). */
     resolveByName?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
@@ -259,7 +290,13 @@ export class CortexReadRepository {
       return fail({
         message:
           pathError === "sql-like-wildcard"
-            ? t("get.errors.pathEncoding")
+            ? (await CortexReadRepository.listToolCallable({
+                toolExecutionContext,
+                user,
+                logger,
+              }))
+              ? t("get.errors.pathEncoding")
+              : t("get.errors.pathEncodingNoList")
             : t("get.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
@@ -359,7 +396,13 @@ export class CortexReadRepository {
         endpoint: "cortex-read",
       });
       const refusal = fail({
-        message: t("get.errors.isDirectory", { path }),
+        message: (await CortexReadRepository.listToolCallable({
+          toolExecutionContext,
+          user,
+          logger,
+        }))
+          ? t("get.errors.isDirectory", { path })
+          : t("get.errors.isDirectoryNoList", { path }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
       markHttpRefusalReported(refusal);

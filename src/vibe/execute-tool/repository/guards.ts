@@ -10,6 +10,7 @@ import type {
   ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
+import { parseSkillId } from "../../agent/chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import {
   getPreferredName,
@@ -47,7 +48,17 @@ export interface ResolvedToolPermissions {
   availableTools: ToolConfigItem[] | null;
   /** Union of skill + favorite + folder hard-blocked tool IDs */
   deniedToolIds: Set<string>;
+  /**
+   * Which level set the availableTools list: the run itself (ai-run/cron
+   * availableTools), the favorite, or the skill. null when unrestricted.
+   */
+  availableToolsSource?: AvailableToolsSource | null;
 }
+
+export type AvailableToolsSource = "run" | "favorite" | "skill";
+
+/** Allowed tool ids are named in the refusal row up to this list size. */
+const REFUSAL_ALLOWED_IDS_LIMIT = 20;
 
 export class ExecuteToolGuards {
   /**
@@ -165,10 +176,51 @@ export class ExecuteToolGuards {
       logger: params.logger,
       applyAiPreferences: params.applyAiPreferences,
     });
+    const availableToolsSource: AvailableToolsSource | null =
+      resolved.availableTools === null
+        ? null
+        : params.availableToolsOverride !== null &&
+            params.availableToolsOverride !== undefined
+          ? "run"
+          : resolved.favoriteConfig?.availableTools !== null &&
+              resolved.favoriteConfig?.availableTools !== undefined
+            ? "favorite"
+            : "skill";
     return {
       availableTools: resolved.availableTools,
       deniedToolIds: resolved.deniedToolIds,
+      availableToolsSource,
     };
+  }
+
+  /**
+   * Whether the model behind this context may call `toolName`: the same
+   * cascade the execute-tool preflight applies. Error texts and hints check
+   * it before naming a tool, so they never send the model to a tool the run
+   * cannot call (prod 4lqjeENzXa8CyxNb: cortex-read said "list it with
+   * cortex-list" to a cron whose list leaves cortex-list out).
+   */
+  static async isToolCallable(params: {
+    toolName: string;
+    toolExecutionContext: ToolExecutionContext;
+    user: JwtPayloadType;
+    logger: EndpointLogger;
+  }): Promise<boolean> {
+    const tec = params.toolExecutionContext;
+    const permissions = await ExecuteToolGuards.resolveToolPermissions({
+      favoriteId: tec.favoriteId,
+      skillId: tec.skillId,
+      availableToolsOverride: tec.availableToolsOverride,
+      pinnedToolsOverride: tec.pinnedToolsOverride,
+      user: params.user,
+      rootFolderId: tec.rootFolderId,
+      logger: params.logger,
+      applyAiPreferences: true,
+    });
+    return (
+      ExecuteToolGuards.checkToolPermission(params.toolName, permissions) ===
+      null
+    );
   }
 
   /**
@@ -407,6 +459,18 @@ export class ExecuteToolGuards {
         skillId: toolExecutionContext.skillId ?? null,
         deniedToolIds: [...permissions.deniedToolIds],
         whitelistSize: permissions.availableTools?.length ?? null,
+        // Who set the list (run-level availableTools from ai-run/cron, the
+        // favorite, or the skill) and, when short, what it holds: a cron
+        // whose list leaves out a tool its prompt names is then readable
+        // from the row alone (prod 4lqjeENzXa8CyxNb: thea cron, 8 tools).
+        whitelistSource: permissions.availableToolsSource ?? null,
+        allowedToolIds:
+          permissions.availableTools &&
+          permissions.availableTools.length <= REFUSAL_ALLOWED_IDS_LIMIT
+            ? permissions.availableTools.map((tool) =>
+                getPreferredName(tool.toolId),
+              )
+            : null,
       };
       if (modelAskedDeniedTool) {
         logger.info(logMessage, logContext);
@@ -416,10 +480,32 @@ export class ExecuteToolGuards {
       // The message is the model's tool result: a bare "Forbidden" gave it
       // nothing to correct, so incognito turns kept wrapping rename-thread in
       // execute-tool (2026-11-14 23:41). Name the tool and the way out.
+      // A whitelist miss names the skill whose list missed. The refusal stays
+      // in the thread history, and "not available in this thread" made a
+      // later turn under a different skill refuse the same tool without
+      // calling it (T-146: coder refused contact-form, the user switched to
+      // researcher, the model repeated the refusal).
+      // A run-level list (ai-run/cron) names the run instead: switching
+      // skills does not change it.
+      const whitelistMiss = permissionBlock === "not_in_whitelist";
+      const refusedSkill =
+        whitelistMiss &&
+        permissions.availableToolsSource !== "run" &&
+        toolExecutionContext.skillId
+          ? parseSkillId(toolExecutionContext.skillId).skillId
+          : null;
       return fail({
-        message: t("executeTool.post.errors.toolDeniedHere.title", {
-          toolName,
-        }),
+        message:
+          whitelistMiss && permissions.availableToolsSource === "run"
+            ? t("executeTool.post.errors.toolNotInRun.title", { toolName })
+            : refusedSkill
+              ? t("executeTool.post.errors.toolNotInSkill.title", {
+                  toolName,
+                  skill: refusedSkill,
+                })
+              : t("executeTool.post.errors.toolDeniedHere.title", {
+                  toolName,
+                }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }

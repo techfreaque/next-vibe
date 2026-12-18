@@ -55,6 +55,14 @@ export const translations = {
           title:
             "{{toolName}} is not available in this thread. Call the tools in your tool list directly.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} is not in the tool list of the {{skill}} skill. Call the tools in your tool list directly. A different skill may include it.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} is not in this run's tool list. Call the tools in your tool list directly.",
+        },
         emptyInput: {
           title:
             '{{error}} Your call sent no input. Put the arguments of {{toolName}} inside input: {"toolName": "{{toolName}}", "input": { ... }}.',

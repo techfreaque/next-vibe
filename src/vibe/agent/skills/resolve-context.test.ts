@@ -7,7 +7,10 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CONTACT_FORM_ALIAS } from "@/contact/constants";
+
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
+import { buildFavoriteConfig } from "./favorites/repository";
 import { resolveAgentContext } from "./resolve-context";
 
 const publicUser = {
@@ -41,6 +44,66 @@ describe("resolveAgentContext housekeeping tools", () => {
     expect(
       result.availableTools?.some((t) => t.toolId === AWAIT_TASK_ALIAS),
     ).toBe(true);
+  });
+});
+
+describe("resolveAgentContext contact-form on every skill (T-146)", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+
+  it("adds contact-form behind confirmation to a skill whose whitelist leaves it out", async () => {
+    const result = await resolveAgentContext({
+      skillId: "uncensored-coder__deepseek",
+      skillFavoriteContext: emptySkillFavoriteContext,
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+    expect(result.availableTools).not.toBeNull();
+    expect(
+      result.availableTools?.find(
+        (t) => getPreferredName(t.toolId) === CONTACT_FORM_ALIAS,
+      ),
+    ).toEqual({ toolId: CONTACT_FORM_ALIAS, requiresConfirmation: true });
+  });
+
+  it("keeps contact-form out when the favorite denies it", async () => {
+    const favorite = buildFavoriteConfig({
+      id: "00000000-0000-4000-8000-0000000000f1",
+      skillId: "uncensored-coder",
+      deniedTools: [{ toolId: CONTACT_FORM_ALIAS, requiresConfirmation: false }],
+    });
+    const result = await resolveAgentContext({
+      skillId: "uncensored-coder",
+      favoriteConfig: favorite,
+      skillFavoriteContext: { favorite, skill: null, customSkill: null },
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+    expect(result.deniedToolIds.has(CONTACT_FORM_ALIAS)).toBe(true);
+    expect(
+      result.availableTools?.some(
+        (t) => getPreferredName(t.toolId) === CONTACT_FORM_ALIAS,
+      ),
+    ).toBe(false);
+  });
+
+  it("leaves a caller's explicit availableToolsOverride without contact-form", async () => {
+    const result = await resolveAgentContext({
+      skillId: "uncensored-coder",
+      skillFavoriteContext: emptySkillFavoriteContext,
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+      availableToolsOverride: [
+        { toolId: "web-search", requiresConfirmation: false },
+      ],
+    });
+    expect(
+      result.availableTools?.some(
+        (t) => getPreferredName(t.toolId) === CONTACT_FORM_ALIAS,
+      ),
+    ).toBe(false);
   });
 });
 

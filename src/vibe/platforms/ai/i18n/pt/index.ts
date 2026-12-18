@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} não está disponível nesta conversa. Chame diretamente as ferramentas da sua lista.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} não faz parte das ferramentas da skill {{skill}}. Chame diretamente as ferramentas da sua lista. Outra skill pode incluí-la.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} não faz parte das ferramentas desta execução. Chame diretamente as ferramentas da sua lista.",
+        },
         emptyInput: {
           title:
             '{{error}} Sua chamada não enviou entrada. Coloque os argumentos de {{toolName}} dentro de input: {"toolName": "{{toolName}}", "input": { ... }}.',

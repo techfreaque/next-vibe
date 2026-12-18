@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
         "{{path}} é uma pasta. Liste os arquivos dela com cortex-list e depois leia um deles.",
       pathEncoding:
         "Copie o caminho do arquivo em cortex-list. Mantenha os espaços e evite códigos de URL como %20.",
+      isDirectoryNoList:
+        "{{path}} é uma pasta. Leia um dos arquivos dela pelo caminho completo.",
+      pathEncodingNoList:
+        "Use o caminho do arquivo exatamente como está escrito: mantenha os espaços e tire códigos de URL como %20.",
       validation: {
         title: "Entrada inválida",
         description: "Confira o caminho",

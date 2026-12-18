@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
         "{{path}} to folder. Wyświetl jego pliki przez cortex-list i otwórz jeden z nich.",
       pathEncoding:
         "Skopiuj ścieżkę pliku z cortex-list. Zachowaj spacje i pomiń kody URL, takie jak %20.",
+      isDirectoryNoList:
+        "{{path}} to folder. Otwórz jeden z jego plików, podając pełną ścieżkę.",
+      pathEncodingNoList:
+        "Użyj ścieżki pliku dokładnie tak, jak jest zapisana: zachowaj spacje i usuń kody URL, takie jak %20.",
       validation: { title: "Błędne dane", description: "Sprawdź ścieżkę" },
       network: { title: "Offline", description: "Brak połączenia z serwerem" },
       unauthorized: {

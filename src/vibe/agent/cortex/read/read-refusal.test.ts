@@ -1,5 +1,9 @@
 import { expect, it, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -94,6 +98,81 @@ it("reports the rejected path class or directory lookup without storing the path
     getNode.mockRestore();
     warn.mockRestore();
     info.mockRestore();
+  }
+});
+
+it("leaves cortex-list out of the folder hint when the run cannot call it", async () => {
+  const directory = "/documents/private-fixture";
+  const timestamp = new Date();
+  const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue({
+    id: "00000000-0000-4000-8000-000000000004",
+    userId: user.id,
+    path: directory,
+    nodeType: CortexNodeType.DIR,
+    content: null,
+    size: 0,
+    viewType: null,
+    icon: null,
+    frontmatter: {},
+    tags: [],
+    sortOrder: 0,
+    embedding: null,
+    contentHash: null,
+    syncPolicy: null,
+    syncId: null,
+    isDeleted: false,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const read = (
+    availableToolsOverride: Array<{
+      toolId: string;
+      requiresConfirmation: boolean;
+    }>,
+    path: string,
+  ): ReturnType<typeof CortexReadRepository.readFile> =>
+    CortexReadRepository.readFile({
+      user,
+      userId: user.id,
+      path,
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, undefined, "UTC"),
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        availableToolsOverride,
+      },
+    });
+  try {
+    const readOnly = [{ toolId: "cortex-read", requiresConfirmation: false }];
+    expect(await read(readOnly, directory)).toMatchObject({
+      success: false,
+      message: t("get.errors.isDirectoryNoList", { path: directory }),
+    });
+    expect(
+      await read(readOnly, "/documents/private%fixture"),
+    ).toMatchObject({
+      success: false,
+      message: t("get.errors.pathEncodingNoList"),
+    });
+    expect(
+      await read(
+        [...readOnly, { toolId: "cortex-list", requiresConfirmation: false }],
+        directory,
+      ),
+    ).toMatchObject({
+      success: false,
+      message: t("get.errors.isDirectory", { path: directory }),
+    });
+  } finally {
+    getNode.mockRestore();
+    info.mockRestore();
+    warn.mockRestore();
   }
 });
 

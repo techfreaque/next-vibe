@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} non è disponibile in questo thread. Chiama direttamente gli strumenti nella tua lista degli strumenti.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} non è tra gli strumenti della skill {{skill}}. Chiama direttamente gli strumenti della tua lista. Un'altra skill può includerlo.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} non è tra gli strumenti di questa esecuzione. Chiama direttamente gli strumenti della tua lista.",
+        },
         emptyInput: {
           title:
             '{{error}} La chiamata non aveva il campo input. Metti gli argomenti di {{toolName}} dentro input: {"toolName": "{{toolName}}", "input": { ... }}.',

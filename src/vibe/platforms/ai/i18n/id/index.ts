@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} tidak tersedia di utas ini. Panggil langsung alat yang ada di daftar alat Anda.",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}} tidak termasuk alat skill {{skill}}. Panggil langsung alat yang ada di daftar alat Anda. Skill lain mungkin menyertakannya.",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} tidak termasuk alat untuk proses ini. Panggil langsung alat yang ada di daftar alat Anda.",
+        },
         emptyInput: {
           title:
             '{{error}} Panggilan Anda tidak mengirim input. Letakkan argumen {{toolName}} di dalam input: {"toolName": "{{toolName}}", "input": { ... }}.',

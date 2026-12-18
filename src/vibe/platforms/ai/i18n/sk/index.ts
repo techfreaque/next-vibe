@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "Nástroj {{toolName}} nie je v tomto vlákne dostupný. Dostupné nástroje zo svojho zoznamu volaj priamo.",
         },
+        toolNotInSkill: {
+          title:
+            "Nástroj {{toolName}} nepatrí medzi nástroje skillu {{skill}}. Dostupné nástroje zo svojho zoznamu volaj priamo. Iný skill ho môže mať.",
+        },
+        toolNotInRun: {
+          title:
+            "Nástroj {{toolName}} nepatrí medzi nástroje tohto behu. Dostupné nástroje zo svojho zoznamu volaj priamo.",
+        },
         emptyInput: {
           title:
             '{{error}} Volanie neobsahovalo pole input. Argumenty pre {{toolName}} patria do input: {"toolName": "{{toolName}}", "input": { ... }}.',

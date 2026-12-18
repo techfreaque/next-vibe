@@ -57,6 +57,14 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} इस थ्रेड में उपलब्ध नहीं है। अपनी टूल सूची के टूल सीधे कॉल करें।",
         },
+        toolNotInSkill: {
+          title:
+            "{{toolName}}, {{skill}} स्किल की टूल सूची में नहीं है। अपनी टूल सूची के टूल सीधे कॉल करें। किसी दूसरे स्किल में यह हो सकता है।",
+        },
+        toolNotInRun: {
+          title:
+            "{{toolName}} इस रन की टूल सूची में नहीं है। अपनी टूल सूची के टूल सीधे कॉल करें।",
+        },
         emptyInput: {
           title:
             '{{error}} आपकी कॉल में कोई इनपुट नहीं गया। {{toolName}} के आर्ग्युमेंट input के अंदर रखें: {"toolName": "{{toolName}}", "input": { ... }}।',

@@ -33,6 +33,8 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CONTACT_FORM_ALIAS } from "@/contact/constants";
+
 import type { ChatModelId } from "../ai-stream/models";
 import { FOLDER_DENIED_TOOL_IDS } from "../chat/config";
 import {
@@ -62,6 +64,14 @@ const HOUSEKEEPING_TOOL_IDS: readonly string[] = [
   TOOL_HELP_ALIAS,
   AWAIT_TASK_ALIAS,
 ];
+
+/**
+ * Tools every skill may call through an availableTools restriction, always
+ * behind the user's confirmation, unless explicitly denied. Reaching support
+ * must never depend on which skill a thread runs (T-146: uncensored-coder's
+ * whitelist refused contact-form; the user had to start a new thread).
+ */
+const CONFIRMED_EVERYWHERE_TOOL_IDS: readonly string[] = [CONTACT_FORM_ALIAS];
 
 /** A normalized tool config entry (requiresConfirmation always boolean). */
 type NormalizedTools = Array<{
@@ -320,6 +330,21 @@ export async function resolveAgentContext(
           )
         ) {
           availableTools.push({ toolId, requiresConfirmation: false });
+        }
+      }
+      // Only a skill/favorite whitelist gets them: a request override
+      // (ai-run, headless callers) is the caller's own explicit list and has
+      // no confirmation UI behind it.
+      for (const toolId of hasAvailableOverride
+        ? []
+        : CONFIRMED_EVERYWHERE_TOOL_IDS) {
+        if (
+          !deniedToolIds.has(toolId) &&
+          !availableTools.some(
+            (tool) => getPreferredName(tool.toolId) === toolId,
+          )
+        ) {
+          availableTools.push({ toolId, requiresConfirmation: true });
         }
       }
     }

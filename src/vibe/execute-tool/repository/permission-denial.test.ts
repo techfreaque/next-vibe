@@ -7,7 +7,10 @@
 import "server-only";
 
 import { expect, it, spyOn } from "bun:test";
-import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
@@ -87,4 +90,117 @@ it("keeps the warning for platform-instructed tools and non-AI callers", async (
     warned: true,
     success: false,
   });
+});
+
+it("names the skill whose whitelist missed, so a later skill does not repeat the refusal (T-146)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const permissions = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({
+    availableTools: [{ toolId: "web-search", requiresConfirmation: false }],
+    deniedToolIds: new Set(),
+  });
+  try {
+    const toolExecutionContext = {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      skillId: "uncensored-coder__deepseek",
+    };
+    const blocked = await ExecuteToolGuards.preflight({
+      ctx: {
+        toolName: "run_code",
+        user,
+        locale: defaultLocale,
+        logger,
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext,
+        platform: Platform.AI,
+      },
+      callbackMode: null,
+      instanceId: undefined,
+      input: {},
+    });
+    expect(blocked?.success).toBe(false);
+    expect(blocked && !blocked.success ? blocked.message : "").toBe(
+      aiTranslation
+        .scopedT(defaultLocale)
+        .t("executeTool.post.errors.toolNotInSkill.title", {
+          toolName: "run_code",
+          skill: "uncensored-coder",
+        }),
+    );
+  } finally {
+    permissions.mockRestore();
+  }
+});
+
+it("names the run-level list and its tool ids in the refusal row", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const permissions = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({
+    availableTools: [
+      { toolId: "web-search", requiresConfirmation: false },
+      { toolId: "cortex-read", requiresConfirmation: false },
+    ],
+    deniedToolIds: new Set(),
+    availableToolsSource: "run",
+  });
+  try {
+    const blocked = await ExecuteToolGuards.preflight({
+      ctx: {
+        toolName: "cortex-list",
+        user,
+        locale: defaultLocale,
+        logger,
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext: {
+          ...makeHeadlessContext(undefined, undefined, "UTC"),
+          skillId: "thea",
+        },
+        platform: Platform.AI,
+      },
+      callbackMode: null,
+      instanceId: undefined,
+      input: {},
+    });
+    expect(blocked && !blocked.success ? blocked.message : "").toBe(
+      aiTranslation
+        .scopedT(defaultLocale)
+        .t("executeTool.post.errors.toolNotInRun.title", {
+          toolName: "cortex-list",
+        }),
+    );
+    const row = warn.mock.calls.find(([message]) => message === DENIAL_WARNING);
+    expect(row?.[1]).toMatchObject({
+      whitelistSource: "run",
+      allowedToolIds: ["web-search", "cortex-read"],
+    });
+  } finally {
+    permissions.mockRestore();
+  }
+});
+
+it("resolves the list source: run override, then skill", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const base = {
+    favoriteId: undefined,
+    skillId: "research-agent",
+    user,
+    rootFolderId: DefaultFolderId.BACKGROUND,
+    logger,
+    applyAiPreferences: false,
+  };
+  const run = await ExecuteToolGuards.resolveToolPermissions({
+    ...base,
+    availableToolsOverride: [
+      { toolId: "web-search", requiresConfirmation: false },
+    ],
+  });
+  expect(run.availableToolsSource).toBe("run");
+  const skill = await ExecuteToolGuards.resolveToolPermissions(base);
+  expect(skill.availableToolsSource).toBe("skill");
 });

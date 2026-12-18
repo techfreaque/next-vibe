@@ -129,6 +129,7 @@ import {
 } from "../intake/messages";
 import { emitStreamFinished } from "../revival/revival";
 import { runConfirmationsPhase } from "./confirmations-phase";
+import { dropFavoriteForOtherSkill } from "./favorite-skill-match";
 import { runModelCreditPhase } from "./model-credit-phase";
 
 /**
@@ -1084,12 +1085,18 @@ async function prepareAiStream(
   }
 
   // ── Load favorite ONCE for all downstream resolution
-  const resolvedFavoriteConfig = await loadFavoriteOnce(
+  const loadedFavoriteConfig = await loadFavoriteOnce(
     userId,
     data.favoriteConfig,
     params.favoriteIdOverride,
     logger,
   );
+  const resolvedFavoriteConfig = dropFavoriteForOtherSkill({
+    favorite: loadedFavoriteConfig,
+    turnSkill: data.skill,
+    favoriteIdOverride: params.favoriteIdOverride,
+    logger,
+  });
 
   // ONE skill/favorite context resolution (skills domain) for the three
   // cascade resolutions below (compact trigger, tool config, bridge models).
