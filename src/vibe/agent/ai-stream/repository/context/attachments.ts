@@ -20,12 +20,16 @@ const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
 > = { [ApiProvider.NANO_GPT]: 2 };
 
 // Venice Qwen 3.6 Plus and Kimi K3.1 Pro Obliteratus reject requests with
-// more than 10 native image parts (prod 2026-12-15 and 2026-12-16).
+// more than 10 native image parts (prod 2026-12-15 and 2026-12-16). The
+// NanoGPT route of the same Kimi answers 400 image_input_limit_exceeded
+// ("A maximum of 10 image inputs is allowed per request", prod 2026-12-18:
+// three turns of one thread with 15-18 images failed).
 const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
   Partial<Record<string, number>>
 > = {
   [`${ApiProvider.VENICE_AI}:qwen-3-6-plus`]: 10,
   [`${ApiProvider.VENICE_AI}:obliteratus-kimi-k3-1-pro`]: 10,
+  [`${ApiProvider.NANO_GPT}:obliteratus/kimi-k3.1-pro-obliterated`]: 10,
 };
 
 /**

@@ -457,12 +457,16 @@ it.each([ApiProvider.NANO_GPT, ApiProvider.AIMLAPI])(
   },
 );
 
-it.each(["qwen-3-6-plus", "obliteratus-kimi-k3-1-pro"])(
-  "keeps the newest 10 images native across a Venice %s request",
-  async (providerModel) => {
+it.each([
+  [ApiProvider.VENICE_AI, "qwen-3-6-plus"],
+  [ApiProvider.VENICE_AI, "obliteratus-kimi-k3-1-pro"],
+  [ApiProvider.NANO_GPT, "obliteratus/kimi-k3.1-pro-obliterated"],
+])(
+  "keeps the newest 10 images native across a %s %s request",
+  async (provider, providerModel) => {
     const model = chatModelOptionsPool.find(
       (option) =>
-        option.apiProvider === ApiProvider.VENICE_AI &&
+        option.apiProvider === provider &&
         option.providerModel === providerModel,
     );
     expect(model).toBeDefined();
