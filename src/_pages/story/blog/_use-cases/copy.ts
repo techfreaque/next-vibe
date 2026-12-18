@@ -45,6 +45,8 @@ export function buildUseCaseParams(
     model: subjectModelName(subject),
     kimiContext: formatContext(kimiContext),
     deepseekUncensored: chatModelDefinitions[DEEPSEEK_UNCENSORED].name,
+    glmRoleplay: chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_ROLEPLAY].name,
+    qwenRoleplay: chatModelDefinitions[ChatModelId.QWEN4_ROLEPLAY].name,
     deepseekContext: formatContext(deepseekContext),
     reasoningContext: formatContext(
       Math.min(kimiContext, contextWindow(ChatModelId.GLM_5_3_UNCENSORED)),

@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Roleplay AI bez cenzury: zero odmów, wypróbuj za darmo",
     description:
-      "Graj w roleplay AI bez cenzury i bez odmów w przeglądarce. Porównaj Venice Role Play, DeepSeek, UncensoredLM i Artemis pod kątem pamięci i ceny. Bez konta.",
+      "Graj w roleplay AI bez cenzury i bez odmów w przeglądarce. Porównaj modele bez cenzury: pamięć, głos postaci i cena. Bez konta.",
     category: "Poradnik",
     imageAlt: "{{appName}}: roleplay AI bez cenzury",
     keywords:
-      "roleplay AI bez cenzury, roleplay AI bez filtra, alternatywa dla Character AI, Character AI bez filtra, czat AI bez cenzury, AI bez cenzury, roleplay AI NSFW, czat z postacią AI, mroczny roleplay AI, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "roleplay AI bez cenzury, roleplay AI bez filtra, alternatywa dla Character AI, Character AI bez filtra, czat AI bez cenzury, AI bez cenzury, roleplay AI NSFW, czat z postacią AI, mroczny roleplay AI, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title:
       "Roleplay AI bez cenzury. Historia idzie tam, gdzie ją poprowadzisz.",
     subtitle:
-      "Modele do roleplayu bez cenzury obok tych z głównego nurtu, na jednym saldzie w {{appName}}. Który trzyma postać, który pamięta całą kampanię, ile kosztuje jedna odpowiedź.",
+      "{{uncensoredCount}} modeli do roleplayu bez cenzury obok tych z głównego nurtu, na jednym saldzie w {{appName}}. Który trzyma postać, który pamięta całą kampanię, ile kosztuje jedna odpowiedź.",
   },
   intro: {
     lead: "Scena się rozkręcała. I nagle twoja postać wychodzi z historii, żeby ci powiedzieć, że nie może kontynuować. Złoczyńca, który przeprasza. Horror, który zamienia się w komunikat o bezpieczeństwie. Romans, który za każdym razem urywa się w pół zdania. Na Character.AI i w większości chatbotów ostatnie zdanie pisze filtr, a nie ty.",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Mroczne i bez tabu, własny światopogląd",
-    artemis: "Dostrojony do roleplayu, długa pamięć, tani",
+    glmRoleplay: "Dostrojony do roleplayu, ogromna pamięć",
     veniceRoleplay: "Trenowany, by trzymać głos postaci",
     deepseekFlash: "Sprytne fabuły, ogromna pamięć",
     glmFlash: "Szybki i tani, czyta obrazy",
@@ -73,11 +73,11 @@ export const translations: typeof enTranslations = {
     intro: "Zacznij od sceny, którą chcesz napisać.",
     dark: {
       title: "Mroczne, bez tabu, dosłowne",
-      body: "{{ownName}} prowadzi: żadnych złagodzonych scen, żadnych nagłych kazań. Jego ograniczenie to pamięć: tokeny: {{ownContext}}, czyli ok. {{ownPages}} stron, więc długie kampanie gubią pierwsze rozdziały. Artemis to model dostrojony do roleplayu, który pisze grimdark i dosłowne sceny bez owijania, z dużo większą pamięcią.",
+      body: "{{ownName}} prowadzi: żadnych złagodzonych scen, żadnych nagłych kazań. Jego ograniczenie to pamięć: tokeny: {{ownContext}}, czyli ok. {{ownPages}} stron, więc długie kampanie gubią pierwsze rozdziały. {{tuneName}} został dostrojony do roleplayu, niczego nie odmawia i mieści {{tuneContext}} tokenów, czyli ok. {{tunePages}} stron.",
     },
     long: {
       title: "Długie kampanie",
-      body: "Kiedy historia trwa tygodniami. Te modele trzymają wczesne sceny w zasięgu. DeepSeek V4.1 Flash Uncensored dokłada prawdziwe rozumowanie do fabuł z wieloma wątkami. {{roleplayName}} trzyma głos postaci w oknie {{roleplayContext}} tokenów.",
+      body: "Kiedy historia trwa tygodniami. Te modele trzymają wczesne sceny w zasięgu. {{longPlotName}} dokłada prawdziwe rozumowanie do fabuł z wieloma wątkami. {{roleplayName}} trzyma głos postaci w oknie {{roleplayContext}} tokenów.",
     },
     cheap: {
       title: "Tanio, na dużą skalę",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Czy jest czat do roleplayu AI bez cenzury?",
-      a: "Tak. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: {{ownName}}, Artemis, Venice Role Play i inne. Bez odmów, bez wykładów, bez wychodzenia z roli. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
+      a: "Tak. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: {{ownName}}, {{tuneName}}, {{roleplayName}} i inne. Bez odmów, bez wykładów, bez wychodzenia z roli. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
     },
     free: {
       q: "Czy roleplay AI bez cenzury jest darmowy?",

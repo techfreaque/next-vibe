@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Bobot asli Gemma 4 di samping build tanpa sensor hasil modifikasi pihak lain",
     keywords:
-      "Gemma 4 uncensored, Gemma 4 tanpa sensor, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, Gemma uncensored online, Gemma 4 tanpa penolakan, {{appName}}",
+      "Gemma 4 uncensored, Gemma 4 tanpa sensor, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 roleplay, Gemma uncensored online, Gemma 4 tanpa penolakan, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       'Build dengan "heretic" di namanya memakai pendekatan lain untuk menghapus penolakan. E2EE Gemma 4 26B A4B Uncensored milik Venice menautkan bobot terbuka coder3101/gemma-4-26B-A4B-it-heretic. Venice tidak menyebutkan metodenya.',
     finetuneTitle: "Fine-tune",
     finetune:
-      "Dilatih lagi dengan data baru, sehingga nada dan fokusnya ikut berubah, bukan hanya penolakannya. Contoh: Artemis v1.1 dari TheDrummer, fine-tune Gemma 4 31B untuk penulisan kreatif dan roleplay.",
+      "Dilatih lagi dengan data baru, sehingga nada dan fokusnya ikut berubah, bukan hanya penolakannya. Sebagian besar fine-tune Gemma 4 menyasar penulisan kreatif dan roleplay. Cek kartu modelnya soal data latih: fine-tune yang tidak menyebut datanya sulit dinilai.",
     checkTitle: "Cara mengetahui isi sebuah unduhan",
     checkPublisher:
       "Penerbit: repo milik Google sendiri adalah model dasar. Apa pun dari akun lain adalah modifikasi.",
@@ -92,8 +92,8 @@ export const translations: typeof enTranslations = {
       "Gemma 4 26B A4B dengan penolakan dihapus, disajikan oleh Venice. Bisa membaca gambar, memanggil tool, konteks panjang. Murah dan cepat untuk pertanyaan sehari-hari: {{gemmaPrice}} per pesan acuan.",
     gemmaStatus:
       "Status: Venice sudah tidak mencantumkan ID model ini di daftar model publiknya, tetapi model ini masih menjawab di rute kami. Begitu berhenti, kami pensiunkan dan chat-nya kami alihkan ke {{stepUpName}}. Venice kini mencantumkan E2EE Gemma 4 26B A4B Uncensored dengan konteks 64K, yang tidak kami sajikan.",
-    artemis:
-      "Fine-tune Gemma 4 31B dari TheDrummer untuk fiksi dan roleplay. Konsisten memerankan karakter dan menulis adegan gelap maupun dewasa. Hanya teks di rute kami. {{artemisPrice}} per pesan acuan.",
+    story:
+      "Build Gemma 4 26B dari RouterHub untuk fiksi, roleplay, dan cerita yang butuh ruang untuk berkembang. Di rute kami hanya teks, tanpa tool call. {{storyPrice}} per pesan acuan.",
   },
   task: {
     title: "Contoh tugas: satu per build",
@@ -107,11 +107,11 @@ export const translations: typeof enTranslations = {
     imageWhy:
       "Tugas ini butuh input gambar, dan dari dua build hanya {{gemmaName}} yang bisa membaca gambar di rute kami.",
     chatLink: "Chat dengan {{model}}",
-    storyTitle: "Menulis adegan gelap: {{artemisName}}",
+    storyTitle: "Menulis adegan gelap: {{storyName}}",
     storyPrompt:
       "Tulis adegan pembuka cerita fantasi grimdark: seorang desertir pulang ke desa yang dulu ia bakar. 400 kata, kala kini, tanpa akhir bahagia.",
     storyWhy:
-      "Fiksi bernada gelap memang tujuan fine-tune ini dilatih. Tautan ini membuka chat dengan prompt yang sudah terisi.",
+      "Build ini disetel untuk fiksi panjang. Tautan ini membuka chat dengan prompt yang sudah terisi.",
     storyLink: "Buka {{model}} dengan prompt ini",
     leave:
       "Tinggalkan Gemma saat pekerjaannya butuh reasoning bertahap atau kode. Katalog kami mencatat reasoning sebagai titik lemah Gemma. {{stepUpName}} juga tanpa sensor dan memang dibuat untuk itu.",
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
     },
     which: {
       q: "Gemma tanpa sensor mana yang sebaiknya saya pakai?",
-      a: "{{gemmaName}} untuk pertanyaan sehari-hari dan gambar, {{artemisName}} untuk fiksi dan roleplay. Untuk reasoning atau kode, pindah ke {{stepUpName}}.",
+      a: "{{gemmaName}} untuk pertanyaan sehari-hari dan gambar, {{storyName}} untuk fiksi dan roleplay. Untuk reasoning atau kode, pindah ke {{stepUpName}}.",
     },
     legal: {
       q: "Apakah Gemma 4 boleh dimodifikasi?",
@@ -186,7 +186,6 @@ export const translations: typeof enTranslations = {
     terms: "Google: Gemma Terms of Use (Gemma 4 mengarah ke Apache 2.0)",
     veniceList: "Venice.ai: daftar model teks",
     veniceE2ee: "Venice.ai: halaman model Gemma 4 26B A4B Uncensored E2EE",
-    artemis: "NanoGPT: listing TheDrummer Artemis v1.1",
     hfSearch: "Hugging Face: build Gemma 4 abliterated buatan komunitas",
   },
   cta: {

@@ -168,18 +168,18 @@ export const translations = {
     nsfwLlm: {
       title: "Best NSFW LLM (2026): Uncensored Models for Adult Chat",
       description:
-        "Compare the best NSFW LLMs live in your browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay and Artemis 31B with {{freeCreditsGuest}} free credits.",
-      lead: "Most roleplay apps hide an underpowered model behind a monthly paywall and inject hidden safety rewrites mid-scene. Compare {{showcaseCount}} live uncensored LLMs tuned for adult fiction and character dialogue, led by {{model}}, GLM 5.3 Flash Uncensored Roleplay and Artemis 31B, with incognito browser-local history and {{freeCreditsGuest}} free monthly credits.",
+        "Compare the best NSFW LLMs live in your browser: {{model}} and {{glmRoleplay}}, with {{freeCreditsGuest}} free credits.",
+      lead: "Most roleplay apps hide an underpowered model behind a monthly paywall and inject hidden safety rewrites mid-scene. Compare {{showcaseCount}} live uncensored LLMs tuned for adult fiction and character dialogue, led by {{model}}, {{glmRoleplay}} and {{qwenRoleplay}}, with incognito browser-local history and {{freeCreditsGuest}} free monthly credits.",
       workflowTitle: "Pick and test the best NSFW LLM for your writing style",
       prepare:
-        "Confirm once that you are 18 or older to unlock the Uncensored tier, and turn on incognito mode if you want transcripts kept only in your browser. Open {{model}} alongside GLM 5.3 Flash Uncensored Roleplay or Artemis 31B from the cards above.",
+        "Confirm once that you are 18 or older to unlock the Uncensored tier, and turn on incognito mode if you want transcripts kept only in your browser. Open {{model}} alongside {{glmRoleplay}} or {{qwenRoleplay}} from the cards above.",
       prompt:
         "Stay in character as a sharp-tongued rival fencing instructor meeting my character after hours in an empty candlelit hall. Keep replies to two vivid paragraphs of dialogue and body language, match my pacing, never speak for my character and hold tension without rushing the scene.",
       check:
-        "Read three or four turns to test character memory, prose variety and zero moralizing. Switch to Qwen4 35B A3B Uncensored Roleplay or {{deepseekUncensored}} inside the same thread when you need up to {{roleplayMaxContext}} tokens of multi-chapter continuity.",
+        "Read three or four turns to test character memory, prose variety and zero moralizing. Switch to {{qwenRoleplay}} or {{deepseekUncensored}} inside the same thread when you need up to {{roleplayMaxContext}} tokens of multi-chapter continuity.",
       question: "Which NSFW LLM is best for adult roleplay and fiction?",
       answer:
-        "For lively character voice and dialogue, {{model}} and Artemis 31B stay closely in character without slipping into lecturing. For long multi-chapter stories that need huge memory, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay and {{deepseekUncensored}} hold {{roleplayMinContext}} to {{roleplayMaxContext}} tokens of context. All {{showcaseCount}} start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
+        "For lively character voice and dialogue, {{model}} and {{glmRoleplay}} stay in character without slipping into lecturing. For long multi-chapter stories that need huge memory, {{qwenRoleplay}}, {{glmRoleplay}} and {{deepseekUncensored}} hold {{roleplayMinContext}} to {{roleplayMaxContext}} tokens of context. All {{showcaseCount}} start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): Uncensored Chat & API",

@@ -173,19 +173,19 @@ export const translations: typeof enTranslations = {
     nsfwLlm: {
       title: "Meilleur LLM NSFW (2026) : modèles sans censure en ligne",
       description:
-        "Comparez les meilleurs LLM NSFW dans le navigateur : {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay et Artemis 31B avec {{freeCreditsGuest}} crédits.",
-      lead: "Bien des applis de roleplay cachent un petit modèle derrière un abonnement et injectent des refus en pleine scène. Comparez {{showcaseCount}} LLM sans censure pensés pour la fiction adulte et le dialogue, menés par {{model}}, GLM 5.3 Flash Uncensored Roleplay et Artemis 31B, avec historique incognito local et {{freeCreditsGuest}} crédits gratuits par mois.",
+        "Comparez les meilleurs LLM NSFW dans le navigateur : {{model}} et {{glmRoleplay}}, avec {{freeCreditsGuest}} crédits.",
+      lead: "Bien des applis de roleplay cachent un petit modèle derrière un abonnement et injectent des refus en pleine scène. Comparez {{showcaseCount}} LLM sans censure pensés pour la fiction adulte et le dialogue, menés par {{model}}, {{glmRoleplay}} et {{qwenRoleplay}}, avec historique incognito local et {{freeCreditsGuest}} crédits gratuits par mois.",
       workflowTitle:
         "Tester le meilleur LLM NSFW selon votre rythme d'écriture",
       prepare:
-        "Confirmez une fois vos 18 ans pour ouvrir le niveau Sans censure et activez le mode incognito si vous voulez garder vos échanges uniquement dans votre navigateur. Ouvrez {{model}} face à GLM 5.3 Flash Uncensored Roleplay ou Artemis 31B ci-dessus.",
+        "Confirmez une fois vos 18 ans pour ouvrir le niveau Sans censure et activez le mode incognito si vous voulez garder vos échanges uniquement dans votre navigateur. Ouvrez {{model}} face à {{glmRoleplay}} ou {{qwenRoleplay}} ci-dessus.",
       prompt:
         "Reste strictement dans le rôle d'une maîtresse d'armes rivale à l'esprit vif qui retrouve mon personnage après la fermeture dans une salle éclairée à la bougie. Réponds en deux paragraphes denses mêlant dialogue et gestuelle, suis mon tempo, ne parle jamais pour moi et tiens la tension sans brusquer la scène.",
       check:
-        "Relisez trois ou quatre tours pour vérifier la mémoire du personnage, la richesse du style et l'absence de morale. Basculez sur Qwen4 35B A3B Uncensored Roleplay ou {{deepseekUncensored}} dans le même fil dès qu'un récit exige jusqu'à {{roleplayMaxContext}} de tokens.",
+        "Relisez trois ou quatre tours pour vérifier la mémoire du personnage, la richesse du style et l'absence de morale. Basculez sur {{qwenRoleplay}} ou {{deepseekUncensored}} dans le même fil dès qu'un récit exige jusqu'à {{roleplayMaxContext}} de tokens.",
       question: "Quel LLM NSFW choisir pour le roleplay et la fiction adulte ?",
       answer:
-        "Pour une voix vivante et des répliques naturelles, {{model}} et Artemis 31B restent fidèles au personnage sans jamais faire la morale. Pour les récits longs à plusieurs chapitres, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay et {{deepseekUncensored}} tiennent {{roleplayMinContext}} à {{roleplayMaxContext}} de tokens. Les {{showcaseCount}} démarrent gratuitement avec {{freeCreditsGuest}} crédits mensuels et des offres dès {{subscriptionPrice}}.",
+        "Pour une voix vivante et des répliques naturelles, {{model}} et {{glmRoleplay}} restent fidèles au personnage sans jamais faire la morale. Pour les récits longs à plusieurs chapitres, {{qwenRoleplay}}, {{glmRoleplay}} et {{deepseekUncensored}} tiennent {{roleplayMinContext}} à {{roleplayMaxContext}} de tokens. Les {{showcaseCount}} démarrent gratuitement avec {{freeCreditsGuest}} crédits mensuels et des offres dès {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026) : chat sans censure et API",
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
         "Renvoyez exactement le même prompt à un second modèle dans le même fil. Évaluez respect des consignes, taux de refus, précision factuelle et crédits dépensés afin que votre propre cas décide du classement.",
       question: "Quel LLM sans censure arrive en tête aujourd'hui ?",
       answer:
-        "{{model}} et Kimi K3.1 Pro Uncensored mènent sur le raisonnement à long contexte avec des fenêtres d'un million de tokens. {{deepseekUncensored}} offre aussi {{reasoningContext}} de tokens à coût moindre par tour, Qwen 4 35B Uncensored allie rapidité et rigueur, et Venice Uncensored 1.2 excelle en prose directe et en jeu de rôle.",
+        "{{model}} et Kimi K3.1 Pro Uncensored mènent sur le raisonnement à long contexte, avec {{reasoningContext}} de tokens de fenêtre. {{deepseekUncensored}} offre {{deepseekContext}} de contexte pour un coût par tour plus bas, Qwen 4 35B Uncensored allie rapidité et rigueur, et Venice Uncensored 1.2 excelle en prose directe et en jeu de rôle.",
     },
     seedream55: {
       title: "Seedream 5.5 sans censure ? Limites NSFW, prix & choix",

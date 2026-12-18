@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Oryginalne wagi Gemma 4 obok niezależnie zmienionych buildów bez cenzury",
     keywords:
-      "Gemma 4 bez cenzury, Gemma bez cenzury, Gemma 4 uncensored, abliterowana Gemma 4, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, Gemma bez cenzury online, Gemma 4 bez odmów, {{appName}}",
+      "Gemma 4 bez cenzury, Gemma bez cenzury, Gemma 4 uncensored, abliterowana Gemma 4, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 roleplay, Gemma bez cenzury online, Gemma 4 bez odmów, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       "Buildy z „heretic” w nazwie to inny sposób usuwania odmów. E2EE Gemma 4 26B A4B Uncensored w Venice linkuje otwarte wagi coder3101/gemma-4-26B-A4B-it-heretic. Metody Venice nie podaje.",
     finetuneTitle: "Fine-tuny",
     finetune:
-      "Model trenowany dalej na nowych danych, co zmienia ton i nacisk, nie tylko odmowy. Przykład: Artemis v1.1 od TheDrummer, fine-tune Gemmy 4 31B do pisania i roleplayu.",
+      "Model trenowany dalej na nowych danych, co zmienia ton i nacisk, nie tylko odmowy. Większość fine-tune'ów Gemmy 4 celuje w pisanie i roleplay. Sprawdź na karcie modelu, na jakich danych go trenowano: jeśli autor tego nie podaje, trudno go ocenić.",
     checkTitle: "Jak sprawdzić, czym jest pobierany model",
     checkPublisher:
       "Wydawca: własne repozytoria Google to model bazowy. Wszystko z innego konta to przeróbka.",
@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
       "Gemma 4 26B A4B bez odmów, udostępniana przez Venice. Czyta obrazy, wywołuje narzędzia, długi kontekst. Tania i szybka do codziennych pytań: {{gemmaPrice}} za wiadomość referencyjną.",
     gemmaStatus:
       "Status: Venice nie wymienia już tego ID w publicznej liście modeli, ale przez nasze połączenie model nadal odpowiada. Gdy przestanie, wycofamy go i przekierujemy jego czaty do {{stepUpName}}. Venice wymienia teraz E2EE Gemma 4 26B A4B Uncensored z kontekstem 64K, którego nie oferujemy.",
-    artemis:
-      "Fine-tune Gemmy 4 31B od TheDrummer do fikcji i roleplayu. Trzyma się postaci i pisze mroczne sceny oraz treści dla dorosłych. U nas tylko tekst. {{artemisPrice}} za wiadomość referencyjną.",
+    story:
+      "Wersja Gemmy 4 26B od RouterHub do fikcji, roleplayu i historii, które potrzebują miejsca, żeby się rozwinąć. U nas tylko tekst, bez wywołań narzędzi. {{storyPrice}} za wiadomość referencyjną.",
   },
   task: {
     title: "Przykład: jedno zadanie na build",
@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
     imageWhy:
       "Zadanie wymaga obrazu na wejściu, a z dwóch buildów obrazy u nas czyta tylko {{gemmaName}}.",
     chatLink: "Czatuj z {{model}}",
-    storyTitle: "Napisz mroczną scenę: {{artemisName}}",
+    storyTitle: "Napisz mroczną scenę: {{storyName}}",
     storyPrompt:
       "Napisz scenę otwierającą opowieść grimdark fantasy: dezerter wraca do wioski, którą kiedyś spalił. 400 słów, czas teraźniejszy, bez szczęśliwego zakończenia.",
     storyWhy:
-      "Fikcja w mrocznym tonie to dokładnie to, do czego trenowano ten fine-tune. Link otwiera czat z wpisanym promptem.",
+      "Długa fikcja to dokładnie to, do czego dostrojono tę wersję. Link otwiera czat z wpisanym promptem.",
     storyLink: "Otwórz {{model}} z tym promptem",
     leave:
       "Zrezygnuj z Gemmy, gdy zadanie wymaga wieloetapowego rozumowania albo kodu. Nasz katalog wskazuje rozumowanie jako słaby punkt Gemmy. {{stepUpName}} też jest bez cenzury i zbudowany do tego.",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     },
     which: {
       q: "Którą nieocenzurowaną Gemmę wybrać?",
-      a: "{{gemmaName}} do codziennych pytań i obrazów, {{artemisName}} do fikcji i roleplayu. Do rozumowania lub kodu przejdź na {{stepUpName}}.",
+      a: "{{gemmaName}} do codziennych pytań i obrazów, {{storyName}} do fikcji i roleplayu. Do rozumowania lub kodu przejdź na {{stepUpName}}.",
     },
     legal: {
       q: "Czy wolno modyfikować Gemmę 4?",
@@ -185,7 +185,6 @@ export const translations: typeof enTranslations = {
     terms: "Google: warunki korzystania z Gemmy (Gemma 4 odsyła do Apache 2.0)",
     veniceList: "Venice.ai: lista modeli tekstowych",
     veniceE2ee: "Venice.ai: strona modelu Gemma 4 26B A4B Uncensored E2EE",
-    artemis: "NanoGPT: wpis TheDrummer Artemis v1.1",
     hfSearch: "Hugging Face: społecznościowe abliterowane buildy Gemmy 4",
   },
   cta: {

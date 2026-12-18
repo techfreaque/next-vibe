@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "अनसेंसर्ड AI रोलप्ले: बिना इनकार, ब्राउज़र में फ्री आज़माएँ",
     description:
-      "बिना किसी इनकार के ब्राउज़र में अनसेंसर्ड AI रोलप्ले। Venice Role Play, DeepSeek, UncensoredLM और Artemis की मेमोरी व कीमत देखें। बिना अकाउंट शुरू करें।",
+      "बिना किसी इनकार के ब्राउज़र में अनसेंसर्ड AI रोलप्ले। अनसेंसर्ड मॉडलों की मेमोरी, किरदार की आवाज़ और कीमत एक साथ देखें। बिना अकाउंट शुरू करें।",
     category: "गाइड",
     imageAlt: "{{appName}}: अनसेंसर्ड AI रोलप्ले",
     keywords:
-      "बिना फ़िल्टर AI रोलप्ले, Character AI विकल्प, बिना फ़िल्टर Character AI, अनसेंसर्ड AI रोलप्ले, बिना फ़िल्टर AI चैट, NSFW AI रोलप्ले, डार्क रोलप्ले AI, AI roleplay without filter, Character AI alternative, uncensored AI roleplay, AI character chat uncensored, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "बिना फ़िल्टर AI रोलप्ले, Character AI विकल्प, बिना फ़िल्टर Character AI, अनसेंसर्ड AI रोलप्ले, बिना फ़िल्टर AI चैट, NSFW AI रोलप्ले, डार्क रोलप्ले AI, AI roleplay without filter, Character AI alternative, uncensored AI roleplay, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "डार्क और टैबू, अपना नज़रिया",
-    artemis: "रोलप्ले फ़ाइन-ट्यून, लंबी मेमोरी, सस्ता",
+    glmRoleplay: "रोलप्ले के लिए फ़ाइन-ट्यून, बहुत बड़ी मेमोरी",
     veniceRoleplay: "किरदार की आवाज़ बनाए रखने के लिए ट्यून किया गया",
     deepseekFlash: "स्मार्ट प्लॉट, बहुत बड़ी मेमोरी",
     glmFlash: "तेज़ और सस्ता, इमेज पढ़ता है",
@@ -72,11 +72,11 @@ export const translations: typeof enTranslations = {
     intro: "उस सीन से शुरू करें जो आप लिखना चाहते हैं।",
     dark: {
       title: "डार्क, टैबू और एक्सप्लिसिट",
-      body: "यहाँ {{ownName}} सबसे आगे है: न नरम किए सीन, न अचानक नैतिक टिप्पणी। इसकी सीमा मेमोरी है: {{ownContext}} टोकन, लगभग {{ownPages}} पेज, इसलिए लंबे कैंपेन में शुरुआती चैप्टर छूट जाते हैं। Artemis एक रोलप्ले फ़ाइन-ट्यून है जो ग्रिमडार्क और एक्सप्लिसिट सीन सीधे लिखता है, और इसकी मेमोरी कहीं ज़्यादा है।",
+      body: "यहाँ {{ownName}} सबसे आगे है: न नरम किए सीन, न अचानक नैतिक टिप्पणी। इसकी सीमा मेमोरी है: {{ownContext}} टोकन, लगभग {{ownPages}} पेज, इसलिए लंबे कैंपेन में शुरुआती चैप्टर छूट जाते हैं। {{tuneName}} रोलप्ले के लिए फ़ाइन-ट्यून है, किसी सीन से मना नहीं करता और {{tuneContext}} टोकन याद रखता है, यानी लगभग {{tunePages}} पेज।",
     },
     long: {
       title: "लंबे कैंपेन",
-      body: "जब कहानी हफ़्तों चलती है। ये शुरुआती सीन पहुँच में रखते हैं। DeepSeek V4.1 Flash Uncensored कई हिस्सों वाले प्लॉट के लिए असली रीज़निंग जोड़ता है। {{roleplayName}} {{roleplayContext}} टोकन तक किरदार की आवाज़ बनाए रखता है।",
+      body: "जब कहानी हफ़्तों चलती है। ये शुरुआती सीन पहुँच में रखते हैं। {{longPlotName}} कई हिस्सों वाले प्लॉट के लिए असली रीज़निंग जोड़ता है। {{roleplayName}} {{roleplayContext}} टोकन तक किरदार की आवाज़ बनाए रखता है।",
     },
     cheap: {
       title: "सस्ता, ज़्यादा इस्तेमाल के लिए",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     title: "अक्सर पूछे जाने वाले सवाल",
     exists: {
       q: "क्या कोई अनसेंसर्ड AI रोलप्ले चैट है?",
-      a: "हाँ। {{appName}} पर फ़िक्शन के लिए बने अनसेंसर्ड मॉडल चलते हैं: {{ownName}}, Artemis, Venice Role Play और भी। न इनकार, न भाषण, न किरदार टूटना। एक बार 18+ कन्फ़र्म करने पर ये खुल जाते हैं।",
+      a: "हाँ। {{appName}} पर फ़िक्शन के लिए बने अनसेंसर्ड मॉडल चलते हैं: {{ownName}}, {{tuneName}}, {{roleplayName}} और कई दूसरे। न इनकार, न भाषण, न किरदार टूटना। एक बार 18+ कन्फ़र्म करने पर ये खुल जाते हैं।",
     },
     free: {
       q: "क्या अनसेंसर्ड AI रोलप्ले फ़्री है?",

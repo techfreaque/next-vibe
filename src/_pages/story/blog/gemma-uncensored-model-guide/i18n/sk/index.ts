@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Pôvodné váhy Gemma 4 vedľa necenzurovaných buildov upravených tretími stranami",
     keywords:
-      "Gemma 4 bez cenzúry, Gemma bez cenzúry, Gemma 4 uncensored, Gemma 4 abliterovaná, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, Gemma bez cenzúry online, Gemma 4 bez odmietania, {{appName}}",
+      "Gemma 4 bez cenzúry, Gemma bez cenzúry, Gemma 4 uncensored, Gemma 4 abliterovaná, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 roleplay, Gemma bez cenzúry online, Gemma 4 bez odmietania, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       "Buildy s „heretic“ v názve sú ďalší spôsob, ako odstrániť odmietanie. E2EE Gemma 4 26B A4B Uncensored na Venice odkazuje na otvorené váhy coder3101/gemma-4-26B-A4B-it-heretic. Metódu Venice neuvádza.",
     finetuneTitle: "Dotrénované",
     finetune:
-      "Model sa ďalej trénuje na nových dátach, čo mení tón a zameranie, nielen odmietanie. Príklad: Artemis v1.1 od TheDrummer, fine-tune Gemma 4 31B na tvorivé písanie a rolové hry.",
+      "Model sa ďalej trénuje na nových dátach, čo mení tón a zameranie, nielen odmietanie. Väčšina fine-tunov Gemma 4 mieri na tvorivé písanie a rolové hry. Na karte modelu si over, na akých dátach sa trénoval: ak to autor neuvádza, ťažko ho posúdiť.",
     checkTitle: "Ako zistiť, čo sťahuješ",
     checkPublisher:
       "Vydavateľ: vlastné repozitáre Google sú základný model. Všetko z iného účtu je úprava.",
@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
       "Gemma 4 26B A4B bez odmietania, poskytovaná cez Venice. Číta obrázky, volá nástroje, dlhý kontext. Lacná a rýchla na bežné otázky: {{gemmaPrice}} za referenčnú správu.",
     gemmaStatus:
       "Stav: Venice toto ID už nevedie vo verejnom zozname modelov, cez náš prístup však stále odpovedá. Keď prestane, stiahneme ho a jeho čety presmerujeme na {{stepUpName}}. Venice teraz uvádza E2EE Gemma 4 26B A4B Uncensored s kontextom 64K, ktorý neponúkame.",
-    artemis:
-      "Fine-tune Gemma 4 31B od TheDrummer na fikciu a rolové hry. Drží sa postavy a píše temné scény aj obsah pre dospelých. Cez náš prístup iba text. {{artemisPrice}} za referenčnú správu.",
+    story:
+      "Verzia Gemma 4 26B od RouterHub na fikciu, rolové hry a príbehy, ktoré potrebujú priestor. Cez náš prístup iba text, bez volania nástrojov. {{storyPrice}} za referenčnú správu.",
   },
   task: {
     title: "Príklad: jedna úloha na build",
@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
     imageWhy:
       "Úloha potrebuje obrázok na vstupe a z dvoch buildov číta obrázky cez náš prístup iba {{gemmaName}}.",
     chatLink: "Četovať s {{model}}",
-    storyTitle: "Napísať temnú scénu: {{artemisName}}",
+    storyTitle: "Napísať temnú scénu: {{storyName}}",
     storyPrompt:
       "Napíš úvodnú scénu príbehu grimdark fantasy: dezertér sa vracia do dediny, ktorú kedysi vypálil. 400 slov, prítomný čas, bez šťastného konca.",
     storyWhy:
-      "Fikcia v temnom tóne je presne to, na čo bol tento fine-tune trénovaný. Odkaz otvorí čet s vyplneným promptom.",
+      "Dlhá fikcia je presne to, na čo je táto verzia vyladená. Odkaz otvorí čet s vyplneným promptom.",
     storyLink: "Otvoriť {{model}} s týmto promptom",
     leave:
       "Opusti Gemmu, keď úloha chce viacstupňové uvažovanie alebo kód. Náš katalóg uvádza uvažovanie ako jej slabé miesto. {{stepUpName}} je tiež bez cenzúry a stavaný práve na to.",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     },
     which: {
       q: "Ktorú necenzurovanú Gemmu použiť?",
-      a: "{{gemmaName}} na bežné otázky a obrázky, {{artemisName}} na fikciu a rolové hry. Na uvažovanie alebo kód prejdi na {{stepUpName}}.",
+      a: "{{gemmaName}} na bežné otázky a obrázky, {{storyName}} na fikciu a rolové hry. Na uvažovanie alebo kód prejdi na {{stepUpName}}.",
     },
     legal: {
       q: "Smie sa Gemma 4 upravovať?",
@@ -186,7 +186,6 @@ export const translations: typeof enTranslations = {
       "Google: podmienky používania Gemmy (Gemma 4 odkazuje na Apache 2.0)",
     veniceList: "Venice.ai: zoznam textových modelov",
     veniceE2ee: "Venice.ai: stránka modelu Gemma 4 26B A4B Uncensored E2EE",
-    artemis: "NanoGPT: záznam TheDrummer Artemis v1.1",
     hfSearch: "Hugging Face: komunitné abliterované buildy Gemma 4",
   },
   cta: {

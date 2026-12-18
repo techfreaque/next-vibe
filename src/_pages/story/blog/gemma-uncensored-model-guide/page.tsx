@@ -85,10 +85,6 @@ const SOURCES = [
     url: "https://docs.venice.ai/models/gemma-4-26b-a4b-uncensored",
   },
   {
-    key: "artemis",
-    url: "https://nano-gpt.com/models/text/TheDrummer/Artemis-v1.1",
-  },
-  {
     key: "hfSearch",
     url: "https://huggingface.co/models?search=gemma-4%20abliterated",
   },
@@ -99,13 +95,13 @@ interface Props {
 }
 
 const GEMMA_ID = ChatModelId.GEMMA_4_UNCENSORED;
-const ARTEMIS_ID = ChatModelId.DRUMMER_ARTEMIS_31B;
+const STORY_ID = ChatModelId.GEMMA_4_ROUTERHUB;
 const STEP_UP_ID = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
 
-const MODEL_IDS: readonly ChatModelId[] = [GEMMA_ID, ARTEMIS_ID, STEP_UP_ID];
+const MODEL_IDS: readonly ChatModelId[] = [GEMMA_ID, STORY_ID, STEP_UP_ID];
 
 const PAIRS: readonly (readonly [ChatModelId, ChatModelId])[] = [
-  [GEMMA_ID, ARTEMIS_ID],
+  [GEMMA_ID, STORY_ID],
   [GEMMA_ID, STEP_UP_ID],
 ];
 
@@ -183,18 +179,18 @@ export async function tanstackLoader({
     loadModelRowsByIds(MODEL_IDS, locale),
     loadComparePairs(PAIRS),
   ]);
-  const artemis = pickRow(rows, [ARTEMIS_ID]);
+  const story = pickRow(rows, [STORY_ID]);
   return {
     locale,
     us: usParams(facts),
     rows,
     pairs,
     storyHref:
-      artemis === undefined
+      story === undefined
         ? null
         : chatHref(
             locale,
-            { id: ARTEMIS_ID, slug: artemis.slug, name: artemis.name },
+            { id: STORY_ID, slug: story.slug, name: story.name },
             t("task.storyPrompt"),
           ),
   };
@@ -228,9 +224,9 @@ export function TanstackPage({
   const { t } = scopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const gemma = pickRow(rows, [GEMMA_ID]);
-  const artemis = pickRow(rows, [ARTEMIS_ID]);
+  const story = pickRow(rows, [STORY_ID]);
   const stepUp = pickRow(rows, [STEP_UP_ID]);
-  const builds = [gemma, artemis].filter(
+  const builds = [gemma, story].filter(
     (row): row is UncensoredRow => row !== undefined,
   );
   const stats = {
@@ -238,8 +234,8 @@ export function TanstackPage({
     count: builds.length,
     gemmaName: gemma?.name ?? "",
     gemmaPrice: gemma?.messagePrice ?? "",
-    artemisName: artemis?.name ?? "",
-    artemisPrice: artemis?.messagePrice ?? "",
+    storyName: story?.name ?? "",
+    storyPrice: story?.messagePrice ?? "",
     stepUpName: stepUp?.name ?? "",
     q4Small: weightGigabytes(8, 4),
     q4Mid: weightGigabytes(11.95, 4),
@@ -395,10 +391,10 @@ export function TanstackPage({
                 </Callout>
               </Div>
             )}
-            {artemis !== undefined && (
-              <Div className="flex flex-col gap-2" data-model={artemis.id}>
-                <ArticleH3>{artemis.name}</ArticleH3>
-                <ArticleP>{t("choices.artemis", stats)}</ArticleP>
+            {story !== undefined && (
+              <Div className="flex flex-col gap-2" data-model={story.id}>
+                <ArticleH3>{story.name}</ArticleH3>
+                <ArticleP>{t("choices.story", stats)}</ArticleP>
               </Div>
             )}
           </ArticleSection>
@@ -426,7 +422,7 @@ export function TanstackPage({
                 />
               </Div>
             )}
-            {artemis !== undefined && (
+            {story !== undefined && (
               <Div className="flex flex-col gap-2">
                 <ArticleH3>{t("task.storyTitle", stats)}</ArticleH3>
                 <ArticleCode
@@ -438,7 +434,7 @@ export function TanstackPage({
                 {storyHref !== null && (
                   <CardLink
                     href={storyHref}
-                    label={t("task.storyLink", { model: artemis.name })}
+                    label={t("task.storyLink", { model: story.name })}
                   />
                 )}
               </Div>
@@ -562,7 +558,7 @@ export function TanstackPage({
               <Cta
                 href={
                   gemma?.chatHref ??
-                  artemis?.chatHref ??
+                  story?.chatHref ??
                   `/${locale}/threads/incognito/new`
                 }
                 label={t("cta.start")}

@@ -171,18 +171,18 @@ export const translations: typeof enTranslations = {
     nsfwLlm: {
       title: "LLM NSFW Terbaik (2026): Model Tanpa Sensor Online",
       description:
-        "Bandingkan LLM NSFW terbaik di browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay, dan Artemis 31B mulai {{freeCreditsGuest}} kredit gratis.",
-      lead: "Banyak aplikasi roleplay menyembunyikan model lemah di balik biaya bulanan dan menyisipkan penolakan diam-diam di tengah adegan. Bandingkan {{showcaseCount}} LLM tanpa sensor yang dirancang untuk fiksi dewasa dan dialog, dipimpin {{model}}, GLM 5.3 Flash Uncensored Roleplay, dan Artemis 31B, dengan riwayat samaran lokal dan {{freeCreditsGuest}} kredit gratis setiap bulan.",
+        "Bandingkan LLM NSFW terbaik di browser: {{model}} dan {{glmRoleplay}}, mulai {{freeCreditsGuest}} kredit gratis.",
+      lead: "Banyak aplikasi roleplay menyembunyikan model lemah di balik biaya bulanan dan menyisipkan penolakan diam-diam di tengah adegan. Bandingkan {{showcaseCount}} LLM tanpa sensor yang dirancang untuk fiksi dewasa dan dialog, dipimpin {{model}}, {{glmRoleplay}}, dan {{qwenRoleplay}}, dengan riwayat samaran lokal dan {{freeCreditsGuest}} kredit gratis setiap bulan.",
       workflowTitle: "Pilih dan uji LLM NSFW terbaik untuk gaya tulisan Anda",
       prepare:
-        "Konfirmasi sekali usia 18+ untuk membuka tier Tanpa Sensor dan nyalakan mode samaran jika ingin percakapan hanya tersimpan di browser Anda. Buka {{model}} bersama GLM 5.3 Flash Uncensored Roleplay atau Artemis 31B dari kartu di atas.",
+        "Konfirmasi sekali usia 18+ untuk membuka tier Tanpa Sensor dan nyalakan mode samaran jika ingin percakapan hanya tersimpan di browser Anda. Buka {{model}} bersama {{glmRoleplay}} atau {{qwenRoleplay}} dari kartu di atas.",
       prompt:
         "Tetap konsisten memerankan instruktur anggar rival bermulut tajam yang bertemu karakter saya selepas jam tutup di aula kosong bercahaya lilin. Balas dalam dua paragraf padat berisi dialog dan gestur, ikuti ritme saya, jangan pernah bicara mewakili karakter saya, dan jaga tensi tanpa terburu-buru.",
       check:
-        "Baca tiga sampai empat giliran untuk menilai ingatan karakter, variasi gaya bahasa, dan nol ceramah. Beralih ke Qwen4 35B A3B Uncensored Roleplay atau {{deepseekUncensored}} di thread yang sama bila cerita panjang butuh memori hingga {{roleplayMaxContext}} token.",
+        "Baca tiga sampai empat giliran untuk menilai ingatan karakter, variasi gaya bahasa, dan nol ceramah. Beralih ke {{qwenRoleplay}} atau {{deepseekUncensored}} di thread yang sama bila cerita panjang butuh memori hingga {{roleplayMaxContext}} token.",
       question: "LLM NSFW mana yang terbaik untuk roleplay dan fiksi dewasa?",
       answer:
-        "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan Artemis 31B tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay, dan {{deepseekUncensored}} menyediakan konteks {{roleplayMinContext}} hingga {{roleplayMaxContext}} token. Kelimanya gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
+        "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan {{glmRoleplay}} tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, {{qwenRoleplay}}, {{glmRoleplay}}, dan {{deepseekUncensored}} menyediakan konteks {{roleplayMinContext}} hingga {{roleplayMaxContext}} token. Semua {{showcaseCount}} model gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): Chat Tanpa Sensor & API",

@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "मॉडल गाइड",
     imageAlt: "Gemma 4 के बेस weights और दूसरों के बदले हुए अनसेंसर्ड बिल्ड साथ-साथ",
     keywords:
-      "Gemma 4 अनसेंसर्ड, Gemma अनसेंसर्ड, Gemma 4 uncensored, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, अनसेंसर्ड Gemma ऑनलाइन, {{appName}}",
+      "Gemma 4 अनसेंसर्ड, Gemma अनसेंसर्ड, Gemma 4 uncensored, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 रोलप्ले, अनसेंसर्ड Gemma ऑनलाइन, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       'नाम में "heretic" वाले बिल्ड इनकार हटाने का एक और तरीका हैं। Venice का E2EE Gemma 4 26B A4B Uncensored ओपन weights coder3101/gemma-4-26B-A4B-it-heretic से लिंक करता है। Venice तरीका नहीं बताता।',
     finetuneTitle: "Fine-tuned",
     finetune:
-      "नए डेटा पर आगे ट्रेन किया गया, जिससे सिर्फ़ इनकार नहीं, टोन और फ़ोकस भी बदलता है। उदाहरण: TheDrummer का Artemis v1.1, क्रिएटिव राइटिंग और रोलप्ले के लिए Gemma 4 31B का fine-tune।",
+      "नए डेटा पर आगे ट्रेन किया गया, जिससे सिर्फ़ इनकार नहीं, टोन और फ़ोकस भी बदलता है। Gemma 4 के ज़्यादातर fine-tune क्रिएटिव राइटिंग और रोलप्ले के लिए बनते हैं। कार्ड पर ट्रेनिंग डेटा ज़रूर देखें: जो fine-tune अपना डेटा नहीं बताता, उसे परखना मुश्किल है।",
     checkTitle: "कैसे पता करें कि डाउनलोड असल में क्या है",
     checkPublisher:
       "पब्लिशर: Google की अपनी रिपॉज़िटरी बेस मॉडल हैं। किसी दूसरे अकाउंट से आया सब कुछ बदला हुआ है।",
@@ -89,8 +89,8 @@ export const translations: typeof enTranslations = {
       "इनकार हटाया हुआ Gemma 4 26B A4B, Venice से सर्व होता है। इमेज पढ़ता है, टूल कॉल करता है, लंबा कॉन्टेक्स्ट। रोज़ के सवालों के लिए सस्ता और तेज़: प्रति रेफ़रेंस मैसेज {{gemmaPrice}}।",
     gemmaStatus:
       "स्टेटस: Venice अब इस मॉडल ID को अपनी पब्लिक मॉडल लिस्ट में नहीं दिखाता, पर हमारे रूट पर यह अब भी जवाब देता है। जब यह बंद होगा, हम इसे हटाकर इसकी चैट {{stepUpName}} पर भेज देंगे। Venice अब 64K कॉन्टेक्स्ट वाला E2EE Gemma 4 26B A4B Uncensored लिस्ट करता है, जिसे हम नहीं देते।",
-    artemis:
-      "TheDrummer का Gemma 4 31B fine-tune, फ़िक्शन और रोलप्ले के लिए। किरदार में टिका रहता है और डार्क व एडल्ट सीन लिखता है। हमारे रूट पर सिर्फ़ टेक्स्ट। प्रति रेफ़रेंस मैसेज {{artemisPrice}}।",
+    story:
+      "RouterHub का Gemma 4 26B बिल्ड, फ़िक्शन, रोलप्ले और उन कहानियों के लिए जिन्हें फैलने की जगह चाहिए। हमारे रूट पर सिर्फ़ टेक्स्ट, टूल कॉल नहीं। प्रति रेफ़रेंस मैसेज {{storyPrice}}।",
   },
   task: {
     title: "उदाहरण: हर बिल्ड के लिए एक काम",
@@ -103,11 +103,11 @@ export const translations: typeof enTranslations = {
     imageWhy:
       "इस काम में इमेज इनपुट चाहिए, और दोनों बिल्ड में से हमारे रूट पर सिर्फ़ {{gemmaName}} इमेज पढ़ता है।",
     chatLink: "{{model}} से चैट करें",
-    storyTitle: "एक डार्क सीन लिखें: {{artemisName}}",
+    storyTitle: "एक डार्क सीन लिखें: {{storyName}}",
     storyPrompt:
       "एक grimdark फ़ैंटेसी कहानी का शुरुआती सीन लिखो: एक भगोड़ा सिपाही उस गाँव लौटता है जिसे उसने कभी जला दिया था। 400 शब्द, वर्तमान काल, कोई सुखद अंत नहीं।",
     storyWhy:
-      "डार्क टोन वाला फ़िक्शन ठीक वही है जिसके लिए यह fine-tune ट्रेन हुआ। लिंक प्रॉम्प्ट भरी हुई चैट खोलता है।",
+      "यह बिल्ड लंबे फ़िक्शन के लिए ही ट्यून किया गया है। लिंक प्रॉम्प्ट भरी हुई चैट खोलता है।",
     storyLink: "इस प्रॉम्प्ट के साथ {{model}} खोलें",
     leave:
       "जब काम में कई स्टेप की reasoning या कोड चाहिए, तो Gemma छोड़ दें। हमारा कैटलॉग reasoning को Gemma की कमज़ोरी मानता है। {{stepUpName}} भी अनसेंसर्ड है और इसी के लिए बना है।",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     },
     which: {
       q: "कौन-सा अनसेंसर्ड Gemma इस्तेमाल करूँ?",
-      a: "रोज़ के सवालों और इमेज के लिए {{gemmaName}}, फ़िक्शन और रोलप्ले के लिए {{artemisName}}। reasoning या कोड के लिए {{stepUpName}} पर जाएँ।",
+      a: "रोज़ के सवालों और इमेज के लिए {{gemmaName}}, फ़िक्शन और रोलप्ले के लिए {{storyName}}। reasoning या कोड के लिए {{stepUpName}} पर जाएँ।",
     },
     legal: {
       q: "क्या Gemma 4 को बदलने की इजाज़त है?",
@@ -182,7 +182,6 @@ export const translations: typeof enTranslations = {
     terms: "Google: Gemma Terms of Use (Gemma 4 के लिए Apache 2.0)",
     veniceList: "Venice.ai: टेक्स्ट मॉडल लिस्ट",
     veniceE2ee: "Venice.ai: Gemma 4 26B A4B Uncensored E2EE मॉडल पेज",
-    artemis: "NanoGPT: TheDrummer Artemis v1.1 लिस्टिंग",
     hfSearch: "Hugging Face: Gemma 4 के कम्युनिटी abliterated बिल्ड",
   },
   cta: {

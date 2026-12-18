@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Roleplay AI Tanpa Sensor: Tanpa Penolakan, Coba Gratis",
     description:
-      "Mainkan roleplay AI tanpa sensor dan tanpa penolakan di browser. Bandingkan Venice Role Play, DeepSeek, UncensoredLM, dan Artemis soal memori dan harga.",
+      "Mainkan roleplay AI tanpa sensor dan tanpa penolakan di browser. Bandingkan memori, suara karakter, dan harga model tanpa sensor.",
     category: "Panduan",
     imageAlt: "{{appName}}: roleplay AI tanpa sensor",
     keywords:
-      "AI roleplay without filter, roleplay AI tanpa sensor, alternatif Character AI, Character AI alternative, alternatif Character AI tanpa sensor, uncensored AI roleplay, chat AI tanpa sensor, roleplay AI NSFW, roleplay gelap AI, roleplay AI tanpa batasan, chat karakter AI tanpa sensor, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "AI roleplay without filter, roleplay AI tanpa sensor, alternatif Character AI, Character AI alternative, alternatif Character AI tanpa sensor, uncensored AI roleplay, chat AI tanpa sensor, roleplay AI NSFW, roleplay gelap AI, roleplay AI tanpa batasan, chat karakter AI tanpa sensor, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Gelap dan tabu, cara pandang sendiri",
-    artemis: "Fine-tune roleplay, memori panjang, murah",
+    glmRoleplay: "Fine-tune khusus roleplay, memori sangat besar",
     veniceRoleplay: "Disetel untuk menjaga suara tokoh",
     deepseekFlash: "Plot cerdas, memori sangat besar",
     glmFlash: "Cepat dan murah, bisa baca gambar",
@@ -72,11 +72,11 @@ export const translations: typeof enTranslations = {
     intro: "Mulai dari adegan yang ingin Anda tulis.",
     dark: {
       title: "Gelap, tabu, dan eksplisit",
-      body: "{{ownName}} unggul di sini: tidak ada adegan yang diperhalus, tidak ada ceramah moral mendadak. Batasnya ada di memori: {{ownContext}} token, sekitar {{ownPages}} halaman, jadi kampanye panjang kehilangan bab-bab awalnya. Artemis adalah fine-tune roleplay yang menulis adegan grimdark dan eksplisit apa adanya, dengan memori jauh lebih besar.",
+      body: "{{ownName}} unggul di sini: tidak ada adegan yang diperhalus, tidak ada ceramah moral mendadak. Batasnya ada di memori: {{ownContext}} token, sekitar {{ownPages}} halaman, jadi kampanye panjang kehilangan bab-bab awalnya. {{tuneName}} dilatih khusus untuk roleplay, tidak pernah menolak, dan mengingat {{tuneContext}} token, kira-kira {{tunePages}} halaman.",
     },
     long: {
       title: "Kampanye panjang",
-      body: "Saat cerita berjalan berminggu-minggu. Model ini menjaga adegan awal tetap terjangkau. DeepSeek V4.1 Flash Uncensored menambahkan penalaran sungguhan untuk plot yang rumit. {{roleplayName}} menjaga suara tokoh sepanjang {{roleplayContext}} token.",
+      body: "Saat cerita berjalan berminggu-minggu. Model ini menjaga adegan awal tetap terjangkau. {{longPlotName}} menambahkan penalaran sungguhan untuk plot yang rumit. {{roleplayName}} menjaga suara tokoh sepanjang {{roleplayContext}} token.",
     },
     cheap: {
       title: "Murah, untuk volume",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Adakah chat roleplay AI tanpa sensor?",
-      a: "Ada. {{appName}} menjalankan model tanpa sensor yang dibuat untuk fiksi: {{ownName}}, Artemis, Venice Role Play, dan lainnya. Tanpa penolakan, tanpa ceramah, tanpa tokoh keluar peran. Konfirmasi 18+ sekali saja untuk membukanya.",
+      a: "Ada. {{appName}} menjalankan model tanpa sensor yang dibuat untuk fiksi: {{ownName}}, {{tuneName}}, {{roleplayName}}, dan masih banyak lagi. Tanpa penolakan, tanpa ceramah, tanpa tokoh keluar peran. Konfirmasi 18+ sekali saja untuk membukanya.",
     },
     free: {
       q: "Apakah roleplay AI tanpa sensor gratis?",

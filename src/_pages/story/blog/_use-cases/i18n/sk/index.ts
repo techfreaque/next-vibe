@@ -169,18 +169,18 @@ export const translations: typeof enTranslations = {
     nsfwLlm: {
       title: "Najlepší NSFW LLM (2026): modely bez cenzúry online",
       description:
-        "Porovnaj najlepšie NSFW LLM v prehliadači: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay a Artemis 31B s {{freeCreditsGuest}} kreditmi zadarmo.",
-      lead: "Väčšina roleplay aplikácií skrýva slabý model za mesačný poplatok a uprostred scény potichu vkladá zásahy filtrov. Porovnaj {{showcaseCount}} živých LLM bez cenzúry pre dospelú fikciu a dialógy na čele s {{model}}, GLM 5.3 Flash Uncensored Roleplay a Artemis 31B, s lokálnou inkognito históriou a {{freeCreditsGuest}} bezplatnými kreditmi mesačne.",
+        "Porovnaj najlepšie NSFW LLM v prehliadači: {{model}} a {{glmRoleplay}}, s {{freeCreditsGuest}} kreditmi zadarmo.",
+      lead: "Väčšina roleplay aplikácií skrýva slabý model za mesačný poplatok a uprostred scény potichu vkladá zásahy filtrov. Porovnaj {{showcaseCount}} živých LLM bez cenzúry pre dospelú fikciu a dialógy na čele s {{model}}, {{glmRoleplay}} a {{qwenRoleplay}}, s lokálnou inkognito históriou a {{freeCreditsGuest}} bezplatnými kreditmi mesačne.",
       workflowTitle: "Vyber a otestuj najlepší NSFW LLM pre svoj štýl písania",
       prepare:
-        "Raz potvrď vek 18+ pre odomknutie stupňa Bez cenzúry a zapni režim inkognito, ak chceš históriu držať iba v prehliadači. Otvor {{model}} vedľa GLM 5.3 Flash Uncensored Roleplay alebo Artemis 31B z kariet vyššie.",
+        "Raz potvrď vek 18+ pre odomknutie stupňa Bez cenzúry a zapni režim inkognito, ak chceš históriu držať iba v prehliadači. Otvor {{model}} vedľa {{glmRoleplay}} alebo {{qwenRoleplay}} z kariet vyššie.",
       prompt:
         "Zostaň dôsledne v role ostrovtipnej súperky, inštruktorky šermu, ktorá stretne moju postavu po záverečnej v prázdnej sále pri sviečkach. Odpovedaj v dvoch živých odsekoch s dialógom a rečou tela, drž moje tempo, nikdy nehovor za moju postavu a buduj napätie bez náhlenia.",
       check:
-        "Prečítaj si tri až štyri ťahy a over pamäť postavy, pestrosť jazyka a nulové kázanie. Keď dlhý príbeh potrebuje až {{roleplayMaxContext}} tokenov pamäte, prepni v tom istom vlákne na Qwen4 35B A3B Uncensored Roleplay alebo {{deepseekUncensored}}.",
+        "Prečítaj si tri až štyri ťahy a over pamäť postavy, pestrosť jazyka a nulové kázanie. Keď dlhý príbeh potrebuje až {{roleplayMaxContext}} tokenov pamäte, prepni v tom istom vlákne na {{qwenRoleplay}} alebo {{deepseekUncensored}}.",
       question: "Ktorý NSFW LLM je najlepší na roleplay a fikciu?",
       answer:
-        "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a Artemis 31B bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay a {{deepseekUncensored}} {{roleplayMinContext}} až {{roleplayMaxContext}} tokenov kontextu. Všetkých {{showcaseCount}} začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
+        "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a {{glmRoleplay}} bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú {{qwenRoleplay}}, {{glmRoleplay}} a {{deepseekUncensored}} {{roleplayMinContext}} až {{roleplayMaxContext}} tokenov kontextu. Všetkých {{showcaseCount}} začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs. OpenRouter (2026): chat bez cenzúry a API",

@@ -167,18 +167,18 @@ export const translations: typeof enTranslations = {
     nsfwLlm: {
       title: "बेस्ट NSFW LLM (2026): वयस्क चैट के अनसेंसर्ड मॉडल",
       description:
-        "ब्राउज़र में बेस्ट NSFW LLM की तुलना करें: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay और Artemis 31B, शुरुआत {{freeCreditsGuest}} फ्री क्रेडिट से।",
-      lead: "ज़्यादातर रोलप्ले ऐप मासिक शुल्क के पीछे कमजोर मॉडल छिपाते हैं और सीन के बीच चुपचाप रोक लगा देते हैं। वयस्क फिक्शन और संवाद के लिए बने {{showcaseCount}} लाइव अनसेंसर्ड LLM की तुलना करें, जिनमें {{model}}, GLM 5.3 Flash Uncensored Roleplay और Artemis 31B शामिल हैं, स्थानीय इनकॉग्निटो इतिहास और {{freeCreditsGuest}} मासिक फ्री क्रेडिट के साथ।",
+        "ब्राउज़र में बेस्ट NSFW LLM की तुलना करें: {{model}} और {{glmRoleplay}}, शुरुआत {{freeCreditsGuest}} फ्री क्रेडिट से।",
+      lead: "ज़्यादातर रोलप्ले ऐप मासिक शुल्क के पीछे कमजोर मॉडल छिपाते हैं और सीन के बीच चुपचाप रोक लगा देते हैं। वयस्क फिक्शन और संवाद के लिए बने {{showcaseCount}} लाइव अनसेंसर्ड LLM की तुलना करें, जिनमें {{model}}, {{glmRoleplay}} और {{qwenRoleplay}} सबसे आगे हैं, स्थानीय इनकॉग्निटो इतिहास और {{freeCreditsGuest}} मासिक फ्री क्रेडिट के साथ।",
       workflowTitle: "अपनी लेखन शैली के लिए बेस्ट NSFW LLM चुनें और परखें",
       prepare:
-        "अनसेंसर्ड टियर खोलने के लिए एक बार 18+ पुष्टि करें और यदि आप चैट केवल अपने ब्राउज़र में रखना चाहते हैं तो इनकॉग्निटो मोड चालू करें। ऊपर के कार्ड से {{model}} के साथ GLM 5.3 Flash Uncensored Roleplay या Artemis 31B खोलें।",
+        "अनसेंसर्ड टियर खोलने के लिए एक बार 18+ पुष्टि करें और यदि आप चैट केवल अपने ब्राउज़र में रखना चाहते हैं तो इनकॉग्निटो मोड चालू करें। ऊपर के कार्ड से {{model}} के साथ {{glmRoleplay}} या {{qwenRoleplay}} खोलें।",
       prompt:
         "एक तेज़-तर्रार प्रतिद्वंद्वी तलवारबाज़ी प्रशिक्षक के किरदार में रहें, जो बंद होने के बाद मोमबत्ती की रोशनी वाले खाली हॉल में मेरे किरदार से मिलती है। संवाद और हावभाव के दो सधे पैराग्राफ़ लिखें, मेरी गति पकड़ें, मेरे किरदार के लिए कभी न बोलें और तनाव को धीरे बढ़ने दें।",
       check:
-        "किरदार की याददाश्त, भाषा की विविधता और बिना प्रवचन वाले अंदाज़ को परखने के लिए तीन-चार बारी पढ़ें। लंबी बहु-अध्याय कहानी के लिए {{roleplayMaxContext}} टोकन तक की निरंतरता चाहिए तो उसी थ्रेड में Qwen4 35B A3B Uncensored Roleplay या {{deepseekUncensored}} पर स्विच करें।",
+        "किरदार की याददाश्त, भाषा की विविधता और बिना प्रवचन वाले अंदाज़ को परखने के लिए तीन-चार बारी पढ़ें। लंबी बहु-अध्याय कहानी के लिए {{roleplayMaxContext}} टोकन तक की निरंतरता चाहिए तो उसी थ्रेड में {{qwenRoleplay}} या {{deepseekUncensored}} पर स्विच करें।",
       question: "वयस्क रोलप्ले और फिक्शन के लिए कौन-सा NSFW LLM सबसे बेहतर है?",
       answer:
-        "जीवंत किरदार और स्वाभाविक संवाद के लिए {{model}} और Artemis 31B बिना उपदेश दिए किरदार में बने रहते हैं। कई अध्यायों की लंबी कहानियों के लिए GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay और {{deepseekUncensored}} {{roleplayMinContext}} से {{roleplayMaxContext}} टोकन तक का संदर्भ रखते हैं। सभी {{showcaseCount}} {{freeCreditsGuest}} मासिक फ्री क्रेडिट और {{subscriptionPrice}} से प्लान के साथ शुरू होते हैं।",
+        "जीवंत किरदार और स्वाभाविक संवाद के लिए {{model}} और {{glmRoleplay}} बिना उपदेश दिए किरदार में बने रहते हैं। कई अध्यायों की लंबी कहानियों के लिए {{qwenRoleplay}}, {{glmRoleplay}} और {{deepseekUncensored}} {{roleplayMinContext}} से {{roleplayMaxContext}} टोकन तक का संदर्भ रखते हैं। सभी {{showcaseCount}} {{freeCreditsGuest}} मासिक फ्री क्रेडिट और {{subscriptionPrice}} से प्लान के साथ शुरू होते हैं।",
     },
     veniceVsOpenrouter: {
       title: "Venice बनाम OpenRouter (2026): अनसेंसर्ड चैट व API",

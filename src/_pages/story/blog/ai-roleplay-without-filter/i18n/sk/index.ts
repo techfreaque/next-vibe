@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "AI roleplay bez cenzúry: žiadne odmietnutia, skús zadarmo",
     description:
-      "Hraj AI roleplay bez cenzúry a bez odmietnutí v prehliadači. Porovnaj Venice Role Play, DeepSeek, UncensoredLM a Artemis podľa pamäte a ceny. Bez účtu.",
+      "Hraj AI roleplay bez cenzúry a bez odmietnutí v prehliadači. Porovnaj modely bez cenzúry podľa pamäte, hlasu postavy a ceny. Bez účtu.",
     category: "Návod",
     imageAlt: "{{appName}}: hranie rolí s AI bez cenzúry",
     keywords:
-      "hranie rolí s AI bez filtra, alternatíva k Character.AI, alternatíva k Character.AI bez filtrov, necenzurované hranie rolí, nefiltrovaný AI čet, hranie rolí pre dospelých, temné príbehy s AI, hranie postáv s AI bez obmedzení, necenzurovaný čet s postavami, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "hranie rolí s AI bez filtra, alternatíva k Character.AI, alternatíva k Character.AI bez filtrov, necenzurované hranie rolí, nefiltrovaný AI čet, hranie rolí pre dospelých, temné príbehy s AI, hranie postáv s AI bez obmedzení, necenzurovaný čet s postavami, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Temné a tabuizované témy, vlastný pohľad na svet",
-    artemis: "Vyladený na hranie rolí, dlhá pamäť a nízka cena",
+    glmRoleplay: "Vyladený na hranie rolí, obrovská pamäť",
     veniceRoleplay: "Drží sa spôsobu reči postavy",
     deepseekFlash: "Premyslené zápletky a veľká pamäť",
     glmFlash: "Rýchly, lacný a rozumie obrázkom",
@@ -72,11 +72,11 @@ export const translations: typeof enTranslations = {
     intro: "Začni scénou, ktorú chceš napísať.",
     dark: {
       title: "Temné, tabuizované a explicitné scény",
-      body: "{{ownName}} necháva temné scény vyznieť naplno bez moralizovania. Jeho slabinou je pamäť: {{ownContext}} tokenov, približne {{ownPages}} strán. Pri dlhej kampani tak stratí zo zreteľa prvé kapitoly. Artemis je vyladený na hranie rolí. Píše ponurú fantasy aj explicitné scény priamo a má podstatne dlhšiu pamäť.",
+      body: "{{ownName}} necháva temné scény vyznieť naplno bez moralizovania. Jeho slabinou je pamäť: {{ownContext}} tokenov, približne {{ownPages}} strán. Pri dlhej kampani tak stratí zo zreteľa prvé kapitoly. {{tuneName}} je vyladený na hranie rolí, nič neodmietne a udrží {{tuneContext}} tokenov, zhruba {{tunePages}} strán.",
     },
     long: {
       title: "Dlhé kampane",
-      body: "Ak príbeh trvá celé týždne, tieto modely udržia staršie scény dlhšie v kontexte. DeepSeek V4.1 Flash Uncensored vie uvažovať o zložitých zápletkách. {{roleplayName}} zachová prejav postavy aj pri kontexte s {{roleplayContext}} tokenmi.",
+      body: "Ak príbeh trvá celé týždne, tieto modely udržia staršie scény dlhšie v kontexte. {{longPlotName}} vie uvažovať o zložitých zápletkách. {{roleplayName}} zachová prejav postavy aj pri kontexte s {{roleplayContext}} tokenmi.",
     },
     cheap: {
       title: "Keď píšeš často a chceš ušetriť",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     exists: {
       q: "Existuje AI čet na hranie rolí bez cenzúry?",
-      a: "Áno. Na {{appName}} nájdeš necenzurované modely určené na fikciu vrátane {{ownName}}, Artemis a Venice Role Play. Scénu neprerušujú odmietaním či poučovaním a nevystupujú z roly. Stačí raz potvrdiť vek 18+.",
+      a: "Áno. Na {{appName}} nájdeš necenzurované modely určené na fikciu vrátane {{ownName}}, {{tuneName}} a {{roleplayName}}. Scénu neprerušujú odmietaním či poučovaním a nevystupujú z roly. Stačí raz potvrdiť vek 18+.",
     },
     free: {
       q: "Dá sa hrať roly bez cenzúry aj zadarmo?",

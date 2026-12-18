@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Unzensiertes KI-Rollenspiel ohne Ablehnungen: gratis testen",
     description:
-      "Unzensiertes KI-Rollenspiel im Browser ohne Ablehnungen. Vergleiche Venice Role Play, DeepSeek, UncensoredLM und Artemis nach Kontext und Preis. Ohne Konto.",
+      "Unzensiertes KI-Rollenspiel im Browser ohne Ablehnungen. Vergleiche die unzensierten Modelle nach Gedächtnis, Figurenstimme und Preis. Ohne Konto.",
     category: "Ratgeber",
     imageAlt: "{{appName}}: unzensiertes KI-Rollenspiel",
     keywords:
-      "KI-Rollenspiel ohne Filter, Character AI Alternative, Character AI Alternative ohne Filter, unzensiertes KI-Rollenspiel, KI-Chat ohne Filter, NSFW-KI-Rollenspiel, Dark Roleplay KI, KI-Rollenspiel ohne Einschränkungen, KI-Charakter-Chat unzensiert, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "KI-Rollenspiel ohne Filter, Character AI Alternative, Character AI Alternative ohne Filter, unzensiertes KI-Rollenspiel, KI-Chat ohne Filter, NSFW-KI-Rollenspiel, Dark Roleplay KI, KI-Rollenspiel ohne Einschränkungen, KI-Charakter-Chat unzensiert, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Düster und tabu, eigenes Weltbild",
-    artemis: "Rollenspiel-Finetune, langes Gedächtnis, günstig",
+    glmRoleplay: "Rollenspiel-Fine-Tune, riesiges Gedächtnis",
     veniceRoleplay: "Darauf trainiert, die Stimme einer Figur zu halten",
     deepseekFlash: "Kluge Plots, riesiges Gedächtnis",
     glmFlash: "Schnell und günstig, liest Bilder",
@@ -73,11 +73,11 @@ export const translations: typeof enTranslations = {
     intro: "Fang bei der Szene an, die du schreiben willst.",
     dark: {
       title: "Düster, tabu, explizit",
-      body: "{{ownName}} führt hier: keine entschärften Szenen, keine plötzlichen Moralpredigten. Die Grenze ist das Gedächtnis: {{ownContext}} Tokens, etwa {{ownPages}} Seiten. Lange Kampagnen verlieren also ihre ersten Kapitel. Artemis ist ein Rollenspiel-Finetune, der Grimdark und explizite Szenen geradeheraus schreibt, mit weit mehr Gedächtnis.",
+      body: "{{ownName}} führt hier: keine entschärften Szenen, keine plötzlichen Moralpredigten. Die Grenze ist das Gedächtnis: {{ownContext}} Tokens, etwa {{ownPages}} Seiten. Lange Kampagnen verlieren also ihre ersten Kapitel. {{tuneName}} ist eigens auf Rollenspiel trainiert, lehnt nichts ab und fasst {{tuneContext}} Tokens, rund {{tunePages}} Seiten.",
     },
     long: {
       title: "Lange Kampagnen",
-      body: "Wenn die Geschichte über Wochen läuft. Diese Modelle behalten frühe Szenen im Blick. DeepSeek V4.1 Flash Uncensored bringt echtes logisches Denken für Plots mit vielen Fäden. {{roleplayName}} hält die Stimme einer Figur über {{roleplayContext}} Tokens.",
+      body: "Wenn die Geschichte über Wochen läuft. Diese Modelle behalten frühe Szenen im Blick. {{longPlotName}} bringt echtes logisches Denken für Plots mit vielen Fäden. {{roleplayName}} hält die Stimme einer Figur über {{roleplayContext}} Tokens.",
     },
     cheap: {
       title: "Günstig, für viel Text",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Gibt es einen unzensierten KI-Rollenspiel-Chat?",
-      a: "Ja. {{appName}} betreibt unzensierte Modelle für Fiktion: {{ownName}}, Artemis, Venice Role Play und weitere. Keine Ablehnungen, keine Belehrungen, keine Figur, die aus der Rolle fällt. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
+      a: "Ja. {{appName}} betreibt unzensierte Modelle für Fiktion: {{ownName}}, {{tuneName}}, {{roleplayName}} und weitere. Keine Ablehnungen, keine Belehrungen, keine Figur, die aus der Rolle fällt. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
     },
     free: {
       q: "Ist unzensiertes KI-Rollenspiel kostenlos?",

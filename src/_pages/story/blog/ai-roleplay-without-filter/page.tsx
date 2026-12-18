@@ -97,7 +97,7 @@ interface Props {
 
 type ModelKey =
   | "uncensoredLm"
-  | "artemis"
+  | "glmRoleplay"
   | "veniceRoleplay"
   | "deepseekFlash"
   | "glmFlash"
@@ -109,7 +109,7 @@ type ModelKey =
 /** Roleplay models in the comparison, uncensored first. */
 const MODELS: readonly { key: ModelKey; id: ChatModelId }[] = [
   { key: "uncensoredLm", id: ChatModelId.UNCENSORED_LM_V1_2 },
-  { key: "artemis", id: ChatModelId.DRUMMER_ARTEMIS_31B },
+  { key: "glmRoleplay", id: ChatModelId.GLM_5_3_FLASH_ROLEPLAY },
   { key: "veniceRoleplay", id: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
   {
     key: "deepseekFlash",
@@ -125,8 +125,11 @@ const MODELS: readonly { key: ModelKey; id: ChatModelId }[] = [
 type PickGroup = "dark" | "long" | "cheap" | "filtered";
 
 const PICKS: readonly { key: PickGroup; models: readonly ModelKey[] }[] = [
-  { key: "dark", models: ["uncensoredLm", "artemis"] },
-  { key: "long", models: ["deepseekFlash", "artemis", "veniceRoleplay"] },
+  { key: "dark", models: ["uncensoredLm", "glmRoleplay"] },
+  {
+    key: "long",
+    models: ["deepseekFlash", "glmRoleplay", "veniceRoleplay"],
+  },
   { key: "cheap", models: ["minimaxFlash", "glmFlash", "venice"] },
   { key: "filtered", models: ["kimi", "sonnet"] },
 ];
@@ -287,13 +290,20 @@ export const generateMetadata = async ({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
+  const names = {
+    appName,
+    ownName: chatModelDefinitions[ChatModelId.UNCENSORED_LM_V1_2].name,
+    tuneName: chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_ROLEPLAY].name,
+    roleplayName:
+      chatModelDefinitions[ChatModelId.VENICE_UNCENSORED_ROLEPLAY].name,
+  };
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
-    keywords: [t("meta.keywords", { appName })],
+    keywords: [t("meta.keywords", names)],
   });
 };
 
@@ -346,6 +356,8 @@ export function TanstackPage({
   const longest = rows.toSorted((a, b) => b.contextWindow - a.contextWindow)[0];
   const ownWorldview = byKey.get("uncensoredLm");
   const roleplayRow = byKey.get("veniceRoleplay");
+  const roleplayTune = byKey.get("glmRoleplay");
+  const longPlot = byKey.get("deepseekFlash");
 
   const stats = {
     appName,
@@ -373,6 +385,10 @@ export function TanstackPage({
       roleplayRow?.contextWindow ?? 0,
       locale,
     ),
+    tuneName: roleplayTune?.name ?? "",
+    tuneContext: formatContextWindow(roleplayTune?.contextWindow ?? 0, locale),
+    tunePages: num(roleplayTune?.contextPages ?? 0),
+    longPlotName: longPlot?.name ?? "",
     guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     freeCredits: FREE_CREDIT_SIGNED_IN_TOTAL,
     maxCredits: FREE_CREDIT_MAX_TOTAL,

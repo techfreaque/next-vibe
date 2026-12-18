@@ -2,11 +2,11 @@ export const translations = {
   meta: {
     title: "Uncensored AI Roleplay: Zero Refusals, Try Free Online",
     description:
-      "Run uncensored AI roleplay in your browser with zero refusals. Compare Venice Role Play, DeepSeek, UncensoredLM and Artemis on memory and price. No sign-up.",
+      "Run uncensored AI roleplay in your browser with zero refusals. Compare the uncensored models on memory, character voice and price. No sign-up.",
     category: "Guide",
     imageAlt: "{{appName}}: uncensored AI roleplay",
     keywords:
-      "AI roleplay without filter, Character AI alternative, Character AI alternative without filter, uncensored AI roleplay, unfiltered AI chat, NSFW AI roleplay, dark roleplay AI, AI roleplay no restrictions, AI character chat uncensored, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "AI roleplay without filter, Character AI alternative, Character AI alternative without filter, uncensored AI roleplay, unfiltered AI chat, NSFW AI roleplay, dark roleplay AI, AI roleplay no restrictions, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
@@ -56,7 +56,7 @@ export const translations = {
   },
   models: {
     uncensoredLm: "Dark and taboo, its own worldview",
-    artemis: "Roleplay finetune, long memory, cheap",
+    glmRoleplay: "Roleplay fine-tune, huge memory",
     veniceRoleplay: "Tuned to hold a character's voice",
     deepseekFlash: "Smart plots, huge memory",
     glmFlash: "Fast and cheap, reads images",
@@ -70,11 +70,11 @@ export const translations = {
     intro: "Start from the scene you want to write.",
     dark: {
       title: "Dark, taboo and explicit",
-      body: "{{ownName}} leads here: no softened scenes, no sudden moral aside. Its limit is memory: {{ownContext}} tokens, about {{ownPages}} pages, so long campaigns lose their early chapters. Artemis is a roleplay finetune that writes grimdark and explicit scenes straight, with far more memory.",
+      body: "{{ownName}} leads here: no softened scenes, no sudden moral aside. Its limit is memory: {{ownContext}} tokens, about {{ownPages}} pages, so long campaigns lose their early chapters. {{tuneName}} is fine-tuned for roleplay, refuses nothing and holds {{tuneContext}} tokens, about {{tunePages}} pages.",
     },
     long: {
       title: "Long campaigns",
-      body: "When the story runs for weeks. These keep early scenes in reach. DeepSeek V4.1 Flash Uncensored adds real reasoning for plots with moving parts. {{roleplayName}} holds a character's voice across {{roleplayContext}} tokens.",
+      body: "When the story runs for weeks. These keep early scenes in reach. {{longPlotName}} adds real reasoning for plots with moving parts. {{roleplayName}} holds a character's voice across {{roleplayContext}} tokens.",
     },
     cheap: {
       title: "Cheap, for volume",
@@ -161,7 +161,7 @@ export const translations = {
     title: "FAQ",
     exists: {
       q: "Is there an uncensored AI roleplay chat?",
-      a: "Yes. {{appName}} runs uncensored models built for fiction: {{ownName}}, Artemis, Venice Role Play and more. No refusals, no lectures, no character breaking. A one-time 18+ confirmation unlocks them.",
+      a: "Yes. {{appName}} runs uncensored models built for fiction: {{ownName}}, {{tuneName}}, {{roleplayName}} and more. No refusals, no lectures, no character breaking. A one-time 18+ confirmation unlocks them.",
     },
     free: {
       q: "Is uncensored AI roleplay free?",

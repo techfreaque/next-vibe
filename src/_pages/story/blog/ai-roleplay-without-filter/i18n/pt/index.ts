@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Roleplay IA sem censura: zero recusas, teste grátis online",
     description:
-      "Faça roleplay com IA sem censura e sem recusas no navegador. Compare Venice Role Play, DeepSeek, UncensoredLM e Artemis em memória e preço. Sem cadastro.",
+      "Faça roleplay com IA sem censura e sem recusas no navegador. Compare os modelos sem censura em memória, voz do personagem e preço. Sem cadastro.",
     category: "Guia",
     imageAlt: "{{appName}}: roleplay com IA sem censura",
     keywords:
-      "roleplay com IA sem censura, alternativa ao Character AI, alternativa ao Character AI sem censura, roleplay IA sem censura, chat de IA sem censura, roleplay NSFW com IA, roleplay sombrio com IA, roleplay com IA sem restrições, chat com personagens de IA sem censura, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "roleplay com IA sem censura, alternativa ao Character AI, alternativa ao Character AI sem censura, roleplay IA sem censura, chat de IA sem censura, roleplay NSFW com IA, roleplay sombrio com IA, roleplay com IA sem restrições, chat com personagens de IA sem censura, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Sombrio e tabu, visão de mundo própria",
-    artemis: "Fine-tune de roleplay, memória longa, barato",
+    glmRoleplay: "Fine-tune de roleplay, memória enorme",
     veniceRoleplay: "Ajustado para manter a voz do personagem",
     deepseekFlash: "Enredos inteligentes, memória enorme",
     glmFlash: "Rápido e barato, lê imagens",
@@ -72,11 +72,11 @@ export const translations: typeof enTranslations = {
     intro: "Comece pela cena que você quer escrever.",
     dark: {
       title: "Sombrio, tabu e explícito",
-      body: "Aqui o {{ownName}} lidera: nada de cena suavizada, nada de sermão moral do nada. O limite dele é a memória: {{ownContext}} tokens, cerca de {{ownPages}} páginas, então campanhas longas perdem os primeiros capítulos. O Artemis é um fine-tune de roleplay que escreve cenas grimdark e explícitas sem rodeios, com muito mais memória.",
+      body: "Aqui o {{ownName}} lidera: nada de cena suavizada, nada de sermão moral do nada. O limite dele é a memória: {{ownContext}} tokens, cerca de {{ownPages}} páginas, então campanhas longas perdem os primeiros capítulos. O {{tuneName}} foi ajustado para roleplay, não recusa nada e guarda {{tuneContext}} tokens, cerca de {{tunePages}} páginas.",
     },
     long: {
       title: "Campanhas longas",
-      body: "Para quando a história dura semanas. Esses mantêm as primeiras cenas ao alcance. O DeepSeek V4.1 Flash Uncensored acrescenta raciocínio de verdade para tramas com muitas peças. O {{roleplayName}} mantém a voz de um personagem ao longo de {{roleplayContext}} tokens.",
+      body: "Para quando a história dura semanas. Esses mantêm as primeiras cenas ao alcance. O {{longPlotName}} acrescenta raciocínio de verdade para tramas com muitas peças. O {{roleplayName}} mantém a voz de um personagem ao longo de {{roleplayContext}} tokens.",
     },
     cheap: {
       title: "Barato, para volume",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     title: "Perguntas frequentes",
     exists: {
       q: "Existe chat de roleplay com IA sem censura?",
-      a: "Sim. O {{appName}} roda modelos sem censura feitos para ficção: {{ownName}}, Artemis, Venice Role Play e outros. Sem recusas, sem sermões, sem personagem saindo do papel. Uma confirmação única de 18+ libera esses modelos.",
+      a: "Sim. O {{appName}} roda modelos sem censura feitos para ficção: {{ownName}}, {{tuneName}}, {{roleplayName}} e outros. Sem recusas, sem sermões, sem personagem saindo do papel. Uma confirmação única de 18+ libera esses modelos.",
     },
     free: {
       q: "Roleplay com IA sem censura é grátis?",

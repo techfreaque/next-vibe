@@ -173,20 +173,20 @@ export const translations: typeof enTranslations = {
     nsfwLlm: {
       title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Rollenspiel",
       description:
-        "Vergleiche die besten NSFW-LLMs im Browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay und Artemis 31B mit {{freeCreditsGuest}} Gratis-Credits.",
-      lead: "Viele Rollenspiel-Apps verstecken ein schwaches Modell hinter einer Monatsgebühr und greifen mitten in der Szene mit stillen Filtern ein. Vergleiche {{showcaseCount}} aktive unzensierte LLMs für Erwachsenenfiktion und Dialoge rund um {{model}}, GLM 5.3 Flash Uncensored Roleplay und Artemis 31B, mit lokalem Inkognito-Verlauf im Browser und {{freeCreditsGuest}} Gratis-Credits im Monat.",
+        "Vergleiche die besten NSFW-LLMs im Browser: {{model}} und {{glmRoleplay}}, mit {{freeCreditsGuest}} Gratis-Credits.",
+      lead: "Viele Rollenspiel-Apps verstecken ein schwaches Modell hinter einer Monatsgebühr und greifen mitten in der Szene mit stillen Filtern ein. Vergleiche {{showcaseCount}} aktive unzensierte LLMs für Erwachsenenfiktion und Dialoge rund um {{model}}, {{glmRoleplay}} und {{qwenRoleplay}}, mit lokalem Inkognito-Verlauf im Browser und {{freeCreditsGuest}} Gratis-Credits im Monat.",
       workflowTitle:
         "Das passende NSFW-LLM für deinen Schreibstil direkt testen",
       prepare:
-        "Bestätige einmalig 18+, damit die Unzensiert-Stufe offen ist, und aktiviere den Inkognito-Modus, wenn Verläufe nur lokal im Browser bleiben sollen. Öffne {{model}} neben GLM 5.3 Flash Uncensored Roleplay oder Artemis 31B über die Karten oben.",
+        "Bestätige einmalig 18+, damit die Unzensiert-Stufe offen ist, und aktiviere den Inkognito-Modus, wenn Verläufe nur lokal im Browser bleiben sollen. Öffne {{model}} neben {{glmRoleplay}} oder {{qwenRoleplay}} über die Karten oben.",
       prompt:
         "Bleib strikt in der Rolle einer schlagfertigen rivalisierenden Fechtlehrerin, die meine Figur spät abends in einer leeren, kerzenbeleuchteten Halle trifft. Antworte in zwei dichten Absätzen aus Dialog und Körpersprache, halte mein Tempo, sprich nie für meine Figur und baue Spannung langsam auf.",
       check:
-        "Lies drei bis vier Züge, um Figuren-Treue, Sprachvielfalt und das Ausbleiben von Belehrungen zu prüfen. Wechsle im selben Chat zu Qwen4 35B A3B Uncensored Roleplay oder {{deepseekUncensored}}, wenn eine lange Geschichte bis zu {{roleplayMaxContext}} Tokens Kontext verlangt.",
+        "Lies drei bis vier Züge, um Figuren-Treue, Sprachvielfalt und das Ausbleiben von Belehrungen zu prüfen. Wechsle im selben Chat zu {{qwenRoleplay}} oder {{deepseekUncensored}}, wenn eine lange Geschichte bis zu {{roleplayMaxContext}} Tokens Kontext verlangt.",
       question:
         "Welches NSFW-LLM eignet sich am besten für Rollenspiel und Fiktion?",
       answer:
-        "Für lebendige Figurenstimmen und direkte Dialoge bleiben {{model}} und Artemis 31B sauber in der Rolle, ohne ins Belehren abzurutschen. Für mehrteilige Geschichten mit großem Gedächtnis bieten GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay und {{deepseekUncensored}} {{roleplayMinContext}} bis {{roleplayMaxContext}} Tokens Kontext. Alle {{showcaseCount}} starten gratis mit {{freeCreditsGuest}} Monats-Credits und Plänen ab {{subscriptionPrice}}.",
+        "Für lebendige Figurenstimmen und direkte Dialoge bleiben {{model}} und {{glmRoleplay}} sauber in der Rolle, ohne ins Belehren abzurutschen. Für mehrteilige Geschichten mit großem Gedächtnis bieten {{qwenRoleplay}}, {{glmRoleplay}} und {{deepseekUncensored}} {{roleplayMinContext}} bis {{roleplayMaxContext}} Tokens Kontext. Alle {{showcaseCount}} starten gratis mit {{freeCreditsGuest}} Monats-Credits und Plänen ab {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs. OpenRouter (2026): Unzensierter Chat & API",

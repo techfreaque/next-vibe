@@ -7,7 +7,7 @@ export const translations = {
     imageAlt:
       "Gemma 4 base weights next to independently modified uncensored builds",
     keywords:
-      "Gemma 4 uncensored, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, uncensored Gemma online, Gemma 4 without refusals, {{appName}}",
+      "Gemma 4 uncensored, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 roleplay, uncensored Gemma online, Gemma 4 without refusals, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
@@ -57,7 +57,7 @@ export const translations = {
       'Builds with "heretic" in the name are another refusal-removal approach. Venice\'s E2EE Gemma 4 26B A4B Uncensored links the open weights coder3101/gemma-4-26B-A4B-it-heretic. Venice does not state the method.',
     finetuneTitle: "Fine-tuned",
     finetune:
-      "Trained further on new data, which changes tone and focus, not only refusals. Example: TheDrummer's Artemis v1.1, a Gemma 4 31B fine-tune for creative writing and roleplay.",
+      "Trained further on new data, which changes tone and focus, not only refusals. Most Gemma 4 fine-tunes target creative writing and roleplay. Check the card for the training data: a fine-tune that names none is hard to judge.",
     checkTitle: "How to tell what a download is",
     checkPublisher:
       "Publisher: Google's own repos are the base model. Anything from another account is a modification.",
@@ -89,8 +89,8 @@ export const translations = {
       "Gemma 4 26B A4B with refusals removed, served by Venice. Reads images, calls tools, long context. Cheap and fast for everyday questions: {{gemmaPrice}} per reference message.",
     gemmaStatus:
       "Status: Venice no longer lists this model ID in its public model list, but it still answers on our route. When it stops, we retire it and send its chats to {{stepUpName}}. Venice now lists an E2EE Gemma 4 26B A4B Uncensored with a 64K context, which we do not serve.",
-    artemis:
-      "TheDrummer's Gemma 4 31B fine-tune for fiction and roleplay. Holds a character and writes dark and adult scenes. Text only on our route. {{artemisPrice}} per reference message.",
+    story:
+      "RouterHub's Gemma 4 26B build for fiction, roleplay and stories that need room to grow. Text only, no tool calls on our route. {{storyPrice}} per reference message.",
   },
   task: {
     title: "Worked task: one per build",
@@ -104,11 +104,11 @@ export const translations = {
     imageWhy:
       "It needs image input, and of the two builds only {{gemmaName}} reads images on our route.",
     chatLink: "Chat with {{model}}",
-    storyTitle: "Write a dark scene: {{artemisName}}",
+    storyTitle: "Write a dark scene: {{storyName}}",
     storyPrompt:
       "Write the opening scene of a grimdark fantasy story: a deserter returns to the village he once burned. 400 words, present tense, no happy ending.",
     storyWhy:
-      "Fiction with a dark tone is what this fine-tune was trained for. The link opens a chat with the prompt filled in.",
+      "Long fiction is the job this build is tuned for. The link opens a chat with the prompt filled in.",
     storyLink: "Open {{model}} with this prompt",
     leave:
       "Leave Gemma when the job needs multi-step reasoning or code. Our catalog lists reasoning as Gemma's weak spot. {{stepUpName}} is uncensored too and built for it.",
@@ -157,7 +157,7 @@ export const translations = {
     },
     which: {
       q: "Which uncensored Gemma should I use?",
-      a: "{{gemmaName}} for everyday questions and images, {{artemisName}} for fiction and roleplay. For reasoning or code, switch to {{stepUpName}}.",
+      a: "{{gemmaName}} for everyday questions and images, {{storyName}} for fiction and roleplay. For reasoning or code, switch to {{stepUpName}}.",
     },
     legal: {
       q: "Is it allowed to modify Gemma 4?",
@@ -183,7 +183,6 @@ export const translations = {
     terms: "Google: Gemma Terms of Use (Gemma 4 points to Apache 2.0)",
     veniceList: "Venice.ai: text model list",
     veniceE2ee: "Venice.ai: Gemma 4 26B A4B Uncensored E2EE model page",
-    artemis: "NanoGPT: TheDrummer Artemis v1.1 listing",
     hfSearch: "Hugging Face: community Gemma 4 abliterated builds",
   },
   cta: {

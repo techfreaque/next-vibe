@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Roleplay IA senza censura: zero rifiuti, prova gratis",
     description:
-      "Gioco di ruolo IA senza censura né rifiuti nel browser. Confronta Venice Role Play, DeepSeek, UncensoredLM e Artemis su memoria e costo. Senza registrazione.",
+      "Gioco di ruolo IA senza censura né rifiuti nel browser. Confronta i modelli senza censura per memoria, voce dei personaggi e costo. Senza registrazione.",
     category: "Guida",
     imageAlt: "{{appName}}: gioco di ruolo IA senza censura",
     keywords:
-      "roleplay IA senza filtri, alternativa a Character AI, alternativa a Character AI senza filtri, gioco di ruolo IA senza censura, chat IA senza filtri, roleplay IA NSFW, roleplay dark con IA, roleplay IA senza restrizioni, chat con personaggi IA senza censura, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
+      "roleplay IA senza filtri, alternativa a Character AI, alternativa a Character AI senza filtri, gioco di ruolo IA senza censura, chat IA senza filtri, roleplay IA NSFW, roleplay dark con IA, roleplay IA senza restrizioni, chat con personaggi IA senza censura, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   models: {
     uncensoredLm: "Cupo e tabù, con una visione del mondo propria",
-    artemis: "Fine-tune per il roleplay, memoria lunga, economico",
+    glmRoleplay: "Fine-tune per il roleplay, memoria enorme",
     veniceRoleplay: "Calibrato per mantenere la voce di un personaggio",
     deepseekFlash: "Trame intelligenti, memoria enorme",
     glmFlash: "Veloce ed economico, legge le immagini",
@@ -72,11 +72,11 @@ export const translations: typeof enTranslations = {
     intro: "Parti dalla scena che vuoi scrivere.",
     dark: {
       title: "Cupo, tabù ed esplicito",
-      body: "Qui comanda {{ownName}}: nessuna scena attenuata, nessuna improvvisa predica. Il suo limite è la memoria: {{ownContext}} token, circa {{ownPages}} pagine, quindi nelle campagne lunghe i primi capitoli vanno persi. Artemis è un fine-tune per il roleplay che scrive scene grimdark ed esplicite senza giri di parole, con molta più memoria.",
+      body: "Qui comanda {{ownName}}: nessuna scena attenuata, nessuna improvvisa predica. Il suo limite è la memoria: {{ownContext}} token, circa {{ownPages}} pagine, quindi nelle campagne lunghe i primi capitoli vanno persi. {{tuneName}} è tarato sul roleplay, non rifiuta nulla e tiene a mente {{tuneContext}} token, circa {{tunePages}} pagine.",
     },
     long: {
       title: "Campagne lunghe",
-      body: "Quando la storia dura settimane. Questi modelli tengono a portata di mano le prime scene. DeepSeek V4.1 Flash Uncensored aggiunge un vero ragionamento per le trame con tanti ingranaggi. {{roleplayName}} mantiene la voce di un personaggio su {{roleplayContext}} token.",
+      body: "Quando la storia dura settimane. Questi modelli tengono a portata di mano le prime scene. {{longPlotName}} aggiunge un vero ragionamento per le trame con tanti ingranaggi. {{roleplayName}} mantiene la voce di un personaggio su {{roleplayContext}} token.",
     },
     cheap: {
       title: "Economici, per i grandi volumi",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Esiste una chat di gioco di ruolo IA senza censura?",
-      a: "Sì. {{appName}} offre modelli senza censura pensati per la narrativa: {{ownName}}, Artemis, Venice Role Play e altri. Nessun rifiuto, nessuna predica, nessun personaggio che esce dal ruolo. Una conferma dei 18 anni, una volta sola, li sblocca.",
+      a: "Sì. {{appName}} offre modelli senza censura pensati per la narrativa: {{ownName}}, {{tuneName}}, {{roleplayName}} e altri. Nessun rifiuto, nessuna predica, nessun personaggio che esce dal ruolo. Una conferma dei 18 anni, una volta sola, li sblocca.",
     },
     free: {
       q: "Il gioco di ruolo IA senza censura è gratuito?",

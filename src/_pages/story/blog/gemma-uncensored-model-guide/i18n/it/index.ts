@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Pesi originali di Gemma 4 accanto a build senza censura modificate da terzi",
     keywords:
-      "Gemma 4 senza censura, Gemma senza censura, Gemma 4 uncensored, Gemma 4 abliterato, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Artemis Gemma 4 31B, Gemma senza censura online, Gemma 4 senza rifiuti, {{appName}}",
+      "Gemma 4 senza censura, Gemma senza censura, Gemma 4 uncensored, Gemma 4 abliterato, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 gioco di ruolo, Gemma senza censura online, Gemma 4 senza rifiuti, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       "Le build con «heretic» nel nome sono un altro modo di togliere i rifiuti. L'E2EE Gemma 4 26B A4B Uncensored di Venice rimanda ai pesi aperti coder3101/gemma-4-26B-A4B-it-heretic. Venice non indica il metodo.",
     finetuneTitle: "Fine-tune",
     finetune:
-      "Addestrato ancora su dati nuovi, il che cambia tono e focus, non solo i rifiuti. Esempio: Artemis v1.1 di TheDrummer, un fine-tune di Gemma 4 31B per scrittura creativa e gioco di ruolo.",
+      "Addestrato ancora su dati nuovi, il che cambia tono e focus, non solo i rifiuti. Quasi tutti i fine-tune di Gemma 4 puntano su scrittura creativa e gioco di ruolo. Controlla nella scheda su quali dati è stato addestrato: se non lo dice, meglio diffidare.",
     checkTitle: "Come capire cos'è un download",
     checkPublisher:
       "Editore: i repository di Google sono il modello base. Tutto ciò che viene da un altro account è una modifica.",
@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
       "Gemma 4 26B A4B senza rifiuti, servito da Venice. Legge immagini, chiama strumenti, contesto lungo. Economico e veloce per le domande di tutti i giorni: {{gemmaPrice}} per messaggio di riferimento.",
     gemmaStatus:
       "Stato: Venice non elenca più questo ID nella sua lista pubblica di modelli, ma tramite il nostro accesso risponde ancora. Quando smetterà, lo ritireremo e i suoi chat passeranno a {{stepUpName}}. Venice ora elenca un E2EE Gemma 4 26B A4B Uncensored con 64K di contesto, che non offriamo.",
-    artemis:
-      "Il fine-tune di Gemma 4 31B di TheDrummer per narrativa e gioco di ruolo. Resta nel personaggio e scrive scene cupe e per adulti. Tramite il nostro accesso solo testo. {{artemisPrice}} per messaggio di riferimento.",
+    story:
+      "La versione di Gemma 4 26B di RouterHub per narrativa, gioco di ruolo e storie che hanno bisogno di respiro. Tramite il nostro accesso solo testo, senza chiamate a strumenti. {{storyPrice}} per messaggio di riferimento.",
   },
   task: {
     title: "Esempio pratico: un compito per build",
@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
     imageWhy:
       "Il compito richiede un'immagine in input e, delle due build, solo {{gemmaName}} legge immagini tramite il nostro accesso.",
     chatLink: "Chatta con {{model}}",
-    storyTitle: "Scrivere una scena cupa: {{artemisName}}",
+    storyTitle: "Scrivere una scena cupa: {{storyName}}",
     storyPrompt:
       "Scrivi la scena d'apertura di una storia grimdark fantasy: un disertore torna nel villaggio che un tempo ha bruciato. 400 parole, al presente, senza lieto fine.",
     storyWhy:
-      "La narrativa dai toni cupi è proprio ciò per cui è stato addestrato questo fine-tune. Il link apre una chat con il prompt già scritto.",
+      "Questa versione è tarata proprio sui racconti lunghi. Il link apre una chat con il prompt già scritto.",
     storyLink: "Apri {{model}} con questo prompt",
     leave:
       "Lascia Gemma quando il compito richiede ragionamento in più passaggi o codice. Il nostro catalogo indica il ragionamento come suo punto debole. {{stepUpName}} è anch'esso senza censura e fatto per questo.",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     },
     which: {
       q: "Quale Gemma senza censura devo usare?",
-      a: "{{gemmaName}} per le domande di tutti i giorni e le immagini, {{artemisName}} per narrativa e gioco di ruolo. Per ragionamento o codice passa a {{stepUpName}}.",
+      a: "{{gemmaName}} per le domande di tutti i giorni e le immagini, {{storyName}} per narrativa e gioco di ruolo. Per ragionamento o codice passa a {{stepUpName}}.",
     },
     legal: {
       q: "È consentito modificare Gemma 4?",
@@ -185,7 +185,6 @@ export const translations: typeof enTranslations = {
     terms: "Google: termini d'uso di Gemma (Gemma 4 rimanda ad Apache 2.0)",
     veniceList: "Venice.ai: elenco dei modelli di testo",
     veniceE2ee: "Venice.ai: pagina del modello Gemma 4 26B A4B Uncensored E2EE",
-    artemis: "NanoGPT: scheda TheDrummer Artemis v1.1",
     hfSearch: "Hugging Face: build abliterate di Gemma 4 della community",
   },
   cta: {
