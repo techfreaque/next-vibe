@@ -53,7 +53,7 @@ From the repo, run `vibe <alias>` to call an endpoint or `vibe -i` to browse int
 
 ## License, contributing, and credits
 
-next-vibe is open source (MIT + GPL-3.0 for the framework core). See the [license scope](LICENSE), [MIT license](LICENSE-MIT), and [GPL-3.0-only framework license](src/vibe/LICENSE). Copyright Marcus Brandstätter.
+next-vibe is open source (MIT + GPL-3.0 for the framework core). See the [license scope](LICENSING.md), [MIT license](LICENSE-MIT), and [GPL-3.0-only framework license](LICENSE-GPL-3.0). Copyright Marcus Brandstätter.
 
 Read the [contribution guide](CONTRIBUTING.md), run `vibe check` on the files you changed, and open a pull request. File bugs in [GitHub Issues](https://github.com/techfreaque/next-vibe/issues).
 

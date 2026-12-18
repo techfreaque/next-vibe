@@ -12,7 +12,9 @@
 !next.config.ts
 !postcss.config.mjs
 !README.md
-!LICENSE
+!LICENSING.md
+!LICENSE-MIT
+!LICENSE-GPL-3.0
 !src/
 !src/**
 !public/

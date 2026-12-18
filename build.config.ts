@@ -175,7 +175,7 @@ const config: BuildConfig = {
   // Files or folders to copy after compilation
   filesOrFoldersToCopy: [
     { input: "README.md", output: ".dist/README.md" },
-    { input: "LICENSE", output: ".dist/LICENSE" },
+    { input: "LICENSING.md", output: ".dist/LICENSING.md" },
     { input: "LICENSE-MIT", output: ".dist/LICENSE-MIT" },
     { input: "LICENSE-GPL-3.0", output: ".dist/LICENSE-GPL-3.0" },
   ],

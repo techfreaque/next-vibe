@@ -1,6 +1,6 @@
 # Debugging Guide
 
-> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSE))
+> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSING.md))
 
 ---
 

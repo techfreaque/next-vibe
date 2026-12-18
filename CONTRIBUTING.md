@@ -226,7 +226,7 @@ By contributing, you agree that your contributions will be licensed under:
 - **GPL-3.0-only** for the framework core (`src/vibe/**`)
 - **MIT** for everything else
 
-See [LICENSE](LICENSE) for details.
+See [LICENSING.md](LICENSING.md) for details.
 
 ---
 

@@ -1,6 +1,6 @@
 # Task System Patterns
 
-> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSE)) - Background task processing patterns
+> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSING.md)) - Background task processing patterns
 
 **Implement reliable background tasks with proper concurrency control and error handling.**
 

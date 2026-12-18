@@ -177,7 +177,7 @@ COPY --from=next-build --link /app/scripts ./scripts
 COPY --from=next-build /app/.vibe-image-revision ./
 COPY --from=next-build /app/package.json /app/bun.lock /app/bunfig.toml /app/tsconfig.json \
     /app/next.config.ts /app/drizzle.config.ts /app/build.config.ts /app/.env.example \
-    /app/LICENSE /app/LICENSE-MIT /app/LICENSE-GPL-3.0 /app/README.md ./
+    /app/LICENSING.md /app/LICENSE-MIT /app/LICENSE-GPL-3.0 /app/README.md ./
 
 # Port 3000: HTTP + WebSocket (proxy mode, default).
 # Port 4000: WebSocket sidecar (opt-in via VIBE_DISABLE_PROXY=true).

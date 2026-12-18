@@ -1,6 +1,6 @@
 # Email Integration Patterns
 
-> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSE)) - React Email integration for transactional and notification emails
+> **NextVibe Framework** ([GPL-3.0-only for the core under `src/vibe/`](../../LICENSING.md)) - React Email integration for transactional and notification emails
 
 **Send beautiful, type-safe emails from your API endpoints.**
 
