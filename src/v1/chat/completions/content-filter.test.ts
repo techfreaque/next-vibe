@@ -38,7 +38,9 @@ let restoreProviders: (() => void) | undefined;
 
 beforeAll(async () => {
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
-  restoreProviders = mockV1Providers();
+  // Frontier models have no OpenRouter route since 2026-12-08; NanoGPT serves
+  // them under the same provider model ids, so the synthetic fixtures still match.
+  restoreProviders = mockV1Providers({ nanoGPT: true });
   payer = await createE2ECreditUser("v1-content-filter", 500);
   const created = await sendTestRequest({
     endpoint: apiKeysEndpoints.POST,
@@ -145,17 +147,25 @@ it.each([
       expect(wire).not.toContain('"finish_reason":"content_filter"');
       expect(newUsageRows).toHaveLength(0);
     }
-    const outcomes = await db.select({
-      errorCode: v1RequestOutcomes.errorCode,
-      creditsBilled: v1RequestOutcomes.creditsBilled,
-    }).from(v1RequestOutcomes).where(and(
-      eq(v1RequestOutcomes.userId, payer.user.id),
-      eq(v1RequestOutcomes.model, model),
-      eq(v1RequestOutcomes.stream, stream),
-    ));
     const expected = delivered
       ? { errorCode: null, creditsBilled }
       : { errorCode: "content_filter", creditsBilled: 0 };
+    // The recorder persists the outcome row after the response ends, off the
+    // response path, so wait for it instead of racing the insert.
+    const readOutcomes = async (): Promise<{ errorCode: string | null; creditsBilled: number }[]> =>
+      await db.select({
+        errorCode: v1RequestOutcomes.errorCode,
+        creditsBilled: v1RequestOutcomes.creditsBilled,
+      }).from(v1RequestOutcomes).where(and(
+        eq(v1RequestOutcomes.userId, payer.user.id),
+        eq(v1RequestOutcomes.model, model),
+        eq(v1RequestOutcomes.stream, stream),
+      ));
+    let outcomes = await readOutcomes();
+    for (let attempt = 0; attempt < 50 && !outcomes.some((row) => row.errorCode === expected.errorCode); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      outcomes = await readOutcomes();
+    }
     expect(outcomes).toContainEqual(expected);
   } finally {
     await db.delete(fixtures).where(eq(fixtures.threadId, scope));

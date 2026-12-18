@@ -1845,6 +1845,12 @@ export async function runV1Stream(
               : finishReason;
           send(encoder.finish(reportedFinish, totals));
         }
+        // Free the credit holds and the key's concurrency slot before the
+        // client sees end-of-stream: a client that opens its next stream on
+        // the last byte must not hit its own finished stream's slot (429).
+        clearInterval(heartbeat);
+        await call.release?.();
+        complete();
         try {
           controller.close();
         } catch {

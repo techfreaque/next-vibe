@@ -1,5 +1,6 @@
 {
   "type": "json",
+  "url": "https://nano-gpt.com/api/v1/chat/completions",
   "status": 200,
   "headers": {
     "content-type": "application/json"
