@@ -374,15 +374,19 @@ it.each([
   }
 });
 
-it("answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch error", async () => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+it.each([
+  { mode: VibeMode.AGENT, directOnlyReason: "instance-mode" as const },
+  // Hosted: the DNS check before any paid lane (prod mW-EEw416SCSk-3U).
+  { mode: VibeMode.CLOUD, directOnlyReason: undefined },
+])("answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch error ($mode)", async ({ mode, directOnlyReason }) => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
   const service = FetchUrlContentRepository.getFetchUrlService();
   const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
   const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
     ok: false,
     error: "Direct fetch could not read the page",
     failureStage: "direct-fetch",
-    directOnlyReason: "instance-mode",
+    directOnlyReason,
     directLane: {
       outcome: "ssrf-refused",
       refusal: UNKNOWN_HOST_REFUSAL,

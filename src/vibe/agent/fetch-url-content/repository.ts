@@ -24,7 +24,10 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
+import {
+  checkPublicHttpUrl,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -1309,6 +1312,30 @@ class FetchUrlService {
         return this.policyBlocked();
       }
       const tryScrappey = useScrappey && !accountHoldDirect;
+      // A host our resolver answers NXDOMAIN for does not exist (a retired
+      // or invented domain): no scraper can load it, so no paid lane starts
+      // (prod mW-EEw416SCSk-3U 2026-12-18 crdprocc.com: browser lane 407 and
+      // request lane 500 at Scrappey while our own lookup said not found).
+      if (tryScrappey) {
+        const dnsStartedAt = performance.now();
+        if ((await checkPublicHttpUrl(url)) === UNKNOWN_HOST_REFUSAL) {
+          return {
+            ok: false,
+            error: "Target host does not exist",
+            failureStage: "direct-fetch",
+            isCallerError: false,
+            isTimeout: false,
+            cacheLookup,
+            requestModePreference,
+            directLane: {
+              outcome: "ssrf-refused",
+              refusal: UNKNOWN_HOST_REFUSAL,
+              deadlineMs: this.REQUEST_MODE_DEADLINE_MS,
+              elapsedMs: Math.round(performance.now() - dnsStartedAt),
+            },
+          };
+        }
+      }
       // Same budget as the direct lane after both scraper lanes failed.
       const directStandIn = (): Promise<DirectLaneResult> => {
         const budgetMs = Math.min(
@@ -2876,7 +2903,6 @@ export class FetchUrlContentRepository {
       // CERT_HAS_EXPIRED on the direct lane, scraper HTTP 500/timeout).
       const directProvedTls = isTlsCertificateFailure(result.directLane);
       const directProvedUnknownHost =
-        result.directOnlyReason === "instance-mode" &&
         result.directLane?.outcome === "ssrf-refused" &&
         result.directLane.refusal === UNKNOWN_HOST_REFUSAL;
       const networkFailure =
@@ -2919,7 +2945,12 @@ export class FetchUrlContentRepository {
         ? "html-conversion"
         : result.failureStage;
       const requestEvidence = {
-        provider: result.directOnlyReason ? "direct" : "scrappey",
+        // Only our own lane ran when no scraper phase exists beside it.
+        provider:
+          result.directOnlyReason ||
+          (phases.length === 0 && result.directLane !== undefined)
+            ? "direct"
+            : "scrappey",
         attemptCount: phases.length,
         phases,
         ...(result.directOnlyReason && {

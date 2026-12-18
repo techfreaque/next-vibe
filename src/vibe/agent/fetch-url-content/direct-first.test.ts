@@ -8,11 +8,14 @@ import { describe, expect, it, mock, spyOn } from "bun:test";
 import { Environment, VibeMode } from "../../env/env-util";
 
 let resolverUnavailable = false;
+let hostMissing = false;
 mock.module("node:dns/promises", () => ({
   lookup: (): Promise<{ address: string; family: number }[]> =>
-    resolverUnavailable
-      ? Promise.reject(Object.assign(new Error("Fixture DNS failure"), { code: "EAI_AGAIN" }))
-      : Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
+    hostMissing
+      ? Promise.reject(Object.assign(new Error("Fixture NXDOMAIN"), { code: "ENOTFOUND" }))
+      : resolverUnavailable
+        ? Promise.reject(Object.assign(new Error("Fixture DNS failure"), { code: "EAI_AGAIN" }))
+        : Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
 }));
 mock.module("../../core/env", () => ({
   coreEnv: {
@@ -72,6 +75,29 @@ describe("direct-first lane", () => {
       expect(calls).toEqual([]);
     } finally {
       resolverUnavailable = false;
+      cache.mockRestore();
+    }
+  });
+
+  it("starts no paid render lane for a host that does not exist", async () => {
+    const { service, storage } = await loadModules();
+    const cache = spyOn(storage.getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const calls: string[] = [];
+    hostMissing = true;
+    try {
+      const result = await service.fetchUrl(
+        "https://retired-domain.example/some/page",
+        routedFetch(calls, () => new Response("unexpected")),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        failureStage: "direct-fetch",
+        directLane: { outcome: "ssrf-refused", refusal: "URL host does not exist" },
+      });
+      // Neither Scrappey nor the site was contacted.
+      expect(calls).toEqual([]);
+    } finally {
+      hostMissing = false;
       cache.mockRestore();
     }
   });
