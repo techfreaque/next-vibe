@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
         "{{model}} से ऑनलाइन या API से चैट करें: हर मैसेज ~{{credits}} क्रेडिट, {{context}} कॉन्टेक्स्ट। {{hook}}",
       descriptionLegacyShort:
         "{{appName}} पर {{model}} की जगह {{successor}} चलाएँ: {{context}} कॉन्टेक्स्ट, ~{{credits}} क्रेडिट/मैसेज और अनसेंसर्ड AI मॉडल।",
+      descriptionLegacyMin:
+        "{{appName}} पर {{model}} की जगह {{successor}} चलाएँ: {{context}} कॉन्टेक्स्ट, ~{{credits}} क्रेडिट प्रति मैसेज।",
       descriptionLegacyNoSuccessorShort:
         "{{lab}} का {{model}} पुराना मॉडल है। {{context}} कॉन्टेक्स्ट, हर मैसेज ~{{credits}} क्रेडिट। मौजूदा विकल्प भी देखें।",
       imageAlt: "{{appName}} पर {{model}}",

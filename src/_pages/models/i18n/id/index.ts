@@ -61,6 +61,8 @@ export const translations: typeof enTranslations = {
         "Chat dengan {{model}} online atau lewat API: ~{{credits}} kredit per pesan, context {{context}}. {{hook}}",
       descriptionLegacyShort:
         "Pakai {{successor}} pengganti {{model}} di {{appName}}: konteks {{context}}, ~{{credits}} kredit/pesan, dan model AI tanpa sensor.",
+      descriptionLegacyMin:
+        "Pakai {{successor}} pengganti {{model}} di {{appName}}: konteks {{context}}, ~{{credits}} kredit per pesan.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} dari {{lab}} adalah model lama. Context {{context}}, ~{{credits}} kredit per pesan. Lihat alternatif terkini.",
       imageAlt: "{{model}} di {{appName}}",

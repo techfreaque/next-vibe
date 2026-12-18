@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
         "Rozmawiaj z {{model}} online albo przez API: ~{{credits}} kredytów za wiadomość, kontekst {{context}}. {{hook}}",
       descriptionLegacyShort:
         "Użyj {{successor}} zamiast {{model}} w {{appName}}: kontekst {{context}}, ~{{credits}} kredytów/wiadomość i modele AI bez cenzury.",
+      descriptionLegacyMin:
+        "Użyj {{successor}} zamiast {{model}} w {{appName}}: kontekst {{context}}, ~{{credits}} kredytów za wiadomość.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} od {{lab}} to starsza wersja. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość. Zobacz aktualne alternatywy.",
       imageAlt: "{{model}} na {{appName}}",

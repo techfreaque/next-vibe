@@ -61,6 +61,8 @@ export const translations = {
         "Chat with {{model}} online or via API: ~{{credits}} credits per message, {{context}} context. {{hook}}",
       descriptionLegacyShort:
         "Use {{successor}} (replaces {{model}}): {{context}} context, ~{{credits}} credits/msg, plus uncensored AI models on {{appName}}.",
+      descriptionLegacyMin:
+        "Use {{successor}} instead of {{model}} on {{appName}}: {{context}} context, ~{{credits}} credits per message.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} by {{lab}} is a legacy model. {{context}} context, ~{{credits}} credits per message. See current alternatives.",
       imageAlt: "{{model}} on {{appName}}",

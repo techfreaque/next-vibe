@@ -232,7 +232,11 @@ describe("model page price per message", () => {
           ),
         ),
       );
-      const shown = getModelFacts(id, ALL)?.creditsPerMessage ?? 0;
+      // Image-output chat models route only through a connected unbottled
+      // instance, so only self-hosted instances list them.
+      const shown =
+        getModelFacts(id, { ...ALL, unbottledSystem: true })
+          ?.creditsPerMessage ?? 0;
       expect({ id, shown }).toEqual({
         id,
         shown: Math.round(cheapestEstimate * 100) / 100,

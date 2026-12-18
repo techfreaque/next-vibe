@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
         "Četujte s {{model}} online alebo cez API: asi {{credits}} kreditov za správu, kontext {{context}}. {{hook}}",
       descriptionLegacyShort:
         "Použi {{successor}} namiesto {{model}} na {{appName}}: kontext {{context}}, ~{{credits}} kreditov/správa a modely AI bez cenzúry.",
+      descriptionLegacyMin:
+        "Použi {{successor}} namiesto {{model}} na {{appName}}: kontext {{context}}, ~{{credits}} kreditov za správu.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} od {{lab}} je v archíve. Kontext {{context}}, asi {{credits}} kreditov za správu. Aktuálne alternatívy.",
       imageAlt: "{{model}} na {{appName}}",

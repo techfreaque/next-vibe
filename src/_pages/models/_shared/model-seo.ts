@@ -233,11 +233,13 @@ export function chatModelMeta(
             ? fitDescription(
                 t("meta.model.descriptionLegacy", vars),
                 t("meta.model.descriptionLegacyShort", vars),
+                t("meta.model.descriptionLegacyMin", vars),
               )
             : // The name already carries the lab: never "DeepSeek DeepSeek R1".
               fitDescription(
                 t("meta.model.descriptionLegacyNamed", vars),
                 t("meta.model.descriptionLegacyShort", vars),
+                t("meta.model.descriptionLegacyMin", vars),
               ),
     };
   }
@@ -383,6 +385,9 @@ export function mediaModelMeta(
 const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
   [ChatModelId.QWEN4_CREEKSIDE]: "Qwen4 35B (Creekside)",
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]: "CoralBricks V4.1 Flash",
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]:
+    "DeepSeek Flash 1214 Uncensored",
+  [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: "Kimi K3.1 Pro Obliteratus",
 };
 
 /** Keep model variants distinct when full names do not fit in search results. */

@@ -233,16 +233,16 @@ describe("model page titles and descriptions", () => {
   });
 
   test("retired titles lead with the lab when the name omits it", () => {
-    // "openai gpt-5" is how people search a retired OpenAI model.
-    const gpt5 = factsOf(ChatModelId.GPT_5);
+    // "openai gpt-5 mini" is how people search a retired OpenAI model.
+    const gpt5 = factsOf(ChatModelId.GPT_5_MINI);
     const en = chatModelMeta(gpt5, "en-US").title;
-    expect(en.startsWith("OpenAI GPT-5 (replaced by "), en).toBe(true);
+    expect(en.startsWith("OpenAI GPT-5 Mini (replaced by "), en).toBe(true);
     expect(en.includes(gpt5.successor?.name ?? "missing successor"), en).toBe(
       true,
     );
-    expect(chatModelMeta(gpt5, "es-ES").title.startsWith("OpenAI GPT-5 ")).toBe(
-      true,
-    );
+    expect(
+      chatModelMeta(gpt5, "es-ES").title.startsWith("OpenAI GPT-5 Mini "),
+    ).toBe(true);
     for (const facts of listModelFacts(ALL)) {
       if (!facts.isLegacy) {
         continue;
@@ -389,7 +389,9 @@ describe("fact sheets and trial links", () => {
     expect(rows.find((row) => row.key === "imageOutputPrice")?.missing).toBe(
       true,
     );
-    const image = listModelFacts(ALL).find(
+    // Image-output chat models route only through a connected unbottled
+    // instance, so only self-hosted instances list them.
+    const image = listModelFacts({ ...ALL, unbottledSystem: true }).find(
       (model) =>
         model.tokenPrice !== null &&
         model.tokenPrice.imageOutputCredits !== null,
@@ -470,9 +472,7 @@ describe("FAQ", () => {
       "best-uncensored-llm",
       "abliterated-vs-uncensored-models",
     ]);
-    const deepseek = factsOf(
-      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    );
+    const deepseek = factsOf(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED);
     expect(chatModelBlogSlugs(deepseek)).toContain(
       "deepseek-uncensored-api-quickstart",
     );

@@ -508,7 +508,7 @@ export const FEATURED_COMPARISON_PAIRS: readonly (readonly [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.QWEN_3_8_27B_UNCENSORED],
   [
     ChatModelId.UNCENSORED_LM_V1_2,
-    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   ],
   // Own worldview vs the other platforms' own uncensored models (linked
   // from the Gab AI and FreedomGPT versus pages).

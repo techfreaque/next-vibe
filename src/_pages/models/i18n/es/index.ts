@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
         "Chatea con {{model}} online o por API: unos {{credits}} créditos por mensaje, contexto de {{context}}. {{hook}}",
       descriptionLegacyShort:
         "Usa {{successor}} en vez de {{model}} en {{appName}}: contexto {{context}}, ~{{credits}} créditos/msg y modelos IA sin censura.",
+      descriptionLegacyMin:
+        "Usa {{successor}} en vez de {{model}} en {{appName}}: contexto {{context}}, ~{{credits}} créditos por mensaje.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} de {{lab}} es un modelo anterior. Contexto de {{context}}, unos {{credits}} créditos por mensaje. Mira las alternativas actuales.",
       imageAlt: "{{model}} en {{appName}}",
