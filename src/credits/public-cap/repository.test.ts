@@ -136,6 +136,13 @@ async function setRow(
 }
 
 /**
+ * A pool whose first hourly slot (cap / 24, no carry-over at 00:xx UTC) holds
+ * 1,000 credits, so tests of the personal limit never hit the hourly slot
+ * gate, whatever hour they run in.
+ */
+const SLOT_ROOMY_CAP = HOURLY_SLOTS * 1000;
+
+/**
  * What this hour's slot may spend when nothing was spent before it: the
  * budget of every slot so far (quiet hours carry over).
  */
@@ -553,7 +560,7 @@ describe("PublicCapRepository", () => {
   ])(
     "returns an affordable limit after $settled credits of personal spend",
     async ({ settled, remaining }) => {
-      await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 70 });
+      await setRow({ spendToday: 0, capAmount: SLOT_ROOMY_CAP, perLeadCap: 70 });
       const id = lead("exact-remaining");
       await PublicCapRepository.incrementSpend(settled, logger, { leadId: id });
       const request = { leadId: id, ipAddress: undefined, model: "fixture" };
@@ -817,7 +824,7 @@ describe("PublicCapRepository", () => {
   });
 
   it("limits a free model turn to the remaining personal allowance", async () => {
-    await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 70 });
+    await setRow({ spendToday: 0, capAmount: SLOT_ROOMY_CAP, perLeadCap: 70 });
     const id = lead("remaining");
     await PublicCapRepository.incrementSpend(68.1, logger, { leadId: id });
     const gate = await PublicCapRepository.gate(

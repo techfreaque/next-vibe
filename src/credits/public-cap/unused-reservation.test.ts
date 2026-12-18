@@ -21,10 +21,12 @@ void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
+  // cap_amount 2400: the first hourly slot (cap / 24, no carry-over at
+  // 00:xx UTC) holds 100 credits, so the slot gate never decides this test.
   await pg.exec(`
     CREATE TABLE public_free_tier_daily_cap (
       id uuid primary key default gen_random_uuid(), spend_today numeric default 0,
-      cap_amount numeric default 100, per_lead_cap numeric default 100,
+      cap_amount numeric default 2400, per_lead_cap numeric default 100,
       per_ip_cap numeric default 100, last_reset_at timestamp default now(),
       created_at timestamp default now(), updated_at timestamp default now());
     ${readFileSync("drizzle/20261216131604_black_starhawk.sql", "utf8").replaceAll("--> statement-breakpoint", "")}
