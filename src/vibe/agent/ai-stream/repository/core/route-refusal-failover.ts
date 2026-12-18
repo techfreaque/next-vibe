@@ -54,6 +54,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import type { AiStreamT } from "../../stream/i18n";
 import { upstreamHttpAttempt } from "../errors/error-utils";
+import { promptOwesNoAnswer } from "../loop/helpers";
 import { isStreamAbort } from "./constants";
 import { ProviderFactory } from "./infra";
 import type { TurnTiming } from "./turn-timing";
@@ -188,6 +189,8 @@ export function logRouteRefusalOutcome(
   outcome: RouteRefusalOutcome,
   context: Pick<RouteRefusalContext, "logger" | "threadId" | "source">,
   next: ChatModelOption | undefined,
+  /** The refused request only followed up on renames after the answer. */
+  promptOwedNoAnswer = false,
 ): void {
   const hold =
     outcome.kind === "model-family-restricted"
@@ -255,6 +258,21 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (outcome.kind === "upstream-empty-response") {
+    // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: GPT-6.1 Terra had written the
+    // answer and renamed the thread; NanoGPT answered the empty close with
+    // 502 empty_response and AI/ML API closed empty too. Nothing was owed,
+    // so both routes answered correctly (promptOwesNoAnswer).
+    if (
+      promptOwedNoAnswer &&
+      outcome.ending === "next-route-empty" &&
+      (outcome.replacementStream?.textChars ?? 0) === 0
+    ) {
+      context.logger.info(
+        "[Route failover] Empty close after the written answer: nothing was owed",
+        metadata,
+      );
+      return;
+    }
     context.logger.error(
       "[Route failover] Provider returned repeated empty responses",
       metadata,
@@ -347,10 +365,12 @@ export function withRouteRefusalFailover(
     return routeModel;
   }
   let nextRoute: ChatModelOption | undefined;
+  let promptOwedNoAnswer = false;
   return withContentRefusalFailover(
     routeModel,
-    (kind, options) =>
-      resolveRouteRefusalFailover(
+    (kind, options) => {
+      promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
+      return resolveRouteRefusalFailover(
         refused,
         kind,
         context,
@@ -359,8 +379,16 @@ export function withRouteRefusalFailover(
           onServing(next, provider);
         },
         options,
+      );
+    },
+    (outcome) =>
+      logRouteRefusalOutcome(
+        refused,
+        outcome,
+        context,
+        nextRoute,
+        promptOwedNoAnswer,
       ),
-    (outcome) => logRouteRefusalOutcome(refused, outcome, context, nextRoute),
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
       : undefined,

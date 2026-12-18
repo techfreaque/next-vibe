@@ -12,6 +12,7 @@ import {
   endLoopNeedsAnswerStep,
   isThreadRenameCall,
   missingFinalAnswer,
+  promptOwesNoAnswer,
   stepLeavesToolResultsToAnswer,
 } from "./helpers";
 
@@ -159,5 +160,73 @@ describe("stepLeavesToolResultsToAnswer", () => {
         text: "",
       }),
     ).toBe(false);
+  });
+});
+
+// Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: the request after answer + rename.
+describe("promptOwesNoAnswer", () => {
+  const user = { role: "user" as const, content: [{ type: "text" as const, text: "Hi" }] };
+  const call = (toolName: string, id: string) => ({
+    type: "tool-call" as const,
+    toolCallId: id,
+    toolName,
+    input: { title: "Fixture" },
+  });
+  const result = (toolName: string, id: string) => ({
+    role: "tool" as const,
+    content: [
+      {
+        type: "tool-result" as const,
+        toolCallId: id,
+        toolName,
+        output: { type: "text" as const, value: "ok" },
+      },
+    ],
+  });
+  const assistant = (
+    text: string,
+    calls: ReturnType<typeof call>[],
+  ) => ({
+    role: "assistant" as const,
+    content: [...(text ? [{ type: "text" as const, text }] : []), ...calls],
+  });
+
+  it("owes nothing after an answer and renames only", () => {
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("The answer.", [call("rename-thread", "r1")]),
+        result("rename-thread", "r1"),
+      ]),
+    ).toBe(true);
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("The answer.", [call("rename-thread", "r1")]),
+        result("rename-thread", "r1"),
+        assistant("", [call("rename-thread", "r2")]),
+        result("rename-thread", "r2"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("owes the answer after a lookup, without text, or on a user turn", () => {
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("Let me look.", [call("web-search", "s1")]),
+        result("web-search", "s1"),
+        assistant("", [call("rename-thread", "r1")]),
+        result("rename-thread", "r1"),
+      ]),
+    ).toBe(false);
+    expect(
+      promptOwesNoAnswer([
+        user,
+        assistant("", [call("rename-thread", "r1")]),
+        result("rename-thread", "r1"),
+      ]),
+    ).toBe(false);
+    expect(promptOwesNoAnswer([user])).toBe(false);
   });
 });

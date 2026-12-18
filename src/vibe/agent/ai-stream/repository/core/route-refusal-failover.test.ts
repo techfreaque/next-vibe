@@ -1060,3 +1060,42 @@ describe("next route that fails before its provider answers", () => {
     expect(error).not.toHaveBeenCalled();
   });
 });
+
+describe("empty close after the written answer", () => {
+  it("logs both routes' empty close as owed nothing only when the prompt owed nothing", () => {
+    // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: answer + rename-thread, then
+    // NanoGPT 502 empty_response and an empty AI/ML API close.
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const nano = route(ApiProvider.NANO_GPT);
+    const aiml = route(ApiProvider.AIMLAPI);
+    const context = { logger, threadId: null, source: "chat" as const };
+    const outcome = {
+      kind: "upstream-empty-response" as const,
+      recovered: false,
+      ending: "next-route-empty" as const,
+      error: new Error("empty_response"),
+      nextError: null,
+      replacementStream: {
+        responseId: "chatcmpl-fixture",
+        requestId: null,
+        finishReason: "stop",
+        reasoningChars: 0,
+        textChars: 0,
+      },
+    };
+    logRouteRefusalOutcome(nano, outcome, context, aiml, true);
+    expect(info).toHaveBeenCalledWith(
+      "[Route failover] Empty close after the written answer: nothing was owed",
+      expect.objectContaining({ kind: "upstream-empty-response" }),
+    );
+    expect(error).not.toHaveBeenCalled();
+
+    logRouteRefusalOutcome(nano, outcome, context, aiml);
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider returned repeated empty responses",
+      expect.objectContaining({ kind: "upstream-empty-response" }),
+    );
+  });
+});

@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 import type { JSONValue } from "ai";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
@@ -137,6 +138,49 @@ export function stepLeavesToolResultsToAnswer(step: {
     step.toolCallCount > 0 &&
     !(step.onlyRenameCalls && splitInlineThink(step.text).text.trim() !== "")
   );
+}
+
+const wrappedToolNameSchema = z.object({ toolName: z.string() });
+
+/**
+ * The request only follows up on silent renames after the written answer:
+ * walking back from the trailing tool results to the user's message, the
+ * nearest assistant message with text called nothing but rename-thread, and
+ * no assistant message after it called another tool. An empty close is then
+ * the model's legitimate answer (same rule as stepLeavesToolResultsToAnswer
+ * and the textless rename step in steps.ts), not an empty response.
+ */
+export function promptOwesNoAnswer(prompt: LanguageModelV4Prompt): boolean {
+  if (prompt.at(-1)?.role !== "tool") {
+    return false;
+  }
+  for (let index = prompt.length - 1; index >= 0; index -= 1) {
+    const message = prompt[index];
+    if (!message || message.role === "user" || message.role === "system") {
+      return false;
+    }
+    if (message.role !== "assistant") {
+      continue;
+    }
+    let text = "";
+    for (const part of message.content) {
+      if (part.type === "text") {
+        text += part.text;
+      } else if (
+        part.type === "tool-call" &&
+        !isThreadRenameCall(
+          part.toolName,
+          wrappedToolNameSchema.safeParse(part.input).data?.toolName,
+        )
+      ) {
+        return false;
+      }
+    }
+    if (splitInlineThink(text).text.trim() !== "") {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
