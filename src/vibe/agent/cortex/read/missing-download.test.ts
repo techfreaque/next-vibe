@@ -107,21 +107,33 @@ function mockWorkspace(): void {
 }
 
 describe("Cortex download link opened by hand for a missing file", () => {
-  it("only matches typed, pasted or external top-level navigations", () => {
+  it("only matches typed, pasted, external or chat-link top-level navigations", () => {
     expect(isDirectDownloadNavigation(navigation())).toBe(true);
     expect(
       isDirectDownloadNavigation(navigation({ "sec-fetch-site": "cross-site" })),
     ).toBe(true);
-    // A broken link inside our own app stays a warning.
+    // A chat link: new tab, rel="noreferrer", so same-origin and no referer.
     expect(
       isDirectDownloadNavigation(
         navigation({ "sec-fetch-site": "same-origin" }),
+      ),
+    ).toBe(true);
+    // A link on a page of ours that sends its referer stays a warning.
+    expect(
+      isDirectDownloadNavigation(
+        navigation({
+          "sec-fetch-site": "same-origin",
+          referer: "https://unbottled.ai/en-GLOBAL/threads",
+        }),
       ),
     ).toBe(false);
     expect(
       isDirectDownloadNavigation(
         navigation({ referer: "https://unbottled.ai/en-GLOBAL/threads" }),
       ),
+    ).toBe(false);
+    expect(
+      isDirectDownloadNavigation(navigation({ "sec-fetch-site": "same-site" })),
     ).toBe(false);
     expect(
       isDirectDownloadNavigation(navigation({ "sec-fetch-user": null })),
@@ -178,7 +190,13 @@ describe("Cortex download link opened by hand for a missing file", () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     for (const [request, download] of [
-      [navigation({ "sec-fetch-site": "same-origin" }), true],
+      [
+        navigation({
+          "sec-fetch-site": "same-origin",
+          referer: "https://unbottled.ai/en-GLOBAL/threads",
+        }),
+        true,
+      ],
       [navigation(), false],
       [undefined, true],
     ] as const) {

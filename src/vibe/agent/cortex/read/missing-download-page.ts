@@ -18,9 +18,14 @@ const MAX_LISTED_FILES = 200;
 
 /**
  * A signed-in owner opened a download link directly: a user-activated
- * top-level navigation with no page of ours behind it (typed, pasted,
- * bookmarked, or opened from another app). A broken link clicked inside the
- * app (same-origin) stays a warning: that is our link, not the reader's.
+ * top-level navigation without a referer. That is a link typed, pasted,
+ * bookmarked or opened from another app, and also a link clicked in a chat:
+ * chat links open in a new tab with rel="noreferrer", so they arrive
+ * same-origin with no referer. Those links are text a model wrote (prod
+ * 9dvMLuD3ElzgPax2 2026-12-18: an incognito chat's answer named a
+ * /documents file in a Cortex that holds no files, and the click showed raw
+ * JSON). A same-origin navigation that carries a referer (a page of ours
+ * that links without noreferrer) stays a warning: that link is ours.
  */
 export function isDirectDownloadNavigation(request: Request): boolean {
   if (request.method !== "GET") {
@@ -31,7 +36,9 @@ export function isDirectDownloadNavigation(request: Request): boolean {
     request.headers.get("sec-fetch-mode") === "navigate" &&
     request.headers.get("sec-fetch-dest") === "document" &&
     request.headers.get("sec-fetch-user") === "?1" &&
-    (fetchSite === "none" || fetchSite === "cross-site") &&
+    (fetchSite === "none" ||
+      fetchSite === "cross-site" ||
+      fetchSite === "same-origin") &&
     request.headers.get("referer") === null
   );
 }
