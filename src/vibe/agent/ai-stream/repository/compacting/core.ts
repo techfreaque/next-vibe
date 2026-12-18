@@ -79,12 +79,6 @@ import {
 } from "./media-recovery";
 import { describeSummaryShape, type SummaryShape } from "./summary-shape";
 
-/**
- * Hard cap for the compacting LLM call. Summarization of a large thread
- * streams well within this; only a stalled provider connection exceeds it.
- */
-const COMPACTING_LLM_TIMEOUT_MS = 600_000;
-
 // Account for both serialized tool history and scripts with denser tokenization.
 function estimateSummaryInput(messages: ModelMessage[]): number {
   return Math.max(
@@ -181,6 +175,9 @@ export function buildCompactingInstructions(): string {
 - Output ONLY the summary - no preamble, no meta-commentary, no section headers like "Summary:"`;
 }
 
+// "compacting-deadline" is no longer produced: the summarizer has no
+// wall-clock cap (see runCompactingLLM). Kept while pre-stream.ts still
+// matches it.
 type CompactingInterruption =
   | "compacting-deadline"
   | "outer-stream"
@@ -242,7 +239,6 @@ export type CompactingLLMOutcome =
         streamFailureEvidence: {
           compactingMessageId: string;
           elapsedMs: number;
-          timeoutMs: number;
           lastPartType: TextStreamPart<ToolSet>["type"] | null;
           sdkProvider: string | null;
           sdkModelId: string;
@@ -674,8 +670,12 @@ export async function runCompactingLLM(params: {
   };
   const elapsedMs = (): number =>
     Math.round(performance.now() - monotonicStartedAt);
-  const timeoutSignal = AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS);
-  const compactingSignal = AbortSignal.any([abortSignal, timeoutSignal]);
+  // No wall-clock cap: a summarizer that is still writing is healthy. Its
+  // lifetime belongs to the transport, the provider's own error and the
+  // run's signal, as for the chat stream (waitForProviderStream). Prod
+  // 2026-12-18 YnImNMAQ-tHi9myL: a 600 s cap cut GLM 5.3 180 ms after its
+  // last reasoning delta (24,059 chars in 1,561 deltas), the turn failed.
+  const compactingSignal = abortSignal;
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
   const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
     wireSettlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
@@ -711,11 +711,7 @@ export async function runCompactingLLM(params: {
   const withoutFinish = (): CompactingLLMOutcome => {
     let interruption: CompactingInterruption | null = null;
     if (compactingSignal.aborted) {
-      interruption =
-        timeoutSignal.aborted &&
-        compactingSignal.reason === timeoutSignal.reason
-          ? "compacting-deadline"
-          : "outer-stream";
+      interruption = "outer-stream";
     } else if (lastPartType === "abort") {
       interruption = "stream-abort";
     }
@@ -731,7 +727,6 @@ export async function runCompactingLLM(params: {
         streamFailureEvidence: {
           compactingMessageId,
           elapsedMs: elapsedMs(),
-          timeoutMs: COMPACTING_LLM_TIMEOUT_MS,
           lastPartType,
           sdkProvider:
             typeof providerModel === "string" ? null : providerModel.provider,

@@ -75,7 +75,6 @@ afterAll(() => {
 });
 
 it.each([
-  { outcome: "compacting-deadline" },
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
   { outcome: "flagship-summary" },
@@ -91,11 +90,9 @@ it.each([
     const minimaxSummary = outcome === "minimax-summary";
     const completedSummary = outcome === "flagship-summary" || minimaxSummary;
     const outer = new AbortController();
-    const deadline = new AbortController();
-    const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
-    const timeout = spyOn(AbortSignal, "timeout").mockImplementation((ms) =>
-      ms === 600_000 ? deadline.signal : originalTimeout(ms),
-    );
+    // The summarizer has no wall-clock cap (prod 2026-12-18
+    // YnImNMAQ-tHi9myL: a 600 s timer cut a live GLM summary).
+    const timeout = spyOn(AbortSignal, "timeout");
     const locale = "en-US";
     const logger = createEndpointLogger(false, locale);
     const infoSpy = spyOn(logger, "info");
@@ -213,13 +210,7 @@ it.each([
             controller.close();
           },
           pull(controller): void {
-            if (outcome === "compacting-deadline") {
-              deadline.abort(
-                new DOMException("Fixture deadline", "TimeoutError"),
-              );
-            } else {
-              outer.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
-            }
+            outer.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
             controller.close();
           },
         }),
@@ -454,7 +445,6 @@ it.each([
           diagnostics: {
             model: ChatModelId.GLM_5_3_UNCENSORED,
             streamFailureEvidence: {
-              timeoutMs: 600_000,
               summaryChars: 0,
               reasoningChars: 0,
             },
@@ -497,6 +487,7 @@ it.each([
         expect(emitDone).not.toHaveBeenCalled();
       }
       expect(outer.signal.aborted).toBe(outcome === "outer-stream");
+      expect(timeout).not.toHaveBeenCalled();
     } finally {
       recordCompaction.mockRestore();
       emitDone.mockRestore();
