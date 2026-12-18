@@ -8,6 +8,8 @@ import "server-only";
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { accessSync, constants as fsConstants } from "node:fs";
+import { delimiter, join } from "node:path";
 
 import { and, eq, or } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -386,7 +388,10 @@ export class CortexExecRepository {
   ): Promise<ResponseType<{ sessionId: string }>> {
     try {
       const sessionId = randomUUID();
-      const shell = process.env["SHELL"] ?? "/bin/bash";
+      const shell =
+        [process.env["SHELL"], "/bin/bash", "/bin/sh"].find(
+          (path) => path && isExecutable(path),
+        ) ?? "/bin/sh";
       const homeDir = process.env["HOME"] ?? "/";
 
       // Use default mount path as initial cwd if configured
@@ -403,7 +408,16 @@ export class CortexExecRepository {
         .limit(1);
       const startCwd = defaultMount[0]?.path ?? homeDir;
 
-      const proc = spawn("script", ["-q", "-c", shell, "/dev/null"], {
+      // `script` (util-linux) gives the shell a pseudo terminal. Slim images
+      // ship without it, and spawning a missing binary emits an "error" event
+      // that crashed the whole prod server when nobody listened (prod
+      // 2026-12-18 17:21, 'Executable not found in $PATH: "script"'). Without
+      // it the shell reads commands from the stdin pipe, which is all the
+      // marker protocol below needs.
+      const [command, args] = findOnPath("script")
+        ? ["script", ["-q", "-c", shell, "/dev/null"]]
+        : [shell, []];
+      const proc = spawn(command, args, {
         env: {
           ...process.env,
           TERM: "xterm-256color",
@@ -423,6 +437,14 @@ export class CortexExecRepository {
 
       proc.stdout.on("data", appendOutput);
       proc.stderr.on("data", appendOutput);
+      proc.on("error", (error) => {
+        logger.error(t("log.failedLocal"), {
+          error: parseError(error).message,
+          command,
+          sessionId,
+        });
+        this.cleanupSession(sessionId);
+      });
 
       const now = new Date();
       const idleTimer = setTimeout(() => {
@@ -792,4 +814,21 @@ export class CortexExecRepository {
       truncated: false,
     });
   }
+}
+
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True when an executable with this name is on PATH. */
+function findOnPath(name: string): boolean {
+  return (process.env["PATH"] ?? "")
+    .split(delimiter)
+    .filter(Boolean)
+    .some((dir) => isExecutable(join(dir, name)));
 }
