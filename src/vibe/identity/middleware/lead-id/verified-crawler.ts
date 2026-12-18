@@ -304,9 +304,11 @@ const declaredCrawlerRules: readonly {
     // Crawlers whose product token has no bot/crawler/spider suffix or puts
     // it after a space. Prod 2026-12-11: 335 of 428 crawler guest leads in
     // 24 h were ibou-search, the rest Sogou, HubSpot, Snap and Andi.
+    // Prod 2026-12-18 (7 days): Barkrowler (babbar.tech, 727 leads) and
+    // Tendbble-Enrichment (572) still got guest leads.
     botFamily: BotFamily.OTHER_BOT,
     pattern:
-      /(?:^|[\s;(])(ibou-search|sogou web spider|hubspot crawler|snap url preview service|andi-user)(?=\/|[\s;)]|$)/i,
+      /(?:^|[\s;(])(ibou-search|sogou web spider|hubspot crawler|snap url preview service|andi-user|barkrowler|tendbble-enrichment)(?=\/|[\s;)]|$)/i,
   },
   {
     botFamily: BotFamily.AUTOMATION,

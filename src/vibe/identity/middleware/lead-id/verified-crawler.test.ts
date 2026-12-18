@@ -499,6 +499,10 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; HubSpot Crawler; +https://www.hubspot.com) Chrome/131.0.0.0 Safari/537.36", BotFamily.OTHER_BOT],
       ["Snap URL Preview Service; bot; snapchat; https://developers.snap.com/robots", BotFamily.OTHER_BOT],
       ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Andi-User/1.0; +https://andiai.com/bot) Chrome/150 Safari/537.36", BotFamily.OTHER_BOT],
+      // Prod 2026-12-18: 727 and 572 guest leads in 7 days.
+      ["Mozilla/5.0 (compatible; Barkrowler/0.9; +https://babbar.tech/crawler)", BotFamily.OTHER_BOT],
+      ["Tendbble-Enrichment/1.0", BotFamily.OTHER_BOT],
+      ["Tendbble-Enrichment/1.0 (spec-crawler)", BotFamily.OTHER_BOT],
     ] as const;
     const paths = [
       "/en-GLOBAL/threads/incognito/new",

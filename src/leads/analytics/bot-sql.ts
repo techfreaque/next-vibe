@@ -110,7 +110,7 @@ export const BOT_FAMILY_PATTERNS: ReadonlyArray<{
   {
     family: BotFamily.OTHER_BOT,
     pattern:
-      "[a-z0-9]{3,}bot\\y|\\ybot\\y|bot/|crawler|spider|slurp|crawling|uptime|monitor|scanner|archiver|validator|yandex|baiduspider|semrush|ahrefs|mj12|dotbot|petalbot|preview",
+      "[a-z0-9]{3,}bot\\y|\\ybot\\y|bot/|crawler|spider|slurp|crawling|uptime|monitor|scanner|archiver|validator|yandex|baiduspider|semrush|ahrefs|mj12|dotbot|petalbot|preview|barkrowler|tendbble-enrichment",
   },
 ];
 
