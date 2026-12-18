@@ -1780,7 +1780,15 @@ export class StreamLoop implements StreamLoopState {
               }
               this.noteSearchProgress(steps);
               if (maxToolCalls !== undefined) {
-                if (steps.length === maxToolCalls) {
+                // The text-only answer owed after the silent rename does not
+                // count against an explicit maxTurns: with maxTurns 1 the
+                // rename in step 0 used the whole budget and the run ended
+                // without an answer (prod 2026-12-18). The forced step has
+                // tools disabled, so it cannot extend the run further.
+                if (
+                  steps.length >= maxToolCalls &&
+                  !(ctx.forceAnswerNextStep && !ctx.forcedAnswerStepUsed)
+                ) {
                   return true;
                 }
               } else {

@@ -527,6 +527,25 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
 });
 
+it("still answers when an ai-run maxTurns cap of 1 was spent on the silent rename", async () => {
+  // Prod 2026-12-18: an ai-run sub-agent with maxTurns 1 renamed its new
+  // thread (endLoop) in step 0; the cap stopped the owed answer step and the
+  // run ended with "Turn ended without answer text".
+  const { loop, replay, dispatch, warnings } = makeRenameReplay([
+    { args: rename },
+  ]);
+  loop.p.maxToolCalls = 1;
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+  expect(
+    warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(false);
+});
+
 it("advertises remote dispatch only where the execute-tool folder permits it", async () => {
   const { loop } = makeRenameReplay([]);
   const p = loop.p;
