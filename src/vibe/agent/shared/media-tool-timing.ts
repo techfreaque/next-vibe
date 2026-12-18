@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+
 import {
   extractHeaderRequestId,
   readProviderResponseDate,
@@ -138,6 +140,28 @@ export type MediaToolTiming =
       storageMs?: number;
       attempts: MediaProviderAttempt[];
     };
+
+/**
+ * Failed media results whose provider client already wrote the error row
+ * for the failure (e.g. "[AIMLAPI Images] API error"). The tool records the
+ * attempt with outcome "failed", so the turn timing counts its wait as
+ * provider time and raises no "Slow upstream wait" row for the same event
+ * (prod 2026-12-18 07:39: one Nano Banana 3 HTTP 500 pair was zaxL plus
+ * RHAw).
+ */
+const loggedMediaFailures = new WeakSet<ErrorResponseType>();
+
+/** Marks a failure whose error row the provider client wrote. */
+export function markMediaFailureLogged(
+  failure: ErrorResponseType,
+): ErrorResponseType {
+  loggedMediaFailures.add(failure);
+  return failure;
+}
+
+export function isMediaFailureLogged(failure: ErrorResponseType): boolean {
+  return loggedMediaFailures.has(failure);
+}
 
 const timings = new Map<
   string,

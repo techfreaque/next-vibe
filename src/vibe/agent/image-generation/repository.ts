@@ -91,6 +91,7 @@ import {
   type SlowProviderJob,
 } from "../shared/media-route-failover";
 import {
+  isMediaFailureLogged,
   type MediaProviderAttempt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
@@ -968,7 +969,10 @@ export class ImageGenerationRepository {
           outcome:
             response?.refusal?.kind === "contentPolicy"
               ? "content-refusal"
-              : undefined,
+              : // The provider client logged this failure as its error row.
+                !result.success && isMediaFailureLogged(result)
+                ? "failed"
+                : undefined,
           responseHeadersMs: response?.responseHeadersMs,
           firstBodyMs: response?.firstBodyMs,
           jobTiming: response?.jobTiming,
@@ -1012,6 +1016,11 @@ export class ImageGenerationRepository {
               : undefined;
           const failedRoute = imageRoute;
           const failedRouteTiming = providerAttempts.at(-1);
+          if (failedRouteTiming && failedRouteTiming.outcome === undefined) {
+            // The failover row below is this failure's error row: its wait
+            // is provider time, not a second "Slow upstream wait" row.
+            failedRouteTiming.outcome = "failed";
+          }
           generationResult = await dispatchMeasuredRoute(
             alternate,
             alternateAspectRatio,

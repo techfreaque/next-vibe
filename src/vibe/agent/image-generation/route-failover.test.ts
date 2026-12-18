@@ -31,6 +31,7 @@ import { ApiProvider, isModelOptionImageBased } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
 import {
+  markMediaFailureLogged,
   snapshotMediaToolTiming,
   takeMediaToolTiming,
 } from "../shared/media-tool-timing";
@@ -208,13 +209,22 @@ describe("same-model image route failover", () => {
         failureKind: "outage",
       }),
     );
-    expect(takeMediaToolTiming("image-route-failover")).toMatchObject({
+    const timing = takeMediaToolTiming("image-route-failover");
+    expect(timing).toMatchObject({
       tool: "generate_image",
       attempts: [
-        { provider: ApiProvider.MODELSLAB, requestId: "modelslab-failed-job" },
+        {
+          provider: ApiProvider.MODELSLAB,
+          requestId: "modelslab-failed-job",
+          // The failover row above is this failure's error row.
+          outcome: "failed",
+        },
         { provider: ApiProvider.AIMLAPI, requestId: "aiml-job-1" },
       ],
     });
+    expect(
+      timing && "attempts" in timing ? timing.attempts[1]?.outcome : null,
+    ).toBeUndefined();
   });
 
   it("logs recovered false and returns the failure when the next route is down too", async () => {
@@ -287,12 +297,14 @@ describe("same-model image route failover", () => {
       async ({ onProviderJobId }) => {
         onProviderJobId?.("aiml-first-job");
         onProviderJobId?.("aiml-retried-job");
-        return fail({
-          message: tImage("post.errors.externalServiceError", {
-            message: "The provider completed without returning any image output (HTTP 500)",
+        return markMediaFailureLogged(
+          fail({
+            message: tImage("post.errors.externalServiceError", {
+              message: "The provider completed without returning any image output (HTTP 500)",
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        );
       },
     );
     const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab");
@@ -301,7 +313,15 @@ describe("same-model image route failover", () => {
     );
     expect(takeMediaToolTiming("image-single-route")).toMatchObject({
       tool: "generate_image",
-      attempts: [{ provider: ApiProvider.AIMLAPI, requestId: "aiml-retried-job" }],
+      attempts: [
+        {
+          provider: ApiProvider.AIMLAPI,
+          requestId: "aiml-retried-job",
+          // The client logged "[AIMLAPI Images] API error" for it (prod
+          // 2026-12-18 07:39 zaxL): no second slow-wait row (RHAw).
+          outcome: "failed",
+        },
+      ],
     });
     expect(deduct).not.toHaveBeenCalled();
     expect(aimlapi).toHaveBeenCalledTimes(1);

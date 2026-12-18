@@ -17,6 +17,7 @@ import { Environment } from "../../../env/env-util";
 import { agentEnv } from "../../env";
 import { ApiProvider, calculateCreditCost } from "../../models/models";
 import { requiresModelConsent } from "../../models/uncensored-consent/constants";
+import { isMediaFailureLogged } from "../../shared/media-tool-timing";
 import { ContentLevel } from "../../skills/enum";
 import {
   getImageGenModelById,
@@ -328,9 +329,11 @@ describe("generateWithAimlapi", () => {
       );
       expect(error).not.toHaveBeenCalled();
 
-      expect(await generateWithAimlapi(params)).toMatchObject({
-        success: false,
-      });
+      const outage = await generateWithAimlapi(params);
+      expect(outage).toMatchObject({ success: false });
+      // The "[AIMLAPI Images] API error" row below is this failure's row:
+      // the tool's turn timing raises no second slow-wait row for it.
+      expect(!outage.success && isMediaFailureLogged(outage)).toBe(true);
       expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_SUBMITTED)).toHaveLength(3);
       expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_COPYRIGHT_REFUSED)).toHaveLength(1);
       expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED)).toHaveLength(1);

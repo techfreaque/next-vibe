@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -931,10 +932,12 @@ export async function generateWithAimlapi(params: {
             providerJobId: providerJobId ?? null,
             error: errorMessage.slice(0, 300),
           });
-          return fail({
-            message: t("post.errors.noImageUrl"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
+          return markMediaFailureLogged(
+            fail({
+              message: t("post.errors.noImageUrl"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+          );
         }
         const detail = `${errorMessage} (HTTP ${String(response.status)})`;
         const gatewayHtml =
@@ -971,12 +974,14 @@ export async function generateWithAimlapi(params: {
             retryAfterMs !== null && retryAfterMs > AIMLAPI_MAX_RETRY_AFTER_MS,
         });
         if (gatewayHtml) {
-          return fail({
-            message: t("post.errors.externalServiceError", {
-              message: `HTTP ${String(response.status)}`,
+          return markMediaFailureLogged(
+            fail({
+              message: t("post.errors.externalServiceError", {
+                message: `HTTP ${String(response.status)}`,
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
             }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
+          );
         }
         if (
           response.status === 400 &&
@@ -1002,10 +1007,12 @@ export async function generateWithAimlapi(params: {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        return fail({
-          message: t("post.errors.externalServiceError", { message: detail }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return markMediaFailureLogged(
+          fail({
+            message: t("post.errors.externalServiceError", { message: detail }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        );
       }
 
       const spent = data.meta?.usage?.usd_spent;
@@ -1062,9 +1069,11 @@ export async function generateWithAimlapi(params: {
           : "exception",
       error: errorMessage,
     });
-    return fail({
-      message: t("post.errors.requestFailed", { message: errorMessage }),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return markMediaFailureLogged(
+      fail({
+        message: t("post.errors.requestFailed", { message: errorMessage }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    );
   }
 }
