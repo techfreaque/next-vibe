@@ -44,7 +44,6 @@ import { createTaskEmitters } from "../cron/emitter";
 import { isStuckTask } from "../cron/health-summary";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
-import { TASK_RUN_OWNER } from "../cron/run-owner";
 import { translateTaskName } from "../cron/task-names";
 import { isCronTaskDue } from "../cron-formatter";
 import {
@@ -508,7 +507,6 @@ export class PulseHealthRepository {
               .set({
                 lastExecutionStatus: CronTaskStatus.RUNNING,
                 runStartedAt: claimedAt,
-                runOwner: TASK_RUN_OWNER,
                 runOwner: TASK_RUN_OWNER,
                 ...(row.runOnce ? { enabled: false } : {}),
                 ...(recovered
