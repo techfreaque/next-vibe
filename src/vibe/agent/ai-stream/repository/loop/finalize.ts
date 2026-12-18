@@ -1368,6 +1368,12 @@ export async function complete(
                     outputTokens: emptyStepAfterTools.outputTokens,
                     toolCallCount: 0,
                     earlierStepText: true,
+                    // Which results the empty step answered: a silent
+                    // side-effect call after the answer, or a lookup that
+                    // owed it (prod 2026-12-18 08:43 B_xos_dz: GPT-6.1 Terra
+                    // on AI/ML API, 4 tokens after two tool calls).
+                    answeredToolNames:
+                      emptyStepAfterTools.answeredToolNames?.join(",") ?? null,
                   },
                 }
               : {}),

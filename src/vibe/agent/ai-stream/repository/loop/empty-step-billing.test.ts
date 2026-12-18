@@ -1761,6 +1761,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       ...EMPTY_STEP,
       text: "Let me look that up.",
       toolCallCount: 1,
+      toolNames: ["web-search"],
       finishReason: "tool-calls",
     }, "fixture-earlier-tool-step"));
     onStepFinish(loop, withId(EMPTY_STEP, "fixture-empty-terminal-step"));
@@ -1771,7 +1772,10 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(error).toHaveBeenCalledWith(
       "[AI Stream] Final step after tool results returned no answer",
       expect.objectContaining({
-        emptyFinalStep: expect.objectContaining({ toolCallCount: 0 }),
+        emptyFinalStep: expect.objectContaining({
+          toolCallCount: 0,
+          answeredToolNames: "web-search",
+        }),
         providerStepEvidence: expect.objectContaining({
           terminalStep: expect.objectContaining({ requestId: "fixture-empty-terminal-step" }),
         }),

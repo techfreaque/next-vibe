@@ -76,6 +76,10 @@ export function stepProducedOutput(step: {
 /** The latest step answered tool results with nothing (see emptyStepAfterTools). */
 export interface EmptyStepAfterTools {
   providerRequestId?: string;
+  /** Tools of the step whose results this step answered (names only): tells
+   *  a silent side-effect call (rename, memory) from a lookup that owed the
+   *  answer. */
+  answeredToolNames?: readonly string[];
   stepIndex: number;
   finishReason: string | null;
   outputTokens: number;
@@ -98,11 +102,15 @@ export function emptyStepAfterTools(step: {
   outputTokens: number;
   apiProvider: string;
   providerModel: string;
+  answeredToolNames?: readonly string[];
 }): EmptyStepAfterTools | null {
   if (!step.answeredToolResults || stepProducedOutput(step)) {
     return null;
   }
   return {
+    ...(step.answeredToolNames
+      ? { answeredToolNames: step.answeredToolNames }
+      : {}),
     stepIndex: step.stepIndex,
     finishReason: step.finishReason,
     outputTokens: step.outputTokens,

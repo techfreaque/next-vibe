@@ -79,6 +79,15 @@ describe("missing final answer after tool results", () => {
     ).not.toBeNull();
   });
 
+  it("names the tools whose results the empty step answered (prod 12-18 B_xos_dz)", () => {
+    expect(
+      emptyStepAfterTools({
+        ...step,
+        answeredToolNames: ["rename-thread", "memory-add"],
+      })?.answeredToolNames,
+    ).toEqual(["rename-thread", "memory-add"]);
+  });
+
   it("ignores steps with output and steps that did not follow a tool call", () => {
     expect(emptyStepAfterTools({ ...step, text: "Here it is." })).toBeNull();
     expect(emptyStepAfterTools({ ...step, toolCallCount: 1 })).toBeNull();

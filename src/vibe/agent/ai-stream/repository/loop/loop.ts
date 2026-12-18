@@ -1675,11 +1675,13 @@ export class StreamLoop implements StreamLoopState {
         const rejected = validationRejectedToolCalls(stepResult);
         let rejectedWork = false;
         let onlyRenameCalls = stepResult.toolCalls.length > 0;
+        const toolNames: string[] = [];
         const endLoopRequests = stepResult.toolCalls.flatMap((call) => {
           const controls = modelDispatchControls(
             call.toolName,
             WidgetDataSchema.safeParse(call.input).data,
           );
+          toolNames.push(controls.wrappedToolName ?? call.toolName);
           const rename = isThreadRenameCall(
             call.toolName,
             controls.wrappedToolName,
@@ -1709,6 +1711,7 @@ export class StreamLoop implements StreamLoopState {
           files: stepResult.files,
           text: stepResult.text,
           toolCallCount: stepResult.toolCalls.length,
+          toolNames,
           requestedEndLoop: endLoopCalls.length > 0,
           endLoopOnlyRename:
             endLoopCalls.length > 0 &&
@@ -3272,6 +3275,7 @@ export class StreamLoop implements StreamLoopState {
     files?: ReadonlyArray<{ mediaType: string }>;
     text: string;
     toolCallCount: number;
+    toolNames?: readonly string[];
     requestedEndLoop: boolean;
     endLoopOnlyRename: boolean;
     onlyRenameCalls: boolean;

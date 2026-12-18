@@ -149,6 +149,8 @@ export class ToolExecutionContextImpl {
   /** SDK side: the latest finished step left tool results to answer
    *  (a rename-only call riding the answer text leaves none). */
   sdkLastStepCalledTools = false;
+  /** SDK side: the tools the latest finished step called (names only). */
+  sdkLastStepToolNames: readonly string[] = [];
   /**
    * SDK side: the latest step answered tool results with nothing (no text,
    * no tool call, no file); a later step with output clears it. A turn that

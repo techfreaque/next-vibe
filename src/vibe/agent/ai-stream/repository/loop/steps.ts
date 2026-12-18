@@ -859,6 +859,7 @@ function trackEmptyStepAfterTools(
     finishReason?: string;
     text: string;
     toolCallCount: number;
+    toolNames?: readonly string[];
     onlyRenameCalls: boolean;
     files?: ReadonlyArray<{ mediaType: string }>;
   },
@@ -876,8 +877,10 @@ function trackEmptyStepAfterTools(
     outputTokens: stepResult.usage.outputTokens ?? 0,
     apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
+    answeredToolNames: ctx.sdkLastStepToolNames,
   });
   ctx.sdkLastStepCalledTools = stepLeavesToolResultsToAnswer(stepResult);
+  ctx.sdkLastStepToolNames = stepResult.toolNames ?? [];
 }
 
 export function onStepFinish(
@@ -905,6 +908,8 @@ export function onStepFinish(
     text: string;
     /** Tool calls the model made in this step (native or prompt-parsed). */
     toolCallCount: number;
+    /** The tools those calls targeted (execute-tool's wrapped target). */
+    toolNames?: readonly string[];
     /** This step called a tool with callbackMode endLoop. */
     requestedEndLoop: boolean;
     /** Every endLoop call of this step was the silent rename-thread. */
