@@ -28,12 +28,12 @@ describe("audited media prices", () => {
     ) {
       return;
     }
-    // POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
-    // 10s default/720p = $1.89 -> 18.9 cr/s; 10s 480p = $0.84 -> 8.4 cr/s.
-    expect(venice.creditCostPerSecond).toBe(18.9);
+    // POST https://api.venice.ai/api/v1/video/quote (2026-12-18):
+    // 20s default/720p = $2.65 -> 13.25 cr/s; 20s 480p = $1.18 -> 5.9 cr/s.
+    expect(venice.creditCostPerSecond).toBe(13.25);
     expect(venice.pricingByResolution).toEqual({
-      "480p": 8.4,
-      "720p": 18.9,
+      "480p": 5.9,
+      "720p": 13.25,
     });
   });
 
@@ -49,6 +49,22 @@ describe("audited media prices", () => {
       "480p": 4.55,
       "720p": 9.1,
       "1080p": 18.2,
+    });
+  });
+
+  it("HappyWan Prime on Venice reflects current video/quote rates", () => {
+    const venice = videoGenModelDefinitions[
+      VideoGenModelId.HAPPYWAN_PRIME
+    ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
+    // 2026-12-18 quotes: 20 s 480p $1.24, 720p $2.55, 1080p $5.10 (the
+    // default when no resolution is sent).
+    expect(venice?.creditCostPerSecond).toBe(25.5);
+    expect(
+      venice && "pricingByResolution" in venice && venice.pricingByResolution,
+    ).toEqual({
+      "480p": 6.2,
+      "720p": 12.75,
+      "1080p": 25.5,
     });
   });
 
@@ -72,8 +88,10 @@ describe("audited media prices", () => {
     ) {
       return;
     }
-    // https://replicate.com/meta/musicgen (2026-12-12): p50price "$0.049" -> 4.9 cr.
-    expect(replicate.creditCostPerClip).toBe(4.9);
+    // https://replicate.com/meta/musicgen (2026-12-18): p50price "$0.050" -> 5 cr.
+    // The p50 median moves a cent either way between refreshes (4.9 on 12-12,
+    // 5.1 on 12-17); the price updater tracks it daily.
+    expect(replicate.creditCostPerClip).toBe(5);
     // The unbottled relay row refreshes from prod (markup moves); it must
     // never resell below the upstream clip price.
     expect(unbottled.creditCostPerClip ?? 0).toBeGreaterThanOrEqual(
