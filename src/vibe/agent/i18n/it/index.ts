@@ -2081,6 +2081,10 @@ export const translations: typeof enTranslations = {
           "Seedance 2.5 di ByteDance senza il filtro abituale, offerto da AI/ML API. Video da testo, da 4 a 30 secondi, a 480p o 720p, senza audio. Mostra nudità e scene sensuali che il Seedance 2.5 normale rifiuta. Il sesso esplicito esce attenuato, e il controllo in uscita di ByteDance blocca ancora alcune clip; una clip bloccata non si paga. Fascia senza censura, solo per maggiorenni.",
         seedance25FlashUncensored:
           "Il veloce Seedance 2.5 Flash senza il filtro abituale, offerto da AI/ML API. Video da testo, da 4 a 30 secondi a 480p, senza audio. La stessa nudità e le stesse scene sensuali di Seedance 2.5 Uncensored, con movimento e anatomia un po' meno curati, a circa un quarto in meno. Il sesso esplicito esce attenuato. Fascia senza censura, solo per maggiorenni.",
+        wan30Uncensored:
+          "Il Wan 3.0 di Alibaba come lo offre Venice.ai, senza il filtro abituale. Video da testo o da un'immagine iniziale, da 2 a 30 secondi, da 480p a 1080p, con audio. L'immagine iniziale resta il primo fotogramma, così il personaggio è uguale in ogni clip, anche nelle scene esplicite. Fascia senza censura, solo per maggiorenni.",
+        wan22EnhancedUncensored:
+          "La versione aperta di Wan 2.2 di Venice.ai per animare immagini senza limiti. Richiede un'immagine iniziale, la tiene come primo fotogramma e la anima in una clip da 5 o 8 secondi a 480p o 720p, senza audio. Scene esplicite ammesse. Costa meno al secondo di Wan 3.0 Uncensored. Fascia senza censura, solo per maggiorenni.",
         seedream55Uncensored:
           "Solo per maggiorenni. Seedream 5.5 di ByteDance crea da un testo un’immagine da due megapixel con una filigrana che ne indica l’origine artificiale. Può generare scene esplicite per adulti. AI/ML API applica le proprie regole e può rifiutare un’immagine per motivi di diritto d’autore.",
         hailuo3Max:

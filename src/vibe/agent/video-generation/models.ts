@@ -90,6 +90,9 @@ export enum VideoGenModelId {
   FLUX_3_1_VIDEO = "flux-3-1-video",
   FLUX_3_1_VIDEO_FAST = "flux-3-1-video-fast",
   HAPPYWAN_PRIME = "happywan-prime",
+  // Venice uncensored image-to-video 2026-12-18
+  WAN_3_0_UNCENSORED = "wan-3-0-uncensored",
+  WAN_2_2_ENHANCED_UNCENSORED = "wan-2-2-enhanced-uncensored",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   // END:llm-generated
 }
@@ -3374,6 +3377,103 @@ export const videoGenModelDefinitions: Record<
       ModelUtility.UNCENSORED,
       ModelUtility.ADULT_IMPLIED,
       ModelUtility.FAST,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: { ...defaultFeatures, streaming: false },
+  },
+
+  [VideoGenModelId.WAN_3_0_UNCENSORED]: {
+    catalogModelId: VideoGenModelId.WAN_3_0,
+    // Wan 3.0 as Venice serves it (`uncensored: true` in its catalog). Paid
+    // trial 2026-12-18: an explicit adult first frame was kept as frame one
+    // (SSIM 0.98) and explicit prompts were rendered, text-to-video and
+    // image-to-video alike.
+    name: "Wan 3.0 Uncensored",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "alibaba",
+    description: "chat.models.descriptions.wan30Uncensored",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"],
+    outputs: ["video"],
+    providers: [
+      {
+        id: VideoGenModelId.WAN_3_0_UNCENSORED,
+        apiProvider: ApiProvider.VENICE_AI,
+        // Text-to-video id; the provider swaps in wan-3-0-image-to-video
+        // (aspect ratio "adaptive") when a first frame is sent.
+        providerModel: "wan-3-0-text-to-video",
+        // POST https://api.venice.ai/api/v1/video/quote (2026-12-18), same
+        // for both modes and audio on or off: 480p 30 s $1.36, 720p 30 s
+        // $2.73, 1080p 30 s $5.46. Venice quotes 1080p when the request
+        // omits resolution.
+        creditCostPerSecond: 18.2, // updated: 2026-12-18 from venice-api video/quote
+        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-18 from venice-api video/quote
+        generateAudio: true, // updated: 2026-12-18 from venice.ai
+        supportedFrameImages: ["first_frame"], // updated: 2026-12-18 from venice.ai
+        supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-18 from venice.ai
+        supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"], // updated: 2026-12-18 from venice.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 2, // updated: 2026-12-18 from venice.ai
+        maxDurationSeconds: 30, // updated: 2026-12-18 from venice.ai
+        supportedDurations: ["2", "5", "10", "15", "20", "25", "30"], // updated: 2026-12-18 from venice.ai
+      },
+    ],
+    utilities: [
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.UNCENSORED,
+      ModelUtility.ADULT_EXPLICIT,
+      ModelUtility.CREATIVE,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: { ...defaultFeatures, streaming: false },
+  },
+
+  [VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED]: {
+    // Venice's open-weights Wan 2.2 build "for unrestricted image-to-video".
+    // Paid trial 2026-12-18: an explicit adult first frame was kept as frame
+    // one (SSIM 0.93) and the explicit prompt was rendered.
+    name: "Wan 2.2 Enhanced Uncensored",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "alibaba",
+    description: "chat.models.descriptions.wan22EnhancedUncensored",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"],
+    outputs: ["video"],
+    providers: [
+      {
+        id: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+        apiProvider: ApiProvider.VENICE_AI,
+        // Image-to-video only: Venice has no text-to-video id for it.
+        providerModel: "wan-2-2-enhanced-image-to-video",
+        // POST https://api.venice.ai/api/v1/video/quote (2026-12-18): 480p
+        // 5 s $0.20 / 8 s $0.32, 720p 5 s $0.40 / 8 s $0.64. Venice quotes
+        // 720p when the request omits resolution.
+        creditCostPerSecond: 8, // updated: 2026-12-18 from venice-api video/quote
+        pricingByResolution: { "480p": 4, "720p": 8 }, // updated: 2026-12-18 from venice-api video/quote
+        // No sound, and Venice rejects any audio setting for this id.
+        generateAudio: false, // updated: 2026-12-18 from venice.ai
+        supportedFrameImages: ["first_frame"], // updated: 2026-12-18 from venice.ai
+        requiresFrameImage: true, // Venice image-to-video id only
+        supportedResolutions: ["480p", "720p"], // updated: 2026-12-18 from venice.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 5, // updated: 2026-12-18 from venice.ai
+        maxDurationSeconds: 8, // updated: 2026-12-18 from venice.ai
+        supportedDurations: ["5", "8"], // updated: 2026-12-18 from venice.ai
+      },
+    ],
+    utilities: [
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.UNCENSORED,
+      ModelUtility.ADULT_EXPLICIT,
+      ModelUtility.CREATIVE,
     ],
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,

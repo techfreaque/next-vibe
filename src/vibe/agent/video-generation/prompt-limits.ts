@@ -42,6 +42,9 @@ export const VIDEO_PROMPT_LIMITS: Readonly<
   [VideoGenModelId.WAN_2_6_I2V_FLASH]: DEFAULT,
   // Venice catalog: wan-3-0 routes, 20,000.
   [VideoGenModelId.WAN_3_0]: { maxChars: 20000 },
+  [VideoGenModelId.WAN_3_0_UNCENSORED]: { maxChars: 20000 },
+  // Venice catalog: wan-2-2-enhanced-image-to-video lists no limit.
+  [VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED]: DEFAULT,
   [VideoGenModelId.SEEDANCE_1_5_PRO]: DEFAULT,
   // Venice catalog: seedance-2-0 10,000, -fast 3,500, -mini 10,000.
   [VideoGenModelId.SEEDANCE_2]: { maxChars: 10000 },

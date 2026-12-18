@@ -2066,6 +2066,10 @@ export const translations: typeof enTranslations = {
           "Seedance 2.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p alebo 720p, bez zvuku. Ukáže nahotu a zmyselné scény, ktoré bežný Seedance 2.5 odmietne. Explicitný sex vychádza zjemnený a vlastná kontrola ByteDance stále zastaví niektoré klipy; za zastavený klip neplatíte. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedance25FlashUncensored:
           "Rýchly Seedance 2.5 Flash bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p, bez zvuku. Rovnakú nahotu a zmyselné scény ako Seedance 2.5 Uncensored zvládne s o niečo slabším pohybom a anatómiou, zato zhruba o štvrtinu lacnejšie. Explicitný sex vychádza zjemnený. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+        wan30Uncensored:
+          "Wan 3.0 od Alibaby tak, ako ho prevádzkuje Venice.ai, bez bežného filtra. Video z textu alebo zo štartovacieho obrázka, 2 až 30 sekúnd, 480p až 1080p, so zvukom. Štartovací obrázok zostane prvou snímkou, takže postava vyzerá v každom klipe rovnako, aj v explicitných scénach. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+        wan22EnhancedUncensored:
+          "Otvorená verzia Wan 2.2 od Venice.ai na animovanie obrázkov bez obmedzení. Potrebuje štartovací obrázok, ponechá ho ako prvú snímku a rozpohybuje ho do klipu s dĺžkou 5 alebo 8 sekúnd v 480p alebo 720p, bez zvuku. Explicitné scény sú povolené. Za sekundu lacnejší než Wan 3.0 Uncensored. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedream55Uncensored:
           "Len pre dospelých. Seedream 5.5 od ByteDance vytvorí z textového opisu dvojmegapixelový obrázok s viditeľným označením AI. Dokáže zobraziť aj explicitné scény pre dospelých. AI/ML API uplatňuje vlastné pravidlá a môže obrázok odmietnuť napríklad pre autorské práva.",
         hailuo3Max:

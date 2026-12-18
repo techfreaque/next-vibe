@@ -2074,6 +2074,10 @@ export const translations: typeof enTranslations = {
           "Seedance 2.5 dari ByteDance tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik, 480p atau 720p, tanpa suara. Menampilkan ketelanjangan dan adegan sensual yang ditolak Seedance 2.5 biasa. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan pemeriksaan output milik ByteDance masih menghentikan sebagian klip; klip yang dihentikan tidak ditagih. Kelas tanpa sensor, khusus 18+.",
         seedance25FlashUncensored:
           "Seedance 2.5 Flash yang cepat, tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik pada 480p, tanpa suara. Ketelanjangan dan adegan sensual yang sama dengan Seedance 2.5 Uncensored, dengan gerakan dan anatomi sedikit lebih lemah, tetapi sekitar seperempat lebih murah. Adegan seks eksplisit keluar dalam versi yang diperhalus. Kelas tanpa sensor, khusus 18+.",
+        wan30Uncensored:
+          "Wan 3.0 dari Alibaba seperti yang dijalankan Venice.ai, tanpa filter yang biasa. Video dari teks atau dari gambar awal, 2 sampai 30 detik, 480p sampai 1080p, dengan suara. Gambar awalmu tetap jadi frame pertama, jadi karakternya terlihat sama di setiap klip, adegan eksplisit juga. Kelas tanpa sensor, khusus 18+.",
+        wan22EnhancedUncensored:
+          "Versi terbuka Wan 2.2 dari Venice.ai untuk menghidupkan gambar tanpa batasan. Butuh gambar awal, menjadikannya frame pertama, lalu menganimasikannya jadi klip 5 atau 8 detik pada 480p atau 720p, tanpa suara. Adegan eksplisit boleh. Per detik lebih murah daripada Wan 3.0 Uncensored. Kelas tanpa sensor, khusus 18+.",
         seedream55Uncensored:
           "Khusus usia 18 tahun ke atas. Seedream 5.5 dari ByteDance mengubah deskripsi teks menjadi gambar dua megapiksel dengan tanda air AI yang terlihat jelas. Model ini bisa membuat adegan eksplisit untuk orang dewasa. AI/ML API menerapkan aturan kontennya sendiri dan bisa menolak gambar, misalnya karena hak cipta.",
         hailuo3Max:

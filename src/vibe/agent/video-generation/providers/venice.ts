@@ -40,6 +40,45 @@ const I2V_MARKER = "image-to-video";
 /** Text-to-video needs an aspect ratio; every Venice t2v model lists 16:9. */
 const VENICE_DEFAULT_ASPECT_RATIO = "16:9";
 
+/**
+ * Image-to-video ids whose queue REQUIRES an aspect ratio, and the value that
+ * keeps the seed image's own framing. Source: `model_spec.constraints
+ * .aspect_ratios` from GET /models?type=video (2026-12-18); a queue call
+ * without one was rejected 400 "aspect_ratio Required" for wan-3-0,
+ * happywan and flux-3-1 image-to-video. Older i2v ids list no ratios and
+ * reject one.
+ */
+const VENICE_I2V_FRAME_ASPECT_RATIOS: readonly (readonly [string, string])[] = [
+  ["wan-3-0-", "adaptive"],
+  ["happywan-", "adaptive"],
+  ["flux-3-1-", "auto"],
+];
+
+/**
+ * Model id prefixes whose audio is fixed (`audio_configurable: false` in the
+ * same constraints): Venice rejects ANY `audio` field there with 400 "This
+ * model does not support audio configuration" (2026-12-18). Wan 2.2 Enhanced
+ * has no sound; FLUX 3.1 always renders it.
+ */
+const VENICE_FIXED_AUDIO_PREFIXES: readonly string[] = [
+  "wan-2-2-enhanced-",
+  "flux-3-1-",
+];
+
+/** The aspect ratio an image-to-video id requires, if any. */
+export function veniceFrameAspectRatio(model: string): string | undefined {
+  return VENICE_I2V_FRAME_ASPECT_RATIOS.find(([prefix]) =>
+    model.startsWith(prefix),
+  )?.[1];
+}
+
+/** Whether the queue body may carry an `audio` field for this id. */
+export function veniceAudioConfigurable(model: string): boolean {
+  return !VENICE_FIXED_AUDIO_PREFIXES.some((prefix) =>
+    model.startsWith(prefix),
+  );
+}
+
 // Real interval always — pollDelay() collapses to 10ms on REPLAY.
 // Venice P80 for a 5s 720p clip is 1-3 min; 5s × 120 = 10 min ceiling.
 const POLL_INTERVAL_MS = 5000;
@@ -51,7 +90,7 @@ interface VeniceVideoQueueBody {
   duration: string;
   resolution?: string;
   aspect_ratio?: string;
-  audio: boolean;
+  audio?: boolean;
   negative_prompt?: string;
   image_url?: string;
 }
@@ -227,16 +266,24 @@ export async function generateVideoWithVenice(params: {
     model,
     prompt,
     duration: `${String(durationSeconds)}s`,
-    audio: generateAudio ?? true,
   };
+  if (veniceAudioConfigurable(model)) {
+    body.audio = generateAudio ?? true;
+  }
   if (resolution) {
     body.resolution = resolution;
   }
-  // Image-to-video takes its framing from the seed image (Venice lists no
-  // aspect ratios for the i2v ids and rejects one). Text-to-video requires
-  // one: a call without it was rejected 400 "aspect_ratio Required"
-  // (prod 2026-11-17), so default to landscape.
-  if (!isImageToVideo) {
+  // Image-to-video takes its framing from the seed image: older i2v ids list
+  // no aspect ratios and reject one, newer ones require the value that keeps
+  // the image's framing. Text-to-video requires one: a call without it was
+  // rejected 400 "aspect_ratio Required" (prod 2026-11-17), so default to
+  // landscape.
+  if (isImageToVideo) {
+    const frameAspectRatio = veniceFrameAspectRatio(model);
+    if (frameAspectRatio) {
+      body.aspect_ratio = frameAspectRatio;
+    }
+  } else {
     body.aspect_ratio = aspectRatio ?? VENICE_DEFAULT_ASPECT_RATIO;
   }
   if (negativePrompt) {

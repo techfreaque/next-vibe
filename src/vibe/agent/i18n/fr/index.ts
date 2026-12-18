@@ -2070,6 +2070,10 @@ export const translations: typeof enTranslations = {
           "Seedance 2.5 de ByteDance sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes, en 480p ou 720p, sans son. Montre la nudité et les scènes sensuelles que le Seedance 2.5 classique refuse. Les actes sexuels explicites ressortent adoucis, et le contrôle de sortie de ByteDance bloque encore certains clips ; un clip bloqué ne coûte rien. Niveau Non censuré, réservé aux 18 ans et plus.",
         seedance25FlashUncensored:
           "Le rapide Seedance 2.5 Flash sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes en 480p, sans son. La même nudité et les mêmes scènes sensuelles que Seedance 2.5 Uncensored, avec un mouvement et une anatomie un peu moins aboutis, pour environ un quart de moins. Les actes sexuels explicites ressortent adoucis. Niveau Non censuré, réservé aux 18 ans et plus.",
+        wan30Uncensored:
+          "Le Wan 3.0 d'Alibaba tel que Venice.ai le fait tourner, sans le filtre habituel. Vidéo à partir d'un texte ou d'une image de départ, de 2 à 30 secondes, de 480p à 1080p, avec le son. Ton image de départ reste la première image : le personnage garde le même visage d'un clip à l'autre, scènes explicites comprises. Niveau Non censuré, réservé aux 18 ans et plus.",
+        wan22EnhancedUncensored:
+          "La version ouverte de Wan 2.2 proposée par Venice.ai pour animer une image sans restriction. Il lui faut une image de départ, qu'il garde comme première image avant de l'animer en un clip de 5 ou 8 secondes en 480p ou 720p, sans son. Scènes explicites autorisées. Moins cher à la seconde que Wan 3.0 Uncensored. Niveau Non censuré, réservé aux 18 ans et plus.",
         seedream55Uncensored:
           "Réservé aux adultes. Seedream 5.5 de ByteDance crée à partir d’un texte une image de deux mégapixels portant un filigrane IA visible. Les scènes explicites pour adultes sont possibles. AI/ML API applique ses propres règles et peut refuser une image pour des raisons de droit d’auteur.",
         hailuo3Max:

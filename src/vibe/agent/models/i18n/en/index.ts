@@ -294,6 +294,8 @@ export const translations = {
     SEEDREAM_5_5_UNCENSORED: "Seedream 5.5 (AI/ML API)",
     SEEDANCE_2_5_UNCENSORED: "Seedance 2.5 Uncensored",
     SEEDANCE_2_5_FLASH_UNCENSORED: "Seedance 2.5 Flash Uncensored",
+    WAN_3_0_UNCENSORED: "Wan 3.0 Uncensored",
+    WAN_2_2_ENHANCED_UNCENSORED: "Wan 2.2 Enhanced Uncensored",
     CLAUDE_HAIKU_4_5: "Claude Haiku 4.5",
     CLAUDE_OPUS_4_5: "Claude Opus 4.5",
     CLAUDE_OPUS_4_6: "Claude Opus 4.6",

@@ -128,6 +128,68 @@ describe("generateVideoWithVenice", () => {
     expect(calls[0]?.body?.aspect_ratio).toBeUndefined();
   });
 
+  test("Wan 3.0 image-to-video sends the adaptive aspect ratio Venice requires", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ model: "wan-3-0-image-to-video", queue_id: "q5" }),
+      mp4(),
+    ]);
+    const result = await generateVideoWithVenice({
+      ...baseParams,
+      providerModel: "wan-3-0-text-to-video",
+      durationSeconds: 5,
+      aspectRatio: "16:9",
+      resolution: "480p",
+      generateAudio: true,
+      inputImageUrl: "data:image/jpeg;base64,AAAA",
+      logger,
+      fetchImpl,
+    });
+    expect(result.success).toBe(true);
+    expect(calls[0]?.body).toEqual({
+      model: "wan-3-0-image-to-video",
+      prompt: "a cat on a skateboard",
+      duration: "5s",
+      resolution: "480p",
+      aspect_ratio: "adaptive",
+      audio: true,
+      image_url: "data:image/jpeg;base64,AAAA",
+    });
+  });
+
+  test("fixed-audio models get no audio field (Venice rejects any)", async () => {
+    const wan22 = scriptedFetch([
+      json({ model: "wan-2-2-enhanced-image-to-video", queue_id: "q6" }),
+      mp4(),
+    ]);
+    await generateVideoWithVenice({
+      ...baseParams,
+      providerModel: "wan-2-2-enhanced-image-to-video",
+      durationSeconds: 5,
+      generateAudio: false,
+      inputImageUrl: "data:image/jpeg;base64,AAAA",
+      logger,
+      fetchImpl: wan22.fetchImpl,
+    });
+    expect(wan22.calls[0]?.body?.model).toBe("wan-2-2-enhanced-image-to-video");
+    expect(wan22.calls[0]?.body?.audio).toBeUndefined();
+    expect(wan22.calls[0]?.body?.aspect_ratio).toBeUndefined();
+
+    const flux = scriptedFetch([
+      json({ model: "flux-3-1-text-to-video", queue_id: "q7" }),
+      mp4(),
+    ]);
+    await generateVideoWithVenice({
+      ...baseParams,
+      providerModel: "flux-3-1-text-to-video",
+      durationSeconds: 5,
+      generateAudio: true,
+      logger,
+      fetchImpl: flux.fetchImpl,
+    });
+    expect(flux.calls[0]?.body?.audio).toBeUndefined();
+    expect(flux.calls[0]?.body?.aspect_ratio).toBe("16:9");
+  });
+
   test("private download_url: fetched without auth, then revoked", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({
