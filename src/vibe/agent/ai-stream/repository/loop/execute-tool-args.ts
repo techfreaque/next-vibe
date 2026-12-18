@@ -15,7 +15,9 @@
  *     residue of an XML-style nested parameter ("toolName>tool-help",
  *     "<path>/a</path>"): hosts that parse tool calls from XML tags flatten
  *     a nested object into its tag text (minimax-m3.1-flash on Inferact,
- *     prod 2026-11-30).
+ *     prod 2026-11-30), or when it is a hand-written object whose strings
+ *     hold raw newlines, unescaped quotes or stray backslashes (a whole
+ *     source file in cortex-write content, glm-5.3, prod 2026-12-17).
  *  4. Target fields sent next to the envelope instead of inside `input`
  *     ({ toolName, path, input: { maxLines } }) move into `input` when no
  *     field would be overwritten.
@@ -54,6 +56,7 @@ import {
   describeJsonFailure,
   repairToolArguments,
 } from "../../providers/shared/tool-call-delta-buffer";
+import { reescapeLooseJsonObject } from "./loose-json-record";
 
 interface ArgsRecord {
   [key: string]: WidgetData;
@@ -105,9 +108,21 @@ function parseRecordString(value: string): ArgsRecord | null {
     ).data;
     return isRecord(parsed) ? parsed : null;
   } catch {
-    // Not valid JSON even after the wire repair (truncated, or garbage like
-    // `<arg_value>`): leave it, the validation error tells the model what to fix.
-    return null;
+    // A hand-written object around a large text body: raw newlines,
+    // unescaped quotes or stray backslashes inside its strings (glm-5.3
+    // cortex-write with a whole source file, prod 2026-12-17).
+    const reescaped = reescapeLooseJsonObject(json);
+    if (reescaped === null) {
+      // Truncated or not an object (garbage like `<arg_value>`): leave it,
+      // the validation error tells the model what to fix.
+      return null;
+    }
+    try {
+      const parsed = WidgetDataSchema.safeParse(JSON.parse(reescaped)).data;
+      return isRecord(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
   }
 }
 

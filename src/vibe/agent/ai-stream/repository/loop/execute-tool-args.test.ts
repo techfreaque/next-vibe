@@ -749,3 +749,83 @@ describe("normalizeExecuteToolArgs: inputtoolName and null inputMediaUrl (prod 2
     expect(normalizeExecuteToolArgs(invalid)).toEqual(invalid);
   });
 });
+
+describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod 2026-12-17)", () => {
+  // A whole Arduino sketch as cortex-write content, written into the input
+  // string without JSON escaping: raw newlines and tabs, unescaped quotes,
+  // C escapes that are no JSON escape, and a `", "` pair inside the code.
+  const sketchLines = [
+    "#include <Arduino.h>",
+    '#include "SD.h"',
+    '#define FW_TAG "HHv2DIV_V21"',
+    "",
+    "void setup() {",
+    "\tSerial.begin(115200);",
+    "\tif (!SD.begin(5)) {",
+    '\t\tSerial.println("SD.begin failed, \\"retrying\\"");',
+    "\t}",
+    "\tchar term = '\\0';",
+    '\tSerial.printf("%s, %d\\n", FW_TAG, 21);',
+    '\tconst char *esc = "\\x1b[2J";',
+    "}",
+    "",
+  ];
+  const body = Array.from({ length: 40 }, (_, i) =>
+    sketchLines.map((line) => line.replace("21", String(i))).join("\n"),
+  ).join("\n");
+  const path = "/documents/HHv2DIV/ESP32-DIV-V2-HandheldV1.ino";
+  const broken = `{"path": "${path}", "content": "${body}"}`;
+
+  it("is broken JSON as sent", () => {
+    expect(() => JSON.parse(broken)).toThrow();
+    expect(broken.length).toBeGreaterThan(10000);
+  });
+
+  it("parses the input into path and the exact file text", () => {
+    const out = normalizeExecuteToolArgs({
+      toolName: "cortex-write",
+      input: broken,
+    });
+    expect(out["input"]).toEqual({ path, content: body });
+  });
+
+  it("keeps a later member after the large string", () => {
+    const out = normalizeExecuteToolArgs({
+      toolName: "cortex-write",
+      input: `{"content": "${body}", "path": "${path}"}`,
+    });
+    expect(out["input"]).toEqual({ content: body, path });
+  });
+
+  it("leaves a truncated file as a string so the model resends it", () => {
+    const truncated = broken.slice(0, Math.floor(broken.length / 2));
+    const out = normalizeExecuteToolArgs({
+      toolName: "cortex-write",
+      input: truncated,
+    });
+    expect(out["input"]).toBe(truncated);
+  });
+
+  it("leaves text after the object as a string", () => {
+    const trailing = `${broken} and some prose`;
+    const out = normalizeExecuteToolArgs({
+      toolName: "cortex-write",
+      input: trailing,
+    });
+    expect(out["input"]).toBe(trailing);
+  });
+});
+
+describe("normalizeExecuteToolArgs: escaped lines, unescaped quotes (prod 2026-12-17)", () => {
+  it("keeps JSON escapes and escapes only the bare quotes", () => {
+    // Newlines sent as \n escapes, but the code's quotes left bare.
+    const input =
+      '{"path": "/documents/a.ino", "content": "#include \\"SD.h\\"\\nconst char *t = "V22";\\nSerial.println("ok");\\n"}';
+    const out = normalizeExecuteToolArgs({ toolName: "cortex-write", input });
+    expect(out["input"]).toEqual({
+      path: "/documents/a.ino",
+      content:
+        '#include "SD.h"\nconst char *t = "V22";\nSerial.println("ok");\n',
+    });
+  });
+});
