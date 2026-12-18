@@ -1106,6 +1106,42 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(await store.getItem("k", logger)).toBe("v");
   });
 
+  it("never writes draft attachment bytes to localStorage (prod T6Sjd8NVh7DV8kJO)", async () => {
+    const local = new FakeLocalStorage();
+    const key = "chat-draft:incognito:new-attachments";
+    local.items.set(key, "[old bytes]");
+    installLocalStorage(local);
+    const outcomes: string[] = [];
+    logger.info = (message) => {
+      outcomes.push(message);
+    };
+    const store = createLargeStorage(() => null);
+
+    await store.setItem(key, "[photo bytes]", logger);
+    expect(local.items.has(key)).toBe(false);
+    // Kept for this page view only.
+    expect(await store.getItem(key, logger)).toBe("[photo bytes]");
+    expect(outcomes).toContain(OperationalOutcome.LARGE_VALUE_KEPT_FOR_PAGE);
+    await store.removeItem(key, logger);
+    expect(await store.getItem(key, logger)).toBeNull();
+    // A text draft still uses localStorage without IndexedDB.
+    await store.setItem("chat-draft:incognito:new", "hello", logger);
+    expect(local.items.get("chat-draft:incognito:new")).toBe("hello");
+    expect(calls.filter(({ level }) => level === "error")).toEqual([]);
+  });
+
+  it("moves a legacy localStorage attachment draft into page memory", async () => {
+    const local = new FakeLocalStorage();
+    const key = "chat-draft:thread-1-attachments";
+    local.items.set(key, "[legacy bytes]");
+    installLocalStorage(local);
+    const store = createLargeStorage(() => null);
+
+    expect(await store.getItem(key, logger)).toBe("[legacy bytes]");
+    expect(local.items.has(key)).toBe(false);
+    expect(await store.getItem(key, logger)).toBe("[legacy bytes]");
+  });
+
   it("defers hidden-tab transaction aborts and flushes on visibility restore", async () => {
     const local = new FakeLocalStorage();
     local.items.set("incognito_messages", "[legacy]");

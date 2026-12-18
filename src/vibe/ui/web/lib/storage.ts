@@ -266,6 +266,14 @@ export function resetWebStorageFallbackForTests(): void {
 const LARGE_VALUE_KEY = /^incognito_|^chat-draft:.+-attachments$/;
 
 /**
+ * Keys holding attachment bytes (base64 drafts). They live in IndexedDB or,
+ * without it, in this page's memory, never in localStorage: one photo draft
+ * there took 3.25 MB of the ~5 MB origin quota and the next draft write
+ * failed (prod T6Sjd8NVh7DV8kJO 12-17, iOS in-app browser).
+ */
+export const PAGE_OR_INDEXED_DB_ONLY_KEY = /^chat-draft:.+-attachments$/;
+
+/**
  * A quota failure while everything else stored is under 1% of the value:
  * freeing the rest could never make room for it.
  */
@@ -321,7 +329,25 @@ function freeLocalQuota(
       // Enumeration failing leaves nothing to move; overflow stays in memory
     }
     const moved: string[] = [];
+    const dropped: string[] = [];
     let freedChars = 0;
+    if (!backend) {
+      // Attachment bytes written to localStorage by older builds: without
+      // IndexedDB they have nowhere to move and only block the quota.
+      for (const largeKey of candidates) {
+        if (!PAGE_OR_INDEXED_DB_ONLY_KEY.test(largeKey)) {
+          continue;
+        }
+        const legacy = store.getItem(largeKey);
+        try {
+          store.removeItem(largeKey);
+          dropped.push(largeKey);
+          freedChars += largeKey.length + (legacy?.length ?? 0);
+        } catch {
+          // Still there; the next page's cleanup retries
+        }
+      }
+    }
     if (backend) {
       for (const largeKey of candidates) {
         const legacy = store.getItem(largeKey);
@@ -373,6 +399,7 @@ function freeLocalQuota(
       hasIndexedDb: backend !== null,
       candidates: candidates.join(", ").slice(0, 300),
       movedToIndexedDb: moved.join(", ").slice(0, 300),
+      droppedAttachmentDrafts: dropped.length,
       freedChars,
       restoredKeys: restored.length,
       stillInMemory: quotaOverflow.size,
@@ -1304,11 +1331,24 @@ export function createLargeStorage(
           const backend = getBackend();
           if (!backend) {
             pendingHiddenWrites.delete(key);
-            setLocalItem(key, pending.value, pending.logger);
+            if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+              retainedValues.set(key, pending.value);
+            } else {
+              setLocalItem(key, pending.value, pending.logger);
+            }
             continue;
           }
           const retried = await backend.put(key, pending.value);
           if (writeVersions.get(key) !== pending.version) {
+            continue;
+          }
+          if (
+            !retried.ok &&
+            PAGE_OR_INDEXED_DB_ONLY_KEY.test(key) &&
+            isBackingStoreUnavailable(retried)
+          ) {
+            // Still unavailable: the page keeps the value (reported once
+            // when it was set) and the next resume retries.
             continue;
           }
           if (retried.ok) {
@@ -1399,6 +1439,24 @@ export function createLargeStorage(
   const pendingValue = (key: string): string | null | undefined =>
     pendingHiddenWrites.get(key)?.value ?? retainedValues.get(key);
 
+  /**
+   * A PAGE_OR_INDEXED_DB_ONLY_KEY value IndexedDB cannot take: keep it for
+   * this page and drop any localStorage copy instead of writing one.
+   */
+  const keepForPageOnly = (
+    key: string,
+    value: string,
+    logger: EndpointLogger,
+    cause: string,
+  ): void => {
+    retainedValues.set(key, value);
+    removeLocalItem(key, logger);
+    logger.info(OperationalOutcome.LARGE_VALUE_KEPT_FOR_PAGE, {
+      cause,
+      valueLength: value.length,
+    });
+  };
+
   return {
     getItem: async (key, logger) => {
       const pending = pendingValue(key);
@@ -1407,7 +1465,13 @@ export function createLargeStorage(
       }
       const backend = getBackend();
       if (!backend) {
-        return getLocalItem(key, logger);
+        const local = getLocalItem(key, logger);
+        if (local !== null && PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+          // Written by an older build: restore it on this page and free
+          // the localStorage quota it holds.
+          keepForPageOnly(key, local, logger, "legacy-local-copy");
+        }
+        return local;
       }
       let stored = await backend.get(key);
       if (
@@ -1564,6 +1628,10 @@ export function createLargeStorage(
         if (pendingHiddenWrites.size === 0) {
           detachResumeListeners();
         }
+        if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+          keepForPageOnly(key, value, logger, "no-indexed-db");
+          return;
+        }
         setLocalItem(key, value, logger);
         return;
       }
@@ -1633,6 +1701,10 @@ export function createLargeStorage(
       if (currentWrite && isPersistentFileFailure(written)) {
         // IndexedDB failed to open twice in a row: keep the value across
         // reloads in localStorage, like a missing backing store.
+        if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+          keepForPageOnly(key, value, logger, "database-file-unavailable");
+          return;
+        }
         retainedValues.delete(key);
         logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
           operation: "set",
@@ -1675,6 +1747,15 @@ export function createLargeStorage(
       }
       if (isBackingStoreUnavailable(written)) {
         if (!currentWrite) {
+          return;
+        }
+        if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+          keepForPageOnly(key, value, logger, "backing-store-unavailable");
+          if (typeof document !== "undefined") {
+            // Retry IndexedDB when the page returns to the foreground.
+            pendingHiddenWrites.set(key, { value, logger, version });
+            ensureResumeListeners();
+          }
           return;
         }
         // IndexedDB cannot open, so no stale copy can shadow this value on
