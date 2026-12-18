@@ -272,17 +272,27 @@ async function extractPdfText(
   buffer: Buffer,
   logger: EndpointLogger,
 ): Promise<string | null> {
+  const { PDFParse } = await import("pdf-parse");
+  const parser = new PDFParse({ data: new Uint8Array(buffer) });
   try {
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: new Uint8Array(buffer) });
     const result = await parser.getText();
-    await parser.destroy();
     return result.text?.trim() || null;
   } catch (error) {
+    // "Invalid Root reference" and similar come from the file itself (no
+    // PDF header, cut off before the trailer). Record what the bytes are so
+    // the row tells a renamed or truncated upload from a parser fault
+    // (prod 2026-12-18 l_wktqFA1bx9wIPw carried only the parser message).
+    const tail = buffer.subarray(Math.max(0, buffer.length - 1024)).toString("latin1");
     logger.error("[DocumentExtractor] PDF extraction failed", {
       error: error instanceof Error ? error.message : String(error),
+      sizeBytes: buffer.length,
+      startsWithPdfHeader: buffer.subarray(0, 1024).toString("latin1").includes("%PDF-"),
+      endsWithEofMarker: tail.includes("%%EOF"),
+      leadingBytes: buffer.subarray(0, 8).toString("hex"),
     });
     return null;
+  } finally {
+    await parser.destroy().catch(() => undefined);
   }
 }
 
