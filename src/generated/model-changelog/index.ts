@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1478
+ * events: 1490
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,114 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "deepseek-v4-pro-qwen3.5-9b-heretic",
+    modelType: "text",
+    name: "DeepSeek V4 Pro Qwen3.5 9B Heretic",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "abliterated-model",
+    modelType: "text",
+    name: "Abliterated Model (Abliteration AI)",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "gemma-4-26b-uncensored-tee",
+    modelType: "text",
+    name: "Gemma 4 26B Uncensored TEE",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "gemma-4-31b-sdft-heretic-rp",
+    modelType: "text",
+    name: "Gemma 4 31B SDFT Heretic RP",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "gemma-4-31b-gembrain-heretic",
+    modelType: "text",
+    name: "Gemma 4 31B Gembrain Uncensored Heretic",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "gemma-4-26b-chimera-x-heretic",
+    modelType: "text",
+    name: "Gemma 4 26B Chimera X Heretic",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "qwen4-abliterated-routerhub",
+    modelType: "text",
+    name: "Qwen4 Abliterated (RouterHub)",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "qwen3.8-27b-uncensored-tee",
+    modelType: "text",
+    name: "Qwen 3.8 27B Uncensored TEE",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "qwen3.8-27b-abliterated-heabsy",
+    modelType: "text",
+    name: "Qwen 3.8 27B Abliterated (Heabsy)",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "glm-5.3-uncensored-tee",
+    modelType: "text",
+    name: "GLM 5.3 Uncensored TEE",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "glm-5.3-abliterated",
+    modelType: "text",
+    name: "GLM 5.3 Abliterated",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-18",
+    commit: "77b4fc5e6e",
+    type: "added",
+    modelId: "apex-flash-1-abliterated",
+    modelType: "text",
+    name: "Apex Flash 1 Abliterated",
+    content: "uncensored",
+  },
   {
     date: "2026-12-18",
     commit: "1c38cfddec",
