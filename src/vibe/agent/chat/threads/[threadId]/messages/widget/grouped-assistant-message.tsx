@@ -44,7 +44,6 @@ import type {
   SendMessageParams,
   SendMessageResult,
 } from "../../../../../ai-stream/stream/hooks/send-message";
-import { CompactCallActions } from "../../../../../ai-stream/stream/widget/call-mode/compact-actions";
 import { calculateCreditCost } from "../../../../../models/models";
 import { useSkill } from "../../../../../skills/[id]/hooks";
 import {
@@ -1395,37 +1394,31 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         )}
         {!hideActions && (
           <Div className="h-10 sm:h-8 flex items-center">
-            <CompactCallActions
+            <MessageActionsWrapper
+              primaryId={primary.id}
+              primaryThreadId={primary.threadId}
+              allMessages={allMessages}
+              isGroupStreaming={isGroupStreaming}
               locale={locale}
-              align="start"
-              pending={isGroupStreaming}
-            >
-              <MessageActionsWrapper
-                primaryId={primary.id}
-                primaryThreadId={primary.threadId}
-                allMessages={allMessages}
-                isGroupStreaming={isGroupStreaming}
-                locale={locale}
-                onAnswerAsModel={onAnswerAsModel}
-                rootFolderId={rootFolderId}
-                logger={logger}
-                model={primary.model}
-                promptTokens={groupTotals.promptTokens}
-                completionTokens={groupTotals.completionTokens}
-                cachedInputTokens={groupTotals.cachedInputTokens}
-                cacheWriteTokens={groupTotals.cacheWriteTokens}
-                timeToFirstToken={groupTotals.timeToFirstToken}
-                streamingTime={groupTotals.streamingTime}
-                serverCreditCost={groupTotals.creditCost}
-                readOnly={readOnly}
-                user={user}
-                ttsAutoplay={ttsAutoplay}
-                voiceId={voiceId}
-                onVote={onVote}
-                userVote={userVote}
-                voteScore={voteScore}
-              />
-            </CompactCallActions>
+              onAnswerAsModel={onAnswerAsModel}
+              rootFolderId={rootFolderId}
+              logger={logger}
+              model={primary.model}
+              promptTokens={groupTotals.promptTokens}
+              completionTokens={groupTotals.completionTokens}
+              cachedInputTokens={groupTotals.cachedInputTokens}
+              cacheWriteTokens={groupTotals.cacheWriteTokens}
+              timeToFirstToken={groupTotals.timeToFirstToken}
+              streamingTime={groupTotals.streamingTime}
+              serverCreditCost={groupTotals.creditCost}
+              readOnly={readOnly}
+              user={user}
+              ttsAutoplay={ttsAutoplay}
+              voiceId={voiceId}
+              onVote={onVote}
+              userVote={userVote}
+              voteScore={voteScore}
+            />
           </Div>
         )}
         {/* Variant toggle - shows "Show transcript" / "Show description" for gap-fill messages */}
