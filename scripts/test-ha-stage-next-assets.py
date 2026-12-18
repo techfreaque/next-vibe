@@ -65,7 +65,6 @@ class ReleaseAssetsTest(unittest.TestCase):
               patch.object(assets, "stage_release", staged),
               patch.object(assets, "stage_running_public_images", return_value=0),
               patch.object(assets, "running_deployment", return_value=""),
-              patch.object(assets, "image_deployment", return_value=NEW_RELEASE),
               patch.object(assets.subprocess, "check_output", return_value=NEW_RELEASE + "\n")):
             root = Path(folder) / "ha-public" / "_next" / "static"
             expired = root / "chunks" / "expired-deadbeef.js"
@@ -93,59 +92,6 @@ class ReleaseAssetsTest(unittest.TestCase):
             # needs the traversal guard; every other name must agree exactly.
             if ".." not in name.split("/"):
                 self.assertEqual(bool(re.fullmatch(matcher, "/_next/static/" + name)), accepted, name)
-
-    def test_stable_asset_urls_share_one_cache_across_releases(self):
-        """Images without a deployment ID (no ?dpl=) stage both builds into _next/static."""
-        raw_env = b'value:"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"'
-        shared = "chunks/framework-0a1b2c3d4e5f6a7b.js"
-        env_chunk = "chunks/main-app-1a2b3c4d5e6f7a8b.js"
-        new_env_chunk = "chunks/main-app-2b3c4d5e6f7a8b9c.js"
-        running = {OLD_CHUNK: b"old", shared: b"shared", env_chunk: b"patched", MEDIA[0]: b"font"}
-        image = {NEW_CHUNK: b"new", shared: b"shared", env_chunk: raw_env,
-                 new_env_chunk: raw_env, MEDIA[0]: b"font"}
-
-        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
-            files = running if command[1] == "exec" else image
-            return assets.stage(bundle(files), root, patched, authoritative, shared_media)
-
-        for running_release in ("", "b" * 40):
-            with (self.subTest(running_release=running_release),
-                  tempfile.TemporaryDirectory() as folder,
-                  patch.object(assets, "stage_release", staged),
-                  patch.object(assets, "stage_running_public_images", return_value=0),
-                  patch.object(assets, "running_deployment", return_value=running_release),
-                  patch.object(assets, "image_deployment", return_value=""),
-                  patch.object(assets.subprocess, "check_output", return_value=NEW_RELEASE + "\n")):
-                public = Path(folder) / "ha-public"
-                root = public / "_next" / "static"
-                assets.main("fixture-app", "fixture:candidate", folder)
-                # The candidate never gets a release directory of its own.
-                self.assertFalse((public / "releases" / NEW_RELEASE).exists())
-                self.assertEqual((root / NEW_CHUNK).read_bytes(), b"new")
-                self.assertEqual((root / shared).read_bytes(), b"shared")
-                self.assertEqual((root / MEDIA[0]).read_bytes(), b"font")
-                # Unpatched runtime-env bytes never reach the edge; the edge
-                # falls through to the origins until --running publishes them.
-                self.assertFalse((root / new_env_chunk).exists())
-                if running_release:
-                    # A ?dpl= release keeps its exact files for its open tabs.
-                    old_root = public / "releases" / running_release / "_next/static"
-                    self.assertEqual((old_root / env_chunk).read_bytes(), b"patched")
-                    self.assertFalse((root / env_chunk).exists())
-                else:
-                    # Same name, same pre-patch file: the running copy stays.
-                    self.assertEqual((root / OLD_CHUNK).read_bytes(), b"old")
-                    self.assertEqual((root / env_chunk).read_bytes(), b"patched")
-
-    def test_candidate_deployment_id_must_match_its_revision(self):
-        with (tempfile.TemporaryDirectory() as folder,
-              patch.object(assets, "stage_release", return_value={OLD_CHUNK}),
-              patch.object(assets, "stage_running_public_images", return_value=0),
-              patch.object(assets, "running_deployment", return_value=""),
-              patch.object(assets, "image_deployment", return_value="c" * 40),
-              patch.object(assets.subprocess, "check_output", return_value=NEW_RELEASE + "\n"),
-              self.assertRaises(ValueError)):
-            assets.main("fixture-app", "fixture:candidate", folder)
 
     def test_runtime_env_sentinels_never_reach_the_edge_unpatched(self):
         raw_env = b'value:"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"'

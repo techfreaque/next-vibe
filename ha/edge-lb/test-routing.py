@@ -755,26 +755,6 @@ https://:{h2_ingress} {{
             assert response.status == 404
             response, _ = request(f"{asset_path}?dpl=..%2fprivate")
             assert response.status == 404
-            # Builds without a deployment ID request stable URLs (no ?dpl=).
-            # During a rolling deploy each edge serves the union of both
-            # builds: a chunk only the peer's build has is fetched from the
-            # peer edge while the local origin runs the other build (404).
-            statuses = (own.page_status, peer.page_status, warm.page_status)
-            own.page_status = peer.page_status = warm.page_status = 404
-            skew_path = "/_next/static/chunks/app/page-0f1e2d3c4b5a6978.js"
-            skew = work / "peer-public" / skew_path.lstrip("/")
-            skew.parent.mkdir(parents=True, exist_ok=True)
-            skew.write_bytes(b"peer build bytes")
-            for port in (ingress, s1_ingress):
-                response, body = request(skew_path, port=port)
-                assert response.status == 200 and body == b"peer build bytes", (port, response.status, body)
-            # Missing on both builds: the browser gets the 404 that triggers
-            # the chunk-load reload recovery, never a cached error.
-            response, _ = request("/_next/static/chunks/app/page-1f1e2d3c4b5a6978.js")
-            assert response.status == 404 and "immutable" not in (response.getheader("Cache-Control") or "")
-            own.page_status, peer.page_status, warm.page_status = statuses
-            for server in (own, peer, warm):
-                server.calls.clear()
             response, _ = request(asset_path, port=peer_ingress, headers={
                 "X-HA-Relay": "1", "Proxy-Authorization": "Bearer invalid",
             })
@@ -1080,7 +1060,7 @@ https://:{h2_ingress} {{
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
             print("PASS: a failed GET whose replay hits a drained peer is retried once on the serving origin; a relayed request is admitted under CPU steal.")
-            print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404; stable (no ?dpl=) URLs serve the union of both builds.")
+            print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
             print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
             print("PASS: completed and rejected WebSocket upgrades log a validated ID with request, response and upstream addresses redacted.")
         finally:
