@@ -1478,6 +1478,43 @@ export function isImageRetryAwaitingLoad(
   );
 }
 
+function isDecodedImageOf(
+  image: HTMLImageElement,
+  src: string | null,
+): boolean {
+  return (
+    src !== null &&
+    (image.currentSrc || image.src) === src &&
+    image.complete &&
+    image.naturalWidth > 0
+  );
+}
+
+/**
+ * React can replace a failed `<img>` with a new element for the same file
+ * (prod W02o2NYy06N3aZDj: a chat attachment preview remounted when the new
+ * thread got its id, the failed element left the DOM). The user then sees
+ * the replacement, so its decode is the recovery signal.
+ */
+export function replacementImageDecoded(
+  failed: HTMLImageElement,
+  src: string | null,
+): boolean {
+  if (failed.isConnected || src === null) {
+    return false;
+  }
+  const images = querySelector("html")?.querySelectorAll("img");
+  if (!images) {
+    return false;
+  }
+  for (const image of images) {
+    if (image !== failed && isDecodedImageOf(image, src)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether a failed load succeeded later: an image that decoded, or a later
  * successful Resource Timing entry for the same URL.
@@ -1499,10 +1536,7 @@ function resourceRecovered(
     // A preload, fetch or a different image can transfer the same URL while
     // this element is still broken. Its own decode is the recovery signal.
     return (
-      src !== null &&
-      (target.currentSrc || target.src) === src &&
-      target.complete &&
-      target.naturalWidth > 0
+      isDecodedImageOf(target, src) || replacementImageDecoded(target, src)
     );
   }
   if (!src || failedAt === null) {
@@ -2880,6 +2914,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           ((hiddenAbortedEdgeImage || hiddenUnansweredImage) &&
             (!completed || recoveredLater)) ||
           (completed &&
+            image !== null &&
+            replacementImageDecoded(image, src)) ||
+          (completed &&
             recoveredLater &&
             isRecoveredSameOriginEdgeImage({
               tag,
@@ -2920,6 +2957,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...(image && completed
               ? {
                   imageStaysConnected: image.isConnected,
+                  ...(!image.isConnected && {
+                    replacementImageDecoded: replacementImageDecoded(
+                      image,
+                      src,
+                    ),
+                  }),
                   imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
                   imageSourceChanged: (image.currentSrc || image.src) !== src,
                   imageCompleteAtRecheck: image.complete,

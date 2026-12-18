@@ -15,6 +15,7 @@ import {
   isRetryableAttachmentImageBody,
   isRetryableUnansweredSameOriginMedia,
   reloadFailedResource,
+  replacementImageDecoded,
 } from "./global-error-listeners";
 
 it("retries an empty edge attachment response without retrying refusals or downloaded images", () => {
@@ -182,6 +183,55 @@ describe("isHiddenDecodeFailedSameOriginMedia", () => {
         applicationBundle: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("replacementImageDecoded (prod W02o2NYy06N3aZDj)", () => {
+  it("counts a decoded replacement for a failed image React removed", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const doc = dom.window.document;
+    const saved = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    try {
+      const src = "https://unbottled.ai/api/en-GLOBAL/files/t/a.png";
+      const decodedAs = (image: HTMLImageElement, width: number): void => {
+        Object.defineProperty(image, "complete", { value: true });
+        Object.defineProperty(image, "naturalWidth", { value: width });
+      };
+      const failed = doc.createElement("img");
+      failed.src = src;
+      doc.body.append(failed);
+      // Still mounted: only its own retry can recover it.
+      expect(replacementImageDecoded(failed, src)).toBe(false);
+      failed.remove();
+      // Removed, and nothing shows the file: no recovery.
+      expect(replacementImageDecoded(failed, src)).toBe(false);
+      const replacement = doc.createElement("img");
+      replacement.src = src;
+      doc.body.append(replacement);
+      decodedAs(replacement, 0);
+      // The replacement is broken too.
+      expect(replacementImageDecoded(failed, src)).toBe(false);
+      const other = doc.createElement("img");
+      other.src = "https://unbottled.ai/api/en-GLOBAL/files/t/b.png";
+      decodedAs(other, 64);
+      doc.body.append(other);
+      expect(replacementImageDecoded(failed, src)).toBe(false);
+      const shown = doc.createElement("img");
+      shown.src = src;
+      decodedAs(shown, 64);
+      doc.body.append(shown);
+      expect(replacementImageDecoded(failed, src)).toBe(true);
+    } finally {
+      if (saved) {
+        Object.defineProperty(globalThis, "document", saved);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
   });
 });
 
