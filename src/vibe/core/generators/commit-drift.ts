@@ -432,7 +432,10 @@ async function showAt(
   sha: string,
   path: string,
 ): Promise<Buffer | null> {
-  const shown = await git(repoRoot, ["show", `${sha}:${path}`]);
+  // cat-file, not show: `git show <sha>:<path>` exits 0 with empty output for
+  // a missing path holding glob characters (`[locale]`), which made new files
+  // look committed and skipped their `git add`.
+  const shown = await git(repoRoot, ["cat-file", "blob", `${sha}:${path}`]);
   return shown.code === 0 ? shown.stdout : null;
 }
 
@@ -623,7 +626,14 @@ async function commitDrift(
 
   const paths = files.map((f) => f.path);
   if (newPaths.length > 0) {
-    const added = await git(repoRoot, ["add", "--", ...newPaths]);
+    // Literal pathspecs: generated paths hold glob characters
+    // (`src/app/api/[locale]/...`), which git would read as a pattern.
+    const added = await git(repoRoot, [
+      "--literal-pathspecs",
+      "add",
+      "--",
+      ...newPaths,
+    ]);
     if (added.code !== 0) {
       for (const o of originals) {
         writeTreeFile(repoRoot, o.path, o.content);
@@ -635,6 +645,7 @@ async function commitDrift(
     }
   }
   const committed = await git(repoRoot, [
+    "--literal-pathspecs",
     "commit",
     "--only",
     "-m",
