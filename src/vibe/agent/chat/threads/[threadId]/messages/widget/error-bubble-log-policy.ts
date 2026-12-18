@@ -75,7 +75,17 @@ export function canContinueFromError({
  *   CONTEXT_REFUSAL_CAUSES id) are logged once server-side ("Refused before
  *   the provider call", tokens needed, window, suggested models), unbilled,
  *   and the bubble names what to do: count them like content-filter refusals.
- * - All other errors stay at `error` (or `warn` for a local-only refusal).
+ * - Any other server-persisted stream error with its server cause
+ *   (streamError.cause) was written by the run that failed, which logged it
+ *   once with the provider, route, run and message ids (errors.ts: "Stream
+ *   error", or the provider failure it ended on, plus "AI stream error bubble
+ *   created"). The bubble showing it is the same event: counted, not a second
+ *   error row (prod mgGUNQ9DPDvn8fNy 76 rows, iJL9ThUGgrdtXajb,
+ *   UHmaxfxkWu11OrUY, HHoRYcnhbG_BoFMo: upstream drop, empty answer, busy
+ *   provider, each already an error or provider row on the server).
+ * - All other errors stay at `error` (or `warn` for a local-only refusal):
+ *   local-only bubbles and stream errors without a server cause have no
+ *   server row behind them.
  */
 export function classifyErrorBubbleLog({
   errorType,
@@ -132,6 +142,17 @@ export function classifyErrorBubbleLog({
     return {
       level: "warn",
       message: "Chat: Error message bubble shown to user",
+    };
+  }
+  if (
+    errorType === StreamErrorType.STREAM_ERROR &&
+    !isLocalOnly &&
+    typeof streamErrorCause === "string" &&
+    streamErrorCause.length > 0
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
     };
   }
   return {

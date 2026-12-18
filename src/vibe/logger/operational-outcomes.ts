@@ -71,6 +71,8 @@ export const OperationalOutcome = {
     "[chat] Provider content-filter refusal rendered",
   CONTEXT_REFUSAL_BUBBLE_SHOWN:
     "[chat] Context-window refusal rendered with model suggestions",
+  SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN:
+    "[chat] Stream error the server logged rendered to the user",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
@@ -512,6 +514,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
   OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
+  OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,

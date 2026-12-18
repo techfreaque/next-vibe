@@ -184,13 +184,54 @@ describe("classifyErrorBubbleLog", () => {
         streamErrorCause: CONTEXT_REFUSAL_CAUSES.splitText,
       }).level,
     ).toBe("error");
-    // A provider-side "context too long" is not the pre-call refusal.
+    // A provider-side "context too long" is not the pre-call refusal: the
+    // server logged it as the stream error it is.
     expect(
       classifyErrorBubbleLog({
         errorType: StreamErrorType.STREAM_ERROR,
         isCreditRefusal: false,
         isLocalOnly: false,
         streamErrorCause: "errors.contextTooLong",
+      }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+    });
+  });
+
+  it("counts a server-persisted stream error the run logged, keeps local and causeless ones (prod mgGUNQ9DPDvn8fNy)", () => {
+    for (const streamErrorCause of [
+      "errors.upstreamConnectionClosed",
+      "errors.emptyAnswer",
+      "errors.providerBusy",
+      "abort:context_window_guard",
+    ]) {
+      expect(
+        classifyErrorBubbleLog({
+          errorType: StreamErrorType.STREAM_ERROR,
+          isCreditRefusal: false,
+          isLocalOnly: false,
+          streamErrorCause,
+        }),
+      ).toEqual({
+        level: "info",
+        message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+      });
+    }
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        streamErrorCause: "errors.upstreamConnectionClosed",
+      }).level,
+    ).toBe("error");
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: false,
+        streamErrorCause: null,
       }).level,
     ).toBe("error");
   });
