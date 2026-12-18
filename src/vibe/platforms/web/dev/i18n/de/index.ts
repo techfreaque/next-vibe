@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Generator-Watcher überspringen",
         description: "Automatischen Code-Generator-Watcher überspringen",
       },
+      watch: {
+        title: "Quelldateien beobachten",
+        description:
+          "Geänderte Quelldateien neu laden. Auf false setzen, wenn die Instanz Tools aus einem Verzeichnis bedient, das andere Agenten bearbeiten; Codeänderungen greifen dann erst nach einem Neustart.",
+      },
       generatorWatcherInterval: {
         title: "Generator-Intervall",
         description: "Intervall für Generator-Watcher in Millisekunden",

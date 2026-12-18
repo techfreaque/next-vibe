@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
         description:
           "Preskočiť sledovanie zmien pre automatické generovanie kódu",
       },
+      watch: {
+        title: "Sledovať zdrojové súbory",
+        description:
+          "Znovu načíta zmenené zdrojové súbory. Nastavte false pre inštanciu, ktorá obsluhuje nástroje zo stromu, ktorý upravujú iní agenti; zmeny kódu sa prejavia až po reštarte.",
+      },
       generatorWatcherInterval: {
         title: "Interval generátora",
         description: "Interval kontroly zmien pre generátor v milisekundách",

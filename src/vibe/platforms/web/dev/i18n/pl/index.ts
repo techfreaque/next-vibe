@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Pomiń obserwator generatora",
         description: "Pomiń automatyczny obserwator generatora kodu",
       },
+      watch: {
+        title: "Obserwuj pliki źródłowe",
+        description:
+          "Przeładowuje zmienione pliki źródłowe. Ustaw false dla instancji, która obsługuje narzędzia z katalogu edytowanego przez inne agenty; zmiany w kodzie wejdą dopiero po restarcie.",
+      },
       generatorWatcherInterval: {
         title: "Interwał generatora",
         description: "Interwał dla obserwatora generatora w milisekundach",

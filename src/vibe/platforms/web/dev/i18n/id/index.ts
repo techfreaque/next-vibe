@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Lewati pemantau generator",
         description: "Lewati pemantau pembuatan kode otomatis",
       },
+      watch: {
+        title: "Pantau file sumber",
+        description:
+          "Memuat ulang file sumber yang berubah. Atur false untuk instance yang melayani alat dari folder yang diedit agen lain; perubahan kode berlaku setelah restart.",
+      },
       generatorWatcherInterval: {
         title: "Interval generator",
         description: "Interval pemantau generator dalam milidetik",

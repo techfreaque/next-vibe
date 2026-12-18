@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Skip Generator Watcher",
         description: "Skip automatic code generation watcher",
       },
+      watch: {
+        title: "Vigilar archivos fuente",
+        description:
+          "Recarga los archivos fuente modificados. Ponlo en false para una instancia que sirve herramientas desde un árbol que editan otros agentes; los cambios de código se aplican al reiniciarla.",
+      },
       generatorWatcherInterval: {
         title: "Generator Interval",
         description: "Intervalo para relojero generador en milisegundos",

@@ -36,10 +36,13 @@ export interface TanstackDevHandle {
 export async function startTanstackDev({
   internalPort,
   hmrPublicPort,
+  watchSources = true,
   logger,
 }: {
   internalPort: number;
   hmrPublicPort: number | undefined;
+  /** false: no file watcher, no HMR; code changes need a restart. */
+  watchSources?: boolean;
   logger: EndpointLogger;
 }): Promise<TanstackDevHandle> {
   const { viteCompiler } =
@@ -88,6 +91,8 @@ export async function startTanstackDev({
     internalPort,
     hmrPublicPort,
     lifecycleRef,
+    false,
+    watchSources,
   );
   if (!devResult.success) {
     logger.error(devResult.message ?? "TanStack Start dev server failed");

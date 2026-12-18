@@ -44,6 +44,11 @@ export const translations = {
         title: "Skip Generator Watcher",
         description: "Skip automatic code generation watcher",
       },
+      watch: {
+        title: "Watch Source Files",
+        description:
+          "Reload changed source files. Set false for an instance that serves tools from a tree other agents edit; restart it to pick up code changes.",
+      },
       generatorWatcherInterval: {
         title: "Generator Interval",
         description: "Interval for generator watcher in milliseconds",

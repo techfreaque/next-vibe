@@ -354,6 +354,9 @@ export class DevRepository {
         earlyExitHandler,
         data.profile,
         tanstack,
+        undefined,
+        undefined,
+        data.watch,
       );
     }
 
@@ -388,6 +391,7 @@ export class DevRepository {
           shutdownController.signal,
         );
       },
+      data.watch,
     );
   }
 
@@ -472,7 +476,10 @@ export class DevRepository {
       `  ${formatConfig("Background Tasks", data.skipTaskRunner ? "DISABLED" : "ENABLED")} ${formatHint(data.skipTaskRunner ? "(remove --skip-task-runner)" : "(--skip-task-runner)")}`,
     );
     DevRepository.log(
-      `  ${formatConfig("Code Generators", data.skipGeneratorWatcher ? "DISABLED" : "ENABLED")} ${formatHint(data.skipGeneratorWatcher ? "(remove --skip-generator-watcher)" : "(--skip-generator-watcher)")}`,
+      `  ${formatConfig("Code Generators", data.skipGeneratorWatcher || !data.watch ? "DISABLED" : "ENABLED")} ${formatHint(data.skipGeneratorWatcher ? "(remove --skip-generator-watcher)" : "(--skip-generator-watcher)")}`,
+    );
+    DevRepository.log(
+      `  ${formatConfig("Source Watch", data.watch ? "ENABLED" : "DISABLED (restart to load code changes)")} ${formatHint(data.watch ? "(--watch=false)" : "(remove --watch=false)")}`,
     );
     DevRepository.log("");
     DevRepository.log(
@@ -525,6 +532,7 @@ export class DevRepository {
     tanstack = false,
     shutdownController?: AbortController,
     startTaskRunner?: () => Promise<void>,
+    watchSources = true,
   ): Promise<never> {
     // A device node can exist even when this process has no terminal.
     // Only query stty when stdin is connected to one.
@@ -758,6 +766,7 @@ export class DevRepository {
       const tanstackHandle = await startTanstackDev({
         internalPort: nextPort,
         hmrPublicPort: disableProxy ? undefined : wsPort,
+        watchSources,
         logger,
       });
       viteClose = tanstackHandle.close;
@@ -891,9 +900,14 @@ export class DevRepository {
     logger: EndpointLogger,
   ): Task[] {
     const filtered = allTasks.filter((task) => {
-      if (DEV_WATCHER_TASK_NAME === task.name && data.skipGeneratorWatcher) {
+      if (
+        DEV_WATCHER_TASK_NAME === task.name &&
+        (data.skipGeneratorWatcher || !data.watch)
+      ) {
+        // Without source watch the instance serves a fixed code state: it
+        // must not rewrite generated files in a tree other agents edit.
         logger.debug(
-          "Skipping generator watcher (disabled by skipGeneratorWatcher)",
+          "Skipping generator watcher (disabled by skipGeneratorWatcher or watch=false)",
         );
         return false;
       }

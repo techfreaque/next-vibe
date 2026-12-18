@@ -105,6 +105,14 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      watch: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.fields.watch.title",
+        description: "post.fields.watch.description",
+        schema: z.boolean().default(true),
+      }),
+
       generatorWatcherInterval: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -224,6 +232,7 @@ const { POST } = createEndpoint({
         dbReset: false,
         r: false,
         skipGeneratorWatcher: false,
+        watch: true,
         generatorWatcherInterval: 5000,
         skipTaskRunner: false,
         skipMigrations: false,
@@ -238,6 +247,7 @@ const { POST } = createEndpoint({
         dbReset: true,
         r: true,
         skipGeneratorWatcher: true,
+        watch: true,
         generatorWatcherInterval: 5000,
         skipTaskRunner: false,
         skipMigrations: false,

@@ -1478,6 +1478,13 @@ class ViteCompiler {
     },
     /** The proxy is already pointing at this port during an in-process restart. */
     fixedPort = false,
+    /**
+     * false: Vite runs without a file watcher (server.watch: null), so no
+     * edit reloads anything. For an instance that serves tools from a tree
+     * other agents edit (Hermes dev): every edit there re-evaluated its SSR
+     * graph and held requests for 20-60 s. Code changes need a restart.
+     */
+    watchSources = true,
   ): Promise<
     | {
         success: true;
@@ -2368,6 +2375,7 @@ class ViteCompiler {
                       publicPort,
                       lifecycleRef,
                       true,
+                      watchSources,
                     ),
                 });
                 if (outcome.status === "aborted") {
@@ -2564,65 +2572,67 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           // refuses to load files outside the allowed roots, so allow the
           // symlink's real target too (no-op when node_modules is a folder).
           fs: { allow: devFsAllowRoots() },
-          watch: {
-            // Ignore .tmp dir - build artifacts, not user source.
-            // Watch generated route, category and endpoint data used by both SSR
-            // and the browser so either graph can invalidate it after edits.
-            // Keep other generated files out of the Tailwind scan.
-            // Use a function for ignored so it works with disableGlobbing:true.
-            // Glob strings in ignored are treated as literals when disableGlobbing
-            // is set, so they would never match. A function always works.
-            ignored: (rawFilePath: string) => {
-              // POSIX-normalised first. Chokidar reports native paths, so on
-              // Windows every test below - each written with "/" separators -
-              // matched NOTHING, and the watcher walked node_modules in full.
-              const filePath = rawFilePath.replaceAll("\\", "/");
-              // Match the directory itself so chokidar never walks its children.
-              const directoryPath = `${filePath}/`;
-              return (
-                // NEXT_DIST_DIR can select a separate root, e.g. .next-perf.
-                filePath.startsWith(nextBuildRootPrefix) ||
-                ignoredWatchRoots.some((dir) =>
-                  directoryPath.startsWith(dir),
-                ) ||
-                directoryPath.includes("/node_modules/") ||
-                (directoryPath.includes("/generated/") &&
-                  filePath !== tanstackRouteTree &&
-                  filePath !== categoryRegistry &&
-                  filePath !== clientRoutesRegistry &&
-                  !endpointRegistryFiles.has(filePath) &&
-                  !endpointMetaDirectory.startsWith(directoryPath) &&
-                  !(
-                    filePath.startsWith(endpointMetaDirectory) &&
-                    filePath.endsWith(".ts")
-                  ) &&
-                  !categoryRegistryDirectory.startsWith(directoryPath) &&
-                  !clientRoutesDirectory.startsWith(directoryPath) &&
-                  !directoryPath.startsWith(tanstackRoutes) &&
-                  !tanstackRoutes.startsWith(directoryPath)) ||
-                directoryPath.includes("/app-native/") ||
-                directoryPath.includes("/test-files/") ||
-                directoryPath.includes("/testing/") ||
-                directoryPath.includes("/fixtures/") ||
-                // Atomic source writes publish the actual file with a rename.
-                /\.tmp\.\d+\.[a-f\d]+$/.test(filePath) ||
-                // GNU sed creates an extensionless scratch file beside the edited source.
-                (filePath.startsWith(sourceWatchPrefix) &&
-                  /\/sed[a-zA-Z0-9]{6}$/.test(filePath)) ||
-                filePath.endsWith(".test.ts") ||
-                filePath.endsWith(".test.tsx") ||
-                filePath.endsWith(".spec.ts") ||
-                filePath.endsWith(".spec.tsx") ||
-                // PGlite socket directory — changes here are runtime DB events, not source
-                filePath.includes(".db.pg")
-              );
-            },
-            // disableGlobbing tells chokidar to treat bracket paths as literal paths,
-            // not a glob pattern. This allows native inotify (Linux) / FSEvents (macOS)
-            // instead of polling - faster detection, less CPU, no false mtime positives.
-            // ignored must be a function (not glob strings) for this to work correctly.
-            disableGlobbing: true,
-          },
+          watch: watchSources
+            ? {
+                // Ignore .tmp dir - build artifacts, not user source.
+                // Watch generated route, category and endpoint data used by both SSR
+                // and the browser so either graph can invalidate it after edits.
+                // Keep other generated files out of the Tailwind scan.
+                // Use a function for ignored so it works with disableGlobbing:true.
+                // Glob strings in ignored are treated as literals when disableGlobbing
+                // is set, so they would never match. A function always works.
+                ignored: (rawFilePath: string): boolean => {
+                  // POSIX-normalised first. Chokidar reports native paths, so on
+                  // Windows every test below - each written with "/" separators -
+                  // matched NOTHING, and the watcher walked node_modules in full.
+                  const filePath = rawFilePath.replaceAll("\\", "/");
+                  // Match the directory itself so chokidar never walks its children.
+                  const directoryPath = `${filePath}/`;
+                  return (
+                    // NEXT_DIST_DIR can select a separate root, e.g. .next-perf.
+                    filePath.startsWith(nextBuildRootPrefix) ||
+                    ignoredWatchRoots.some((dir) =>
+                      directoryPath.startsWith(dir),
+                    ) ||
+                    directoryPath.includes("/node_modules/") ||
+                    (directoryPath.includes("/generated/") &&
+                      filePath !== tanstackRouteTree &&
+                      filePath !== categoryRegistry &&
+                      filePath !== clientRoutesRegistry &&
+                      !endpointRegistryFiles.has(filePath) &&
+                      !endpointMetaDirectory.startsWith(directoryPath) &&
+                      !(
+                        filePath.startsWith(endpointMetaDirectory) &&
+                        filePath.endsWith(".ts")
+                      ) &&
+                      !categoryRegistryDirectory.startsWith(directoryPath) &&
+                      !clientRoutesDirectory.startsWith(directoryPath) &&
+                      !directoryPath.startsWith(tanstackRoutes) &&
+                      !tanstackRoutes.startsWith(directoryPath)) ||
+                    directoryPath.includes("/app-native/") ||
+                    directoryPath.includes("/test-files/") ||
+                    directoryPath.includes("/testing/") ||
+                    directoryPath.includes("/fixtures/") ||
+                    // Atomic source writes publish the actual file with a rename.
+                    /\.tmp\.\d+\.[a-f\d]+$/.test(filePath) ||
+                    // GNU sed creates an extensionless scratch file beside the edited source.
+                    (filePath.startsWith(sourceWatchPrefix) &&
+                      /\/sed[a-zA-Z0-9]{6}$/.test(filePath)) ||
+                    filePath.endsWith(".test.ts") ||
+                    filePath.endsWith(".test.tsx") ||
+                    filePath.endsWith(".spec.ts") ||
+                    filePath.endsWith(".spec.tsx") ||
+                    // PGlite socket directory — changes here are runtime DB events, not source
+                    filePath.includes(".db.pg")
+                  );
+                },
+                // disableGlobbing tells chokidar to treat bracket paths as literal paths,
+                // not a glob pattern. This allows native inotify (Linux) / FSEvents (macOS)
+                // instead of polling - faster detection, less CPU, no false mtime positives.
+                // ignored must be a function (not glob strings) for this to work correctly.
+                disableGlobbing: true,
+              }
+            : null,
           // When running behind a proxy (e.g. Bun WS proxy on publicPort), tell Vite's
           // injected HMR client to connect to the proxy port instead of the internal port.
           // The Bun proxy already forwards non-/ws WebSocket upgrades to nextPort, so HMR

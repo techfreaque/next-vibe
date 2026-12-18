@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Skip Generator Watcher",
         description: "Skip automatico codice generazione orologi",
       },
+      watch: {
+        title: "Osserva i file sorgente",
+        description:
+          "Ricarica i file sorgente modificati. Imposta false per un'istanza che serve strumenti da una cartella modificata da altri agenti; le modifiche al codice valgono dopo il riavvio.",
+      },
       generatorWatcherInterval: {
         title: "Intervallo del generatore",
         description: "Intervallo per il generatore di orologi in millisecondi",

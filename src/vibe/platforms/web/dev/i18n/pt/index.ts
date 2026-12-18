@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
         title: "Pular observador de geradores",
         description: "Pula o observador automático de geração de código",
       },
+      watch: {
+        title: "Observar arquivos-fonte",
+        description:
+          "Recarrega arquivos-fonte alterados. Defina false para uma instância que serve ferramentas a partir de uma árvore que outros agentes editam; mudanças no código valem após reiniciar.",
+      },
       generatorWatcherInterval: {
         title: "Intervalo do gerador",
         description: "Intervalo do observador de geradores em milissegundos",

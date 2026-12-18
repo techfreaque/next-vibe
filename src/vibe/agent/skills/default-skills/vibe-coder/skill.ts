@@ -130,12 +130,12 @@ One \`definition.ts\` serves web, CLI, MCP, native and AI. Labels and descriptio
 | Server      | Command                                                  | PID file               | Log file               |
 | ----------- | -------------------------------------------------------- | ---------------------- | ---------------------- |
 | Atlas dev   | \`vibe dev\`                                               | \`.tmp/.atlas.pid\`      | \`.tmp/.atlas.log\`      |
-| Hermes dev  | \`vibe --hermes dev\`                                      | \`.tmp/.hermes-dev.pid\` | \`.tmp/.hermes-dev.log\` |
+| Hermes dev  | \`vibe --hermes dev --watch=false\`                        | \`.tmp/.hermes-dev.pid\` | \`.tmp/.hermes-dev.log\` |
 | Hermes prod | \`vibe rebuild\` (first start: \`vibe build && vibe start\`) | \`.tmp/.hermes.pid\`     | \`.tmp/.hermes.log\`     |
 
 - Port: \`grep "^PORT:" <pid file>\`. A last log line \`--- server offline ---\` means that server is stopped.
 - Default target is Atlas dev. Starting it is always safe (it replaces any running Atlas dev). Shared by parallel agents: start it if it is down, never stop or restart it.
-- Hermes dev runs on its own Docker Postgres (\`docker-compose.preview.yml\`, port \`PREVIEW_DB_PORT\`, default 5433); \`HERMES_DATABASE_URL\` overrides it (a \`file:\` URL = separate PGlite). Hermes never generates migrations; \`vibe dgen\` on Atlas owns that. Use it when a test needs two running instances.
+- Hermes dev runs on its own Docker Postgres (\`docker-compose.preview.yml\`, port \`PREVIEW_DB_PORT\`, default 5433); \`HERMES_DATABASE_URL\` overrides it (a \`file:\` URL = separate PGlite). It runs with \`--watch=false\`: no file watcher and no HMR, because it serves the \`--hermes\` ops tools from the tree every agent edits (each edit used to re-evaluate its server graph and hold requests for 20-60 s), so restart it to load code changes. Atlas keeps the default watch. Hermes never generates migrations; \`vibe dgen\` on Atlas owns that. Use it when a test needs two running instances.
 - Hermes prod (\`vibe rebuild\`, zero downtime) is the owner's live preview: touch it only when asked.
 - Thea: touch only for a dedicated task (logs, deploy). Prod deploys use \`vibe image-push\`, never \`vibe rebuild\`.
 - Dev servers hot-reload: never restart them after a code edit. Exceptions are under Gotchas.

@@ -48,6 +48,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ne pas lancer le watcher de génération de code automatique",
       },
+      watch: {
+        title: "Surveiller les fichiers source",
+        description:
+          "Recharge les fichiers source modifiés. Mettez false pour une instance qui sert des outils depuis une arborescence modifiée par d'autres agents ; les changements de code s'appliquent au redémarrage.",
+      },
       generatorWatcherInterval: {
         title: "Intervalle des générateurs",
         description: "Intervalle du watcher des générateurs en millisecondes",
