@@ -531,10 +531,7 @@ export class MidStreamCompactingHandler {
         );
         await MidStreamCompactingHandler.handleFailure({
           compactingMessageId,
-          errorMessage:
-            outcome.interruption === "compacting-deadline"
-              ? "Compacting summary request timed out"
-              : "Stream ended before producing a complete summary",
+          errorMessage: "Stream ended before producing a complete summary",
           ctx,
           streamAbortController,
           t,
