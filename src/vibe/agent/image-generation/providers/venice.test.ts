@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import {
@@ -142,6 +144,54 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
         },
       },
     });
+  }
+});
+
+it("sends Qwen Edit a tall reference padded to 2:3 and keeps the user's ratio when set", async () => {
+  // Prod 2026-12-18 hK2O: a 1080x2400 reference came back all black.
+  const source = await sharp({
+    create: { width: 108, height: 240, channels: 3, background: "#2b6ec6" },
+  })
+    .png()
+    .toBuffer();
+  for (const aspectRatio of [undefined, "9:16"]) {
+    let sentSize: [number | undefined, number | undefined] = [0, 0];
+    const handler = async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const body: { image: string } = JSON.parse(String(init?.body));
+      const meta = await sharp(Buffer.from(body.image, "base64")).metadata();
+      sentSize = [meta.width, meta.height];
+      return new Response(new Uint8Array([1]), {
+        headers: { "content-type": "image/webp" },
+      });
+    };
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "fixture",
+      size: "1024x1024",
+      inputMediaUrl: `data:image/png;base64,${source.toString("base64")}`,
+      aspectRatio,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger: createEndpointLogger(false, "en-US"),
+    });
+    assert(result.success);
+    if (aspectRatio === undefined) {
+      expect(sentSize).toEqual([160, 240]);
+      expect(result.data.veniceResponseEvidence.editReference).toMatchObject({
+        width: 108,
+        height: 240,
+        decodedBytes: source.byteLength,
+        paddedTo: { width: 160, height: 240 },
+      });
+    } else {
+      expect(sentSize).toEqual([108, 240]);
+      expect(
+        result.data.veniceResponseEvidence.editReference?.paddedTo,
+      ).toBeUndefined();
+    }
   }
 });
 
