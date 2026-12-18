@@ -42,6 +42,10 @@ import {
   parseProviderContextOverflow,
 } from "./shared/context-overflow-retry";
 import { logProviderRequest } from "./shared/debug-file-logger";
+import {
+  gatedFetch,
+  providerConcurrencyGate,
+} from "./shared/provider-concurrency-gate";
 import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import { markProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
@@ -157,6 +161,24 @@ async function isWrappedConcurrencyRefusal(
     return false;
   }
 }
+
+/**
+ * uncensored.ai refuses a request over its concurrency limit in two shapes,
+ * both billed at the flat rate: the wrapped upstream 429 (HTTP 400) and its
+ * edge function's 546 WORKER_LIMIT.
+ */
+async function isProviderConcurrencyRefusal(
+  response: Response,
+): Promise<boolean> {
+  return response.status === 546 || (await isWrappedConcurrencyRefusal(response));
+}
+
+/**
+ * Requests that may wait for a free uncensored.ai slot at once (per node).
+ * The hourly free-tier burst that drew the refusals was 4-9 requests within
+ * a few seconds (prod 2026-12-17/18).
+ */
+export const UNCENSORED_AI_GATE_MAX_QUEUED = 32;
 
 /**
  * Marks a response that customFetch restored from the proxy's wrapped 400 to
@@ -844,6 +866,18 @@ export function createUncensoredAI(
     listedRoute,
     recordAbsorbedCharge,
   );
+  // Every request holds one slot of the provider gate until its body is done:
+  // a request over the learned concurrency limit waits for a slot instead of
+  // being sent, refused and billed.
+  const sendGated = gatedFetch(
+    fetchImpl,
+    providerConcurrencyGate({
+      provider: ApiProvider.UNCENSORED_AI,
+      maxQueued: UNCENSORED_AI_GATE_MAX_QUEUED,
+    }),
+    isProviderConcurrencyRefusal,
+    logger,
+  );
 
   const customFetch = async (
     input: RequestInfo | URL,
@@ -978,7 +1012,7 @@ export function createUncensoredAI(
 
     // Make the actual request to uncensored AI API
     let activeInit: RequestInit = modifiedInit;
-    let response = await fetchImpl(input, activeInit);
+    let response = await sendGated(input, activeInit, parsedBody.model);
     recordTraceHeaders(response);
     // The current response already has its absorbed row.
     let responseRecorded = false;
@@ -1075,7 +1109,7 @@ export function createUncensoredAI(
         );
         activeInit = { ...init, body: fittedBody };
         attemptStartedAt = new Date();
-        response = await fetchImpl(input, activeInit);
+        response = await sendGated(input, activeInit, parsedBody.model);
         recordTraceHeaders(response);
         responseRecorded = false;
         if (
@@ -1160,7 +1194,11 @@ export function createUncensoredAI(
           signal: activeInit.signal,
           resend: async () => {
             const retryStartedAt = new Date();
-            const retried = await fetchImpl(input, activeInit);
+            const retried = await sendGated(
+              input,
+              activeInit,
+              parsedBody.model,
+            );
             if (retried.status === 400 || retried.status >= 500) {
               recordRejection?.(retried, retryStartedAt);
             }

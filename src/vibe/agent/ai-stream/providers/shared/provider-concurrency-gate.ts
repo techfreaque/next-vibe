@@ -1,0 +1,330 @@
+/**
+ * Per-provider concurrency gate.
+ *
+ * Some providers refuse requests above a concurrency limit and still bill
+ * them: uncensored.ai charges its flat $0.05 for the wrapped upstream
+ * concurrency 400 and for the 546 WORKER_LIMIT of its edge function (prod
+ * 2026-12-17/18: 59 such refusals, nearly all in the first minute of an
+ * hour, when the hourly free-tier slot reopens). Firing those requests and
+ * paying for the refusal is the wrong order: a request over the limit waits
+ * here until a running request of the same provider finishes, then goes out.
+ *
+ * The limit is learned, not guessed: a provider without a documented limit
+ * starts unbounded. A real concurrency refusal sets the limit to the number
+ * of requests the provider was already serving next to the refused one;
+ * every accepted request at the limit raises it again (additive increase),
+ * so the gate follows the provider's real capacity, which it shares with its
+ * other customers. A provider with a documented limit starts at that limit.
+ *
+ * The wait has no timer. It ends when a slot frees (a running request's
+ * response body finished, failed or was cancelled) or when the caller aborts
+ * (user stop, closed client). The queue is short: when it is full the
+ * request goes out at once and the provider decides; the next route is only
+ * tried on a real rejection.
+ */
+
+import "server-only";
+
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+export interface ProviderConcurrencyGateOptions {
+  /** Provider label for logs. */
+  provider: string;
+  /** Documented concurrency limit; omitted = learned from refusals. */
+  initialLimit?: number;
+  /** Requests that may wait at once; more go out without waiting. */
+  maxQueued: number;
+}
+
+export interface GateTicket {
+  /** Frees the slot. Idempotent. */
+  release: () => void;
+  /** How long this request waited for its slot. */
+  waitedMs: number;
+  /** Requests ahead of this one when it started waiting (0 = no wait). */
+  queuedBehind: number;
+  /** The queue was full: sent without a slot. */
+  overflow: boolean;
+}
+
+interface Waiter {
+  grant: () => void;
+  abandon: () => void;
+}
+
+export interface GateState {
+  limit: number;
+  inFlight: number;
+  queued: number;
+}
+
+export class ProviderConcurrencyGate {
+  private limit: number;
+  private inFlight = 0;
+  private readonly waiters: Waiter[] = [];
+
+  constructor(private readonly options: ProviderConcurrencyGateOptions) {
+    this.limit = options.initialLimit ?? Number.POSITIVE_INFINITY;
+  }
+
+  get provider(): string {
+    return this.options.provider;
+  }
+
+  state(): GateState {
+    return {
+      limit: this.limit,
+      inFlight: this.inFlight,
+      queued: this.waiters.length,
+    };
+  }
+
+  private admitted(): number {
+    return Math.max(1, Math.floor(this.limit));
+  }
+
+  private ticket(
+    waitedMs: number,
+    queuedBehind: number,
+    overflow: boolean,
+  ): GateTicket {
+    let released = false;
+    return {
+      release: (): void => {
+        if (released) {
+          return;
+        }
+        released = true;
+        this.inFlight -= 1;
+        this.drain();
+      },
+      waitedMs,
+      queuedBehind,
+      overflow,
+    };
+  }
+
+  private drain(): void {
+    while (this.waiters.length > 0 && this.inFlight < this.admitted()) {
+      const next = this.waiters.shift();
+      next?.grant();
+    }
+  }
+
+  /**
+   * Resolves with a slot. Rejects only when `signal` aborts while waiting
+   * (with the signal's reason, so a user stop stays a stop).
+   */
+  acquire(signal: AbortSignal | undefined): Promise<GateTicket> {
+    if (signal?.aborted) {
+      return Promise.reject(abortReason(signal));
+    }
+    if (this.inFlight < this.admitted() && this.waiters.length === 0) {
+      this.inFlight += 1;
+      return Promise.resolve(this.ticket(0, 0, false));
+    }
+    if (this.waiters.length >= this.options.maxQueued) {
+      this.inFlight += 1;
+      return Promise.resolve(this.ticket(0, this.waiters.length, true));
+    }
+    const queuedBehind = this.waiters.length + 1;
+    const startedAt = Date.now();
+    return new Promise<GateTicket>((resolve, reject) => {
+      const onAbort = (): void => {
+        waiter.abandon();
+        reject(abortReason(signal));
+      };
+      const waiter: Waiter = {
+        grant: (): void => {
+          signal?.removeEventListener("abort", onAbort);
+          this.inFlight += 1;
+          resolve(this.ticket(Date.now() - startedAt, queuedBehind, false));
+        },
+        abandon: (): void => {
+          const index = this.waiters.indexOf(waiter);
+          if (index >= 0) {
+            this.waiters.splice(index, 1);
+          }
+        },
+      };
+      this.waiters.push(waiter);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+
+  /**
+   * The provider refused a request for concurrency. `inFlight` still counts
+   * the refused request, so the provider was serving `inFlight - 1` others.
+   * Returns the limit before and after for the caller's log line.
+   */
+  rejected(): { previousLimit: number; limit: number } {
+    const previousLimit = this.limit;
+    this.limit = Math.max(1, Math.min(this.limit, this.inFlight - 1));
+    return { previousLimit, limit: this.limit };
+  }
+
+  /** The provider accepted a request: at the limit, raise it by one per window. */
+  accepted(): void {
+    if (
+      Number.isFinite(this.limit) &&
+      this.inFlight >= Math.floor(this.limit)
+    ) {
+      this.limit += 1 / Math.floor(this.limit);
+      this.drain();
+    }
+  }
+}
+
+function abortReason(signal: AbortSignal | undefined): Error {
+  return (
+    z.instanceof(Error).safeParse(signal?.reason).data ??
+    new DOMException("Request aborted", "AbortError")
+  );
+}
+
+declare global {
+  var __vibeProviderConcurrencyGates:
+    | Map<string, ProviderConcurrencyGate>
+    | undefined;
+}
+
+/** One gate per provider per process (HMR-stable). */
+export function providerConcurrencyGate(
+  options: ProviderConcurrencyGateOptions,
+): ProviderConcurrencyGate {
+  const gates = (globalThis.__vibeProviderConcurrencyGates ??= new Map());
+  const existing = gates.get(options.provider);
+  if (existing) {
+    return existing;
+  }
+  const gate = new ProviderConcurrencyGate(options);
+  gates.set(options.provider, gate);
+  return gate;
+}
+
+/** Tests: forget learned limits. */
+export function resetProviderConcurrencyGates(): void {
+  globalThis.__vibeProviderConcurrencyGates?.clear();
+}
+
+/**
+ * Returns `response` with a body that frees the slot when it ends, fails or
+ * is cancelled. A response without a body frees it now.
+ */
+export function releaseWithBody(
+  response: Response,
+  release: () => void,
+): Response {
+  const source = response.body;
+  if (!source) {
+    release();
+    return response;
+  }
+  const reader = source.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller): Promise<void> {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          release();
+          controller.close();
+          return;
+        }
+        controller.enqueue(value);
+      } catch (error) {
+        release();
+        controller.error(error);
+      }
+    },
+    cancel(reason): Promise<void> {
+      release();
+      return reader.cancel(reason);
+    },
+  });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/**
+ * Wraps a fetch so every request holds one slot of `gate` from send until
+ * its response body is done. `isConcurrencyRefusal` tells a real limit
+ * refusal apart (it frees the slot and lowers the limit).
+ */
+export function gatedFetch(
+  fetchImpl: typeof globalThis.fetch,
+  gate: ProviderConcurrencyGate,
+  isConcurrencyRefusal: (response: Response) => Promise<boolean>,
+  logger: EndpointLogger,
+): (
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  model: string | null,
+) => Promise<Response> {
+  return async (input, init, model) => {
+    const signal = init?.signal ?? undefined;
+    const ticket = await gate.acquire(signal);
+    // A stop or closed client always frees the slot, even if no body is read.
+    const onAbort = (): void => ticket.release();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const releaseSlot = (): void => {
+      signal?.removeEventListener("abort", onAbort);
+      ticket.release();
+    };
+    if (ticket.waitedMs > 0 || ticket.overflow) {
+      logger.info("[Provider gate] Request waited for a free provider slot", {
+        gateProvider: gate.provider,
+        model,
+        waitedMs: ticket.waitedMs,
+        queuedBehind: ticket.queuedBehind,
+        overflow: ticket.overflow,
+        ...gateNumbers(gate),
+      });
+    }
+    let response: Response;
+    try {
+      response = await fetchImpl(input, init);
+    } catch (error) {
+      releaseSlot();
+      return Promise.reject(error);
+    }
+    if (response.ok) {
+      gate.accepted();
+      return releaseWithBody(response, releaseSlot);
+    }
+    const refused = await isConcurrencyRefusal(response);
+    const change = refused ? gate.rejected() : null;
+    // A refused request is over at the provider: its slot frees now.
+    releaseSlot();
+    if (change) {
+      logger.info("[Provider gate] Provider refused for concurrency", {
+        gateProvider: gate.provider,
+        model,
+        status: response.status,
+        previousLimit: Number.isFinite(change.previousLimit)
+          ? change.previousLimit
+          : null,
+        ...gateNumbers(gate),
+      });
+    }
+    return response;
+  };
+}
+
+function gateNumbers(gate: ProviderConcurrencyGate): {
+  limit: number | null;
+  inFlight: number;
+  queued: number;
+} {
+  const state = gate.state();
+  return {
+    limit: Number.isFinite(state.limit)
+      ? Math.round(state.limit * 100) / 100
+      : null,
+    inFlight: state.inFlight,
+    queued: state.queued,
+  };
+}

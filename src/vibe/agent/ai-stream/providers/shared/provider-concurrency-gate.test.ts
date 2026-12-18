@@ -1,0 +1,177 @@
+import { describe, expect, it, mock } from "bun:test";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import {
+  gatedFetch,
+  ProviderConcurrencyGate,
+  releaseWithBody,
+} from "./provider-concurrency-gate";
+
+function gate(initialLimit?: number, maxQueued = 8): ProviderConcurrencyGate {
+  return new ProviderConcurrencyGate({
+    provider: "fixture",
+    initialLimit,
+    maxQueued,
+  });
+}
+
+describe("ProviderConcurrencyGate", () => {
+  it("admits every request while no limit is known", async () => {
+    const g = gate();
+    const tickets = await Promise.all(
+      Array.from({ length: 20 }, () => g.acquire(undefined)),
+    );
+    expect(g.state().inFlight).toBe(20);
+    expect(tickets.every((t) => t.waitedMs === 0 && !t.overflow)).toBe(true);
+  });
+
+  it("learns the limit from a refusal and holds the next request until a slot frees", async () => {
+    const g = gate();
+    const running = await Promise.all([
+      g.acquire(undefined),
+      g.acquire(undefined),
+      g.acquire(undefined),
+    ]);
+    // The third request was refused: the provider served two next to it.
+    expect(g.rejected()).toEqual({
+      previousLimit: Number.POSITIVE_INFINITY,
+      limit: 2,
+    });
+    running[2]?.release();
+
+    let granted = false;
+    const waiting = g.acquire(undefined).then((ticket) => {
+      granted = true;
+      return ticket;
+    });
+    await Promise.resolve();
+    expect(granted).toBe(false);
+    expect(g.state()).toEqual({ limit: 2, inFlight: 2, queued: 1 });
+
+    running[0]?.release();
+    const ticket = await waiting;
+    expect(ticket.queuedBehind).toBe(1);
+    expect(ticket.overflow).toBe(false);
+    expect(g.state()).toEqual({ limit: 2, inFlight: 2, queued: 0 });
+  });
+
+  it("stops waiting on a user stop without taking a slot", async () => {
+    const g = gate(1);
+    const held = await g.acquire(undefined);
+    const abort = new AbortController();
+    const waiting = g.acquire(abort.signal);
+    abort.abort(new DOMException("stopped", "AbortError"));
+    await expect(waiting).rejects.toHaveProperty("name", "AbortError");
+    expect(g.state()).toEqual({ limit: 1, inFlight: 1, queued: 0 });
+    held.release();
+    expect(g.state().inFlight).toBe(0);
+  });
+
+  it("sends at once when the queue is full (the provider decides)", async () => {
+    const g = gate(1, 1);
+    await g.acquire(undefined);
+    void g.acquire(undefined);
+    const overflow = await g.acquire(undefined);
+    expect(overflow.overflow).toBe(true);
+    expect(g.state()).toEqual({ limit: 1, inFlight: 2, queued: 1 });
+  });
+
+  it("raises the learned limit again while requests are accepted at it", async () => {
+    const g = gate(2);
+    await g.acquire(undefined);
+    await g.acquire(undefined);
+    g.accepted();
+    g.accepted();
+    expect(g.state().limit).toBe(3);
+    const third = await g.acquire(undefined);
+    expect(third.waitedMs).toBe(0);
+  });
+
+  it("releases a slot once, however often release is called", async () => {
+    const g = gate(1);
+    const ticket = await g.acquire(undefined);
+    ticket.release();
+    ticket.release();
+    expect(g.state().inFlight).toBe(0);
+  });
+});
+
+describe("gatedFetch", () => {
+  const logger = createEndpointLogger(false, "en-US");
+
+  it("holds the slot until the response body is read to the end", async () => {
+    const g = gate(1);
+    const send = mock(() => Promise.resolve(new Response("data: ok\n\n")));
+    const fetchGated = gatedFetch(send, g, () => Promise.resolve(false), {
+      ...logger,
+      info: () => undefined,
+    });
+    const response = await fetchGated("https://fixture.test", {}, "m");
+    expect(g.state().inFlight).toBe(1);
+    expect(await response.text()).toBe("data: ok\n\n");
+    expect(g.state().inFlight).toBe(0);
+  });
+
+  it("frees the slot of a cancelled body", async () => {
+    const g = gate(1);
+    const fetchGated = gatedFetch(
+      () => Promise.resolve(new Response("data: ok\n\n")),
+      g,
+      () => Promise.resolve(false),
+      logger,
+    );
+    const response = await fetchGated("https://fixture.test", {}, "m");
+    await response.body?.cancel();
+    expect(g.state().inFlight).toBe(0);
+  });
+
+  it("lowers the limit on a concurrency refusal and frees its slot", async () => {
+    const g = gate();
+    const info = mock(() => undefined);
+    const holders = await Promise.all([
+      g.acquire(undefined),
+      g.acquire(undefined),
+    ]);
+    const fetchGated = gatedFetch(
+      () => Promise.resolve(new Response("{}", { status: 546 })),
+      g,
+      (response) => Promise.resolve(response.status === 546),
+      { ...logger, info },
+    );
+    const response = await fetchGated("https://fixture.test", {}, "m");
+    expect(response.status).toBe(546);
+    expect(g.state()).toEqual({ limit: 2, inFlight: 2, queued: 0 });
+    expect(info).toHaveBeenCalledWith(
+      "[Provider gate] Provider refused for concurrency",
+      expect.objectContaining({ status: 546, limit: 2, previousLimit: null }),
+    );
+    for (const holder of holders) {
+      holder.release();
+    }
+  });
+
+  it("frees the slot when the request itself fails", async () => {
+    const g = gate(1);
+    const fetchGated = gatedFetch(
+      () => Promise.reject(new TypeError("fetch failed")),
+      g,
+      () => Promise.resolve(false),
+      logger,
+    );
+    await expect(
+      fetchGated("https://fixture.test", {}, "m"),
+    ).rejects.toThrow("fetch failed");
+    expect(g.state().inFlight).toBe(0);
+  });
+
+  it("keeps status and headers of the wrapped response", () => {
+    const release = mock(() => undefined);
+    const wrapped = releaseWithBody(
+      new Response("x", { status: 201, headers: { "x-a": "1" } }),
+      release,
+    );
+    expect(wrapped.status).toBe(201);
+    expect(wrapped.headers.get("x-a")).toBe("1");
+    expect(release).not.toHaveBeenCalled();
+  });
+});

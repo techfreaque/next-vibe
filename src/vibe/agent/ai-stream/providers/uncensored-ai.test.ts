@@ -1,5 +1,13 @@
 import { APICallError, generateText, type JSONValue, streamText } from "ai";
-import { describe, expect, it, type Mock, mock, spyOn } from "bun:test";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  mock,
+  spyOn,
+} from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -23,6 +31,7 @@ import {
   clearRouteStalls,
 } from "./route-stall-breaker";
 import { withContextOverflowRetry } from "./shared/context-overflow-retry";
+import { resetProviderConcurrencyGates } from "./shared/provider-concurrency-gate";
 import { isProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   CONCURRENCY_RETRY,
@@ -84,6 +93,9 @@ function modelWith(
   );
   return { model: provider.chat("uncensored-lm"), send, warn, info, error };
 }
+
+// Learned provider limits are process-wide: every test starts unbounded.
+beforeEach(resetProviderConcurrencyGates);
 
 const concurrencyRefusal = (): Response =>
   rejected(
@@ -169,6 +181,104 @@ it.each([
     );
   },
 );
+
+// Prod 2026-12-17/18: at the top of each hour 4-9 UncensoredLM requests went
+// out within seconds; uncensored.ai refused the ones over its limit (546
+// WORKER_LIMIT, wrapped 429) and billed each refusal. After one refusal the
+// gate holds further requests until a running one has finished.
+it("holds a request over the learned limit until a running stream ends", async () => {
+  let finishRunning: () => void = () => undefined;
+  const runningBody = new ReadableStream<Uint8Array>({
+    start(controller): void {
+      const encoder = new TextEncoder();
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({ id: "a", model: "uncensored-lm", choices: [{ index: 0, delta: { role: "assistant", content: "First" } }] })}\n\n`,
+        ),
+      );
+      finishRunning = (): void => {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ id: "a", model: "uncensored-lm", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+          ),
+        );
+        controller.close();
+      };
+    },
+  });
+  const responses = [
+    (): Response =>
+      new Response(runningBody, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+    (): Response =>
+      Response.json(
+        { code: "WORKER_LIMIT", message: "Function failed due to not having enough compute resources" },
+        { status: 546 },
+      ),
+    (): Response =>
+      Response.json({
+        id: "c",
+        model: "uncensored-lm",
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: "Third" },
+            finish_reason: "stop",
+          },
+        ],
+      }),
+  ];
+  const send = mock(() =>
+    Promise.resolve((responses[send.mock.calls.length - 1] ?? responses[2])()),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const info = mock(() => undefined);
+  const model = createUncensoredAI(
+    { ...logger, info },
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  ).chat("uncensored-lm");
+  const call = {
+    prompt: [
+      {
+        role: "user" as const,
+        content: [{ type: "text" as const, text: "offline fixture" }],
+      },
+    ],
+    maxRetries: 0,
+  };
+  const running = await model.doStream(call);
+  await expect(model.doStream(call)).rejects.toHaveProperty("statusCode", 546);
+  expect(info).toHaveBeenCalledWith(
+    "[Provider gate] Provider refused for concurrency",
+    expect.objectContaining({ status: 546, limit: 1, inFlight: 1 }),
+  );
+
+  const third = model.doStream(call);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  // Not sent while the first stream still runs.
+  expect(send).toHaveBeenCalledTimes(2);
+
+  finishRunning();
+  const reader = running.stream.getReader();
+  while (!(await reader.read()).done) {
+    // Drain the first answer so its slot frees.
+  }
+  const answer = await third;
+  expect(send).toHaveBeenCalledTimes(3);
+  const parts: string[] = [];
+  const thirdReader = answer.stream.getReader();
+  for (let part = await thirdReader.read(); !part.done; part = await thirdReader.read()) {
+    if (part.value.type === "text-delta") {
+      parts.push(part.value.delta);
+    }
+  }
+  expect(parts.join("")).toBe("Third");
+  expect(info).toHaveBeenCalledWith(
+    "[Provider gate] Request waited for a free provider slot",
+    expect.objectContaining({ queuedBehind: 1, overflow: false }),
+  );
+});
 
 it("stops after the retry budget with one error and no SDK retry round", async () => {
   const { model, send, error } = modelWith(concurrencyRefusal(), 99);
