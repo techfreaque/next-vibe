@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type {
   JwtPayloadType,
@@ -19,7 +20,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   buildAsnTable,
@@ -47,6 +48,8 @@ import { setMxResolverForTests } from "@/user/public/signup/disposable-mx";
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { scopedTranslation as publicCapTranslation } from "../public-cap/i18n";
+import { PublicCapRepository } from "../public-cap/repository";
 import { CreditRepository } from "../repository";
 import { shouldSendBurstAlert } from "./alerts";
 import {
@@ -416,6 +419,27 @@ describe("log-only signals and alert decision", () => {
 });
 
 describe("related accounts", () => {
+  // These tests are about pool membership, not the platform-wide daily free
+  // cap: the shared test database's cap pool is whatever other tests and dev
+  // traffic left today, and its end-of-day taper refused the debits here.
+  const { t: capT } = publicCapTranslation.scopedT(defaultLocale);
+  beforeAll(() => {
+    vi.spyOn(PublicCapRepository, "gate").mockImplementation((params) =>
+      Promise.resolve(
+        success({
+          remaining: params.expectedCost,
+          limitMessage: capT("repository.leadCapExceeded"),
+        }),
+      ),
+    );
+    vi.spyOn(PublicCapRepository, "incrementSpend").mockResolvedValue(
+      undefined,
+    );
+  });
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it(
     "shares the remaining free allowance and keeps purchased credits private",
     async () => {
