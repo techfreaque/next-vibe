@@ -667457,7 +667457,9 @@
                                     "HAPPYWAN": "happywan",
                                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                    "HAPPYWAN_PRIME": "happywan-prime"
+                                    "HAPPYWAN_PRIME": "happywan-prime",
+                                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -667508,7 +667510,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -667557,7 +667561,9 @@
                                   "happywan",
                                   "flux-3-1-video",
                                   "flux-3-1-video-fast",
-                                  "happywan-prime"
+                                  "happywan-prime",
+                                  "wan-3-0-uncensored",
+                                  "wan-2-2-enhanced-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -668262,7 +668268,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -668313,7 +668321,9 @@
                                 "HAPPYWAN": "happywan",
                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                "HAPPYWAN_PRIME": "happywan-prime"
+                                "HAPPYWAN_PRIME": "happywan-prime",
+                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -668362,7 +668372,9 @@
                                 "happywan",
                                 "flux-3-1-video",
                                 "flux-3-1-video-fast",
-                                "happywan-prime"
+                                "happywan-prime",
+                                "wan-3-0-uncensored",
+                                "wan-2-2-enhanced-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -739797,7 +739809,9 @@
                         "HAPPYWAN": "happywan",
                         "FLUX_3_1_VIDEO": "flux-3-1-video",
                         "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                        "HAPPYWAN_PRIME": "happywan-prime"
+                        "HAPPYWAN_PRIME": "happywan-prime",
+                        "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                        "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                       }
                     },
                     "type": "enum",
@@ -739848,7 +739862,9 @@
                       "HAPPYWAN": "happywan",
                       "FLUX_3_1_VIDEO": "flux-3-1-video",
                       "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                      "HAPPYWAN_PRIME": "happywan-prime"
+                      "HAPPYWAN_PRIME": "happywan-prime",
+                      "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                      "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                     },
                     "options": [
                       "wan-2-7-t2v",
@@ -739897,7 +739913,9 @@
                       "happywan",
                       "flux-3-1-video",
                       "flux-3-1-video-fast",
-                      "happywan-prime"
+                      "happywan-prime",
+                      "wan-3-0-uncensored",
+                      "wan-2-2-enhanced-uncensored"
                     ]
                   }
                 },
@@ -740714,7 +740732,9 @@
                         "HAPPYWAN": "happywan",
                         "FLUX_3_1_VIDEO": "flux-3-1-video",
                         "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                        "HAPPYWAN_PRIME": "happywan-prime"
+                        "HAPPYWAN_PRIME": "happywan-prime",
+                        "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                        "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                       }
                     },
                     "type": "enum",
@@ -740765,7 +740785,9 @@
                       "HAPPYWAN": "happywan",
                       "FLUX_3_1_VIDEO": "flux-3-1-video",
                       "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                      "HAPPYWAN_PRIME": "happywan-prime"
+                      "HAPPYWAN_PRIME": "happywan-prime",
+                      "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                      "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                     },
                     "options": [
                       "wan-2-7-t2v",
@@ -740814,7 +740836,9 @@
                       "happywan",
                       "flux-3-1-video",
                       "flux-3-1-video-fast",
-                      "happywan-prime"
+                      "happywan-prime",
+                      "wan-3-0-uncensored",
+                      "wan-2-2-enhanced-uncensored"
                     ]
                   }
                 },
@@ -760888,7 +760912,9 @@
                                                   "HAPPYWAN": "happywan",
                                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -760939,7 +760965,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -760988,7 +761016,9 @@
                                                 "happywan",
                                                 "flux-3-1-video",
                                                 "flux-3-1-video-fast",
-                                                "happywan-prime"
+                                                "happywan-prime",
+                                                "wan-3-0-uncensored",
+                                                "wan-2-2-enhanced-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -761697,7 +761727,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -761748,7 +761780,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -761797,7 +761831,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -783336,7 +783372,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -783387,7 +783425,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -783436,7 +783476,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -784145,7 +784187,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -784196,7 +784240,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -784245,7 +784291,9 @@
                                             "happywan",
                                             "flux-3-1-video",
                                             "flux-3-1-video-fast",
-                                            "happywan-prime"
+                                            "happywan-prime",
+                                            "wan-3-0-uncensored",
+                                            "wan-2-2-enhanced-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -802588,7 +802636,9 @@
                                                   "HAPPYWAN": "happywan",
                                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -802639,7 +802689,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -802688,7 +802740,9 @@
                                                 "happywan",
                                                 "flux-3-1-video",
                                                 "flux-3-1-video-fast",
-                                                "happywan-prime"
+                                                "happywan-prime",
+                                                "wan-3-0-uncensored",
+                                                "wan-2-2-enhanced-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -803397,7 +803451,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -803448,7 +803504,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -803497,7 +803555,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -821131,7 +821191,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -821182,7 +821244,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -821231,7 +821295,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -821940,7 +822006,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -821991,7 +822059,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -822040,7 +822110,9 @@
                                             "happywan",
                                             "flux-3-1-video",
                                             "flux-3-1-video-fast",
-                                            "happywan-prime"
+                                            "happywan-prime",
+                                            "wan-3-0-uncensored",
+                                            "wan-2-2-enhanced-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -850117,7 +850189,9 @@
                                     "HAPPYWAN": "happywan",
                                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                    "HAPPYWAN_PRIME": "happywan-prime"
+                                    "HAPPYWAN_PRIME": "happywan-prime",
+                                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -850168,7 +850242,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -850217,7 +850293,9 @@
                                   "happywan",
                                   "flux-3-1-video",
                                   "flux-3-1-video-fast",
-                                  "happywan-prime"
+                                  "happywan-prime",
+                                  "wan-3-0-uncensored",
+                                  "wan-2-2-enhanced-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -850922,7 +851000,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -850973,7 +851053,9 @@
                                 "HAPPYWAN": "happywan",
                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                "HAPPYWAN_PRIME": "happywan-prime"
+                                "HAPPYWAN_PRIME": "happywan-prime",
+                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -851022,7 +851104,9 @@
                                 "happywan",
                                 "flux-3-1-video",
                                 "flux-3-1-video-fast",
-                                "happywan-prime"
+                                "happywan-prime",
+                                "wan-3-0-uncensored",
+                                "wan-2-2-enhanced-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -857396,7 +857480,9 @@
                                                   "HAPPYWAN": "happywan",
                                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -857447,7 +857533,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -857496,7 +857584,9 @@
                                                 "happywan",
                                                 "flux-3-1-video",
                                                 "flux-3-1-video-fast",
-                                                "happywan-prime"
+                                                "happywan-prime",
+                                                "wan-3-0-uncensored",
+                                                "wan-2-2-enhanced-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -858205,7 +858295,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -858256,7 +858348,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -858305,7 +858399,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -875939,7 +876035,9 @@
                                                 "HAPPYWAN": "happywan",
                                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                                "HAPPYWAN_PRIME": "happywan-prime"
+                                                "HAPPYWAN_PRIME": "happywan-prime",
+                                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -875990,7 +876088,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -876039,7 +876139,9 @@
                                               "happywan",
                                               "flux-3-1-video",
                                               "flux-3-1-video-fast",
-                                              "happywan-prime"
+                                              "happywan-prime",
+                                              "wan-3-0-uncensored",
+                                              "wan-2-2-enhanced-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -876748,7 +876850,9 @@
                                               "HAPPYWAN": "happywan",
                                               "FLUX_3_1_VIDEO": "flux-3-1-video",
                                               "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                              "HAPPYWAN_PRIME": "happywan-prime"
+                                              "HAPPYWAN_PRIME": "happywan-prime",
+                                              "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                              "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -876799,7 +876903,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -876848,7 +876954,9 @@
                                             "happywan",
                                             "flux-3-1-video",
                                             "flux-3-1-video-fast",
-                                            "happywan-prime"
+                                            "happywan-prime",
+                                            "wan-3-0-uncensored",
+                                            "wan-2-2-enhanced-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -889431,7 +889539,7 @@
           "variant": "muted",
           "label": "Elige entre {{count}} modelos y ajusta la inteligencia, el contenido y el coste.",
           "contentParams": {
-            "count": 816
+            "count": 818
           },
           "usage": {
             "response": true
@@ -911795,7 +911903,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -911846,7 +911956,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -911895,7 +912007,9 @@
                                           "happywan",
                                           "flux-3-1-video",
                                           "flux-3-1-video-fast",
-                                          "happywan-prime"
+                                          "happywan-prime",
+                                          "wan-3-0-uncensored",
+                                          "wan-2-2-enhanced-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -912602,7 +912716,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -912653,7 +912769,9 @@
                                         "HAPPYWAN": "happywan",
                                         "FLUX_3_1_VIDEO": "flux-3-1-video",
                                         "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                        "HAPPYWAN_PRIME": "happywan-prime"
+                                        "HAPPYWAN_PRIME": "happywan-prime",
+                                        "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                        "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -912702,7 +912820,9 @@
                                         "happywan",
                                         "flux-3-1-video",
                                         "flux-3-1-video-fast",
-                                        "happywan-prime"
+                                        "happywan-prime",
+                                        "wan-3-0-uncensored",
+                                        "wan-2-2-enhanced-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -930827,7 +930947,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -930878,7 +931000,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -930927,7 +931051,9 @@
                                           "happywan",
                                           "flux-3-1-video",
                                           "flux-3-1-video-fast",
-                                          "happywan-prime"
+                                          "happywan-prime",
+                                          "wan-3-0-uncensored",
+                                          "wan-2-2-enhanced-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -931634,7 +931760,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -931685,7 +931813,9 @@
                                         "HAPPYWAN": "happywan",
                                         "FLUX_3_1_VIDEO": "flux-3-1-video",
                                         "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                        "HAPPYWAN_PRIME": "happywan-prime"
+                                        "HAPPYWAN_PRIME": "happywan-prime",
+                                        "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                        "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -931734,7 +931864,9 @@
                                         "happywan",
                                         "flux-3-1-video",
                                         "flux-3-1-video-fast",
-                                        "happywan-prime"
+                                        "happywan-prime",
+                                        "wan-3-0-uncensored",
+                                        "wan-2-2-enhanced-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -949651,7 +949783,9 @@
                                             "HAPPYWAN": "happywan",
                                             "FLUX_3_1_VIDEO": "flux-3-1-video",
                                             "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                            "HAPPYWAN_PRIME": "happywan-prime"
+                                            "HAPPYWAN_PRIME": "happywan-prime",
+                                            "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                            "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -949702,7 +949836,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -949751,7 +949887,9 @@
                                           "happywan",
                                           "flux-3-1-video",
                                           "flux-3-1-video-fast",
-                                          "happywan-prime"
+                                          "happywan-prime",
+                                          "wan-3-0-uncensored",
+                                          "wan-2-2-enhanced-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -950458,7 +950596,9 @@
                                           "HAPPYWAN": "happywan",
                                           "FLUX_3_1_VIDEO": "flux-3-1-video",
                                           "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                          "HAPPYWAN_PRIME": "happywan-prime"
+                                          "HAPPYWAN_PRIME": "happywan-prime",
+                                          "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                          "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -950509,7 +950649,9 @@
                                         "HAPPYWAN": "happywan",
                                         "FLUX_3_1_VIDEO": "flux-3-1-video",
                                         "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                        "HAPPYWAN_PRIME": "happywan-prime"
+                                        "HAPPYWAN_PRIME": "happywan-prime",
+                                        "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                        "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -950558,7 +950700,9 @@
                                         "happywan",
                                         "flux-3-1-video",
                                         "flux-3-1-video-fast",
-                                        "happywan-prime"
+                                        "happywan-prime",
+                                        "wan-3-0-uncensored",
+                                        "wan-2-2-enhanced-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -974288,7 +974432,9 @@
                                     "HAPPYWAN": "happywan",
                                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                    "HAPPYWAN_PRIME": "happywan-prime"
+                                    "HAPPYWAN_PRIME": "happywan-prime",
+                                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -974339,7 +974485,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -974388,7 +974536,9 @@
                                   "happywan",
                                   "flux-3-1-video",
                                   "flux-3-1-video-fast",
-                                  "happywan-prime"
+                                  "happywan-prime",
+                                  "wan-3-0-uncensored",
+                                  "wan-2-2-enhanced-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -975093,7 +975243,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -975144,7 +975296,9 @@
                                 "HAPPYWAN": "happywan",
                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                "HAPPYWAN_PRIME": "happywan-prime"
+                                "HAPPYWAN_PRIME": "happywan-prime",
+                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -975193,7 +975347,9 @@
                                 "happywan",
                                 "flux-3-1-video",
                                 "flux-3-1-video-fast",
-                                "happywan-prime"
+                                "happywan-prime",
+                                "wan-3-0-uncensored",
+                                "wan-2-2-enhanced-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1001497,7 +1001653,9 @@
                                     "HAPPYWAN": "happywan",
                                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                    "HAPPYWAN_PRIME": "happywan-prime"
+                                    "HAPPYWAN_PRIME": "happywan-prime",
+                                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -1001548,7 +1001706,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -1001597,7 +1001757,9 @@
                                   "happywan",
                                   "flux-3-1-video",
                                   "flux-3-1-video-fast",
-                                  "happywan-prime"
+                                  "happywan-prime",
+                                  "wan-3-0-uncensored",
+                                  "wan-2-2-enhanced-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -1002302,7 +1002464,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -1002353,7 +1002517,9 @@
                                 "HAPPYWAN": "happywan",
                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                "HAPPYWAN_PRIME": "happywan-prime"
+                                "HAPPYWAN_PRIME": "happywan-prime",
+                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -1002402,7 +1002568,9 @@
                                 "happywan",
                                 "flux-3-1-video",
                                 "flux-3-1-video-fast",
-                                "happywan-prime"
+                                "happywan-prime",
+                                "wan-3-0-uncensored",
+                                "wan-2-2-enhanced-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1023359,7 +1023527,9 @@
                                     "HAPPYWAN": "happywan",
                                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                    "HAPPYWAN_PRIME": "happywan-prime"
+                                    "HAPPYWAN_PRIME": "happywan-prime",
+                                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -1023410,7 +1023580,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -1023459,7 +1023631,9 @@
                                   "happywan",
                                   "flux-3-1-video",
                                   "flux-3-1-video-fast",
-                                  "happywan-prime"
+                                  "happywan-prime",
+                                  "wan-3-0-uncensored",
+                                  "wan-2-2-enhanced-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -1024164,7 +1024338,9 @@
                                   "HAPPYWAN": "happywan",
                                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                  "HAPPYWAN_PRIME": "happywan-prime"
+                                  "HAPPYWAN_PRIME": "happywan-prime",
+                                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -1024215,7 +1024391,9 @@
                                 "HAPPYWAN": "happywan",
                                 "FLUX_3_1_VIDEO": "flux-3-1-video",
                                 "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                                "HAPPYWAN_PRIME": "happywan-prime"
+                                "HAPPYWAN_PRIME": "happywan-prime",
+                                "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                                "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -1024264,7 +1024442,9 @@
                                 "happywan",
                                 "flux-3-1-video",
                                 "flux-3-1-video-fast",
-                                "happywan-prime"
+                                "happywan-prime",
+                                "wan-3-0-uncensored",
+                                "wan-2-2-enhanced-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1040885,7 +1041065,9 @@
                     "HAPPYWAN": "happywan",
                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                    "HAPPYWAN_PRIME": "happywan-prime"
+                    "HAPPYWAN_PRIME": "happywan-prime",
+                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                   }
                 },
                 "type": "enum",
@@ -1040936,7 +1041118,9 @@
                   "HAPPYWAN": "happywan",
                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                  "HAPPYWAN_PRIME": "happywan-prime"
+                  "HAPPYWAN_PRIME": "happywan-prime",
+                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                 },
                 "options": [
                   "wan-2-7-t2v",
@@ -1040985,7 +1041169,9 @@
                   "happywan",
                   "flux-3-1-video",
                   "flux-3-1-video-fast",
-                  "happywan-prime"
+                  "happywan-prime",
+                  "wan-3-0-uncensored",
+                  "wan-2-2-enhanced-uncensored"
                 ]
               }
             },
@@ -1041342,7 +1041528,9 @@
                     "HAPPYWAN": "happywan",
                     "FLUX_3_1_VIDEO": "flux-3-1-video",
                     "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                    "HAPPYWAN_PRIME": "happywan-prime"
+                    "HAPPYWAN_PRIME": "happywan-prime",
+                    "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                    "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                   }
                 },
                 "type": "enum",
@@ -1041393,7 +1041581,9 @@
                   "HAPPYWAN": "happywan",
                   "FLUX_3_1_VIDEO": "flux-3-1-video",
                   "FLUX_3_1_VIDEO_FAST": "flux-3-1-video-fast",
-                  "HAPPYWAN_PRIME": "happywan-prime"
+                  "HAPPYWAN_PRIME": "happywan-prime",
+                  "WAN_3_0_UNCENSORED": "wan-3-0-uncensored",
+                  "WAN_2_2_ENHANCED_UNCENSORED": "wan-2-2-enhanced-uncensored"
                 },
                 "options": [
                   "wan-2-7-t2v",
@@ -1041442,7 +1041632,9 @@
                   "happywan",
                   "flux-3-1-video",
                   "flux-3-1-video-fast",
-                  "happywan-prime"
+                  "happywan-prime",
+                  "wan-3-0-uncensored",
+                  "wan-2-2-enhanced-uncensored"
                 ]
               }
             },
