@@ -1355,7 +1355,8 @@ async function* transformEvents(
         // (OH2iRakSWveyWugG): OpenRouter Kimi K3 read ended "tool_cancelled"
         // and was reported as an upstream body-read failure.
         const toolCancelled =
-          upstreamAborted && isToolCallCancelled(next, retry?.signal);
+          upstreamAborted &&
+          isToolCallCancelled(next, retry?.signal ?? undefined);
         const upstreamFailure =
           !upstreamAborted && !signal.aborted && next.name !== "AbortError";
         // After a failover the body is the next route's: its own provider
