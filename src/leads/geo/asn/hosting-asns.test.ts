@@ -85,3 +85,23 @@ describe("hosting / VPN ASN classification", () => {
     expect(lookupHostingAsn(freshTable, "198.18.10.10")).toBe(16276);
   });
 });
+
+describe("2026-12-18 farm networks", () => {
+  it("classifies the cloud and proxy networks of the gmail signup batch as hosting", () => {
+    for (const [asn, org] of [
+      [31898, "Oracle Corporation"],
+      [200373, "3xK Tech GmbH"],
+      [21743, "Atlas Networks Corporation"],
+      [41745, "Ilia Baikov"],
+      [197540, "netcup GmbH"],
+      [214996, "netcup GmbH"],
+      [14956, "RouterHosting LLC"],
+      [29222, "Infomaniak Network SA"],
+    ] as const) {
+      expect(isHostingAsn(asn, org)).toBe(true);
+    }
+    // Residential ISPs in the same batch stay residential.
+    expect(isHostingAsn(6079, "RCN")).toBe(false);
+    expect(isHostingAsn(22773, "Cox Communications Inc.")).toBe(false);
+  });
+});

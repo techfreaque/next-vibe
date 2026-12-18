@@ -112,7 +112,31 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
   63023,
   // G-Core Labs: both exit subnets in the 2026-12-01 lead and signup burst
   199524,
+  // 2026-12-18 review: 252 gmail signups in 7 days from Windows Chrome 131
+  // with no Accept-Language; these networks carried 169 of them outside any
+  // ASN pool (counts per network in scratchpad review, none residential).
+  // Oracle Cloud: 58 accounts
+  31898,
+  // 3xK Tech GmbH (servers/proxies): 40
+  200373,
+  // Atlas Networks Corporation (hosting/proxy transit): 30
+  21743,
+  // Ilia Baikov (Baxet hosting): 8
+  41745,
+  // netcup GmbH (two ASNs): 8
+  197540, 214996,
+  // RouterHosting LLC (camel-case name misses HOSTING_ORG_PATTERN): 3
+  14956,
+  // Infomaniak Network SA (cloud hosting): 2
+  29222,
 ];
+
+/**
+ * Bump when the hosting classification changes: the stored ASN table is
+ * rebuilt on the next geo update run (update/repository.ts) instead of
+ * waiting for the next monthly DB-IP release.
+ */
+export const HOSTING_RULES_VERSION = "2026-12-18";
 
 /** iCloud Private Relay and WARP egress: shared by ordinary consumers */
 const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([

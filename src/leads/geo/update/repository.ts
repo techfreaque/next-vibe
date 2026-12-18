@@ -22,6 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { DatabaseError, type QueryResultRow } from "pg";
 
 import { buildAsnTable, encodeAsnTable } from "../asn/compact";
+import { HOSTING_RULES_VERSION } from "../asn/hosting-asns";
 import { ASN_SOURCE_ID, invalidateAsnCache } from "../asn/lookup";
 import { buildGeoTable, encodeGeoTable, lookupCountry } from "../compact";
 import { geoIpDatabases } from "../db";
@@ -183,12 +184,16 @@ async function updateAsnRelease(
     const stored = await storedRelease(ASN_SOURCE_ID);
     const candidates = geoReleaseCandidates(new Date());
     for (const version of candidates) {
-      if (!force && stored?.version === version) {
+      // The stored version names the DB-IP release AND the hosting rules it
+      // was classified with, so a rules change rebuilds the table (prod
+      // 2026-12-18: Oracle Cloud and six more farm networks added).
+      const tableVersion = `${version}+rules-${HOSTING_RULES_VERSION}`;
+      if (!force && stored?.version === tableVersion) {
         return stored.version;
       }
       const file = await download(version, logger, asnReleaseUrl);
       if (file) {
-        const release = await storeAsnRelease(version, file);
+        const release = await storeAsnRelease(tableVersion, file);
         logger.info("ASN table updated", { ...release });
         return release.version;
       }
