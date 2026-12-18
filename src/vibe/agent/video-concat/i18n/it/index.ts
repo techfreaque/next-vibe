@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Unisci video",
     dynamicTitle: "Unisci {{count}} clip",
     description:
-      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (file di altre persone e link esterni vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
+      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (oppure un link https pubblico; i file di altre persone vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
     videoUrls: {
       label: "Clip in ordine di riproduzione",
       description:
-        "Un link video per riga, la prima clip in alto. Solo clip tue: file creati o caricati nelle tue chat o nello studio.",
+        "Un link video per riga, la prima clip in alto. Le tue clip delle chat o dello studio, oppure link https pubblici.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

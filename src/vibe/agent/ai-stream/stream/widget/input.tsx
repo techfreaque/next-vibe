@@ -5,10 +5,7 @@
  * Main input area for sending messages with voice support
  */
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import {
-  getOversizedUploadBytes,
-  MAX_UPLOAD_BYTES,
-} from "next-vibe/core/route/body-limit";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import type { InferenceAccessRefusal } from "next-vibe/core/route/response.schema";
 import { endpoints as cronIdEndpoints } from "next-vibe/tasks/cron/[id]/definition";
 import { Button } from "next-vibe/ui/components/button";
@@ -106,7 +103,11 @@ import {
 } from "../hooks/input-store";
 import { RecordingInputArea } from "../hooks/recording-input-area";
 import { useAIStreamStore } from "../hooks/store";
-import { getUploadTooLargeMessage } from "../hooks/upload-limit";
+import {
+  type ChatAttachmentRefusal,
+  getChatAttachmentRefusal,
+  getChatAttachmentRefusalMessage,
+} from "../hooks/upload-limit";
 import { useAIStream } from "../hooks/use-ai-stream";
 import { getDraftKey } from "../hooks/use-input-autosave";
 import { useVoiceRecording } from "../hooks/use-voice-recording";
@@ -184,7 +185,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
 
   const [attachmentRefusal, setAttachmentRefusal] = useState<{
     draftKey: string;
-    uploadBytes: number;
+    refusal: ChatAttachmentRefusal;
   } | null>(null);
   const setAttachments = useCallback(
     (newAttachments: File[] | ((prev: File[]) => File[])) => {
@@ -197,16 +198,18 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         typeof newAttachments === "function"
           ? newAttachments(previous)
           : newAttachments;
-      const uploadBytes =
+      const refusal =
         updated.length > previous.length
-          ? getOversizedUploadBytes(updated)
+          ? getChatAttachmentRefusal(updated)
           : null;
-      if (uploadBytes !== null) {
-        setAttachmentRefusal({ draftKey, uploadBytes });
+      if (refusal !== null) {
+        setAttachmentRefusal({ draftKey, refusal });
         logger.info("Draft attachment selection exceeded the upload limit", {
           rootFolderId: currentRootFolderId,
-          attachmentBytes: uploadBytes,
-          uploadLimitBytes: MAX_UPLOAD_BYTES,
+          attachmentBytes: refusal.uploadBytes,
+          uploadLimitBytes: refusal.limitBytes,
+          inlineUploadLimitBytes: MAX_UPLOAD_BYTES,
+          refusalKind: refusal.kind,
         });
         return false;
       }
@@ -1075,7 +1078,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
           accessibilityRole="alert"
           className="mb-2 px-3 text-xs text-destructive"
         >
-          {getUploadTooLargeMessage(attachmentRefusal.uploadBytes, locale)}
+          {getChatAttachmentRefusalMessage(attachmentRefusal.refusal, locale)}
         </P>
       )}
 

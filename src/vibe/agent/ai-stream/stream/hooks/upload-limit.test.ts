@@ -8,8 +8,11 @@ import {
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId } from "../../models";
+import { CHAT_LARGE_UPLOAD_MAX_BYTES } from "../../../chat/uploads/constants";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
+  getChatAttachmentRefusal,
+  getChatAttachmentRefusalMessage,
   getStreamBodyLimitFailure,
   selectIncognitoBranchHistory,
 } from "./upload-limit";
@@ -476,5 +479,38 @@ describe("stream upload size guard", () => {
     expect(
       fitted.messageHistory[0]?.metadata?.attachments?.[0]?.data,
     ).toBe("O".repeat(2 * MB));
+  });
+});
+
+describe("composer attachment refusal", () => {
+  it("lets a 75 MB video through: it uploads in parts", () => {
+    expect(
+      getChatAttachmentRefusal([
+        { size: 75 * MB, type: "video/mp4" },
+        { size: 5 * MB, type: "image/png" },
+      ]),
+    ).toBeNull();
+  });
+
+  it("refuses a video over the large-upload cap with the media message", () => {
+    const refusal = getChatAttachmentRefusal([
+      { size: CHAT_LARGE_UPLOAD_MAX_BYTES + MB, type: "video/mp4" },
+    ]);
+    expect(refusal?.kind).toBe("media");
+    expect(refusal?.limitBytes).toBe(CHAT_LARGE_UPLOAD_MAX_BYTES);
+    if (refusal) {
+      expect(getChatAttachmentRefusalMessage(refusal, "en-GLOBAL")).toBe(
+        "This file is 501 MB. Video and audio files can be up to 500 MB each.",
+      );
+    }
+  });
+
+  it("still sums photos and documents against the request limit", () => {
+    const refusal = getChatAttachmentRefusal([
+      { size: 20 * MB, type: "application/pdf" },
+      { size: 15 * MB, type: "image/png" },
+    ]);
+    expect(refusal?.kind).toBe("inline");
+    expect(refusal?.limitBytes).toBe(MAX_UPLOAD_BYTES);
   });
 });

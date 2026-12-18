@@ -94,7 +94,9 @@ export const translations: typeof enTranslations = {
       "A proteção contra CSRF bloqueou a solicitação: {{reason}}",
     csrfReasonUnknown: "Falha na validação do token CSRF",
     uploadTooLargeDetail:
-      "Anexos acima do limite: {{size}} MB. Cada mensagem aceita até {{limit}} MB em arquivos. Remova um arquivo ou reduza o tamanho e tente enviar de novo.",
+      "Anexos acima do limite: {{size}} MB. Cada mensagem aceita até {{limit}} MB em fotos e documentos. Remova um arquivo ou reduza o tamanho e tente enviar de novo.",
+    mediaUploadTooLargeDetail:
+      "Este arquivo tem {{size}} MB. Cada vídeo ou áudio pode ter até {{limit}} MB.",
     streamBodyTooLargeDetail:
       "Sua solicitação tem {{size}} MB. O limite é de {{limit}} MB. Encurte a mensagem, remova um anexo ou abra uma nova conversa.",
     internalDetail: "Erro interno: {{error}}",

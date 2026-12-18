@@ -3,6 +3,7 @@
  * Used for self-hosted/Docker deployments
  */
 
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -18,6 +19,8 @@ import type {
   FileMetadata,
   FileUploadMetadata,
   ListedFileDeleteOptions,
+  MultipartUploadPart,
+  MultipartUploadTarget,
   StorageAdapter,
   StoredFileContent,
   StoredFileStat,
@@ -52,7 +55,164 @@ export const storedFileMetadataSchema = z.object({
     .transform((value) => value ?? undefined),
 });
 
+/**
+ * Staged parts of uploads in progress. A dot directory in the storage root:
+ * listThreadIds skips dot entries, so it is never read as a thread namespace.
+ */
+const PART_STAGING_DIR = ".upload-parts";
+
+function partStagingRoot(): string | null {
+  return agentEnv.CHAT_STORAGE_TYPE === "filesystem"
+    ? path.join(agentEnv.CHAT_STORAGE_PATH, PART_STAGING_DIR)
+    : null;
+}
+
+function partStagingDir(uploadId: string): string | null {
+  const root = partStagingRoot();
+  return root && isSinglePathSegment(uploadId)
+    ? path.join(root, uploadId)
+    : null;
+}
+
+function partEtag(bytes: Uint8Array): string {
+  return createHash("md5").update(bytes).digest("hex");
+}
+
 export class LocalStorageAdapter implements StorageAdapter {
+  async startMultipartUpload(
+    metadata: FileUploadMetadata,
+  ): Promise<MultipartUploadTarget> {
+    const fileId = createStorageFileId(metadata.fileIdPrefix);
+    const ext = metadata.filename.split(".").pop();
+    const uploadId = randomUUID();
+    const stagingDir = partStagingDir(uploadId);
+    if (stagingDir) {
+      await fs.mkdir(stagingDir, { recursive: true });
+    }
+    return {
+      threadId: metadata.threadId,
+      fileId,
+      storedFilename: `${fileId}${ext ? `.${ext}` : ""}`,
+      uploadId,
+    };
+  }
+
+  async uploadMultipartPart(
+    target: MultipartUploadTarget,
+    partNumber: number,
+    bytes: Uint8Array,
+  ): Promise<{ etag: string }> {
+    const stagingDir = partStagingDir(target.uploadId);
+    if (!stagingDir || !Number.isSafeInteger(partNumber) || partNumber < 1) {
+      return Promise.reject(new Error("Invalid upload part target"));
+    }
+    // A missing directory means the upload was completed or aborted.
+    await fs.access(stagingDir);
+    await fs.writeFile(path.join(stagingDir, `${partNumber}.part`), bytes);
+    return { etag: partEtag(bytes) };
+  }
+
+  async completeMultipartUpload(
+    target: MultipartUploadTarget,
+    parts: readonly MultipartUploadPart[],
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; fileId: string; metadata: FileMetadata }> {
+    const stagingDir = partStagingDir(target.uploadId);
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !stagingDir ||
+      !isSinglePathSegment(target.threadId) ||
+      !isSinglePathSegment(target.storedFilename)
+    ) {
+      return Promise.reject(new Error("Invalid upload target"));
+    }
+    const threadDir = path.join(agentEnv.CHAT_STORAGE_PATH, target.threadId);
+    await fs.mkdir(threadDir, { recursive: true });
+    const filePath = path.join(threadDir, target.storedFilename);
+    const output = await fs.open(filePath, "w");
+    let size = 0;
+    try {
+      for (const part of [...parts].toSorted(
+        (a, b) => a.partNumber - b.partNumber,
+      )) {
+        const bytes = await fs.readFile(
+          path.join(stagingDir, `${part.partNumber}.part`),
+        );
+        if (partEtag(bytes) !== part.etag) {
+          return await Promise.reject(
+            new Error(`Upload part ${part.partNumber} does not match its ETag`),
+          );
+        }
+        await output.write(bytes);
+        size += bytes.byteLength;
+      }
+    } catch (error) {
+      await output.close();
+      await fs.unlink(filePath).catch(() => undefined);
+      return Promise.reject(error);
+    }
+    await output.close();
+    await fs.rm(stagingDir, { recursive: true, force: true });
+
+    const fileMetadata: FileMetadata = {
+      id: target.fileId,
+      filename: target.storedFilename,
+      originalFilename: metadata.filename,
+      mimeType: metadata.mimeType,
+      size,
+      uploadedAt: new Date(),
+      uploadedBy: metadata.userId,
+      leadId: metadata.leadId,
+      threadId: target.threadId,
+      messageId: metadata.messageId,
+    };
+    await this.writeFileMetadata(fileMetadata);
+    return {
+      url: buildStorageFileUrl(target.threadId, target.storedFilename),
+      fileId: target.fileId,
+      metadata: fileMetadata,
+    };
+  }
+
+  async abortMultipartUpload(target: MultipartUploadTarget): Promise<void> {
+    const stagingDir = partStagingDir(target.uploadId);
+    if (stagingDir) {
+      await fs.rm(stagingDir, { recursive: true, force: true });
+    }
+  }
+
+  async abortStaleMultipartUploads(startedBefore: Date): Promise<number> {
+    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+      return 0;
+    }
+    const root = partStagingRoot();
+    if (!root) {
+      return 0;
+    }
+    let entries: string[];
+    try {
+      entries = await fs.readdir(root);
+    } catch (error) {
+      if (this.isMissing(parseError(error))) {
+        return 0;
+      }
+      return Promise.reject(error);
+    }
+    let aborted = 0;
+    for (const entry of entries) {
+      const stagingDir = partStagingDir(entry);
+      if (!stagingDir) {
+        continue;
+      }
+      const stat = await fs.stat(stagingDir).catch(() => null);
+      if (stat && stat.mtime < startedBefore) {
+        await fs.rm(stagingDir, { recursive: true, force: true });
+        aborted++;
+      }
+    }
+    return aborted;
+  }
+
   async uploadFile(
     file: File | Buffer,
     metadata: FileUploadMetadata,
@@ -550,8 +710,9 @@ export class LocalStorageAdapter implements StorageAdapter {
       const entries = await fs.readdir(agentEnv.CHAT_STORAGE_PATH, {
         withFileTypes: true,
       });
+      // Dot entries are not namespaces (part staging, OS files).
       return entries
-        .filter((entry) => entry.isDirectory())
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
         .map((entry) => entry.name);
     } catch (error) {
       if (!this.isMissing(parseError(error))) {

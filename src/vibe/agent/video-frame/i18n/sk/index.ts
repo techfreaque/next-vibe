@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "Snímka v čase {{timestamp}}",
     dynamicTitleFirst: "Prvá snímka",
     description:
-      "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
+      "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
     videoUrl: {
       label: "Video",
       description:

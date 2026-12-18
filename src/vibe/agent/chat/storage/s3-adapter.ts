@@ -5,14 +5,19 @@
 import { Readable } from "node:stream";
 
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListMultipartUploadsCommand,
   ListObjectsV2Command,
   ListObjectVersionsCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
+  UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { z } from "zod";
 
@@ -25,6 +30,8 @@ import type {
   FileMetadata,
   FileUploadMetadata,
   ListedFileDeleteOptions,
+  MultipartUploadPart,
+  MultipartUploadTarget,
   StorageAdapter,
   StoredFileContent,
   StoredFileStat,
@@ -79,6 +86,12 @@ function yieldToEventLoop(): Promise<void> {
   });
 }
 
+/** `{fileId}.{ext}`, the stored name every adapter uses. */
+function storedNameFor(fileId: string, filename: string): string {
+  const ext = filename.split(".").pop();
+  return `${fileId}${ext ? `.${ext}` : ""}`;
+}
+
 export class S3StorageAdapter implements StorageAdapter {
   private client!: S3Client;
   private bucket!: string;
@@ -126,6 +139,158 @@ export class S3StorageAdapter implements StorageAdapter {
     // (2026-11-25 06:00 UTC, ~1,900 List/Get calls). No logger is configured
     // here, so the middleware only burns CPU.
     this.client.middlewareStack.remove("loggerMiddleware");
+  }
+
+  async startMultipartUpload(
+    metadata: FileUploadMetadata,
+  ): Promise<MultipartUploadTarget> {
+    const fileId = createStorageFileId(metadata.fileIdPrefix);
+    const storedFilename = storedNameFor(fileId, metadata.filename);
+    const created = await this.client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: `chat-attachments/${metadata.threadId}/${storedFilename}`,
+        ContentType: metadata.mimeType,
+      }),
+    );
+    if (!created.UploadId) {
+      return Promise.reject(new Error("S3 returned no multipart UploadId"));
+    }
+    return {
+      threadId: metadata.threadId,
+      fileId,
+      storedFilename,
+      uploadId: created.UploadId,
+    };
+  }
+
+  async uploadMultipartPart(
+    target: MultipartUploadTarget,
+    partNumber: number,
+    bytes: Uint8Array,
+  ): Promise<{ etag: string }> {
+    const uploaded = await this.client.send(
+      new UploadPartCommand({
+        Bucket: this.bucket,
+        Key: `chat-attachments/${target.threadId}/${target.storedFilename}`,
+        UploadId: target.uploadId,
+        PartNumber: partNumber,
+        Body: bytes,
+        ContentLength: bytes.byteLength,
+      }),
+    );
+    if (!uploaded.ETag) {
+      return Promise.reject(new Error("S3 returned no ETag for the part"));
+    }
+    return { etag: uploaded.ETag };
+  }
+
+  async completeMultipartUpload(
+    target: MultipartUploadTarget,
+    parts: readonly MultipartUploadPart[],
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; fileId: string; metadata: FileMetadata }> {
+    const fileKey = `chat-attachments/${target.threadId}/${target.storedFilename}`;
+    await this.client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: fileKey,
+        UploadId: target.uploadId,
+        MultipartUpload: {
+          Parts: [...parts]
+            .toSorted((a, b) => a.partNumber - b.partNumber)
+            .map((part) => ({ PartNumber: part.partNumber, ETag: part.etag })),
+        },
+      }),
+    );
+    const head = await this.client.send(
+      new HeadObjectCommand({ Bucket: this.bucket, Key: fileKey }),
+    );
+    const fileMetadata: FileMetadata = {
+      id: target.fileId,
+      filename: target.storedFilename,
+      originalFilename: metadata.filename,
+      mimeType: metadata.mimeType,
+      size: head.ContentLength ?? 0,
+      uploadedAt: new Date(),
+      uploadedBy: metadata.userId,
+      leadId: metadata.leadId,
+      threadId: target.threadId,
+      messageId: metadata.messageId,
+    };
+    await this.writeFileMetadata(fileMetadata);
+    return {
+      url: this.publicUrlBase
+        ? `${this.publicUrlBase}/${fileKey}`
+        : buildStorageFileUrl(target.threadId, target.storedFilename),
+      fileId: target.fileId,
+      metadata: fileMetadata,
+    };
+  }
+
+  async abortMultipartUpload(target: MultipartUploadTarget): Promise<void> {
+    await this.client
+      .send(
+        new AbortMultipartUploadCommand({
+          Bucket: this.bucket,
+          Key: `chat-attachments/${target.threadId}/${target.storedFilename}`,
+          UploadId: target.uploadId,
+        }),
+      )
+      .catch((error: Error) =>
+        // Already completed or aborted: nothing left to drop.
+        error instanceof S3ServiceException && error.name === "NoSuchUpload"
+          ? undefined
+          : Promise.reject(error),
+      );
+  }
+
+  async abortStaleMultipartUploads(
+    startedBefore: Date,
+    signal?: AbortSignal,
+  ): Promise<number> {
+    if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
+      return 0;
+    }
+    let aborted = 0;
+    let keyMarker: string | undefined;
+    let uploadIdMarker: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListMultipartUploadsCommand({
+          Bucket: this.bucket,
+          Prefix: "chat-attachments/",
+          KeyMarker: keyMarker,
+          UploadIdMarker: uploadIdMarker,
+        }),
+        { abortSignal: signal },
+      );
+      for (const upload of page.Uploads ?? []) {
+        if (
+          !upload.Key ||
+          !upload.UploadId ||
+          !upload.Initiated ||
+          upload.Initiated >= startedBefore
+        ) {
+          continue;
+        }
+        await this.client.send(
+          new AbortMultipartUploadCommand({
+            Bucket: this.bucket,
+            Key: upload.Key,
+            UploadId: upload.UploadId,
+          }),
+          { abortSignal: signal },
+        );
+        aborted++;
+      }
+      keyMarker = page.IsTruncated ? page.NextKeyMarker : undefined;
+      uploadIdMarker = page.IsTruncated ? page.NextUploadIdMarker : undefined;
+      if (keyMarker) {
+        await yieldToEventLoop();
+      }
+    } while (keyMarker);
+    return aborted;
   }
 
   async uploadFile(

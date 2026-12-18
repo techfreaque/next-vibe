@@ -18,9 +18,13 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import chatSettingsDefinition from "../../../chat/settings/definition";
 import {
+  addErrorMessageToChat,
   patchMessage,
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import { uploadLargeChatFile } from "../../../chat/uploads/client";
+import { usesLargeUpload } from "../../../chat/uploads/constants";
+import { scopedTranslation as uploadsTranslation } from "../../../chat/uploads/i18n";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
@@ -115,6 +119,12 @@ export async function createAndSendUserMessage(
     operation,
   } = params;
 
+  // Large video/audio files go to chat storage in parts before the send
+  // (chat/uploads); the message request carries only the other files.
+  const largeAttachments = attachments?.filter(usesLargeUpload) ?? [];
+  const inlineAttachments =
+    attachments?.filter((file) => !usesLargeUpload(file)) ?? [];
+
   logger.debug(`${operation} operation`, {
     hasAudioInput: !!audioInput,
     hasAttachments: !!attachments,
@@ -163,6 +173,9 @@ export async function createAndSendUserMessage(
       incognitoThreadDescription = incognitoThread?.description ?? null;
     }
 
+    // Incognito user message whose save waits for large uploads.
+    let incognitoUnsaved: ChatMessage | null = null;
+
     // Optimistically add user message to store for immediate UI feedback.
     // The server will emit USER MESSAGE_CREATED with the correct parentId/depth,
     // which will update (replace) this optimistic entry in the store.
@@ -179,11 +192,21 @@ export async function createAndSendUserMessage(
             await import("../../../chat/incognito/file-utils");
           phase = "read-incognito-attachment";
           const incognitoAttachments =
-            await convertFilesToIncognitoAttachments(attachments);
+            await convertFilesToIncognitoAttachments(inlineAttachments);
           phase = "prepare-message";
           messageMetadata = {
-            isUploadingAttachments: false,
-            attachments: incognitoAttachments,
+            isUploadingAttachments: largeAttachments.length > 0,
+            attachments: [
+              ...incognitoAttachments,
+              // Previews until the parted upload stores them (see below).
+              ...largeAttachments.map((file) => ({
+                id: crypto.randomUUID(),
+                url: URL.createObjectURL(file),
+                filename: file.name,
+                mimeType: file.type,
+                size: file.size,
+              })),
+            ],
           };
         } else {
           // Build optimistic attachment previews with local blob URLs so the UI
@@ -251,9 +274,20 @@ export async function createAndSendUserMessage(
       // miss it - the reply then persisted without its prompt, gone on reload.
       // The echo still overwrites this row (same id). Voice input waits for its
       // transcription, which arrives through the echo.
-      if (currentRootFolderId === DefaultFolderId.INCOGNITO && !audioInput) {
+      // With large files the save waits for their stored links, so no
+      // browser-only preview URL ever lands in IndexedDB.
+      if (
+        currentRootFolderId === DefaultFolderId.INCOGNITO &&
+        !audioInput &&
+        largeAttachments.length === 0
+      ) {
         const { saveMessage } = await import("../../../chat/incognito/storage");
         await saveMessage(optimisticUserMessage, logger);
+      } else if (
+        currentRootFolderId === DefaultFolderId.INCOGNITO &&
+        !audioInput
+      ) {
+        incognitoUnsaved = optimisticUserMessage;
       }
 
       // Immediately switch the visible branch to the new message.
@@ -373,6 +407,75 @@ export async function createAndSendUserMessage(
     // If the thread is already streaming, the server auto-queues the message.
     // favoriteConfig carries the full cascade config (models, tools, context).
     // Server uses it directly - no re-query needed.
+    const storedAttachments: Array<{ url: string }> = [];
+    if (largeAttachments.length > 0 && newMessageId) {
+      phase = "upload-large-attachment";
+      const stored: NonNullable<
+        NonNullable<ChatMessage["metadata"]>["attachments"]
+      > = [];
+      for (const file of largeAttachments) {
+        const uploaded = await uploadLargeChatFile({
+          file,
+          threadId,
+          rootFolderId: currentRootFolderId,
+          user: deps.user,
+          logger,
+          locale: deps.locale,
+        });
+        if (!uploaded.success) {
+          settleOwnSend(false);
+          const message = uploadsTranslation
+            .scopedT(deps.locale)
+            .t("errors.uploadInterrupted");
+          addErrorMessageToChat(
+            threadId,
+            currentRootFolderId,
+            message,
+            "HTTP_ERROR",
+            null,
+            null,
+            logger,
+            undefined,
+            newMessageId,
+          );
+          toast({ description: message, variant: "destructive" });
+          logger.info("Send stopped: large attachment upload failed", {
+            rootFolderId: currentRootFolderId,
+            fileBytes: file.size,
+            mimeType: file.type,
+            largeAttachmentCount: largeAttachments.length,
+          });
+          return false;
+        }
+        storedAttachments.push({ url: uploaded.data.fileUrl });
+        stored.push({
+          id: uploaded.data.fileId,
+          url: uploaded.data.fileUrl,
+          filename: uploaded.data.filename,
+          mimeType: uploaded.data.mimeType,
+          size: uploaded.data.size,
+        });
+      }
+      if (incognitoUnsaved) {
+        const inlineStored = (
+          incognitoUnsaved.metadata?.attachments ?? []
+        ).filter((attachment) => !attachment.url.startsWith("blob:"));
+        const savedMessage: ChatMessage = {
+          ...incognitoUnsaved,
+          metadata: {
+            ...incognitoUnsaved.metadata,
+            isUploadingAttachments: false,
+            attachments: [...inlineStored, ...stored],
+          },
+        };
+        patchMessage(threadId, currentRootFolderId, logger, newMessageId, {
+          metadata: savedMessage.metadata,
+        });
+        const { saveMessage } = await import("../../../chat/incognito/storage");
+        await saveMessage(savedMessage, logger);
+      }
+    }
+
     phase = "submit-stream";
     const streamStarted = await startStream({
       operation,
@@ -390,7 +493,9 @@ export async function createAndSendUserMessage(
       messageHistory: messageHistory ?? [],
       incognitoThreadTitle,
       incognitoThreadDescription,
-      attachments: attachments && attachments.length > 0 ? attachments : null,
+      attachments: inlineAttachments.length > 0 ? inlineAttachments : null,
+      storedAttachments:
+        storedAttachments.length > 0 ? storedAttachments : null,
       voiceMode: effectiveVoiceMode,
       audioInput: audioInput
         ? { ...audioInput, language: languageSettings?.sttLanguage }

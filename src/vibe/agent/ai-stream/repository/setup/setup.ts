@@ -1353,6 +1353,7 @@ async function prepareAiStream(
     user,
     attachments: data.attachments ?? undefined,
     attachmentAudioModes: data.attachmentAudioModes,
+    storedAttachments: data.storedAttachments,
     logger,
     t: aiStreamT,
     // Embed the user message at write time (row lands with its search vector).

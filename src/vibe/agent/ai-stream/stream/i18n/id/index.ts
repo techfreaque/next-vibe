@@ -250,6 +250,8 @@ export const translations: typeof enTranslations = {
       threadPostForbidden:
         "Anda tidak punya izin mengirim pesan di utas ini. Mulai obrolan baru untuk melanjutkan.",
       fileTypeNotAllowed: "Jenis file tidak diizinkan: {{fileType}}",
+      storedAttachmentUnavailable:
+        "File lampiran sudah tidak tersedia. Lampirkan lagi lalu kirim.",
       uncensoredApiKeyMissing: "Kunci API Uncensored.ai belum dikonfigurasi",
       openrouterApiKeyMissing: "Kunci API OpenRouter belum dikonfigurasi",
       streamCreationFailed: "Gagal terhubung ke layanan AI. Coba lagi.",
@@ -266,6 +268,10 @@ export const translations: typeof enTranslations = {
   words: "Ucapan saja",
   everything: "Dengarkan semuanya",
   post: {
+    storedAttachments: {
+      label: "File video dan audio tersimpan",
+      description: "Tautan file besar yang sudah diunggah ke chat ini.",
+    },
     attachmentAudioModes: {
       label: "Cara mendengarkan tiap file audio",
       description:

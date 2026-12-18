@@ -73,7 +73,56 @@ export interface FileUploadMetadata {
   fileIdPrefix?: string;
 }
 
+/** One parted upload in progress (S3 multipart, or staged parts on disk). */
+export interface MultipartUploadTarget {
+  threadId: string;
+  fileId: string;
+  /** `{fileId}.{ext}`: the name the finished file is stored under. */
+  storedFilename: string;
+  /** S3 UploadId, or the staging directory name on disk. */
+  uploadId: string;
+}
+
+export interface MultipartUploadPart {
+  partNumber: number;
+  etag: string;
+}
+
 export interface StorageAdapter {
+  /**
+   * Start a parted upload for a file too big for one request. Nothing is
+   * listed or served until completeMultipartUpload writes the metadata.
+   */
+  startMultipartUpload(
+    metadata: FileUploadMetadata,
+  ): Promise<MultipartUploadTarget>;
+
+  /** Store one part (1-based). Returns the ETag the completion must name. */
+  uploadMultipartPart(
+    target: MultipartUploadTarget,
+    partNumber: number,
+    bytes: Uint8Array,
+  ): Promise<{ etag: string }>;
+
+  /** Join the parts into the stored file and write its metadata. */
+  completeMultipartUpload(
+    target: MultipartUploadTarget,
+    parts: readonly MultipartUploadPart[],
+    metadata: FileUploadMetadata,
+  ): Promise<{ url: string; fileId: string; metadata: FileMetadata }>;
+
+  /** Drop a parted upload and every stored part. Idempotent. */
+  abortMultipartUpload(target: MultipartUploadTarget): Promise<void>;
+
+  /**
+   * Abort parted uploads started before `startedBefore` (closed tabs, lost
+   * connections). Returns how many were aborted.
+   */
+  abortStaleMultipartUploads(
+    startedBefore: Date,
+    signal?: AbortSignal,
+  ): Promise<number>;
+
   /**
    * Upload a file and return its metadata and URL
    */

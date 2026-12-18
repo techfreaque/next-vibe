@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Videos zusammenfügen",
     dynamicTitle: "{{count}} Clips zusammenfügen",
     description:
-      "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
+      "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
     videoUrls: {
       label: "Clips in Abspielreihenfolge",
       description:
-        "Ein Videolink pro Zeile, der erste Clip zuerst. Nur eigene Clips: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast.",
+        "Ein Videolink pro Zeile, der erste Clip zuerst. Eigene Clips aus deinen Chats oder dem Studio oder öffentliche https-Links.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

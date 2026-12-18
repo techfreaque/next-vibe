@@ -556,6 +556,7 @@ export async function runRelayBranch(
         user,
         attachments: data.attachments ?? undefined,
         attachmentAudioModes: data.attachmentAudioModes,
+        storedAttachments: data.storedAttachments,
         logger,
         t: aiStreamT,
       });

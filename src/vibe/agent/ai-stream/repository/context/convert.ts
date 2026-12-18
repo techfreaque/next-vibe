@@ -11,6 +11,7 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
@@ -395,6 +396,41 @@ export async function toAiSdkMessage(
                 text: "[Image attached below.] Use the image input when available. This image has no link: image tools (edit, crop, upscale) cannot open it, so never make one up. To use it with a tool, ask the user for a public image link or to send it in a regular chat.",
               });
             }
+          }
+          const mediaKind = attachment.mimeType.startsWith("video/")
+            ? "video"
+            : attachment.mimeType.startsWith("audio/")
+              ? "audio"
+              : null;
+          const mediaRef = mediaKind
+            ? parseStorageFileRef(attachment.url)
+            : null;
+          const mediaPath =
+            mediaRef && mediaRef.threadId === message.threadId
+              ? buildStorageFilePath(mediaRef.threadId, mediaRef.filename)
+              : null;
+          // Large uploads (chat/uploads, up to 500 MB) are never read into
+          // the prompt: the model gets the link and works on the file with
+          // tools (concat_video, trim, frames, describe).
+          if (
+            mediaKind &&
+            !attachment.data &&
+            attachment.size > MAX_UPLOAD_BYTES
+          ) {
+            const megabytes = (attachment.size / (1024 * 1024)).toFixed(1);
+            contentParts.push({
+              type: "text",
+              text: mediaPath
+                ? `[Attached ${mediaKind} "${attachment.filename}" (${megabytes} MB) fileUrl: ${mediaPath}] Too large to show here directly. Copy this exact path to use the file with a ${mediaKind} tool.`
+                : `[Attached ${mediaKind} "${attachment.filename}" (${megabytes} MB)] Too large to show here directly.`,
+            });
+            continue;
+          }
+          if (modelConfig?.supportsTools && mediaKind && mediaPath) {
+            contentParts.push({
+              type: "text",
+              text: `[Attached ${mediaKind} fileUrl: ${mediaPath}] Copy this exact path if you need to call a ${mediaKind} tool.`,
+            });
           }
           const bridgeLabels = needsBridge(attachment)
             ? bridgeLabelsFor(attachment.mimeType)

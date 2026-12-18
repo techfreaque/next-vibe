@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť videá",
     dynamicTitle: "Spojiť klipy ({{count}})",
     description:
-      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
     videoUrls: {
       label: "Klipy v poradí prehrávania",
       description:
-        "Jeden odkaz na video na riadok, prvý klip hore. Len tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu.",
+        "Jeden odkaz na video na riadok, prvý klip hore. Tvoje klipy z chatov alebo štúdia, alebo verejné https odkazy.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

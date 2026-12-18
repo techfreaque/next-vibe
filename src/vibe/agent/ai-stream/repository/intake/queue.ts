@@ -162,7 +162,8 @@ export async function runAutoQueueBranch(params: {
         textOnly:
           nativeText.trim().length > 0 &&
           !data.audioInput?.file &&
-          !data.attachments?.length,
+          !data.attachments?.length &&
+          !data.storedAttachments?.length,
         intent: {
           requestId: data.userMessageId,
           text: nativeText,

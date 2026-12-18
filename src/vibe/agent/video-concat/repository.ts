@@ -20,6 +20,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import {
   type FfmpegRunResult,
   isStillImageProbe,
@@ -89,6 +90,7 @@ export class VideoConcatRepository {
     const clipBytes: Buffer[] = [];
     let totalBytes = 0;
     const loadStartedAt = performance.now();
+    const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
     for (const [index, url] of urls.entries()) {
       const position = index + 1;
       const loaded = await loadOwnMediaFile({
@@ -98,6 +100,10 @@ export class VideoConcatRepository {
         locale,
         logger,
         logTag: LOG_TAG,
+        publicUrl: {
+          maxBytes: Math.max(1, VIDEO_CONCAT_MAX_BYTES - totalBytes),
+          fetchImpl,
+        },
       });
       if (!loaded) {
         return fail({

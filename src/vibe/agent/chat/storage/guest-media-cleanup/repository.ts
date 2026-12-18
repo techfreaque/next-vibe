@@ -18,6 +18,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { studioGenerations } from "../../../media-studio/db";
 import { chatThreads } from "../../db";
+import { CHAT_LARGE_UPLOAD_STALE_MS } from "../../uploads/constants";
 import {
   type FileMetadata,
   getStorageAdapter,
@@ -89,14 +90,32 @@ export class GuestMediaCleanupRepository {
       });
     }
 
+    const start = new Date();
     try {
       const result = await GuestMediaCleanupRepository.scan(
         data,
         abortSignal,
         logger,
       );
+      // Large chat uploads left unfinished (closed tab, lost connection)
+      // keep their parts in storage until aborted.
+      const abortedUploads = data.dryRun
+        ? 0
+        : await getStorageAdapter()
+            .abortStaleMultipartUploads(
+              new Date(start.getTime() - CHAT_LARGE_UPLOAD_STALE_MS),
+              abortSignal,
+            )
+            .catch((error) => {
+              logger.error(
+                "[GuestMediaCleanup] Aborting stale large uploads failed",
+                parseError(error),
+              );
+              return 0;
+            });
       logger.info("[GuestMediaCleanup] Finished", {
         dryRun: data.dryRun,
+        abortedUploads,
         ...result,
       });
       return success(result);

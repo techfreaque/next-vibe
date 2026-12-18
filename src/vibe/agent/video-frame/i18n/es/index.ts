@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "Fotograma en {{timestamp}}",
     dynamicTitleFirst: "Primer fotograma",
     description:
-      "Guarda un fotograma de un vídeo como imagen: el último (por defecto), el primero o el de un momento concreto. El último fotograma sirve de fotograma inicial para el siguiente clip de generate_video, así encadenas clips en una escena más larga. Pasa videoUrl: la videoUrl exacta de un clip creado aquí o subido por este usuario (se rechazan archivos ajenos y enlaces externos). Opcional: position (last, first, timestamp), timestamp (segundos o m:ss, p. ej. 14.9 o 0:14.9) y format (webp por defecto, png sin pérdida). Gratis, sin IA. Devuelve imageUrl (se usa como frameReferences [{url, role: first}] en generate_video), timestampSeconds, videoDurationSeconds, width y height.",
+      "Guarda un fotograma de un vídeo como imagen: el último (por defecto), el primero o el de un momento concreto. El último fotograma sirve de fotograma inicial para el siguiente clip de generate_video, así encadenas clips en una escena más larga. Pasa videoUrl: la videoUrl exacta de un clip creado aquí o subido por este usuario (o un enlace https público; se rechazan archivos ajenos). Opcional: position (last, first, timestamp), timestamp (segundos o m:ss, p. ej. 14.9 o 0:14.9) y format (webp por defecto, png sin pérdida). Gratis, sin IA. Devuelve imageUrl (se usa como frameReferences [{url, role: first}] en generate_video), timestampSeconds, videoDurationSeconds, width y height.",
     videoUrl: {
       label: "Vídeo",
       description:

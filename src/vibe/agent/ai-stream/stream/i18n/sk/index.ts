@@ -250,6 +250,8 @@ export const translations: typeof enTranslations = {
       threadPostForbidden:
         "V tomto vlákne nemáš oprávnenie prispievať. Ak chceš pokračovať, začni nový čet.",
       fileTypeNotAllowed: "Typ súboru nie je povolený: {{fileType}}",
+      storedAttachmentUnavailable:
+        "Priložený súbor už nie je dostupný. Prilož ho znova a odošli.",
       uncensoredApiKeyMissing: "Chýba kľúč API pre Uncensored.ai",
       openrouterApiKeyMissing: "Chýba kľúč API pre OpenRouter",
       streamCreationFailed: "Nepodarilo sa pripojiť k službe AI. Skús znova.",
@@ -266,6 +268,10 @@ export const translations: typeof enTranslations = {
   words: "Len to, čo zaznelo",
   everything: "Vypočuť všetko",
   post: {
+    storedAttachments: {
+      label: "Uložené video a audio súbory",
+      description: "Odkazy na veľké súbory už nahraté do tohto chatu.",
+    },
     attachmentAudioModes: {
       label: "Čo počúvať v každom zvukovom súbore",
       description:

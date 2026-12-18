@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "Image à {{timestamp}}",
     dynamicTitleFirst: "Première image",
     description:
-      "Enregistre une image d'une vidéo : la dernière (par défaut), la première, ou celle à un instant donné. La dernière image sert d'image de départ au prochain clip generate_video, pour enchaîner les clips en une scène plus longue. Passe videoUrl : la videoUrl exacte d'un clip créé ici ou envoyé par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). En option position (last, first, timestamp), timestamp (secondes ou m:ss, par ex. 14.9 ou 0:14.9) et format (webp par défaut, png sans perte). Gratuit, sans IA. Renvoie imageUrl (utilisable comme frameReferences [{url, role: first}] dans generate_video), timestampSeconds, videoDurationSeconds, width et height.",
+      "Enregistre une image d'une vidéo : la dernière (par défaut), la première, ou celle à un instant donné. La dernière image sert d'image de départ au prochain clip generate_video, pour enchaîner les clips en une scène plus longue. Passe videoUrl : la videoUrl exacte d'un clip créé ici ou envoyé par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). En option position (last, first, timestamp), timestamp (secondes ou m:ss, par ex. 14.9 ou 0:14.9) et format (webp par défaut, png sans perte). Gratuit, sans IA. Renvoie imageUrl (utilisable comme frameReferences [{url, role: first}] dans generate_video), timestampSeconds, videoDurationSeconds, width et height.",
     videoUrl: {
       label: "Vidéo",
       description:

@@ -221,6 +221,11 @@ export const translations: typeof enTranslations = {
   words: "Nur das Gesagte",
   everything: "Alles anhören",
   post: {
+    storedAttachments: {
+      label: "Gespeicherte Video- und Audiodateien",
+      description:
+        "Links großer Dateien, die bereits in diesen Chat hochgeladen sind.",
+    },
     attachmentAudioModes: {
       label: "Auswertung je Audiodatei",
       description:
@@ -548,6 +553,8 @@ export const translations: typeof enTranslations = {
       threadPostForbidden:
         "In diesem Chat hast du keine Schreibrechte. Starte einen neuen Chat, um weiterzumachen.",
       fileTypeNotAllowed: "Dateityp nicht zulässig: {{fileType}}",
+      storedAttachmentUnavailable:
+        "Eine angehängte Datei ist nicht mehr verfügbar. Hänge sie erneut an und sende noch einmal.",
       uncensoredApiKeyMissing: "Uncensored.ai API-Schlüssel nicht konfiguriert",
       openrouterApiKeyMissing: "OpenRouter API-Schlüssel nicht konfiguriert",
       streamCreationFailed:

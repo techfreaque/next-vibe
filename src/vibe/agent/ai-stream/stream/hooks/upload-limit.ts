@@ -19,6 +19,10 @@ import {
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import {
+  CHAT_LARGE_UPLOAD_MAX_BYTES,
+  usesLargeUpload,
+} from "../../../chat/uploads/constants";
 
 interface UploadSizeInput {
   attachments?: ReadonlyArray<{ size: number }> | null;
@@ -275,6 +279,66 @@ export function getUploadTooLargeMessage(
   return t("errors.uploadTooLargeDetail", {
     size: formatMegabytes.format(roundedUploadMegabytes),
     limit: formatMegabytes.format(MAX_UPLOAD_BYTES / bytesPerMegabyte),
+  });
+}
+
+/** Why a composer selection was refused, and the limit it broke. */
+export interface ChatAttachmentRefusal {
+  /** "media": one video/audio file over the large-upload cap. */
+  kind: "inline" | "media";
+  uploadBytes: number;
+  limitBytes: number;
+}
+
+/**
+ * Check a composer selection. Large video and audio files go to storage in
+ * parts before the send (chat/uploads), so each only has to fit the
+ * large-upload cap; every other file travels inside the message request and
+ * counts against MAX_UPLOAD_BYTES together.
+ */
+export function getChatAttachmentRefusal(
+  files: ReadonlyArray<{ size: number; type: string }>,
+): ChatAttachmentRefusal | null {
+  const tooLargeMedia = files.find(
+    (file) => usesLargeUpload(file) && file.size > CHAT_LARGE_UPLOAD_MAX_BYTES,
+  );
+  if (tooLargeMedia) {
+    return {
+      kind: "media",
+      uploadBytes: tooLargeMedia.size,
+      limitBytes: CHAT_LARGE_UPLOAD_MAX_BYTES,
+    };
+  }
+  const inlineBytes = getOversizedUploadBytes(
+    files.filter((file) => !usesLargeUpload(file)),
+  );
+  return inlineBytes === null
+    ? null
+    : {
+        kind: "inline",
+        uploadBytes: inlineBytes,
+        limitBytes: MAX_UPLOAD_BYTES,
+      };
+}
+
+/** The message shown under the composer for a refused selection. */
+export function getChatAttachmentRefusalMessage(
+  refusal: ChatAttachmentRefusal,
+  locale: CountryLanguage,
+): string {
+  if (refusal.kind === "inline") {
+    return getUploadTooLargeMessage(refusal.uploadBytes, locale);
+  }
+  const { t } = sharedScopedTranslation.scopedT(locale);
+  const bytesPerMegabyte = 1024 * 1024;
+  const formatMegabytes = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 1,
+  });
+  return t("errors.mediaUploadTooLargeDetail", {
+    size: formatMegabytes.format(
+      Math.ceil((refusal.uploadBytes * 10) / bytesPerMegabyte) / 10,
+    ),
+    limit: formatMegabytes.format(refusal.limitBytes / bytesPerMegabyte),
   });
 }
 

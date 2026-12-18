@@ -243,6 +243,8 @@ export const translations: typeof enTranslations = {
       threadPostForbidden:
         "इस थ्रेड में पोस्ट करने का अधिकार नहीं है। जारी रखने के लिए नई चैट शुरू करें।",
       fileTypeNotAllowed: "फ़ाइल का प्रकार अनुमत नहीं: {{fileType}}",
+      storedAttachmentUnavailable:
+        "अटैच की गई एक फ़ाइल अब उपलब्ध नहीं है। उसे फिर से अटैच करें और भेजें।",
       uncensoredApiKeyMissing: "Uncensored.ai API key कॉन्फ़िगर नहीं है",
       openrouterApiKeyMissing: "OpenRouter API key कॉन्फ़िगर नहीं है",
       streamCreationFailed: "AI सर्विस से कनेक्ट नहीं हो सका। दोबारा कोशिश करें।",
@@ -259,6 +261,10 @@ export const translations: typeof enTranslations = {
   words: "सिर्फ़ कही गई बातें",
   everything: "सब कुछ सुनें",
   post: {
+    storedAttachments: {
+      label: "सेव की गई वीडियो और ऑडियो फ़ाइलें",
+      description: "इस चैट में पहले से अपलोड की गई बड़ी फ़ाइलों के लिंक।",
+    },
     attachmentAudioModes: {
       label: "हर ऑडियो में क्या सुनना है",
       description:

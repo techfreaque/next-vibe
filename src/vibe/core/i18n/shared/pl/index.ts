@@ -89,7 +89,9 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "Żądanie zablokowane przez ochronę CSRF: {{reason}}",
     csrfReasonUnknown: "Weryfikacja tokenu CSRF nie powiodła się",
     uploadTooLargeDetail:
-      "Za duży plik: {{size}} MB. Jedna wiadomość mieści do {{limit}} MB plików. Usuń lub zmniejsz plik i wyślij ponownie.",
+      "Za duży plik: {{size}} MB. Jedna wiadomość mieści do {{limit}} MB zdjęć i dokumentów. Usuń lub zmniejsz plik i wyślij ponownie.",
+    mediaUploadTooLargeDetail:
+      "Ten plik ma {{size}} MB. Każdy plik wideo lub audio może mieć do {{limit}} MB.",
     streamBodyTooLargeDetail:
       "Dane tego czatu zajmują {{size}} MB. Limit to {{limit}} MB. Skróć wiadomość, usuń załącznik lub rozpocznij nowy czat.",
     internalDetail: "Błąd wewnętrzny: {{error}}",

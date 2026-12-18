@@ -9,11 +9,11 @@ export const translations = {
     titleShort: "Join Videos",
     dynamicTitle: "Join {{count}} clips",
     description:
-      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
     videoUrls: {
       label: "Clips in playing order",
       description:
-        "One video link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio.",
+        "One video link per line, first clip first. Your own clips (made or uploaded in your chats or the studio) or public https links.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

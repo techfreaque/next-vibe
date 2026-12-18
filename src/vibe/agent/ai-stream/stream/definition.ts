@@ -416,6 +416,22 @@ const { POST: postEndpoint } = createEndpoint({
         }),
       ),
 
+      // Video/audio files already in chat storage (large uploads go there in
+      // parts first: chat/uploads). Only the link travels; intake reads the
+      // stored metadata and checks the caller owns the file.
+      storedAttachments: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "post.storedAttachments.label",
+        description: "post.storedAttachments.description",
+        columns: 12,
+        schema: z
+          .array(z.object({ url: z.string().min(1).max(500) }))
+          .max(10)
+          .nullable()
+          .optional(),
+      }),
+
       // Parallel to attachments so File objects keep the existing multipart
       // contract. Missing entries use the full audio description.
       attachmentAudioModes: requestDataArrayOptionalField(

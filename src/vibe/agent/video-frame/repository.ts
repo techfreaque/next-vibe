@@ -20,6 +20,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import {
   type FfmpegRunResult,
   probeMedia,
@@ -108,6 +109,10 @@ export class VideoFrameRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      publicUrl: {
+        maxBytes: VIDEO_FRAME_MAX_BYTES,
+        fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+      },
     });
     if (!loaded) {
       return fail({

@@ -1,0 +1,95 @@
+/**
+ * Browser side of large chat uploads: start, send each part, complete.
+ * Parts go one after another; a part that fails on the network is sent once
+ * more before the upload gives up.
+ */
+
+import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+
+import definitions, {
+  type ChatUploadCompleteResponseOutput,
+  type ChatUploadPartResponseOutput,
+} from "./definition";
+
+export async function uploadLargeChatFile(params: {
+  file: File;
+  threadId: string;
+  rootFolderId: DefaultFolderId;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+}): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
+  const { file, threadId, rootFolderId, user, logger, locale } = params;
+  const startedAt = performance.now();
+  const started = await apiClient.mutate(
+    definitions.POST,
+    logger,
+    user,
+    {
+      threadId,
+      rootFolderId,
+      filename: file.name,
+      mimeType: file.type,
+      size: file.size,
+    },
+    undefined,
+    locale,
+  );
+  if (!started.success) {
+    return started;
+  }
+  const { uploadToken, partSize, partCount } = started.data;
+  const parts: Array<{ partNumber: number; etag: string }> = [];
+  for (let partNumber = 1; partNumber <= partCount; partNumber++) {
+    const offset = (partNumber - 1) * partSize;
+    const chunk = new File(
+      [file.slice(offset, Math.min(offset + partSize, file.size))],
+      `part-${partNumber}`,
+      { type: "application/octet-stream" },
+    );
+    const putPart = (): Promise<ResponseType<ChatUploadPartResponseOutput>> =>
+      apiClient.mutate(
+        definitions.PUT,
+        logger,
+        user,
+        { uploadToken, partNumber, chunk },
+        undefined,
+        locale,
+      );
+    let stored = await putPart();
+    if (!stored.success) {
+      stored = await putPart();
+    }
+    if (!stored.success) {
+      logger.info("Large chat upload stopped at a part", {
+        partNumber,
+        partCount,
+        size: file.size,
+        mimeType: file.type,
+      });
+      return stored;
+    }
+    parts.push({ partNumber, etag: stored.data.etag });
+  }
+  const completed = await apiClient.mutate(
+    definitions.PATCH,
+    logger,
+    user,
+    { uploadToken, parts },
+    undefined,
+    locale,
+  );
+  if (completed.success) {
+    logger.debug("Large chat upload finished", {
+      size: file.size,
+      partCount,
+      durationMs: Math.round(performance.now() - startedAt),
+    });
+  }
+  return completed;
+}

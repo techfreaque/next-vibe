@@ -93,7 +93,9 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "Solicitud bloqueada por CSRF: {{reason}}",
     csrfReasonUnknown: "La validación de token CSRF falló",
     uploadTooLargeDetail:
-      "Subir demasiado grande: {{size}} MB. Un mensaje puede llevar hasta {{limit}} MB de archivos. Quitar o encoger un archivo y enviar de nuevo.",
+      "Archivos demasiado grandes: {{size}} MB. Un mensaje admite hasta {{limit}} MB de fotos y documentos. Quita o reduce un archivo y vuelve a enviarlo.",
+    mediaUploadTooLargeDetail:
+      "Este archivo pesa {{size}} MB. Cada vídeo o audio puede pesar hasta {{limit}} MB.",
     streamBodyTooLargeDetail:
       "Esta solicitud ocupa {{size}} MB. El límite es de {{limit}} MB. Acorta el mensaje, elimina un archivo adjunto o inicia un chat nuevo.",
     internalDetail: "Error interno: {{error}}",

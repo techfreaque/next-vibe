@@ -1,0 +1,307 @@
+/**
+ * Large chat uploads: start, store parts, complete.
+ *
+ * Bytes never pass through one request: each part is at most
+ * CHAT_LARGE_UPLOAD_PART_BYTES and goes straight on to storage (S3 multipart
+ * on MinIO, staged parts on disk for filesystem storage). Ownership follows
+ * the chat rules: incognito and guest uploads belong to the lead, every
+ * other upload to the account.
+ */
+
+import "server-only";
+
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { isAllowedFileType } from "../incognito/file-utils";
+import { getStorageAdapter } from "../storage/index";
+import {
+  CHAT_LARGE_UPLOAD_PART_BYTES,
+  CHAT_LARGE_UPLOAD_SESSION_HOURS,
+  largeUploadPartCount,
+} from "./constants";
+import type {
+  ChatUploadCompleteRequestOutput,
+  ChatUploadCompleteResponseOutput,
+  ChatUploadPartRequestOutput,
+  ChatUploadPartResponseOutput,
+  ChatUploadStartRequestOutput,
+  ChatUploadStartResponseOutput,
+} from "./definition";
+import type { ChatUploadsT } from "./i18n";
+import {
+  decodeUploadSessionToken,
+  encodeUploadSessionToken,
+  type UploadSession,
+  uploadSessionTarget,
+} from "./token";
+
+const LOG_TAG = "[ChatLargeUpload]";
+
+/** Bytes part `partNumber` must have, so the parts add up to the size. */
+export function expectedPartBytes(
+  session: Pick<UploadSession, "size" | "partCount">,
+  partNumber: number,
+): number {
+  if (partNumber < session.partCount) {
+    return CHAT_LARGE_UPLOAD_PART_BYTES;
+  }
+  return session.size - (session.partCount - 1) * CHAT_LARGE_UPLOAD_PART_BYTES;
+}
+
+/** The owner a new upload is stored under (chat file ownership rules). */
+export function uploadOwner(
+  user: JwtPayloadType,
+  rootFolderId: DefaultFolderId,
+): Pick<UploadSession, "ownerKind" | "ownerId"> {
+  return user.isPublic || rootFolderId === DefaultFolderId.INCOGNITO
+    ? { ownerKind: "lead", ownerId: user.leadId }
+    : { ownerKind: "user", ownerId: user.id };
+}
+
+function isSessionOwner(session: UploadSession, user: JwtPayloadType): boolean {
+  return session.ownerKind === "user"
+    ? !user.isPublic && user.id === session.ownerId
+    : user.leadId === session.ownerId;
+}
+
+function ownerMetadata(session: Pick<UploadSession, "ownerKind" | "ownerId">): {
+  userId?: string;
+  leadId?: string;
+} {
+  return session.ownerKind === "user"
+    ? { userId: session.ownerId }
+    : { leadId: session.ownerId };
+}
+
+export class ChatUploadsRepository {
+  static async start(
+    data: ChatUploadStartRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+  ): Promise<ResponseType<ChatUploadStartResponseOutput>> {
+    if (!isAllowedFileType(data.mimeType)) {
+      logger.info(`${LOG_TAG} Refused file type`, {
+        mimeType: data.mimeType,
+        size: data.size,
+      });
+      return fail({
+        message: t("errors.fileTypeNotAllowed", { fileType: data.mimeType }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const owner = uploadOwner(user, data.rootFolderId);
+    const partCount = largeUploadPartCount(data.size);
+    try {
+      const target = await getStorageAdapter().startMultipartUpload({
+        filename: data.filename,
+        mimeType: data.mimeType,
+        threadId: data.threadId,
+        ...ownerMetadata(owner),
+      });
+      const uploadToken = encodeUploadSessionToken({
+        ...target,
+        filename: data.filename,
+        mimeType: data.mimeType,
+        size: data.size,
+        partCount,
+        ...owner,
+        expiresAt: Date.now() + CHAT_LARGE_UPLOAD_SESSION_HOURS * 3_600_000,
+      });
+      logger.debug(`${LOG_TAG} Upload started`, {
+        threadId: data.threadId,
+        mimeType: data.mimeType,
+        size: data.size,
+        partCount,
+        ownerKind: owner.ownerKind,
+      });
+      return success({
+        uploadToken,
+        partSize: CHAT_LARGE_UPLOAD_PART_BYTES,
+        partCount,
+      });
+    } catch (error) {
+      logger.error(`${LOG_TAG} Could not start the upload`, {
+        error: parseError(error).message,
+        mimeType: data.mimeType,
+        size: data.size,
+      });
+      return fail({
+        message: t("errors.storageFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  static async part(
+    data: ChatUploadPartRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+  ): Promise<ResponseType<ChatUploadPartResponseOutput>> {
+    const session = ChatUploadsRepository.readSession(
+      data.uploadToken,
+      user,
+      logger,
+      t,
+    );
+    if (!session.success) {
+      return session;
+    }
+    const expected =
+      data.partNumber <= session.data.partCount
+        ? expectedPartBytes(session.data, data.partNumber)
+        : null;
+    if (expected === null || data.chunk.size !== expected) {
+      logger.info(`${LOG_TAG} Refused part`, {
+        partNumber: data.partNumber,
+        partCount: session.data.partCount,
+        chunkBytes: data.chunk.size,
+        expectedBytes: expected,
+      });
+      return fail({
+        message: t("errors.partMismatch"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    try {
+      const bytes = new Uint8Array(await data.chunk.arrayBuffer());
+      const stored = await getStorageAdapter().uploadMultipartPart(
+        uploadSessionTarget(session.data),
+        data.partNumber,
+        bytes,
+      );
+      return success({ etag: stored.etag });
+    } catch (error) {
+      logger.error(`${LOG_TAG} Could not store a part`, {
+        error: parseError(error).message,
+        partNumber: data.partNumber,
+        partCount: session.data.partCount,
+        size: session.data.size,
+      });
+      return fail({
+        message: t("errors.storageFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  static async complete(
+    data: ChatUploadCompleteRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+  ): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
+    const session = ChatUploadsRepository.readSession(
+      data.uploadToken,
+      user,
+      logger,
+      t,
+    );
+    if (!session.success) {
+      return session;
+    }
+    const numbers = new Set(data.parts.map((part) => part.partNumber));
+    if (
+      data.parts.length !== session.data.partCount ||
+      numbers.size !== session.data.partCount ||
+      [...numbers].some((n) => n > session.data.partCount)
+    ) {
+      logger.info(`${LOG_TAG} Refused completion: parts missing`, {
+        partsSent: data.parts.length,
+        partCount: session.data.partCount,
+      });
+      return fail({
+        message: t("errors.partsIncomplete"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const adapter = getStorageAdapter();
+    const target = uploadSessionTarget(session.data);
+    try {
+      const stored = await adapter.completeMultipartUpload(target, data.parts, {
+        filename: session.data.filename,
+        mimeType: session.data.mimeType,
+        threadId: session.data.threadId,
+        ...ownerMetadata(session.data),
+      });
+      if (stored.metadata.size !== session.data.size) {
+        logger.error(`${LOG_TAG} Stored size differs from the announced size`, {
+          storedBytes: stored.metadata.size,
+          announcedBytes: session.data.size,
+          partCount: session.data.partCount,
+        });
+        await adapter.deleteFile(stored.fileId, session.data.threadId);
+        return fail({
+          message: t("errors.storageFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      logger.debug(`${LOG_TAG} Upload completed`, {
+        threadId: session.data.threadId,
+        mimeType: session.data.mimeType,
+        size: stored.metadata.size,
+      });
+      return success({
+        fileUrl: stored.url,
+        fileId: stored.fileId,
+        filename: stored.metadata.originalFilename,
+        mimeType: stored.metadata.mimeType,
+        size: stored.metadata.size,
+      });
+    } catch (error) {
+      logger.error(`${LOG_TAG} Could not complete the upload`, {
+        error: parseError(error).message,
+        partCount: session.data.partCount,
+        size: session.data.size,
+      });
+      await adapter.abortMultipartUpload(target).catch(() => undefined);
+      return fail({
+        message: t("errors.storageFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  private static readSession(
+    token: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: ChatUploadsT,
+  ): ResponseType<UploadSession> {
+    const decoded = decodeUploadSessionToken(token);
+    if (!decoded.ok) {
+      logger.info(`${LOG_TAG} Refused upload token`, {
+        reason: decoded.reason,
+      });
+      return fail({
+        message: t(
+          decoded.reason === "expired"
+            ? "errors.sessionExpired"
+            : "errors.sessionInvalid",
+        ),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    if (!isSessionOwner(decoded.session, user)) {
+      logger.warn(`${LOG_TAG} Upload token used by another caller`, {
+        ownerKind: decoded.session.ownerKind,
+        isPublic: user.isPublic,
+      });
+      return fail({
+        message: t("errors.sessionInvalid"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    return success(decoded.session);
+  }
+}

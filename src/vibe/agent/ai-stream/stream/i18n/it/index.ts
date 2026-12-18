@@ -250,6 +250,8 @@ export const translations: typeof enTranslations = {
       threadPostForbidden:
         "Nessun diritto di pubblicazione in questo thread. Avviare una nuova chat per continuare.",
       fileTypeNotAllowed: "Tipo di file non consentito: {{fileType}}",
+      storedAttachmentUnavailable:
+        "Un file allegato non è più disponibile. Allegalo di nuovo e invia.",
       uncensoredApiKeyMissing: "Uncensored.ai API chiave non configurata",
       openrouterApiKeyMissing: "OpenRouter API chiave non configurata",
       streamCreationFailed:
@@ -267,6 +269,10 @@ export const translations: typeof enTranslations = {
   words: "Solo il parlato",
   everything: "Ascolta tutto",
   post: {
+    storedAttachments: {
+      label: "Video e audio salvati",
+      description: "Link dei file grandi già caricati in questa chat.",
+    },
     attachmentAudioModes: {
       label: "Cosa ascoltare in ciascun file audio",
       description:

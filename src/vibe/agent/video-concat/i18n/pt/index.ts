@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Juntar vídeos",
     dynamicTitle: "Juntar {{count}} clipes",
     description:
-      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
+      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
     videoUrls: {
       label: "Clipes na ordem de reprodução",
       description:
-        "Um link de vídeo por linha, o primeiro clipe no topo. Só os seus clipes: arquivos criados ou enviados nos seus chats ou no estúdio.",
+        "Um link de vídeo por linha, o primeiro clipe no topo. Seus clipes dos chats ou do estúdio, ou links https públicos.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

@@ -79,6 +79,7 @@ const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;
 mock.module("next-vibe/database", () => ({ db: fixtureDb }));
 mock.module("../index", () => ({
   getStorageAdapter: () => ({
+    abortStaleMultipartUploads: async () => 0,
     listThreadIds: async () => [namespace, savedNamespace],
     listFilesByThread: async (threadId: string) =>
       (threadId === savedNamespace

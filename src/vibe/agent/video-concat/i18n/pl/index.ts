@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz wideo",
     dynamicTitle: "Połącz {{count}} klipów",
     description:
-      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
+      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
     videoUrls: {
       label: "Klipy w kolejności odtwarzania",
       description:
-        "Jeden link do wideo w każdej linii, pierwszy klip na górze. Tylko Twoje klipy: pliki utworzone lub wgrane w Twoich czatach albo w studiu.",
+        "Jeden link do wideo w każdej linii, pierwszy klip na górze. Twoje klipy z czatów lub studia albo publiczne linki https.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
     },
     reencode: {

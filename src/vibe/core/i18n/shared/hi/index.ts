@@ -88,7 +88,9 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "CSRF सुरक्षा ने रिक्वेस्ट रोक दी: {{reason}}",
     csrfReasonUnknown: "CSRF टोकन वैलिडेशन विफल रहा",
     uploadTooLargeDetail:
-      "अपलोड बहुत बड़ा है: {{size}} MB। एक मैसेज में फ़ाइलें {{limit}} MB तक जा सकती हैं। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा भेजें।",
+      "अपलोड बहुत बड़ा है: {{size}} MB। एक मैसेज में फ़ोटो और डॉक्यूमेंट {{limit}} MB तक जा सकते हैं। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा भेजें।",
+    mediaUploadTooLargeDetail:
+      "यह फ़ाइल {{size}} MB की है। हर वीडियो या ऑडियो फ़ाइल {{limit}} MB तक हो सकती है।",
     streamBodyTooLargeDetail:
       "इस चैट अनुरोध का आकार {{size}} MB है। सीमा {{limit}} MB है। संदेश छोटा करें, कोई अटैचमेंट हटाएँ या नई चैट शुरू करें।",
     internalDetail: "आंतरिक एरर: {{error}}",

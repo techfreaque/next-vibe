@@ -40,8 +40,10 @@ import {
   type AttachmentUploadResult,
   chainAttachmentPersist,
   type InlineAttachment,
+  type StoredAttachment,
   toStoredAttachments,
 } from "./attachment-upload";
+import { resolveStoredAttachments } from "./stored-attachments";
 
 /**
  * The assistant reply a voice turn answers: the parent message's text, from
@@ -305,6 +307,8 @@ export async function createUserMessageWithAttachments(params: {
   user: JwtPayloadType;
   attachments?: File[];
   attachmentAudioModes?: AiStreamPostRequestOutput["attachmentAudioModes"];
+  /** Files already in this thread's storage (large uploads), by link. */
+  storedAttachments?: AiStreamPostRequestOutput["storedAttachments"];
   logger: EndpointLogger;
   t: AiStreamT;
   /** Fixture chain — used to embed the user message at write time. */
@@ -421,6 +425,23 @@ export async function createUserMessageWithAttachments(params: {
     return refusal;
   }
 
+  // Large video/audio uploads went to storage before the send: check each
+  // link (this thread, caller owns it) and take name/type/size from storage.
+  let preStored: StoredAttachment[] = [];
+  if (params.storedAttachments && params.storedAttachments.length > 0) {
+    const resolved = await resolveStoredAttachments({
+      storedAttachments: params.storedAttachments,
+      threadId,
+      user: params.user,
+      logger,
+      t,
+    });
+    if (!resolved.success) {
+      return resolved;
+    }
+    preStored = resolved.data;
+  }
+
   const authorName = isIncognito
     ? null
     : await UserRepository.getUserPublicName(userId, logger);
@@ -472,6 +493,17 @@ export async function createUserMessageWithAttachments(params: {
         t,
       });
     }
+  }
+
+  // Stored files follow the inline ones (index order matters for audio
+  // modes). The row swap writes them together with the fresh uploads.
+  if (preStored.length > 0) {
+    attachmentMetadata = [...attachmentMetadata, ...preStored];
+    uploadPromise = uploadPromise?.then((result): AttachmentUploadResult =>
+      result.success
+        ? { success: true, data: [...result.data, ...preStored] }
+        : result,
+    );
   }
 
   // Create user message in DB (server mode only - incognito stores in localStorage)

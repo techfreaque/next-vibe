@@ -245,6 +245,8 @@ export const translations = {
       threadPostForbidden:
         "No posting rights in this thread. Start a new chat to keep going.",
       fileTypeNotAllowed: "File type not allowed: {{fileType}}",
+      storedAttachmentUnavailable:
+        "An attached file is no longer available. Attach it again and send.",
       uncensoredApiKeyMissing: "Uncensored.ai API key not configured",
       openrouterApiKeyMissing: "OpenRouter API key not configured",
       streamCreationFailed:
@@ -262,6 +264,10 @@ export const translations = {
   words: "Just the words",
   everything: "Listen to everything",
   post: {
+    storedAttachments: {
+      label: "Stored video and audio files",
+      description: "Links of large files already uploaded to this chat.",
+    },
     attachmentAudioModes: {
       label: "How to use each audio file",
       description: "In attachment order. Leave blank to listen to everything.",

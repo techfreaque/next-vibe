@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "{{timestamp}} पर फ्रेम",
     dynamicTitleFirst: "पहला फ्रेम",
     description:
-      "वीडियो का एक फ्रेम इमेज के रूप में सेव करता है: आखिरी फ्रेम (डिफ़ॉल्ट), पहला फ्रेम, या किसी समय पर का फ्रेम। आखिरी फ्रेम अगले generate_video क्लिप का स्टार्ट फ्रेम बनता है, ताकि क्लिप जुड़कर लंबा सीन बनें। videoUrl दें: यहाँ बने या इस यूज़र के अपलोड किए क्लिप की सटीक videoUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। वैकल्पिक: position (last, first, timestamp), timestamp (सेकंड या m:ss, जैसे 14.9 या 0:14.9) और format (webp डिफ़ॉल्ट, png बिना क्वालिटी लॉस)। मुफ़्त, बिना AI। imageUrl (generate_video में frameReferences [{url, role: first}] के रूप में इस्तेमाल करें), timestampSeconds, videoDurationSeconds, width और height लौटाता है।",
+      "वीडियो का एक फ्रेम इमेज के रूप में सेव करता है: आखिरी फ्रेम (डिफ़ॉल्ट), पहला फ्रेम, या किसी समय पर का फ्रेम। आखिरी फ्रेम अगले generate_video क्लिप का स्टार्ट फ्रेम बनता है, ताकि क्लिप जुड़कर लंबा सीन बनें। videoUrl दें: यहाँ बने या इस यूज़र के अपलोड किए क्लिप की सटीक videoUrl (या कोई पब्लिक https लिंक; दूसरों की फ़ाइलें नहीं चलतीं)। वैकल्पिक: position (last, first, timestamp), timestamp (सेकंड या m:ss, जैसे 14.9 या 0:14.9) और format (webp डिफ़ॉल्ट, png बिना क्वालिटी लॉस)। मुफ़्त, बिना AI। imageUrl (generate_video में frameReferences [{url, role: first}] के रूप में इस्तेमाल करें), timestampSeconds, videoDurationSeconds, width और height लौटाता है।",
     videoUrl: {
       label: "वीडियो",
       description:

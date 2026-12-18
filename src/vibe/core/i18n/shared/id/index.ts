@@ -93,7 +93,9 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "Permintaan diblokir oleh perlindungan CSRF: {{reason}}",
     csrfReasonUnknown: "Validasi token CSRF gagal",
     uploadTooLargeDetail:
-      "Ukuran unggahan {{size}} MB melebihi batas. Satu pesan dapat memuat file hingga total {{limit}} MB. Hapus atau perkecil salah satu file, lalu kirim lagi.",
+      "Ukuran unggahan {{size}} MB melebihi batas. Satu pesan dapat memuat foto dan dokumen hingga total {{limit}} MB. Hapus atau perkecil salah satu file, lalu kirim lagi.",
+    mediaUploadTooLargeDetail:
+      "File ini berukuran {{size}} MB. Setiap file video atau audio boleh hingga {{limit}} MB.",
     streamBodyTooLargeDetail:
       "Ukuran permintaan chat ini {{size}} MB. Batasnya {{limit}} MB. Persingkat pesan, hapus lampiran, atau mulai chat baru.",
     internalDetail: "Kesalahan internal: {{error}}",

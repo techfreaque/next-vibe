@@ -7,6 +7,7 @@ import "server-only";
 
 import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -317,7 +318,13 @@ export async function buildMessageContext(
     for (const message of history) {
       if (message.metadata?.attachments) {
         for (const attachment of message.metadata.attachments) {
-          if (attachment.url && !attachment.data) {
+          // Large uploads (over the request limit) stay in storage: the
+          // model gets their link (convert.ts), never their bytes.
+          if (
+            attachment.url &&
+            !attachment.data &&
+            attachment.size <= MAX_UPLOAD_BYTES
+          ) {
             const base64Data = await storage.readFileAsBase64(
               attachment.id,
               params.threadId,

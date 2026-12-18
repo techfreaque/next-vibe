@@ -20,6 +20,10 @@ import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { resolveUploadAttachmentUrl } from "../cortex/mounts/uploads";
+import {
+  DIRECT_FILE_DEADLINE_MS,
+  fetchDirectFile,
+} from "../fetch-url-content/direct-fetch";
 import { parseBase64DataUri, resolveMediaReference } from "./media-generation";
 
 export interface OwnMediaFile {
@@ -36,9 +40,11 @@ export interface OwnMediaFile {
  * One of the caller's own files. Chat/studio storage files pass the same
  * ownership check as the file route (incognito and guest files by leadId),
  * Cortex upload paths resolve to the caller's own attachment. Outside URLs
- * are refused: nothing proves they are the caller's, and fetching them would
- * make the tool a free download proxy. null = not readable for this caller
- * (the reason is logged under `logTag`).
+ * are refused unless the tool passes `publicUrl`: then a public https link
+ * is downloaded from this server (SSRF-guarded, robots.txt respected,
+ * bounded by the tool's own byte limit). The video tools allow it so a file
+ * too big to attach can be processed from where it already lives. null =
+ * not readable for this caller (the reason is logged under `logTag`).
  */
 export async function loadOwnMediaFile(params: {
   url: string;
@@ -48,6 +54,8 @@ export async function loadOwnMediaFile(params: {
   logger: EndpointLogger;
   logTag: string;
   onFailure?: (reason: string) => void;
+  /** Accept a public https link, downloading at most `maxBytes`. */
+  publicUrl?: { maxBytes: number; fetchImpl: typeof globalThis.fetch };
 }): Promise<OwnMediaFile | null> {
   const { url, position, user, locale, logger, logTag, onFailure } = params;
   const ref = parseStorageFileRef(url);
@@ -101,6 +109,16 @@ export async function loadOwnMediaFile(params: {
       return loadOwnMediaFile({ ...params, url: attachmentUrl });
     }
   }
+  if (params.publicUrl && /^https:\/\//i.test(url)) {
+    return loadPublicMediaUrl({
+      url,
+      position,
+      logger,
+      logTag,
+      onFailure,
+      ...params.publicUrl,
+    });
+  }
   const reference = await resolveMediaReference(url, user, logger, locale, {
     caller: logTag,
     onFailure: (reason) => {
@@ -122,6 +140,42 @@ export async function loadOwnMediaFile(params: {
   return {
     bytes: Buffer.from(inline.base64, "base64"),
     mimeType: inline.mimeType,
+    leadId: null,
+    filename: null,
+  };
+}
+
+/** Download a public https media link for a tool that accepts one. */
+async function loadPublicMediaUrl(params: {
+  url: string;
+  position: number;
+  logger: EndpointLogger;
+  logTag: string;
+  onFailure?: (reason: string) => void;
+  maxBytes: number;
+  fetchImpl: typeof globalThis.fetch;
+}): Promise<OwnMediaFile | null> {
+  const { url, position, logger, logTag, onFailure } = params;
+  const fetched = await fetchDirectFile(
+    url,
+    params.fetchImpl,
+    DIRECT_FILE_DEADLINE_MS,
+    params.maxBytes,
+  );
+  if (!fetched.ok) {
+    onFailure?.(`public-url-${fetched.evidence.outcome}`);
+    logger.info(`${logTag} Public link not loaded`, {
+      position,
+      outcome: fetched.evidence.outcome,
+      status: fetched.evidence.status ?? null,
+      bodyBytes: fetched.evidence.bodyBytes ?? null,
+      maxBytes: params.maxBytes,
+    });
+    return null;
+  }
+  return {
+    bytes: Buffer.from(fetched.bytes),
+    mimeType: fetched.contentType?.split(";")[0]?.trim().toLowerCase() ?? "",
     leadId: null,
     filename: null,
   };
