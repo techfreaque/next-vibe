@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "Quadro em {{timestamp}}",
     dynamicTitleFirst: "Primeiro quadro",
     description:
-      "Salva um quadro de um vídeo como imagem: o último (padrão), o primeiro ou o de um instante específico. O último quadro vira o quadro inicial do próximo clipe de generate_video, para encadear clipes numa cena mais longa. Passe videoUrl: a videoUrl exata de um clipe criado aqui ou enviado por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Opcional: position (last, first, timestamp), timestamp (segundos ou m:ss, ex. 14.9 ou 0:14.9) e format (webp padrão, png sem perdas). Grátis, sem IA. Retorna imageUrl (usável como frameReferences [{url, role: first}] em generate_video), timestampSeconds, videoDurationSeconds, width e height.",
+      "Salva um quadro de um vídeo como imagem: o último (padrão), o primeiro ou o de um instante específico. O último quadro vira o quadro inicial do próximo clipe de generate_video, para encadear clipes numa cena mais longa. Passe videoUrl: a videoUrl exata de um clipe criado aqui ou enviado por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Opcional: position (last, first, timestamp), timestamp (segundos ou m:ss, ex. 14.9 ou 0:14.9) e format (webp padrão, png sem perdas). Grátis, sem IA. Retorna imageUrl (usável como frameReferences [{url, role: first}] em generate_video), timestampSeconds, videoDurationSeconds, width e height. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     videoUrl: {
       label: "Vídeo",
       description:

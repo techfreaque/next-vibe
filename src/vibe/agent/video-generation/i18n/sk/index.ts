@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Vytvoriť video",
     dynamicTitle: "Video: {{prompt}}",
     description:
-      "Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl.",
+      "Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     form: {
       title: "Tvorba videa",
       description: "Zadaj, aké video chceš vytvoriť.",

@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "O link abre uma página de login, então o arquivo não está compartilhado publicamente. Peça ao usuário para ativar “Qualquer pessoa com o link” ou enviar o arquivo.",
     pdfInImageTool:
       "Esta ferramenta precisa de uma imagem. Anexe o PDF à conversa para ler o texto ou envie uma página como imagem para analisá-la.",
+    storedFilesHint:
+      "Não há nenhum arquivo com esse ID neste chat. Seus arquivos salvos aqui, do mais recente:\n{{files}}\nCopie um destes caminhos exatamente.",
     unsupportedImageFormat:
       "A imagem é um arquivo {{format}}, que os modelos de imagem não conseguem ler. Envie em PNG, JPEG, GIF ou WebP.",
   },

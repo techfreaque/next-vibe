@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "Tautan ini membuka halaman masuk, jadi file tidak dibagikan secara publik. Minta pengguna mengatur berbagi ke “Siapa saja yang memiliki link” atau mengunggah file-nya.",
     pdfInImageTool:
       "Alat ini memerlukan gambar. Lampirkan PDF ke chat untuk membaca teksnya, atau unggah halaman sebagai gambar untuk memeriksanya.",
+    storedFilesHint:
+      "Tidak ada file dengan ID itu di chat ini. File Anda yang tersimpan di sini, dari yang terbaru:\n{{files}}\nSalin salah satu path ini persis.",
     unsupportedImageFormat:
       "Gambar ini berformat {{format}} dan tidak bisa dibaca model gambar. Kirim dalam format PNG, JPEG, GIF, atau WebP.",
   },

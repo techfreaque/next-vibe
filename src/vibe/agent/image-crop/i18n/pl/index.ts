@@ -127,8 +127,6 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Nie udało się otworzyć obrazu. Użyj dokładnego imageUrl obrazu, który tu utworzono lub wgrano.",
-      imageNotStoredHere:
-        "Nie udało się otworzyć obrazu: w tym czacie nie ma pliku o takim ID. Twoje obrazy zapisane tutaj, od najnowszego:\n{{files}}\nSkopiuj dokładnie jedną z tych ścieżek.",
       notAnImage:
         "Ten plik nie jest obrazem PNG, JPEG, WebP, GIF ani AVIF albo ma więcej niż {{megapixels}} megapikseli.",
       fileTooLarge: "Obraz ma więcej niż {{limit}} MB.",

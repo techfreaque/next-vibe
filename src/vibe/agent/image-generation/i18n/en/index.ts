@@ -18,7 +18,7 @@ export const translations = {
     titleShort: "Generate Image",
     dynamicTitle: "Image: {{prompt}}",
     description:
-      "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass model id to select a specific model, or leave blank for the user's default. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Optionally pass inputMediaUrl for image-to-image generation (uses the URL as a reference/starting point). Returns imageUrl plus the real width, height and outputAspectRatio of the file.",
+      "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass model id to select a specific model, or leave blank for the user's default. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Optionally pass inputMediaUrl for image-to-image generation (uses the URL as a reference/starting point). Returns imageUrl plus the real width, height and outputAspectRatio of the file. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Image Generation",
       description: "Enter a prompt to generate an image",

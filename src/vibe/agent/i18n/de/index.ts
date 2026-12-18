@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "Der Link führt zu einer Anmeldeseite, die Datei ist also nicht öffentlich freigegeben. Bitte den Nutzer, die Freigabe auf „Jeder mit dem Link“ zu stellen oder die Datei hochzuladen.",
     pdfInImageTool:
       "Dieses Werkzeug braucht ein Bild. Hänge die PDF im Chat an, um den Text auszulesen. Für eine Bildanalyse lade die gewünschte Seite als Bild hoch.",
+    storedFilesHint:
+      "In diesem Chat ist keine Datei mit dieser ID gespeichert. Deine hier gespeicherten Dateien, neueste zuerst:\n{{files}}\nKopiere einen dieser Pfade exakt.",
     unsupportedImageFormat:
       "Das Bild ist eine {{format}}-Datei, die Bildmodelle nicht lesen können. Schick es als PNG, JPEG, GIF oder WebP.",
   },

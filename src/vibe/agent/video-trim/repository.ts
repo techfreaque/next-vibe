@@ -28,6 +28,7 @@ import {
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import { VIDEO_TRIM_MAX_BYTES, VIDEO_TRIM_MAX_SECONDS } from "./constants";
@@ -96,6 +97,7 @@ export class VideoTrimRepository {
     }
 
     const loadStartedAt = performance.now();
+    const loadedMissing = collectMediaFailure();
     const loaded = await loadOwnMediaFile({
       url: data.inputVideoUrl,
       position: 1,
@@ -107,10 +109,14 @@ export class VideoTrimRepository {
         maxBytes: VIDEO_TRIM_MAX_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       },
+      onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
       return fail({
-        message: t("post.errors.videoUnavailable"),
+        message: loadedMissing.withHint(
+          t("post.errors.videoUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

@@ -32,6 +32,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import { collectMediaFailure } from "../../shared/media-generation";
 import { loadOwnMediaFile } from "../../shared/own-media-file";
 import { resolveGenMedia } from "../mounts/gens";
 import { resolveUploadAttachment } from "../mounts/uploads";
@@ -179,6 +180,7 @@ export class CortexSaveMediaRepository {
       });
     }
 
+    const fileMissing = collectMediaFailure();
     const file = await loadOwnMediaFile({
       url: resolved.url,
       position: 1,
@@ -186,10 +188,11 @@ export class CortexSaveMediaRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      onFailure: fileMissing.onFailure,
     });
     if (!file) {
       return fail({
-        message: t("post.errors.sourceNotFound"),
+        message: fileMissing.withHint(t("post.errors.sourceNotFound"), locale),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

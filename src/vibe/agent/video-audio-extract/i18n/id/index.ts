@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ambil Audio",
     dynamicTitle: "Ambil audio sebagai {{format}}",
     description:
-      "Menyimpan trek suara video sebagai file audio. Trek AAC (.m4a) atau MP3 (.mp3) disalin apa adanya tanpa penurunan kualitas; codec lain di-encode ulang ke AAC .m4a 192 kbps. Atur format ke mp3 jika file akan masuk ke concat_audio (hanya menggabungkan MP3), atau m4a agar selalu AAC. Berikan inputVideoUrl: URL persis video yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Jika video tidak punya trek suara, alat ini memberi pesan yang jelas. Hingga 2 jam audio dan 500 MB video. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, codec, sourceCodec, dan reencoded.",
+      "Menyimpan trek suara video sebagai file audio. Trek AAC (.m4a) atau MP3 (.mp3) disalin apa adanya tanpa penurunan kualitas; codec lain di-encode ulang ke AAC .m4a 192 kbps. Atur format ke mp3 jika file akan masuk ke concat_audio (hanya menggabungkan MP3), atau m4a agar selalu AAC. Berikan inputVideoUrl: URL persis video yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Jika video tidak punya trek suara, alat ini memberi pesan yang jelas. Hingga 2 jam audio dan 500 MB video. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, codec, sourceCodec, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     inputVideoUrl: {
       label: "Video",
       description:

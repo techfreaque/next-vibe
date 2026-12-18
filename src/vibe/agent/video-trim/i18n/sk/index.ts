@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Orezať video",
     dynamicTitle: "Orezať {{start}} až {{end}}",
     description:
-      "Oreže videoklip s presnosťou na milisekundy pomocou startMs a endMs. Skopíruje prúd bez prekódovania len vtedy, keď oba rezy padnú presne na kľúčové snímky H.264 MP4 bez B-snímok; inak prekóduje s presnosťou na snímku do CFR H.264 + 48 kHz stereo AAC s faststart. Zadaj inputVideoUrl svojho videa. Max. 30 minút. Zadarmo, bez AI.",
+      "Oreže videoklip s presnosťou na milisekundy pomocou startMs a endMs. Skopíruje prúd bez prekódovania len vtedy, keď oba rezy padnú presne na kľúčové snímky H.264 MP4 bez B-snímok; inak prekóduje s presnosťou na snímku do CFR H.264 + 48 kHz stereo AAC s faststart. Zadaj inputVideoUrl svojho videa. Max. 30 minút. Zadarmo, bez AI. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     inputVideoUrl: {
       label: "Video",
       description:

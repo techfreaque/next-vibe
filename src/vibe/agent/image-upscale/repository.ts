@@ -42,6 +42,7 @@ import {
   deductMediaCredits,
   parseBase64DataUri,
   resolveMediaReference,
+  withStoredFilesHint,
 } from "../shared/media-generation";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
 import type {
@@ -105,6 +106,7 @@ export class ImageUpscaleRepository {
     fetchImpl: typeof globalThis.fetch,
   ): Promise<ResponseType<Buffer>> {
     let referenceFailure = "unavailable";
+    let ownFilePaths: readonly string[] = [];
     const reference = await resolveMediaReference(
       inputMediaUrl,
       user,
@@ -112,8 +114,9 @@ export class ImageUpscaleRepository {
       locale,
       {
         caller: UPSCALE_IMAGE_ALIAS,
-        onFailure: (reason) => {
+        onFailure: (reason, storedPaths) => {
           referenceFailure = reason;
+          ownFilePaths = storedPaths ?? [];
           logger.info("[Upscale] Source image not resolvable", { reason });
         },
       },
@@ -121,12 +124,16 @@ export class ImageUpscaleRepository {
     if (!reference) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.imageUnavailable"),
+          message: withStoredFilesHint(
+            t("post.errors.imageUnavailable"),
+            ownFilePaths,
+            locale,
+          ),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",
         "image-upscale-source-unavailable",
-        { referenceFailure },
+        { referenceFailure, storedFilesShown: ownFilePaths.length },
       );
     }
     const inline = parseBase64DataUri(reference);

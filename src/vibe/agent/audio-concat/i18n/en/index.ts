@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Join Audio",
     dynamicTitle: "Join {{count}} clips",
     description:
-      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount.",
+      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Join audio",
       description: "Paste the clip links in playing order",

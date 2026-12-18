@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Generate Music",
     dynamicTitle: "Music: {{prompt}}",
     description:
-      "Generate music from a text prompt. Use the models tool with modelType=audio to see available music models. Pass model id to select a specific model, or leave blank for the user's default. Optionally pass inputMediaUrl for audio-to-audio style transfer. Returns audioUrl and durationSeconds.",
+      "Generate music from a text prompt. Use the models tool with modelType=audio to see available music models. Pass model id to select a specific model, or leave blank for the user's default. Optionally pass inputMediaUrl for audio-to-audio style transfer. Returns audioUrl and durationSeconds. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Music Generation",
       description: "Enter a prompt to generate music",

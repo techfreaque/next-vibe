@@ -26,6 +26,7 @@ import {
   parseBase64DataUri,
   rejectPdfInImageTool,
   resolveMediaReference,
+  withStoredFilesHint,
 } from "../shared/media-generation";
 import { AGENT_VIEW_IMAGE_ALIAS } from "./constants";
 import type { ViewImagePostRequestInput } from "./definition";
@@ -44,11 +45,15 @@ export class ViewImageRepository {
     const { url } = data;
 
     const source = url.startsWith("data:") ? "inline image" : url;
-    const referenceEvidence: { failure?: string } = {};
+    const referenceEvidence: {
+      failure?: string;
+      ownFilePaths?: readonly string[];
+    } = {};
     const resolved = await resolveMediaReference(url, user, logger, locale, {
       caller: AGENT_VIEW_IMAGE_ALIAS,
-      onFailure: (failure) => {
+      onFailure: (failure, ownFilePaths) => {
         referenceEvidence.failure = failure;
+        referenceEvidence.ownFilePaths = ownFilePaths;
       },
     });
     const inline = resolved ? parseBase64DataUri(resolved) : null;
@@ -105,7 +110,11 @@ export class ViewImageRepository {
         },
       });
       return fail({
-        message: t("post.errors.not_found.title"),
+        message: withStoredFilesHint(
+          t("post.errors.not_found.title"),
+          referenceEvidence.ownFilePaths,
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

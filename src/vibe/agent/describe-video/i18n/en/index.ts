@@ -8,7 +8,8 @@ export const translations = {
     title: "Describe Video",
     titleShort: "Describe Video",
     dynamicTitle: "Describe: {{filename}}",
-    description: "Describe the contents of a video using a vision AI model",
+    description:
+      "Describe the contents of a video using a vision AI model. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Video URL",
       description: "URL of the video to describe",

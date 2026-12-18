@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Cortar vídeo",
     dynamicTitle: "Cortar {{start}} até {{end}}",
     description:
-      "Corta um clipe de vídeo com precisão de milissegundos usando startMs e endMs. Faz cópia direta apenas quando ambos os cortes caem em keyframes de um MP4 H.264 sem B-frames; caso contrário, recodifica com precisão de quadro para CFR H.264 + AAC estéreo 48 kHz com faststart. Passe o inputVideoUrl de um vídeo seu. Máx. 30 minutos. Grátis, sem IA.",
+      "Corta um clipe de vídeo com precisão de milissegundos usando startMs e endMs. Faz cópia direta apenas quando ambos os cortes caem em keyframes de um MP4 H.264 sem B-frames; caso contrário, recodifica com precisão de quadro para CFR H.264 + AAC estéreo 48 kHz com faststart. Passe o inputVideoUrl de um vídeo seu. Máx. 30 minutos. Grátis, sem IA. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     inputVideoUrl: {
       label: "Vídeo",
       description:

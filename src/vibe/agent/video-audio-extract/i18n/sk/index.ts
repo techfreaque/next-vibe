@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Vytiahnuť zvuk",
     dynamicTitle: "Zvuk ako {{format}}",
     description:
-      "Uloží zvukovú stopu videa ako zvukový súbor. Stopu AAC (.m4a) alebo MP3 (.mp3) skopíruje bez straty kvality; každý iný kodek prekóduje do AAC .m4a s 192 kb/s. Nastav format na mp3, keď súbor pôjde do concat_audio (spája len MP3), alebo na m4a, ak chceš vždy AAC. Odovzdaj inputVideoUrl: presnú URL videa vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Ak video nemá zvukovú stopu, dostaneš jasnú správu. Do 2 hodín zvuku, 500 MB videa. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, codec, sourceCodec a reencoded.",
+      "Uloží zvukovú stopu videa ako zvukový súbor. Stopu AAC (.m4a) alebo MP3 (.mp3) skopíruje bez straty kvality; každý iný kodek prekóduje do AAC .m4a s 192 kb/s. Nastav format na mp3, keď súbor pôjde do concat_audio (spája len MP3), alebo na m4a, ak chceš vždy AAC. Odovzdaj inputVideoUrl: presnú URL videa vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Ak video nemá zvukovú stopu, dostaneš jasnú správu. Do 2 hodín zvuku, 500 MB videa. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, codec, sourceCodec a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     inputVideoUrl: {
       label: "Video",
       description:

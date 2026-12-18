@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Taglia video",
     dynamicTitle: "Taglia {{start}} - {{end}}",
     description:
-      "Taglia una clip video con precisione al millisecondo tramite startMs e endMs. Usa la copia diretta solo quando entrambi i tagli cadono sui keyframe di un MP4 H.264 senza B-frame; altrimenti ricodifica al fotogramma esatto in CFR H.264 + AAC stereo 48 kHz con faststart. Passa inputVideoUrl di un tuo video. Max 30 minuti. Gratis, senza IA.",
+      "Taglia una clip video con precisione al millisecondo tramite startMs e endMs. Usa la copia diretta solo quando entrambi i tagli cadono sui keyframe di un MP4 H.264 senza B-frame; altrimenti ricodifica al fotogramma esatto in CFR H.264 + AAC stereo 48 kHz con faststart. Passa inputVideoUrl di un tuo video. Max 30 minuti. Gratis, senza IA. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     inputVideoUrl: {
       label: "Video",
       description:

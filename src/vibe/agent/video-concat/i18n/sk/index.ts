@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť videá",
     dynamicTitle: "Spojiť klipy ({{count}})",
     description:
-      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     videoUrls: {
       label: "Klipy v poradí prehrávania",
       description:

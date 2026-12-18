@@ -10,7 +10,7 @@ export const translations = {
     dynamicTitleAt: "Frame at {{timestamp}}",
     dynamicTitleFirst: "First frame",
     description:
-      "Save one frame of a video as an image: the last frame (default), the first frame, or the frame at a timestamp. Use the last frame as the start frame of the next generate_video clip to chain clips into a longer scene. Pass videoUrl: the exact videoUrl of a clip made here or uploaded by this user (or a public https link; other people's files are refused). Optional position (last, first, timestamp), timestamp (seconds or m:ss, e.g. 14.9 or 0:14.9) and format (webp default, png lossless). Free, no AI. Returns imageUrl (usable as frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width and height.",
+      "Save one frame of a video as an image: the last frame (default), the first frame, or the frame at a timestamp. Use the last frame as the start frame of the next generate_video clip to chain clips into a longer scene. Pass videoUrl: the exact videoUrl of a clip made here or uploaded by this user (or a public https link; other people's files are refused). Optional position (last, first, timestamp), timestamp (seconds or m:ss, e.g. 14.9 or 0:14.9) and format (webp default, png lossless). Free, no AI. Returns imageUrl (usable as frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     videoUrl: {
       label: "Video",
       description:

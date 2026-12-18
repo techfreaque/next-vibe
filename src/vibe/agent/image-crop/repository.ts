@@ -30,6 +30,7 @@ import {
   parseImageBackground,
 } from "../shared/image-format";
 import { encodeImage, openImage, probeImage } from "../shared/image-ops";
+import { withStoredFilesHint } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
   DEFAULT_IMAGE_CROP_BACKGROUND,
@@ -84,12 +85,11 @@ export class ImageCropRepository {
           // A link to a file id never stored in this chat: name the stored
           // files so the next call copies a real path (prod
           // nQggUZqhZt5Gu3kb 2026-12-18).
-          message:
-            ownFilePaths.length > 0
-              ? t("post.errors.imageNotStoredHere", {
-                  files: ownFilePaths.join("\n"),
-                })
-              : t("post.errors.imageUnavailable"),
+          message: withStoredFilesHint(
+            t("post.errors.imageUnavailable"),
+            ownFilePaths,
+            locale,
+          ),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "वीडियो + ऑडियो मक्स",
     titleShort: "वीडियो + ऑडियो",
     description:
-      "एक वीडियो क्लिप और एक ऑडियो ट्रैक को एक MP4 (H.264 + 48 kHz स्टीरियो AAC, faststart) में जोड़ता है। बिना आवाज़ वाले वीडियो क्लिप में संगीत या वॉयसओवर जोड़ने या मौजूदा ऑडियो को बदलने/मिक्स करने के लिए उपयोग करें। अपने वीडियो का inputVideoUrl और ऑडियो का audioUrl दें। विकल्प: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop)। अधिकतम 30 मिनट। मुफ़्त, बिना AI।",
+      "एक वीडियो क्लिप और एक ऑडियो ट्रैक को एक MP4 (H.264 + 48 kHz स्टीरियो AAC, faststart) में जोड़ता है। बिना आवाज़ वाले वीडियो क्लिप में संगीत या वॉयसओवर जोड़ने या मौजूदा ऑडियो को बदलने/मिक्स करने के लिए उपयोग करें। अपने वीडियो का inputVideoUrl और ऑडियो का audioUrl दें। विकल्प: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop)। अधिकतम 30 मिनट। मुफ़्त, बिना AI। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     inputVideoUrl: {
       label: "वीडियो",
       description:

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť audio",
     dynamicTitle: "Spojiť {{count}} klipov",
     description:
-      "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount.",
+      "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     form: {
       title: "Spojiť audio",
       description: "Vlož odkazy na klipy v poradí prehrávania",

@@ -123,8 +123,6 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "इमेज नहीं खुल पाई। यहाँ बनाई या अपलोड की गई इमेज का सटीक imageUrl इस्तेमाल करें।",
-      imageNotStoredHere:
-        "इमेज नहीं खुल सकी: इस चैट में इस ID वाली कोई फ़ाइल सेव नहीं है। यहाँ सेव आपकी इमेज, सबसे नई पहले:\n{{files}}\nइनमें से कोई एक पाथ हूबहू कॉपी करें।",
       notAnImage:
         "यह फ़ाइल PNG, JPEG, WebP, GIF या AVIF इमेज नहीं है, या {{megapixels}} मेगापिक्सेल से बड़ी है।",
       fileTooLarge: "इमेज {{limit}} MB से बड़ी है।",

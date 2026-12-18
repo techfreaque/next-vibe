@@ -17,6 +17,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { collectMediaFailure } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
   AUDIO_CONCAT_MAX_BYTES,
@@ -57,6 +58,7 @@ export class AudioConcatRepository {
     let totalSeconds = 0;
     for (const [index, url] of urls.entries()) {
       const position = index + 1;
+      const loadedMissing = collectMediaFailure();
       const loaded = await loadOwnMediaFile({
         url,
         position,
@@ -64,10 +66,14 @@ export class AudioConcatRepository {
         locale,
         logger,
         logTag: "[AudioConcat]",
+        onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
         return fail({
-          message: t("post.errors.clipUnavailable", { position }),
+          message: loadedMissing.withHint(
+            t("post.errors.clipUnavailable", { position }),
+            locale,
+          ),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }

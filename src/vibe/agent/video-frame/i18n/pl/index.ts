@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitleAt: "Klatka w {{timestamp}}",
     dynamicTitleFirst: "Pierwsza klatka",
     description:
-      "Zapisuje jedną klatkę wideo jako obraz: ostatnią (domyślnie), pierwszą albo klatkę w podanym momencie. Ostatnia klatka posłuży jako klatka startowa następnego klipu generate_video, dzięki czemu połączysz klipy w dłuższą scenę. Przekaż videoUrl: dokładny videoUrl klipu utworzonego tutaj lub przesłanego przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Opcjonalnie position (last, first, timestamp), timestamp (sekundy albo m:ss, np. 14.9 lub 0:14.9) i format (webp domyślnie, png bezstratnie). Za darmo, bez AI. Zwraca imageUrl (do użycia jako frameReferences [{url, role: first}] w generate_video), timestampSeconds, videoDurationSeconds, width i height.",
+      "Zapisuje jedną klatkę wideo jako obraz: ostatnią (domyślnie), pierwszą albo klatkę w podanym momencie. Ostatnia klatka posłuży jako klatka startowa następnego klipu generate_video, dzięki czemu połączysz klipy w dłuższą scenę. Przekaż videoUrl: dokładny videoUrl klipu utworzonego tutaj lub przesłanego przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Opcjonalnie position (last, first, timestamp), timestamp (sekundy albo m:ss, np. 14.9 lub 0:14.9) i format (webp domyślnie, png bezstratnie). Za darmo, bez AI. Zwraca imageUrl (do użycia jako frameReferences [{url, role: first}] w generate_video), timestampSeconds, videoDurationSeconds, width i height. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     videoUrl: {
       label: "Wideo",
       description:

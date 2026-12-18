@@ -59,6 +59,7 @@ import {
   rejectPrivateRemoteMedia,
   rejectUnsupportedImageFormat,
   resolveMediaReference,
+  withStoredFilesHint,
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
@@ -113,6 +114,7 @@ export class DescribeImageRepository {
     const referenceEvidence: {
       failure?: string;
       uploadLookupFailure?: UploadLookupFailure;
+      ownFilePaths?: readonly string[];
     } = {};
     const fileReference = await resolveMediaReference(
       data.fileUrl,
@@ -121,8 +123,9 @@ export class DescribeImageRepository {
       locale,
       {
         caller: DESCRIBE_IMAGE_ALIAS,
-        onFailure: (failure) => {
+        onFailure: (failure, ownFilePaths) => {
           referenceEvidence.failure = failure;
+          referenceEvidence.ownFilePaths = ownFilePaths;
         },
         onUploadLookupFailure: (failure) => {
           referenceEvidence.uploadLookupFailure = failure;
@@ -151,7 +154,11 @@ export class DescribeImageRepository {
       return fail({
         message:
           referenceEvidence.failure === "attachment-no-thread-or-metadata"
-            ? tAgent("media.remoteImageMissing")
+            ? withStoredFilesHint(
+                tAgent("media.remoteImageMissing"),
+                referenceEvidence.ownFilePaths,
+                locale,
+              )
             : t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });

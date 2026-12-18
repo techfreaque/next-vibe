@@ -40,6 +40,7 @@ import {
 import {
   chargeMediaGeneration,
   checkMediaBalance,
+  collectMediaFailure,
   deductMediaCredits,
   keepsExplicitMediaModel,
   resolveMediaReference,
@@ -232,16 +233,20 @@ export class MusicGenerationRepository {
       // so a private-thread URL 404s for them).
       let inputMediaUrl: string | undefined;
       if (data.inputMediaUrl) {
+        const referenceMissing = collectMediaFailure();
         const resolvedReference = await resolveMediaReference(
           data.inputMediaUrl,
           user,
           logger,
           locale,
-          { caller: MUSIC_GEN_ALIAS },
+          { caller: MUSIC_GEN_ALIAS, onFailure: referenceMissing.onFailure },
         );
         if (!resolvedReference) {
           return fail({
-            message: t("post.errors.referenceUnavailable"),
+            message: referenceMissing.withHint(
+              t("post.errors.referenceUnavailable"),
+              locale,
+            ),
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }

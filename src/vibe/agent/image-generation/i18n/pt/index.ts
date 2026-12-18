@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gerar imagem",
     dynamicTitle: "Imagem: {{prompt}}",
     description:
-      "Gere uma imagem a partir de um prompt de texto. Use a ferramenta models com modelType=image para ver os modelos disponíveis e seus recursos. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Passe aspectRatio (por exemplo, 16:9) para gerar uma imagem na horizontal ou na vertical. Você também pode passar inputMediaUrl para gerar uma imagem a partir de outra, usando a URL como referência ou ponto de partida. O resultado inclui imageUrl e informa a largura, a altura e a proporção (outputAspectRatio) reais do arquivo.",
+      "Gere uma imagem a partir de um prompt de texto. Use a ferramenta models com modelType=image para ver os modelos disponíveis e seus recursos. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Passe aspectRatio (por exemplo, 16:9) para gerar uma imagem na horizontal ou na vertical. Você também pode passar inputMediaUrl para gerar uma imagem a partir de outra, usando a URL como referência ou ponto de partida. O resultado inclui imageUrl e informa a largura, a altura e a proporção (outputAspectRatio) reais do arquivo. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     form: {
       title: "Geração de imagens",
       description: "Escreva um prompt para gerar uma imagem",

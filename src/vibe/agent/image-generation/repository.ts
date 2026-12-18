@@ -85,6 +85,7 @@ import {
   keepsExplicitMediaModel,
   parseBase64DataUri,
   resolveMediaReference,
+  withStoredFilesHint,
 } from "../shared/media-generation";
 import {
   providerJobFailures,
@@ -1555,6 +1556,7 @@ export class ImageGenerationRepository {
     model: ImageGenModelOption,
   ): Promise<ResponseType<string>> {
     let referenceFailure = "unclassified";
+    let ownFilePaths: readonly string[] = [];
     const resolved = await resolveMediaReference(
       data.inputMediaUrl ?? "",
       user,
@@ -1562,8 +1564,9 @@ export class ImageGenerationRepository {
       locale,
       {
         caller: IMAGE_GEN_ALIAS,
-        onFailure: (reason) => {
+        onFailure: (reason, storedPaths) => {
           referenceFailure = reason;
+          ownFilePaths = storedPaths ?? [];
         },
       },
     );
@@ -1626,7 +1629,11 @@ export class ImageGenerationRepository {
     return withHttpFailureSource(
       logger,
       fail({
-        message: t("post.errors.referenceUnavailable"),
+        message: withStoredFilesHint(
+          t("post.errors.referenceUnavailable"),
+          ownFilePaths,
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       }),
       "handler-result",
@@ -1635,6 +1642,7 @@ export class ImageGenerationRepository {
         model: data.model ?? null,
         referenceStage: "before-dispatch",
         referenceFailure,
+        storedFilesShown: ownFilePaths.length,
       },
     );
   }

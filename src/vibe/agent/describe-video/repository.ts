@@ -46,6 +46,7 @@ import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
+  collectMediaFailure,
   parseBase64DataUri,
   rejectPrivateRemoteMedia,
   resolveMediaReference,
@@ -111,17 +112,21 @@ export class DescribeVideoRepository {
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
+    const referenceMissing = collectMediaFailure();
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
       logger,
       locale,
-      { caller: DESCRIBE_VIDEO_ALIAS },
+      { caller: DESCRIBE_VIDEO_ALIAS, onFailure: referenceMissing.onFailure },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
       return fail({
-        message: t("post.errors.not_found.description"),
+        message: referenceMissing.withHint(
+          t("post.errors.not_found.description"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

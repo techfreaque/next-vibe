@@ -44,6 +44,7 @@ import {
   parseBase64DataUri,
   rejectPrivateRemoteMedia,
   resolveMediaReference,
+  withStoredFilesHint,
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
@@ -103,6 +104,7 @@ export class DescribeAudioRepository {
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
     let missingUpload = false;
+    let ownFilePaths: readonly string[] = [];
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
@@ -110,8 +112,9 @@ export class DescribeAudioRepository {
       locale,
       {
         caller: DESCRIBE_AUDIO_ALIAS,
-        onFailure: (reason) => {
+        onFailure: (reason, storedPaths) => {
           missingUpload = reason === "unresolved-cortex-upload";
+          ownFilePaths = storedPaths ?? [];
         },
       },
     );
@@ -120,7 +123,11 @@ export class DescribeAudioRepository {
       return fail({
         message: missingUpload
           ? t("post.errors.authenticatedAudioLink")
-          : t("post.errors.not_found.description"),
+          : withStoredFilesHint(
+              t("post.errors.not_found.description"),
+              ownFilePaths,
+              locale,
+            ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Popísať zvuk",
     dynamicTitle: "Počúvam: {{filename}}",
     description:
-      "Vypočuje si zvukový súbor AI modelom, ktorý rozumie zvuku, a vráti písomný popis: čo zaznie, hlasy, hudba, zvuky, k tomu kontrolu kvality (zdusený alebo matný zvuk, skreslenie, šum, artefakty, kliknutia, odseknuté slová) s časovými značkami a verdiktom v jednej vete. Použi ho na kontrolu klipov z prevodu textu na reč predtým, než ich spojíš cez concat_audio. Odovzdaj fileUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu, alebo priamy HTTP(S) odkaz na zvuk. V context napíš, na čo sa zamerať. Účtuje sa podľa ceny tokenov modelu.",
+      "Vypočuje si zvukový súbor AI modelom, ktorý rozumie zvuku, a vráti písomný popis: čo zaznie, hlasy, hudba, zvuky, k tomu kontrolu kvality (zdusený alebo matný zvuk, skreslenie, šum, artefakty, kliknutia, odseknuté slová) s časovými značkami a verdiktom v jednej vete. Použi ho na kontrolu klipov z prevodu textu na reč predtým, než ich spojíš cez concat_audio. Odovzdaj fileUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu, alebo priamy HTTP(S) odkaz na zvuk. V context napíš, na čo sa zamerať. Účtuje sa podľa ceny tokenov modelu. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     fileUrl: {
       label: "URL zvuku",
       description: "Odkaz na zvukový súbor, ktorý sa má vypočuť",

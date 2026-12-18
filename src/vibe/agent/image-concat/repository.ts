@@ -34,6 +34,7 @@ import {
   probeImage,
   resizeToRaw,
 } from "../shared/image-ops";
+import { collectMediaFailure } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
   DEFAULT_IMAGE_CONCAT_BACKGROUND,
@@ -66,7 +67,7 @@ export class ImageConcatRepository {
     const sources: Array<{ bytes: Buffer; size: ImageSize }> = [];
     for (const [index, url] of urls.entries()) {
       const position = index + 1;
-      let referenceFailure = "unavailable";
+      const loadedMissing = collectMediaFailure();
       const loaded = await loadOwnMediaFile({
         url,
         position,
@@ -74,19 +75,24 @@ export class ImageConcatRepository {
         locale,
         logger,
         logTag: LOG_TAG,
-        onFailure: (reason) => {
-          referenceFailure = reason;
-        },
+        onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
         return withRouteFailureSource(
           fail({
-            message: t("post.errors.imageUnavailable", { position }),
+            message: loadedMissing.withHint(
+              t("post.errors.imageUnavailable", { position }),
+              locale,
+            ),
             errorType: ErrorResponseTypes.NOT_FOUND,
           }),
           "handler-result",
           "image-concat-source-unavailable",
-          { position, referenceFailure },
+          {
+            position,
+            referenceFailure: loadedMissing.reason() ?? "unavailable",
+            storedFilesShown: loadedMissing.storedFilesShown(),
+          },
         );
       }
       if (loaded.bytes.length > IMAGE_TOOL_MAX_INPUT_BYTES) {

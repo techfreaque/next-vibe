@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Unisci audio",
     dynamicTitle: "Unisci {{count}} clip",
     description:
-      "Unisce da 2 a 50 clip MP3 in un unico file MP3, nell'ordine indicato. Utile per trasformare più parti di sintesi vocale in un audiolibro o in una storia. Passa audioUrls: i valori audioUrl esatti di clip create qui o caricate da questo utente (file di altri e link esterni vengono rifiutati). Tutte le clip devono avere la stessa frequenza di campionamento e lo stesso numero di canali, come succede sempre con la stessa voce. Gratis. Restituisce audioUrl, durationSeconds e clipCount.",
+      "Unisce da 2 a 50 clip MP3 in un unico file MP3, nell'ordine indicato. Utile per trasformare più parti di sintesi vocale in un audiolibro o in una storia. Passa audioUrls: i valori audioUrl esatti di clip create qui o caricate da questo utente (file di altri e link esterni vengono rifiutati). Tutte le clip devono avere la stessa frequenza di campionamento e lo stesso numero di canali, come succede sempre con la stessa voce. Gratis. Restituisce audioUrl, durationSeconds e clipCount. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     form: {
       title: "Unisci audio",
       description: "Incolla i link delle clip in ordine di riproduzione",

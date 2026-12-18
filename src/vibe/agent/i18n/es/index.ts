@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "El enlace abre una página de inicio de sesión: el archivo no está compartido públicamente. Pide al usuario que active «Cualquier persona con el enlace» o que suba el archivo.",
     pdfInImageTool:
       "Esta herramienta necesita una imagen. Adjunta el PDF al chat para leer el texto o sube una página como imagen para examinarla.",
+    storedFilesHint:
+      "En este chat no hay ningún archivo con ese ID. Tus archivos guardados aquí, del más reciente al más antiguo:\n{{files}}\nCopia una de estas rutas tal cual.",
     unsupportedImageFormat:
       "La imagen es un archivo {{format}} y los modelos de imagen no pueden leerlo. Envíala en PNG, JPEG, GIF o WebP.",
   },

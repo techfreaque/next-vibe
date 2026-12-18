@@ -125,8 +125,6 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Obrázok sa nepodarilo otvoriť. Použi presnú imageUrl obrázka, ktorý si tu vytvoril alebo nahral.",
-      imageNotStoredHere:
-        "Obrázok sa nepodarilo otvoriť: v tomto chate nie je uložený súbor s takým ID. Tvoje obrázky uložené tu, od najnovšieho:\n{{files}}\nSkopíruj presne jednu z týchto ciest.",
       notAnImage:
         "Tento súbor nie je obrázok PNG, JPEG, WebP, GIF ani AVIF, alebo má viac ako {{megapixels}} megapixelov.",
       fileTooLarge: "Obrázok má viac ako {{limit}} MB.",

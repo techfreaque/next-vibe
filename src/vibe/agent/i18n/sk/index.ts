@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "Odkaz otvára prihlasovaciu stránku, takže súbor nie je zdieľaný verejne. Požiadaj používateľa, aby nastavil zdieľanie na „Ktokoľvek s odkazom“ alebo súbor nahral.",
     pdfInImageTool:
       "Tento nástroj pracuje s obrázkami. Priložte PDF k rozhovoru, ak chcete prečítať text. Na analýzu strany ju nahrajte ako obrázok.",
+    storedFilesHint:
+      "V tomto chate nie je uložený súbor s takým ID. Tvoje súbory uložené tu, od najnovšieho:\n{{files}}\nSkopíruj presne jednu z týchto ciest.",
     unsupportedImageFormat:
       "Obrázok je súbor {{format}}, ktorý obrazové modely neprečítajú. Pošlite ho ako PNG, JPEG, GIF alebo WebP.",
   },

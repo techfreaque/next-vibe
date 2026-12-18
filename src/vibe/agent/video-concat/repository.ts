@@ -27,6 +27,7 @@ import {
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
@@ -93,6 +94,7 @@ export class VideoConcatRepository {
     const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
     for (const [index, url] of urls.entries()) {
       const position = index + 1;
+      const loadedMissing = collectMediaFailure();
       const loaded = await loadOwnMediaFile({
         url,
         position,
@@ -104,10 +106,14 @@ export class VideoConcatRepository {
           maxBytes: Math.max(1, VIDEO_CONCAT_MAX_BYTES - totalBytes),
           fetchImpl,
         },
+        onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
         return fail({
-          message: t("post.errors.clipUnavailable", { position }),
+          message: loadedMissing.withHint(
+            t("post.errors.clipUnavailable", { position }),
+            locale,
+          ),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }

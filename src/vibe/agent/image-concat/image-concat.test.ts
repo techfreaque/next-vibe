@@ -342,6 +342,51 @@ describe("concat_image (repository + storage + sharp)", () => {
     }
   }, 60_000);
 
+  it("answers an id never stored in the chat with the caller's stored paths (prod nQggUZqh)", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const invented = urls.blue.replace(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\.[a-z]+$)/,
+      crypto.randomUUID(),
+    );
+    expect(invented).not.toBe(urls.blue);
+    const result = await run({ imageUrls: [urls.red, invented] }, owner.user);
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    const redRef = parseStorageFileRef(urls.red);
+    if (!result.success && redRef) {
+      expect(result.message).toContain(redRef.filename);
+    }
+    expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+      evidence: {
+        position: 2,
+        referenceFailure: "attachment-no-thread-or-metadata",
+        storedFilesShown: expect.any(Number),
+      },
+    });
+  }, 60_000);
+
+  it("never shows another user's files", async () => {
+    if (!stranger) {
+      expect.unreachable("stranger not created");
+    }
+    const invented = urls.blue.replace(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\.[a-z]+$)/,
+      crypto.randomUUID(),
+    );
+    const result = await run({ imageUrls: [invented, urls.red] }, stranger.user);
+    const redRef = parseStorageFileRef(urls.red);
+    if (!result.success && redRef) {
+      expect(result.message).not.toContain(redRef.filename);
+    }
+    expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+      evidence: { storedFilesShown: 0 },
+    });
+  }, 60_000);
+
   it("refuses another user's images", async () => {
     if (!stranger) {
       expect.unreachable("stranger not created");

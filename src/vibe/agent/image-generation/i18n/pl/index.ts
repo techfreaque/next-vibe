@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     title: "Generuj obraz",
     titleShort: "Generuj obraz",
     dynamicTitle: "Obraz: {{prompt}}",
-    description: "Wygeneruj obraz z opisu tekstowego przy użyciu AI",
+    description:
+      "Wygeneruj obraz z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     form: {
       title: "Generowanie obrazu",
       description: "Wpisz opis, aby wygenerować obraz",

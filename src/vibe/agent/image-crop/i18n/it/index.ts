@@ -130,8 +130,6 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Impossibile aprire l'immagine. Usa l'imageUrl esatto di un'immagine creata o caricata qui.",
-      imageNotStoredHere:
-        "Impossibile aprire l’immagine: in questa chat non c’è nessun file con quell’ID. Le tue immagini salvate qui, dalla più recente:\n{{files}}\nCopia esattamente uno di questi percorsi.",
       notAnImage:
         "Questo file non è un'immagine PNG, JPEG, WebP, GIF o AVIF, oppure supera {{megapixels}} megapixel.",
       fileTooLarge: "L'immagine supera {{limit}} MB.",

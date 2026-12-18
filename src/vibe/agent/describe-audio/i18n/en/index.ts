@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Describe Audio",
     dynamicTitle: "Listen: {{filename}}",
     description:
-      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price.",
+      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Audio URL",
       description: "Link of the audio file to listen to",

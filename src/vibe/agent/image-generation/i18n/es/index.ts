@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Generar imagen",
     dynamicTitle: "Imagen: {{prompt}}",
     description:
-      "Generar una imagen de un mensaje de texto. Utilice la herramienta de modelos con modelType =image para ver los modelos disponibles y sus capacidades. Pase el modelo id para seleccionar un modelo específico, o dejar en blanco por defecto del usuario. Pase aspectRatio (por ejemplo 16:9) para la salida del paisaje o retrato. Opcionalmente pasa inputMediaUrl para la generación de imagen a imagen (utiliza el URL como punto de referencia/inicio). Devuelve imageUrl más el ancho real, la altura y outputAspectRatio del archivo.",
+      "Generar una imagen de un mensaje de texto. Utilice la herramienta de modelos con modelType =image para ver los modelos disponibles y sus capacidades. Pase el modelo id para seleccionar un modelo específico, o dejar en blanco por defecto del usuario. Pase aspectRatio (por ejemplo 16:9) para la salida del paisaje o retrato. Opcionalmente pasa inputMediaUrl para la generación de imagen a imagen (utiliza el URL como punto de referencia/inicio). Devuelve imageUrl más el ancho real, la altura y outputAspectRatio del archivo. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     form: {
       title: "Generación de imágenes",
       description: "Ingrese un impulso para generar una imagen",

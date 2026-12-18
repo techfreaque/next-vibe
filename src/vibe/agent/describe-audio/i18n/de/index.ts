@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Audio beschreiben",
     dynamicTitle: "Anhören: {{filename}}",
     description:
-      "Hört eine Audiodatei mit einem audiofähigen KI-Modell an und liefert eine schriftliche Beschreibung: was gesagt wird, Stimmen, Musik, Geräusche, dazu eine Qualitätsprüfung (dumpfer oder matter Klang, Übersteuerung, Rauschen, Artefakte, Klicks, abgeschnittene Wörter) mit Zeitstempeln und einem Urteil in einem Satz. Gut, um Text-zu-Sprache-Clips zu prüfen, bevor du sie mit concat_audio zusammenfügst. Übergib fileUrl: die exakte audioUrl einer Datei, die hier erstellt oder hochgeladen wurde, oder einen direkten HTTP(S)-Audiolink. Mit context sagst du, worauf geachtet werden soll. Abgerechnet zum Tokenpreis des Modells.",
+      "Hört eine Audiodatei mit einem audiofähigen KI-Modell an und liefert eine schriftliche Beschreibung: was gesagt wird, Stimmen, Musik, Geräusche, dazu eine Qualitätsprüfung (dumpfer oder matter Klang, Übersteuerung, Rauschen, Artefakte, Klicks, abgeschnittene Wörter) mit Zeitstempeln und einem Urteil in einem Satz. Gut, um Text-zu-Sprache-Clips zu prüfen, bevor du sie mit concat_audio zusammenfügst. Übergib fileUrl: die exakte audioUrl einer Datei, die hier erstellt oder hochgeladen wurde, oder einen direkten HTTP(S)-Audiolink. Mit context sagst du, worauf geachtet werden soll. Abgerechnet zum Tokenpreis des Modells. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     fileUrl: {
       label: "Audio-URL",
       description: "Link der Audiodatei, die angehört werden soll",

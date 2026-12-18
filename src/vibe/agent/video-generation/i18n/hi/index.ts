@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     titleShort: "वीडियो बनाएँ",
     dynamicTitle: "वीडियो: {{prompt}}",
     description:
-      "टेक्स्ट प्रॉम्प्ट से वीडियो बनाएँ। सभी वीडियो मॉडल और उनकी क्षमताएँ देखने के लिए models टूल (modelType=video) इस्तेमाल करें: supportedDurations (क्लिप की मान्य लंबाई, सेकंड में), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = इमेज-टू-वीडियो सपोर्ट)। वीडियो को दिशा देने के लिए frameReferences दें: role 'first' शुरुआती फ़्रेम तय करता है और role 'last' आख़िरी फ़्रेम। दोनों इमेज URL ही होने चाहिए (सिर्फ़ last_frame सपोर्ट वाले मॉडल पर)। role 'reference' (या कोई role नहीं) गाइड करने वाली इमेज, ऑडियो या वीडियो देता है। जो मॉडल सपोर्ट करते हैं उन पर negativePrompt दें। videoUrl लौटाता है।",
+      "टेक्स्ट प्रॉम्प्ट से वीडियो बनाएँ। सभी वीडियो मॉडल और उनकी क्षमताएँ देखने के लिए models टूल (modelType=video) इस्तेमाल करें: supportedDurations (क्लिप की मान्य लंबाई, सेकंड में), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = इमेज-टू-वीडियो सपोर्ट)। वीडियो को दिशा देने के लिए frameReferences दें: role 'first' शुरुआती फ़्रेम तय करता है और role 'last' आख़िरी फ़्रेम। दोनों इमेज URL ही होने चाहिए (सिर्फ़ last_frame सपोर्ट वाले मॉडल पर)। role 'reference' (या कोई role नहीं) गाइड करने वाली इमेज, ऑडियो या वीडियो देता है। जो मॉडल सपोर्ट करते हैं उन पर negativePrompt दें। videoUrl लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     form: {
       title: "वीडियो जनरेशन",
       description: "वीडियो बनाने के लिए प्रॉम्प्ट लिखें",

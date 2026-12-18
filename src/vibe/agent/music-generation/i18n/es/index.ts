@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Generar música",
     dynamicTitle: "Música: {{prompt}}",
     description:
-      "Genera música de un mensaje de texto. Utilice la herramienta de modelos con modelType =audio para ver los modelos de música disponibles. Pase el modelo id para seleccionar un modelo específico, o dejar en blanco por defecto del usuario. Opcionalmente pasa inputMediaUrl para la transferencia de estilo audio-a-audio. Devuelve audioUrl y durationSeconds.",
+      "Genera música de un mensaje de texto. Utilice la herramienta de modelos con modelType =audio para ver los modelos de música disponibles. Pase el modelo id para seleccionar un modelo específico, o dejar en blanco por defecto del usuario. Opcionalmente pasa inputMediaUrl para la transferencia de estilo audio-a-audio. Devuelve audioUrl y durationSeconds. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     form: {
       title: "Generación de música",
       description: "Ingrese un impulso para generar música",

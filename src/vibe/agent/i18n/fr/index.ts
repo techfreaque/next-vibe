@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
       "Ce lien ouvre une page de connexion : le fichier n’est pas partagé publiquement. Demande à l’utilisateur d’activer « Tous les utilisateurs disposant du lien » ou d’envoyer le fichier.",
     pdfInImageTool:
       "Cet outil analyse des images. Joignez le PDF à la conversation pour en lire le texte, ou importez une page sous forme d’image pour l’examiner.",
+    storedFilesHint:
+      "Aucun fichier avec cet ID n’est enregistré dans ce chat. Vos fichiers enregistrés ici, du plus récent au plus ancien :\n{{files}}\nCopiez l’un de ces chemins à l’identique.",
     unsupportedImageFormat:
       "Cette image est au format {{format}}, que les modèles d’image ne savent pas lire. Envoyez-la en PNG, JPEG, GIF ou WebP.",
   },

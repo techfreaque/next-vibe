@@ -71,6 +71,7 @@ import {
 import {
   chargeMediaGeneration,
   checkMediaBalance,
+  collectMediaFailure,
   deductMediaCredits,
   keepsExplicitMediaModel,
   resolveMediaReference,
@@ -712,12 +713,13 @@ export class VideoGenerationRepository {
       if (data.frameReferences) {
         resolvedFrameReferences = [];
         for (const frame of data.frameReferences) {
+          const frameMissing = collectMediaFailure();
           const resolvedUrl = await resolveMediaReference(
             frame.url,
             user,
             logger,
             locale,
-            { caller: VIDEO_GEN_ALIAS },
+            { caller: VIDEO_GEN_ALIAS, onFailure: frameMissing.onFailure },
           );
           const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
           if (prepared && !prepared.usable) {
@@ -728,11 +730,15 @@ export class VideoGenerationRepository {
             return withHttpFailureSource(
               logger,
               fail({
-                message: t("post.errors.referenceUnavailable"),
+                message: frameMissing.withHint(
+                  t("post.errors.referenceUnavailable"),
+                  locale,
+                ),
                 errorType: ErrorResponseTypes.NOT_FOUND,
               }),
               "handler-result",
               "video-reference-unavailable",
+              { storedFilesShown: frameMissing.storedFilesShown() },
             );
           }
           const resolvedFrame = { ...frame, url };
@@ -758,12 +764,13 @@ export class VideoGenerationRepository {
       }
       let resolvedSeedImageUrl: string | undefined;
       if (seedImageUrl) {
+        const seedMissing = collectMediaFailure();
         const resolvedUrl = await resolveMediaReference(
           seedImageUrl,
           user,
           logger,
           locale,
-          { caller: VIDEO_GEN_ALIAS },
+          { caller: VIDEO_GEN_ALIAS, onFailure: seedMissing.onFailure },
         );
         const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
         if (prepared && !prepared.usable) {
@@ -774,11 +781,15 @@ export class VideoGenerationRepository {
           return withHttpFailureSource(
             logger,
             fail({
-              message: t("post.errors.referenceUnavailable"),
+              message: seedMissing.withHint(
+                t("post.errors.referenceUnavailable"),
+                locale,
+              ),
               errorType: ErrorResponseTypes.NOT_FOUND,
             }),
             "handler-result",
             "video-reference-unavailable",
+            { storedFilesShown: seedMissing.storedFilesShown() },
           );
         }
         resolvedSeedImageUrl = url;

@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     title: "Bild generieren",
     titleShort: "Bild generieren",
     dynamicTitle: "Bild: {{prompt}}",
-    description: "Erstelle ein Bild aus einer Textbeschreibung mit KI",
+    description:
+      "Erstelle ein Bild aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     form: {
       title: "Bildgenerierung",
       description: "Gib eine Beschreibung ein, um ein Bild zu generieren",

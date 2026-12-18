@@ -25,6 +25,7 @@ import {
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
@@ -84,6 +85,7 @@ export class ImageAudioVideoRepository {
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<ImageAudioVideoPostResponseOutput>> {
     const loadStartedAt = performance.now();
+    const imageMissing = collectMediaFailure();
     const image = await loadOwnMediaFile({
       url: data.imageUrl,
       position: 1,
@@ -91,10 +93,14 @@ export class ImageAudioVideoRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      onFailure: imageMissing.onFailure,
     });
     if (!image) {
       return fail({
-        message: t("post.errors.imageUnavailable"),
+        message: imageMissing.withHint(
+          t("post.errors.imageUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -106,6 +112,7 @@ export class ImageAudioVideoRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    const audioMissing = collectMediaFailure();
     const audio = await loadOwnMediaFile({
       url: data.audioUrl,
       position: 2,
@@ -113,10 +120,14 @@ export class ImageAudioVideoRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      onFailure: audioMissing.onFailure,
     });
     if (!audio) {
       return fail({
-        message: t("post.errors.audioUnavailable"),
+        message: audioMissing.withHint(
+          t("post.errors.audioUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

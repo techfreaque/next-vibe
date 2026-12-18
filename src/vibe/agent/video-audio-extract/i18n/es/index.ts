@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Extraer audio",
     dynamicTitle: "Extraer audio en {{format}}",
     description:
-      "Guarda la pista de sonido de un vídeo como archivo de audio. Si la pista es AAC (.m4a) o MP3 (.mp3), se copia tal cual, sin pérdida de calidad; cualquier otro códec se recodifica a AAC .m4a a 192 kbps. Pon format en mp3 si el archivo va a concat_audio (solo une MP3), o en m4a para obtener siempre AAC. Pasa inputVideoUrl: la URL exacta de un vídeo creado o subido aquí (o un enlace https público; los archivos de otras personas se rechazan). Si el vídeo no tiene pista de sonido, devuelve un mensaje claro. Hasta 2 horas de audio y 500 MB de vídeo. Gratis, sin IA. Devuelve audioUrl, durationSeconds, codec, sourceCodec y reencoded.",
+      "Guarda la pista de sonido de un vídeo como archivo de audio. Si la pista es AAC (.m4a) o MP3 (.mp3), se copia tal cual, sin pérdida de calidad; cualquier otro códec se recodifica a AAC .m4a a 192 kbps. Pon format en mp3 si el archivo va a concat_audio (solo une MP3), o en m4a para obtener siempre AAC. Pasa inputVideoUrl: la URL exacta de un vídeo creado o subido aquí (o un enlace https público; los archivos de otras personas se rechazan). Si el vídeo no tiene pista de sonido, devuelve un mensaje claro. Hasta 2 horas de audio y 500 MB de vídeo. Gratis, sin IA. Devuelve audioUrl, durationSeconds, codec, sourceCodec y reencoded. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     inputVideoUrl: {
       label: "Vídeo",
       description:

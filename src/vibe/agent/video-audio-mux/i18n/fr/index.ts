@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Vidéo + Audio",
     titleShort: "Vidéo + Audio",
     description:
-      "Combine un clip vidéo et une piste audio en un seul MP4 (H.264 + AAC stéréo 48 kHz avec faststart). Ajoute de la musique ou une voix off sur des clips muets, ou remplace/mixe l'audio existant. Passe inputVideoUrl et audioUrl de tes propres fichiers. Options : audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max 30 minutes. Gratuit, sans IA.",
+      "Combine un clip vidéo et une piste audio en un seul MP4 (H.264 + AAC stéréo 48 kHz avec faststart). Ajoute de la musique ou une voix off sur des clips muets, ou remplace/mixe l'audio existant. Passe inputVideoUrl et audioUrl de tes propres fichiers. Options : audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max 30 minutes. Gratuit, sans IA. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     inputVideoUrl: {
       label: "Vidéo",
       description:

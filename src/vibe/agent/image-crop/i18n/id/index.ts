@@ -127,8 +127,6 @@ export const translations: typeof enTranslations = {
       },
       imageUnavailable:
         "Gambar tidak bisa dibuka. Pakai imageUrl persis dari gambar yang kamu buat atau unggah di sini.",
-      imageNotStoredHere:
-        "Gambar tidak bisa dibuka: tidak ada file dengan ID itu di chat ini. Gambar Anda yang tersimpan di sini, dari yang terbaru:\n{{files}}\nSalin salah satu path ini persis.",
       notAnImage:
         "File ini bukan gambar PNG, JPEG, WebP, GIF, atau AVIF, atau lebih dari {{megapixels}} megapiksel.",
       fileTooLarge: "Gambar lebih besar dari {{limit}} MB.",

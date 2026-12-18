@@ -24,7 +24,11 @@ import {
   DIRECT_FILE_DEADLINE_MS,
   fetchDirectFile,
 } from "../fetch-url-content/direct-fetch";
-import { parseBase64DataUri, resolveMediaReference } from "./media-generation";
+import {
+  type MediaReferenceFailureHandler,
+  parseBase64DataUri,
+  resolveMediaReference,
+} from "./media-generation";
 
 export interface OwnMediaFile {
   bytes: Buffer;
@@ -58,7 +62,7 @@ export async function loadOwnMediaFile(params: {
    * stored, `ownFilePaths` lists the exact paths of the caller's own files in
    * that thread (newest first), for the tool's answer to the model.
    */
-  onFailure?: (reason: string, ownFilePaths?: readonly string[]) => void;
+  onFailure?: MediaReferenceFailureHandler;
   /** Accept a public https link, downloading at most `maxBytes`. */
   publicUrl?: { maxBytes: number; fetchImpl: typeof globalThis.fetch };
 }): Promise<OwnMediaFile | null> {
@@ -126,8 +130,8 @@ export async function loadOwnMediaFile(params: {
   }
   const reference = await resolveMediaReference(url, user, logger, locale, {
     caller: logTag,
-    onFailure: (reason) => {
-      onFailure?.(reason);
+    onFailure: (reason, ownFilePaths) => {
+      onFailure?.(reason, ownFilePaths);
       logger.info(`${logTag} File not resolvable`, { position, reason });
     },
   });
@@ -161,7 +165,7 @@ async function loadPublicMediaUrl(params: {
    * stored, `ownFilePaths` lists the exact paths of the caller's own files in
    * that thread (newest first), for the tool's answer to the model.
    */
-  onFailure?: (reason: string, ownFilePaths?: readonly string[]) => void;
+  onFailure?: MediaReferenceFailureHandler;
   maxBytes: number;
   fetchImpl: typeof globalThis.fetch;
 }): Promise<OwnMediaFile | null> {

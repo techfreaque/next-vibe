@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
     title: "Generuj muzykę",
     titleShort: "Generuj muzykę",
     dynamicTitle: "Muzyka: {{prompt}}",
-    description: "Wygeneruj muzykę z opisu tekstowego przy użyciu AI",
+    description:
+      "Wygeneruj muzykę z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     form: {
       title: "Generowanie muzyki",
       description: "Wpisz opis, aby wygenerować muzykę",

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "वीडियो ट्रिम",
     dynamicTitle: "{{start}} से {{end}} तक ट्रिम",
     description:
-      "startMs और endMs के साथ मिलीसेकंड सटीकता से वीडियो क्लिप काटें। बिना B-frame वाले H.264 MP4 के कीफ्रेम पर कट होने पर ही स्ट्रीम कॉपी करता है; वरना फ्रेम-सटीक CFR H.264 + 48 kHz स्टीरियो AAC और faststart में री-एनकोड करता है। अपने वीडियो का सटीक inputVideoUrl दें। अधिकतम 30 मिनट। मुफ़्त, बिना AI।",
+      "startMs और endMs के साथ मिलीसेकंड सटीकता से वीडियो क्लिप काटें। बिना B-frame वाले H.264 MP4 के कीफ्रेम पर कट होने पर ही स्ट्रीम कॉपी करता है; वरना फ्रेम-सटीक CFR H.264 + 48 kHz स्टीरियो AAC और faststart में री-एनकोड करता है। अपने वीडियो का सटीक inputVideoUrl दें। अधिकतम 30 मिनट। मुफ़्त, बिना AI। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     inputVideoUrl: {
       label: "वीडियो",
       description:

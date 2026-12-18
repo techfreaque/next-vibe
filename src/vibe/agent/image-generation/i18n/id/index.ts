@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Buat gambar",
     dynamicTitle: "Gambar: {{prompt}}",
     description:
-      "Buat gambar dari prompt teks. Gunakan alat models dengan modelType=image untuk melihat model dan kemampuannya. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai bawaan pengguna. Tentukan aspectRatio, misalnya 16:9, untuk gambar mendatar atau tegak. Untuk membuat gambar dari gambar lain, isi inputMediaUrl dengan URL gambar acuan. Hasilnya mencakup imageUrl serta width, height, dan outputAspectRatio yang sebenarnya.",
+      "Buat gambar dari prompt teks. Gunakan alat models dengan modelType=image untuk melihat model dan kemampuannya. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai bawaan pengguna. Tentukan aspectRatio, misalnya 16:9, untuk gambar mendatar atau tegak. Untuk membuat gambar dari gambar lain, isi inputMediaUrl dengan URL gambar acuan. Hasilnya mencakup imageUrl serta width, height, dan outputAspectRatio yang sebenarnya. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     form: {
       title: "Pembuatan gambar",
       description: "Masukkan prompt untuk membuat gambar",

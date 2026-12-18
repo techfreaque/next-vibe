@@ -31,6 +31,7 @@ import {
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import { formatTrimMs } from "../video-trim/plan";
@@ -100,6 +101,7 @@ export class AudioTrimRepository {
     }
 
     const loadStartedAt = performance.now();
+    const loadedMissing = collectMediaFailure();
     const loaded = await loadOwnMediaFile({
       url: data.inputAudioUrl,
       position: 1,
@@ -111,10 +113,14 @@ export class AudioTrimRepository {
         maxBytes: AUDIO_TRIM_MAX_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       },
+      onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
       return fail({
-        message: t("post.errors.audioUnavailable"),
+        message: loadedMissing.withHint(
+          t("post.errors.audioUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

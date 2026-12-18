@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Décrire un audio",
     dynamicTitle: "Écoute : {{filename}}",
     description:
-      "Fait écouter un fichier audio à un modèle d'IA capable de traiter le son et renvoie une description écrite : ce qui est dit, les voix, la musique, les bruits, plus un contrôle qualité (son étouffé ou terne, saturation, souffle, artefacts, clics, mots coupés) avec horodatages et un verdict en une phrase. Sert à vérifier des clips de synthèse vocale avant de les assembler avec concat_audio. Passe fileUrl : l'audioUrl exacte d'un fichier créé ou importé ici, ou un lien audio HTTP(S) direct. Indique dans context ce qu'il faut écouter. Facturé au prix des tokens du modèle.",
+      "Fait écouter un fichier audio à un modèle d'IA capable de traiter le son et renvoie une description écrite : ce qui est dit, les voix, la musique, les bruits, plus un contrôle qualité (son étouffé ou terne, saturation, souffle, artefacts, clics, mots coupés) avec horodatages et un verdict en une phrase. Sert à vérifier des clips de synthèse vocale avant de les assembler avec concat_audio. Passe fileUrl : l'audioUrl exacte d'un fichier créé ou importé ici, ou un lien audio HTTP(S) direct. Indique dans context ce qu'il faut écouter. Facturé au prix des tokens du modèle. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     fileUrl: {
       label: "URL de l'audio",
       description: "Lien du fichier audio à écouter",

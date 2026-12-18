@@ -27,7 +27,8 @@ export const translations: typeof enTranslations = {
     title: "Video generieren",
     titleShort: "Video generieren",
     dynamicTitle: "Video: {{prompt}}",
-    description: "Generiere ein Video aus einer Textbeschreibung mit KI",
+    description:
+      "Generiere ein Video aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     form: {
       title: "Videogenerierung",
       description: "Gib eine Beschreibung ein, um ein Video zu generieren",

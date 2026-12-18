@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gerar vídeo",
     dynamicTitle: "Vídeo: {{prompt}}",
     description:
-      "Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl.",
+      "Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     form: {
       title: "Geração de vídeo",
       description: "Digite um prompt para gerar um vídeo",

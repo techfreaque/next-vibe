@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Video + Audio Mux",
     titleShort: "Video + Audio",
     description:
-      "Menggabungkan satu klip video dan satu trek audio menjadi satu MP4 (H.264 + AAC stereo 48 kHz dengan faststart). Gunakan untuk menambahkan musik atau narasi pada klip bisu, atau mengganti/mencampur audio video asli. Masukkan inputVideoUrl dan audioUrl milik Anda. Opsi: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Maks. 30 menit. Gratis, tanpa AI.",
+      "Menggabungkan satu klip video dan satu trek audio menjadi satu MP4 (H.264 + AAC stereo 48 kHz dengan faststart). Gunakan untuk menambahkan musik atau narasi pada klip bisu, atau mengganti/mencampur audio video asli. Masukkan inputVideoUrl dan audioUrl milik Anda. Opsi: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Maks. 30 menit. Gratis, tanpa AI. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     inputVideoUrl: {
       label: "Video",
       description:

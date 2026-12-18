@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Zachowaj media w Cortex",
     titleShort: "Zachowaj w Cortex",
     description:
-      "Zachowuje wygenerowany lub wgrany plik na stałe. /gens/ i /uploads/ to automatyczne kolekcje powiązane z czatami: usunięcie czatu usuwa też jego media. To narzędzie zapisuje niezależną kopię pliku i tworzy plik Cortex, który ją pokazuje (domyślny folder /documents/media/). Późniejsze usunięcie czatu nie rusza kopii. Przekaż source: ścieżkę /gens/ lub /uploads/ z cortex-list albo dokładny URL zapisanego pliku (imageUrl, audioUrl, videoUrl) utworzonego lub wgranego tutaj. Opcjonalnie path: gdzie trafi plik Cortex, w /documents/ lub /memories/, z końcówką .md. Opcjonalnie title. Niedostępne w czatach incognito. Zwraca path i mediaUrl (mediaUrl możesz podać innym narzędziom do mediów).",
+      "Zachowuje wygenerowany lub wgrany plik na stałe. /gens/ i /uploads/ to automatyczne kolekcje powiązane z czatami: usunięcie czatu usuwa też jego media. To narzędzie zapisuje niezależną kopię pliku i tworzy plik Cortex, który ją pokazuje (domyślny folder /documents/media/). Późniejsze usunięcie czatu nie rusza kopii. Przekaż source: ścieżkę /gens/ lub /uploads/ z cortex-list albo dokładny URL zapisanego pliku (imageUrl, audioUrl, videoUrl) utworzonego lub wgranego tutaj. Opcjonalnie path: gdzie trafi plik Cortex, w /documents/ lub /memories/, z końcówką .md. Opcjonalnie title. Niedostępne w czatach incognito. Zwraca path i mediaUrl (mediaUrl możesz podać innym narzędziom do mediów). Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     dynamicTitle: "Zapisano w {{path}}",
     status: {
       loading: "Zapisuję...",

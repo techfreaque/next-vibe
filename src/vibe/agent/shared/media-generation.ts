@@ -8,7 +8,10 @@ import "server-only";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import {
+  toTranslatedKey,
+  type TranslatedKeyType,
+} from "next-vibe/core/i18n/core/scoped-translation";
 import {
   ErrorResponseTypes,
   fail,
@@ -80,6 +83,59 @@ const BASE64_DATA_URI =
  * The data URI is for the provider request only. Never put it into a tool
  * result, prompt text or persisted message.
  */
+/** Why a media reference failed; see resolveMediaReference's onFailure. */
+export type MediaReferenceFailureHandler = (
+  reason: string,
+  ownFilePaths?: readonly string[],
+) => void;
+
+/**
+ * A media tool's "file not available" answer, plus the exact paths of the
+ * caller's own files in that chat when the link named a file id that is not
+ * stored there. The model's next call then copies a real path instead of
+ * guessing another id (prod nQggUZqhZt5Gu3kb 2026-12-18: crop_image).
+ */
+export function withStoredFilesHint(
+  message: TranslatedKeyType,
+  ownFilePaths: readonly string[] | undefined,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  if (!ownFilePaths || ownFilePaths.length === 0) {
+    return message;
+  }
+  const { t } = agentScopedTranslation.scopedT(locale);
+  return toTranslatedKey(
+    `${message} ${t("media.storedFilesHint", { files: ownFilePaths.join("\n") })}`,
+  );
+}
+
+/**
+ * Collects why a media reference failed, for a tool that answers the model:
+ * pass `onFailure` to the resolver, then build the answer with `withHint`.
+ */
+export function collectMediaFailure(): {
+  onFailure: MediaReferenceFailureHandler;
+  reason: () => string | null;
+  storedFilesShown: () => number;
+  withHint: (
+    message: TranslatedKeyType,
+    locale: CountryLanguage,
+  ) => TranslatedKeyType;
+} {
+  let failureReason: string | null = null;
+  let storedPaths: readonly string[] = [];
+  return {
+    onFailure: (reason, ownFilePaths) => {
+      failureReason = reason;
+      storedPaths = ownFilePaths ?? [];
+    },
+    reason: () => failureReason,
+    storedFilesShown: () => storedPaths.length,
+    withHint: (message, locale) =>
+      withStoredFilesHint(message, storedPaths, locale),
+  };
+}
+
 export async function resolveMediaReference(
   url: string,
   user: JwtPayloadType,
@@ -88,10 +144,15 @@ export async function resolveMediaReference(
   options?:
     | {
         caller: string;
-        onFailure?: (reason: string) => void;
+        /**
+         * `ownFilePaths`: for a link to a file id not stored in that chat, the
+         * exact paths of the caller's own files there (newest first). Pass
+         * them to {@link withStoredFilesHint} for the tool's answer.
+         */
+        onFailure?: MediaReferenceFailureHandler;
         onUploadLookupFailure?: (reason: UploadLookupFailure) => void;
       }
-    | ((reason: string) => void),
+    | MediaReferenceFailureHandler,
 ): Promise<string | null> {
   const caller =
     typeof options === "object" ? options.caller : "resolve-media-reference";
@@ -145,7 +206,10 @@ export async function resolveMediaReference(
       caller,
     );
     if (file.buffer.length === 0) {
-      onFailure?.(file.failure ?? "attachment-content-empty");
+      onFailure?.(
+        file.failure ?? "attachment-content-empty",
+        file.ownFilePaths,
+      );
       return null;
     }
     const mimeType =

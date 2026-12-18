@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Estrai audio",
     dynamicTitle: "Estrai audio in {{format}}",
     description:
-      "Salva la traccia audio di un video come file audio. Una traccia AAC (.m4a) o MP3 (.mp3) viene copiata così com'è, senza perdita di qualità; ogni altro codec viene ricodificato in AAC .m4a a 192 kbps. Imposta format su mp3 se il file va poi in concat_audio (unisce solo MP3), oppure su m4a per avere sempre AAC. Passa inputVideoUrl: l'URL esatto di un video creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Se il video non ha una traccia audio, lo strumento lo dice chiaramente. Fino a 2 ore di audio e 500 MB di video. Gratis, senza IA. Restituisce audioUrl, durationSeconds, codec, sourceCodec e reencoded.",
+      "Salva la traccia audio di un video come file audio. Una traccia AAC (.m4a) o MP3 (.mp3) viene copiata così com'è, senza perdita di qualità; ogni altro codec viene ricodificato in AAC .m4a a 192 kbps. Imposta format su mp3 se il file va poi in concat_audio (unisce solo MP3), oppure su m4a per avere sempre AAC. Passa inputVideoUrl: l'URL esatto di un video creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Se il video non ha una traccia audio, lo strumento lo dice chiaramente. Fino a 2 ore di audio e 500 MB di video. Gratis, senza IA. Restituisce audioUrl, durationSeconds, codec, sourceCodec e reencoded. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     inputVideoUrl: {
       label: "Video",
       description:

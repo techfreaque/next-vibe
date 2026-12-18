@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler l'audio",
     dynamicTitle: "Assembler {{count}} clips",
     description:
-      "Assemble 2 à 50 clips MP3 en un seul fichier MP3, dans l'ordre donné. Pratique pour réunir plusieurs passages de synthèse vocale en un livre audio ou une histoire. Passe audioUrls : les valeurs audioUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Tous les clips doivent avoir la même fréquence d'échantillonnage et le même nombre de canaux, ce qui est toujours le cas avec une même voix. Gratuit. Renvoie audioUrl, durationSeconds et clipCount.",
+      "Assemble 2 à 50 clips MP3 en un seul fichier MP3, dans l'ordre donné. Pratique pour réunir plusieurs passages de synthèse vocale en un livre audio ou une histoire. Passe audioUrls : les valeurs audioUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Tous les clips doivent avoir la même fréquence d'échantillonnage et le même nombre de canaux, ce qui est toujours le cas avec une même voix. Gratuit. Renvoie audioUrl, durationSeconds et clipCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     form: {
       title: "Assembler l'audio",
       description: "Colle les liens des clips dans l'ordre de lecture",

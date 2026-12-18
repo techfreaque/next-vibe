@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Vytvoriť hudbu",
     dynamicTitle: "Hudba: {{prompt}}",
     description:
-      "Vytvorí hudbu podľa textového zadania. Dostupné modely nájdeš v nástroji models s parametrom modelType=audio. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Ak chceš preniesť štýl z inej nahrávky, zadaj jej adresu do inputMediaUrl. Výsledok obsahuje audioUrl a durationSeconds.",
+      "Vytvorí hudbu podľa textového zadania. Dostupné modely nájdeš v nástroji models s parametrom modelType=audio. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Ak chceš preniesť štýl z inej nahrávky, zadaj jej adresu do inputMediaUrl. Výsledok obsahuje audioUrl a durationSeconds. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     form: {
       title: "Tvorba hudby",
       description: "Zadaj, akú hudbu chceš vytvoriť.",

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Ver imagen",
     titleShort: "Ver imagen",
     description:
-      "Busque y muestre una imagen previamente capturada por su almacenamiento URL. Utilice esto para reexaminar una captura de pantalla o imagen desde un giro anterior.",
+      "Busque y muestre una imagen previamente capturada por su almacenamiento URL. Utilice esto para reexaminar una captura de pantalla o imagen desde un giro anterior. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     dynamicTitle: "Vista: {{url}}",
     url: {
       label: "Imagen URL",

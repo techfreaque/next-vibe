@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Extraire l'audio",
     dynamicTitle: "Extraire l'audio en {{format}}",
     description:
-      "Enregistre la piste son d'une vidéo dans un fichier audio. Une piste AAC (.m4a) ou MP3 (.mp3) est copiée telle quelle, sans perte de qualité ; tout autre codec est réencodé en AAC .m4a à 192 kbit/s. Mets format sur mp3 si le fichier part ensuite dans concat_audio (qui n'assemble que du MP3), ou sur m4a pour toujours obtenir de l'AAC. Passe inputVideoUrl : l'URL exacte d'une vidéo créée ou importée ici (ou un lien https public ; les fichiers d'autres personnes sont refusés). Si la vidéo n'a pas de piste son, l'outil le dit clairement. Jusqu'à 2 heures d'audio et 500 Mo de vidéo. Gratuit, sans IA. Renvoie audioUrl, durationSeconds, codec, sourceCodec et reencoded.",
+      "Enregistre la piste son d'une vidéo dans un fichier audio. Une piste AAC (.m4a) ou MP3 (.mp3) est copiée telle quelle, sans perte de qualité ; tout autre codec est réencodé en AAC .m4a à 192 kbit/s. Mets format sur mp3 si le fichier part ensuite dans concat_audio (qui n'assemble que du MP3), ou sur m4a pour toujours obtenir de l'AAC. Passe inputVideoUrl : l'URL exacte d'une vidéo créée ou importée ici (ou un lien https public ; les fichiers d'autres personnes sont refusés). Si la vidéo n'a pas de piste son, l'outil le dit clairement. Jusqu'à 2 heures d'audio et 500 Mo de vidéo. Gratuit, sans IA. Renvoie audioUrl, durationSeconds, codec, sourceCodec et reencoded. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     inputVideoUrl: {
       label: "Vidéo",
       description:

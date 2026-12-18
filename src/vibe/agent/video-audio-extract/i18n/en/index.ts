@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Extract Audio",
     dynamicTitle: "Extract audio as {{format}}",
     description:
-      "Save the sound track of a video as an audio file. Keeps the original track by stream copy when it is AAC (.m4a) or MP3 (.mp3); any other codec is re-encoded to 192 kbps AAC .m4a. Set format to mp3 when the file goes into concat_audio (it joins MP3 only), or m4a to always get AAC. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Fails with a clear message when the video has no sound track. Up to 2 hours of audio, 500 MB of video. Free, no AI. Returns audioUrl, durationSeconds, codec, sourceCodec and reencoded.",
+      "Save the sound track of a video as an audio file. Keeps the original track by stream copy when it is AAC (.m4a) or MP3 (.mp3); any other codec is re-encoded to 192 kbps AAC .m4a. Set format to mp3 when the file goes into concat_audio (it joins MP3 only), or m4a to always get AAC. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Fails with a clear message when the video has no sound track. Up to 2 hours of audio, 500 MB of video. Free, no AI. Returns audioUrl, durationSeconds, codec, sourceCodec and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     inputVideoUrl: {
       label: "Video",
       description:

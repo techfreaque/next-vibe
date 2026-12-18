@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Bild anzeigen",
     titleShort: "Bild anzeigen",
     description:
-      "Ruft ein zuvor aufgenommenes Bild über seine Speicher-URL ab. Verwende dies, um einen Screenshot oder ein Bild aus einem früheren Gesprächsschritt erneut zu untersuchen.",
+      "Ruft ein zuvor aufgenommenes Bild über seine Speicher-URL ab. Verwende dies, um einen Screenshot oder ein Bild aus einem früheren Gesprächsschritt erneut zu untersuchen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     dynamicTitle: "Anzeigen: {{url}}",
     url: {
       label: "Bild-URL",

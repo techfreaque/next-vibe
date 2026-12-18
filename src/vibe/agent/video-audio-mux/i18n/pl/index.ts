@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Połącz wideo + audio",
     titleShort: "Wideo + Audio",
     description:
-      "Łączy klip wideo ze ścieżką audio w jeden plik MP4 (H.264 + 48 kHz stereo AAC z faststart). Idealne do dodania muzyki lub lektora do niemych klipów albo podmiany/miksowania dźwięku. Przekaż inputVideoUrl i audioUrl własnych plików. Opcjonalnie audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4) i audioFit (trim/loop). Maks. 30 minut. Za darmo, bez AI.",
+      "Łączy klip wideo ze ścieżką audio w jeden plik MP4 (H.264 + 48 kHz stereo AAC z faststart). Idealne do dodania muzyki lub lektora do niemych klipów albo podmiany/miksowania dźwięku. Przekaż inputVideoUrl i audioUrl własnych plików. Opcjonalnie audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4) i audioFit (trim/loop). Maks. 30 minut. Za darmo, bez AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     inputVideoUrl: {
       label: "Wideo",
       description: "Link do twojego klipu wideo: pliku z czatów lub studia.",

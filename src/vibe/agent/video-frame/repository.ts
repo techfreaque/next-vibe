@@ -31,6 +31,7 @@ import {
   IMAGE_OUTPUT_MIME,
 } from "../shared/image-format";
 import { encodeImage, openImage } from "../shared/image-ops";
+import { collectMediaFailure } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import { VIDEO_FRAME_MAX_BYTES } from "./constants";
 import type {
@@ -102,6 +103,7 @@ export class VideoFrameRepository {
       });
     }
 
+    const loadedMissing = collectMediaFailure();
     const loaded = await loadOwnMediaFile({
       url: data.videoUrl,
       position: 1,
@@ -113,10 +115,14 @@ export class VideoFrameRepository {
         maxBytes: VIDEO_FRAME_MAX_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       },
+      onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
       return fail({
-        message: t("post.errors.videoUnavailable"),
+        message: loadedMissing.withHint(
+          t("post.errors.videoUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

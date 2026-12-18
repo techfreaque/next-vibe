@@ -27,6 +27,7 @@ import {
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
@@ -83,6 +84,7 @@ export class VideoAudioMuxRepository {
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<VideoAudioMuxPostResponseOutput>> {
     const loadStartedAt = performance.now();
+    const videoMissing = collectMediaFailure();
     const video = await loadOwnMediaFile({
       url: data.inputVideoUrl,
       position: 1,
@@ -94,10 +96,14 @@ export class VideoAudioMuxRepository {
         maxBytes: VIDEO_AUDIO_MUX_MAX_VIDEO_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       },
+      onFailure: videoMissing.onFailure,
     });
     if (!video) {
       return fail({
-        message: t("post.errors.videoUnavailable"),
+        message: videoMissing.withHint(
+          t("post.errors.videoUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -113,6 +119,7 @@ export class VideoAudioMuxRepository {
       });
     }
 
+    const audioMissing = collectMediaFailure();
     const audio = await loadOwnMediaFile({
       url: data.audioUrl,
       position: 2,
@@ -124,10 +131,14 @@ export class VideoAudioMuxRepository {
         maxBytes: VIDEO_AUDIO_MUX_MAX_AUDIO_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       },
+      onFailure: audioMissing.onFailure,
     });
     if (!audio) {
       return fail({
-        message: t("post.errors.audioUnavailable"),
+        message: audioMissing.withHint(
+          t("post.errors.audioUnavailable"),
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
