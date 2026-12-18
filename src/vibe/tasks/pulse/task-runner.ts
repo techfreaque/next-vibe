@@ -19,6 +19,30 @@ import type { TaskRunner } from "../unified-runner/types";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { RunningTaskRegistry } from "../watchdog/registry";
 
+/**
+ * Second within the minute at which pulses fire. Host CPU steal on our VMs
+ * comes in bursts in the first seconds of every minute (measured 2026-12-18
+ * per second on both nodes: 12-47% steal at :00-:07, 1-8% in between), and
+ * the steal-driven event-loop lag rows cluster there (PFr4sU7LMmsyfvlB at
+ * 15:00:03, mHYMrlsI6zWIBITU at 15:00:02). A pulse that drifted onto the
+ * minute mark ran every due task inside that burst. Cron schedules have
+ * minute resolution, so firing mid-minute changes no due time.
+ */
+export const PULSE_SECOND_OFFSET_MS = 30_000;
+
+const MINUTE_MS = 60_000;
+
+/**
+ * Wait from `nowMs` to the next pulse: at least `intervalMs - 1 minute` away,
+ * landing on PULSE_SECOND_OFFSET_MS within its minute.
+ */
+export function msUntilNextPulse(nowMs: number, intervalMs: number): number {
+  const earliest = nowMs + Math.max(0, intervalMs - MINUTE_MS);
+  const intoMinute =
+    (((earliest - PULSE_SECOND_OFFSET_MS) % MINUTE_MS) + MINUTE_MS) % MINUTE_MS;
+  return earliest - nowMs + (MINUTE_MS - intoMinute);
+}
+
 function yieldToEventLoop(): Promise<void> {
   return new Promise<void>((resolve) => {
     setImmediate(resolve);
@@ -176,7 +200,10 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
           signal.removeEventListener("abort", finish);
           resolve();
         };
-        const timeout = setTimeout(finish, PULSE_INTERVAL);
+        const timeout = setTimeout(
+          finish,
+          msUntilNextPulse(Date.now(), PULSE_INTERVAL),
+        );
         signal.addEventListener("abort", finish, { once: true });
       });
     }

@@ -61,3 +61,29 @@ describe("task runners startup index and pulse warmup", () => {
     ).toBeNull();
   });
 });
+
+describe("pulse timing", () => {
+  it("fires mid-minute, away from the minute-mark steal bursts", async () => {
+    const { msUntilNextPulse, PULSE_SECOND_OFFSET_MS } =
+      await import("./task-runner");
+    const minute = Date.UTC(2026, 11, 18, 15, 0, 0);
+    const firesAt = (now: number, interval: number): number =>
+      now + msUntilNextPulse(now, interval);
+    // A pulse that ended at :31 waits for :30 of the next minute.
+    expect(firesAt(minute + 31_000, 60_000)).toBe(
+      minute + 60_000 + PULSE_SECOND_OFFSET_MS,
+    );
+    // A pulse that drifted onto the minute mark moves to :30 of that minute.
+    expect(firesAt(minute + 2_000, 60_000)).toBe(
+      minute + PULSE_SECOND_OFFSET_MS,
+    );
+    // Exactly on the slot: the next slot, never zero wait.
+    expect(firesAt(minute + PULSE_SECOND_OFFSET_MS, 60_000)).toBe(
+      minute + 60_000 + PULSE_SECOND_OFFSET_MS,
+    );
+    // A 5-minute pulse interval keeps its spacing and the offset.
+    expect(firesAt(minute + 31_000, 300_000)).toBe(
+      minute + 300_000 + PULSE_SECOND_OFFSET_MS,
+    );
+  });
+});
