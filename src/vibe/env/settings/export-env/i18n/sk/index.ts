@@ -65,6 +65,11 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Nastal konflikt",
       },
+      productionBuild: {
+        title: "Nedostupné v produkčnom builde",
+        description:
+          "Exportuj súbor env na svojej vývojovej inštancii. Produkčný server nikdy nevydá vlastné tajomstvá.",
+      },
     },
   },
 };

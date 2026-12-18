@@ -23,6 +23,14 @@ import type { EndpointAccessResult, PlatformAccessResult } from "./types";
  */
 export interface EndpointAccessOptions {
   clientRoute?: boolean;
+  /**
+   * The call arrived from a connected peer instance (execute-tool inbound).
+   * On a production build such a call reaches a dev-only (PRODUCTION_OFF)
+   * endpoint only as an AI tool call, whatever the vibe mode: the vibe-mode
+   * gate in checkPlatformAccess is the main switch, this is the floor when an
+   * instance runs a production build outside cloud mode.
+   */
+  remoteInbound?: boolean;
 }
 
 interface IPermissionsRegistry {
@@ -245,6 +253,26 @@ class PermissionsRegistry implements IPermissionsRegistry {
           cause: "platformDenied",
           platform,
           reason: platformAccess.reason ?? "platformExcluded",
+        },
+      };
+    }
+
+    if (
+      options !== undefined &&
+      Object.hasOwn(options, "remoteInbound") &&
+      options.remoteInbound === true &&
+      platform !== Platform.AI &&
+      envClient.NODE_ENV === Environment.PRODUCTION &&
+      filterPlatformMarkers(endpoint.allowedRoles).includes(
+        PlatformMarker.PRODUCTION_OFF,
+      )
+    ) {
+      return {
+        allowed: false,
+        denial: {
+          cause: "platformDenied",
+          platform,
+          reason: "productionDisabled",
         },
       };
     }

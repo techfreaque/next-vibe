@@ -53,6 +53,11 @@ export const translations: typeof enTranslations = {
         title: "टकराव",
         description: "टकराव हुआ",
       },
+      productionBuild: {
+        title: "प्रोडक्शन बिल्ड पर उपलब्ध नहीं",
+        description:
+          "env फ़ाइल अपने डेवलपमेंट इंस्टेंस से एक्सपोर्ट करें। प्रोडक्शन सर्वर अपने सीक्रेट्स कभी नहीं देता।",
+      },
       network: {
         title: "नेटवर्क एरर",
         description: "नेटवर्क एरर हुआ",

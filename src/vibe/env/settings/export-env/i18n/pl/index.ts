@@ -65,6 +65,11 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Wystąpił konflikt",
       },
+      productionBuild: {
+        title: "Niedostępne w buildzie produkcyjnym",
+        description:
+          "Wyeksportuj plik env na swojej instancji deweloperskiej. Serwer produkcyjny nigdy nie wydaje własnych sekretów.",
+      },
     },
   },
 };

@@ -330,6 +330,13 @@ export interface ToolExecutionContext {
    * this side; this names the instance behind it for audit rows.
    */
   remoteOriginInstanceId?: string;
+  /**
+   * True for every call a connected peer dispatched here (execute-tool
+   * inbound), set by the receiver itself, never taken from the wire. The
+   * permission gate keeps dev-only endpoints out of reach of such calls on
+   * production builds (see EndpointAccessOptions.remoteInbound).
+   */
+  remoteInbound?: boolean;
   /** Active connection verified against the authenticated user. */
   remoteConnectionId?: string;
   /** Authenticated inbound HTTP dispatch, including peers without an origin header. */

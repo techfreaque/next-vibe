@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { coreEnv } from "../../../core/env";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -25,6 +26,7 @@ import {
   isEncryptedValue,
   loadOrCreateKey,
 } from "../../env-crypto";
+import { Environment } from "../../env-util";
 import type { ExportEnvResponseOutput } from "./definition";
 import type { ExportEnvT } from "./i18n";
 
@@ -68,6 +70,17 @@ export class ExportEnvRepository {
     logger: EndpointLogger,
     t: ExportEnvT,
   ): Promise<ResponseType<ExportEnvResponseOutput>> {
+    // The export decrypts every secret in the process's own .env. It exists
+    // to carry a development setup to a server; on a production build it
+    // would hand out that server's live secrets (an admin session or a
+    // connected peer on a non-cloud production instance reached it).
+    if (coreEnv.NODE_ENV === Environment.PRODUCTION) {
+      logger.warn("[Export env] Refused on a production build");
+      return fail({
+        message: t("get.errors.productionBuild.description"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     try {
       logger.debug("Generating production env export");
 

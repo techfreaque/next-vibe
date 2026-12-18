@@ -315,16 +315,19 @@ function authorizeHandlerUser<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   user: JwtPayloadType,
   platform: Platform,
+  remoteInbound: boolean,
 ): HandlerAccess<InferJwtPayloadTypeFromRoles<TEndpoint["allowedRoles"]>>;
 function authorizeHandlerUser(
   endpoint: CreateApiEndpointAny,
   user: JwtPayloadType,
   platform: Platform,
+  remoteInbound: boolean,
 ): HandlerAccess<JwtPayloadType> {
   const access = permissionsRegistry.validateEndpointAccess(
     endpoint,
     user,
     platform,
+    { remoteInbound },
   );
   return access.allowed ? { allowed: true, user } : access;
 }
@@ -434,6 +437,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       endpoint,
       requestUser,
       platform,
+      toolExecutionContext.remoteInbound === true,
     );
 
     if (!accessValidation.allowed) {

@@ -66,6 +66,11 @@ export const translations: typeof enTranslations = {
         title: "Conflicto",
         description: "Se produjo un conflicto",
       },
+      productionBuild: {
+        title: "No disponible en una build de producción",
+        description:
+          "Exporta el archivo env desde tu instancia de desarrollo. Un servidor de producción nunca entrega sus propios secretos.",
+      },
     },
   },
 };

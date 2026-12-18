@@ -180,6 +180,9 @@ describe("RouteExecuteRepository remote handlers", () => {
     // Receiver runs the tool LOCALLY — never re-dispatch to another instance.
     expect(execData.toolName).toBe("bash");
     expect(execData.instanceId).toBeUndefined();
+    // The receiver marks every peer call itself, so the permission gate can
+    // keep dev-only endpoints away from it on production builds.
+    expect(executeSpy.mock.calls[0]![5].remoteInbound).toBe(true);
 
     // Result relayed via emitter — broadcastToAll called with user channel
     expect(broadcastToAll).toHaveBeenCalledTimes(1);

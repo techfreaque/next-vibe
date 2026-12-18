@@ -65,6 +65,11 @@ export const translations: typeof enTranslations = {
         title: "Konflik",
         description: "Terjadi konflik",
       },
+      productionBuild: {
+        title: "Tidak tersedia di build produksi",
+        description:
+          "Ekspor file env dari instance pengembanganmu. Server produksi tidak pernah membagikan rahasianya sendiri.",
+      },
     },
   },
 };

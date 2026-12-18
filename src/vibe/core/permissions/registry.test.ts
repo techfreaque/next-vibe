@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import summaryDefinitions from "@/users/summary/definition";
 
+import { Environment, VibeMode } from "../../env/env-util";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import {
   filterUserPermissionRoles,
@@ -9,6 +10,7 @@ import {
   type UserRoleValue,
 } from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
+import { coreClientEnv } from "../env-client";
 import { type EndpointAccessOptions, permissionsRegistry } from "./registry";
 
 describe("Cron access for web-disabled endpoints", () => {
@@ -117,5 +119,96 @@ describe("role checks require an own roles array", () => {
   it("filterUserPermissionRoles yields nothing for a string", () => {
     const roles = JSON.parse(JSON.stringify(UserRole.ADMIN)) as UserRoleValue[];
     expect(filterUserPermissionRoles(roles)).toEqual([]);
+  });
+});
+
+/**
+ * 2026-12-18 hardening: an instance running a production build outside cloud
+ * mode still kept dev-only tools (database sql, cluster init, setup) reachable
+ * by a connected peer's CLI/MCP call. Inbound peer calls reach them only as AI
+ * tool calls on production builds.
+ */
+describe("dev-only endpoints for inbound peer calls", () => {
+  const admin: JwtPayloadType = {
+    isPublic: false,
+    id: "6f1d8a52-6b4c-4a35-9a0e-0d6c3c0f7a11",
+    leadId: "0b8a4f3e-1c2d-4e5f-8a9b-7c6d5e4f3a21",
+    roles: [UserRole.ADMIN],
+  };
+  const devOnly = {
+    allowedRoles: [
+      UserRole.ADMIN,
+      UserRole.CLI_AUTH_BYPASS,
+      UserRole.WEB_OFF,
+      UserRole.AI_TOOL_OFF,
+      UserRole.PRODUCTION_OFF,
+    ],
+    allowedClientRoles: undefined,
+  };
+  const browserTool = {
+    allowedRoles: [UserRole.ADMIN, UserRole.PRODUCTION_OFF],
+    allowedClientRoles: undefined,
+  };
+  const originalNodeEnv = coreClientEnv.NODE_ENV;
+  const inbound: EndpointAccessOptions = { remoteInbound: true };
+
+  it("refuses CLI, CLI package and MCP inbound calls on production builds", () => {
+    Object.assign(coreClientEnv, { NODE_ENV: Environment.PRODUCTION });
+    try {
+      for (const platform of [
+        Platform.CLI,
+        Platform.CLI_PACKAGE,
+        Platform.MCP,
+      ]) {
+        expect(
+          permissionsRegistry.validateEndpointAccess(
+            devOnly,
+            admin,
+            platform,
+            inbound,
+          ),
+        ).toEqual({
+          allowed: false,
+          denial: {
+            cause: "platformDenied",
+            platform,
+            reason: "productionDisabled",
+          },
+        });
+      }
+      expect(
+        permissionsRegistry.validateEndpointAccess(
+          browserTool,
+          admin,
+          Platform.AI,
+          inbound,
+        ).allowed,
+      ).toBe(true);
+      expect(
+        permissionsRegistry.validateEndpointAccess(
+          devOnly,
+          admin,
+          Platform.CLI,
+        ).allowed,
+      ).toBe(coreClientEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.CLOUD);
+    } finally {
+      Object.assign(coreClientEnv, { NODE_ENV: originalNodeEnv });
+    }
+  });
+
+  it("keeps inbound dev-only calls on development builds", () => {
+    Object.assign(coreClientEnv, { NODE_ENV: Environment.DEVELOPMENT });
+    try {
+      expect(
+        permissionsRegistry.validateEndpointAccess(
+          devOnly,
+          admin,
+          Platform.CLI,
+          inbound,
+        ).allowed,
+      ).toBe(true);
+    } finally {
+      Object.assign(coreClientEnv, { NODE_ENV: originalNodeEnv });
+    }
   });
 });

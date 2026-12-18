@@ -64,6 +64,11 @@ export const translations = {
         title: "Conflict",
         description: "A conflict occurred",
       },
+      productionBuild: {
+        title: "Not on a production build",
+        description:
+          "Export the env file from your development instance. A production server never hands out its own secrets.",
+      },
     },
   },
 };

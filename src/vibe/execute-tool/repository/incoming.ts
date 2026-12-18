@@ -284,6 +284,7 @@ export async function handleIncomingToolRequest(
     ...makeHeadlessContext(abortController.signal, callerThreadId, "UTC"),
     // Audit: the instance that dispatched this call (never trusted for auth)
     remoteOriginInstanceId: props.originInstanceId ?? undefined,
+    remoteInbound: true,
     skillId: callerSkillId,
     favoriteId: roundtrip.callerFavoriteId ?? undefined,
     ...(isAsyncMode
