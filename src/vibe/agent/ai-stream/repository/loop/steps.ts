@@ -558,8 +558,10 @@ async function performMidStreamCompacting(
     ctx.sequenceId = crypto.randomUUID();
     return compactResult.messages;
   }
-  // On failure: MidStreamCompactingHandler emitted error + aborted stream.
-  // Returning stepMessages is a no-op — abort signal is already set.
+  // No compacting: nothing to summarize, or the summary failed while the
+  // original prompt still fits (the step runs on it). When the prompt does
+  // not fit, MidStreamCompactingHandler aborted the stream with the
+  // compacting error and returning stepMessages is a no-op.
   return stepMessages;
 }
 
