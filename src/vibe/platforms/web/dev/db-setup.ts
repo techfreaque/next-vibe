@@ -17,10 +17,11 @@ import { parseError } from "../../../core/utils/parse-error";
 import {
   healPgliteIfCorrupted,
   isPglite,
-  pgliteClient,
+  pgliteReady,
   prepareDevPgliteHost,
   reopenPgliteAfterMigrations,
   retainPgliteIdleConnection,
+  stepDownPgliteHost,
 } from "../../../database/client";
 import { databaseEnv } from "../../../database/env";
 import { DatabaseGenerateRepository } from "../../../database/generate/repository";
@@ -369,13 +370,15 @@ export class DevDatabaseSetup {
     const { fileURLToPath } = await import("node:url");
     const { resolve } = await import("node:path");
 
-    // Close the live PGlite instance before deleting its files.
-    if (pgliteClient) {
-      try {
-        await pgliteClient.close();
-      } catch {
-        // Best effort — if already closed, proceed.
-      }
+    // Close the live PGlite instance (this thread's or the host worker's)
+    // before deleting its files. Let the startup open settle first: deleting
+    // the directory under an engine that is still opening it leaves a
+    // half-written directory the restarted server cannot open.
+    try {
+      await pgliteReady;
+      await stepDownPgliteHost("dev-reset");
+    } catch {
+      // Best effort — if already closed, proceed.
     }
 
     // Resolve the data directory path from DATABASE_URL (file:///abs/path or file:rel/path).

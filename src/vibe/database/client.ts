@@ -1,9 +1,10 @@
 import "server-only";
 
-import { existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
-import { join, resolve as resolvePath } from "node:path";
+import { existsSync, mkdirSync } from "node:fs";
+import { resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type { Worker } from "node:worker_threads";
 
 import type { PGlite } from "@electric-sql/pglite";
 import { type NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -19,19 +20,30 @@ import type { LoggerMetadata } from "../logger/types";
 import { resolveEffectiveDatabaseUrl } from "./effective-url";
 import { databaseEnv } from "./env";
 import {
+  claimPgliteHostPort,
+  isPgliteCorruptionError,
+  openPgliteForHost,
+  reopenPgliteAfterAbort,
+  schedulePgliteAnalyze,
+  stopPgliteAnalyze,
+} from "./pglite-engine";
+import {
+  clearHostHeartbeat,
   describePgliteHost,
   diagnosePgliteHost,
   isPreferredPgliteHost,
   PGLITE_STEP_DOWN_SIGNAL,
+  type PgliteWorkerCommand,
+  type PgliteWorkerData,
+  type PgliteWorkerEvent,
+  pgliteWorkerEventSchema,
   readHostHeartbeat,
-  reclaimFromNonPreferredHost,
   startHostHeartbeat,
 } from "./pglite-host";
 import {
   observePgliteQueryFailures,
   PglitePoolClient,
 } from "./pglite-pool-client";
-import type { ClaimedPgliteServer } from "./pglite-server";
 import {
   APP_POOL_KEY,
   createStandardPool,
@@ -133,61 +145,6 @@ function getPglitePort(dbUrl: string): number {
   return 40000 + (Math.abs(hash) % 10000);
 }
 
-/** Is this a PGlite WASM-heap corruption abort, as opposed to some other failure? */
-function isPgliteCorruptionError(error: Error): boolean {
-  return error.message.includes("Aborted");
-}
-
-/**
- * Pin the session to UTC. Columns are `timestamp` (no tz): Drizzle writes Dates
- * as UTC wall-clock, so a local-zone `DEFAULT now()` would stamp rows (e.g.
- * user messages) with local wall-clock — hours ahead of their UTC replies.
- */
-/**
- * Load the PGlite engine on first use. Importing the module costs ~180 MB RSS
- * (WASM Postgres), which every process on a real Postgres URL (servers, CLI,
- * the low-memory pod) would otherwise pay without ever opening it.
- */
-async function newPglite(dbPath: string): Promise<PGlite> {
-  const { PGlite: PGliteEngine } = await import("@electric-sql/pglite");
-  return new PGliteEngine(dbPath);
-}
-
-async function pinPgliteUtc(client: PGlite): Promise<PGlite> {
-  await client.waitReady;
-  await client.exec("SET TIME ZONE 'UTC'");
-  return client;
-}
-
-/**
- * Open a PGlite instance. An "Aborted()" on open goes through
- * `reopenPgliteAfterAbort` (fresh engine on the same files first, move-aside
- * only as the last step), so a dev/CLI data directory is never deleted.
- */
-async function openPgliteWithSelfHeal(dbPath: string): Promise<PGlite> {
-  try {
-    return await pinPgliteUtc(await newPglite(dbPath));
-  } catch (error) {
-    if (!isPgliteCorruptionError(parseError(error))) {
-      // eslint-disable-next-line restricted/restricted-syntax -- not a recoverable corruption case, propagate
-      throw error;
-    }
-    return await reopenPgliteAfterAbort(dbPath, parseError(error));
-  }
-}
-
-function removeStalePgliteLock(resolvedUrl: string): void {
-  try {
-    const dbPath = fileURLToPath(resolvedUrl);
-    const lockPath = join(dbPath, "postmaster.pid");
-    if (existsSync(lockPath)) {
-      unlinkSync(lockPath);
-    }
-  } catch {
-    // Non-fatal.
-  }
-}
-
 // ─── Pool factory ─────────────────────────────────────────────────────────────
 
 /** The app's request pool (real Postgres). */
@@ -261,7 +218,7 @@ async function recoverPgliteAfterIdleError(
     await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
     // The old owner can drop idle clients before it releases the listening
     // port. Recheck once after it has had time to finish closing.
-    if (!globalThis.__vibe_pglite_client__ && !socketPool.ending) {
+    if (!hostsPgliteEngine() && !socketPool.ending) {
       await delay(250);
       if (!socketPool.ending) {
         await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
@@ -306,7 +263,7 @@ function createSocketPool(
             port,
             poolName,
             processId: process.pid,
-            ownsListener: !!globalThis.__vibe_pglite_client__,
+            ownsListener: hostsPgliteEngine(),
             attempt: attempt + 1,
             delayMs,
             // A blocked host accepts no connection; its heartbeat says so.
@@ -330,7 +287,7 @@ function createSocketPool(
         port,
         poolName,
         processId: process.pid,
-        ownsListener: !!globalThis.__vibe_pglite_client__,
+        ownsListener: hostsPgliteEngine(),
         listenerProcessId:
           client instanceof PglitePoolClient
             ? client.loopbackOwnerPid
@@ -342,7 +299,7 @@ function createSocketPool(
     if (
       processManagesShutdown() &&
       !socketPool.ending &&
-      !globalThis.__vibe_pglite_client__ &&
+      !hostsPgliteEngine() &&
       !globalThis.__vibePgliteOwnership &&
       isTransientConnectError(error)
     ) {
@@ -356,6 +313,16 @@ function createSocketPool(
 
 // ─── Module singletons ────────────────────────────────────────────────────────
 
+/** The dev server's engine host thread (pglite-host-worker.ts). */
+interface PgliteWorkerHost {
+  worker: Worker;
+  stateDir: string;
+  /** Set once this process asked the worker to close the engine. */
+  stopRequested: boolean;
+  /** Resolves when the worker reports the engine closed, or exits. */
+  stopped: Promise<void>;
+}
+
 declare global {
   var __vibe_pglite_client__: PGlite | undefined;
   var __vibePgliteOwnership: Promise<void> | undefined;
@@ -364,6 +331,8 @@ declare global {
   /** When this process last handed the engine off (ms). */
   var __vibePgliteSteppedDownAt: number | undefined;
   var __vibePgliteStepDownRegistered: boolean | undefined;
+  /** Set while a worker thread of this process hosts the engine. */
+  var __vibePgliteWorkerHost: PgliteWorkerHost | undefined;
 }
 
 /**
@@ -371,15 +340,55 @@ declare global {
  * bind the port before this process competes for it again.
  */
 const HAND_OFF_GRACE_MS = 10_000;
-/** How long a preferred host waits for a non-preferred host to hand off. */
-const HAND_OFF_WAIT_MS = 60_000;
+
+const PGLITE_WORKER_URL = new URL("./pglite-host-worker.ts", import.meta.url);
+
+/** Does this process host the engine, on this thread or in its worker? */
+function hostsPgliteEngine(): boolean {
+  return (
+    !!globalThis.__vibe_pglite_client__ || !!globalThis.__vibePgliteWorkerHost
+  );
+}
 
 /**
- * Close the hosted engine cleanly and free the port (SIGUSR2, or a preferred
- * host taking over). In-flight batches and open transactions finish first;
- * this process's own pool re-elects on its next query and becomes a client.
+ * The dev server hosts the engine on a worker thread: its main thread runs
+ * Vite, the WS server and task runners, and each statement of a transaction
+ * waited for whatever that thread was doing (25-45 ms per statement under
+ * load, 0.2 ms on a free loop). Short-lived CLI and MCP hosts keep the engine
+ * on their own quiet thread. Only under Bun running from source, where the
+ * worker entry exists as a file.
+ */
+function hostsInWorker(): boolean {
+  if (!isPreferredPgliteHost() || !process.versions["bun"]) {
+    return false;
+  }
+  try {
+    return existsSync(fileURLToPath(PGLITE_WORKER_URL));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Close the hosted engine cleanly and free the port (SIGUSR2, a preferred
+ * host taking over, a dev reset). In-flight batches and open transactions
+ * finish first; this process's own pool re-elects on its next query and
+ * becomes a client.
  */
 export async function stepDownPgliteHost(reason: string): Promise<void> {
+  const workerHost = globalThis.__vibePgliteWorkerHost;
+  if (workerHost) {
+    globalThis.__vibePgliteSteppedDownAt = Date.now();
+    const startedAt = Date.now();
+    await stopPgliteWorkerHost(workerHost, reason);
+    pgliteLogger.info("[pglite] Host stepped down and closed the database", {
+      reason,
+      processId: process.pid,
+      elapsedMs: Date.now() - startedAt,
+      thread: "worker",
+    });
+    return;
+  }
   const engine = globalThis.__vibe_pglite_client__;
   if (!engine) {
     return;
@@ -398,10 +407,137 @@ export async function stepDownPgliteHost(reason: string): Promise<void> {
   pgliteClient = null;
   globalThis.__vibePgliteStopHeartbeat?.();
   globalThis.__vibePgliteStopHeartbeat = undefined;
+  stopPgliteAnalyze();
   pgliteLogger.info("[pglite] Host stepped down and closed the database", {
     reason,
     processId: process.pid,
     elapsedMs: Date.now() - startedAt,
+  });
+}
+
+async function stopPgliteWorkerHost(
+  host: PgliteWorkerHost,
+  reason: string,
+): Promise<void> {
+  host.stopRequested = true;
+  const stop: PgliteWorkerCommand = { type: "stop", reason };
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads Worker.
+  host.worker.postMessage(stop);
+  await host.stopped;
+  // The engine is checkpointed and closed: end the thread so nothing keeps
+  // the old engine's memory.
+  await host.worker.terminate();
+  if (globalThis.__vibePgliteWorkerHost === host) {
+    globalThis.__vibePgliteWorkerHost = undefined;
+  }
+}
+
+/**
+ * Start the engine host thread. Resolves true once it serves the port, false
+ * when another live host owns the port (this process stays a client).
+ */
+async function hostPgliteInWorker(
+  port: number,
+  resolvedUrl: string,
+  selfHeal: boolean,
+): Promise<boolean> {
+  const { Worker } = await import("node:worker_threads");
+  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const startedAt = Date.now();
+  const worker = new Worker(PGLITE_WORKER_URL, {
+    workerData: {
+      port,
+      resolvedUrl,
+      stateDir,
+      selfHeal,
+    } satisfies PgliteWorkerData,
+  });
+  const stopped = Promise.withResolvers<void>();
+  const host: PgliteWorkerHost = {
+    worker,
+    stateDir,
+    stopRequested: false,
+    stopped: stopped.promise,
+  };
+  return await new Promise<boolean>((resolve, reject) => {
+    let settled = false;
+    const settle = (hosting: boolean, error?: Error): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (!hosting) {
+        // Lost the election or failed to open: no thread may linger.
+        void worker.terminate();
+      }
+      if (error) {
+        reject(error);
+      } else {
+        resolve(hosting);
+      }
+    };
+    worker.on("message", (raw: PgliteWorkerEvent) => {
+      const parsed = pgliteWorkerEventSchema.safeParse(raw);
+      if (!parsed.success) {
+        return;
+      }
+      const event = parsed.data;
+      if (event.type === "ready") {
+        globalThis.__vibePgliteWorkerHost = host;
+        pgliteLogger.debug("[pglite] Worker thread hosts the database", {
+          port,
+          processId: process.pid,
+          tookOver: event.tookOver,
+          elapsedMs: Date.now() - startedAt,
+        });
+        settle(true);
+      } else if (event.type === "client") {
+        settle(false);
+      } else if (event.type === "stopped") {
+        stopped.resolve();
+      } else if (settled) {
+        pgliteLogger.error("[pglite] Database host worker reported a failure", {
+          message: event.message,
+          stack: event.stack,
+          port,
+          processId: process.pid,
+        });
+      } else {
+        const failure = new Error(event.message);
+        failure.stack = event.stack ?? failure.stack;
+        settle(false, failure);
+      }
+    });
+    worker.on("error", (error) => {
+      pgliteLogger.error(
+        "[pglite] Database host worker crashed",
+        parseError(error),
+        { port, processId: process.pid },
+      );
+      settle(false, parseError(error));
+    });
+    worker.once("exit", (code) => {
+      stopped.resolve();
+      if (globalThis.__vibePgliteWorkerHost === host) {
+        globalThis.__vibePgliteWorkerHost = undefined;
+        // The worker's heartbeat interval died with it; drop the file so
+        // clients diagnose "no host" instead of a stalled one. The pool's
+        // next connect re-elects and starts a fresh worker.
+        clearHostHeartbeat(stateDir);
+        if (!host.stopRequested) {
+          pgliteLogger.error(
+            "[pglite] Database host worker exited unexpectedly; the next query re-elects a host",
+            { port, processId: process.pid, exitCode: code },
+          );
+        }
+      }
+      settle(
+        false,
+        new Error(
+          `PGlite host worker exited with code ${String(code)} before it served the database`,
+        ),
+      );
+    });
   });
 }
 
@@ -436,117 +572,6 @@ async function waitForHandOffTarget(port: number): Promise<void> {
   }
 }
 
-/**
- * A preferred host (dev server) lost the election: ask a non-preferred host
- * to hand off, or stop it when its loop is blocked, then claim the port.
- */
-async function claimFromNonPreferredHost(
-  port: number,
-  stateDir: string,
-): Promise<ClaimedPgliteServer | null> {
-  const result = await reclaimFromNonPreferredHost(stateDir, port);
-  if (result.action === "none") {
-    return null;
-  }
-  if (result.action === "stopped-stalled-host") {
-    pgliteLogger.error(
-      "[pglite] Stopped a database host whose event loop was blocked",
-      {
-        port,
-        processId: process.pid,
-        hostPid: result.pid,
-        heartbeatAgeMs: result.staleMs,
-      },
-    );
-  } else {
-    pgliteLogger.info("[pglite] Asked a non-preferred host to hand off", {
-      port,
-      processId: process.pid,
-      hostPid: result.pid,
-    });
-  }
-  const { tryClaimPgliteOwnership } = await import("./pglite-server");
-  const deadline = Date.now() + HAND_OFF_WAIT_MS;
-  while (Date.now() < deadline) {
-    // eslint-disable-next-line no-await-in-loop -- sequential claim of one port
-    const claimed = await tryClaimPgliteOwnership(port);
-    if (claimed) {
-      return claimed;
-    }
-    // eslint-disable-next-line no-await-in-loop -- deliberate backoff
-    await delay(200);
-  }
-  pgliteLogger.error(
-    "[pglite] Database host did not hand off; staying a client",
-    {
-      port,
-      processId: process.pid,
-      ...describePgliteHost(diagnosePgliteHost(stateDir, port)),
-    },
-  );
-  return null;
-}
-
-/** How often the dev-server host refreshes planner statistics. */
-const PGLITE_ANALYZE_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-declare global {
-  var __vibePgliteAnalyzeTimer: ReturnType<typeof setInterval> | undefined;
-}
-
-/**
- * PGlite runs no autovacuum, so tables are never analyzed and the planner
- * works from defaults: on Atlas (55k leads, 35k visits, reltuples -1) the
- * acquisition report's per-lead first-visit lookup scanned the visited_at
- * index once per lead and leads/stats ran for minutes, blocking the host's
- * event loop and every client (2026-12-11; ANALYZE: 90 s+ -> 4 s, itself
- * a few seconds). Analyze one relation per queue turn so a full refresh
- * does not hold up seed and request work for its entire duration.
- */
-function schedulePgliteAnalyze(engine: PGlite): void {
-  const analyze = async (): Promise<void> => {
-    if (globalThis.__vibe_pglite_client__ !== engine) {
-      return;
-    }
-    const startedAt = Date.now();
-    try {
-      const { serialisePglite } = await import("./pglite-server");
-      const { rows } = await serialisePglite(
-        () =>
-          engine.query<{ relation: string }>(
-            "SELECT pg_catalog.format('%I.%I', schemaname, relname) AS relation FROM pg_catalog.pg_stat_user_tables",
-          ),
-        "ANALYZE catalog lookup",
-      );
-      for (const { relation } of rows) {
-        // The host can hand off the engine between two relations.
-        // eslint-disable-next-line no-await-in-loop -- give pending queries a turn between relations
-        await serialisePglite(async () => {
-          if (globalThis.__vibe_pglite_client__ === engine && !engine.closed) {
-            await engine.exec(`ANALYZE ${relation}`);
-          }
-        }, `ANALYZE ${relation}`);
-      }
-      pgliteLogger.debug("[pglite] Planner statistics refreshed", {
-        elapsedMs: Date.now() - startedAt,
-      });
-    } catch (error) {
-      pgliteLogger.error(
-        "[pglite] ANALYZE failed; queries plan without statistics",
-        parseError(error),
-        { processId: process.pid },
-      );
-    }
-  };
-  void analyze();
-  clearInterval(globalThis.__vibePgliteAnalyzeTimer);
-  globalThis.__vibePgliteAnalyzeTimer = setInterval(
-    () => void analyze(),
-    PGLITE_ANALYZE_INTERVAL_MS,
-  );
-  allowProcessExit(globalThis.__vibePgliteAnalyzeTimer);
-}
-
 async function ensurePgliteOwner(
   port: number,
   resolvedUrl: string,
@@ -556,36 +581,40 @@ async function ensurePgliteOwner(
     | "idle-recovery"
     | "operation-recovery",
 ): Promise<void> {
-  if (!globalThis.__vibe_pglite_client__) {
+  if (!hostsPgliteEngine()) {
     globalThis.__vibePgliteOwnership ??= (async (): Promise<void> => {
-      const { tryClaimPgliteOwnership, servePgliteOn } =
-        await import("./pglite-server");
-      const stateDir = getPgliteSocketDir(resolvedUrl);
-      const preferred = isPreferredPgliteHost();
       // After a step-down (hand-off or `stop-dev`), never re-open at once.
       await waitForHandOffTarget(port);
-      let tookOver = false;
-      let claimed = await tryClaimPgliteOwnership(port);
-      if (!claimed && preferred) {
-        claimed = await claimFromNonPreferredHost(port, stateDir);
-        tookOver = claimed !== null;
+      if (hostsInWorker()) {
+        const hosting = await hostPgliteInWorker(
+          port,
+          resolvedUrl,
+          reason === "startup",
+        );
+        if (hosting) {
+          globalThis.__vibePgliteSteppedDownAt = undefined;
+          registerStepDownSignal();
+          logOwnership(port, reason, "worker");
+        }
+        return;
       }
+      const { servePgliteOn } = await import("./pglite-server");
+      const stateDir = getPgliteSocketDir(resolvedUrl);
+      const preferred = isPreferredPgliteHost();
+      const { claimed, tookOver } = await claimPgliteHostPort(
+        port,
+        stateDir,
+        preferred,
+      );
       if (!claimed) {
         return;
       }
       let fresh: PGlite | undefined;
       try {
-        removeStalePgliteLock(resolvedUrl);
-        const dbPath = fileURLToPath(resolvedUrl);
-        if (reason === "startup" && !tookOver) {
-          fresh = await openPgliteWithSelfHeal(dbPath);
-        } else {
-          // Also after a takeover: the previous host may have been stopped
-          // mid-statement, which Postgres recovers from its WAL; never wipe.
-          // A dropped connection alone is never a reason to discard data.
-          fresh = await newPglite(dbPath);
-          await pinPgliteUtc(fresh);
-        }
+        fresh = await openPgliteForHost(
+          resolvedUrl,
+          reason === "startup" && !tookOver,
+        );
         servePgliteOn(claimed, fresh);
         globalThis.__vibe_pglite_client__ = fresh;
         globalThis.__vibePgliteSteppedDownAt = undefined;
@@ -597,18 +626,13 @@ async function ensurePgliteOwner(
         );
         registerStepDownSignal();
         if (preferred) {
-          schedulePgliteAnalyze(fresh);
+          const engine = fresh;
+          schedulePgliteAnalyze(
+            engine,
+            () => globalThis.__vibe_pglite_client__ === engine,
+          );
         }
-        const ownership = {
-          port,
-          processId: process.pid,
-          reason,
-        };
-        if (reason === "startup") {
-          pgliteLogger.debug("[pglite] Loopback ownership acquired", ownership);
-        } else {
-          pgliteLogger.info("[pglite] Loopback ownership recovered", ownership);
-        }
+        logOwnership(port, reason, "main");
       } catch (error) {
         try {
           await fresh?.close();
@@ -628,6 +652,19 @@ async function ensurePgliteOwner(
     await globalThis.__vibePgliteOwnership;
   }
   pgliteClient = globalThis.__vibe_pglite_client__ ?? null;
+}
+
+function logOwnership(
+  port: number,
+  reason: string,
+  thread: "main" | "worker",
+): void {
+  const ownership = { port, processId: process.pid, reason, thread };
+  if (reason === "startup") {
+    pgliteLogger.debug("[pglite] Loopback ownership acquired", ownership);
+  } else {
+    pgliteLogger.info("[pglite] Loopback ownership recovered", ownership);
+  }
 }
 
 /** Replay a read or an explicitly idempotent statement once after transport loss. */
@@ -704,6 +741,14 @@ export async function prepareDevPgliteHost(): Promise<void> {
   await ensurePgliteOwner(port, resolvedUrl, "startup");
 
   const engine = globalThis.__vibe_pglite_client__;
+  if (engine && hostsInWorker()) {
+    // Opened on this thread before the process was marked preferred: close
+    // it cleanly and let the host thread reopen the same files.
+    await stepDownPgliteHost("move-to-worker");
+    globalThis.__vibePgliteSteppedDownAt = undefined;
+    await ensurePgliteOwner(port, resolvedUrl, "startup");
+    return undefined;
+  }
   const stateDir = getPgliteSocketDir(resolvedUrl);
   const heartbeat = readHostHeartbeat(stateDir);
   if (engine && (heartbeat?.pid !== process.pid || !heartbeat.preferred)) {
@@ -713,7 +758,10 @@ export async function prepareDevPgliteHost(): Promise<void> {
       port,
       true,
     );
-    schedulePgliteAnalyze(engine);
+    schedulePgliteAnalyze(
+      engine,
+      () => globalThis.__vibe_pglite_client__ === engine,
+    );
   }
   return undefined;
 }
@@ -803,27 +851,24 @@ export async function serialisePgliteAccess<T>(
 
 // ─── PGlite lifecycle (used by db-setup) ─────────────────────────────────────
 
-export async function reinitPgliteClient(): Promise<void> {
+export async function reopenPgliteAfterMigrations(): Promise<void> {
   if (!isPglite) {
     return;
   }
-  const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
-  const port = getPglitePort(DATABASE_URL);
-
-  const fresh = await openPgliteWithSelfHeal(fileURLToPath(resolvedUrl));
-  pgliteClient = fresh;
-  globalThis.__vibe_pglite_client__ = fresh;
-
-  const { startPgliteServer } = await import("./pglite-server");
-  startPgliteServer(fresh, { port });
-
-  for (const cb of pgliteRebuildCallbacks) {
-    cb(fresh);
+  if (globalThis.__vibePgliteWorkerHost) {
+    // The engine lives on the host thread: checkpoint through the wire,
+    // which the host serialises with every other connection.
+    try {
+      await pool.query("CHECKPOINT");
+    } catch (error) {
+      pgliteLogger.warn(
+        "[pglite] CHECKPOINT after migrations failed",
+        parseError(error),
+      );
+    }
+    return;
   }
-}
-
-export async function reopenPgliteAfterMigrations(): Promise<void> {
-  if (!isPglite || !pgliteClient) {
+  if (!pgliteClient) {
     return;
   }
   // In socket-proxy mode: all DB access goes through the loopback pool —
@@ -881,48 +926,6 @@ export function recreatePool(): Pool {
     cb();
   }
   return pool;
-}
-
-// ─── PGlite heal ─────────────────────────────────────────────────────────────
-
-/**
- * Recover from a WASM "Aborted()" without losing data. The abort is usually a
- * broken in-memory heap, not broken files: a fresh engine on the untouched data
- * directory replays the WAL and opens fine. Only when that second open aborts
- * too is the directory moved aside (never deleted) to `<dir>.aborted-<stamp>`,
- * so the dev DB starts empty and the old files stay restorable by hand.
- */
-async function reopenPgliteAfterAbort(
-  dbPath: string,
-  abortError: Error,
-): Promise<PGlite> {
-  pgliteLogger.error(
-    "PGlite aborted; reopening the same data directory in a fresh engine",
-    { dbPath, message: abortError.message },
-  );
-  try {
-    return await pinPgliteUtc(await newPglite(dbPath));
-  } catch (retryError) {
-    const parsedRetry = parseError(retryError);
-    if (!isPgliteCorruptionError(parsedRetry)) {
-      // eslint-disable-next-line restricted/restricted-syntax -- not a recoverable corruption case, propagate
-      throw retryError;
-    }
-    const asidePath = movePgliteDataDirAside(dbPath);
-    pgliteLogger.error(
-      "PGlite data directory aborts on open twice; moved it aside and starting an empty database. Restore: stop every vibe process, then move the aside directory back over the data directory",
-      { dbPath, asidePath, message: parsedRetry.message },
-    );
-    return await pinPgliteUtc(await newPglite(dbPath));
-  }
-}
-
-function movePgliteDataDirAside(dbPath: string): string {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const asidePath = `${dbPath}.aborted-${stamp}`;
-  renameSync(dbPath, asidePath);
-  mkdirSync(dbPath, { recursive: true });
-  return asidePath;
 }
 
 export async function healPgliteIfCorrupted(): Promise<void> {
@@ -1071,15 +1074,4 @@ export function wrapPgliteQueryFix(raw: PGlite): PGlite {
   });
   pgliteQueryFixCache.set(raw, wrapped);
   return wrapped;
-}
-
-/**
- * Node/Bun timers are objects with unref(). Taken as a parameter so the union
- * survives (a typed const narrows to whichever setInterval overload the active
- * lib picked).
- */
-function allowProcessExit(handle: number | { unref?: () => void }): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
-  }
 }

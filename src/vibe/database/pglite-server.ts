@@ -18,6 +18,7 @@
 import "server-only";
 
 import { connect, createServer, type Server, type Socket } from "node:net";
+import { isMainThread } from "node:worker_threads";
 
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -1074,7 +1075,9 @@ function exitUnmanagedProcess(): void {
 }
 
 function registerShutdownHandlers(): void {
-  if (g.__pglite_cleanup_registered__) {
+  // A worker-thread host (pglite-host-worker.ts) steps down on its main
+  // thread's message; signals stay with the main thread.
+  if (g.__pglite_cleanup_registered__ || !isMainThread) {
     return;
   }
   g.__pglite_cleanup_registered__ = true;

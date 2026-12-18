@@ -66,6 +66,38 @@ export interface PgliteHostHeartbeat {
   heartbeatAt: number;
 }
 
+/** Start data of the dev server's worker-thread host (pglite-host-worker.ts). */
+export const pgliteWorkerDataSchema = z.object({
+  port: z.number().int().positive(),
+  resolvedUrl: z.string(),
+  stateDir: z.string(),
+  selfHeal: z.boolean(),
+});
+
+export type PgliteWorkerData = z.infer<typeof pgliteWorkerDataSchema>;
+
+/** Main thread → worker host. */
+export const pgliteWorkerCommandSchema = z.object({
+  type: z.literal("stop"),
+  reason: z.string(),
+});
+
+export type PgliteWorkerCommand = z.infer<typeof pgliteWorkerCommandSchema>;
+
+/** Worker host → main thread. `client`: a live host already owns the port. */
+export const pgliteWorkerEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("ready"), tookOver: z.boolean() }),
+  z.object({ type: z.literal("client") }),
+  z.object({
+    type: z.literal("failed"),
+    message: z.string(),
+    stack: z.string().optional(),
+  }),
+  z.object({ type: z.literal("stopped"), elapsedMs: z.number() }),
+]);
+
+export type PgliteWorkerEvent = z.infer<typeof pgliteWorkerEventSchema>;
+
 export type PgliteHostDiagnosis =
   | { state: "none" }
   | { state: "unknown"; reason: string }
