@@ -1539,10 +1539,11 @@ class Evidence(unittest.TestCase):
         timeout_receipt = host.runtime_diagnostic_receipt(
             "caddy", json.dumps(timed_out), domain
         )
-        self.assertEqual(timeout_receipt[0], "warn")
+        # The public client stopped acknowledging the response: its network.
+        self.assertEqual(timeout_receipt[0], "info")
         self.assertEqual(timeout_receipt[1], "Caddy incomplete response (timeout)")
         self.assertNotIn("198.51.100.25", json.dumps(timeout_receipt))
-        for reason in ("broken pipe", "connection reset by peer"):
+        for reason in ("broken pipe", "connection reset by peer", "connection timed out"):
             tcp_error = f"write tcp 172.18.0.2:443->198.51.100.25:17959: write: {reason}"
             for phase, level in (("writing", "info"), ("reading", "warn")):
                 event = {**client_disconnected, "error": f"{phase}: {tcp_error}"}

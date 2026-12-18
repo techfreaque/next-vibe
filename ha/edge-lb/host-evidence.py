@@ -657,8 +657,11 @@ def response_writer_peer_closed(logger, details, error):
             details.get("httpProtocol") == "HTTP/2.0"
             and error in ("writing: stream closed", "writing: http2: stream closed")
         )
+        # ETIMEDOUT on a write: the peer stopped acknowledging our bytes
+        # until the kernel gave up retransmitting (prod H5fcAMDkjmOX2rC9
+        # 2026-12-18 21:39 S1: a mobile client's page response, public hop).
         or re.fullmatch(
-            r"writing: write tcp\S* \S+->\S+: write: (?:broken pipe|connection reset by peer)",
+            r"writing: write tcp\S* \S+->\S+: write: (?:broken pipe|connection reset by peer|connection timed out)",
             error,
         ) is not None
     )
