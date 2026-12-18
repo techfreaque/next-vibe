@@ -1036940,7 +1036940,7 @@
     "toolName": "concat_video",
     "title": "Spojiť videoklipy",
     "titleShort": "Spojiť videá",
-    "description": "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+    "description": "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1036951,7 +1036951,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Klipy v poradí prehrávania",
-          "description": "Jeden odkaz na video na riadok, prvý klip hore. Len tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu.",
+          "description": "Jeden odkaz na video na riadok, prvý klip hore. Tvoje klipy z chatov alebo štúdia, alebo verejné https odkazy.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
           "columns": 12,
           "schema": {
@@ -1037243,7 +1037243,7 @@
     "toolName": "extract_video_frame",
     "title": "Uložiť snímku z videa",
     "titleShort": "Snímka z videa",
-    "description": "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
+    "description": "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
     "fields": {
       "usage": {
         "request": "data",

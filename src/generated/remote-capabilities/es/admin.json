@@ -1036991,7 +1036991,7 @@
     "toolName": "concat_video",
     "title": "Unir clips de vídeo",
     "titleShort": "Unir vídeos",
-    "description": "Une de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado, o recodifica un único clip para reducir su tamaño. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Los clips MP4 compatibles se unen sin pérdida de calidad; los clips distintos o recodificados se codifican en H.264 CFR + AAC estéreo 48 kHz con faststart. Los parámetros opcionales quality (compact para imagen fija o tamaño mínimo, balanced por defecto, high), crf (0-51) y fps (5-60) activan la recodificación. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
+    "description": "Une de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado, o recodifica un único clip para reducir su tamaño. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (o un enlace https público; se rechazan archivos de otras personas). Los clips MP4 compatibles se unen sin pérdida de calidad; los clips distintos o recodificados se codifican en H.264 CFR + AAC estéreo 48 kHz con faststart. Los parámetros opcionales quality (compact para imagen fija o tamaño mínimo, balanced por defecto, high), crf (0-51) y fps (5-60) activan la recodificación. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1037002,7 +1037002,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips en orden de reproducción",
-          "description": "Un enlace de vídeo por línea, el primer clip arriba. Solo tus clips: archivos creados o subidos en tus chats o en el estudio.",
+          "description": "Un enlace de vídeo por línea, el primer clip arriba. Tus clips de los chats o del estudio, o enlaces https públicos.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
           "columns": 12,
           "schema": {
@@ -1037294,7 +1037294,7 @@
     "toolName": "extract_video_frame",
     "title": "Guardar un fotograma del vídeo",
     "titleShort": "Fotograma",
-    "description": "Guarda un fotograma de un vídeo como imagen: el último (por defecto), el primero o el de un momento concreto. El último fotograma sirve de fotograma inicial para el siguiente clip de generate_video, así encadenas clips en una escena más larga. Pasa videoUrl: la videoUrl exacta de un clip creado aquí o subido por este usuario (se rechazan archivos ajenos y enlaces externos). Opcional: position (last, first, timestamp), timestamp (segundos o m:ss, p. ej. 14.9 o 0:14.9) y format (webp por defecto, png sin pérdida). Gratis, sin IA. Devuelve imageUrl (se usa como frameReferences [{url, role: first}] en generate_video), timestampSeconds, videoDurationSeconds, width y height.",
+    "description": "Guarda un fotograma de un vídeo como imagen: el último (por defecto), el primero o el de un momento concreto. El último fotograma sirve de fotograma inicial para el siguiente clip de generate_video, así encadenas clips en una escena más larga. Pasa videoUrl: la videoUrl exacta de un clip creado aquí o subido por este usuario (o un enlace https público; se rechazan archivos ajenos). Opcional: position (last, first, timestamp), timestamp (segundos o m:ss, p. ej. 14.9 o 0:14.9) y format (webp por defecto, png sin pérdida). Gratis, sin IA. Devuelve imageUrl (se usa como frameReferences [{url, role: first}] en generate_video), timestampSeconds, videoDurationSeconds, width y height.",
     "fields": {
       "usage": {
         "request": "data",

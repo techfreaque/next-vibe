@@ -667409,7 +667409,7 @@
     "toolName": "concat_video",
     "title": "Videoclips zusammenfügen",
     "titleShort": "Videos zusammenfügen",
-    "description": "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
+    "description": "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
     "fields": {
       "usage": {
         "request": "data",
@@ -667420,7 +667420,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips in Abspielreihenfolge",
-          "description": "Ein Videolink pro Zeile, der erste Clip zuerst. Nur eigene Clips: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast.",
+          "description": "Ein Videolink pro Zeile, der erste Clip zuerst. Eigene Clips aus deinen Chats oder dem Studio oder öffentliche https-Links.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
           "columns": 12,
           "schema": {
@@ -667712,7 +667712,7 @@
     "toolName": "extract_video_frame",
     "title": "Einzelbild aus Video speichern",
     "titleShort": "Einzelbild",
-    "description": "Speichert ein Einzelbild eines Videos als Bild: das letzte Bild (Standard), das erste Bild oder das Bild an einem Zeitpunkt. Das letzte Bild dient als Startbild für den nächsten generate_video-Clip, so werden Clips zu einer längeren Szene verkettet. Übergib videoUrl: die exakte videoUrl eines Clips, der hier erstellt oder von diesem Nutzer hochgeladen wurde (fremde Dateien und externe Links werden abgelehnt). Optional position (last, first, timestamp), timestamp (Sekunden oder m:ss, z. B. 14.9 oder 0:14.9) und format (webp Standard, png verlustfrei). Kostenlos, keine KI. Gibt imageUrl (direkt nutzbar als frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width und height zurück.",
+    "description": "Speichert ein Einzelbild eines Videos als Bild: das letzte Bild (Standard), das erste Bild oder das Bild an einem Zeitpunkt. Das letzte Bild dient als Startbild für den nächsten generate_video-Clip, so werden Clips zu einer längeren Szene verkettet. Übergib videoUrl: die exakte videoUrl eines Clips, der hier erstellt oder von diesem Nutzer hochgeladen wurde (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Optional position (last, first, timestamp), timestamp (Sekunden oder m:ss, z. B. 14.9 oder 0:14.9) und format (webp Standard, png verlustfrei). Kostenlos, keine KI. Gibt imageUrl (direkt nutzbar als frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width und height zurück.",
     "fields": {
       "usage": {
         "request": "data",

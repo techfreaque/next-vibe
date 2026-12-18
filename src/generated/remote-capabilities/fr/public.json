@@ -100566,7 +100566,7 @@
     "toolName": "concat_video",
     "title": "Assembler des clips vidéo",
     "titleShort": "Assembler des vidéos",
-    "description": "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents ou réencodés sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
+    "description": "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents ou réencodés sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -100577,7 +100577,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips dans l'ordre de lecture",
-          "description": "Un lien vidéo par ligne, le premier clip en haut. Uniquement tes clips : des fichiers créés ou importés dans tes chats ou le studio.",
+          "description": "Un lien vidéo par ligne, le premier clip en haut. Tes clips créés ou importés dans tes chats ou le studio, ou des liens https publics.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
           "columns": 12,
           "schema": {
@@ -100869,7 +100869,7 @@
     "toolName": "extract_video_frame",
     "title": "Enregistrer une image de la vidéo",
     "titleShort": "Image de vidéo",
-    "description": "Enregistre une image d'une vidéo : la dernière (par défaut), la première, ou celle à un instant donné. La dernière image sert d'image de départ au prochain clip generate_video, pour enchaîner les clips en une scène plus longue. Passe videoUrl : la videoUrl exacte d'un clip créé ici ou envoyé par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). En option position (last, first, timestamp), timestamp (secondes ou m:ss, par ex. 14.9 ou 0:14.9) et format (webp par défaut, png sans perte). Gratuit, sans IA. Renvoie imageUrl (utilisable comme frameReferences [{url, role: first}] dans generate_video), timestampSeconds, videoDurationSeconds, width et height.",
+    "description": "Enregistre une image d'une vidéo : la dernière (par défaut), la première, ou celle à un instant donné. La dernière image sert d'image de départ au prochain clip generate_video, pour enchaîner les clips en une scène plus longue. Passe videoUrl : la videoUrl exacte d'un clip créé ici ou envoyé par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). En option position (last, first, timestamp), timestamp (secondes ou m:ss, par ex. 14.9 ou 0:14.9) et format (webp par défaut, png sans perte). Gratuit, sans IA. Renvoie imageUrl (utilisable comme frameReferences [{url, role: first}] dans generate_video), timestampSeconds, videoDurationSeconds, width et height.",
     "fields": {
       "usage": {
         "request": "data",
