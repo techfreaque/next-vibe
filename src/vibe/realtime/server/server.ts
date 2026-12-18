@@ -1677,10 +1677,22 @@ export function startWebSocketServer(
               const handledStaleGuestPage =
                 shouldRefreshGuestIdentity &&
                 guestIdentityRefreshNotice !== "dropped";
-              logger[handledStaleGuestPage ? "info" : "warn"](
+              // Same for a page rendered for the account this browser
+              // switched away from: the notice reloads its identity.
+              const handledSwitchedAccountPage =
+                shouldRefreshSignedInPage &&
+                identity.identityMismatch === "foreign" &&
+                guestIdentityRefreshNotice !== "dropped";
+              logger[
+                handledStaleGuestPage || handledSwitchedAccountPage
+                  ? "info"
+                  : "warn"
+              ](
                 handledStaleGuestPage
                   ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
-                  : "[WS] Subscribe denied - socket identity may not join channel",
+                  : handledSwitchedAccountPage
+                    ? OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED
+                    : "[WS] Subscribe denied - socket identity may not join channel",
                 {
                   channel: msg.channel,
                   endpoint: msg.descriptor

@@ -993,7 +993,15 @@ describe("describeSubscribeIdentity", () => {
     expect(shouldRefreshSignedInSocketPage("browser-session", stale.identityMismatch, false, true)).toBe(true);
     expect(shouldRefreshSignedInSocketPage("browser-session", stale.identityMismatch, false, false)).toBe(false);
     expect(shouldRefreshSignedInSocketPage("query-token", stale.identityMismatch, true, true)).toBe(false);
-    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, true)).toBe(false);
+    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, false)).toBe(false);
+    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, false, true)).toBe(false);
+    expect(shouldRefreshSignedInSocketPage("query-token", foreign.identityMismatch, true, true)).toBe(false);
+  });
+
+  it("refreshes a page rendered for another account after an account switch", () => {
+    const foreign = describeSubscribeIdentity(loggedIn, `user/${OTHER}/ws-credits-GET`);
+    expect(foreign.identityMismatch).toBe("foreign");
+    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, true)).toBe(true);
   });
 
   it("flags a guest-state tab whose socket is logged in", () => {

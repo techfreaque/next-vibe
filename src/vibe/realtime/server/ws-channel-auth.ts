@@ -512,7 +512,18 @@ export function describeSubscribeIdentity(
   };
 }
 
-/** A known guest-state page can refresh against its authenticated socket. */
+/**
+ * A page whose rendered identity is older than its signed-in socket can
+ * refresh against that socket.
+ *
+ * - Guest-state page, socket now signed in ("client-guest-socket-user").
+ * - Page rendered for another account ("foreign"): the browser switched
+ *   accounts in another tab and this tab missed the tab-sync broadcast (prod
+ *   hcio2t/RUGHa7, 2026-12-18: a rendered listener replaying another user's
+ *   folder list and favorites). Only a rendered browser listener that asks
+ *   for an identity refresh qualifies; the notice tells the socket's own
+ *   page to reload its identity from the cookie and admits nothing.
+ */
 export function shouldRefreshSignedInSocketPage(
   socketAuthSource:
     | NonNullable<Awaited<ReturnType<typeof authenticateWsRequest>>>["source"]
@@ -521,11 +532,13 @@ export function shouldRefreshSignedInSocketPage(
   refreshRequested: boolean,
   renderedBrowserListener: boolean,
 ): boolean {
-  return (
-    socketAuthSource === "browser-session" &&
-    mismatch === "client-guest-socket-user" &&
-    (refreshRequested || renderedBrowserListener)
-  );
+  if (socketAuthSource !== "browser-session") {
+    return false;
+  }
+  if (mismatch === "client-guest-socket-user") {
+    return refreshRequested || renderedBrowserListener;
+  }
+  return mismatch === "foreign" && refreshRequested && renderedBrowserListener;
 }
 
 /**
