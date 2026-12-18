@@ -489,6 +489,11 @@ export const OperationalOutcome = {
     "Locked API account could not afford a /v1 request",
   AI_STREAM_HEADLESS_CREDIT_REFUSED:
     "[AiStream] Headless run refused for insufficient credits",
+  // A headless run's pre-call was refused for something only a human can
+  // give (consent, public rules): the run stops at once and the scheduler
+  // raises the task's human-action incident (the alert).
+  HEADLESS_RUN_NEEDS_HUMAN:
+    "[AiStream] Headless run stopped: a pre-call needs a human first",
   // Our own provider account refuses every request (spend cap, balance):
   // logged once per episode at warn by the provider wrapper, each further
   // request it answered (chat, /v1, proxy) is counted here.

@@ -108,10 +108,16 @@ describe("insufficient credits", () => {
     expect(isInsufficientCreditsFailure(null)).toBe(false);
   });
 
-  it("a missing uncensored consent needs a human, nothing else does", () => {
+  it("missing consent or public-rules acceptance needs a human, nothing else does", () => {
     expect(
       isHumanActionRequiredFailure(
         ErrorResponseTypes.CONSENT_REQUIRED.errorKey,
+      ),
+    ).toBe(true);
+    // Prod 2026-12-18 forum-host: the public gate refused Thea's forum reads.
+    expect(
+      isHumanActionRequiredFailure(
+        ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey,
       ),
     ).toBe(true);
     expect(

@@ -489,3 +489,46 @@ describe("ai-run tool loading and execution enforcement", () => {
     }
   });
 });
+
+describe("ai-run pre-call refused for something only a human can give", () => {
+  it("stops the run with the refusal's own type instead of handing it to the model", async () => {
+    // Prod 2026-12-18 forum-host: the public gate refused the forum-threads
+    // pre-call for Thea's account; the model got the refusal as a result,
+    // tried tools it was not allowed and ran 37 min into the watchdog.
+    const logger = createEndpointLogger(false, defaultLocale);
+    const createStreamSpy = spyOn(
+      AiStreamRepository,
+      "createAiStream",
+    ).mockResolvedValue(
+      fail({
+        message: aiStreamT("info.taskWatchdog"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    );
+    try {
+      const result = await AiStreamRepository.runAndWait({
+        data: {
+          ...baseRunRequest,
+          preCalls: [{ routeId: "forum-threads", args: { limit: 1 } }],
+        },
+        user: {
+          ...guestUser,
+          leadId: crypto.randomUUID(),
+        },
+        locale: defaultLocale,
+        logger,
+        t: aiStreamT,
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType.errorKey).toBe(
+          ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey,
+        );
+      }
+      expect(createStreamSpy).not.toHaveBeenCalled();
+    } finally {
+      createStreamSpy.mockRestore();
+    }
+  });
+});

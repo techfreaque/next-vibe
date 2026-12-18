@@ -33,6 +33,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
+import { isHumanActionRequiredFailure } from "next-vibe/tasks/watchdog/policy";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
@@ -417,7 +418,11 @@ export class AiStreamRepository {
       return fail({
         message:
           result.message ?? "app.api.agent.ai-stream.run.errors.preCallFailed",
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        // A refusal only a human can lift keeps its type: the run stops on it
+        // (run() below) and the scheduler disables the task once.
+        errorType: isHumanActionRequiredFailure(result.errorType.errorKey)
+          ? result.errorType
+          : ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
 
@@ -722,6 +727,20 @@ export class AiStreamRepository {
             logger,
             preCallContext,
           );
+          if (
+            !result.success &&
+            isHumanActionRequiredFailure(result.errorType.errorKey)
+          ) {
+            // The run cannot do its job until a human acts (consent, public
+            // rules). Prod 2026-12-18 forum-host: the model got the refusal as
+            // a pre-call result, tried tools it was not allowed and ran into
+            // the 32 min watchdog.
+            logger.info(OperationalOutcome.HEADLESS_RUN_NEEDS_HUMAN, {
+              routeId: call.routeId,
+              errorKey: result.errorType.errorKey,
+            });
+            return result;
+          }
           preCallResults.push({
             routeId: result.success ? result.data.routeId : call.routeId,
             args: result.success ? result.data.args : call.args,

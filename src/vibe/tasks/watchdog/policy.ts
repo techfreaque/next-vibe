@@ -87,13 +87,19 @@ export function isInsufficientCreditsFailure(errorKey: string | null): boolean {
 }
 
 /**
- * The run is blocked on something only a human can give (today: the one-time
- * 18+ consent an uncensored model needs). Every further run fails the same
- * way, so the scheduler disables the task once and raises one incident with
- * the fix, instead of failing on every schedule tick.
+ * The run is blocked on something only a human can give: the one-time 18+
+ * consent an uncensored model needs, or the owner's acceptance of the public
+ * community rules (prod 2026-12-18 forum-host: the public gate refused every
+ * forum read for Thea's account, the run wandered 37 min until the watchdog).
+ * Every further run fails the same way, so the scheduler disables the task
+ * once and raises one incident with the fix, instead of failing on every
+ * schedule tick.
  */
 export function isHumanActionRequiredFailure(errorKey: string | null): boolean {
-  return errorKey === ErrorResponseTypes.CONSENT_REQUIRED.errorKey;
+  return (
+    errorKey === ErrorResponseTypes.CONSENT_REQUIRED.errorKey ||
+    errorKey === ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+  );
 }
 
 // ─── Retry with exponential backoff ─────────────────────────────────────────

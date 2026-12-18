@@ -10,6 +10,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
+import { PUBLIC_RULES_VERSION } from "../../agent/models/uncensored-consent/constants";
 import { getFullPath } from "../../core/core-utils/path";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -42,6 +43,7 @@ import {
 import { createTaskEmitters } from "../cron/emitter";
 import { isStuckTask } from "../cron/health-summary";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
+import { TASK_RUN_OWNER } from "../cron/run-owner";
 import { translateTaskName } from "../cron/task-names";
 import { isCronTaskDue } from "../cron-formatter";
 import {
@@ -505,6 +507,7 @@ export class PulseHealthRepository {
               .set({
                 lastExecutionStatus: CronTaskStatus.RUNNING,
                 runStartedAt: claimedAt,
+                runOwner: TASK_RUN_OWNER,
                 ...(row.runOnce ? { enabled: false } : {}),
                 ...(recovered
                   ? {
@@ -989,7 +992,7 @@ export class PulseHealthRepository {
                       taskId: dbTask.id,
                       taskName: dbTask.routeId,
                       type: TaskIncidentType.HUMAN_ACTION_REQUIRED,
-                      reason: `Task "${resolvedTaskName}" disabled: it needs a human before it can run again. ${logMessage ?? ""} Fix: sign in as the task owner (user ${dbTask.userId ?? "system admin"}) and give it (for uncensored-model consent: confirm the 18+ dialog in the chat, or run "vibe uncensored-consent-agree --confirm=true" as that user), or point the task${favoriteId ? ` / favorite "${favoriteId}"` : ""} at another model. Then re-enable the task.`,
+                      reason: `Task "${resolvedTaskName}" disabled: it needs a human before it can run again. ${logMessage ?? ""} Fix: sign in as the task owner (user ${dbTask.userId ?? "system admin"}) and give it (for uncensored-model consent: confirm the 18+ dialog in the chat, or run "vibe uncensored-consent-agree --confirm=true" as that user; for the public community rules: accept them at /threads/public, or run "vibe uncensored-consent-agree --confirm=true --acceptPublicRulesVersion=${PUBLIC_RULES_VERSION}" as that user), or point the task${favoriteId ? ` / favorite "${favoriteId}"` : ""} at another model. Then re-enable the task.`,
                       metadata: {
                         routeId: dbTask.routeId,
                         errorKey: typedResult.errorType.errorKey,
