@@ -174,8 +174,12 @@ function extractTrackingEngagementType(
 }
 
 function queryScalar(value: WidgetData): string {
-  if (value instanceof Date && Number.isFinite(value.getTime())) {
-    return value.toISOString();
+  if (value instanceof Date) {
+    // An invalid date stays "Invalid Date" so request validation names the
+    // field (JSON.stringify would send "null", which reads as empty).
+    return Number.isFinite(value.getTime())
+      ? value.toISOString()
+      : String(value);
   }
   if (typeof value === "string") {
     return value;
