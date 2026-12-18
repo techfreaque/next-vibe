@@ -1065,6 +1065,24 @@ class Evidence(unittest.TestCase):
             ),
         )
 
+    def test_unknown_caddy_message_names_its_logger_only(self):
+        domain = "example.test"
+        unknown = {
+            "level": "error",
+            "logger": "http.handlers.reverse_proxy",
+            "msg": "some new failure for s2.example.test",
+            "error": "secret detail",
+        }
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(unknown), domain),
+            ("error", "Caddy runtime diagnostic", {"caddyLogger": "http.handlers.reverse_proxy"}, None),
+        )
+        unknown["logger"] = "Bad Logger/../x"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(unknown), domain),
+            ("error", "Caddy runtime diagnostic", {}, None),
+        )
+
     def test_listener_warning_reports_port_and_generated_server_label(self):
         only_http = {
             "level": "warn",

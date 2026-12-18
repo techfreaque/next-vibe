@@ -352,6 +352,7 @@ HA_JOURNAL_UNITS = (
 )
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
+CADDY_LOGGER_NAME = re.compile(r"[a-z][a-z0-9_]{0,31}(?:\.[a-z0-9_]{1,32}){0,6}")
 TLS_ERROR_IDENTIFIER = re.compile(
     r"(?:^\[([A-Za-z0-9*._-]+)\]\s+(?:Renew|Obtain):|^([A-Za-z0-9*._-]+):\s+(?:renewing|obtaining)\s+certificate:|\bfor\s+identifier:\s*([A-Za-z0-9*._-]+))"
 )
@@ -1266,6 +1267,11 @@ def runtime_diagnostic_receipt(role, line, domain):
                 # by this id, and a group of many cannot carry per-request facts.
                 details["edgeRequestId"] = request_id
             return level, "Caddy " + cause, details, request_id
+        if not cause and not details and CADDY_LOGGER_NAME.fullmatch(logger):
+            # An unrecognised message (prod 12-17 20:28 S2: 3 errors + 18 warns
+            # with no detail at all). The logger name is a fixed Caddy module
+            # path, never request data, and says which part of Caddy spoke.
+            details["caddyLogger"] = logger
         return level, "Caddy " + (cause or "runtime diagnostic"), details, None
     return None
 
