@@ -197,11 +197,15 @@ export class RemoteConnectionInstanceRepository {
     const isAdmin = user.roles.includes(UserPermissionRole.ADMIN);
 
     // These fields are admin-only — customers can only rename and disconnect.
+    // Re-auth (email/password) logs in at the row's remoteUrl, an address the
+    // customer chose; only admins may make this server dial it.
     const adminOnlyFields = [
       forceSystemProvider,
       isInferenceProvider,
       transportMode,
       remoteTransportMode,
+      email,
+      password,
     ];
     if (!isAdmin && adminOnlyFields.some((f) => f !== undefined)) {
       return fail({

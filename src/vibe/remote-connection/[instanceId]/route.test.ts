@@ -9,20 +9,24 @@
  *   RC-GET1  — GET returns not-connected shape when no row exists
  *   RC-GET2  — GET returns not-connected status when a customer has no row
  *   RC-PAT1  — PATCH rejects non-admin attempt to set admin-only fields
+ *   RC-PAT1b — PATCH refuses a customer's re-auth (would dial their remoteUrl)
  *   RC-PAT2  — PATCH with no fields returns updated=true
  *   RC-DEL1  — DELETE returns not-found for unknown instanceId
  */
 
 import "server-only";
 
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { sendTestRequest } from "../../tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
   deleteTestUser,
 } from "../../tooling/testing/testing-suite/test-users";
+import { remoteConnections, SyncScopeSchema } from "../db";
 import definitions from "./definition";
 
 const NONEXISTENT_INSTANCE = "does-not-exist-xyz";
@@ -109,6 +113,46 @@ describe("Remote Connection [instanceId]", () => {
     });
 
     expect(result.success, "RC-PAT1: must be rejected").toBe(false);
+  });
+
+  // ── RC-PAT1b ───────────────────────────────────────────────────────────────
+
+  it("RC-PAT1b: PATCH refuses a customer's re-auth on their reverse entry", async () => {
+    const instanceId = `rc-pat1b-${crypto.randomUUID().slice(0, 8)}`;
+    await db.insert(remoteConnections).values({
+      userId: customerUser.id,
+      instanceId,
+      // Port 9 (discard): a dial attempt would fail fast, never succeed.
+      remoteUrl: "http://127.0.0.1:9",
+      localUrl: "http://127.0.0.1:9",
+      token: "unused",
+      leadId: "unused",
+      isActive: true,
+      isReverseEntry: true,
+      syncScope: SyncScopeSchema.parse({}),
+    });
+    try {
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: definitions.PATCH,
+        urlPathParams: { instanceId },
+        data: { email: "you@example.com", password: "new-password" },
+        user: customerUser,
+      });
+      expect(result.success, "RC-PAT1b: must be rejected").toBe(false);
+      if (!result.success) {
+        expect(result.errorType.errorKey).toContain("forbidden");
+      }
+    } finally {
+      await db
+        .delete(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, customerUser.id),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        );
+    }
   });
 
   // ── RC-PAT2 ────────────────────────────────────────────────────────────────
