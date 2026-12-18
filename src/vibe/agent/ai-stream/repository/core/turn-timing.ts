@@ -1400,6 +1400,15 @@ export class TurnTiming {
       >();
       let providerMs = 0;
       for (const attempt of attempts) {
+        // A failed attempt's wait is on the provider's own error row (prod
+        // 2026-12-15..17 o-lE, WUX8, ZjmG: ModelsLab Hailuo / AI/ML API Veo
+        // jobs that never finished, each also "[ModelsLab Video] Poll timed
+        // out without video bytes" or "[VideoGen] Provider route failed").
+        // It is provider time, not ours, and not a second row.
+        if (attempt.outcome === "failed") {
+          providerMs += attempt.elapsedMs;
+          continue;
+        }
         if (attempt.requestCount !== 0) {
           const entry = byVendor.get(attempt.provider);
           byVendor.set(attempt.provider, {

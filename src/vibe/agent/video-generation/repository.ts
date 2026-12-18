@@ -1104,7 +1104,10 @@ export class VideoGenerationRepository {
         const failedRoute = videoModel;
         const failoverStartedAt = performance.now();
         failedProviderAttempts.push(
-          buildAttempt(routeProviderJobId, { jobTiming: routeJobTiming }),
+          buildAttempt(routeProviderJobId, {
+            jobTiming: routeJobTiming,
+            outcome: "failed",
+          }),
         );
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_video",
@@ -1160,6 +1163,9 @@ export class VideoGenerationRepository {
           jobTiming: generationResult.success
             ? generationResult.data.jobTiming
             : routeJobTiming,
+          // Every video provider client logs its failure as an error row
+          // (poll timeout, terminal failure, request failure).
+          ...(!generationResult.success && { outcome: "failed" as const }),
         },
       );
       recordMediaToolTiming(toolExecutionContext.callerToolCallId, {

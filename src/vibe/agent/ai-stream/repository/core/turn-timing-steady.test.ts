@@ -1198,6 +1198,7 @@ function logMediaTool(
     model: string;
     elapsedMs: number;
     initialEtaSeconds?: number;
+    outcome?: "failed";
   },
   tool: "generate_image" | "generate_video" | "describe_video" = "generate_image",
 ): ReturnType<typeof mock> {
@@ -1208,6 +1209,7 @@ function logMediaTool(
       provider: attempt.provider,
       model: attempt.model,
       elapsedMs: attempt.elapsedMs,
+      ...(attempt.outcome && { outcome: attempt.outcome }),
       ...(attempt.initialEtaSeconds !== undefined && {
         jobTiming: {
           submitMs: 1_300,
@@ -1339,6 +1341,29 @@ it("measures a video job without a measured baseline against the video floor", (
       upstreamMs: 95_000,
       slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 70_000 }),
     }),
+  );
+});
+
+it("leaves a failed video job's wait to the provider's own error row", () => {
+  // Prod 2026-12-17 17:44 (4Rlp + WUX8): a ModelsLab Hailuo job sat in
+  // "processing" for 300 polls (1,043 s); the client logged "Poll timed out
+  // without video bytes" and the turn timing warned for the same wait.
+  const failed = logMediaTool(
+    {
+      provider: "modelslab",
+      model: "Hailuo-2.3-Fast-i2v",
+      elapsedMs: 1_042_898,
+      outcome: "failed",
+    },
+    "generate_video",
+  );
+  expect(failed).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: modelslab",
+    expect.anything(),
+  );
+  expect(failed).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
   );
 });
 

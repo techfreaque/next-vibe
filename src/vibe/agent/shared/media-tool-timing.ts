@@ -9,7 +9,12 @@ export type MediaProviderAttempt = {
   provider: string;
   model: string;
   elapsedMs: number;
-  outcome?: "content-refusal";
+  /**
+   * content-refusal: the provider refused the prompt. failed: the attempt
+   * failed and the provider client (or the route failover) logged that
+   * failure as its error row.
+   */
+  outcome?: "content-refusal" | "failed";
   requestId?: string;
   upstreamProvider?: string;
   requestStartedAt?: string;
