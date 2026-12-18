@@ -133,6 +133,26 @@ function base64ToFile(data: SerializableFile): File {
 }
 
 /**
+ * Raw bytes of attachments a draft keeps. Base64 inside JSON makes about
+ * 2.7x that, and Firefox refuses IndexedDB values over 255 MiB (prod
+ * bLbplU5cxT_r83Q0 2026-12-18: a 319 MB draft string, 638 MB serialized).
+ * Bigger attachments stay on the message in this tab and are not restored.
+ */
+export const DRAFT_ATTACHMENTS_MAX_BYTES = 64 * 1024 * 1024;
+
+/** The attachments that fit the draft budget, in their order. */
+function filesForDraft(files: File[]): File[] {
+  let budget = DRAFT_ATTACHMENTS_MAX_BYTES;
+  return files.filter((file) => {
+    if (file.size > budget) {
+      return false;
+    }
+    budget -= file.size;
+    return true;
+  });
+}
+
+/**
  * Save draft attachments (IndexedDB on web via largeStorage)
  */
 export async function saveDraftAttachments(
@@ -152,11 +172,25 @@ export async function saveDraftAttachments(
       return;
     }
 
+    const draftFiles = filesForDraft(files);
+    if (draftFiles.length < files.length) {
+      logger.debug("Chat Input Autosave", "Draft skips oversized attachments", {
+        storageKey,
+        skipped: files.length - draftFiles.length,
+        totalBytes: files.reduce((sum, file) => sum + file.size, 0),
+      });
+    }
+    if (draftFiles.length === 0) {
+      // A previous snapshot would restore attachments the user replaced.
+      await largeStorage.removeItem(attachmentKey, logger);
+      return;
+    }
+
     // A file picker handle can outlive its backing file. Keep the readable
     // attachments in the draft when a peer can no longer be opened.
     stage = "file-read";
     const fileReads = await Promise.allSettled(
-      files.map(async (file): Promise<SerializableFile> => ({
+      draftFiles.map(async (file): Promise<SerializableFile> => ({
         name: file.name,
         type: file.type,
         size: file.size,
@@ -177,7 +211,7 @@ export async function saveDraftAttachments(
           stage,
           errorName,
           attachmentIndex,
-          attachmentCount: files.length,
+          attachmentCount: draftFiles.length,
         };
         if (isBackingFileGone(errorName)) {
           logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, logMeta);

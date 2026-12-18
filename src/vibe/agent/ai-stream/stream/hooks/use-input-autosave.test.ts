@@ -13,6 +13,7 @@ import { largeStorage } from "next-vibe/ui/lib/storage";
 
 import { fileToBase64 } from "../../../chat/incognito/file-utils";
 import {
+  DRAFT_ATTACHMENTS_MAX_BYTES,
   loadDraftAttachments,
   saveDraftAttachments,
 } from "./use-input-autosave";
@@ -123,6 +124,23 @@ describe("draft attachment autosave", () => {
     const saved = await loadDraftAttachments(key, logger);
     expect(saved.map((file) => file.name)).toEqual(["previous.txt"]);
     expect(logInfo).toHaveBeenCalledTimes(1);
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it("leaves attachments over the draft budget out of the draft", async () => {
+    const huge = new File(["big"], "recording.wav");
+    Object.defineProperty(huge, "size", {
+      value: DRAFT_ATTACHMENTS_MAX_BYTES + 1,
+    });
+
+    await saveDraftAttachments(
+      key,
+      [huge, new File(["saved"], "note.txt")],
+      logger,
+    );
+
+    const saved = await loadDraftAttachments(key, logger);
+    expect(saved.map((file) => file.name)).toEqual(["note.txt"]);
     expect(logError).not.toHaveBeenCalled();
   });
 
