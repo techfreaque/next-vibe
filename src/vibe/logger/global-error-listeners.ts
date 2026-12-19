@@ -60,7 +60,7 @@ import {
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
-import { chunkRetryFor } from "./chunk-load-retry";
+import { chunkRetryFor, type ChunkRetryRecord } from "./chunk-load-retry";
 import {
   buildSkewedBundleAsset,
   claimScriptFailureForPendingReload,
@@ -215,6 +215,40 @@ function readReasonClass(
  */
 function isNotExplicitlyFalse(value: boolean | undefined): boolean {
   return value !== false;
+}
+
+/**
+ * When the chunk retry started and how its own download failed, so a failed
+ * retry says whether it ran on a connection that was still down (prod
+ * 7NyspzIQjaZB6_LU 12-19: Android, first load cut after its 200 headers 3 ms
+ * after a WebSocket drop, the retry's failure unrecorded).
+ */
+function describeChunkRetry(
+  retry: ChunkRetryRecord | null,
+  failedAt: number,
+): Record<string, LoggerMetadata> {
+  if (retry === null) {
+    return {};
+  }
+  const failure = retry.retryFailure;
+  return {
+    chunkRetryStartedAfterMs:
+      retry.retryStartedAt === null ? null : retry.retryStartedAt - failedAt,
+    ...(failure === null
+      ? {}
+      : {
+          chunkRetryFailure: {
+            failedAfterMs: failure.failedAt - failedAt,
+            attempts: failure.attempts,
+            failKind: failure.failKind,
+            responseStatus: failure.responseStatus,
+            responseSource: failure.responseSource,
+            resourceFailureKind: failure.resourceFailureKind,
+            transferSize: failure.transferSize,
+            encodedBodySize: failure.encodedBodySize,
+          },
+        }),
+  };
 }
 
 export function describeNonErrorRejection(
@@ -3303,7 +3337,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                     ? "waiting-for-readiness"
                     : "started",
             }),
-            ...(chunkRetrySettledAt !== null ? { chunkRetry: "failed" } : {}),
+            ...(chunkRetrySettledAt !== null
+              ? {
+                  chunkRetry: "failed",
+                  ...describeChunkRetry(
+                    chunkRetryFor(resource),
+                    resourceFailedAt,
+                  ),
+                }
+              : {}),
           },
         );
       };

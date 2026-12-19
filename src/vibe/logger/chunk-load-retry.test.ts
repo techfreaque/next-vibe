@@ -172,7 +172,14 @@ describe("chunk load retry", () => {
 
     await expect(ensure(111787)).rejects.toBe(second);
     expect(flaky.calls()).toBe(2);
-    expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
+    const record = chunkRetryFor(CHUNK_PATH);
+    expect(await record?.settlement).toBe(false);
+    // The report states how the retry's own download failed.
+    expect(record?.retryFailure).toMatchObject({
+      attempts: 1,
+      failKind: "error",
+      failedAt: expect.any(Number),
+    });
   });
 
   it("loads once more after the network answers when the retry never left the browser either (prod UKPfGQ4O2Dx4ztjM)", async () => {

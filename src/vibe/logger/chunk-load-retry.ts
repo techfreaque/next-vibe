@@ -167,11 +167,44 @@ const browserEnvironment: ChunkRetryEnvironment = {
   },
 };
 
+/** How the last retry download of a chunk failed, for the failure report. */
+export interface ChunkRetryFailure {
+  /** Date.now() when the retry rejected. */
+  failedAt: number;
+  /** Downloads after the first one (1, or 2 after a network-back reload). */
+  attempts: number;
+  failKind: string | null;
+  responseStatus: number | null;
+  responseSource: string | null;
+  resourceFailureKind: string | null;
+  transferSize: number | null;
+  encodedBodySize: number | null;
+}
+
 export interface ChunkRetryRecord {
   /** Resolves true when the second download loaded the chunk. */
   settlement: Promise<boolean>;
   /** Date.now() when the second download started; null while waiting. */
   retryStartedAt: number | null;
+  /** Set once the retry failed: what the retry's own transfer looked like. */
+  retryFailure: ChunkRetryFailure | null;
+}
+
+function describeRetryFailure(
+  error: Error,
+  attempts: number,
+): ChunkRetryFailure {
+  const diagnostics = chunkLoadDiagnostics(error.message);
+  return {
+    failedAt: Date.now(),
+    attempts,
+    failKind: diagnostics.chunkFailKind ?? null,
+    responseStatus: diagnostics.responseStatus ?? null,
+    responseSource: diagnostics.responseSource ?? null,
+    resourceFailureKind: diagnostics.resourceFailureKind ?? null,
+    transferSize: diagnostics.transferSize ?? null,
+    encodedBodySize: diagnostics.encodedBodySize ?? null,
+  };
 }
 
 interface ChunkAttemptEvidence {
@@ -364,6 +397,7 @@ export function withChunkLoadRetry(
             settlers.push(resolve);
           }),
           retryStartedAt: null,
+          retryFailure: null,
         };
         rememberSettlement(path, record);
         if (environment.waitForTransport) {
@@ -388,6 +422,7 @@ export function withChunkLoadRetry(
         } finally {
           restoreUrl?.();
         }
+        let attempts = 1;
         const retry = retryLoad.catch(async (retryError: Error) => {
           // A retry that starts in the foreground can still be cut by a tab
           // switch. A suspended browser can deliver the rejection after the
@@ -409,6 +444,7 @@ export function withChunkLoadRetry(
           ) {
             await environment.waitForReachable(Date.now());
             await waitUntilReady(environment);
+            attempts = 2;
             return ensureChunk(chunkId);
           }
           if (
@@ -419,6 +455,7 @@ export function withChunkLoadRetry(
             return Promise.reject(retryError);
           }
           await waitUntilReady(environment);
+          attempts = 2;
           return ensureChunk(chunkId);
         });
         return retry.then(
@@ -429,6 +466,7 @@ export function withChunkLoadRetry(
           (retryError: Error) => {
             if (retryError instanceof Error) {
               failedAttempts.set(retryError, evidence);
+              record.retryFailure = describeRetryFailure(retryError, attempts);
             }
             settle(false);
             return Promise.reject(retryError);
