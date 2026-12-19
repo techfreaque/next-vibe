@@ -1,15 +1,19 @@
 import { describe, expect, it } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { pageBusyReasons } from "next-vibe/logger/page-busy";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { queryClient } from "next-vibe/unified-ui/hooks/store";
 
 import { resolveSendParentId } from "../../../../../ai-stream/stream/hooks/send-parent";
+import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import type { ChatMessage } from "../../../../db";
-import { ChatMessageRole } from "../../../../enum";
+import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import {
   addErrorMessageToChat,
   discardOptimisticTurn,
   getCachedMessages,
+  isAiReplyActive,
   upsertMessage,
 } from "./update-messages";
 
@@ -309,5 +313,31 @@ describe("addErrorMessageToChat", () => {
     );
     expect(ids).not.toContain(unsentVoiceId);
     expect(ids).toContain(laterClipId);
+  });
+});
+
+describe("AI reply keeps a stale tab from reloading", () => {
+  it("is busy while a send waits, an incognito stream runs or a cached thread streams", () => {
+    const key = ["stale-tab-busy-test"];
+    try {
+      expect(isAiReplyActive()).toBe(false);
+      useAIStreamStore.getState().setPending("t-busy", true);
+      expect(isAiReplyActive()).toBe(true);
+      expect(pageBusyReasons()).toContain("ai-stream");
+      useAIStreamStore.getState().setPending("t-busy", false);
+      queryClient.setQueryData(key, {
+        success: true,
+        data: { streamingState: ThreadStreamingState.STREAMING, messages: [] },
+      });
+      expect(isAiReplyActive()).toBe(true);
+      queryClient.setQueryData(key, {
+        success: true,
+        data: { streamingState: ThreadStreamingState.IDLE, messages: [] },
+      });
+      expect(isAiReplyActive()).toBe(false);
+    } finally {
+      useAIStreamStore.getState().setPending("t-busy", false);
+      queryClient.removeQueries({ queryKey: key });
+    }
   });
 });

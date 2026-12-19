@@ -67,6 +67,20 @@ export function hasUnsavedTextInput(): boolean | null {
   return null;
 }
 
+export interface MediaActivity {
+  playing: boolean;
+  recording: boolean;
+}
+
+/** No document media here: the stale-tab reload never runs on this platform. */
+export function startMediaObservation(): void {
+  // Nothing to observe outside a browser document.
+}
+
+export function getMediaActivity(): MediaActivity {
+  return { playing: false, recording: false };
+}
+
 export function getReadyState(): DocumentReadyState {
   return "complete";
 }

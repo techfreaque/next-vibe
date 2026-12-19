@@ -131,6 +131,76 @@ function isTextField(input: HTMLInputElement): boolean {
   return TEXT_INPUT_TYPES.has(input.type);
 }
 
+/**
+ * Media the page plays or records right now, including players that are not
+ * in the document (`new Audio()` in the TTS and chat audio queues). The first
+ * call starts observing `HTMLMediaElement.play()` and `getUserMedia()`: both
+ * still run unchanged, the element or stream is only remembered.
+ */
+export interface MediaActivity {
+  playing: boolean;
+  recording: boolean;
+}
+
+const playedMedia = new Set<HTMLMediaElement>();
+const capturedStreams = new Set<MediaStream>();
+let mediaObserved = false;
+
+export function startMediaObservation(): void {
+  if (mediaObserved || typeof HTMLMediaElement === "undefined") {
+    return;
+  }
+  mediaObserved = true;
+  const prototype = HTMLMediaElement.prototype;
+  const play = Reflect.get(prototype, "play");
+  if (typeof play !== "function") {
+    return;
+  }
+  prototype.play = function observedPlay(
+    this: HTMLMediaElement,
+  ): Promise<void> {
+    playedMedia.add(this);
+    return Reflect.apply(play, this, []);
+  };
+  const devices = navigator.mediaDevices;
+  if (devices && typeof devices.getUserMedia === "function") {
+    const getUserMedia = devices.getUserMedia.bind(devices);
+    devices.getUserMedia = async (
+      constraints?: MediaStreamConstraints,
+    ): Promise<MediaStream> => {
+      const stream = await getUserMedia(constraints);
+      capturedStreams.add(stream);
+      return stream;
+    };
+  }
+}
+
+export function getMediaActivity(): MediaActivity {
+  startMediaObservation();
+  for (const element of document.querySelectorAll<HTMLMediaElement>(
+    "audio, video",
+  )) {
+    playedMedia.add(element);
+  }
+  let playing = false;
+  for (const element of playedMedia) {
+    if (element.paused || element.ended) {
+      playedMedia.delete(element);
+    } else {
+      playing = true;
+    }
+  }
+  let recording = false;
+  for (const stream of capturedStreams) {
+    if (stream.getTracks().some((track) => track.readyState === "live")) {
+      recording = true;
+    } else {
+      capturedStreams.delete(stream);
+    }
+  }
+  return { playing, recording };
+}
+
 export function getReadyState(): DocumentReadyState {
   return document.readyState;
 }

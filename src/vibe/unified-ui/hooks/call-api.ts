@@ -76,6 +76,7 @@ import {
   readPageBuildId,
   SERVER_BUILD_HEADER_NAME,
 } from "../../logger/page-build-header";
+import { markPageBusy } from "../../logger/page-busy";
 import {
   documentLeadTimingEvidence,
   guestDocumentProof,
@@ -2037,7 +2038,26 @@ function reportApiFailure(
   );
 }
 
+/**
+ * Every endpoint call. While it runs, the page counts as busy (page-busy.ts):
+ * a stale tab never reloads under a pending request or upload. Error-log
+ * reports are background work and do not count.
+ */
 export async function callApi<TEndpoint extends CreateApiEndpointAny>(
+  ...args: Parameters<typeof callApiTracked<TEndpoint>>
+): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
+  const release =
+    args[0].path.join("/") === CLIENT_LOG_ENDPOINT_PATH
+      ? null
+      : markPageBusy("request");
+  try {
+    return await callApiTracked(...args);
+  } finally {
+    release?.();
+  }
+}
+
+async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   logger: EndpointLogger,
   user: JwtPayloadType,

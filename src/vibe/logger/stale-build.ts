@@ -11,8 +11,10 @@
  * acknowledgement (serverBuild) names the server's revision. When it differs
  * from the page's build for STALE_CONFIRM_MS without the page seeing its own
  * build again (a rolling deploy answers from both revisions for a while):
- *  - visible, online, idle for IDLE_MS and no typed text: reload once per
- *    server revision (guarded in sessionStorage, so it never loops);
+ *  - visible, online, idle for IDLE_MS, no typed text and nothing the user
+ *    is watching or listening to (page-busy.ts: request, AI reply, audio or
+ *    video, recording or call): reload once per server revision (guarded in
+ *    sessionStorage, so it never loops);
  *  - otherwise, or when that reload already ran and the page is still old:
  *    show the update prompt once per server revision; the reload still runs
  *    later if the user leaves the tab idle with nothing typed.
@@ -21,8 +23,10 @@
 import {
   addDocumentListener,
   addWindowListener,
+  getMediaActivity,
   getVisibilityState,
   hasUnsavedTextInput,
+  startMediaObservation,
 } from "next-vibe/ui/lib/dom";
 import { reloadPage } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -31,6 +35,7 @@ import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { currentBuildId } from "./chunk-reload";
 import { OperationalOutcome } from "./operational-outcomes";
 import { readPageBuildId } from "./page-build-header";
+import { pageBusyReasons, registerPageBusyProbe } from "./page-busy";
 import type { EndpointLogger } from "./types";
 
 /** How long the server must stay on another revision before acting. */
@@ -52,6 +57,18 @@ let prompt: (() => void) | null = null;
 let lastActivityAt = Date.now();
 let checkTimer: ReturnType<typeof setInterval> | null = null;
 let listening = false;
+let mediaProbes = false;
+
+/** Media players and microphones are observed from the first server answer. */
+function observePageMedia(): void {
+  if (mediaProbes || typeof document === "undefined") {
+    return;
+  }
+  mediaProbes = true;
+  startMediaObservation();
+  registerPageBusyProbe("media-playing", () => getMediaActivity().playing);
+  registerPageBusyProbe("recording", () => getMediaActivity().recording);
+}
 
 function noteActivity(): void {
   lastActivityAt = Date.now();
@@ -93,6 +110,7 @@ export function noteServerBuild(
   if (showPrompt) {
     prompt = showPrompt;
   }
+  observePageMedia();
   const serverBuild = readPageBuildId(serverBuildId ?? null);
   const pageBuild = readPageBuildId(currentBuildId());
   if (serverBuild === null || pageBuild === null) {
@@ -128,6 +146,8 @@ export function staleBuildAction(input: {
   visible: boolean;
   online: boolean;
   unsavedText: boolean | null;
+  /** Something the user watches or listens to is active (page-busy.ts). */
+  busy: boolean;
   reloadAlreadyTried: boolean;
   prompted: boolean;
 }): StaleBuildAction {
@@ -138,6 +158,7 @@ export function staleBuildAction(input: {
     input.online &&
     input.idleForMs >= IDLE_MS &&
     input.unsavedText === false &&
+    !input.busy &&
     !input.reloadAlreadyTried
   ) {
     return "reload";
@@ -152,12 +173,14 @@ export function evaluateStaleBuild(now: number): void {
   }
   const reloadAlreadyTried =
     getSessionItem(RELOAD_KEY, state.logger) === state.serverBuild;
+  const busyReasons = pageBusyReasons();
   const action = staleBuildAction({
     staleForMs: now - state.since,
     idleForMs: now - lastActivityAt,
     visible: getVisibilityState() === "visible",
     online: isOnline(),
     unsavedText: hasUnsavedTextInput(),
+    busy: busyReasons.length > 0,
     reloadAlreadyTried,
     prompted: state.prompted,
   });
@@ -167,6 +190,7 @@ export function evaluateStaleBuild(now: number): void {
     staleForMs: now - state.since,
     idleForMs: now - lastActivityAt,
     reloadAlreadyTried,
+    busyReasons,
   };
   if (action === "reload") {
     setSessionItem(RELOAD_KEY, state.serverBuild, state.logger);
@@ -189,5 +213,6 @@ export function resetStaleBuildForTests(): void {
   stale = null;
   prompt = null;
   lastActivityAt = Date.now();
+  mediaProbes = false;
   stopChecks();
 }

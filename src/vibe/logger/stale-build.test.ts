@@ -6,9 +6,10 @@ import * as location from "next-vibe/ui/lib/location";
 import * as media from "next-vibe/ui/lib/media";
 import * as storage from "next-vibe/ui/lib/storage";
 
-import { hasUnsavedTextInput } from "../ui/web/lib/dom";
+import { getMediaActivity, hasUnsavedTextInput } from "../ui/web/lib/dom";
 import * as chunkReload from "./chunk-reload";
 import { OperationalOutcome } from "./operational-outcomes";
+import { markPageBusy, resetPageBusyForTests } from "./page-busy";
 import {
   evaluateStaleBuild,
   IDLE_MS,
@@ -29,6 +30,7 @@ describe("staleBuildAction", () => {
     visible: true,
     online: true,
     unsavedText: false,
+    busy: false,
     reloadAlreadyTried: false,
     prompted: false,
   };
@@ -50,6 +52,8 @@ describe("staleBuildAction", () => {
     );
     expect(staleBuildAction({ ...base, unsavedText: true })).toBe("prompt");
     expect(staleBuildAction({ ...base, unsavedText: null })).toBe("prompt");
+    // Listening to TTS, a streaming reply, a pending upload, a recording.
+    expect(staleBuildAction({ ...base, busy: true })).toBe("prompt");
     expect(staleBuildAction({ ...base, reloadAlreadyTried: true })).toBe(
       "prompt",
     );
@@ -63,6 +67,7 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
   const spies: { mockRestore: () => void }[] = [];
   afterEach(() => {
     resetStaleBuildForTests();
+    resetPageBusyForTests();
     for (const spy of spies.splice(0)) {
       spy.mockRestore();
     }
@@ -152,6 +157,22 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     expect(t.reloads()).toBe(1);
   });
 
+  it("never reloads while the user listens, watches or waits (prod /create/speech)", () => {
+    const t = setup(false);
+    const playing = markPageBusy("media-playing");
+    t.clock.now += STALE_CONFIRM_MS;
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(0);
+    expect(t.prompts()).toBe(1);
+    const upload = markPageBusy("request");
+    playing();
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(0);
+    upload();
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(1);
+  });
+
   it("an answer from the page's own build ends the stale state (rolling deploy)", () => {
     const t = setup(false);
     t.clock.now += 60_000;
@@ -219,6 +240,73 @@ describe("hasUnsavedTextInput (web)", () => {
           Reflect.deleteProperty(globalThis, key);
         }
       });
+    }
+  });
+});
+
+describe("getMediaActivity (web)", () => {
+  it("sees a detached TTS player and a live microphone", async () => {
+    const page = new JSDOM("<!doctype html><html><body></body></html>");
+    const live = { readyState: "live" };
+    const stream = { getTracks: () => [live] };
+    const fakeDevices = {
+      getUserMedia: async (): Promise<typeof stream> => stream,
+    };
+    const keys = ["document", "HTMLMediaElement"] as const;
+    const saved = keys.map((key) =>
+      Object.getOwnPropertyDescriptor(globalThis, key),
+    );
+    const savedDevices = Object.getOwnPropertyDescriptor(
+      navigator,
+      "mediaDevices",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: page.window.document,
+    });
+    Object.defineProperty(globalThis, "HTMLMediaElement", {
+      configurable: true,
+      value: page.window.HTMLMediaElement,
+    });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: fakeDevices,
+    });
+    page.window.HTMLMediaElement.prototype.play = async (): Promise<void> =>
+      undefined;
+    try {
+      expect(getMediaActivity()).toEqual({ playing: false, recording: false });
+      // new Audio() in the TTS hook: never attached to the document.
+      const audio = page.window.document.createElement("audio");
+      await audio.play();
+      Object.defineProperty(audio, "paused", {
+        configurable: true,
+        value: false,
+      });
+      expect(getMediaActivity().playing).toBe(true);
+      Object.defineProperty(audio, "paused", {
+        configurable: true,
+        value: true,
+      });
+      expect(getMediaActivity().playing).toBe(false);
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      expect(getMediaActivity().recording).toBe(true);
+      live.readyState = "ended";
+      expect(getMediaActivity().recording).toBe(false);
+    } finally {
+      keys.forEach((key, index) => {
+        const descriptor = saved[index];
+        if (descriptor) {
+          Object.defineProperty(globalThis, key, descriptor);
+        } else {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      });
+      if (savedDevices) {
+        Object.defineProperty(navigator, "mediaDevices", savedDevices);
+      } else {
+        Reflect.deleteProperty(navigator, "mediaDevices");
+      }
     }
   });
 });

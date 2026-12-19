@@ -12,12 +12,46 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
+import { registerPageBusyProbe } from "next-vibe/logger/page-busy";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { apiClient, queryClient } from "next-vibe/unified-ui/hooks/store";
+import { z } from "zod";
 
+import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import messagesDefinition from "../definition";
+
+// ─── Page busy (stale-tab reload) ─────────────────────────────────────────────
+
+const streamingThreadSchema = z.object({
+  success: z.literal(true),
+  data: z.object({ streamingState: z.enum(ThreadStreamingState) }),
+});
+
+/**
+ * An AI reply is running on any thread this page holds: a sent turn waiting
+ * for its first event, an incognito stream, or a cached thread whose
+ * streamingState is not idle. A stale tab never reloads under it.
+ */
+export function isAiReplyActive(): boolean {
+  const { pendingThreads, incognitoStreams } = useAIStreamStore.getState();
+  if (pendingThreads.size > 0 || incognitoStreams.size > 0) {
+    return true;
+  }
+  return queryClient
+    .getQueryCache()
+    .getAll()
+    .some((query) => {
+      const cached = streamingThreadSchema.safeParse(query.state.data);
+      return (
+        cached.success &&
+        cached.data.data.streamingState !== ThreadStreamingState.IDLE
+      );
+    });
+}
+
+registerPageBusyProbe("ai-stream", isAiReplyActive);
 
 // ─── Core write ───────────────────────────────────────────────────────────────
 
