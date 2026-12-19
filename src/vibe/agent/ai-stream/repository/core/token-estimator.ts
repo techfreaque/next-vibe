@@ -44,6 +44,22 @@ const CJK_CHARS_PER_TOKEN = 1;
  * measure yet; multilingual tokenizers (GLM, Qwen, Kimi) land at 1.5-3.
  */
 const INDIC_CHARS_PER_TOKEN = 1.5;
+/**
+ * Encoded data pasted as text (base64 images inside an HTML or mail export,
+ * hex, keys) splits into far more tokens than words: prod 2026-12-19 17:20
+ * (eqEh4C17) GLM 5.3 Flash counted 1,267,882 tokens for 2.1M chars of
+ * nearly accent-free ASCII (149 accented letters, 10% digits, 6% spaces,
+ * the base64 mix) where the structure count said 636k: 1.66 chars/token.
+ */
+const ENCODED_CHARS_PER_TOKEN = 1.6;
+/**
+ * Shortest unbroken run (letters AND digits, plus + / = _ -) counted as
+ * encoded data. The 12-19 text averaged 16.5 chars between spaces; a UUID
+ * (36) or a hash tokenizes at ~1.6 chars/token too. Prose words never mix
+ * digits into 16 chars; the cost of a false hit (a long path segment) is an
+ * estimate on the high side, the conservative direction.
+ */
+const ENCODED_RUN_MIN_CHARS = 16;
 /** Accented letters per Latin letter above which text is not English. */
 const ACCENTED_LATIN_SHARE = 0.005;
 
@@ -69,6 +85,13 @@ export type TextComposition = {
    */
   otherSymbols: number;
   whitespace: number;
+  /**
+   * Chars inside encoded runs (base64, hex, tokens): unbroken runs of at
+   * least ENCODED_RUN_MIN_CHARS letters, digits and + / = _ - that mix
+   * letters and digits. Their letters, words, digits and symbols are NOT in
+   * the fields above; they are priced at ENCODED_CHARS_PER_TOKEN.
+   */
+  encodedRunChars: number;
   /** Cyrillic, Greek, Hebrew, Arabic. */
   alphabet: number;
   indic: number;
@@ -85,6 +108,7 @@ export function emptyTextComposition(): TextComposition {
     asciiSymbols: 0,
     otherSymbols: 0,
     whitespace: 0,
+    encodedRunChars: 0,
     alphabet: 0,
     indic: 0,
     cjk: 0,
@@ -98,16 +122,41 @@ export function addTextComposition(
 ): TextComposition {
   let inWord = false;
   into.chars += text.length;
+  // The current run of encoded-alphabet chars and what it added above.
+  let runChars = 0;
+  let runLetters = 0;
+  let runWords = 0;
+  let runDigits = 0;
+  let runSymbols = 0;
+  const closeRun = (): void => {
+    if (runChars >= ENCODED_RUN_MIN_CHARS && runLetters > 0 && runDigits > 0) {
+      into.latinLetters -= runLetters;
+      into.latinWords -= runWords;
+      into.digits -= runDigits;
+      into.asciiSymbols -= runSymbols;
+      into.encodedRunChars += runChars;
+    }
+    runChars = 0;
+    runLetters = 0;
+    runWords = 0;
+    runDigits = 0;
+    runSymbols = 0;
+  };
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
     let letter = false;
+    let encoded = false;
     if (code < 0x80) {
       const lower = code | 0x20;
       if (lower >= 0x61 && lower <= 0x7a) {
         into.latinLetters++;
         letter = true;
+        encoded = true;
+        runLetters++;
       } else if (code >= 0x30 && code <= 0x39) {
         into.digits++;
+        encoded = true;
+        runDigits++;
       } else if (
         code === 0x20 ||
         code === 0x09 ||
@@ -117,6 +166,16 @@ export function addTextComposition(
         into.whitespace++;
       } else if (code > 0x20 && code < 0x7f) {
         into.asciiSymbols++;
+        if (
+          code === 0x2b ||
+          code === 0x2f ||
+          code === 0x3d ||
+          code === 0x5f ||
+          code === 0x2d
+        ) {
+          encoded = true;
+          runSymbols++;
+        }
       }
     } else if (code >= 0xc0 && code <= 0x24f) {
       into.latinLetters++;
@@ -147,11 +206,20 @@ export function addTextComposition(
     } else if (code >= 0x80) {
       into.otherSymbols++;
     }
+    if (encoded) {
+      runChars++;
+    } else {
+      closeRun();
+    }
     if (letter && !inWord) {
       into.latinWords++;
+      if (encoded) {
+        runWords++;
+      }
     }
     inWord = letter;
   }
+  closeRun();
   return into;
 }
 
@@ -189,8 +257,9 @@ export function estimateCompositionTokens(
     latinLetters > 0 && accented / latinLetters >= ACCENTED_LATIN_SHARE
       ? Math.min(latinCharsPerToken, ACCENTED_LATIN_CHARS_PER_TOKEN)
       : latinCharsPerToken;
-  const { otherSymbols } = composition;
-  const rest = composition.chars - cjk - indic - alphabet - otherSymbols;
+  const { otherSymbols, encodedRunChars } = composition;
+  const rest =
+    composition.chars - cjk - indic - alphabet - otherSymbols - encodedRunChars;
   const structureTokens =
     composition.latinWords * TOKENS_PER_LATIN_WORD +
     composition.digits +
@@ -198,6 +267,7 @@ export function estimateCompositionTokens(
   return Math.ceil(
     Math.max(rest / latinDivisor, structureTokens) * calibration.latin +
       otherSymbols +
+      encodedRunChars / ENCODED_CHARS_PER_TOKEN +
       alphabet / ALPHABET_SCRIPT_CHARS_PER_TOKEN +
       (indic / INDIC_CHARS_PER_TOKEN) * calibration.indic +
       cjk / CJK_CHARS_PER_TOKEN,

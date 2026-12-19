@@ -68,6 +68,7 @@ import {
 import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
+import { collapseRepeatedUserText } from "./repeated-user-text";
 import { buildToolResultOutput } from "./tool-output";
 import {
   boundToolResultForModel,
@@ -1507,5 +1508,14 @@ export async function toAiSdkMessages(
     }
     finalMessages.push(msg);
   }
-  return finalMessages;
+  // A large text the user sent several times goes out once (the newest
+  // copy): see context/repeated-user-text.ts.
+  const collapsed = collapseRepeatedUserText(finalMessages);
+  if (collapsed.collapsedParts > 0) {
+    logger.info("[MessageConverter] Collapsed repeated user text", {
+      collapsedParts: collapsed.collapsedParts,
+      savedChars: collapsed.savedChars,
+    });
+  }
+  return collapsed.messages;
 }

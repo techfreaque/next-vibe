@@ -74,6 +74,30 @@ describe("estimateTextTokens", () => {
     expect(estimateTextTokens(code, 4)).toBeGreaterThan(code.length / 4);
   });
 
+  test("encoded data counts at 1.6 chars per token (prod 12-19 eqEh4C17)", () => {
+    // GLM 5.3 Flash counted 1,267,882 tokens for 2.1M chars of accent-free
+    // ASCII with base64's letter/digit mix; the structure count said 636k.
+    const alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let base64 = "";
+    for (let line = 0; line < 2_000; line++) {
+      for (let i = 0; i < 76; i++) {
+        base64 += alphabet[((line * 76 + i) * 29 + line) % 64];
+      }
+      base64 += "\n";
+    }
+    const tokens = estimateTextTokens(base64, 4);
+    expect(tokens).toBeGreaterThanOrEqual(Math.floor((76 * 2_000) / 1.6));
+    // A UUID tokenizes the same way.
+    const ids = "id 6a5e72ff-1c99-405a-aaee-1991a5546bdc\n".repeat(1_000);
+    expect(estimateTextTokens(ids, 4)).toBeGreaterThan((36 * 1_000) / 1.7);
+  });
+
+  test("words without digits are never encoded runs", () => {
+    const long = "internationalization_responsibilities ".repeat(1_000);
+    expect(estimateTextTokens(long, 4)).toBeLessThan(long.length / 3);
+  });
+
   test("English prose stays at chars/4 under the structure count", () => {
     const prose = english.repeat(1_000);
     expect(estimateTextTokens(prose, 4)).toBe(Math.ceil(prose.length / 4));
