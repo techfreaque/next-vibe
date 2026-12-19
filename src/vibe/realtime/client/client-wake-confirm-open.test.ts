@@ -1,0 +1,184 @@
+import { expect, it, jest, spyOn } from "bun:test";
+
+import { OperationalOutcome } from "../../logger/operational-outcomes";
+import type { EndpointLogger } from "../../logger/types";
+
+class FakeSocket extends EventTarget {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  static readonly sockets: FakeSocket[] = [];
+
+  readyState = 0;
+  closeRequest: { code: number; reason: string } | null = null;
+  readonly sent: string[] = [];
+
+  constructor(readonly url: string) {
+    super();
+    FakeSocket.sockets.push(this);
+  }
+
+  send(frame: string): void {
+    this.sent.push(frame);
+  }
+
+  close(code: number, reason: string): void {
+    this.closeRequest = { code, reason };
+    this.readyState = 2;
+  }
+
+  open(): void {
+    this.readyState = 1;
+    this.dispatchEvent(new Event("open"));
+  }
+
+  frame(data: string): void {
+    this.dispatchEvent(Object.assign(new Event("message"), { data }));
+  }
+
+  drop(code: number, reason: string, wasClean = false): void {
+    this.readyState = 3;
+    this.dispatchEvent(
+      Object.assign(new Event("close"), { code, reason, wasClean }),
+    );
+  }
+}
+
+it("counts a reconnect inside the post-wake confirm window as recovered, not as a missed deadline", async () => {
+  const originalSocket = globalThis.WebSocket;
+  const fakeWindow = Object.assign(new EventTarget(), {
+    location: { protocol: "https:", host: "example.com" },
+  });
+  const fakeDocument = Object.assign(new EventTarget(), {
+    visibilityState: "visible",
+  });
+  const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
+  const infos: string[] = [];
+  const errors: string[] = [];
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: (message) => {
+      infos.push(message);
+    },
+    warn: () => undefined,
+    vibe: () => undefined,
+    error: (message) => {
+      errors.push(message);
+    },
+  };
+  jest.useFakeTimers();
+  const baseDateNow = Date.now;
+  let systemClockOffsetMs = 0;
+  const dateNowSpy = spyOn(Date, "now").mockImplementation(
+    () => baseDateNow() + systemClockOffsetMs,
+  );
+  const sleepDevice = (ms: number): void => {
+    systemClockOffsetMs += ms;
+  };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: fakeWindow,
+  });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: fakeDocument,
+  });
+  Object.defineProperty(globalThis, "WebSocket", {
+    configurable: true,
+    value: FakeSocket,
+  });
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    value: true,
+  });
+  try {
+    const { subscribeToChannel } = await import("./client");
+    subscribeToChannel<{ payload: { reply?: string } }>(
+      "thread",
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    const first = FakeSocket.sockets[0];
+    first?.open();
+    first?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor: 7,
+        complete: true,
+      }),
+    );
+    jest.advanceTimersByTime(5_000);
+
+    // The Mac sleeps with the tab in front, then wakes briefly (dark wake):
+    // the socket died meanwhile and no upgrade gets through (prod
+    // 76VcMk1v9iafeBT3 12-18: resumed 10 s before the close, three upgrades
+    // without a server receipt, report delivered 18 minutes later).
+    sleepDevice(600_000);
+    jest.advanceTimersByTime(5_000);
+    first?.drop(1006, "");
+    const failRetries = (seconds: number): void => {
+      for (let i = 0; i < seconds; i++) {
+        jest.advanceTimersByTime(1_000);
+        const retry = FakeSocket.sockets.at(-1);
+        if (retry !== first && retry?.readyState === 0) {
+          retry.dispatchEvent(new Event("error"));
+          retry.drop(1006, "");
+        }
+      }
+    };
+    failRetries(30);
+    expect(errors).toHaveLength(0);
+
+    // Still inside the post-wake confirm window, the next upgrade gets
+    // through (prod NhUReZgdh_PnN18B 12-19: the deadline check had started
+    // the wake hold 0.7 s earlier and the open reported the drop anyway).
+    let opened = false;
+    for (let ms = 0; ms < 5_000 && !opened; ms += 250) {
+      jest.advanceTimersByTime(250);
+      const retry = FakeSocket.sockets.at(-1);
+      if (retry !== first && retry?.readyState === 0) {
+        retry.open();
+        retry.frame(
+          JSON.stringify({
+            type: "subscribed",
+            channel: "thread",
+            cursor: 7,
+            complete: true,
+          }),
+        );
+        opened = true;
+      }
+    }
+    expect(opened).toBe(true);
+    jest.advanceTimersByTime(30_000);
+    expect(errors).toEqual([]);
+    expect(infos).toContain(
+      OperationalOutcome.WS_RECOVERED_DURING_WAKE_CONFIRM,
+    );
+  } finally {
+    dateNowSpy.mockRestore();
+    jest.useRealTimers();
+    Object.defineProperty(globalThis, "WebSocket", {
+      configurable: true,
+      value: originalSocket,
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(
+      navigator,
+      "onLine",
+      onlineDescriptor ?? { configurable: true, value: undefined },
+    );
+  }
+});

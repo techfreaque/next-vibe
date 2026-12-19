@@ -82,6 +82,11 @@ export const OperationalOutcome = {
     "[WS Client] Background outage held until the tab returns",
   WS_POST_WAKE_OUTAGE_HELD:
     "[WS Client] Outage after a device wake held: the device slept again",
+  // The transport reopened inside the post-wake confirm window the deadline
+  // check had started (client.ts holdPostWakeOutage): the outage did not
+  // persist past the wake.
+  WS_RECOVERED_DURING_WAKE_CONFIRM:
+    "[WS Client] Transport reopened inside the post-wake confirm window",
   WS_BACKGROUND_OUTAGE_LEFT_UNSEEN:
     "[WS Client] Page left during a background outage the browser held",
   WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN:
@@ -579,6 +584,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
   OperationalOutcome.WS_POST_WAKE_OUTAGE_HELD,
+  OperationalOutcome.WS_RECOVERED_DURING_WAKE_CONFIRM,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_RECOVERED_UNSEEN,
   OperationalOutcome.WS_OUTAGE_VISITOR_NETWORK_DOWN,

@@ -1630,6 +1630,15 @@ function holdPostWakeOutage(
   return now - drop.postWakeConfirmStartedAt < DROP_REPORT_AFTER_MS;
 }
 
+/** The post-wake hold is running and its confirm window has not ended. */
+function isInPostWakeConfirm(drop: DropInfo, now: number): boolean {
+  return (
+    !drop.postWakeOutageHeld &&
+    drop.postWakeConfirmStartedAt !== null &&
+    now - drop.postWakeConfirmStartedAt < DROP_REPORT_AFTER_MS
+  );
+}
+
 function sendToServer(msg: WsClientMessage): void {
   const ws = sharedWs;
   if (ws !== null && ws.readyState === WS_OPEN) {
@@ -1726,6 +1735,28 @@ function handleOpen(
         ...dropEvidence(openedAt, disconnectedAt),
         reconnectRequestId: requestId,
         reconnectHandshakeMs,
+      });
+    } else if (
+      downMs >= DROP_REPORT_AFTER_MS &&
+      drop !== null &&
+      isInPostWakeConfirm(drop, openedAt)
+    ) {
+      // The deadline check had started the post-wake hold: the outage began
+      // within the deadline of a device wake and gets that long again to
+      // prove it persists. This open came inside that window, so the outage
+      // did not persist (prod NhUReZgdh_PnN18B 12-19: phone back after 7 min,
+      // hold started 0.7 s before a 2.2 s upgrade succeeded, and the open
+      // still reported the drop as missed).
+      dropReported = true;
+      stopDropCheck();
+      logger.info(OperationalOutcome.WS_RECOVERED_DURING_WAKE_CONFIRM, {
+        ...dropEvidence(openedAt, disconnectedAt),
+        reconnectRequestId: requestId,
+        reconnectHandshakeMs,
+        postWakeConfirmElapsedMs:
+          drop.postWakeConfirmStartedAt === null
+            ? null
+            : openedAt - drop.postWakeConfirmStartedAt,
       });
     } else if (downMs >= DROP_REPORT_AFTER_MS) {
       reportDrop(logger, "deadline", {
