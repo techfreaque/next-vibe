@@ -32,7 +32,8 @@ export const DIRECT_FIRST_SEED_HOSTS: ReadonlySet<string> = new Set([
 
 /** How long a learned host stays direct-first without a new success. */
 export const DIRECT_FIRST_LEARNED_MS = 24 * 60 * 60 * 1000;
-export const DIRECT_FIRST_MAX_LEARNED_HOSTS = 512;
+/** Shared expiry keys of learned hosts (realtime/shared-expiry-store.ts). */
+export const DIRECT_FIRST_LEARNED_KEY_PREFIX = "fetch-url:direct-first:";
 /** Static content answers fast; a slower host falls through to the scraper. */
 export const DIRECT_FIRST_DEADLINE_MS = 10_000;
 

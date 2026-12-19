@@ -32,6 +32,10 @@ function fakeRedis(): EndUserBlockKv & {
       ttls.set(key, ttlMs);
       return Promise.resolve();
     },
+    delete: (key: string): Promise<void> => {
+      values.delete(key);
+      return Promise.resolve();
+    },
   };
   return fake;
 }

@@ -40,6 +40,11 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 
+import {
+  createSharedExpiryStore,
+  realtimeRedisKv,
+  type SharedExpiryStore,
+} from "../../realtime/shared-expiry-store";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { THREAD_MESSAGES_ALIAS } from "../chat/threads/[threadId]/messages/constants";
@@ -60,8 +65,8 @@ import {
 } from "./direct-fetch";
 import {
   DIRECT_FIRST_DEADLINE_MS,
+  DIRECT_FIRST_LEARNED_KEY_PREFIX,
   DIRECT_FIRST_LEARNED_MS,
-  DIRECT_FIRST_MAX_LEARNED_HOSTS,
   DIRECT_FIRST_SEED_HOSTS,
   type DirectFirstEvidence,
   isDirectBlock,
@@ -808,8 +813,14 @@ class FetchUrlService {
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
   private requestModeEvictionCount = 0;
   private readonly requestModeUntil = new Map<string, number>();
-  /** Hosts learned direct-first from outcomes (host -> expiry). */
-  private readonly directFirstLearned = new Map<string, number>();
+  /**
+   * Hosts learned direct-first from outcomes, shared across nodes and
+   * deploys (prod mW-EEw416SCSk-3U: docs.stripe.com was learned 12-18 21:19
+   * in one process's memory, every deploy forgot it, and the paid scraper
+   * failed on it again).
+   */
+  private readonly directFirstLearned: SharedExpiryStore =
+    createSharedExpiryStore(DIRECT_FIRST_LEARNED_KEY_PREFIX, realtimeRedisKv);
   private activeScrappeyAttempts = 0;
   private readonly scraperHeadersReceived: Record<ScrapeMode, number> = {
     browser: 0,
@@ -1032,7 +1043,9 @@ class FetchUrlService {
     return URL.parse(url)?.hostname;
   }
 
-  private directFirstSource(url: string): "seed" | "learned" | undefined {
+  private async directFirstSource(
+    url: string,
+  ): Promise<"seed" | "learned" | undefined> {
     const host = FetchUrlService.hostOf(url);
     if (host === undefined) {
       return undefined;
@@ -1040,37 +1053,29 @@ class FetchUrlService {
     if (DIRECT_FIRST_SEED_HOSTS.has(host)) {
       return "seed";
     }
-    const until = this.directFirstLearned.get(host);
-    if (until === undefined) {
-      return undefined;
-    }
-    if (until <= Date.now()) {
-      this.directFirstLearned.delete(host);
-      return undefined;
-    }
-    return "learned";
+    return (await this.directFirstLearned.until(host, Date.now())) === undefined
+      ? undefined
+      : "learned";
   }
 
-  private learnDirectFirstHost(url: string): void {
+  private async learnDirectFirstHost(url: string): Promise<void> {
     const host = FetchUrlService.hostOf(url);
     if (host === undefined) {
       return;
     }
-    this.directFirstLearned.delete(host);
-    this.directFirstLearned.set(host, Date.now() + DIRECT_FIRST_LEARNED_MS);
-    if (this.directFirstLearned.size > DIRECT_FIRST_MAX_LEARNED_HOSTS) {
-      const oldest = this.directFirstLearned.keys().next().value;
-      if (oldest !== undefined) {
-        this.directFirstLearned.delete(oldest);
-      }
-    }
+    const now = Date.now();
+    await this.directFirstLearned.record(
+      host,
+      now + DIRECT_FIRST_LEARNED_MS,
+      now,
+    );
   }
 
   /** A blocked host leaves the learned list; seeds are retried after it. */
-  private forgetDirectFirstHost(url: string): void {
+  private async forgetDirectFirstHost(url: string): Promise<void> {
     const host = FetchUrlService.hostOf(url);
     if (host !== undefined) {
-      this.directFirstLearned.delete(host);
+      await this.directFirstLearned.forget(host);
     }
   }
 
@@ -1233,7 +1238,9 @@ class FetchUrlService {
       activeHold !== null && this.recentHostRefusal(url) === undefined;
     let directFirstResult: DirectLaneResult | undefined;
     const directFirstSource =
-      accountHoldDirect || directOnly ? undefined : this.directFirstSource(url);
+      accountHoldDirect || directOnly
+        ? undefined
+        : await this.directFirstSource(url);
     if (directFirstSource !== undefined) {
       directFirstResult = await fetchDirect(
         url,
@@ -1241,14 +1248,14 @@ class FetchUrlService {
         DIRECT_FIRST_DEADLINE_MS,
       );
       if (directFirstResult.ok) {
-        this.learnDirectFirstHost(url);
+        await this.learnDirectFirstHost(url);
       } else {
         if (directFirstResult.evidence.outcome === "policy-blocked") {
           return this.policyBlocked();
         }
         const blocked = isDirectBlock(directFirstResult.evidence);
         if (isHostWideDirectBlock(directFirstResult.evidence)) {
-          this.forgetDirectFirstHost(url);
+          await this.forgetDirectFirstHost(url);
         }
         requestModePreference.directFirst = {
           source: directFirstSource,
@@ -1537,7 +1544,7 @@ class FetchUrlService {
           };
         }
         directLane = direct.evidence;
-        this.learnDirectFirstHost(url);
+        await this.learnDirectFirstHost(url);
         scrappeyResponse = {
           solution: {
             response: direct.html,
