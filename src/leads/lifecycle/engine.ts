@@ -37,6 +37,7 @@ import {
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { REFUSAL_DETAIL_LOG_KEY } from "next-vibe/logger/refusal-detail";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
@@ -656,14 +657,21 @@ export async function advanceDue(opts: {
     opts.logger.error(
       "[Lifecycle] Due steps are waiting past the alert window",
       {
-        waiting: overdue.waiting,
-        oldestWaitMinutes: Math.round(
-          (opts.now.getTime() - new Date(overdue.oldest).getTime()) / 60_000,
-        ),
         alertAfterMinutes: OVERDUE_ALERT_MS / 60_000,
         maxSendsPerRun: opts.settings.maxSendsPerRun,
         signupOnly: opts.signupOnly === true,
-        ...result,
+        // Counts change every run; at the top level each run's values made
+        // a new error group (prod 2026-12-19: 646 vs 629 waiting split one
+        // backlog into two rows). Per-occurrence detail stays out of the
+        // fingerprint, the row keeps the latest values.
+        [REFUSAL_DETAIL_LOG_KEY]: {
+          waiting: overdue.waiting,
+          oldestWaitMinutes: Math.round(
+            (opts.now.getTime() - new Date(overdue.oldest).getTime()) /
+              60_000,
+          ),
+          ...result,
+        },
       },
     );
   }

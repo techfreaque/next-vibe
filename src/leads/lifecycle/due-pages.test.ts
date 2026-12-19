@@ -178,7 +178,13 @@ describe("lifecycle due pages", () => {
       expect(result.sent).toBe(1);
       expect(error).toHaveBeenCalledWith(
         "[Lifecycle] Due steps are waiting past the alert window",
-        expect.objectContaining({ waiting: 1, oldestWaitMinutes: 180 }),
+        expect.objectContaining({
+          signupOnly: false,
+          refusalDetail: expect.objectContaining({
+            waiting: 1,
+            oldestWaitMinutes: 180,
+          }),
+        }),
       );
     } finally {
       error.mockRestore();
