@@ -17,6 +17,7 @@ import {
 } from "../../../../../chat/hooks/context";
 import { useChatNavigationStore } from "../../../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation } from "../../../../../chat/threads/widget/i18n";
+import { usePublicFolderAdmission } from "../../../../../models/uncensored-consent/hooks";
 import { SidebarContent } from "./spaces/sidebar-content";
 import {
   useIsChatSidebarMobile,
@@ -74,6 +75,18 @@ function WidgetSidebar({
     }),
     [currentRootFolderId, foldersInitialData],
   );
+
+  // The public root answers 403 until the visitor passed its gate (shown in
+  // the main area); list it only once admitted.
+  const admitted = usePublicFolderAdmission(currentRootFolderId, user, logger);
+
+  if (admitted !== true) {
+    return (
+      <SidebarContent locale={locale} user={user} logger={logger}>
+        <Div className="flex-1 h-full" />
+      </SidebarContent>
+    );
+  }
 
   return (
     <SidebarContent locale={locale} user={user} logger={logger}>

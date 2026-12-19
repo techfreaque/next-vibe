@@ -5,6 +5,7 @@
  * widget (chat composer gate, chat settings menu, API keys page).
  */
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -230,6 +231,33 @@ export function useUncensoredConsent(
       withdraw,
     }),
     [status, isSaving, query.error, query.refetch, agree, withdraw],
+  );
+}
+
+/**
+ * May this client read the given root folder yet? Reads of the public root
+ * are refused (403) until the visitor accepted the age check and the current
+ * public rules, so surfaces that list it wait for this instead of firing
+ * requests the server must refuse. Other roots: always true. Public root:
+ * null while the status loads, true once admitted, false while consent or
+ * current rules are missing or a public ban applies. A status that failed to
+ * load lets the server decide (true).
+ */
+export function usePublicFolderAdmission(
+  rootFolderId: DefaultFolderId,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): boolean | null {
+  const publicRoot = rootFolderId === DefaultFolderId.PUBLIC;
+  const consent = useUncensoredConsent(user, logger, publicRoot, true);
+  if (!publicRoot || consent.statusError) {
+    return true;
+  }
+  if (consent.consented === null) {
+    return null;
+  }
+  return (
+    consent.consented && consent.publicRulesAccepted && !consent.publicBanReason
   );
 }
 
