@@ -1,5 +1,12 @@
 # Explicit HTTP/1 on the three cleartext listeners. The TLS listener keeps its
 # own protocol defaults, including HTTP/2 and HTTP/3.
+#
+# Stock Caddy only. Both production edges run the patched build from
+# ../caddy-http-only/ and carry ../caddy-http-only/cleartext-options.caddy at
+# this import path (it adds `auto_https off` on :80, active JSON
+# `automatic_https.disable: true`). Never install this copy over it when the
+# routing files go out as a set; restore it only together with a stock binary
+# (README "edge rollout").
 servers :80 {
 	protocols h1
 }
