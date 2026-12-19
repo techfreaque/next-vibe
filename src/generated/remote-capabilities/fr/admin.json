@@ -1052139,7 +1052139,7 @@
           "fieldType": "text",
           "label": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
           "description": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
-          "placeholder": "14",
+          "placeholder": "7",
           "columns": 12,
           "schema": {
             "def": {
