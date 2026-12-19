@@ -12,7 +12,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { describe, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -37,8 +37,13 @@ import {
 } from "./models";
 
 const endpoint = imageGenerationEndpoints.POST;
-/** Cheapest OpenRouter image model (~1.4 credits). Text-to-image only. */
-const CHEAP_MODEL = ImageGenModelId.FLUX_2_KLEIN_4B;
+/**
+ * Cheapest enabled OpenRouter text-to-image model (~0.7 credits). It was
+ * FLUX.2 Klein 4B, which the catalog disables (price not verified) and has
+ * not resolved since e4082035a5 (11-16), so every test pinned to it got the
+ * handler's 404 "image-model-missing-from-catalog".
+ */
+const CHEAP_MODEL = ImageGenModelId.RECRAFT_V4_1_FLASH;
 /**
  * Image-to-image model: Venice Qwen Edit (inputs include "image", ~4 credits).
  * Venice has a dedicated /image/edit path for image-to-image, so a reference
@@ -121,6 +126,15 @@ function expectAbsoluteUrl(url: string): void {
 
 describe("E2E: image generation", () => {
   const e2e = useE2E("vibe/agent/image-generation", { fixtures: true });
+
+  // A pinned model the catalog stops serving fails every test below with a
+  // bare 404; name the cause instead.
+  it("pins models the catalog serves", () => {
+    for (const model of [CHEAP_MODEL, CHEAP_IMAGE_TO_IMAGE_MODEL]) {
+      expect(getImageGenModelById(model), model).toBeDefined();
+    }
+    expect(getImageGenModelById(CHEAP_MODEL)?.inputs).not.toContain("image");
+  });
 
   e2e.it("generates an image from a prompt and shows it", async ({ open, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("image-gen", 100);
@@ -282,15 +296,20 @@ describe("E2E: image generation", () => {
     expect(await balanceOf(buyer.user)).toBe(before);
   }, 60_000);
 
-  e2e.it("blocks an empty prompt client-side and flags the prompt field", async ({ open, loginAs, cleanup }) => {
+  e2e.it("blocks an empty prompt client-side and says why", async ({ open, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("image-gen-empty", 10);
     cleanup(buyer.remove);
     await loginAs(buyer.user);
 
+    // Since 5f7ee21e14 (12-08) the generate button stays disabled until a
+    // prompt is typed and names the reason beside it; nothing is sent.
     const form = await open(endpoint, { query: { model: CHEAP_MODEL } });
-    const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(Object.keys(result.fieldErrors)).toContain("prompt");
+    expect(await form.submitButton.isDisabled()).toBe(true);
+    await form.root
+      .getByText(t("post.enterPromptReason"))
+      .waitFor({ state: "visible" });
+    await form.fill({ prompt: PROMPT });
+    expect(await form.submitButton.isDisabled()).toBe(false);
+    expect(form.calls).toHaveLength(0);
   });
 });
