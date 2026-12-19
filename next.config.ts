@@ -45,7 +45,85 @@ type WebpackEntries = Record<
   | { import: string | string[]; layer?: string; runtime?: string }
 >;
 
+interface WebpackRuntimeModuleShape {
+  name: string;
+  generate: () => string | null;
+}
+
+interface WebpackCompilerShape {
+  hooks: {
+    compilation: {
+      tap: (
+        name: string,
+        fn: (compilation: {
+          errors: Error[];
+          hooks: {
+            runtimeModule: {
+              tap: (
+                name: string,
+                fn: (module: WebpackRuntimeModuleShape) => void,
+              ) => void;
+            };
+          };
+        }) => void,
+      ) => void;
+    };
+  };
+}
+
+interface WebpackPluginShape {
+  apply: (compiler: WebpackCompilerShape) => void;
+}
+
+const ASYNC_MODULE_QUEUE_PLUGIN = "vibe-async-module-completion";
+
+/**
+ * Server async modules (zod, drizzle and pg are ESM externals, so nearly
+ * every module importing them is async) let a dependent run as soon as the
+ * dependency's own dependencies resolve, unless the dependency has top-level
+ * await. The dependency's body resumes one microtask later, so a dependent
+ * evaluated in between read its bindings before assignment: on 2026-12-19 a
+ * cold server whose first request was a static page crashed in
+ * createScopedTranslation (`z` undefined) and every later render of that
+ * process failed with it, because webpack caches the failed module. Giving
+ * every async module the completion queue that top-level-await modules get
+ * makes dependents wait for the dependency's body, as ES module semantics
+ * require. Cycles still break the same way: the queue only blocks once the
+ * dependency's synchronous part has run.
+ */
+const asyncModuleCompletionPlugin: WebpackPluginShape = {
+  apply(compiler) {
+    compiler.hooks.compilation.tap(ASYNC_MODULE_QUEUE_PLUGIN, (compilation) => {
+      compilation.hooks.runtimeModule.tap(
+        ASYNC_MODULE_QUEUE_PLUGIN,
+        (runtimeModule) => {
+          if (runtimeModule.name !== "async module") {
+            return;
+          }
+          const generate = runtimeModule.generate.bind(runtimeModule);
+          runtimeModule.generate = (): string | null => {
+            const code = generate();
+            const gated = "hasAwait && ((queue = []).d = -1);";
+            if (code === null || !code.includes(gated)) {
+              // A webpack upgrade changed the runtime: fail the build rather
+              // than ship the race again unnoticed.
+              compilation.errors.push(
+                new Error(
+                  `${ASYNC_MODULE_QUEUE_PLUGIN}: async module runtime changed, update the patch`,
+                ),
+              );
+              return code;
+            }
+            return code.replace(gated, "((queue = []).d = -1);");
+          };
+        },
+      );
+    });
+  },
+};
+
 interface WebpackConfigShape {
+  plugins?: WebpackPluginShape[];
   parallelism?: number;
   cache?: boolean;
   entry: () => Promise<WebpackEntries>;
@@ -264,6 +342,10 @@ const nextConfig: NextConfig = {
       process.env["VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE"] === "1"
     ) {
       config.cache = false;
+    }
+
+    if (nextRuntime === "nodejs") {
+      config.plugins = [...(config.plugins ?? []), asyncModuleCompletionPlugin];
     }
 
     if (!dev && nextRuntime === "nodejs") {
