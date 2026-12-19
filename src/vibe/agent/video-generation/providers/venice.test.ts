@@ -264,7 +264,7 @@ describe("generateVideoWithVenice", () => {
     }
   });
 
-  test("a job still processing at the poll ceiling leaves an error row with Venice's timing", async () => {
+  test("a job still processing at the safety bound leaves an error row with Venice's timing", async () => {
     const processing = (): Response =>
       json({
         status: "PROCESSING",
@@ -273,7 +273,8 @@ describe("generateVideoWithVenice", () => {
       });
     const { fetchImpl } = scriptedFetch([
       json({ model: baseParams.providerModel, queue_id: "q-stuck" }),
-      ...Array.from({ length: 120 }, processing),
+      // 60 min of 5 s polls; a slow job is never given up on earlier.
+      ...Array.from({ length: 720 }, processing),
     ]);
     const error = spyOn(logger, "error");
     try {
@@ -287,17 +288,18 @@ describe("generateVideoWithVenice", () => {
       expect(result.success).toBe(false);
       const row = error.mock.calls.find(
         ([message]) =>
-          message === "[Venice Video] Job still running after the poll ceiling",
+          message ===
+          "[Venice Video] Job still running at the media-job safety bound",
       );
       expect(row?.[1]).toMatchObject({
         providerJobId: "q-stuck",
         lastJobStatus: "PROCESSING",
         executionMs: 610_000,
         p80ExecutionMs: 240_000,
-        pollAttempts: 120,
+        pollAttempts: 720,
       });
     } finally {
       error.mockRestore();
     }
-  });
+  }, 60_000);
 });

@@ -12,7 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { pollDelay } from "../../shared/poll-delay";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -30,7 +30,6 @@ const replicatePredictionSchema = z.object({
 // test-only shortcut would time out a RECORDING before the gen finishes.
 // 3s × 60 = 3 min budget.
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_ATTEMPTS = 60;
 
 async function pollPrediction(
   predictionId: string,
@@ -44,14 +43,16 @@ async function pollPrediction(
   const { t } = scopedTranslation.scopedT(locale);
 
   let lastResponse: Response = submitResponse;
-  for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+  const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+  let lastJobStatus: string | null = null;
+  for (let attempt = 0; jobPoll.open; attempt++) {
     if (signal?.aborted) {
       return fail({
         message: t("post.errors.requestAborted"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    await pollDelay(POLL_INTERVAL_MS, lastResponse);
+    await jobPoll.wait(lastResponse);
 
     const response = await fetchImpl(
       `https://api.replicate.com/v1/predictions/${predictionId}`,
@@ -95,7 +96,18 @@ async function pollPrediction(
       attempt: attempt + 1,
       status: prediction.status,
     });
+    lastJobStatus = prediction.status;
   }
+  logger.error(
+    "[Replicate Music] Job still running at the media-job safety bound",
+    {
+      predictionId,
+      providerJobId: providerJobId ?? null,
+      lastJobStatus,
+      polls: jobPoll.polls,
+      elapsedMs: jobPoll.elapsedMs,
+    },
+  );
   return fail({
     message: t("post.errors.requestTimedOut"),
     errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

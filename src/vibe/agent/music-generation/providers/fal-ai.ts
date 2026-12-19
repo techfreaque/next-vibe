@@ -12,7 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { pollDelay } from "../../shared/poll-delay";
+import {
+  isRetryablePollStatus,
+  MediaJobPoll,
+} from "../../shared/media-job-poll";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -51,7 +54,6 @@ const falAiStatusResponseSchema: z.ZodType<FalAiStatusResponse> = z.object({
 // test-only shortcut would time out a RECORDING before the gen finishes.
 // 3s × 60 = 3 min budget.
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_ATTEMPTS = 60;
 
 export async function generateMusicWithFalAi(params: {
   providerModel: string;
@@ -134,14 +136,16 @@ export async function generateMusicWithFalAi(params: {
     logger.debug("[Fal.ai Music] Request queued, polling", { requestId });
 
     let lastResponse: Response = submitResponse;
-    for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    let lastJobStatus: string | null = null;
+    for (let attempt = 0; jobPoll.open; attempt++) {
       if (signal?.aborted) {
         return fail({
           message: t("post.errors.requestAborted"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
-      await pollDelay(POLL_INTERVAL_MS, lastResponse);
+      await jobPoll.wait(lastResponse);
 
       const statusResponse = await fetchImpl(
         `https://queue.fal.run/${providerModel}/requests/${requestId}/status`,
@@ -152,7 +156,22 @@ export async function generateMusicWithFalAi(params: {
       );
       lastResponse = statusResponse;
       if (!statusResponse.ok) {
-        continue;
+        if (isRetryablePollStatus(statusResponse.status)) {
+          continue;
+        }
+        // Unknown request, auth or request error: the job will not finish.
+        logger.error("[Fal.ai Music] Poll failed", {
+          status: statusResponse.status,
+          requestId,
+          providerJobId: providerJobId ?? null,
+          polls: jobPoll.polls,
+        });
+        return fail({
+          message: t("post.errors.pollFailed", {
+            status: String(statusResponse.status),
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
       }
 
       const parsedStatus = falAiStatusResponseSchema.safeParse(
@@ -208,8 +227,19 @@ export async function generateMusicWithFalAi(params: {
         attempt: attempt + 1,
         status: statusData.status,
       });
+      lastJobStatus = statusData.status;
     }
 
+    logger.error(
+      "[Fal.ai Music] Job still running at the media-job safety bound",
+      {
+        requestId,
+        providerJobId: providerJobId ?? null,
+        lastJobStatus,
+        polls: jobPoll.polls,
+        elapsedMs: jobPoll.elapsedMs,
+      },
+    );
     return fail({
       message: t("post.errors.requestTimedOut"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

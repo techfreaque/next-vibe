@@ -672,7 +672,7 @@ it("refuses a second guiding image on a frame-only route before any request (pro
   expect(error).not.toHaveBeenCalled();
 });
 
-it("leaves an error row naming the job when it is still running at the poll ceiling", async () => {
+it("leaves an error row naming the job when it is still running at the safety bound", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const replay = { "x-vibe-fixture-replay": "true" };
@@ -695,12 +695,37 @@ it("leaves an error row naming the job when it is still running at the poll ceil
   });
   expect(result.success).toBe(false);
   expect(error).toHaveBeenCalledWith(
-    "[OpenRouter Video] Job still running after the poll ceiling",
+    "[OpenRouter Video] Job still running at the media-job safety bound",
     expect.objectContaining({
       providerJobId: "gen-stuck",
       jobId: "job-stuck",
       lastJobStatus: "in_progress",
-      pollAttempts: 120,
+      pollAttempts: 720,
     }),
+  );}, 60_000);
+
+it("stops polling at once when the job is unknown (404)", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const replay = { "x-vibe-fixture-replay": "true" };
+  let calls = 0;
+  const handler = mock(async () => {
+    calls++;
+    return calls === 1
+      ? Response.json({ id: "job-gone", status: "pending" }, { headers: replay })
+      : Response.json({ error: "not found" }, { status: 404, headers: replay });
+  });
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(result.success).toBe(false);
+  expect(handler).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Poll failed",
+    expect.objectContaining({ status: 404, jobId: "job-gone" }),
   );
 });

@@ -18,14 +18,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { pollDelay } from "../../shared/poll-delay";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import type { SoundEffectsT } from "../i18n";
 
 const VENICE_AUDIO_QUEUE_URL = "https://api.venice.ai/api/v1/audio/queue";
 const VENICE_AUDIO_RETRIEVE_URL = "https://api.venice.ai/api/v1/audio/retrieve";
 const POLL_INTERVAL_MS = 2000;
 /** A queued clip that never finishes is a dead job, not a slow one. */
-const MAX_POLLS = 300;
 
 const queueResponseSchema = z.object({
   queue_id: z.string().min(1),
@@ -143,9 +142,10 @@ export async function generateSoundWithVenice(params: {
     params.onProviderJobId?.(queueId);
 
     let last: Response | undefined;
-    for (let poll = 0; poll < MAX_POLLS; poll++) {
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    for (let poll = 0; jobPoll.open; poll++) {
       if (poll > 0) {
-        await pollDelay(POLL_INTERVAL_MS, last);
+        await jobPoll.wait(last);
       }
       const res = await fetchImpl(VENICE_AUDIO_RETRIEVE_URL, {
         method: "POST",
@@ -208,7 +208,8 @@ export async function generateSoundWithVenice(params: {
     logger.error("[SoundFX] Venice job never finished", {
       model: providerModel,
       queueId,
-      polls: MAX_POLLS,
+      polls: jobPoll.polls,
+      elapsedMs: jobPoll.elapsedMs,
     });
     return success({
       ok: false,

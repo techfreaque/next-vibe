@@ -22,14 +22,13 @@ import { z } from "zod";
 
 import { parseMp3 } from "../../audio-concat/mp3";
 import { agentEnv } from "../../env";
-import { pollDelay } from "../../shared/poll-delay";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import { scopedTranslation } from "../i18n";
 
 const VENICE_AUDIO_QUEUE_URL = "https://api.venice.ai/api/v1/audio/queue";
 const VENICE_AUDIO_RETRIEVE_URL = "https://api.venice.ai/api/v1/audio/retrieve";
 const POLL_INTERVAL_MS = 3000;
 /** 3 s x 200 = 10 min: a full 3 minute song that is not done by then is a dead job. */
-const MAX_POLLS = 200;
 
 /**
  * Models whose /models entry carries no duration metadata: Venice answers
@@ -171,8 +170,9 @@ export async function generateMusicWithVenice(params: {
     onProviderJobId?.(queueId);
 
     let last: Response = queued;
-    for (let poll = 0; poll < MAX_POLLS; poll++) {
-      await pollDelay(POLL_INTERVAL_MS, last);
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    for (let poll = 0; jobPoll.open; poll++) {
+      await jobPoll.wait(last);
       const res = await fetchImpl(VENICE_AUDIO_RETRIEVE_URL, {
         method: "POST",
         headers,
@@ -242,7 +242,8 @@ export async function generateMusicWithVenice(params: {
     logger.error("[Venice Music] Job never finished", {
       providerModel,
       queueId,
-      polls: MAX_POLLS,
+      polls: jobPoll.polls,
+      elapsedMs: jobPoll.elapsedMs,
     });
     return fail({
       message: t("post.errors.requestTimedOut"),

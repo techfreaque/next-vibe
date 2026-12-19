@@ -17,6 +17,10 @@ import { agentEnv } from "../../env";
 import { classifyImageProviderError } from "../../image-generation/provider-error";
 import { mediaRefusalProvider } from "../../models/media-refusal";
 import { ApiProvider } from "../../models/models";
+import {
+  isRetryablePollStatus,
+  MediaJobPoll,
+} from "../../shared/media-job-poll";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -280,7 +284,6 @@ interface OpenRouterVideoStatusResponse {
 // Real interval always — pollDelay() collapses to 10ms on REPLAY.
 // Video gen can take 1-5 minutes; 5s × 120 = 10 min ceiling.
 const POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 120;
 
 export async function generateVideoWithOpenRouter(params: {
   providerModel: string;
@@ -634,12 +637,31 @@ export async function generateVideoWithOpenRouter(params: {
     const pollStartedAt = Date.now();
     let lastJobStatus: string | null = null;
     let nonJsonPolls = 0;
-    for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-      await pollDelay(POLL_INTERVAL_MS, lastResponse);
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    for (let attempt = 0; jobPoll.open; attempt++) {
+      await jobPoll.wait(lastResponse);
 
       const statusRes = await fetchImpl(pollUrl, { method: "GET", headers });
       lastResponse = statusRes;
       const statusText = await statusRes.text();
+      if (!statusRes.ok && !isRetryablePollStatus(statusRes.status)) {
+        // Unknown job, auth or request error: the job will not finish.
+        logger.error("[OpenRouter Video] Poll failed", {
+          status: statusRes.status,
+          providerJobId: submittedJobId ?? null,
+          jobId,
+          providerModel,
+          pollAttempts: jobPoll.polls,
+          elapsedMs: jobPoll.elapsedMs,
+        });
+        return fail({
+          message: t("post.errors.providerHttpError", {
+            status: String(statusRes.status),
+            body: statusText.slice(0, 200),
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
       let statusData: OpenRouterVideoStatusResponse;
       try {
         statusData = openRouterVideoStatusResponseSchema.parse(
@@ -867,14 +889,14 @@ export async function generateVideoWithOpenRouter(params: {
     // The user sees "timed out, not charged"; without this row the server
     // kept no trace of which job, how long or in which state it stopped.
     logger.error(
-      "[OpenRouter Video] Job still running after the poll ceiling",
+      "[OpenRouter Video] Job still running at the media-job safety bound",
       {
         providerJobId: submittedJobId ?? null,
         jobId,
         providerModel,
         lastJobStatus,
         lastPollHttpStatus: lastResponse.status,
-        pollAttempts: MAX_POLL_ATTEMPTS,
+        pollAttempts: jobPoll.polls,
         nonJsonPolls,
         elapsedMs: Date.now() - pollStartedAt,
         lastPollResponseDate: readProviderResponseDate(lastResponse.headers),

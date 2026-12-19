@@ -12,7 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { pollDelay } from "../../shared/poll-delay";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   normalizeProviderJobId,
   readProviderResponseDate,
@@ -85,7 +85,6 @@ export function veniceAudioConfigurable(model: string): boolean {
 // Real interval always — pollDelay() collapses to 10ms on REPLAY.
 // Venice P80 for a 5s 720p clip is 1-3 min; 5s × 120 = 10 min ceiling.
 const POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 120;
 
 interface VeniceVideoQueueBody {
   model: string;
@@ -371,8 +370,9 @@ export async function generateVideoWithVenice(params: {
       busyPolls: 0,
       nonJsonPolls: 0,
     };
-    for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-      await pollDelay(POLL_INTERVAL_MS, lastResponse);
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    for (let attempt = 0; jobPoll.open; attempt++) {
+      await jobPoll.wait(lastResponse);
 
       const retrieveRes = await fetchImpl(`${VENICE_VIDEO_BASE_URL}/retrieve`, {
         method: "POST",
@@ -486,15 +486,18 @@ export async function generateVideoWithVenice(params: {
     // The user sees "timed out, not charged"; without this row the server
     // kept no trace of the job (prod 2026-12-19 YcWE37xt_kq9-Hn9). Venice's
     // own execution time and p80 say whether the job was slow or stuck.
-    logger.error("[Venice Video] Job still running after the poll ceiling", {
-      providerJobId: providerJobId ?? null,
-      model: queueData.model ?? model,
-      ...pollEvidence,
-      lastPollHttpStatus: lastResponse.status,
-      pollAttempts: MAX_POLL_ATTEMPTS,
-      elapsedMs: Date.now() - pollStartedAt,
-      lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
-    });
+    logger.error(
+      "[Venice Video] Job still running at the media-job safety bound",
+      {
+        providerJobId: providerJobId ?? null,
+        model: queueData.model ?? model,
+        ...pollEvidence,
+        lastPollHttpStatus: lastResponse.status,
+        pollAttempts: jobPoll.polls,
+        elapsedMs: Date.now() - pollStartedAt,
+        lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
+      },
+    );
     return fail({
       message: t("post.errors.requestTimedOut"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

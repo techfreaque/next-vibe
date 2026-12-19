@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import sharp from "sharp";
 import { z } from "zod";
 
@@ -13,6 +13,21 @@ import {
   generateVideoWithModelsLab,
   MODELSLAB_VIDEO_MODELS,
 } from "./modelslab";
+
+import * as mediaJobPoll from "../../shared/media-job-poll";
+
+// The real safety bound is 60 min (1,200 ModelsLab polls, two requests each).
+// The exhaustion tests run against 15 min so they finish in seconds; the
+// bound itself is covered in shared/media-job-poll.test.ts.
+const TEST_SAFETY_BOUND_MS = 15 * 60_000;
+void mock.module("../../shared/media-job-poll", () => ({
+  ...mediaJobPoll,
+  MediaJobPoll: class extends mediaJobPoll.MediaJobPoll {
+    constructor(intervalMs: number) {
+      super(intervalMs, TEST_SAFETY_BOUND_MS);
+    }
+  },
+}));
 
 const V7 = "https://modelslab.com/api/v7/video-fusion";
 const IMAGE = "https://example.com/frame.jpg";

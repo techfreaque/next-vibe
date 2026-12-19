@@ -18,9 +18,12 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import {
+  isRetryablePollStatus,
+  MediaJobPoll,
+} from "../../shared/media-job-poll";
 import { markRetryableElsewhere } from "../../shared/media-route-failover";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
-import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   extractModelsLabJobId,
@@ -411,7 +414,6 @@ function submitErrorMessage(errorText: string): string | undefined {
 // Hosted v7 video takes minutes: Kling V2.5 Turbo T2V 5 s took 343 s on
 // 2026-11-25 (a 4.5 min budget timed out on it). 3s × 300 = 15 min.
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_ATTEMPTS = 300;
 
 export interface ModelsLabVideoPolicyRefusal {
   policyRefused: true;
@@ -768,7 +770,8 @@ export async function generateVideoWithModelsLab(params: {
       let lastEmptyProbeAgeSeconds: number | null = null;
       let futureLinkChanges = 0;
       const pollStartedAt = Date.now();
-      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+      const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+      for (let attempt = 0; jobPoll.open; attempt++) {
         if (signal?.aborted) {
           return fail({
             message: t("post.errors.requestAborted"),
@@ -776,7 +779,7 @@ export async function generateVideoWithModelsLab(params: {
           });
         }
         const delayStartedAt = performance.now();
-        await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
+        await jobPoll.wait(lastResponse, signal);
         jobTiming.pollDelayMs += Math.round(performance.now() - delayStartedAt);
         if (signal?.aborted) {
           return fail({
@@ -800,6 +803,23 @@ export async function generateVideoWithModelsLab(params: {
           modelsLabRequestId(pollResponse) ?? undefined;
         lastResponse = pollResponse;
 
+        if (!pollResponse.ok && !isRetryablePollStatus(pollResponse.status)) {
+          // Unknown job, auth or request error: the job will not finish.
+          const body = (await pollResponse.text()).slice(0, 200);
+          logger.error("[ModelsLab Video] Poll failed", {
+            status: pollResponse.status,
+            providerJobId: providerJobId ?? null,
+            pollAttempts: jobPoll.polls,
+            elapsedMs: jobPoll.elapsedMs,
+          });
+          return fail({
+            message: t("post.errors.providerHttpError", {
+              status: String(pollResponse.status),
+              body,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         if (!pollResponse.ok) {
           pollHttpFailures++;
           jobTiming.failedPollCount++;
@@ -1001,7 +1021,7 @@ export async function generateVideoWithModelsLab(params: {
           lastJobStatus,
           submitHttpStatus: submitResponse.status,
           lastPollHttpStatus: lastResponse.status,
-          pollAttempts: MAX_POLL_ATTEMPTS,
+          pollAttempts: jobPoll.polls,
           pollHttpFailures,
           processingPolls,
           elapsedMs: Date.now() - pollStartedAt,

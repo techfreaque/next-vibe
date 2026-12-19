@@ -13,8 +13,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
-import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -52,7 +52,6 @@ const AIMLAPI_VIDEO_URL = "https://api.aimlapi.com/v2/video/generations";
 // Trial 2026-12-06: median 155 s, 494 s under load for a 5 s 480p clip.
 // 10 s x 90 = 15 min, the same dead-job ceiling as ModelsLab.
 const POLL_INTERVAL_MS = 10_000;
-const MAX_POLL_ATTEMPTS = 90;
 
 const RUNNING_STATUSES: ReadonlySet<string> = new Set([
   "queued",
@@ -515,9 +514,10 @@ export async function generateVideoWithAimlapi(params: {
 
     let lastResponse: Response = submitRes;
     let lastJobStatus = submitData.status ?? null;
-    for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+    const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
+    for (let attempt = 0; jobPoll.open; attempt++) {
       const delayStartedAt = performance.now();
-      await pollDelay(POLL_INTERVAL_MS, lastResponse);
+      await jobPoll.wait(lastResponse);
       jobTiming.pollDelayMs += Math.round(performance.now() - delayStartedAt);
 
       jobTiming.pollCount += 1;
@@ -611,14 +611,17 @@ export async function generateVideoWithAimlapi(params: {
       return aimlapiFailure(detail || status, t, body.model);
     }
 
-    logger.error("[AIMLAPI Video] Job still running after the poll ceiling", {
-      providerJobId,
-      model: body.model,
-      lastJobStatus,
-      lastPollHttpStatus: lastResponse.status,
-      pollAttempts: MAX_POLL_ATTEMPTS,
-      jobTiming,
-    });
+    logger.error(
+      "[AIMLAPI Video] Job still running at the media-job safety bound",
+      {
+        providerJobId,
+        model: body.model,
+        lastJobStatus,
+        lastPollHttpStatus: lastResponse.status,
+        pollAttempts: jobPoll.polls,
+        jobTiming,
+      },
+    );
     return fail({
       message: t("post.errors.requestTimedOut"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
