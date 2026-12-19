@@ -266,8 +266,8 @@ export const translations: typeof enTranslations = {
     payCrypto: "Bayar dengan kripto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum, dan 100+ koin. Pembayaran langsung tanpa perantara bank.",
-    localMethods:
-      "Pembayaran kartu terus gagal? Jika tersedia di Whop, halaman yang sama menawarkan cara bayar lokal untuk paket kredit, seperti M-Pesa, UPI, PIX, atau GCash.",
+    packMethods:
+      "Kartu terus gagal? Halaman pembayaran yang sama juga menerima Apple Pay, Google Pay, dan di beberapa negara debit langsung SEPA.",
     planMethods:
       "Langganan diperpanjang setiap periode, jadi pembayarannya memerlukan kartu atau kripto.",
     seePlans: "Lihat paket langganan",

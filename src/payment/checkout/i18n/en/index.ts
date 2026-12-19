@@ -261,8 +261,8 @@ export const translations = {
     payCrypto: "Pay with crypto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum and 100+ coins. No bank in between.",
-    localMethods:
-      "Card keeps failing? Where Whop supports it, the same page offers local methods for packs, like M-Pesa, UPI, PIX or GCash.",
+    packMethods:
+      "Card keeps failing? The same checkout page also takes Apple Pay, Google Pay and, in some countries, SEPA direct debit.",
     planMethods: "Plans renew every period, so they need a card or crypto.",
     seePlans: "See plans",
     seePacks: "Buy credits",

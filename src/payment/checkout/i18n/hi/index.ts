@@ -252,8 +252,8 @@ export const translations: typeof enTranslations = {
     retryCardHint: "उसी पेज पर दूसरा कार्ड भी चलता है।",
     payCrypto: "क्रिप्टो से पे करें",
     payCryptoHint: "Bitcoin, USDT, Ethereum और 100+ कॉइन। बीच में कोई बैंक नहीं।",
-    localMethods:
-      "कार्ड बार-बार फेल हो रहा है? जहां Whop सपोर्ट करता है, वहां वही पेज पैक के लिए M-Pesa, UPI, PIX या GCash जैसे लोकल तरीके भी देता है।",
+    packMethods:
+      "कार्ड बार-बार फेल हो रहा है? उसी पेमेंट पेज पर Apple Pay, Google Pay और कुछ देशों में SEPA डायरेक्ट डेबिट से भी पेमेंट कर सकते हैं।",
     planMethods:
       "प्लान हर पीरियड रिन्यू होते हैं, इसलिए इनके लिए कार्ड या क्रिप्टो चाहिए।",
     seePlans: "प्लान देखें",

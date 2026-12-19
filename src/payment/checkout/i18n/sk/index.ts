@@ -265,8 +265,8 @@ export const translations: typeof enTranslations = {
     payCrypto: "Zaplatiť kryptom",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum a viac ako 100 mincí. Bez banky medzi tým.",
-    localMethods:
-      "Karta stále nejde? Kde to Whop podporuje, tá istá stránka ponúka pri balíkoch lokálne metódy ako M-Pesa, UPI, PIX alebo GCash.",
+    packMethods:
+      "Karta stále nejde? Na tej istej platobnej stránke zaplatíte aj cez Apple Pay, Google Pay a v niektorých krajinách inkasom SEPA.",
     planMethods:
       "Plány sa obnovujú každé obdobie, preto potrebujú kartu alebo krypto.",
     seePlans: "Pozrieť plány",

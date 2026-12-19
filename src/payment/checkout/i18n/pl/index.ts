@@ -267,8 +267,8 @@ export const translations: typeof enTranslations = {
     payCrypto: "Zapłać krypto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum i ponad 100 innych coinów. Bez banku po drodze.",
-    localMethods:
-      "Karta wciąż nie działa? Tam, gdzie Whop to obsługuje, ta sama strona oferuje przy pakietach lokalne metody, np. M-Pesa, UPI, PIX lub GCash.",
+    packMethods:
+      "Karta wciąż nie przechodzi? Na tej samej stronie płatności zapłacisz też przez Apple Pay, Google Pay, a w niektórych krajach poleceniem zapłaty SEPA.",
     planMethods:
       "Plany odnawiają się co okres, więc potrzebują karty albo krypto.",
     seePlans: "Zobacz plany",

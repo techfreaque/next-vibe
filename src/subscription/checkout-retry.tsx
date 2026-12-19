@@ -296,7 +296,7 @@ export function CheckoutRetry({
         {!cardPaymentsBlocked ? (
           <Span className="max-w-prose text-xs text-muted-foreground">
             {kind === "credits"
-              ? t("retry.localMethods")
+              ? t("retry.packMethods")
               : t("retry.planMethods")}
           </Span>
         ) : (

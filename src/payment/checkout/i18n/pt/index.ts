@@ -269,8 +269,8 @@ export const translations: typeof enTranslations = {
     payCrypto: "Pagar com criptomoedas",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum e mais de 100 moedas. Sem passar pelo banco.",
-    localMethods:
-      "O cartão continua falhando? Onde o Whop oferece meios de pagamento locais, você pode comprar pacotes na mesma página com M-Pesa, UPI, PIX ou GCash.",
+    packMethods:
+      "O cartão continua falhando? A mesma página de pagamento também aceita Apple Pay, Google Pay e, em alguns países, débito direto SEPA.",
     planMethods:
       "Como os planos se renovam a cada período, você precisa pagar com cartão ou criptomoedas.",
     seePlans: "Ver planos",
