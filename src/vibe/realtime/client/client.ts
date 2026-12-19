@@ -337,6 +337,7 @@ let wsTicketProvider: WsTicketProvider | null = null;
 let consecutiveFastRefusals = 0;
 let upgradeTicketMode = false;
 let ticketFetchInFlight = false;
+let ticketFetchStartedAt: number | null = null;
 
 /** Registered by the page (it owns the user and locale the HTTP call needs). */
 export function registerWsTicketProvider(
@@ -1226,6 +1227,15 @@ function dropEvidence(
         ? null
         : reportedAt - lastVisibilityChangeAt,
     retryScheduled: reconnectTimer !== null,
+    lastReconnectSkip: lastReconnectSkip
+      ? {
+          reason: lastReconnectSkip.reason,
+          msBeforeReport: reportedAt - lastReconnectSkip.at,
+        }
+      : null,
+    ticketMode: upgradeTicketMode,
+    ticketFetchInFlightMs:
+      ticketFetchStartedAt === null ? null : reportedAt - ticketFetchStartedAt,
     reconnectDueInMs:
       reconnectTimer === null || reconnectTimerDueAt === null
         ? null
@@ -2375,6 +2385,51 @@ function retryAfterEdgeResponse(requestId: string): void {
   connect(lastLogger);
 }
 
+/**
+ * Why the last reconnect of this drop did not open a socket. A visible,
+ * online tab can sit 20 s with no attempt, no retry due and no handshake
+ * pending (prod 8YJqDpD3i5wDO2Mv 12-19: Android Chrome after a freeze,
+ * attempts 0, retryScheduled false); the drop row names the guard that
+ * stopped it instead of leaving that to guesswork.
+ */
+type ReconnectSkipReason =
+  | "no-channels"
+  | "page-unloading"
+  | "paused-hidden-or-offline"
+  | "hidden-stream-retry-ended"
+  | "no-transport"
+  | "ticket-fetch-in-flight"
+  | "socket-open"
+  | "socket-connecting"
+  | "idle-park-hold";
+let lastReconnectSkip: { reason: ReconnectSkipReason; at: number } | null =
+  null;
+
+function noteReconnectSkip(reason: ReconnectSkipReason): void {
+  if (pendingDrop !== null) {
+    lastReconnectSkip = { reason, at: Date.now() };
+  }
+}
+
+function connectBlockedBy(): ReconnectSkipReason | null {
+  if (pageUnloading) {
+    return "page-unloading";
+  }
+  if (typeof WebSocket === "undefined" && !usesEventStream()) {
+    return "no-transport";
+  }
+  if (ticketFetchInFlight) {
+    return "ticket-fetch-in-flight";
+  }
+  if (sharedWs?.readyState === WS_OPEN) {
+    return "socket-open";
+  }
+  if (sharedWs?.readyState === WS_CONNECTING) {
+    return "socket-connecting";
+  }
+  return holdIdleParkRecovery() ? "idle-park-hold" : null;
+}
+
 function scheduleReconnect(logger: EndpointLogger, delay: number): void {
   clearReconnectTimer();
   const scheduledDrop = pendingDrop;
@@ -2383,11 +2438,16 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     reconnectTimerDueAt = null;
-    if (
-      channels.size === 0 ||
-      pageUnloading ||
-      (reconnectPaused && (!isTabVisible() || !isOnline()))
-    ) {
+    if (channels.size === 0) {
+      noteReconnectSkip("no-channels");
+      return;
+    }
+    if (pageUnloading) {
+      noteReconnectSkip("page-unloading");
+      return;
+    }
+    if (reconnectPaused && (!isTabVisible() || !isOnline())) {
+      noteReconnectSkip("paused-hidden-or-offline");
       return;
     }
     if (scheduledDrop && pendingDrop === scheduledDrop) {
@@ -2403,6 +2463,7 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
       (!isOnline() || Date.now() >= retryUntil)
     ) {
       reconnectHeldForVisibility = true;
+      noteReconnectSkip("hidden-stream-retry-ended");
       return;
     }
     connect(logger);
@@ -2414,14 +2475,9 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
 // in the socket's handlers (and the reconnect closure) so connection-level events
 // like frame-parse failures always have a logger — never optional, never global.
 function connect(logger: EndpointLogger): void {
-  if (
-    pageUnloading ||
-    (typeof WebSocket === "undefined" && !usesEventStream()) ||
-    ticketFetchInFlight ||
-    sharedWs?.readyState === WS_OPEN ||
-    sharedWs?.readyState === WS_CONNECTING ||
-    holdIdleParkRecovery()
-  ) {
+  const blockedBy = connectBlockedBy();
+  if (blockedBy !== null) {
+    noteReconnectSkip(blockedBy);
     return;
   }
 
@@ -2430,6 +2486,7 @@ function connect(logger: EndpointLogger): void {
   if (upgradeTicketMode && wsTicketProvider !== null) {
     // Tickets are single-use: every upgrade asks for its own.
     ticketFetchInFlight = true;
+    ticketFetchStartedAt = Date.now();
     lastLogger = logger;
     const provider = wsTicketProvider;
     void (async (): Promise<void> => {
@@ -2440,13 +2497,14 @@ function connect(logger: EndpointLogger): void {
         ticket = null;
       }
       ticketFetchInFlight = false;
-      if (
-        channels.size === 0 ||
-        pageUnloading ||
-        sharedWs?.readyState === WS_OPEN ||
-        sharedWs?.readyState === WS_CONNECTING ||
-        holdIdleParkRecovery()
-      ) {
+      ticketFetchStartedAt = null;
+      if (channels.size === 0) {
+        noteReconnectSkip("no-channels");
+        return;
+      }
+      const blockedAfterTicket = connectBlockedBy();
+      if (blockedAfterTicket !== null) {
+        noteReconnectSkip(blockedAfterTicket);
         return;
       }
       if (ticket === null) {
@@ -2756,6 +2814,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       backgroundRetryClock = null;
       dropReported = false;
       dropReconnectCount = 0;
+      lastReconnectSkip = null;
       noticeableDownMs = 0;
       updateDropVisibility();
       pendingDrop = {
