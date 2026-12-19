@@ -16,6 +16,7 @@
 import "server-only";
 
 import { inArray } from "drizzle-orm";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import type { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -62,7 +63,8 @@ export function purgeDeletedThreadFiles(
   if (!jobId) {
     return;
   }
-  void StoragePurgeRepository.runJobsNow([jobId], logger);
+  // Tracked so a CLI delete drains it before the pool closes.
+  trackBackgroundWork(StoragePurgeRepository.runJobsNow([jobId], logger));
 }
 
 /** The subset of `threadIds` whose thread was deleted on this instance. */

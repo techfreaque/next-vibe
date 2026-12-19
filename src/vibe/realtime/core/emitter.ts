@@ -18,6 +18,7 @@ import "server-only";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreEnv } from "../../core/env";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { serverSystemEnv } from "../../platforms/web/env";
@@ -169,7 +170,7 @@ async function flushPendingBroadcasts(): Promise<void> {
     broadcastFlushing = false;
     if (pendingBroadcasts.length > 0 && !broadcastSinkUnreachable) {
       broadcastFlushing = true;
-      void flushPendingBroadcasts();
+      trackBackgroundWork(flushPendingBroadcasts());
     }
   }
 }
@@ -203,7 +204,10 @@ export function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   pendingBroadcasts.push({ msg, user, logger, onPublished });
   if (!broadcastFlushing) {
     broadcastFlushing = true;
-    void flushPendingBroadcasts();
+    // Tracked: a one-shot `vibe <command>` drains it before exit, so its
+    // loopback POST reaches the proxy (the user's open tabs) instead of
+    // being dropped with the process.
+    trackBackgroundWork(flushPendingBroadcasts());
   }
 }
 

@@ -63,6 +63,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   db,
@@ -4969,10 +4970,14 @@ export class CreditRepository {
           await settlement;
         }
       } else if (freeCreditsDeducted > 0) {
-        void PublicCapRepository.incrementSpend(freeCreditsDeducted, logger, {
-          leadId: currentLeadId,
-          ipAddress: capIpAddress,
-        });
+        // Tracked: a one-shot CLI run drains it before the pool closes, so
+        // the free-cap spend is not lost with the process.
+        trackBackgroundWork(
+          PublicCapRepository.incrementSpend(freeCreditsDeducted, logger, {
+            leadId: currentLeadId,
+            ipAddress: capIpAddress,
+          }),
+        );
       }
 
       return success(result.data);

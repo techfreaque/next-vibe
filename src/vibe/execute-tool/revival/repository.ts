@@ -34,6 +34,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -736,7 +737,9 @@ export class RevivalRepository {
                     toolMessageId,
                   },
                 );
-                void RevivalRepository.cleanupCronTasks([wakeUpTaskId], logger);
+                trackBackgroundWork(
+                  RevivalRepository.cleanupCronTasks([wakeUpTaskId], logger),
+                );
                 return success({ resumed: false, lastAiMessageId: null });
               }
 
@@ -788,7 +791,9 @@ export class RevivalRepository {
               return success({ resumed: false, lastAiMessageId: null });
             }
 
-            void RevivalRepository.cleanupCronTasks([wakeUpTaskId], logger);
+            trackBackgroundWork(
+              RevivalRepository.cleanupCronTasks([wakeUpTaskId], logger),
+            );
             return success({
               resumed: deadResult.resumed,
               lastAiMessageId: deadResult.lastAiMessageId,

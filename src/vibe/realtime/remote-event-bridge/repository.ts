@@ -34,6 +34,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
@@ -427,11 +428,13 @@ export class RemoteEventBridgeRepository {
           targetInstanceId ? { ...wire, targetLeadId: conn.tokenLeadId } : wire,
           logger,
         );
-        void RemoteConnectionRepository.recordTransportUse(
-          userId,
-          conn.instanceId,
-          "reverse-ws",
-          logger,
+        trackBackgroundWork(
+          RemoteConnectionRepository.recordTransportUse(
+            userId,
+            conn.instanceId,
+            "reverse-ws",
+            logger,
+          ),
         );
         continue;
       }
@@ -479,11 +482,13 @@ export class RemoteEventBridgeRepository {
             input: { eventName: BRIDGE_TRANSPORT_EVENT, payload: w },
           });
           if (result.success) {
-            void RemoteConnectionRepository.recordTransportUse(
-              userId,
-              relayInstanceId,
-              "direct-http",
-              logger,
+            trackBackgroundWork(
+              RemoteConnectionRepository.recordTransportUse(
+                userId,
+                relayInstanceId,
+                "direct-http",
+                logger,
+              ),
             );
           } else if (
             result.errorType === ErrorResponseTypes.UNAUTHORIZED ||
@@ -503,7 +508,7 @@ export class RemoteEventBridgeRepository {
       const doneMsgId = doneMessageId(envelope);
       if (coalesceKey === null && doneMsgId === null) {
         // Not delta nor content-done: fire-and-forget, no ordering needed.
-        void doPost(wire, "DETACH");
+        trackBackgroundWork(doPost(wire, "DETACH"));
       } else if (coalesceKey === null) {
         // content-done: rides the per-connection tail so it is SENT strictly
         // after every preceding delta (its authoritative SET must not overtake a
@@ -520,6 +525,7 @@ export class RemoteEventBridgeRepository {
         state.tail = state.tail
           .then(() => doPost(doneWire, "DETACH"))
           .catch(() => undefined);
+        trackBackgroundWork(state.tail);
       } else {
         // Delta: enqueue onto the per-connection tail (serializes ALL deltas —
         // content + reasoning, every message — in emit order → no scramble).
@@ -548,6 +554,7 @@ export class RemoteEventBridgeRepository {
             await doPost(open.wire, "WAIT");
           };
           state.tail = state.tail.then(drain).catch(() => undefined);
+          trackBackgroundWork(state.tail);
         }
       }
     }
@@ -756,13 +763,20 @@ export class RemoteEventBridgeRepository {
 // pushRemoteEvent is async and the hook is fire-and-forget, so the rejection has
 // to be absorbed here — an unreachable peer or a DB blip must not surface as an
 // unhandled rejection in whatever repository happened to call emit().
+//
+// Tracked as background work: a one-shot `vibe <command>` drains it before it
+// closes the database pool. Untracked, `vibe favorite-create` exited while the
+// relay's connection lookup was still queued, and the lookup failed on the
+// closed pool ("[RemoteEventBridge] pushRemoteEvent: DB lookup failed").
 registerRemoteRelay((payload) => {
-  void RemoteEventBridgeRepository.pushRemoteEvent(payload).catch((err) => {
-    payload.logger.warn("[RemoteEventBridge] relay failed", {
-      eventName: payload.envelope.eventName,
-      // parseError keeps the driver cause ("timeout exceeded when trying to
-      // connect"); err.message alone was just drizzle's "Failed query: ...".
-      error: parseError(err).message,
-    });
-  });
+  trackBackgroundWork(
+    RemoteEventBridgeRepository.pushRemoteEvent(payload).catch((err) => {
+      payload.logger.warn("[RemoteEventBridge] relay failed", {
+        eventName: payload.envelope.eventName,
+        // parseError keeps the driver cause ("timeout exceeded when trying to
+        // connect"); err.message alone was just drizzle's "Failed query: ...".
+        error: parseError(err).message,
+      });
+    }),
+  );
 });
