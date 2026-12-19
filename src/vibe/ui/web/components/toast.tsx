@@ -202,4 +202,4 @@ export function ToastDescription({
 ToastDescription.displayName = ToastPrimitives.Description.displayName;
 
 // Export type for ToastAction element for use in hooks
-export type ToastActionElement = React.ReactElement<typeof ToastAction>;
+export type ToastActionElement = React.ReactElement<ToastActionProps>;

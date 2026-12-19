@@ -29,6 +29,7 @@ import loginEndpoints from "../../public/login/definition";
 import { scopedTranslation as loginScopedTranslation } from "../../public/login/i18n";
 import signupEndpoints from "../../public/signup/definition";
 import logoutEndpoints from "./definition";
+import { scopedTranslation as logoutScopedTranslation } from "./i18n";
 
 const SIGNUP_PAGE = "/user/signup";
 const LOGIN_PAGE = "/user/login";
@@ -39,6 +40,7 @@ const PASSWORD = "E2eRoundTrip123";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t: tNav } = navScopedTranslation.scopedT(defaultLocale);
 const { t: tLogin } = loginScopedTranslation.scopedT(defaultLocale);
+const { t: tLogout } = logoutScopedTranslation.scopedT(defaultLocale);
 
 async function findUserId(email: string): Promise<string | undefined> {
   const found = await UserRepository.getUserByEmail(
@@ -159,6 +161,67 @@ describe("E2E: account round trip", () => {
       });
       expect(await authCookie(context)).toBeDefined();
       expect(await sessionCount(userId)).toBe(1);
+    },
+  );
+
+  e2e.it(
+    "a logout that cannot reach the server never claims success and retries",
+    async ({ open, page, context, gotoReady, uniqueEmail, cleanup }) => {
+      const email = uniqueEmail("logoutretry");
+      cleanup(() => deleteUserByEmail(email));
+
+      const signup = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
+      await signup.fill({
+        privateName: "E2E Logout Retry",
+        publicName: "E2ELogoutRetry",
+        email,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+        subscribeToNewsletter: false,
+        acceptTerms: true,
+      });
+      await submitAndConfirmSignup(page, signup.submitButton);
+      const userId = await findUserId(email);
+      expect(userId).toBeDefined();
+      if (!userId) return;
+
+      const accountMenu = page
+        .locator('button[aria-haspopup="menu"]')
+        .filter({ has: page.locator("span.bg-primary") });
+      await gotoReady(NAV_PAGE, () => accountMenu.first().waitFor());
+
+      // Every logout send is lost on the network.
+      const logoutUrl = "**/user/private/logout";
+      await page.route(logoutUrl, (route) => route.abort("failed"));
+
+      const logoutItem = page.getByRole("menuitem", { name: tNav("nav.logout") });
+      for (let attempt = 0; ; attempt++) {
+        await accountMenu.first().click();
+        const opened = await logoutItem
+          .waitFor({ state: "visible", timeout: 5_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (opened) {
+          break;
+        }
+        expect(attempt, "[e2e] account menu never opened").toBeLessThan(5);
+      }
+      await logoutItem.click();
+
+      // The user is told they are still signed in, and they are.
+      await page.getByText(tLogout("retry.title")).first().waitFor();
+      expect(new URL(page.url()).pathname.endsWith(LOGIN_PAGE)).toBe(false);
+      expect(await authCookie(context)).toBeDefined();
+      expect(await sessionCount(userId)).toBeGreaterThan(0);
+
+      // Network back: the retry button finishes the logout for real.
+      await page.unroute(logoutUrl);
+      await page.getByRole("button", { name: tLogout("retry.action") }).click();
+      await page.waitForURL((url) => url.pathname.endsWith(LOGIN_PAGE), {
+        waitUntil: "commit",
+      });
+      expect(await authCookie(context)).toBeUndefined();
+      expect(await sessionCount(userId)).toBe(0);
     },
   );
 

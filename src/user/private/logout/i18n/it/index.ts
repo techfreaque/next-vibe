@@ -8,7 +8,12 @@ export const translations: typeof enTranslations = {
   category: "Gestione utente",
   tag: "logout",
   logoutButton: "Esci",
-  loggingOut: "- Ti stai chiedendo...",
+  loggingOut: "Disconnessione in corso…",
+  retry: {
+    title: "Disconnessione non riuscita",
+    description: "Sei ancora connesso. Riproviamo appena torni online.",
+    action: "Riprova",
+  },
   response: {
     title: "Risposta di logout",
     description: "Risposta che indica logout di successo",

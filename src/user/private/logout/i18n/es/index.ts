@@ -7,7 +7,13 @@ export const translations: typeof enTranslations = {
   category: "Gestión de usuarios",
   tag: "logout",
   logoutButton: "Cerrar sesión",
-  loggingOut: "Saliendo de aquí...",
+  loggingOut: "Cerrando sesión…",
+  retry: {
+    title: "No pudimos cerrar tu sesión",
+    description:
+      "Sigues con la sesión iniciada. Lo intentaremos de nuevo en cuanto vuelvas a tener conexión.",
+    action: "Reintentar",
+  },
   response: {
     title: "Respuesta de la sesión",
     description: "Response indicating successful logout",

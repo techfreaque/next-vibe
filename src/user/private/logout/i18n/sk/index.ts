@@ -8,6 +8,12 @@ export const translations: typeof enTranslations = {
   tag: "logout",
   logoutButton: "Odhlásiť sa",
   loggingOut: "Odhlasuje sa…",
+  retry: {
+    title: "Odhlásenie sa nepodarilo",
+    description:
+      "Stále si prihlásený. Skúsime to znova, hneď ako budeš online.",
+    action: "Skúsiť znova",
+  },
   response: {
     title: "Výsledok odhlásenia",
     description: "Odpoveď potvrdzujúca úspešné odhlásenie",

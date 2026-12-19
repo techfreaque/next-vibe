@@ -6,6 +6,12 @@ export const translations = {
   tag: "logout",
   logoutButton: "Logout",
   loggingOut: "Logging out...",
+  retry: {
+    title: "Couldn't log you out",
+    description:
+      "You're still signed in. We'll try again as soon as you're back online.",
+    action: "Try again",
+  },
   response: {
     title: "Logout Response",
     description: "Response indicating successful logout",

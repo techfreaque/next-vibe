@@ -19,6 +19,7 @@ import { scopedTranslation as sessionScopedTranslation } from "next-vibe/identit
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { LogoutPostResponseOutput } from "./definition";
 import type { LogoutT } from "./i18n";
@@ -40,6 +41,7 @@ export class LogoutRepository {
     platform: Platform,
     locale: CountryLanguage,
     t: LogoutT,
+    request: NextRequest | undefined,
   ): Promise<ResponseType<LogoutPostResponseOutput>> {
     const { t: sessionT } = sessionScopedTranslation.scopedT(locale);
     try {
@@ -55,14 +57,19 @@ export class LogoutRepository {
       });
 
       // Remove only the current session from database. Read the session
-      // cookie BEFORE clearing it: Next.js cookies() reflects a delete made
+      // token BEFORE clearing it: Next.js cookies() reflects a delete made
       // earlier in the same request, so clearing first left the session row
       // valid on Next while TanStack (request headers) still revoked it.
-      const currentSession =
-        await SessionRepository.getCurrentSession(sessionT);
-      if (currentSession.success) {
+      // The token comes from wherever this request authenticated (Bearer for
+      // the native app, the cookie on web): reading only the cookie left
+      // every native logout's server session alive.
+      const sessionToken = await AuthRepository.getRequestAuthToken(
+        { platform, locale, request },
+        logger,
+      );
+      if (sessionToken) {
         const sessionFindResult = await SessionRepository.findByToken(
-          currentSession.data.token,
+          sessionToken,
           sessionT,
         );
         if (sessionFindResult.success) {
@@ -76,7 +83,7 @@ export class LogoutRepository {
           });
         }
       } else {
-        logger.debug("No current session cookie, skipping session deletion", {
+        logger.debug("No session token on the request, skipping deletion", {
           userId,
         });
       }

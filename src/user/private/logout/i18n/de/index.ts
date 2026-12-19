@@ -9,6 +9,12 @@ export const translations: typeof enTranslations = {
   tag: "abmelden",
   logoutButton: "Abmelden",
   loggingOut: "Abmelden...",
+  retry: {
+    title: "Abmelden fehlgeschlagen",
+    description:
+      "Sie sind noch angemeldet. Sobald Sie wieder online sind, versuchen wir es erneut.",
+    action: "Erneut versuchen",
+  },
   response: {
     title: "Abmelde-Antwort",
     description: "Antwort, die eine erfolgreiche Abmeldung anzeigt",

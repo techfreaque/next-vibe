@@ -8,6 +8,12 @@ export const translations: typeof enTranslations = {
   tag: "déconnexion",
   logoutButton: "Se déconnecter",
   loggingOut: "Déconnexion...",
+  retry: {
+    title: "Déconnexion impossible",
+    description:
+      "Vous êtes toujours connecté. Nous réessaierons dès que votre connexion reviendra.",
+    action: "Réessayer",
+  },
   response: {
     title: "Réponse de déconnexion",
     description: "Réponse confirmant la déconnexion",

@@ -8,6 +8,12 @@ export const translations: typeof enTranslations = {
   tag: "wylogowanie",
   logoutButton: "Wyloguj",
   loggingOut: "Wylogowywanie...",
+  retry: {
+    title: "Nie udało się wylogować",
+    description:
+      "Nadal jesteś zalogowany. Spróbujemy ponownie, gdy tylko wrócisz do sieci.",
+    action: "Spróbuj ponownie",
+  },
   response: {
     title: "Odpowiedź Wylogowania",
     description: "Odpowiedź wskazująca pomyślne wylogowanie",

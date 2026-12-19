@@ -1582,6 +1582,32 @@ export class AuthRepository {
   }
 
   /**
+   * The session token this request authenticates with, read the way the
+   * platform's auth handler reads it (web: Authorization Bearer, then the
+   * session cookie; CLI: its token store). Logout revokes this session, so a
+   * native app (Bearer only) ends its server session too.
+   */
+  static async getRequestAuthToken(
+    context: AuthContext,
+    logger: EndpointLogger,
+  ): Promise<string | undefined> {
+    try {
+      return await getPlatformAuthHandler(context.platform).getStoredAuthToken(
+        context,
+        logger,
+      );
+    } catch (error) {
+      // No request scope (an AI tool or headless run): there is no session
+      // cookie to read, so no session this request could name.
+      logger.debug("No request session token readable", {
+        platform: context.platform,
+        error: parseError(error).message,
+      });
+      return undefined;
+    }
+  }
+
+  /**
    * Clear authentication token using platform-specific handler
    */
   static async clearAuthTokenForPlatform(

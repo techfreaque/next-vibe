@@ -9,6 +9,12 @@ export const translations: typeof enTranslations = {
   tag: "sair",
   logoutButton: "Sair",
   loggingOut: "Saindo...",
+  retry: {
+    title: "Não foi possível sair",
+    description:
+      "Você continua conectado. Tentaremos de novo assim que sua conexão voltar.",
+    action: "Tentar de novo",
+  },
   response: {
     title: "Resultado da saída",
     description: "Resposta que confirma o encerramento da sessão",

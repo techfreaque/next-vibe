@@ -42,6 +42,7 @@ import {
   fail,
   failInline,
   type ResponseType,
+  success,
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import {
@@ -2113,6 +2114,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     onTransportFailureReported,
     confirmLostWrite,
     refetchesOnReconnect = false,
+    nativeAuthToken,
     signal,
   }: {
     /**
@@ -2140,6 +2142,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
      * then treats it as sent and the loss is counted instead of reported.
      */
     confirmLostWrite?: (requestId: string) => Promise<boolean>;
+    /**
+     * React Native only: authenticate with this session token instead of the
+     * stored one. A queued logout revoke sends the session it ends after the
+     * app already dropped that token locally.
+     */
+    nativeAuthToken?: string;
     signal?: AbortSignal;
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
@@ -2336,6 +2344,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       pathParams,
       diag,
       signal,
+      nativeAuthToken,
     );
     if (result.success) {
       reportPrevious("succeeded");
@@ -2892,6 +2901,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   diag: CallDiagnostics,
   signal?: AbortSignal,
+  nativeAuthToken?: string,
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   logger.debug("callApi", {
     endpoint: endpoint.path.join("/"),
@@ -3075,10 +3085,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     if (platform.isReactNative) {
       headers[CREDIT_USAGE_NATIVE_HEADER] = "react-native";
       const { t: authT } = authScopedTranslation.scopedT(locale);
-      const storedToken = await AuthClientRepository.getAuthToken(
-        logger,
-        authT,
-      );
+      const storedToken =
+        nativeAuthToken === undefined
+          ? await AuthClientRepository.getAuthToken(logger, authT)
+          : success(nativeAuthToken);
       const leadId = user?.leadId;
       if (storedToken.success && storedToken.data && leadId) {
         headers.Authorization = `Bearer ${storedToken.data}${BEARER_LEAD_ID_SEPARATOR}${leadId}`;

@@ -8,6 +8,11 @@ export const translations: typeof enTranslations = {
   tag: "logout",
   logoutButton: "लॉग आउट",
   loggingOut: "लॉग आउट हो रहा है...",
+  retry: {
+    title: "आपको लॉग आउट नहीं कर पाए",
+    description: "आप अभी भी साइन इन हैं। इंटरनेट वापस आते ही हम फिर से कोशिश करेंगे।",
+    action: "फिर से कोशिश करें",
+  },
   response: {
     title: "लॉगआउट रिस्पॉन्स",
     description: "सफल लॉगआउट बताने वाला रिस्पॉन्स",

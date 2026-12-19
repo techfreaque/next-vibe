@@ -8,6 +8,11 @@ export const translations: typeof enTranslations = {
   tag: "logout",
   logoutButton: "Keluar",
   loggingOut: "Sedang keluar…",
+  retry: {
+    title: "Gagal keluar dari akun",
+    description: "Kamu masih masuk. Kami coba lagi begitu koneksimu kembali.",
+    action: "Coba lagi",
+  },
   response: {
     title: "Respons keluar",
     description: "Respons yang menandakan pengguna berhasil keluar",

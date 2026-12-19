@@ -3,7 +3,7 @@ import { fail } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
 import { scopedTranslation } from "./i18n";
-import { isLogoutSessionGone } from "./session-gone";
+import { isLogoutSessionGone, logoutFailureAction } from "./session-gone";
 
 const { t } = scopedTranslation.scopedT("en-GLOBAL");
 const message = t("errors.unauthorized.title");
@@ -33,5 +33,14 @@ describe("isLogoutSessionGone", () => {
         ),
       ).toBe(false);
     }
+  });
+
+  it("never completes a failed web logout: the session cookie still lives", () => {
+    const lost = fail({ message, errorType: ErrorResponseTypes.HTTP_ERROR });
+    const gone = fail({ message, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(logoutFailureAction(lost, false)).toBe("retry");
+    expect(logoutFailureAction(lost, true)).toBe("queue-revoke");
+    expect(logoutFailureAction(gone, false)).toBe("complete");
+    expect(logoutFailureAction(gone, true)).toBe("complete");
   });
 });
