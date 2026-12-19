@@ -9,7 +9,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
-import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
+import {
+  isToolCallCancelled,
+  toolCancelledResult,
+} from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -580,11 +583,7 @@ function userCancelledResult(
       model: providerModel,
       cancelSource: "tool-control",
     });
-    const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
-    return fail({
-      message: aiStreamT("errors.userDeclinedTool"),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
+    return toolCancelledResult(locale);
   }
   return null;
 }

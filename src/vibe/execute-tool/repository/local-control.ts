@@ -35,13 +35,12 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { snapshotMediaToolTiming } from "../../agent/shared/media-tool-timing";
 import type { ResponseType } from "../../core/route/response.schema";
-import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { CallbackMode } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
-import { toolCancelledError } from "../tool-cancel";
+import { toolCancelledError, toolCancelledResult } from "../tool-cancel";
 // Type-only: the implementation is loaded on demand (see subscribe below), so
 // ./control-signals and its realtime dependency stay out of the headless graph.
 import type { ControlAction } from "./control-signals";
@@ -145,7 +144,7 @@ export class LocalControl {
       input,
       controlCallId,
     } = params;
-    const { toolName, logger, t } = ctx;
+    const { toolName, logger } = ctx;
 
     if (!control) {
       return null;
@@ -176,10 +175,7 @@ export class LocalControl {
         toolName,
         callId: controlCallId,
       });
-      return fail({
-        message: t("executeTool.post.errors.forbidden.title"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return toolCancelledResult(ctx.locale);
     }
 
     // detach / wakeUp arrived while the call is STILL running (execPromise not yet

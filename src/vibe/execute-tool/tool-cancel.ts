@@ -3,7 +3,32 @@
  * (the user's per-call Stop, or a remote caller that stopped). Shared so tool
  * implementations can tell that cancel from a real transport failure.
  */
+import { scopedTranslation as aiStreamTranslation } from "../agent/ai-stream/stream/i18n";
+import type { CountryLanguage } from "../core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "../core/route/response.schema";
+
 export const TOOL_CANCELLED_REASON = "tool_cancelled";
+
+/**
+ * The tool result of a call stopped before it finished. One shape for every
+ * path (the control channel's race, tools that catch their own abort), so the
+ * model and the tool card read a cancel as a cancel. The control path once
+ * returned a bare "Forbidden" 403 here (prod 2026-12-18 2e6715a5: a stopped
+ * ai-run sub-agent looked like a permission denial to the calling model).
+ */
+export function toolCancelledResult(
+  locale: CountryLanguage,
+): ErrorResponseType {
+  const { t } = aiStreamTranslation.scopedT(locale);
+  return fail({
+    message: t("errors.userDeclinedTool"),
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+}
 
 export function toolCancelledError(): Error {
   return new Error(TOOL_CANCELLED_REASON);
