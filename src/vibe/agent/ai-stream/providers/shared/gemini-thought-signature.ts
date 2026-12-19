@@ -20,7 +20,7 @@
 
 import "server-only";
 
-import type { ProviderMetadata } from "@ai-sdk/provider";
+import type { ProviderMetadata } from "ai";
 import { z } from "zod";
 
 /** Google's documented value for a replayed call whose signature is gone. */
