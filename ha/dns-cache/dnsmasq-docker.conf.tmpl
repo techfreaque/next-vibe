@@ -1,0 +1,27 @@
+# Caching DNS forwarder for the app containers (install: ha/README.md,
+# "Container DNS cache"). Docker's embedded resolver (127.0.0.11) forwards a
+# container's lookups to the servers in the service's `dns:` list. Pointed at
+# the public resolvers directly, every lookup is one UDP round trip and one
+# lost reply costs Docker's per-server timeout before it tries the next
+# server (error group dftHo6oy8mUn9W3D). This forwarder answers repeats from
+# its cache and asks all upstreams at once (`all-servers`), so a single lost
+# reply never delays a lookup.
+#
+# @@APP_DNS_GATEWAY@@ = gateway of the app's Docker network
+# (`docker network inspect <project>_app-network`). Only that address is
+# bound: never a public interface, so this is no open resolver.
+port=53
+listen-address=@@APP_DNS_GATEWAY@@
+bind-dynamic
+except-interface=eth0
+no-resolv
+no-hosts
+server=1.1.1.1
+server=8.8.4.4
+server=9.9.9.9
+all-servers
+cache-size=10000
+dns-forward-max=500
+user=nobody
+pid-file=
+log-facility=-

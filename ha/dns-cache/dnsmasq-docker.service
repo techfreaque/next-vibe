@@ -1,0 +1,12 @@
+[Unit]
+Description=Caching DNS forwarder for the app containers
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-docker.conf
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

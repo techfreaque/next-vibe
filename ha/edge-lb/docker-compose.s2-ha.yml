@@ -68,10 +68,16 @@ services:
     # still failing over to its next upstream (prod 2026-12-15 00:45, two
     # publisher lookups; S1 has plain resolv.conf entries and shows none).
     # With these entries Docker's embedded DNS moves to the next server itself.
+    # HA_APP_DNS_CACHE (S2 .env, kept by merge-env.py) names the caching
+    # forwarder on the app network's gateway (dnsmasq-docker, ha/README.md
+    # "Container DNS cache"): it answers repeats from cache and asks all
+    # public resolvers at once, so one lost reply no longer costs Docker's
+    # per-server timeout (dftHo6oy8mUn9W3D). Unset, the third public resolver
+    # takes its place.
     dns:
+      - ${HA_APP_DNS_CACHE:-9.9.9.9}
       - 1.1.1.1
       - 8.8.4.4
-      - 9.9.9.9
     depends_on: !override []
     networks: !override
       - app-network
