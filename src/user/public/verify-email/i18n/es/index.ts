@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "No pudimos entregar el correo a {{email}}. Si tienes la sesión abierta, revisa la dirección en Ajustes. También puedes contactar con soporte.",
     invalid:
       "El código es incorrecto o ha caducado. Revisa el último correo o pide otro código.",
+    paced:
+      "Tu proveedor de correo está recibiendo muchos mensajes nuestros ahora mismo. Vuelve a intentarlo en un minuto.",
     cooldown: "Espera cinco minutos antes de pedir otro correo.",
     dismiss: "Ocultar",
   },

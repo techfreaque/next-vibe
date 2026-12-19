@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "Die E-Mail an {{email}} konnte nicht zugestellt werden. Wenn du angemeldet bist, prüfe die Adresse in den Einstellungen. Sonst wende dich an den Support.",
     invalid:
       "Der Code ist falsch oder abgelaufen. Prüfe die neueste E-Mail oder fordere einen neuen Code an.",
+    paced:
+      "Dein Mailanbieter bekommt gerade viel Post von uns. Versuch es in einer Minute noch einmal.",
     cooldown: "Warte fünf Minuten, bevor du eine neue E-Mail anforderst.",
     dismiss: "Ausblenden",
   },

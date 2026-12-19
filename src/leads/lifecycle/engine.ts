@@ -27,6 +27,7 @@ import {
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import {
@@ -922,6 +923,17 @@ async function processEnrollment(
       opts.logger,
     );
     if (!sent.success) {
+      if (
+        sent.errorType.errorKey ===
+        ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+      ) {
+        // The send layer held it back for the destination's pace
+        // (smtp-client/send-pace.ts): nothing left, so release the claim
+        // and keep the step due for the next run. Never a failure, never
+        // an exit (a signup failure would otherwise end the series).
+        await db.delete(lifecycleSends).where(eq(lifecycleSends.id, sendId));
+        return "deferred";
+      }
       return await failSend(enrollment, sendId, sent.message, opts, signup);
     }
     const nextStep = enrollment.nextStep + 1;

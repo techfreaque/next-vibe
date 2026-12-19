@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "Nie udało się dostarczyć wiadomości na {{email}}. Jeśli masz otwarte konto, sprawdź adres w ustawieniach. Możesz też skontaktować się z pomocą.",
     invalid:
       "Kod jest błędny lub stracił ważność. Sprawdź ostatnią wiadomość lub poproś o nowy kod.",
+    paced:
+      "Twoja poczta dostaje teraz od nas dużo wiadomości. Spróbuj ponownie za minutę.",
     cooldown: "Kolejną wiadomość możesz zamówić po pięciu minutach.",
     dismiss: "Ukryj",
   },

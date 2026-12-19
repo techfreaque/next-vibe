@@ -88,7 +88,13 @@ export const smtpLifecycleTransport: LifecycleTransport = {
     if (!sent.success) {
       return fail({
         message: sent.message,
-        errorType: ErrorResponseTypes.EMAIL_ERROR,
+        // A send-pace hold (TOO_MANY_REQUESTS) is not a failure: the engine
+        // keeps the step due.
+        errorType:
+          sent.errorType.errorKey ===
+          ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+            ? ErrorResponseTypes.TOO_MANY_REQUESTS
+            : ErrorResponseTypes.EMAIL_ERROR,
         cause: sent,
       });
     }

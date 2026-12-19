@@ -6,7 +6,11 @@
  */
 import { inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
@@ -16,7 +20,8 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { lifecycleEnrollments, lifecycleSends } from "./db";
 import { advanceDue, type SettingsValues } from "./engine";
-import { LifecycleJourney } from "./enum";
+import { scopedTranslation } from "./i18n";
+import { LifecycleEnrollmentStatus, LifecycleJourney } from "./enum";
 import type { LifecycleMail } from "./transport";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -30,7 +35,8 @@ const capped = Array.from(
 const free = `lc-pages-${RUN}-free@example-test.invalid`;
 const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`);
 const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
-const everyone = [...capped, free, ...late, signup];
+const pacedSignup = `lc-pages-${RUN}-paced@example-test.invalid`;
+const everyone = [...capped, free, ...late, signup, pacedSignup];
 const userIds: string[] = [];
 const leadIds: string[] = [];
 
@@ -206,5 +212,64 @@ describe("lifecycle due pages", () => {
       .from(lifecycleSends)
       .where(inArray(lifecycleSends.email, [signup]));
     expect(rows).toEqual([{ step: 1 }]);
+  }, 60_000);
+
+  it("keeps a signup step due when the send pace holds it back", async () => {
+    const createdAt = new Date(NOW.getTime() - 25 * HOUR);
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: pacedSignup,
+        password: "x",
+        privateName: "Test",
+        publicName: "Test",
+        locale: defaultLocale,
+        emailVerified: true,
+        marketingConsent: true,
+        createdAt,
+      })
+      .returning({ id: users.id });
+    userIds.push(user.id);
+    await db.insert(lifecycleEnrollments).values({
+      email: pacedSignup,
+      journey: LifecycleJourney.UNPAID_SIGNUP,
+      userId: user.id,
+      locale: defaultLocale,
+      nextDueAt: new Date(createdAt.getTime() + 24 * HOUR),
+    });
+    const result = await advanceDue({
+      now: NOW,
+      settings: { ...settings, maxSendsPerRun: 5 },
+      logger,
+      onlyEmails: [pacedSignup],
+      signupOnly: true,
+      checkDomain: async () => "reachable",
+      transport: {
+        send: async () =>
+          fail({
+            message: scopedTranslation
+              .scopedT(defaultLocale)
+              .t("errors.server.description"),
+            errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+          }),
+      },
+    });
+    expect(result).toMatchObject({ sent: 0, failed: 0, deferred: 1 });
+    const [enrollment] = await db
+      .select({
+        status: lifecycleEnrollments.status,
+        nextStep: lifecycleEnrollments.nextStep,
+        failCount: lifecycleEnrollments.failCount,
+      })
+      .from(lifecycleEnrollments)
+      .where(inArray(lifecycleEnrollments.email, [pacedSignup]));
+    expect(enrollment).toMatchObject({ nextStep: 0, failCount: 0 });
+    expect(enrollment?.status).toBe(LifecycleEnrollmentStatus.ACTIVE);
+    expect(
+      await db
+        .select({ id: lifecycleSends.id })
+        .from(lifecycleSends)
+        .where(inArray(lifecycleSends.email, [pacedSignup])),
+    ).toEqual([]);
   }, 60_000);
 });

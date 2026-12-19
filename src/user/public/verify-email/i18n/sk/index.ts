@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "E-mail na adresu {{email}} sa nepodarilo doručiť. Ak si prihlásený, skontroluj adresu v nastaveniach. Inak kontaktuj podporu.",
     invalid:
       "Kód je nesprávny alebo mu vypršala platnosť. Skontroluj najnovší e-mail alebo si vyžiadaj nový kód.",
+    paced:
+      "Tvoj poskytovateľ pošty od nás práve dostáva veľa správ. Skús to znova o minútu.",
     cooldown: "Pred vyžiadaním ďalšieho e-mailu počkaj päť minút.",
     dismiss: "Zavrieť",
   },

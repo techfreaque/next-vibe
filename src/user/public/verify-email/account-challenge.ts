@@ -161,15 +161,36 @@ export async function requestAccountChallenge(
     return success("existing");
   }
 
-  const { messageId, bounced } = await deliver(
-    user,
-    { code, token },
-    locale,
-    logger,
-  ).catch(() => ({
-    messageId: null,
-    bounced: false,
-  }));
+  const delivery = await deliver(user, { code, token }, locale, logger).catch(
+    () => ({
+      messageId: null,
+      bounced: false,
+      errorKey: ErrorResponseTypes.EMAIL_ERROR.errorKey,
+    }),
+  );
+  const { messageId, bounced } = delivery;
+  // The send layer held the mail back for its destination's pace
+  // (smtp-client/send-pace.ts): nothing left, nothing failed. Drop the
+  // reserved code so the address stays retryable (the verify reminder
+  // selects only users without a challenge row) and tell the caller to
+  // try again later.
+  if (
+    "errorKey" in delivery &&
+    delivery.errorKey === ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+  ) {
+    await db
+      .delete(challenges)
+      .where(
+        and(
+          eq(challenges.userId, user.id),
+          eq(challenges.codeHash, fields.codeHash),
+        ),
+      );
+    return fail({
+      message: t("accountChallenge.paced"),
+      errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+    });
+  }
 
   await db
     .update(challenges)

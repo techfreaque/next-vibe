@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "Não conseguimos entregar o e-mail para {{email}}. Se já entrou na conta, confira o endereço nas configurações. Você também pode falar com o suporte.",
     invalid:
       "O código está incorreto ou expirou. Confira o e-mail mais recente ou peça outro código.",
+    paced:
+      "Seu provedor de e-mail está recebendo muitas mensagens nossas agora. Tente de novo em um minuto.",
     cooldown: "Espere cinco minutos antes de pedir outro e-mail.",
     dismiss: "Dispensar",
   },

@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "Email ke {{email}} gagal dikirim. Jika masih masuk, periksa alamat di Pengaturan. Jika perlu, hubungi tim dukungan.",
     invalid:
       "Kode salah atau sudah kedaluwarsa. Periksa email terbaru atau minta kode baru.",
+    paced:
+      "Penyedia email kamu sedang menerima banyak email dari kami. Coba lagi dalam satu menit.",
     cooldown: "Tunggu lima menit sebelum meminta email lagi.",
     dismiss: "Tutup",
   },

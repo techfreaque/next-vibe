@@ -41,6 +41,8 @@ export const translations = {
       "We couldn’t deliver the email to {{email}}. Check the address in Settings if you’re signed in, or contact support.",
     invalid:
       "That code is incorrect or expired. Check the latest email or request another code.",
+    paced:
+      "Your mail provider is getting a lot of our mail right now. Try again in a minute.",
     cooldown: "Wait five minutes between email requests.",
     dismiss: "Dismiss",
   },

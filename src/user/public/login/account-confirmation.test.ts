@@ -360,6 +360,42 @@ describe("confirmation for existing accounts", () => {
     expect(inbox).toHaveLength(2);
   }, 60_000);
 
+  it("keeps an address retryable when the send pace held its code back", async () => {
+    const { user, email, deliver, inbox } = await legacyAccount();
+    const recipient = { ...user, email, privateName: "Fixture" };
+    const paced = await requestAccountChallenge(
+      recipient,
+      "notice",
+      defaultLocale,
+      logger,
+      async () => ({
+        messageId: null,
+        bounced: false,
+        errorKey: ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey,
+      }),
+    );
+    expect(paced.success).toBe(false);
+    expect(!paced.success && paced.errorType.errorKey).toBe(
+      ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey,
+    );
+    // No challenge row: the verify reminder still selects this user.
+    expect(
+      await db
+        .select({ id: accountEmailChallenges.userId })
+        .from(accountEmailChallenges)
+        .where(eq(accountEmailChallenges.userId, user.id)),
+    ).toEqual([]);
+    const retry = await requestAccountChallenge(
+      recipient,
+      "notice",
+      defaultLocale,
+      logger,
+      deliver,
+    );
+    expect(retry.success).toBe(true);
+    expect(inbox).toHaveLength(1);
+  }, 60_000);
+
   it("suppresses repeated delivery to invalid and bounced addresses and retries SMTP failures only on request", async () => {
     const { user, email, inbox, notice, deliver, messageId, login } =
       await legacyAccount();

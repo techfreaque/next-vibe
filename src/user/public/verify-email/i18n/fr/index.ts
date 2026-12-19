@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "L’e-mail n’a pas pu être livré à {{email}}. Si votre session est ouverte, vérifiez l’adresse dans les paramètres. Sinon, contactez l’assistance.",
     invalid:
       "Ce code est incorrect ou a expiré. Consultez le dernier e-mail ou demandez un nouveau code.",
+    paced:
+      "Ta messagerie reçoit beaucoup de nos e-mails en ce moment. Réessaie dans une minute.",
     cooldown: "Patientez cinq minutes avant de demander un autre e-mail.",
     dismiss: "Masquer",
   },

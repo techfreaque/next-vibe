@@ -169,6 +169,13 @@ export class VerifyEmailReminderRepository {
         );
         if (result.success && result.data === "existing") {
           skipped++;
+        } else if (
+          !result.success &&
+          result.errorType.errorKey ===
+            ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+        ) {
+          // Held back by the send pace: the user stays due for the next run.
+          deferred++;
         } else if (result.success) {
           sent++;
         } else {

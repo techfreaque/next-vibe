@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
       "Non siamo riusciti a consegnare l’email a {{email}}. Se hai già effettuato l’accesso, controlla l’indirizzo nelle impostazioni. In alternativa, contatta l’assistenza.",
     invalid:
       "Il codice è errato o scaduto. Controlla l’ultima email o richiedi un nuovo codice.",
+    paced:
+      "Il tuo provider di posta sta ricevendo molte nostre email in questo momento. Riprova tra un minuto.",
     cooldown: "Attendi cinque minuti prima di richiedere un’altra email.",
     dismiss: "Nascondi",
   },
