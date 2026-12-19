@@ -2178,6 +2178,7 @@ class FetchUrlService {
         mode,
         allowTargetErrorHtml,
         extendForBodyRead,
+        deadline,
       );
     } finally {
       this.activeScrappeyAttempts--;
@@ -2290,12 +2291,32 @@ class FetchUrlService {
     mode: ScrapeMode,
     allowTargetErrorHtml: boolean,
     onHeadersReceived?: () => void,
+    /**
+     * Ends the answer's read after headers. A hedge cancel then no longer
+     * cuts it: the losing lane was already charged, and its session id (the
+     * billing receipt) is in the body. Prod 2026-12-19 07:42 dGSfBngSWzxanUwe:
+     * the browser lane won while the request lane read its 200 answer, the
+     * read was cut and the charge kept no receipt.
+     */
+    bodySignal: AbortSignal = signal,
   ): Promise<ScrappeyAttemptResult> {
     const apiUrl = new URL(SCRAPPEY_API_URL);
     apiUrl.searchParams.set("key", agentEnv.SCRAPPEY_API_KEY ?? "");
     const proxyCountry = this.requestLaneProxyCountry(url, mode);
     const proxyStartedAt = performance.now();
     const evidence: ScrapeResponseEvidence = {};
+    const transport = new AbortController();
+    let headersIn = false;
+    const onAbort = (): void => {
+      if (!headersIn || bodySignal.aborted) {
+        transport.abort(signal.reason);
+      }
+    };
+    if (signal.aborted) {
+      onAbort();
+    } else {
+      signal.addEventListener("abort", onAbort);
+    }
 
     try {
       const response = await fetchImpl(apiUrl.toString(), {
@@ -2310,9 +2331,10 @@ class FetchUrlService {
           ...(mode === "request" ? { requestType: "request" } : {}),
           ...(proxyCountry ? { proxyCountry } : {}),
         }),
-        signal,
+        signal: transport.signal,
         redirect: "error",
       });
+      headersIn = true;
       onHeadersReceived?.();
       this.scraperHeadersReceived[mode]++;
       const headersAt = performance.now();
@@ -2348,7 +2370,9 @@ class FetchUrlService {
         raw = await response.text();
         evidence.proxyBodyRead = "complete";
       } catch (error) {
-        evidence.proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
+        evidence.proxyBodyRead = bodySignal.aborted
+          ? "deadline"
+          : "stream-error";
         if (error instanceof Error) {
           Object.assign(evidence, describeScraperTransportError(error));
         }
@@ -2359,7 +2383,7 @@ class FetchUrlService {
       const decoded =
         raw === undefined
           ? undefined
-          : await decodeScrappeyBody(raw, response.ok, signal);
+          : await decodeScrappeyBody(raw, response.ok, bodySignal);
       const envelope = decoded?.envelope;
       const page = envelope?.page;
       await recordScrappeySessionReceipt(response, envelope?.status?.session, {
@@ -2616,6 +2640,8 @@ class FetchUrlService {
             ? "proxy-headers"
             : "proxy-body",
       };
+    } finally {
+      signal.removeEventListener("abort", onAbort);
     }
   }
 

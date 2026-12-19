@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { VibeMode } from "next-vibe/env/env-util";
@@ -3842,6 +3842,73 @@ describe("Quiet browser hedge", () => {
       expect(seen).toEqual(["browser", "request"]);
     } finally {
       browser.reject(new DOMException("cancelled", "AbortError"));
+      restore();
+    }
+  });
+
+  it("keeps reading a cancelled lane's answer once its headers arrived, so its receipt survives (prod dGSfBngSWzxanUwe)", async () => {
+    // Prod 2026-12-19 07:42: the browser lane won while the request lane
+    // read its 200 answer; the cut read left the charge without a receipt.
+    const restore = withShortHedge();
+    const seen: ScrapeAttempt["mode"][] = [];
+    const release = Promise.withResolvers<void>();
+    const bodyCancelled = mock(() => undefined);
+    const bodyRead = Promise.withResolvers<void>();
+    let requestSignal: AbortSignal | null | undefined;
+    const encoder = new TextEncoder();
+    const fixture: typeof fetch = Object.assign(
+      (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const target = new URL(String(input));
+        if (target.hostname !== "publisher.scrappey.com") {
+          return Promise.resolve(new Response("Forbidden", { status: 403 }));
+        }
+        if (!String(init?.body).includes('"requestType":"request"')) {
+          seen.push("browser");
+          return browserAfterHedge("browser lane");
+        }
+        seen.push("request");
+        requestSignal = init?.signal;
+        let sent = false;
+        return Promise.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              async pull(controller): Promise<void> {
+                if (!sent) {
+                  sent = true;
+                  controller.enqueue(encoder.encode('{"data":"success",'));
+                  return;
+                }
+                await release.promise;
+                controller.enqueue(
+                  encoder.encode(
+                    '"session":"request-lane-session","solution":{"statusCode":200,"response":"<p>late</p>"}}',
+                  ),
+                );
+                controller.close();
+                bodyRead.resolve();
+              },
+              cancel: bodyCancelled,
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          `https://hedge-loser-${crypto.randomUUID()}.test/page`,
+          fixture,
+        );
+      expect(result.ok && result.data.html).toContain("browser lane");
+      expect(seen).toEqual(["browser", "request"]);
+      expect(requestSignal?.aborted).toBe(false);
+      release.resolve();
+      await bodyRead.promise;
+      expect(bodyCancelled).not.toHaveBeenCalled();
+    } finally {
+      release.resolve();
       restore();
     }
   });
