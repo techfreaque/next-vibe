@@ -35,6 +35,7 @@ import { DEFAULT_SKILLS } from "../../config";
 import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
 import { chatFavorites } from "../db";
+import { isCompanionSkillId } from "../default-companion";
 import { reconcileVariantsMode } from "../variants-mode";
 import createDefinitions, {
   type FavoriteCreateRequestOutput,
@@ -448,6 +449,54 @@ export class FavoritesCreateRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Create several favorites in one server call (the onboarding seeder's
+   * batch endpoint and the signup migration of a guest's local favorites).
+   * Sequential, companions first (stable sort keeps the given order
+   * otherwise): createFavorite adds the default companion on a non-companion
+   * favorite only when no companion is stored yet, so a set without one gets
+   * it exactly once and a set with one never gets a duplicate. One failed
+   * favorite never stops the rest; its skill id comes back in `failed`.
+   */
+  static async createFavorites(
+    items: readonly FavoriteCreateRequestOutput[],
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: FavoriteCreateT,
+    locale: CountryLanguage,
+  ): Promise<{
+    created: { id: string; skillId: string }[];
+    failed: string[];
+  }> {
+    const ordered = items.toSorted(
+      (a, b) =>
+        Number(!isCompanionSkillId(parseSkillId(a.skillId).skillId)) -
+        Number(!isCompanionSkillId(parseSkillId(b.skillId).skillId)),
+    );
+    const created: { id: string; skillId: string }[] = [];
+    const failed: string[] = [];
+    for (const item of ordered) {
+      const result = await FavoritesCreateRepository.createFavorite(
+        item,
+        user,
+        logger,
+        t,
+        locale,
+      );
+      if (result.success) {
+        created.push({ id: result.data.id, skillId: item.skillId });
+      } else {
+        failed.push(item.skillId);
+        logger.error("Batch favorite create failed", {
+          skillId: item.skillId,
+          errorType: result.errorType.errorKey,
+          reason: result.message,
+        });
+      }
+    }
+    return { created, failed };
   }
 
   /**

@@ -26,7 +26,9 @@ import {
   type SkillVariant,
 } from "../../../../../skills/config";
 import type { SkillVariantData } from "../../../../../skills/db";
-import favoriteCreateDefinitions from "../../../../../skills/favorites/create/definition";
+import favoriteCreateBatchDefinitions, {
+  type FavoritesCreateBatchRequestOutput,
+} from "../../../../../skills/favorites/create-batch/definition";
 import favoritesDefinition, {
   type FavoriteCard,
 } from "../../../../../skills/favorites/definition";
@@ -134,14 +136,10 @@ function isRetryableFavoriteFailure(failure: {
   );
 }
 
-/**
- * A create whose response was lost may still have stored the favorite.
- * Look it up before creating it again, so a retry never duplicates a card.
- */
-async function findStoredFavorite(
-  skillId: string,
+/** The favorites already stored, to find what a lost batch did store. */
+async function findStoredFavorites(
   deps: SeedDeps,
-): Promise<SeededFavorite | null> {
+): Promise<SeededFavorite[] | null> {
   const response = await apiClient.fetch(
     favoritesDefinition.GET,
     deps.logger,
@@ -153,16 +151,153 @@ async function findStoredFavorite(
   if (!response.success) {
     return null;
   }
-  const stored = response.data.favorites.find((f) => f.skillId === skillId);
-  return stored ? { id: stored.id, skillId: stored.skillId } : null;
+  return response.data.favorites.map((f) => ({
+    id: f.id,
+    skillId: f.skillId,
+  }));
+}
+
+/** One favorite the seeder adds: a skill with one of its variants. */
+interface SeedEntry {
+  skillId: string;
+  icon: IconKey | null;
+  variant: SeedVariant | null;
+}
+
+function seedRequest(
+  entry: SeedEntry,
+): FavoritesCreateBatchRequestOutput["favorites"][number] {
+  const { variant } = entry;
+  return {
+    skillId: formatSkillId(entry.skillId, variant?.id),
+    icon: entry.icon ?? undefined,
+    modelSelection: variant?.modelSelection,
+    imageVisionModelSelection: variant?.imageVisionModelSelection ?? undefined,
+    videoVisionModelSelection: variant?.videoVisionModelSelection ?? undefined,
+    audioVisionModelSelection: variant?.audioVisionModelSelection ?? undefined,
+  };
 }
 
 /**
- * Create one favorite per given variant. A null variant creates a base-skill
- * favorite, inheriting its selections. A create that never got
- * an answer is retried once after a short pause (after checking the first
- * one did not land). One failed create never aborts the rest: it is logged
- * with context and skipped.
+ * Add every entry in ONE batch request (prod 12-19: one POST per variant
+ * meant ~40 sequential writes per signup on a phone, any of which could be
+ * lost). The request carries one idempotency key, so callApi's own resend of
+ * a lost batch replays the first answer instead of adding the favorites
+ * again. If the batch still never got an answer, the stored list is read and
+ * only the favorites that did not land are sent once more. A failed favorite
+ * never aborts the rest: it is logged with context and skipped.
+ */
+async function addFavoritesBatch(
+  entries: readonly SeedEntry[],
+  deps: SeedDeps,
+): Promise<SeededFavorite[]> {
+  const { user, logger, locale } = deps;
+  if (entries.length === 0) {
+    return [];
+  }
+  if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
+    return [];
+  }
+  const requests = entries.map(seedRequest);
+  const send = (
+    favorites: typeof requests,
+  ): ReturnType<
+    typeof apiClient.mutate<typeof favoriteCreateBatchDefinitions.POST>
+  > =>
+    apiClient.mutate(
+      favoriteCreateBatchDefinitions.POST,
+      logger,
+      user,
+      { favorites },
+      undefined,
+      locale,
+    );
+  let attempts = 1;
+  try {
+    let result = await send(requests);
+    const firstFailure = result.success ? null : result;
+    let alreadyStored: SeededFavorite[] = [];
+    if (firstFailure && isRetryableFavoriteFailure(firstFailure)) {
+      if (!isOnline()) {
+        if (!(await waitUntilOnlineOrUnload())) {
+          return [];
+        }
+      } else {
+        await wait(FAVORITE_RETRY_DELAY_MS);
+        if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
+          return [];
+        }
+      }
+      const stored = await findStoredFavorites(deps);
+      const storedIds = new Set(stored?.map((f) => f.skillId) ?? []);
+      alreadyStored = (stored ?? []).filter((f) =>
+        requests.some((r) => r.skillId === f.skillId),
+      );
+      const missing = requests.filter((r) => !storedIds.has(r.skillId));
+      if (stored && missing.length === 0) {
+        logger.info(
+          "Onboarding: favorites were stored despite a lost response",
+          {
+            component: "SelectorOnboarding",
+            operation: "addFavoritesBatch",
+            count: requests.length,
+            firstReason: firstFailure.message,
+          },
+        );
+        return alreadyStored;
+      }
+      attempts = 2;
+      result = await send(stored ? missing : requests);
+      if (result.success) {
+        logger.info("Onboarding: favorites added on retry", {
+          component: "SelectorOnboarding",
+          operation: "addFavoritesBatch",
+          count: requests.length,
+          alreadyStored: alreadyStored.length,
+          firstReason: firstFailure.message,
+          firstErrorType: firstFailure.errorType.errorKey,
+        });
+      }
+    }
+    if (!result.success) {
+      logger.error("Onboarding: failed to add favorites", {
+        component: "SelectorOnboarding",
+        operation: "addFavoritesBatch",
+        skillIds: requests.map((r) => r.skillId).join(","),
+        errorType: result.errorType.errorKey,
+        errorCode: result.errorType.errorCode,
+        reason: result.message,
+        attempts,
+        retried: attempts > 1,
+        online: isOnline(),
+      });
+      return alreadyStored;
+    }
+    if (result.data.failed.length > 0) {
+      logger.error("Onboarding: some favorites were not added", {
+        component: "SelectorOnboarding",
+        operation: "addFavoritesBatch",
+        failed: result.data.failed.join(","),
+        created: result.data.created.length,
+        attempts,
+      });
+    }
+    return [...alreadyStored, ...result.data.created];
+  } catch (error) {
+    logger.error("Onboarding: adding favorites threw", parseError(error), {
+      component: "SelectorOnboarding",
+      operation: "addFavoritesBatch",
+      count: requests.length,
+      attempts,
+      online: isOnline(),
+    });
+    return [];
+  }
+}
+
+/**
+ * Create one favorite per given variant, in one batch. A null variant
+ * creates a base-skill favorite, inheriting its selections.
  */
 export async function addSkillFavorites({
   skillId,
@@ -175,102 +310,10 @@ export async function addSkillFavorites({
   variants: readonly (SeedVariant | null)[];
   deps: SeedDeps;
 }): Promise<SeededFavorite[]> {
-  const { user, logger, locale } = deps;
-  const created: SeededFavorite[] = [];
-  for (const variant of variants) {
-    if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
-      break;
-    }
-    const merged = formatSkillId(skillId, variant?.id);
-    const createOnce = (): ReturnType<
-      typeof apiClient.mutate<typeof favoriteCreateDefinitions.POST>
-    > =>
-      apiClient.mutate(
-        favoriteCreateDefinitions.POST,
-        logger,
-        user,
-        {
-          skillId: merged,
-          icon: icon ?? undefined,
-          modelSelection: variant?.modelSelection,
-
-          imageVisionModelSelection:
-            variant?.imageVisionModelSelection ?? undefined,
-          videoVisionModelSelection:
-            variant?.videoVisionModelSelection ?? undefined,
-          audioVisionModelSelection:
-            variant?.audioVisionModelSelection ?? undefined,
-        },
-        undefined,
-        locale,
-      );
-    let attempts = 1;
-    try {
-      let result = await createOnce();
-      const firstFailure = result.success ? null : result;
-      if (firstFailure && isRetryableFavoriteFailure(firstFailure)) {
-        if (!isOnline()) {
-          if (!(await waitUntilOnlineOrUnload())) {
-            break;
-          }
-        } else {
-          await wait(FAVORITE_RETRY_DELAY_MS);
-          if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
-            break;
-          }
-        }
-        const stored = await findStoredFavorite(merged, deps);
-        if (stored) {
-          logger.info(
-            "Onboarding: favorite was stored despite a lost response",
-            {
-              component: "SelectorOnboarding",
-              operation: "addSkillFavorites",
-              skillId: merged,
-              firstReason: firstFailure.message,
-            },
-          );
-          created.push(stored);
-          continue;
-        }
-        attempts = 2;
-        result = await createOnce();
-        if (result.success) {
-          logger.info("Onboarding: favorite added on retry", {
-            component: "SelectorOnboarding",
-            operation: "addSkillFavorites",
-            skillId: merged,
-            firstReason: firstFailure.message,
-            firstErrorType: firstFailure.errorType.errorKey,
-          });
-        }
-      }
-      if (result.success) {
-        created.push({ id: result.data.id, skillId: merged });
-      } else {
-        logger.error("Onboarding: failed to add favorite", {
-          component: "SelectorOnboarding",
-          operation: "addSkillFavorites",
-          skillId: merged,
-          errorType: result.errorType.errorKey,
-          errorCode: result.errorType.errorCode,
-          reason: result.message,
-          attempts,
-          retried: attempts > 1,
-          online: isOnline(),
-        });
-      }
-    } catch (error) {
-      logger.error("Onboarding: adding favorite threw", parseError(error), {
-        component: "SelectorOnboarding",
-        operation: "addSkillFavorites",
-        skillId: merged,
-        attempts,
-        online: isOnline(),
-      });
-    }
-  }
-  return created;
+  return addFavoritesBatch(
+    variants.map((variant) => ({ skillId, icon, variant })),
+    deps,
+  );
 }
 
 /** Every variant of a built-in companion, so all of its modes are one tap away. */
@@ -305,10 +348,10 @@ export async function seedSpecialists(
   skillIds: readonly string[],
   deps: SeedDeps,
 ): Promise<SeededFavorite[]> {
-  const created: SeededFavorite[] = [];
   const userRoles: readonly (typeof UserPermissionRoleValue)[] =
     deps.user.roles;
   const seen = new Set<string>();
+  const entries: SeedEntry[] = [];
   for (const skillId of skillIds) {
     if (seen.has(skillId)) {
       continue;
@@ -325,16 +368,12 @@ export async function seedSpecialists(
     ) {
       continue;
     }
-    created.push(
-      ...(await addSkillFavorites({
-        skillId: skill.id,
-        icon: skill.icon,
-        variants: skill.variants,
-        deps,
-      })),
-    );
+    for (const variant of skill.variants) {
+      entries.push({ skillId: skill.id, icon: skill.icon, variant });
+    }
   }
-  return created;
+  // Every specialist's variants in one request.
+  return addFavoritesBatch(entries, deps);
 }
 
 /** Pull the real list so every new card shows with its resolved model. */

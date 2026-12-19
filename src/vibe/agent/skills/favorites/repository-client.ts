@@ -333,6 +333,46 @@ export class ChatFavoritesRepositoryClient {
   }
 
   /**
+   * Create several favorites (mirrors server createFavorites): companions
+   * first, one after the other so each read-modify-write of localStorage
+   * sees the previous one, and a failed one never stops the rest.
+   */
+  static async createFavorites(
+    items: readonly FavoriteCreateRequestOutput[],
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<
+    ResponseType<{
+      created: { id: string; skillId: string }[];
+      failed: string[];
+    }>
+  > {
+    const ordered = items.toSorted(
+      (a, b) =>
+        Number(!isCompanionSkillId(parseSkillId(a.skillId).skillId)) -
+        Number(!isCompanionSkillId(parseSkillId(b.skillId).skillId)),
+    );
+    const created: { id: string; skillId: string }[] = [];
+    const failed: string[] = [];
+    for (const item of ordered) {
+      const result = await this.createFavorite(item, logger, locale);
+      if (result.success) {
+        created.push({ id: result.data.id, skillId: item.skillId });
+      } else {
+        failed.push(item.skillId);
+      }
+    }
+    if (created.length === 0) {
+      const { t } = scopedTranslation.scopedT(locale);
+      return fail({
+        message: t("post.errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    return success({ created, failed });
+  }
+
+  /**
    * Create a new favorite (mirrors server createFavorite)
    */
   static async createFavorite(

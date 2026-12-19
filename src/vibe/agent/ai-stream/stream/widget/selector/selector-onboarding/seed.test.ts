@@ -63,6 +63,42 @@ function captureLogger(): {
 }
 
 describe("addSkillFavorites retry", () => {
+  it("sends every variant in one batch request", async () => {
+    const mutate = spyOn(apiClient, "mutate").mockResolvedValueOnce(
+      success({
+        created: [
+          { id: "uncensored", skillId: "uncensored__conservative" },
+          { id: "uncensored-open", skillId: "uncensored__open" },
+          { id: "uncensored-wild", skillId: "uncensored__wild" },
+        ],
+        failed: [],
+      }),
+    );
+    const { logger, error } = captureLogger();
+    const created = await addSkillFavorites({
+      skillId: "uncensored",
+      icon: null,
+      variants: [
+        variant,
+        { ...variant, id: "open", isDefault: false },
+        { ...variant, id: "wild", isDefault: false },
+      ],
+      deps: { user, logger, locale: defaultLocale },
+    });
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0]?.[3]).toMatchObject({
+      favorites: [
+        { skillId: "uncensored__conservative" },
+        { skillId: "uncensored__open" },
+        { skillId: "uncensored__wild" },
+      ],
+    });
+    expect(created).toHaveLength(3);
+    expect(error).not.toHaveBeenCalled();
+    mock.restore();
+  });
+
+
   afterEach(() => {
     mock.restore();
   });
@@ -70,7 +106,12 @@ describe("addSkillFavorites retry", () => {
   it("retries a create that never got an answer and logs no error", async () => {
     const mutate = spyOn(apiClient, "mutate")
       .mockResolvedValueOnce(networkLoss)
-      .mockResolvedValueOnce(success({ id: "uncensored-2" }));
+      .mockResolvedValueOnce(
+        success({
+          created: [{ id: "uncensored-2", skillId: "uncensored__conservative" }],
+          failed: [],
+        }),
+      );
     spyOn(apiClient, "fetch").mockResolvedValue(success({ favorites: [] }));
     const { logger, error, info } = captureLogger();
 
@@ -87,8 +128,8 @@ describe("addSkillFavorites retry", () => {
     expect(mutate).toHaveBeenCalledTimes(2);
     expect(error).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
-      "Onboarding: favorite added on retry",
-      expect.objectContaining({ skillId: "uncensored__conservative" }),
+      "Onboarding: favorites added on retry",
+      expect.objectContaining({ count: 1, alreadyStored: 0 }),
     );
   });
 
@@ -130,7 +171,7 @@ describe("addSkillFavorites retry", () => {
     expect(created).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
-      "Onboarding: failed to add favorite",
+      "Onboarding: failed to add favorites",
       expect.objectContaining({
         attempts: 2,
         retried: true,
@@ -162,7 +203,7 @@ describe("addSkillFavorites retry", () => {
 
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
-      "Onboarding: failed to add favorite",
+      "Onboarding: failed to add favorites",
       expect.objectContaining({ attempts: 1, retried: false }),
     );
   });
@@ -190,9 +231,15 @@ describe("addSkillFavorites retry", () => {
       get: () => online,
     });
     try {
-      const mutate = spyOn(apiClient, "mutate")
-        .mockResolvedValueOnce(success({ id: "fav-1" }))
-        .mockResolvedValueOnce(success({ id: "fav-2" }));
+      const mutate = spyOn(apiClient, "mutate").mockResolvedValueOnce(
+        success({
+          created: [
+            { id: "fav-1", skillId: "uncensored__conservative" },
+            { id: "fav-2", skillId: "uncensored__open" },
+          ],
+          failed: [],
+        }),
+      );
       const fetchSpy = spyOn(apiClient, "fetch");
       const { logger, error } = captureLogger();
 
@@ -214,7 +261,8 @@ describe("addSkillFavorites retry", () => {
         { id: "fav-1", skillId: "uncensored__conservative" },
         { id: "fav-2", skillId: "uncensored__open" },
       ]);
-      expect(mutate).toHaveBeenCalledTimes(2);
+      // Both variants in one request.
+      expect(mutate).toHaveBeenCalledTimes(1);
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(error).not.toHaveBeenCalled();
     } finally {
@@ -247,7 +295,10 @@ describe("onboarding links to variantless skills", () => {
   it("adds the base skill and activates it without overriding the selected model", async () => {
     spyOn(queryExecutor, "executeQuery").mockResolvedValue(skill);
     const create = spyOn(apiClient, "mutate").mockResolvedValue(
-      success({ id: "my-research-favorite" }),
+      success({
+        created: [{ id: "my-research-favorite", skillId: slug }],
+        failed: [],
+      }),
     );
     const select = spyOn(
       ChatSettingsRepositoryClient,
@@ -271,8 +322,7 @@ describe("onboarding links to variantless skills", () => {
       ),
     ).toEqual({ id: "my-research-favorite", skillId: slug });
     expect(create.mock.calls[0]?.[3]).toMatchObject({
-      skillId: slug,
-      modelSelection: undefined,
+      favorites: [{ skillId: slug, modelSelection: undefined }],
     });
     expect(select).toHaveBeenCalledWith(
       expect.objectContaining({

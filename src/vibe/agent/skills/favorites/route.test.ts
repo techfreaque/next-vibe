@@ -30,6 +30,7 @@ import { isUuid } from "../../chat/slugify";
 import { IntelligenceLevel, ModelSelectionType } from "../enum";
 import favoriteSingleEndpoint from "./[id]/definition";
 import favoriteCreateEndpoint from "./create/definition";
+import favoriteCreateBatchEndpoint from "./create-batch/definition";
 import { chatFavorites } from "./db";
 // ── Definition imports ───────────────────────────────────────────────────────
 import favoritesListEndpoint from "./definition";
@@ -46,6 +47,7 @@ testEndpoint(favoriteSingleEndpoint.PATCH);
 testEndpoint(favoriteSingleEndpoint.DELETE);
 testEndpoint(favoriteReorderEndpoint.POST);
 testEndpoint(favoriteDeleteBatchEndpoint.POST);
+testEndpoint(favoriteCreateBatchEndpoint.POST);
 
 // ── Part B: CRUD Integration Tests ───────────────────────────────────────────
 
