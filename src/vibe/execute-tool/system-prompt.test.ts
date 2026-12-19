@@ -5,10 +5,10 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
 import { VibeMode } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { selfHostPageUrl } from "../agent/fetch-url-content/self-host-guidance";
 import {
   buildSystemPrompt,
   type SystemPromptParams,
@@ -84,22 +84,20 @@ describe("unfulfilled-request system prompt fragment", () => {
     expect(toolFree.systemPrompt).toContain(UNFULFILLED_REQUEST_INSTRUCTION);
   });
 
-  it("pairs with the hosted local-version browser suggestion only on hosted cloud", async () => {
-    const selfHostUrl = canonicalPageUrl("en-US", "story/self-host");
+  it("pairs with the hosted self-host browser link only on hosted cloud", async () => {
+    // The hosted web tools hint was rewritten on 2026-12-15 (2c0b12fd24,
+    // hosted fetch filters): it still points to the self-hosted browser.
+    const selfHostLink = `The self-hosted browser runs on the user's own infrastructure. Link ${selfHostPageUrl(defaultLocale)}.`;
 
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const hosted = await buildSystemPrompt(makeSystemPromptParams());
     expect(hosted.systemPrompt).toContain(UNFULFILLED_REQUEST_INSTRUCTION);
-    expect(hosted.systemPrompt).toContain(
-      `When a task is blocked by a logged-in site or a download hosted web tools cannot do, you may suggest the local version (it has its own browser the user can sign into) and link ${selfHostUrl}.`,
-    );
+    expect(hosted.systemPrompt).toContain(selfHostLink);
 
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
     const selfHosted = await buildSystemPrompt(makeSystemPromptParams());
     expect(selfHosted.systemPrompt).toContain(UNFULFILLED_REQUEST_INSTRUCTION);
-    expect(selfHosted.systemPrompt).not.toContain(
-      "When a task is blocked by a logged-in site or a download hosted web tools cannot do",
-    );
+    expect(selfHosted.systemPrompt).not.toContain(selfHostLink);
   });
 
   it("registers between tool-execution-control (70) and media-capabilities (75)", () => {
