@@ -32,6 +32,16 @@ function fakeRedis(): EndUserBlockKv & {
       ttls.set(key, ttlMs);
       return Promise.resolve();
     },
+    setIfAbsent: (key: string, value: string): Promise<boolean> => {
+      if (fake.down) {
+        return Promise.reject(new Error("redis down"));
+      }
+      if (values.has(key)) {
+        return Promise.resolve(false);
+      }
+      values.set(key, value);
+      return Promise.resolve(true);
+    },
     delete: (key: string): Promise<void> => {
       values.delete(key);
       return Promise.resolve();

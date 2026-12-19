@@ -515,6 +515,16 @@ const CACHE_READ_FAILED = Symbol("URL cache read failed");
 
 // ─── Cache helpers ────────────────────────────────────────────────────────────
 
+/** Shared expiry keys of the scraper lane memory (hashed URLs, hostnames). */
+const FETCH_LANE_MEMORY_KEY_PREFIX = "fetch-url:lane:";
+
+function laneMemoryStore(kind: string): SharedExpiryStore {
+  return createSharedExpiryStore(
+    `${FETCH_LANE_MEMORY_KEY_PREFIX}${kind}:`,
+    realtimeRedisKv,
+  );
+}
+
 function cacheKey(url: string): string {
   return createHash("sha256").update(url).digest("hex").slice(0, 16);
 }
@@ -769,7 +779,7 @@ class FetchUrlService {
    * request lane answered (16.9-23 s per page, 4-9 s of real fetching).
    * The browser lane still runs, so a page that needs rendering still wins.
    */
-  private readonly quietBrowserHostUntil = new Map<string, number>();
+  private quietBrowserHosts = laneMemoryStore("quiet-browser-host");
   /**
    * Hosts whose anti-bot challenge the request lane cannot pass while the
    * browser lane solves it. prod 2026-12-07 (kHcXkg): a publisher answered
@@ -779,9 +789,9 @@ class FetchUrlService {
    * the quiet mark. The sequential fallback to request mode still runs if
    * the browser fails.
    */
-  private readonly browserHostUntil = new Map<string, number>();
+  private browserHosts = laneMemoryStore("browser-host");
   /** Exact URLs where request mode was refused while the browser answered. */
-  private readonly browserOnlyUrlUntil = new Map<string, number>();
+  private browserOnlyUrls = laneMemoryStore("browser-only-url");
   /**
    * Hosts that answered a verified 403 or 429 in the last
    * HOST_REFUSAL_MEMORY_MS. prod 2026-12-07 21:01 (yM6fG744NllD3z5M): a model
@@ -811,8 +821,12 @@ class FetchUrlService {
   } | null = null;
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
-  private requestModeEvictionCount = 0;
-  private readonly requestModeUntil = new Map<string, number>();
+  /**
+   * Lane memory (request-mode URLs, quiet-browser and browser hosts,
+   * browser-only URLs) is shared across nodes and deploys like the
+   * direct-first hosts: in process memory every deploy forgot it.
+   */
+  private requestModeUrls = laneMemoryStore("request-url");
   /**
    * Hosts learned direct-first from outcomes, shared across nodes and
    * deploys (prod mW-EEw416SCSk-3U: docs.stripe.com was learned 12-18 21:19
@@ -831,6 +845,14 @@ class FetchUrlService {
     { content: string; byteLength: number; expiresAt: number }
   >();
   private hotCacheBytes = 0;
+
+  /** Forget this process's lane memory (tests; Redis keys keep their TTL). */
+  clearLaneMemoryForTest(): void {
+    this.quietBrowserHosts = laneMemoryStore("quiet-browser-host");
+    this.browserHosts = laneMemoryStore("browser-host");
+    this.browserOnlyUrls = laneMemoryStore("browser-only-url");
+    this.requestModeUrls = laneMemoryStore("request-url");
+  }
 
   /** Clear any active Scrappey account hold (tests and explicit resets). */
   clearScrappeyAccountHold(): void {
@@ -1006,37 +1028,27 @@ class FetchUrlService {
     );
   }
 
-  private isQuietBrowserHost(url: string): boolean {
+  private async isQuietBrowserHost(url: string): Promise<boolean> {
     const host = URL.parse(url)?.hostname;
-    const until =
-      host === undefined ? undefined : this.quietBrowserHostUntil.get(host);
-    if (host === undefined || until === undefined) {
-      return false;
-    }
-    if (until <= Date.now()) {
-      this.quietBrowserHostUntil.delete(host);
-      return false;
-    }
-    return true;
+    return (
+      host !== undefined &&
+      (await this.quietBrowserHosts.until(host, Date.now())) !== undefined
+    );
   }
 
-  private rememberQuietBrowserHost(url: string): void {
+  private async rememberQuietBrowserHost(url: string): Promise<void> {
     const host = URL.parse(url)?.hostname;
     if (host === undefined) {
       return;
     }
-    this.browserHostUntil.delete(host);
-    this.quietBrowserHostUntil.delete(host);
-    this.quietBrowserHostUntil.set(
+    // One lane decision per host: the newest evidence wins.
+    await this.browserHosts.forget(host);
+    const now = Date.now();
+    await this.quietBrowserHosts.record(
       host,
-      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+      now + this.REQUEST_MODE_PREFERENCE_MS,
+      now,
     );
-    if (this.quietBrowserHostUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
-      const oldest = this.quietBrowserHostUntil.keys().next().value;
-      if (oldest !== undefined) {
-        this.quietBrowserHostUntil.delete(oldest);
-      }
-    }
   }
 
   private static hostOf(url: string): string | undefined {
@@ -1079,18 +1091,12 @@ class FetchUrlService {
     }
   }
 
-  private isBrowserHost(url: string): boolean {
+  private async isBrowserHost(url: string): Promise<boolean> {
     const host = FetchUrlService.hostOf(url);
-    const until =
-      host === undefined ? undefined : this.browserHostUntil.get(host);
-    if (host === undefined || until === undefined) {
-      return false;
-    }
-    if (until <= Date.now()) {
-      this.browserHostUntil.delete(host);
-      return false;
-    }
-    return true;
+    return (
+      host !== undefined &&
+      (await this.browserHosts.until(host, Date.now())) !== undefined
+    );
   }
 
   rememberHostRefusal(url: string, statusCode: number): void {
@@ -1125,39 +1131,28 @@ class FetchUrlService {
     return { statusCode: refusal.statusCode, msSinceRefusal };
   }
 
-  private rememberBrowserHost(url: string): void {
+  private async rememberBrowserHost(url: string): Promise<void> {
     const host = FetchUrlService.hostOf(url);
     if (host === undefined) {
       return;
     }
     // One lane decision per host: the newest evidence wins.
-    this.quietBrowserHostUntil.delete(host);
-    this.browserHostUntil.delete(host);
-    this.browserHostUntil.set(
+    await this.quietBrowserHosts.forget(host);
+    const now = Date.now();
+    await this.browserHosts.record(
       host,
-      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+      now + this.REQUEST_MODE_PREFERENCE_MS,
+      now,
     );
-    if (this.browserHostUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
-      const oldest = this.browserHostUntil.keys().next().value;
-      if (oldest !== undefined) {
-        this.browserHostUntil.delete(oldest);
-      }
-    }
   }
 
-  private rememberRequestMode(urlKey: string): void {
-    this.requestModeUntil.delete(urlKey);
-    this.requestModeUntil.set(
+  private async rememberRequestMode(urlKey: string): Promise<void> {
+    const now = Date.now();
+    await this.requestModeUrls.record(
       urlKey,
-      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+      now + this.REQUEST_MODE_PREFERENCE_MS,
+      now,
     );
-    if (this.requestModeUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
-      const oldest = this.requestModeUntil.keys().next().value;
-      if (oldest !== undefined) {
-        this.requestModeUntil.delete(oldest);
-        this.requestModeEvictionCount++;
-      }
-    }
   }
 
   async fetchUrl(
@@ -1205,7 +1200,7 @@ class FetchUrlService {
       return this.cachedResult(url, cached, cacheLookup);
     }
 
-    const preference = this.requestModeUntil.get(urlKey);
+    const preference = await this.requestModeUrls.until(urlKey, Date.now());
     const remaining = preference === undefined ? null : preference - Date.now();
     const preferRequest = remaining !== null && remaining > 0;
     const requestModePreference: RequestModePreferenceEvidence = {
@@ -1217,9 +1212,10 @@ class FetchUrlService {
             : "expired",
       saved: false,
       remainingMsAtStart: remaining,
-      trackedUrlsAtStart: this.requestModeUntil.size,
+      // Shared across nodes now (requestModeUrls): no local count to report.
+      trackedUrlsAtStart: 0,
       retiredBy: null,
-      evictionCount: this.requestModeEvictionCount,
+      evictionCount: 0,
       directFirst: null,
     };
     const hosted = isHostedFetch();
@@ -1436,9 +1432,9 @@ class FetchUrlService {
         (!preferRequest ||
           (!firstAttempt?.ok &&
             !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
-        this.requestModeUntil.get(urlKey) === preference
+        (await this.requestModeUrls.until(urlKey, Date.now())) === preference
       ) {
-        this.requestModeUntil.delete(urlKey);
+        await this.requestModeUrls.forget(urlKey);
         requestModePreference.retiredBy = preferRequest
           ? "preferred-request-failed"
           : "expired";
@@ -1481,7 +1477,7 @@ class FetchUrlService {
                 (this.isBrowserCode0021Failure(firstAttempt) &&
                   firstAttempt?.targetStatusCode === undefined))))
         ) {
-          this.rememberRequestMode(urlKey);
+          await this.rememberRequestMode(urlKey);
           requestModePreference.saved = true;
         }
         if (
@@ -1619,13 +1615,20 @@ class FetchUrlService {
       requestAttempt.targetUrlEvidence?.reportedRelation === "same-url" &&
       content.trim().length > 0
     ) {
-      this.rememberRequestMode(urlKey);
+      await this.rememberRequestMode(urlKey);
       requestModePreference.saved = true;
+      // The browser lane cannot report this host's status (a JSON or text
+      // endpoint) or stayed quiet: its other URLs start both lanes at once.
+      // Prod 12-19 11:00Z (27 request-mode recoveries vs a 5.5/h mean): one
+      // run polled ntfy.envs.net with a new ?since= each time, so the
+      // per-URL preference never matched and every poll waited for the
+      // browser lane to fail first.
       if (
         browserAttempt.cancelledByHedge === true ||
-        requestAttempt.hedgeStartedAtMs !== undefined
+        requestAttempt.hedgeStartedAtMs !== undefined ||
+        this.isBrowserMissingTargetStatusFailure(browserAttempt)
       ) {
-        this.rememberQuietBrowserHost(url);
+        await this.rememberQuietBrowserHost(url);
       }
     }
 
@@ -1801,14 +1804,15 @@ class FetchUrlService {
     const attempts: ScrapeAttempt[] = [];
     const kept: KeptStatuslessPage = {};
     const urlKey = cacheKey(url);
-    const browserOnlyUrl = !requestFirst && this.isBrowserOnlyUrl(urlKey);
+    const browserOnlyUrl =
+      !requestFirst && (await this.isBrowserOnlyUrl(urlKey));
     const browserHost =
-      !requestFirst && !browserOnlyUrl && this.isBrowserHost(url);
+      !requestFirst && !browserOnlyUrl && (await this.isBrowserHost(url));
     const quietBrowserHost =
       !requestFirst &&
       !browserOnlyUrl &&
       !browserHost &&
-      this.isQuietBrowserHost(url);
+      (await this.isQuietBrowserHost(url));
     const laneMemory: FetchLaneMemory = preferRequest
       ? "request-url"
       : rawGithub
@@ -1915,30 +1919,17 @@ class FetchUrlService {
     );
   }
 
-  private isBrowserOnlyUrl(urlKey: string): boolean {
-    const until = this.browserOnlyUrlUntil.get(urlKey);
-    if (until === undefined) {
-      return false;
-    }
-    if (until <= Date.now()) {
-      this.browserOnlyUrlUntil.delete(urlKey);
-      return false;
-    }
-    return true;
+  private async isBrowserOnlyUrl(urlKey: string): Promise<boolean> {
+    return (await this.browserOnlyUrls.until(urlKey, Date.now())) !== undefined;
   }
 
-  private rememberBrowserOnlyUrl(urlKey: string): void {
-    this.browserOnlyUrlUntil.delete(urlKey);
-    this.browserOnlyUrlUntil.set(
+  private async rememberBrowserOnlyUrl(urlKey: string): Promise<void> {
+    const now = Date.now();
+    await this.browserOnlyUrls.record(
       urlKey,
-      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+      now + this.REQUEST_MODE_PREFERENCE_MS,
+      now,
     );
-    if (this.browserOnlyUrlUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
-      const oldest = this.browserOnlyUrlUntil.keys().next().value;
-      if (oldest !== undefined) {
-        this.browserOnlyUrlUntil.delete(oldest);
-      }
-    }
   }
 
   /**
@@ -2132,7 +2123,7 @@ class FetchUrlService {
         request.targetUrlEvidence?.reportedRelation === "same-url" &&
         (request.targetStatusCode === 401 || request.targetStatusCode === 403)
       ) {
-        this.rememberBrowserOnlyUrl(urlKey);
+        await this.rememberBrowserOnlyUrl(urlKey);
       }
       // The supplier says request mode cannot pass this site's anti-bot
       // challenge: the host's other pages skip the request call.
@@ -2141,7 +2132,7 @@ class FetchUrlService {
         request.solutionVerified !== true &&
         request.supplierError?.reportsUnsolvedChallenge === true
       ) {
-        this.rememberBrowserHost(url);
+        await this.rememberBrowserHost(url);
       }
       return { ...browser, scraperAttempts: ordered() };
     }

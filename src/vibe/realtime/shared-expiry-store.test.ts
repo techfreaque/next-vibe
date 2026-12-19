@@ -26,6 +26,16 @@ function fakeRedis(): SharedExpiryKv & { down: boolean } {
       values.set(key, value);
       return Promise.resolve();
     },
+    setIfAbsent: (key: string, value: string): Promise<boolean> => {
+      if (fake.down) {
+        return Promise.reject(new Error("redis down"));
+      }
+      if (values.has(key)) {
+        return Promise.resolve(false);
+      }
+      values.set(key, value);
+      return Promise.resolve(true);
+    },
     delete: (key: string): Promise<void> => {
       values.delete(key);
       return Promise.resolve();
@@ -77,5 +87,18 @@ describe("shared expiry store", () => {
     const noRedis = createSharedExpiryStore("t:", () => undefined);
     await noRedis.record("host", now + day, now);
     expect(await noRedis.until("host", now)).toBe(now + day);
+  });
+
+  it("claim succeeds once across nodes and falls back to the process", async () => {
+    const redis = fakeRedis();
+    const nodeA = createSharedExpiryStore("c:", () => redis);
+    const nodeB = createSharedExpiryStore("c:", () => redis);
+    expect(await nodeA.claim("send", now + 1000, now)).toBe(true);
+    expect(await nodeB.claim("send", now + 1000, now)).toBe(false);
+    redis.down = true;
+    const local = createSharedExpiryStore("c:", () => redis);
+    expect(await local.claim("other", now + 1000, now)).toBe(true);
+    expect(await local.claim("other", now + 1000, now + 1)).toBe(false);
+    expect(await local.claim("other", now + 3000, now + 1001)).toBe(true);
   });
 });

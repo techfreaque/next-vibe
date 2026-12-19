@@ -2,8 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import type { Redis } from "ioredis";
-import { realtimeEnv } from "next-vibe/realtime/server/env";
+import { realtimeRedis } from "next-vibe/realtime/shared-expiry-store";
 import { z } from "zod";
 
 import { consumeImportRateLimit } from "../repository";
@@ -27,36 +26,30 @@ redis.call('PEXPIRE', key, window)
 return 0
 `;
 
-let redisClient: Promise<Redis> | undefined;
-
 export async function consumeCardImportRateLimit(
   userId: string,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
   const key = `vibe:skill-card-import:user:${userId}`;
-  if (realtimeEnv.WS_PUBSUB_TYPE !== "redis") {
+  // The app's shared Redis client (realtime/shared-expiry-store.ts).
+  const connection = realtimeRedis();
+  if (!connection) {
     return consumeImportRateLimit(key, Date.now(), MAX_ATTEMPTS);
   }
-  const url = realtimeEnv.REDIS_URL;
-  if (!url) {
-    return null;
+  let retryAfterSeconds;
+  try {
+    retryAfterSeconds = z
+      .number()
+      .int()
+      .nonnegative()
+      .safeParse(
+        await (
+          await connection
+        ).eval(consumeWindow, 1, key, WINDOW_MS, MAX_ATTEMPTS, randomUUID()),
+      );
+  } catch {
+    // Redis unreachable: this node still limits the attempts it sees.
+    return consumeImportRateLimit(key, Date.now(), MAX_ATTEMPTS);
   }
-  redisClient ??= import("ioredis").then(
-    ({ default: RedisClient }) =>
-      new RedisClient(url, {
-        commandTimeout: 2000,
-        connectTimeout: 2000,
-        maxRetriesPerRequest: 0,
-      }),
-  );
-  const retryAfterSeconds = z
-    .number()
-    .int()
-    .nonnegative()
-    .safeParse(
-      await (
-        await redisClient
-      ).eval(consumeWindow, 1, key, WINDOW_MS, MAX_ATTEMPTS, randomUUID()),
-    );
   return retryAfterSeconds.success
     ? {
         allowed: retryAfterSeconds.data === 0,

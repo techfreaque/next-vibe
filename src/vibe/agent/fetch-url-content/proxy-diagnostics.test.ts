@@ -33,6 +33,9 @@ beforeEach(() => {
   agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
   agentEnv.SCRAPINGBEE_API_KEY = undefined;
   FetchUrlContentRepository.getFetchUrlService().clearScrappeyAccountHold();
+  // Lane memory is per host: one test's quiet or status-less browser host
+  // (example.test) must not steer the next test's lanes.
+  FetchUrlContentRepository.getFetchUrlService().clearLaneMemoryForTest();
 });
 
 afterEach(() => {
@@ -5207,6 +5210,52 @@ describe("Quiet browser hedge", () => {
       write.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
       restore();
+    }
+  });
+
+  it("starts both lanes on a host whose browser lane reports no status (prod 12-19 ntfy polls)", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const host = `poll-${crypto.randomUUID()}.example.test`;
+    const seen: string[] = [];
+    const fixture: typeof fetch = Object.assign(
+      async (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const body = typeof init?.body === "string" ? init.body : "";
+        const url = String(input);
+        if (!url.includes("scrappey")) {
+          return new Response("", { status: 404 });
+        }
+        const target = /"url":"([^"]+)"/.exec(body)?.[1] ?? "";
+        const requestMode = body.includes('"requestType"');
+        seen.push(requestMode ? "request" : "browser");
+        return Response.json({
+          data: "success",
+          solution: requestMode
+            ? {
+                currentUrl: target,
+                statusCode: 200,
+                verified: true,
+                response: '{"event":"open"}',
+              }
+            : // The browser lane's page without the site's status.
+              { currentUrl: target, verified: true, response: "<html></html>" },
+        });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const first = await service.fetchUrl(
+      `https://${host}/topic/json?since=1`,
+      fixture,
+    );
+    expect(first.ok).toBe(true);
+    expect(seen).toEqual(["browser", "request"]);
+    // A new ?since= is a new URL; the host memory still applies.
+    const second = await service.fetchUrl(
+      `https://${host}/topic/json?since=2`,
+      fixture,
+    );
+    expect(second.ok).toBe(true);
+    if (second.ok) {
+      expect(second.laneMemory).toBe("quiet-browser-host");
     }
   });
 

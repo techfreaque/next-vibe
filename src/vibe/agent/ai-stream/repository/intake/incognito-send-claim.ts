@@ -14,13 +14,14 @@
 
 import "server-only";
 
-import type { Redis } from "ioredis";
-
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { realtimeEnv } from "../../../../realtime/server/env";
+import {
+  createSharedExpiryStore,
+  realtimeRedisKv,
+  type SharedExpiryStore,
+} from "../../../../realtime/shared-expiry-store";
 import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../../stream/constants";
-const MAX_CLAIMS = 5000;
-const REDIS_TIMEOUT_MS = 1500;
+
 const KEY_PREFIX = "ai-stream:incognito-send:";
 
 /** Claims a key once across all nodes; false when it already exists. */
@@ -28,73 +29,18 @@ export interface SendClaimStore {
   claim(key: string, ttlMs: number): Promise<boolean>;
 }
 
-const localClaims = new Map<string, number>();
-
-function pruneLocal(now: number): void {
-  for (const [key, claimedAt] of localClaims) {
-    if (
-      now - claimedAt <= INCOGNITO_SEND_CLAIM_TTL_MS &&
-      localClaims.size <= MAX_CLAIMS
-    ) {
-      break;
-    }
-    localClaims.delete(key);
-  }
+// The shared expiry store (realtime/shared-expiry-store.ts): SET NX in Redis
+// across nodes, this process's copy without Redis or while it is down.
+function createDefaultStore(): SharedExpiryStore {
+  return createSharedExpiryStore(KEY_PREFIX, realtimeRedisKv);
 }
 
-function claimLocal(key: string, now: number): boolean {
-  pruneLocal(now);
-  const claimedAt = localClaims.get(key);
-  if (
-    claimedAt !== undefined &&
-    now - claimedAt <= INCOGNITO_SEND_CLAIM_TTL_MS
-  ) {
-    return false;
-  }
-  localClaims.set(key, now);
-  return true;
-}
-
-declare global {
-  var __vibeIncognitoSendRedis: Promise<Redis> | undefined;
-}
-
-function redisConnection(): Promise<Redis> | undefined {
-  const url = realtimeEnv.REDIS_URL;
-  if (realtimeEnv.WS_PUBSUB_TYPE !== "redis" || !url) {
-    return undefined;
-  }
-  globalThis.__vibeIncognitoSendRedis ??= import("ioredis").then(
-    ({ default: RedisClient }) => {
-      const client = new RedisClient(url, {
-        commandTimeout: REDIS_TIMEOUT_MS,
-        connectTimeout: REDIS_TIMEOUT_MS,
-        enableOfflineQueue: false,
-        maxRetriesPerRequest: 0,
-      });
-      client.on("error", () => {
-        // The process-local claim stays active while Redis is down.
-      });
-      return client;
-    },
-  );
-  return globalThis.__vibeIncognitoSendRedis;
-}
+let sharedClaims = createDefaultStore();
 
 const defaultStore: SendClaimStore = {
-  async claim(key, ttlMs) {
-    const connection = redisConnection();
-    if (connection) {
-      try {
-        const reply = await (
-          await connection
-        ).set(KEY_PREFIX + key, "1", "PX", ttlMs, "NX");
-        return reply === "OK";
-      } catch {
-        // Redis unreachable: this process is the best available witness.
-      }
-    }
-    return claimLocal(key, Date.now());
+  claim(key, ttlMs) {
+    const now = Date.now();
+    return sharedClaims.claim(key, now + ttlMs, now);
   },
 };
 
@@ -126,5 +72,5 @@ export async function isDuplicateIncognitoSend(
 }
 
 export function resetIncognitoSendClaimsForTest(): void {
-  localClaims.clear();
+  sharedClaims = createDefaultStore();
 }

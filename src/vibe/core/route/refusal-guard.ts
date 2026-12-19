@@ -22,7 +22,7 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { serverSystemEnv } from "../../platforms/web/env";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
-import { realtimeEnv } from "../../realtime/server/env";
+import { realtimeRedis } from "../../realtime/shared-expiry-store";
 import { coreEnv } from "../env";
 import type { CountryLanguage } from "../i18n/core/config";
 import { scopedTranslation } from "../i18n/shared";
@@ -72,7 +72,6 @@ interface GuardState {
   blocked: Map<string, number>;
   refreshAfter: number;
   pendingRecords: number;
-  redis?: Promise<Redis>;
 }
 
 declare global {
@@ -89,24 +88,10 @@ function state(): GuardState {
   return globalThis.__vibeHttpRefusalGuard;
 }
 
-function redisConnection(guard: GuardState): Promise<Redis> | undefined {
-  const url = realtimeEnv.REDIS_URL;
-  if (realtimeEnv.WS_PUBSUB_TYPE !== "redis" || !url) {
-    return undefined;
-  }
-  guard.redis ??= import("ioredis").then(({ default: RedisClient }) => {
-    const client = new RedisClient(url, {
-      commandTimeout: REFRESH_MS,
-      connectTimeout: REFRESH_MS,
-      enableOfflineQueue: false,
-      maxRetriesPerRequest: 0,
-    });
-    client.on("error", () => {
-      // The local guard remains active during Redis disconnects.
-    });
-    return client;
-  });
-  return guard.redis;
+// The app's shared Redis client (realtime/shared-expiry-store.ts); the local
+// guard stays active while Redis is down.
+function redisConnection(): Promise<Redis> | undefined {
+  return realtimeRedis();
 }
 
 function rememberBlock(guard: GuardState, ip: string, expiresAt: number): void {
@@ -164,7 +149,7 @@ export function refusalGuardRetryAfter(ip: string | null): number {
   const now = Date.now();
   if (now >= guard.refreshAfter) {
     guard.refreshAfter = now + REFRESH_MS;
-    const connection = redisConnection(guard);
+    const connection = redisConnection();
     if (connection) {
       void refreshBlocks(guard, connection);
     }
@@ -198,7 +183,7 @@ async function sharedBlock(
   ip: string,
   route: string,
 ): Promise<number | null> {
-  const connection = redisConnection(guard);
+  const connection = redisConnection();
   if (!connection || guard.pendingRecords >= MAX_PENDING_RECORDS) {
     return null;
   }

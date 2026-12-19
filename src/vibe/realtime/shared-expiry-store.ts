@@ -10,6 +10,11 @@
  * Redis under `<prefix><key>` with a TTL ending at its expiry whenever the
  * instance runs its realtime layer on Redis. Each process keeps its own copy,
  * which is also the fallback without Redis or while Redis is unreachable.
+ *
+ * This module also owns the app's one Redis client for such shared state
+ * (`realtimeRedis`): AI/ML API blocks, direct-first hosts, scraper hints,
+ * incognito send claims, the card import rate limit and the HTTP refusal
+ * guard used to open a client each.
  */
 
 import "server-only";
@@ -25,6 +30,8 @@ const MAX_LOCAL_KEYS = 4096;
 export interface SharedExpiryKv {
   get(key: string): Promise<string | null>;
   setWithTtl(key: string, value: string, ttlMs: number): Promise<void>;
+  /** SET NX with a TTL: true when this call created the key. */
+  setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean>;
   delete(key: string): Promise<void>;
 }
 
@@ -32,8 +39,14 @@ declare global {
   var __vibeSharedExpiryRedis: Promise<Redis> | undefined;
 }
 
-/** Redis from the realtime config, or undefined when it does not use Redis. */
-export function realtimeRedisKv(): SharedExpiryKv | undefined {
+/**
+ * The app's shared Redis client from the realtime config, or undefined when
+ * the instance does not run its realtime layer on Redis. Commands fail fast
+ * while Redis is down (no offline queue) so callers fall back at once; the
+ * first command waits for the connection instead of failing on a client
+ * that is still connecting.
+ */
+export function realtimeRedis(): Promise<Redis> | undefined {
   const url = realtimeEnv.REDIS_URL;
   if (realtimeEnv.WS_PUBSUB_TYPE !== "redis" || !url) {
     return undefined;
@@ -47,17 +60,41 @@ export function realtimeRedisKv(): SharedExpiryKv | undefined {
         maxRetriesPerRequest: 0,
       });
       client.on("error", () => {
-        // Each process's own copy stays active while Redis is down.
+        // Callers keep their process-local fallback while Redis is down.
       });
-      return client;
+      return new Promise<Redis>((resolve) => {
+        if (client.status === "ready") {
+          resolve(client);
+          return;
+        }
+        const done = (): void => {
+          clearTimeout(timer);
+          client.off("ready", done);
+          resolve(client);
+        };
+        // Resolve either way: a client that is not ready fails each command
+        // fast, which every caller already handles.
+        const timer = setTimeout(done, REDIS_TIMEOUT_MS);
+        client.once("ready", done);
+      });
     },
   );
-  const connection = globalThis.__vibeSharedExpiryRedis;
+  return globalThis.__vibeSharedExpiryRedis;
+}
+
+/** Key-value calls on {@link realtimeRedis}, or undefined without Redis. */
+export function realtimeRedisKv(): SharedExpiryKv | undefined {
+  const connection = realtimeRedis();
+  if (!connection) {
+    return undefined;
+  }
   return {
     get: async (key) => (await connection).get(key),
     setWithTtl: async (key, value, ttlMs) => {
       await (await connection).set(key, value, "PX", ttlMs);
     },
+    setIfAbsent: async (key, value, ttlMs) =>
+      (await (await connection).set(key, value, "PX", ttlMs, "NX")) === "OK",
     delete: async (key) => {
       await (await connection).del(key);
     },
@@ -71,6 +108,11 @@ export interface SharedExpiryStore {
   record(key: string, until: number, now: number): Promise<void>;
   /** Forget the key on every node. */
   forget(key: string): Promise<void>;
+  /**
+   * Remember the key until `until` only if no node holds it yet: true for
+   * the first claim, false while the key is held (SET NX).
+   */
+  claim(key: string, until: number, now: number): Promise<boolean>;
 }
 
 export function createSharedExpiryStore(
@@ -127,6 +169,30 @@ export function createSharedExpiryStore(
       } catch {
         // Redis unreachable: other processes learn it from their own outcome.
       }
+    },
+    async claim(key, until, now) {
+      const shared = kv();
+      if (shared) {
+        try {
+          const created = await shared.setIfAbsent(
+            prefix + key,
+            String(until),
+            Math.max(1, until - now),
+          );
+          if (created) {
+            remember(key, until);
+          }
+          return created;
+        } catch {
+          // Redis unreachable: this process is the best available witness.
+        }
+      }
+      const localUntil = local.get(key);
+      if (localUntil !== undefined && localUntil > now) {
+        return false;
+      }
+      remember(key, until);
+      return true;
     },
     async forget(key) {
       local.delete(key);
