@@ -377514,6 +377514,22 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "heldMicrosoftDeliveryHold": {
+          "type": "text",
+          "label": "Retidos: e-mails para a Microsoft (Outlook, Hotmail, Live) pausados até nosso relay entregar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "schemaType": "object"
@@ -1059818,6 +1059834,30 @@
           "label": "WebSocket pub/sub adapter. 'local' for single-instance (default), 'redis' for multi-instance broadcasting.",
           "description": "WebSocket pub/sub adapter. 'local' for single-instance (default), 'redis' for multi-instance broadcasting.",
           "placeholder": "local",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "HA_NODE": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "HA only: which edge node this app runs behind. Enables the per-node served-request counts the error log uses to tell a visitor's network outage from an edge outage.",
+          "description": "HA only: which edge node this app runs behind. Enables the per-node served-request counts the error log uses to tell a visitor's network outage from an edge outage.",
+          "placeholder": "s1",
           "columns": 12,
           "schema": {
             "def": {

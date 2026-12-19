@@ -24662,6 +24662,7 @@ const chunk2: EndpointMeta[] = [
           heldPendingNewsletter: 0,
           heldInactiveAccount: 0,
           heldNothingDue: 0,
+          heldMicrosoftDeliveryHold: 0,
         },
       },
     },
