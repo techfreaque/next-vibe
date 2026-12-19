@@ -194,6 +194,10 @@ describe("USD low-balance floor", () => {
     });
     expect(alert?.message).toContain("No purchased credits are available to assign.");
     expect(alert?.message).toContain("$1.20 below the warning floor");
+    expect(alert?.message).toContain(
+      "no auto top-up: buy credits, then assign them to the active API key.",
+    );
+    expect(alert?.message).not.toContain("top-up settings");
     expect(alert?.metadata).toMatchObject({
       balanceUsd: 8.8,
       thresholdUsd: 10,

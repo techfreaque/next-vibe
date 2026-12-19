@@ -605,7 +605,11 @@ function unassignedAdvice(
     return "Check the account's credits and top-up settings.";
   }
   if (unassigned.credits <= 0) {
-    return `No purchased credits are available to assign. The active balance is ${amount(warningFloor - balance)} below the warning floor. Check the account's top-up settings.`;
+    // Wallet-and-key accounts (uncensored.ai) have no auto top-up (help@
+    // asked 2026-12-02, none in the dashboard): only a manual purchase,
+    // assigned to the key, ends this alert. "Check the top-up settings"
+    // pointed at a setting that does not exist.
+    return `No purchased credits are available to assign. The active balance is ${amount(warningFloor - balance)} below the warning floor. This account has no auto top-up: buy credits, then assign them to the active API key.`;
   }
   const parked = `${unassigned.credits} bought credits (${amount(unassigned.balance)}) sit unassigned in the account wallet`;
   return balance + unassigned.balance >= warningFloor
