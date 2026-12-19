@@ -245,6 +245,7 @@ export const turnTimingSchema = z.object({
             .enum([
               "eof",
               "cancelled",
+              "completed",
               "body-read-failed",
               "no-body",
               "request-failed",

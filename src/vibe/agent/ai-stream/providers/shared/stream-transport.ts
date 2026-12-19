@@ -240,6 +240,35 @@ export function waitForProviderResponse(
  * runs on Bun. Only `vibe dev --framework=next` renders on Node, whose fetch
  * ignores the option and ends a stream after 300 s without a byte.
  */
+const SSE_DONE_MARKER = /(?:^|\n)data:[ \t]*\[DONE\]/;
+
+/**
+ * Watches the bytes passed to the consumer for the OpenAI-style
+ * `data: [DONE]` end marker, across chunk boundaries. Stops decoding once
+ * seen. Turn timing uses it to tell a finished stream the consumer closed
+ * (endReason "completed") from a stop mid-answer ("cancelled"): before
+ * 12-19 both read "cancelled" (uncensored-ai 1090 of 1110 attempts a day).
+ */
+export class SseEndMarkerScanner {
+  seen = false;
+  private readonly decoder = new TextDecoder();
+  private carry = "";
+
+  scan(bytes: Uint8Array): void {
+    if (this.seen) {
+      return;
+    }
+    const text = this.carry + this.decoder.decode(bytes, { stream: true });
+    if (SSE_DONE_MARKER.test(text)) {
+      this.seen = true;
+      this.carry = "";
+      return;
+    }
+    // Long enough for "\ndata: [DONE]" split over two chunks.
+    this.carry = text.slice(-16);
+  }
+}
+
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
@@ -302,6 +331,7 @@ export function waitForProviderStream(
             return received;
           }
           const reader = received.body.getReader();
+          const endMarker = new SseEndMarkerScanner();
           const body = new ReadableStream<Uint8Array>(
             {
               async pull(controller): Promise<void> {
@@ -324,11 +354,15 @@ export function waitForProviderStream(
                   attempt.end("eof");
                   controller.close();
                 } else {
+                  endMarker.scan(result.value);
                   controller.enqueue(result.value);
                 }
               },
               async cancel(reason): Promise<void> {
-                attempt.end("cancelled");
+                // After `data: [DONE]` the completion is over; the consumer
+                // only closes a body the gateway left open. Before it, a
+                // cancel is a real stop (user, failover, guard).
+                attempt.end(endMarker.seen ? "completed" : "cancelled");
                 await reader.cancel(reason);
               },
             },

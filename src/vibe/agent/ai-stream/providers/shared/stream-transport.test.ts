@@ -19,6 +19,7 @@ import {
 } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import {
+  SseEndMarkerScanner,
   waitForProviderResponse,
   waitForProviderStream,
 } from "./stream-transport";
@@ -169,6 +170,73 @@ it("retains the first prompt-encoded stream ID even when the body fails", async 
   } finally {
     clock.mockRestore();
   }
+});
+
+it("records a cancel after the [DONE] marker as completed, also when the marker spans two chunks", async () => {
+  for (const chunks of [
+    ['data: {"choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n', "data: [DONE]\n\n"],
+    ['data: {"choices":[{"index":0,"delta":{"content":"hi"}}]}\n\ndata: [DO', "NE]\n\n"],
+  ]) {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    const queue = [...chunks];
+    // The gateway leaves the body open after DONE: no EOF ever arrives.
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller): void {
+          const next = queue.shift();
+          if (next !== undefined) {
+            controller.enqueue(encoder.encode(next));
+          }
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const fetcher = fixtureFetch(() => Promise.resolve(new Response(body, { headers: sseHeaders })));
+    const response = await waitForProviderStream(fetcher, timing)(input, {
+      method: "POST",
+      body: '{"stream":true}',
+    });
+    const reader = response.body?.getReader();
+    await reader?.read();
+    await reader?.read();
+    await reader?.cancel();
+    expect(timing.snapshot().steps[0]?.attempts[0]?.endReason).toBe("completed");
+    expect(timing.ledgerSummary().attempts[0]?.endReason).toBe("completed");
+  }
+});
+
+it("keeps a cancel before the [DONE] marker as cancelled, even when the answer quotes [DONE]", async () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller): void {
+        controller.enqueue(
+          encoder.encode('data: {"choices":[{"index":0,"delta":{"content":"data: [DONE]"}}]}\n\n'),
+        );
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  const fetcher = fixtureFetch(() => Promise.resolve(new Response(body, { headers: sseHeaders })));
+  const response = await waitForProviderStream(fetcher, timing)(input, {
+    method: "POST",
+    body: '{"stream":true}',
+  });
+  const reader = response.body?.getReader();
+  await reader?.read();
+  await reader?.cancel();
+  expect(timing.snapshot().steps[0]?.attempts[0]?.endReason).toBe("cancelled");
+});
+
+it("SseEndMarkerScanner finds the marker at the body start and ignores it inside data", () => {
+  const atStart = new SseEndMarkerScanner();
+  atStart.scan(encoder.encode("data:[DONE]\n\n"));
+  expect(atStart.seen).toBe(true);
+  const quoted = new SseEndMarkerScanner();
+  quoted.scan(encoder.encode('data: {"x":"\\ndata: [DONE]"}\n'));
+  expect(quoted.seen).toBe(false);
 });
 
 it("records streaming headers, first bytes, and cancellation without reading ahead", async () => {
