@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Comptabilité et gestion d’entreprise avec {{appName}}",
     category: "Logiciel de gestion",
     description:
-      "Facturation, factures fournisseurs, rapprochement bancaire, comptabilité, TVA, CRM, caisse, stock, projets et personnel réunis dans la suite next-vibe, sur votre propre serveur.",
+      "Factures, achats, rapprochement bancaire, comptabilité, TVA, CRM, caisse, stock, projets et personnel : la suite next-vibe, sur votre propre serveur.",
   },
   hero: {
     label: "Comptabilité et gestion d’entreprise",

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Contabilidade e gestão com {{appName}}",
     category: "Software de gestão",
     description:
-      "Faturamento, contas de fornecedores, conciliação bancária, contabilidade, impostos, CRM, PDV, estoque, projetos e equipe em uma única suíte next-vibe no seu próprio servidor.",
+      "Faturas, contas a pagar, conciliação bancária, contabilidade, impostos, CRM, PDV, estoque, projetos e equipe: a suíte next-vibe no seu servidor.",
   },
   hero: {
     label: "Contabilidade e gestão",

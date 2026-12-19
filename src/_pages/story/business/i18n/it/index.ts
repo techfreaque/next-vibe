@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Contabilità e gestione aziendale con {{appName}}",
     category: "Software aziendale",
     description:
-      "Fatturazione, fatture fornitori, riconciliazione bancaria, contabilità, IVA, CRM, cassa, magazzino, progetti e personale in un’unica suite next-vibe sul tuo server.",
+      "Fatture, acquisti, riconciliazione bancaria, contabilità, IVA, CRM, cassa, magazzino, progetti e personale in un’unica suite next-vibe sul tuo server.",
   },
   hero: {
     label: "Contabilità e gestione aziendale",

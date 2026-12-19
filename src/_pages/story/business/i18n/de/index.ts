@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Buchhaltung und Warenwirtschaft mit {{appName}}",
     category: "Unternehmenssoftware",
     description:
-      "Rechnungen, Eingangsrechnungen, Bankabgleich, Buchhaltung, Steuer, CRM, Kasse, Lager, Projekte und Personal in einer Unternehmenssoftware von next-vibe auf deinem eigenen Server.",
+      "Rechnungen, Belege, Bankabgleich, Buchhaltung, Steuer, CRM, Kasse, Lager, Projekte und Personal: eine Unternehmenssoftware von next-vibe auf deinem Server.",
   },
   hero: {
     label: "Buchhaltung und Warenwirtschaft",
