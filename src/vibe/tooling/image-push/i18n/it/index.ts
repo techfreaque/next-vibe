@@ -225,6 +225,8 @@ export const translations: typeof enTranslations = {
           "Il Server 1 ({{target}}) è ATTIVO sulla nuova immagine, ma l'aggiornamento del Server 2 ({{secondary}}) è fallito: {{error}}. Il Server 2 ha mantenuto o ripristinato l'immagine precedente.",
         drainStart:
           "🚰 Drenaggio di {{node}}: il nuovo traffico va all'altro nodo. Il lavoro IA in corso finisce finché fa progressi (bloccato dopo {{stall}} s senza progressi, tetto {{maxWait}} s)",
+        drainSoft:
+          "🌗 Svuotamento morbido di {{node}}: continua a servire, le nuove esecuzioni IA partono su {{peer}}. In attesa delle sue esecuzioni IA precedenti (bloccato dopo {{stall}}s di silenzio, limite {{maxWait}}s), poi lo svuotamento completo aspetta solo richieste brevi",
         drainSwap:
           "🔀 {{from}} è attivo con la nuova immagine e riprende il traffico. Drenaggio di {{to}} (bloccato dopo {{stall}} s senza progressi, tetto {{maxWait}} s)",
         drainUndrained:

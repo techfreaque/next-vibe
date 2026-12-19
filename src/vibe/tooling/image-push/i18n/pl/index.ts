@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
           "Server 1 ({{target}}) działa NA ŻYWO z nowym obrazem, ale aktualizacja Servera 2 ({{secondary}}) nie powiodła się: {{error}}. Server 2 zachował lub przywrócił poprzedni obraz.",
         drainStart:
           "🚰 Opróżniam {{node}}: nowy ruch idzie do drugiego węzła. Trwająca praca AI może się dokończyć, dopóki robi postępy (zawieszona po {{stall}}s ciszy, limit {{maxWait}}s)",
+        drainSoft:
+          "🌗 Łagodne opróżnianie {{node}}: dalej obsługuje ruch, nowe przebiegi AI startują na {{peer}}. Czekamy na jego starsze przebiegi AI (zawieszone po {{stall}}s ciszy, limit {{maxWait}}s), potem pełne opróżnianie czeka już tylko na krótkie żądania",
         drainSwap:
           "🔀 {{from}} działa na nowym obrazie i przejmuje ruch z powrotem. Opróżniam {{to}} (zawieszona po {{stall}}s ciszy, limit {{maxWait}}s)",
         drainUndrained: "{{node}} wrócił do rotacji na poprzednim obrazie",

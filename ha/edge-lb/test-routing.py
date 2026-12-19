@@ -483,6 +483,39 @@ https://:{h2_ingress} {{
             assert own.last_lane[-1] == ("/peer-preference-disabled", None), own.last_lane
             own.calls.clear()
             print("PASS: optional peer preference sends the write once, falls back to the local origin, and can be removed without reload.")
+            # Soft drain: only NEW AI runs start on the peer; every other
+            # request (including reads of the same path) stays local.
+            ai_drain = work / "ai-drain.s1"
+            ai_drain.touch()
+            own.calls.clear()
+            peer.calls.clear()
+            for path in ("/api/en-US/vibe/agent/ai-stream/stream", "/api/de-DE/vibe/agent/ai-stream/run"):
+                response, body = request(path, "POST", "run-once", port=s1_ingress)
+                assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer", (path, response.status, response.getheaders(), body, own.calls, peer.calls)
+                assert json.loads(body)[2] == "run-once"
+            assert not own.calls and peer.calls == [
+                ("POST", "/api/en-US/vibe/agent/ai-stream/stream"),
+                ("POST", "/api/de-DE/vibe/agent/ai-stream/run"),
+            ], (own.calls, peer.calls)
+            peer.calls.clear()
+            for path, method in (
+                ("/checkout?soft-drain", "POST"),
+                ("/api/en-US/vibe/agent/ai-stream/stream", "GET"),
+                ("/api/en-US/vibe/agent/ai-stream/stream-extra", "POST"),
+                ("/story?soft-drain", "GET"),
+            ):
+                response, _ = request(path, method, "x" if method == "POST" else None, port=s1_ingress)
+                assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (path, method)
+            assert not peer.calls, peer.calls
+            # (Local fallback when the peer refuses is the same select.caddy
+            # import the peer preference above covers.)
+            ai_drain.unlink()
+            own.calls.clear()
+            peer.calls.clear()
+            response, _ = request("/api/en-US/vibe/agent/ai-stream/stream", "POST", "x", port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app and not peer.calls
+            own.calls.clear()
+            print("PASS: soft drain starts new AI runs on the peer once, keeps every other request local, and lifts without reload.")
             own.ready, own.failure_status, own.reason = False, 503, "v1-renderer-not-listening"
             own.calls.clear()
             response, body = request("/checkout?renderer-starting", "POST", "signed-once")

@@ -222,6 +222,8 @@ export const translations: typeof enTranslations = {
           "Le serveur 1 ({{target}}) est EN LIGNE sur la nouvelle image, mais le déploiement du serveur 2 ({{secondary}}) a échoué : {{error}}. Le serveur 2 a gardé ou restauré son image précédente.",
         drainStart:
           "🚰 Drainage de {{node}} : le nouveau trafic va au pair. Le travail IA en cours se termine tant qu'il progresse (bloqué après {{stall}} s sans progrès, plafond {{maxWait}} s)",
+        drainSoft:
+          "🌗 Vidage en douceur de {{node}} : il continue de servir, les nouvelles exécutions IA démarrent sur {{peer}}. Attente de ses exécutions IA plus anciennes (bloqué après {{stall}}s sans activité, plafond {{maxWait}}s), puis le vidage complet n'attend plus que des requêtes courtes",
         drainSwap:
           "🔀 {{from}} est en ligne sur la nouvelle image et reprend le trafic. Drainage de {{to}} (bloqué après {{stall}} s sans progrès, plafond {{maxWait}} s)",
         drainUndrained:

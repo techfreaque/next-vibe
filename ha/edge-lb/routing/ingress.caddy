@@ -302,6 +302,25 @@ route {
 			stream_close_delay 10m
 		}
 	}
+	# Soft drain (scripts/ha-node-drain.sh soft-drain / soft-swap): this node
+	# keeps serving, but NEW AI runs start on the peer, so a deploy waits for
+	# the node's older agent runs while both nodes serve, never one alone for
+	# an open-ended time. Peer first, local fallback when the peer refuses.
+	@ai_drain {
+		method POST
+		path_regexp ai_run_start ^/api/[^/]+/vibe/agent/ai-stream/(stream|run)$
+		file {
+			root /data/ha-drain
+			try_files /ai-drain.{args[2]}
+		}
+	}
+	handle @ai_drain {
+		# Same phase as the optional peer preference: select.caddy marks the
+		# local fallback as the last lane by it.
+		vars edge_phase peer-first-selection
+		log_append surface ai-drain
+		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
+	}
 	@prefer_healthy_peer {
 		# DNS and deploy canaries also verify the local origin on these paths.
 		not path /api/en-US/credits /robots.txt

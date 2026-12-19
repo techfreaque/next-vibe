@@ -1629,6 +1629,21 @@ export class ImagePushRepository {
         }
       }
     }
+    // Server 1 keeps serving while its older AI runs finish; only its new AI
+    // runs start on Server 2. Skipped (logged) on an edge without the route.
+    logger.info(
+      t("post.repository.messages.drainSoft", {
+        node: "Server 1",
+        peer: "Server 2",
+        stall: plan.stall,
+        maxWait: plan.maxWait,
+      }),
+    );
+    const soft = await ImagePushRepository.drainStep(plan.s1, "soft-drain", t);
+    if (!soft.success) {
+      // soft-drain lifted its own marker and drain request on the way out.
+      return soft;
+    }
     logger.info(
       t("post.repository.messages.drainStart", {
         node: "Server 1",
@@ -1643,6 +1658,7 @@ export class ImagePushRepository {
         for (const undo of [plan.s1, plan.s2]) {
           await ImagePushRepository.drainStep(undo, "edge-off s1", t);
         }
+        await ImagePushRepository.drainStep(plan.s1, "soft-undrain", t);
         return on;
       }
     }
@@ -1654,8 +1670,75 @@ export class ImagePushRepository {
     return `HA_DRAIN_WAIT=1 HA_DRAIN_STALL=${String(plan.stall)} HA_DRAIN_MAX_WAIT=${String(plan.maxWait)}`;
   }
 
-  /** Server 1 rolled: it takes the traffic back, Server 2 leaves rotation. */
+  /**
+   * Server 1 rolled: it takes the traffic back. When Server 2's edge has the
+   * ai-drain route, Server 2 stays in rotation and only hands its NEW AI runs
+   * to Server 1 until its older AI runs finish (soft swap + soft drain), so a
+   * long agent run on Server 2 never leaves Server 1 serving alone for an
+   * open-ended time; then the full drain only waits for short requests.
+   * Without the route: the one-step swap (Server 2 leaves rotation at once).
+   */
   private static async drainSwap(
+    plan: DrainPlan,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    const softCapable = await ImagePushRepository.drainStep(
+      plan.s2,
+      "ai-drain-supported",
+      t,
+    );
+    if (!softCapable.success) {
+      return await ImagePushRepository.drainSwapFull(plan, logger, t);
+    }
+    logger.info(
+      t("post.repository.messages.drainSoft", {
+        node: "Server 2",
+        peer: "Server 1",
+        stall: plan.stall,
+        maxWait: plan.maxWait,
+      }),
+    );
+    // Server 1's box first: it refuses (changing nothing) when its new app
+    // fails the DB-backed probe, which leaves Server 2 serving everything.
+    const fromSide = await ImagePushRepository.drainStep(
+      plan.s1,
+      "soft-swap s1 s2",
+      t,
+    );
+    if (!fromSide.success) {
+      return ImagePushRepository.leftDrained(plan.s1, fromSide, t);
+    }
+    const toSide = await ImagePushRepository.drainStep(
+      plan.s2,
+      "soft-swap s1 s2",
+      t,
+    );
+    if (!toSide.success) {
+      // Both nodes serve (mixed builds) with nothing handed over: stop loudly.
+      return toSide;
+    }
+    const soft = await ImagePushRepository.drainStep(plan.s2, "soft-drain", t);
+    // Then the full drain of Server 2: the peer's box first, its own last.
+    for (const box of [plan.s1, plan.s2]) {
+      const on = await ImagePushRepository.drainStep(box, "edge-on s2", t);
+      if (!on.success) {
+        // Server 1 is not serving its own traffic: Server 2 keeps serving.
+        await ImagePushRepository.drainStep(plan.s1, "edge-off s2", t);
+        await ImagePushRepository.drainStep(plan.s2, "soft-undrain", t);
+        return on;
+      }
+    }
+    if (!soft.success) {
+      // Stuck AI work on Server 2 (soft-drain lifted its marker): it stays out
+      // of rotation on the old build, Server 1 serves, like a failed drain.
+      return ImagePushRepository.leftDrained(plan.s2, soft, t);
+    }
+    return success(undefined);
+  }
+
+  /** The one-step swap: Server 1 takes the traffic, Server 2 leaves rotation. */
+  private static async drainSwapFull(
     plan: DrainPlan,
     logger: EndpointLogger,
     t: ImagePushT,

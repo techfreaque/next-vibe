@@ -218,6 +218,8 @@ export const translations: typeof enTranslations = {
           "Server 1 ({{target}}) aktif dengan image baru, tetapi pembaruan Server 2 ({{secondary}}) gagal: {{error}}. Server 2 tetap memakai image sebelumnya atau sudah memulihkannya.",
         drainStart:
           "🚰 Mengalihkan trafik dari {{node}} ke node pasangan. Pekerjaan AI yang berjalan dibiarkan selesai selama masih maju (macet setelah {{stall}} detik diam, maksimum {{maxWait}} detik).",
+        drainSoft:
+          "🌗 Pengurasan lembut {{node}}: tetap melayani, eksekusi AI baru dimulai di {{peer}}. Menunggu eksekusi AI lamanya selesai (macet setelah {{stall}}s tanpa aktivitas, batas {{maxWait}}s), lalu pengurasan penuh hanya menunggu permintaan singkat",
         drainSwap:
           "🔀 {{from}} aktif dengan image baru dan kembali menerima trafik. Mengalihkan trafik dari {{to}} (macet setelah {{stall}} detik diam, maksimum {{maxWait}} detik).",
         drainUndrained:

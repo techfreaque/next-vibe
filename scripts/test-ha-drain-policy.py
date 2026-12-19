@@ -199,10 +199,62 @@ class DecideTest(unittest.TestCase):
         self.assertIn("thread=thr-incog lead=lead-999", summary2)
 
 
-class AppWaitShellTest(unittest.TestCase):
-    """Dry-run `ha-node-drain.sh app-wait` with a fixture docker that serves status files."""
+def decide_soft(next_status, server_status=SERVER_IDLE, elapsed=60):
+    return policy.decide_soft([next_status, server_status], elapsed, STALL, MAX_WAIT)
 
-    def run_wait(self, scenario, extra_env=None):
+
+class DecideSoftTest(unittest.TestCase):
+    """The soft drain waits only for AI work that predates it."""
+
+    def test_old_agent_run_keeps_the_soft_drain_waiting(self):
+        verdict, busy, _, _, summary = decide_soft(
+            status("next", {"loops": 1, "runs": 1, "tasks": 0, "http": 3},
+                   loops=[loop("long", 26 * 60, 3)], runs=[run("long", 26 * 60, 26 * 60)]),
+            elapsed=120)
+        self.assertEqual((verdict, busy), ("wait", 2))
+        self.assertIn("next.loop=long[age=26m00s idle=3s", summary)
+        self.assertNotIn("http", summary)
+
+    def test_runs_started_after_the_soft_drain_and_http_do_not_count(self):
+        verdict, busy, _, _, _ = decide_soft(
+            status("next", {"loops": 1, "runs": 0, "tasks": 1, "http": 5},
+                   loops=[loop("fallback-run", 30, 1)],
+                   tasks=[{"id": "t1", "label": "cron", "ageMs": 600_000}],
+                   http={"method": "GET", "endpoint": "/x", "phase": "body", "idleMs": 999_000,
+                         "ageMs": 999_000}),
+            elapsed=120)
+        self.assertEqual((verdict, busy), ("idle", 0))
+
+    def test_old_leaked_loop_stalls_the_soft_drain(self):
+        verdict, _, _, _, summary = decide_soft(
+            status("next", {"loops": 1, "runs": 0, "tasks": 0, "http": 0},
+                   loops=[loop("leak", 3600, STALL + 5)]),
+            elapsed=1200)
+        self.assertEqual(verdict, "stalled")
+        self.assertIn("STALLED[next.loop=leak", summary)
+
+    def test_old_loop_waiting_on_a_tool_is_not_stalled(self):
+        verdict, _, _, _, _ = decide_soft(
+            status("next", {"loops": 1, "runs": 0, "tasks": 0, "http": 0},
+                   loops=[loop("tool", 3600, STALL + 5, pendingTools=["run_code"])]),
+            elapsed=1200)
+        self.assertEqual(verdict, "wait")
+
+    def test_soft_ceiling(self):
+        verdict, _, _, _, _ = decide_soft(
+            status("next", {"loops": 1, "runs": 0, "tasks": 0, "http": 0}, loops=[loop("long", 9000, 1)]),
+            elapsed=MAX_WAIT)
+        self.assertEqual(verdict, "ceiling")
+
+    def test_unknown_without_both_files(self):
+        verdict, *_ = policy.decide_soft([status("next", {"loops": 0})], 10, STALL, MAX_WAIT)
+        self.assertEqual(verdict, "unknown")
+
+
+class DrainShellFixture(unittest.TestCase):
+    """Dry-run `ha-node-drain.sh <verb>` with a fixture docker that serves status files."""
+
+    def run_wait(self, scenario, extra_env=None, verb="app-wait", inspect=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "bin").mkdir()
@@ -257,9 +309,16 @@ print(json.dumps(nxt)); print(json.dumps(srv))
                    "FIXTURE_GEN": str(gen), "FIXTURE_ROOT": str(root), "SCENARIO": scenario,
                    "HA_DRAIN_STABLE": "1", "HA_DRAIN_WS_GRACE": "3", "HA_DRAIN_POLL": "0.2",
                    **(extra_env or {})}
-            return subprocess.run(["bash", str(script), "app-wait"], cwd=root, env=env, timeout=60,
+            env.setdefault("HA_CADDY_DRAIN_DIR", str(root / "caddy-drain"))
+            proc = subprocess.run(["bash", str(script), verb], cwd=root, env=env, timeout=60,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if inspect:
+                inspect(root)
+            return proc
 
+
+
+class AppWaitShellTest(DrainShellFixture):
     def test_progressing_work_finishes_and_drains(self):
         proc = self.run_wait("progress")
         self.assertEqual(proc.returncode, 0, proc.stdout)
@@ -276,6 +335,42 @@ print(json.dumps(nxt)); print(json.dumps(srv))
         proc = self.run_wait("leak", {"HA_DRAIN_STALL": "999999", "HA_DRAIN_MAX_WAIT": "1"})
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("drain ceiling", proc.stdout)
+
+
+class SoftDrainShellTest(DrainShellFixture):
+    """Dry-run `ha-node-drain.sh soft-drain` against the same fixture docker."""
+
+    SOFT_ENV = {"HA_AI_DRAIN_SUPPORTED": "1", "HA_DRAIN_SKIP_PEER_CHECK": "1"}
+
+    def test_soft_drain_waits_for_the_old_run_and_keeps_the_marker(self):
+        seen = {}
+        proc = self.run_wait("progress", self.SOFT_ENV, verb="soft-drain",
+                             inspect=lambda root: seen.update(
+                                 marker=(root / "caddy-drain" / "ai-drain.s2").exists()))
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("new AI runs for s2 start on s1", proc.stdout)
+        self.assertIn("soft drain: no AI work from before it is left", proc.stdout)
+        # The full drain (edge-on) follows; edge-off / swap lift the marker.
+        self.assertTrue(seen["marker"])
+
+    def test_soft_drain_leak_aborts_and_lifts_the_marker(self):
+        seen = {}
+        proc = self.run_wait("leak", self.SOFT_ENV, verb="soft-drain",
+                             inspect=lambda root: seen.update(
+                                 marker=(root / "caddy-drain" / "ai-drain.s2").exists()))
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("soft drain stalled", proc.stdout)
+        self.assertIn("next.loop=loop-leak", proc.stdout)
+        self.assertFalse(seen["marker"])
+
+    def test_soft_drain_is_skipped_on_an_edge_without_the_route(self):
+        seen = {}
+        proc = self.run_wait("leak", {"HA_AI_DRAIN_SUPPORTED": "0"}, verb="soft-drain",
+                             inspect=lambda root: seen.update(
+                                 marker=(root / "caddy-drain" / "ai-drain.s2").exists()))
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("soft drain skipped", proc.stdout)
+        self.assertFalse(seen["marker"])
 
 
 class ReadinessProbeShellTest(unittest.TestCase):

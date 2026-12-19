@@ -35,6 +35,13 @@ request, a loop's async tool task). Once the AI work is gone, they are judged.
 Status files of an image without idleMs fall back to min(age, drain elapsed),
 i.e. the old fixed-timeout behaviour.
 
+--soft (the AI soft drain, `ha-node-drain.sh soft-drain`): the node still
+serves everything except new AI runs, which its edge sends to the peer. Only
+the AI loops and runs that already existed when the soft drain began count
+(age >= elapsed; an item without an age counts too). HTTP, tasks and anything
+started later are ignored here: the full drain that follows waits for them.
+Same verdicts and the same stall / ceiling rules over those items.
+
 No dependencies beyond the standard library (runs on the HA hosts).
 Tests: scripts/test-ha-drain-policy.py.
 """
@@ -262,15 +269,47 @@ def decide(statuses, elapsed, stall, max_wait):
     return ("wait", busy, ws, hub_drained, summary)
 
 
+# An item younger than the soft drain (minus this slack for status-file lag)
+# started after it: it is the full drain's business, not the soft drain's.
+SOFT_START_SLACK_SECONDS = 2
+
+
+def decide_soft(statuses, elapsed, stall, max_wait):
+    """AI work that predates the soft drain. Returns (verdict, busy, ws, hub, summary)."""
+    _, _, ws, hub_drained, _ = decide(statuses, elapsed, stall, max_wait)
+    if len(statuses) != 2:
+        return ("unknown", 0, ws, hub_drained, "waiting for both drain status files")
+    items = [
+        item
+        for status in statuses
+        for item in _items(status, elapsed)
+        if item.ai and (item.age is None or item.age >= elapsed - SOFT_START_SLACK_SECONDS)
+    ]
+    if not items:
+        return ("idle", 0, ws, hub_drained, "no AI work from before the soft drain")
+    items.sort(key=lambda item: -item.idle)
+    summary = " ".join(item.describe() for item in items)
+    stalled = [item for item in items if item.idle >= stall and not item.tool_wait]
+    if stalled:
+        ids = " ".join(item.label for item in stalled)
+        return ("stalled", len(items), ws, hub_drained,
+                "STALLED[%s no progress for >=%s] %s" % (ids, fmt_age(stall), summary))
+    if elapsed >= max_wait:
+        return ("ceiling", len(items), ws, hub_drained, summary)
+    return ("wait", len(items), ws, hub_drained, summary)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--elapsed", type=float, required=True, help="seconds since the drain request")
     parser.add_argument("--stall", type=float, required=True, help="no-progress limit (seconds)")
     parser.add_argument("--max-wait", type=float, required=True, help="hard ceiling (seconds)")
+    parser.add_argument("--soft", action="store_true",
+                        help="only AI work that predates the soft drain (--elapsed seconds ago)")
     args = parser.parse_args(argv)
     now = datetime.datetime.now(datetime.timezone.utc)
-    verdict, busy, ws, hub, summary = decide(parse_statuses(sys.stdin, now), args.elapsed,
-                                             args.stall, args.max_wait)
+    verdict, busy, ws, hub, summary = (decide_soft if args.soft else decide)(
+        parse_statuses(sys.stdin, now), args.elapsed, args.stall, args.max_wait)
     print(verdict, busy, ws, int(hub), summary)
 
 

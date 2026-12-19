@@ -218,6 +218,8 @@ export const translations: typeof enTranslations = {
           "Na serveri 1 ({{target}}) beží nový obraz. Aktualizácia servera 2 ({{secondary}}) zlyhala: {{error}}. Server 2 ponechal alebo obnovil predchádzajúci obraz.",
         drainStart:
           "🚰 Uzol {{node}} prestáva prijímať nové požiadavky. Obslúži ich druhý uzol. Prebiehajúca práca AI sa dokončí, kým napreduje (zaseknutá po {{stall}} s bez pohybu, limit {{maxWait}} s).",
+        drainSoft:
+          "🌗 Jemné vyprázdňovanie {{node}}: naďalej obsluhuje, nové behy AI štartujú na {{peer}}. Čakáme na jeho staršie behy AI (zaseknuté po {{stall}}s ticha, strop {{maxWait}}s), potom úplné vyprázdnenie čaká už len na krátke požiadavky",
         drainSwap:
           "🔀 {{from}} beží na novom obraze a opäť preberá prevádzku. Dokončujú sa požiadavky na {{to}} (zaseknuté po {{stall}} s bez pohybu, limit {{maxWait}} s).",
         drainUndrained:

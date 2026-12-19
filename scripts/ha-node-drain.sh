@@ -6,6 +6,17 @@
 #
 #   both boxes:  preflight <node>     refuse if the other node is drained or
 #                                     unhealthy (never drain both at once)
+#   node's box:  soft-drain           (before edge-on, when the edge has the
+#                                     ai-drain route) the node stays in DNS and
+#                                     keeps serving every request except NEW AI
+#                                     runs, which its Caddy sends to the peer
+#                                     (ai-drain.<node> marker, peer-first with
+#                                     local fallback). Waits, progress-based like
+#                                     app-wait, until the AI work that predates
+#                                     it is gone, so a long agent run never
+#                                     leaves the peer serving alone for an open
+#                                     ended time. Then edge-on + app-wait only
+#                                     wait for short requests.
 #   both boxes:  edge-on <node>       DNS drops <node> (drain file read by this
 #                                     box's ha-dns-health); on <node>'s own box
 #                                     Caddy also sends every NEW request and
@@ -29,11 +40,21 @@
 #                                     (old build) is drained in the same step,
 #                                     so the boxes never serve mixed builds
 #                                     side by side (chunk 404s)
+#   both boxes:  soft-swap <node> <peer>
+#                                     like swap, but <peer> stays in DNS and
+#                                     only hands its NEW AI runs to <node>;
+#                                     soft-drain then waits on <peer>'s box,
+#                                     edge-on <peer> follows. Both builds serve
+#                                     side by side while <peer>'s older AI runs
+#                                     finish (asset union + build-id reload
+#                                     cover the skew; see ha/README.md).
 #   both boxes:  edge-off <node> [--wait]
 #                                     undrain; --wait blocks until this box's
 #                                     zone publishes <node> again
 #
-# Other verbs: status, app-undrain (abort without recreate), probe <node>
+# Other verbs: status, app-undrain (abort without recreate), soft-undrain
+# (drop the ai-drain marker and the app drain request), ai-drain-supported
+# (exit 0 when this edge's active config has the ai-drain route), probe <node>
 # (public IP, through Caddy), local-probe (this box's app, bypassing Caddy),
 # revision (the commit the running app image was built from, read-only).
 #
@@ -92,6 +113,8 @@ DRAIN_STABLE="${HA_DRAIN_STABLE:-10}"
 FALLBACK_MIN="${HA_DRAIN_FALLBACK_MIN:-60}"
 WS_GRACE="${HA_DRAIN_WS_GRACE:-15}"
 APP_DRAIN_DIR=/app/.tmp/drain
+AI_DRAIN_MARKER="$CADDY_DRAIN_DIR/ai-drain.$NODE"
+SOFT_PEER_CHECK_EVERY="${HA_SOFT_PEER_CHECK_EVERY:-30}"
 
 log() { printf '%s [ha-drain %s] %s\n' "$(date -u +%H:%M:%S)" "$NODE" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
@@ -208,6 +231,7 @@ app_exec() { docker exec "$APP" sh -c "$1"; }
 cmd_status() {
   log "edge: dns-drain files: $(cd "$ZONE_DIR" 2>/dev/null && ls drain.* 2>/dev/null | tr '\n' ' ' || true)"
   log "edge: caddy drain flag for $NODE: $([ -f "$CADDY_DRAIN_DIR/$NODE" ] && echo ON || echo off)"
+  log "edge: ai-drain (soft) flag for $NODE: $([ -f "$AI_DRAIN_MARKER" ] && echo ON || echo off)"
   log "edge: zone apex A: $(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
   for f in request ws-close status-next.json status-server.json; do
     printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null" 2>/dev/null || echo '-')"
@@ -299,7 +323,7 @@ cmd_edge_off() {
       local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
-    rm -f "$CADDY_DRAIN_DIR/$NODE"
+    rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
   rm -f "$ZONE_DIR/drain.$target"
@@ -383,7 +407,7 @@ wait_past_hourly_steal() {
 # DNS may publish both for one rise interval (never-dark guard); Caddy on both
 # boxes already sends new requests to <from> meanwhile.
 cmd_swap() {
-  local from="$1" to="$2"
+  local from="$1" to="$2" soft="${3:-}"
   check_node "$from"; check_node "$to"
   [ "$from" != "$to" ] || die "swap needs two different nodes"
   if [ "$NODE" = "$from" ]; then
@@ -393,18 +417,27 @@ cmd_swap() {
     stage_running_assets || die "running release assets could not be staged; refusing the swap"
     wait_past_hourly_steal
     local_probe || die "this box's app fails the DB-backed probe after warm-up; refusing the swap"
-    rm -f "$CADDY_DRAIN_DIR/$NODE"
+    rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
   if [ "$NODE" = "$to" ]; then
     # $from's box ran its half first and must already serve its own traffic.
     peer_edge_serves_own_retry || die "refusing to drain $NODE: $from is still drained or not serving; $NODE keeps serving"
     mkdir -p "$CADDY_DRAIN_DIR"
-    date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
-    log "caddy: new requests for $NODE now go to $PEER"
+    if [ "$soft" = --soft ]; then
+      date -u +%FT%TZ > "$AI_DRAIN_MARKER"
+      log "caddy: new AI runs for $NODE now start on $PEER; $NODE keeps serving the rest"
+    else
+      date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
+      log "caddy: new requests for $NODE now go to $PEER"
+    fi
+  fi
+  rm -f "$ZONE_DIR/drain.$from"
+  if [ "$soft" = --soft ]; then
+    log "dns: $from back in rotation, $to stays in rotation (soft drain)"
+    return 0
   fi
   touch "$ZONE_DIR/drain.$to"
-  rm -f "$ZONE_DIR/drain.$from"
   log "dns: drain moved from $from to $to"
 }
 
@@ -534,6 +567,102 @@ cmd_app_wait() {
   die "WS hub unreachable: no fresh drain status within ${WS_GRACE}s of the 1012 sweep request"
 }
 
+# The edge's ACTIVE config (Caddy admin API, read-only) must carry the
+# ai-drain route; the routing files are activated separately from app deploys.
+# HA_AI_DRAIN_SUPPORTED=0|1 overrides the check (tests, a dead admin API).
+ai_drain_supported() {
+  case "${HA_AI_DRAIN_SUPPORTED:-}" in
+    1) return 0 ;;
+    0) return 1 ;;
+  esac
+  local caddy pid
+  case "$NODE" in
+    s1) caddy="${HA_CADDY_CONTAINER:-caddy-caddy-1}" ;;
+    *) caddy="${HA_CADDY_CONTAINER:-caddy}" ;;
+  esac
+  pid="$(docker inspect -f '{{.State.Pid}}' "$caddy" 2>/dev/null)" || return 1
+  [ -n "$pid" ] && [ "$pid" != 0 ] || return 1
+  nsenter -t "$pid" -n curl --noproxy '*' -fsS --connect-timeout 2 --max-time 4 \
+    http://127.0.0.1:2019/config/ 2>/dev/null | grep -F "/ai-drain.$NODE" >/dev/null
+}
+
+# The soft drain's verdict: only AI work older than the soft drain counts.
+app_soft_busy() {
+  app_exec "cat $APP_DRAIN_DIR/status-next.json 2>/dev/null; echo; cat $APP_DRAIN_DIR/status-server.json 2>/dev/null" 2>/dev/null |
+    python3 "$DRAIN_POLICY" --soft --elapsed "${1:-0}" --stall "$DRAIN_STALL" --max-wait "$DRAIN_MAX_WAIT"
+}
+
+cmd_soft_undrain() {
+  rm -f "$AI_DRAIN_MARKER"
+  cmd_app_undrain
+  log "soft drain: $NODE starts its own AI runs again"
+}
+
+soft_abort() {
+  cmd_soft_undrain
+  die "$1"
+}
+
+# Keep serving, hand new AI runs to the peer, wait for the older AI work.
+cmd_soft_drain() {
+  docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to soft-drain"; return 0; }
+  [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
+  if ! ai_drain_supported; then
+    log "soft drain skipped: this edge's active config has no ai-drain route (install edge-lb/routing/ingress.caddy); the full drain waits for the AI work"
+    return 0
+  fi
+  [ -f "$CADDY_DRAIN_DIR/$NODE" ] && die "soft drain needs $NODE serving, but it is fully drained at Caddy"
+  peer_edge_serves_own_retry || die "soft drain refused: $PEER is not serving its own traffic; $NODE keeps everything"
+  mkdir -p "$CADDY_DRAIN_DIR"
+  date -u +%FT%TZ > "$AI_DRAIN_MARKER"
+  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request" ||
+    soft_abort "cannot write the drain request into $APP"
+  log "soft drain: new AI runs for $NODE start on $PEER; $NODE keeps serving everything else (stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s)"
+
+  local start now elapsed line verdict busy parts last_status last_log=0 last_peer_check peer_failures=0
+  start="$(date +%s)"
+  last_status="$start"
+  last_peer_check="$start"
+  while :; do
+    now="$(date +%s)"
+    elapsed=$((now - start))
+    line="$(app_soft_busy "$elapsed" || true)"
+    verdict="${line%% *}"
+    if [ -z "$line" ] || [ "$verdict" = unknown ]; then
+      [ $((now - last_status)) -ge "$DRAIN_STALL" ] &&
+        soft_abort "soft drain stalled: no fresh drain status from $APP for ${DRAIN_STALL}s"
+      sleep "$DRAIN_POLL"; continue
+    fi
+    last_status="$now"
+    read -r verdict busy _ _ parts <<<"$line"
+    case "$verdict" in
+    idle)
+      log "soft drain: no AI work from before it is left after ${elapsed}s"
+      return 0 ;;
+    stalled)
+      soft_abort "soft drain stalled after ${elapsed}s: AI work without progress for >= ${DRAIN_STALL}s (see STALLED[...]) busy=${busy} ${parts}" ;;
+    ceiling)
+      soft_abort "soft drain ceiling ${DRAIN_MAX_WAIT}s reached while AI work still progresses busy=${busy} ${parts}" ;;
+    esac
+    # The peer takes this node's new AI runs: it must keep serving.
+    if [ $((now - last_peer_check)) -ge "$SOFT_PEER_CHECK_EVERY" ]; then
+      last_peer_check="$now"
+      if probe "$PEER"; then
+        peer_failures=0
+      else
+        peer_failures=$((peer_failures + 1))
+        log "soft drain: $PEER readiness failed ($peer_failures/3)"
+        [ "$peer_failures" -ge 3 ] && soft_abort "soft drain aborted: $PEER stopped serving; $NODE starts its own AI runs again"
+      fi
+    fi
+    if [ $((now - last_log)) -ge "$([ "$elapsed" -lt 300 ] && echo 15 || echo 60)" ]; then
+      last_log="$now"
+      log "soft drain: waiting (${elapsed}s) ai=${busy} ${parts}"
+    fi
+    sleep "$DRAIN_POLL"
+  done
+}
+
 cmd_app_undrain() {
   app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close" 2>/dev/null || true
   log "app: drain request removed"
@@ -553,11 +682,15 @@ stage-assets) nice -n 19 python3 scripts/ha-stage-next-assets.py "$APP" "${1:?re
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
+soft-swap) cmd_swap "${1:?from node}" "${2:?to node}" --soft ;;
+soft-drain) cmd_soft_drain ;;
+soft-undrain) cmd_soft_undrain ;;
+ai-drain-supported) if ai_drain_supported; then echo yes; else echo no; exit 1; fi ;;
 steal-wait) hourly_steal_wait "${1:-$(( $(date -u +%s) % 3600 ))}" ;;
 local-probe) if local_probe; then echo ok; else echo fail; exit 1; fi ;;
 app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|stage-assets <image>|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

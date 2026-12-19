@@ -210,6 +210,8 @@ export const translations = {
           "Server 1 ({{target}}) is LIVE on the new image, but rolling Server 2 ({{secondary}}) failed: {{error}}. Server 2 kept or restored its previous image.",
         drainStart:
           "🚰 Draining {{node}}: new traffic goes to the peer. In-flight AI work finishes as long as it makes progress (stuck after {{stall}}s of silence, ceiling {{maxWait}}s)",
+        drainSoft:
+          "🌗 Soft drain on {{node}}: it keeps serving, new AI runs start on {{peer}}. Waiting for its older AI runs (stuck after {{stall}}s of silence, ceiling {{maxWait}}s), then the full drain only waits for short requests",
         drainSwap:
           "🔀 {{from}} is live on the new image and takes the traffic back. Draining {{to}} (stuck after {{stall}}s of silence, ceiling {{maxWait}}s)",
         drainUndrained: "{{node}} is back in rotation on its previous image",

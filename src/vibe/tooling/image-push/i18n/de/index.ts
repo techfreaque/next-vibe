@@ -216,6 +216,8 @@ export const translations: typeof enTranslations = {
           "Server 1 ({{target}}) läuft LIVE mit dem neuen Image, aber Server 2 ({{secondary}}) ist fehlgeschlagen: {{error}}. Server 2 hat sein vorheriges Image behalten oder wiederhergestellt.",
         drainStart:
           "🚰 {{node}} wird geleert: neuer Verkehr geht an die Gegenstelle. Laufende KI-Arbeit darf fertig werden, solange sie Fortschritt zeigt (hängend nach {{stall}}s Stillstand, Obergrenze {{maxWait}}s)",
+        drainSoft:
+          "🌗 Sanftes Leeren von {{node}}: es bedient weiter, neue KI-Läufe starten auf {{peer}}. Warten auf seine älteren KI-Läufe (hängend nach {{stall}}s Stillstand, Obergrenze {{maxWait}}s), danach wartet das volle Leeren nur noch auf kurze Anfragen",
         drainSwap:
           "🔀 {{from}} läuft mit dem neuen Image und übernimmt den Verkehr. {{to}} wird geleert (hängend nach {{stall}}s Stillstand, Obergrenze {{maxWait}}s)",
         drainUndrained:
