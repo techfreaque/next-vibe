@@ -65,4 +65,46 @@ describe("lifecycle mail domain checks", () => {
     expect(await check("one@implicit.example")).toBe("reachable");
     expect(await check("one@backup.example")).toBe("reachable");
   });
+
+  it("holds a recipient on a failed lookup without holding the whole domain", async () => {
+    let mxUp = false;
+    const mx = mock(async () => (mxUp ? ["mx.example.com"] : null));
+    const check = createLifecycleDomainCheck({
+      mx,
+      addresses: async () => ["192.0.2.10"],
+      probe: async () => true,
+      disposableMx: async () => false,
+    });
+    expect(await check("one@flaky.example")).toBe("unreachable");
+    mxUp = true;
+    expect(await check("two@flaky.example")).toBe("reachable");
+    expect(mx.mock.calls).toHaveLength(2);
+  });
+
+  it("does not cache a domain whose MX address lookups all failed", async () => {
+    let dnsUp = false;
+    const check = createLifecycleDomainCheck({
+      mx: async () => ["mx.example.com"],
+      addresses: async () => (dnsUp ? ["192.0.2.10"] : null),
+      probe: async () => true,
+      disposableMx: async () => false,
+    });
+    expect(await check("one@flaky.example")).toBe("unreachable");
+    dnsUp = true;
+    expect(await check("two@flaky.example")).toBe("reachable");
+  });
+
+  it("accepts mailbox-provider MX without opening a socket", async () => {
+    const probe = mock(async () => false);
+    const addresses = mock(async () => ["192.0.2.10"]);
+    const check = createLifecycleDomainCheck({
+      mx: async () => ["gmail-smtp-in.l.google.com", "alt1.gmail-smtp-in.l.google.com"],
+      addresses,
+      probe,
+      disposableMx: async () => false,
+    });
+    expect(await check("recipient@gmail.com")).toBe("reachable");
+    expect(probe).not.toHaveBeenCalled();
+    expect(addresses).not.toHaveBeenCalled();
+  });
 });

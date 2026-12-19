@@ -277,6 +277,31 @@ export type GenericHandlerBase = GenericHandlerReturnType<CreateApiEndpointAny>;
 
 class HandlerTimeoutError extends Error {}
 
+/**
+ * Handler deadline in ms, null for none. The cron runners (pulse, run now)
+ * race the handler against the task's own timeout and abort it through
+ * toolExecutionContext.abortSignal. The route default is for HTTP requests;
+ * under cron it was a second, shorter deadline that cut batch runs off
+ * mid-way (prod 2026-12-19: the lifecycle run failed at the 90 s route
+ * default inside its 300 s task timeout). An explicit endpoint timeout still
+ * applies everywhere; 0 means none.
+ */
+export function handlerDeadlineMs(
+  endpointTimeoutMs: number | undefined,
+  platform: Platform,
+  cronTaskId: string | undefined,
+): number | null {
+  if (endpointTimeoutMs === 0) {
+    return null;
+  }
+  if (endpointTimeoutMs !== undefined) {
+    return endpointTimeoutMs;
+  }
+  return platform === Platform.CRON && cronTaskId !== undefined
+    ? null
+    : DEFAULT_ENDPOINT_TIMEOUT_MS;
+}
+
 function makeTimeoutRace<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
@@ -882,10 +907,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         toolExecutionContext.detachFromClient?.();
       }
 
-      const effectiveTimeoutMs =
-        endpoint.timeoutMs === 0
-          ? null // explicit 0 = no timeout
-          : (endpoint.timeoutMs ?? DEFAULT_ENDPOINT_TIMEOUT_MS);
+      const effectiveTimeoutMs = handlerDeadlineMs(
+        endpoint.timeoutMs,
+        platform,
+        cronTaskId,
+      );
 
       try {
         const handlerStartedAt = performance.now();

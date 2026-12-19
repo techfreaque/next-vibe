@@ -9,6 +9,7 @@ import { cachedMx, hasDisposableMx } from "@/user/public/signup/disposable-mx";
 import {
   emailDomain,
   isDisposableEmailDomain,
+  isMajorMxHost,
 } from "@/user/public/signup/email-identity";
 
 export type LifecycleDomainStatus = "reachable" | "disposable" | "unreachable";
@@ -37,12 +38,42 @@ function connectToMx(address: string): Promise<boolean> {
   });
 }
 
-async function resolveAddresses(host: string): Promise<string[]> {
+/** DNS answers that definitively mean "this name has no such record". */
+const NO_RECORD_CODES: ReadonlySet<string> = new Set(["ENOTFOUND", "ENODATA"]);
+
+/** [] when the name has no such record, null when the lookup itself failed. */
+async function lookupRecords(
+  query: Promise<string[]>,
+): Promise<string[] | null> {
+  return await query.then(
+    (records) => records,
+    (error: Error) =>
+      "code" in error &&
+      typeof error.code === "string" &&
+      NO_RECORD_CODES.has(error.code)
+        ? []
+        : null,
+  );
+}
+
+/** Addresses of a mail host; null when the lookup itself failed (timeout,
+ * SERVFAIL), so "no address" and "could not ask" stay apart. */
+async function resolveAddresses(host: string): Promise<string[] | null> {
   const [v4, v6] = await Promise.all([
-    resolver.resolve4(host).catch(() => []),
-    resolver.resolve6(host).catch(() => []),
+    lookupRecords(resolver.resolve4(host)),
+    lookupRecords(resolver.resolve6(host)),
   ]);
-  return [...v4, ...v6];
+  if (v4 === null && v6 === null) {
+    return null;
+  }
+  return [...(v4 ?? []), ...(v6 ?? [])];
+}
+
+/** A check result, and whether it describes the domain (cached for every
+ * recipient there) or only this attempt (our DNS lookup failed). */
+interface DomainCheck {
+  status: LifecycleDomainStatus;
+  describesDomain: boolean;
 }
 
 export function createLifecycleDomainCheck({
@@ -60,33 +91,51 @@ export function createLifecycleDomainCheck({
 } = {}): CheckLifecycleDomain {
   const domains = new Map<
     string,
-    { expiresAt: number; status: Promise<LifecycleDomainStatus> }
+    { expiresAt: number; result: Promise<DomainCheck> }
   >();
 
-  async function check(domain: string): Promise<LifecycleDomainStatus> {
+  async function check(domain: string): Promise<DomainCheck> {
     const hosts = await mx(domain);
     if (hosts === null) {
-      return "unreachable";
+      // Our lookup failed, not the domain: hold this recipient, ask again for
+      // the next one. Cached for the hour, one failed lookup held every
+      // gmail.com step (prod 2026-12-19 17:10, first run in a fresh
+      // container under 82% host CPU steal: 532 gmail recipients deferred).
+      return { status: "unreachable", describesDomain: false };
     }
     if (hosts.length && (await disposableMx(domain))) {
-      return "disposable";
+      return { status: "disposable", describesDomain: true };
     }
     // No MX means SMTP can use the domain's A/AAAA records. Null MX opts out.
     const mailHosts = hosts.length
       ? hosts.filter((host) => host && host !== ".")
       : [domain];
+    // Mailbox providers and hosters (major-mx-hosts.ts) accept mail for every
+    // domain they host: a socket to them tests our own network, not the
+    // recipient (same reasoning as mailNetworkKey in disposable-mx.ts).
+    if (hosts.length && mailHosts.length && mailHosts.every(isMajorMxHost)) {
+      return { status: "reachable", describesDomain: true };
+    }
     const groups = await Promise.all(mailHosts.map(addresses));
-    const targets = [...new Set(groups.flat())].filter((ip) => {
-      const family = isIP(ip);
-      return (
-        (family === 4 || (family === 6 && /^[23]/i.test(ip))) &&
-        !isPrivateAddress(ip)
-      );
-    });
+    if (groups.length && groups.every((group) => group === null)) {
+      return { status: "unreachable", describesDomain: false };
+    }
+    const targets = [...new Set(groups.flatMap((group) => group ?? []))].filter(
+      (ip) => {
+        const family = isIP(ip);
+        return (
+          (family === 4 || (family === 6 && /^[23]/i.test(ip))) &&
+          !isPrivateAddress(ip)
+        );
+      },
+    );
     const reachable = (
       await Promise.all(targets.map((target) => probe(target)))
     ).some(Boolean);
-    return reachable ? "reachable" : "unreachable";
+    return {
+      status: reachable ? "reachable" : "unreachable",
+      describesDomain: true,
+    };
   }
 
   return async (email) => {
@@ -100,7 +149,7 @@ export function createLifecycleDomainCheck({
     const now = Date.now();
     const cached = domains.get(domain);
     if (cached && cached.expiresAt > now) {
-      return cached.status;
+      return (await cached.result).status;
     }
     if (domains.size >= MAX_DOMAINS) {
       const oldest = domains.keys().next().value;
@@ -108,9 +157,14 @@ export function createLifecycleDomainCheck({
         domains.delete(oldest);
       }
     }
-    const status = check(domain);
-    domains.set(domain, { status, expiresAt: now + DOMAIN_RECHECK_MS });
-    return status;
+    // Concurrent recipients of one domain share the check in flight.
+    const entry = { result: check(domain), expiresAt: now + DOMAIN_RECHECK_MS };
+    domains.set(domain, entry);
+    const result = await entry.result;
+    if (!result.describesDomain && domains.get(domain) === entry) {
+      domains.delete(domain);
+    }
+    return result.status;
   };
 }
 
