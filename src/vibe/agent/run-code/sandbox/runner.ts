@@ -107,6 +107,7 @@ interface PyodideRuntime {
   ) => Promise<{ name: string }[]>;
   runPythonAsync: (code: string) => Promise<void>;
   runPython: (code: string) => void;
+  setStdin: (options: { stdin: () => null }) => void;
   setStdout: (options: { batched: (line: string) => void }) => void;
   setStderr: (options: { batched: (line: string) => void }) => void;
   unregisterJsModule: (name: string) => void;
@@ -298,6 +299,12 @@ async function run(
   const fs = runtime.FS;
   const stdout = createStream(request.maxStreamChars);
   const stderr = createStream(request.maxStreamChars);
+  // A run has no keyboard. Without this, input() and sys.stdin.read() fell
+  // through to a blocking read of the protocol pipe the parent keeps open
+  // and waited, idle, until the wall limit (prod nqkr6-keFEX14kHj
+  // 2026-12-19: wall-limit after 300 s with 0.04 s CPU). Now they read end
+  // of file at once, as under `python < /dev/null`.
+  runtime.setStdin({ stdin: () => null });
   runtime.setStdout({ batched: (line) => stdout.push(line) });
   runtime.setStderr({ batched: (line) => stderr.push(line) });
 

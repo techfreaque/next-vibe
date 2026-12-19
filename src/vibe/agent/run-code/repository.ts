@@ -62,7 +62,11 @@ import { persistOutputs, planMounts } from "./cortex-mount";
 import type { RunCodeResponseOutput } from "./definition";
 import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
-import { importEvidence, inputExtensionCounts } from "./stop-evidence";
+import {
+  idleCallEvidence,
+  importEvidence,
+  inputExtensionCounts,
+} from "./stop-evidence";
 import { recordRunCodeTurnTiming } from "./turn-timing-evidence";
 
 const LOG_TAG = "[RunCode]";
@@ -308,6 +312,7 @@ export class RunCodeRepository {
           plan.files.map((file) => file.path),
         ),
         imports: importEvidence(code),
+        idleCalls: idleCallEvidence(code),
       };
       log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
       // A program stopped at its own limit ran that long by itself: the

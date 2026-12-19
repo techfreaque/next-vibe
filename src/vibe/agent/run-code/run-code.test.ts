@@ -128,6 +128,25 @@ print(checks)
     expect(printed).toContain("'env': ['HOME', 'MPLBACKEND', 'TZ']");
   }, 120_000);
 
+  it("answers input() with end of file instead of waiting to the wall limit (prod nqkr6-keFEX14kHj)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: "import sys\ntry:\n    input('name? ')\nexcept EOFError:\n    print('eof')\nprint(repr(sys.stdin.read()))",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok, outcome.ok ? "" : outcome.detail).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.error).toBeNull();
+      expect(outcome.result.stdout).toContain("eof");
+      expect(outcome.result.stdout).toContain("''");
+      expect(outcome.wallMs).toBeLessThan(10_000);
+    }
+  }, 60_000);
+
   it("returns a Python error as a result, not a failure", async () => {
     const outcome = await runInSandbox(
       { code: "1/0", cwd: "/work", files: [], writableRoots: ["/documents"] },

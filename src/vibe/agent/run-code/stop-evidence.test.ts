@@ -5,7 +5,11 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { importEvidence, inputExtensionCounts } from "./stop-evidence";
+import {
+  idleCallEvidence,
+  importEvidence,
+  inputExtensionCounts,
+} from "./stop-evidence";
 
 describe("run stop evidence", () => {
   it("names known imports and only counts the rest", () => {
@@ -19,6 +23,18 @@ describe("run stop evidence", () => {
     expect(importEvidence(code)).toEqual({
       knownModules: ["matplotlib", "os", "pandas", "sys"],
       otherModuleCount: 2,
+    });
+  });
+
+  it("names waits that use no CPU without logging the code", () => {
+    expect(
+      idleCallEvidence(
+        ["import time, sys", "name = input('x')", "time.sleep(5)", "sleep (1)"].join("\n"),
+      ),
+    ).toEqual({ readsStdin: true, sleepCalls: 2 });
+    expect(idleCallEvidence("print(sum(range(9)))")).toEqual({
+      readsStdin: false,
+      sleepCalls: 0,
     });
   });
 

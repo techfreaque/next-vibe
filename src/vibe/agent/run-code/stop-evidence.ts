@@ -105,6 +105,26 @@ export function importEvidence(code: string): ImportEvidence {
   return { knownModules: [...known].toSorted(), otherModuleCount: other.size };
 }
 
+// A type alias (not an interface) so it fits the logger's metadata type.
+export type IdleCallEvidence = {
+  /** The code reads standard input (input(), sys.stdin). */
+  readsStdin: boolean;
+  /** How many sleep( calls appear in the code. */
+  sleepCalls: number;
+};
+
+/**
+ * Calls that wait without using CPU, so a wall-limit stop with near-zero CPU
+ * says which kind of wait it was (prod nqkr6-keFEX14kHj 2026-12-19: 300 s
+ * wall, 0.04 s CPU, only `time` imported). Counts only, never code text.
+ */
+export function idleCallEvidence(code: string): IdleCallEvidence {
+  return {
+    readsStdin: /\binput\s*\(|\bsys\.stdin\b/.test(code),
+    sleepCalls: code.match(/\bsleep\s*\(/g)?.length ?? 0,
+  };
+}
+
 /** Input files per extension; unknown extensions count as "other". */
 export function inputExtensionCounts(
   paths: readonly string[],
