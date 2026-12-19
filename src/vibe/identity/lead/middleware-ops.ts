@@ -1,4 +1,5 @@
-import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -351,32 +352,49 @@ async function linkLeadsByIp(
     Date.now() - GUEST_IP_POOL_WINDOW_HOURS * 60 * 60 * 1000,
   );
 
-  // Select and insert in one statement. Keep LIMIT inside the subquery before
-  // sorting by id: putting ORDER BY leads.id + LIMIT directly on `leads`
-  // causes PostgreSQL to walk leads_pkey across the whole table for every new
-  // visitor IP (prod 2026-12-14 1LQpmEUpIGpaeRSs: 57014 statement timeouts).
-  // Bounding inside the subquery keeps the partial IP bitmap index scan
-  // (idx_leads_guest_ip_key / idx_leads_guest_ip_address), then sorts the
-  // matched ids in ascending order so concurrent same-IP inserts acquire
-  // FOR KEY SHARE FK locks in deterministic order (40P01, AW4yqEN2r7eZZSfg).
+  // Select and insert in one statement. Each IP column is searched in its
+  // own branch, newest first, with the LIMIT inside: that matches the
+  // (ip, GREATEST(created_at, updated_at)) partial indexes, so PostgreSQL
+  // walks the index backwards and stops at the second match. One
+  // `ipKey = $1 OR ipAddress = $2 ... LIMIT 2` query let the planner pick a
+  // sequential scan expecting ~1,700 matches; for a new visitor's IP (no
+  // match) that read all of `leads` (55k pages, 380-410 ms cold, prod
+  // 2026-12-19 XA_y / aA_F). Never ORDER BY leads.id + LIMIT directly on
+  // `leads` either: that walks leads_pkey across the table (prod 2026-12-14
+  // 1LQpmEUpIGpaeRSs). The matched ids are sorted ascending afterwards so
+  // concurrent same-IP inserts acquire FOR KEY SHARE FK locks in
+  // deterministic order (40P01, AW4yqEN2r7eZZSfg).
+  const seenAt = sql<Date>`GREATEST(${leads.createdAt}, ${leads.updatedAt})`;
+  const peerWhere = (ipMatch: SQL): SQL | undefined =>
+    and(
+      ne(leads.id, newLeadId),
+      eq(leads.isBot, false),
+      isNull(leads.email),
+      isNull(leads.convertedUserId),
+      ipMatch,
+      sql`${seenAt} >= ${since}`,
+      sql`COALESCE(${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'`,
+      sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
+    );
+  const peers = union(
+    db
+      .select({ id: leads.id, seenAt: seenAt.as("seen_at") })
+      .from(leads)
+      .where(peerWhere(sql`${leads.metadata}->>'ipKey' = ${ipKey}`))
+      .orderBy(desc(seenAt))
+      .limit(GUEST_IP_LINK_FANOUT_LIMIT),
+    // Legacy leads (before 2026-11-24) carry only the exact ipAddress.
+    db
+      .select({ id: leads.id, seenAt: seenAt.as("seen_at") })
+      .from(leads)
+      .where(peerWhere(sql`${leads.metadata}->>'ipAddress' = ${ipAddress}`))
+      .orderBy(desc(seenAt))
+      .limit(GUEST_IP_LINK_FANOUT_LIMIT),
+  ).as("guest_peers");
   const matched = db
-    .select({ id: leads.id })
-    .from(leads)
-    .where(
-      and(
-        ne(leads.id, newLeadId),
-        eq(leads.isBot, false),
-        isNull(leads.email),
-        isNull(leads.convertedUserId),
-        or(
-          sql`${leads.metadata}->>'ipKey' = ${ipKey}`,
-          sql`${leads.metadata}->>'ipAddress' = ${ipAddress}`,
-        ),
-        sql`GREATEST(${leads.createdAt}, ${leads.updatedAt}) >= ${since}`,
-        sql`COALESCE(${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'`,
-        sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
-      ),
-    )
+    .select({ id: peers.id })
+    .from(peers)
+    .orderBy(desc(peers.seenAt))
     .limit(GUEST_IP_LINK_FANOUT_LIMIT)
     .as("matched_guest_leads");
 
@@ -481,11 +499,6 @@ export async function ensureGuestIpLinks(
       isBot: leads.isBot,
       email: leads.email,
       convertedUserId: leads.convertedUserId,
-      linked: sql<boolean>`EXISTS (
-        SELECT 1 FROM ${leadLeadLinks} ll
-        WHERE ll.link_reason = 'ip_match'
-          AND (ll.lead_id_1 = ${leads.id} OR ll.lead_id_2 = ${leads.id})
-      )`,
     })
     .from(leads)
     .where(eq(leads.id, leadId))
@@ -494,9 +507,27 @@ export async function ensureGuestIpLinks(
     !lead?.ipAddress ||
     lead.isBot ||
     lead.email !== null ||
-    lead.convertedUserId !== null ||
-    lead.linked
+    lead.convertedUserId !== null
   ) {
+    return;
+  }
+  // Its own query: as a correlated EXISTS in the select list, drizzle renders
+  // ${leads.id} unqualified ("id"), which binds to lead_lead_links.id inside
+  // the subquery, so the check never matched and every call linked again.
+  const [linked] = await db
+    .select({ id: leadLeadLinks.id })
+    .from(leadLeadLinks)
+    .where(
+      and(
+        eq(leadLeadLinks.linkReason, "ip_match"),
+        or(
+          eq(leadLeadLinks.leadId1, leadId),
+          eq(leadLeadLinks.leadId2, leadId),
+        ),
+      ),
+    )
+    .limit(1);
+  if (linked) {
     return;
   }
   if (!(await linkLeadsByIp(leadId, lead.ipAddress, logger))) {

@@ -168,6 +168,23 @@ describe("linkLeadsByIp", () => {
     expect(await linkedIds(orphan)).toHaveLength(2);
   });
 
+  it("links a newcomer to the most recently seen guests of its IP", async () => {
+    // The lookup walks the (ip, last seen) index newest first and stops at the
+    // fan-out cap (prod 2026-12-19: an unordered LIMIT seq-scanned leads).
+    const ip = freshPublicIp();
+    const oldest = await insertGuestLead(ip, {});
+    await db
+      .update(leads)
+      .set({ createdAt: new Date(Date.now() - 60 * 60 * 1000), updatedAt: new Date(Date.now() - 60 * 60 * 1000) })
+      .where(eq(leads.id, oldest));
+    const recentA = await insertGuestLead(ip, {});
+    const recentB = await insertGuestLead(ip, {});
+    const newcomer = await visit(ip);
+    expect((await linkedIds(newcomer)).toSorted()).toEqual(
+      [recentA, recentB].toSorted(),
+    );
+  });
+
   it("flags a declared crawler lead as a bot and never links it into a guest pool", async () => {
     // Prod 2026-12-08: 19k unflagged HeadlessChrome leads behind one IP chained
     // a 21k-lead guest pool whose walk hit the 15 s statement timeout.
