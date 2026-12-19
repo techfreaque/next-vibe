@@ -66,6 +66,11 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "skills", "favorites", "create"],
+  // One stored favorite per tap: the browser resends a lost send with the
+  // same key and the server answers the repeat with the first favorite
+  // (prod a_YdKZQAtIFQSIjI 2026-12-19: an iOS create never reached us, was
+  // never resent, and the user got "connection dropped").
+  idempotencyKey: true,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   allowedClientRoles: [UserRole.PUBLIC] as const, // Allow public users to use client route
 
