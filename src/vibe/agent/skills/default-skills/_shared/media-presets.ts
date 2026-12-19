@@ -272,8 +272,9 @@ export const STT = {
 } as const;
 
 // ─── Audio Vision ─────────────────────────────────────────────────────────────
-// Models that analyze audio input (music, speech, sounds).
-// Gemini 2.5 Flash is the primary capable model.
+// Models that analyze audio input (music, speech, sounds). A pinned model
+// must be routable on prod: a picked model that cannot run is refused, never
+// replaced (Max 2026-12-18).
 
 export const AUDIO_VISION = {
   /** Cheapest audio analysis model. */
@@ -283,9 +284,13 @@ export const AUDIO_VISION = {
     sortDirection: ModelSortDirection.ASC,
   } satisfies AudioVisionModelSelection,
 
-  /** Gemini 3.8 Flash - pinned for quality-sensitive audio analysis. */
-  geminiFlash: {
+  /**
+   * MiMo V2.6 Pro - pinned for quality-sensitive audio analysis. Gemini 3.8
+   * Flash had no audio route on prod (OpenRouter refuses our Google
+   * requests since 12-08; NanoGPT/AI/ML API routes take text and images).
+   */
+  mimoPro: {
     selectionType: ModelSelectionType.MANUAL,
-    manualModelId: AudioVisionModelId.GEMINI_3_8_FLASH,
+    manualModelId: AudioVisionModelId.MIMO_V2_6_PRO,
   } satisfies AudioVisionModelSelection,
 } as const;

@@ -87,7 +87,7 @@ If everything works, respond normally to the user. Only flag issues - don't narr
       videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.neutral,
       sttModelSelection: STT.cheap,
-      audioVisionModelSelection: AUDIO_VISION.geminiFlash,
+      audioVisionModelSelection: AUDIO_VISION.mimoPro,
     },
     {
       id: "native-image",
@@ -124,7 +124,7 @@ If everything works, respond normally to the user. Only flag issues - don't narr
       videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.neutral,
       sttModelSelection: STT.cheap,
-      audioVisionModelSelection: AUDIO_VISION.geminiFlash,
+      audioVisionModelSelection: AUDIO_VISION.mimoPro,
     },
   ],
 };
