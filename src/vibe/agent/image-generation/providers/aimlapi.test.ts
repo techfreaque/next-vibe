@@ -28,8 +28,10 @@ import {
   AIMLAPI_GEMINI_ASPECT_RATIOS,
   AIMLAPI_GPT_IMAGE_ASPECT_RATIOS,
   aimlapiGptImageSize,
+  aimlapiImageFailureClass,
   aimlapiImageSize,
   generateWithAimlapi,
+  isAimlapiInvalidParameter,
 } from "./aimlapi";
 
 /** Above this pixel count AI/ML API bills $0.042 instead of $0.024. */
@@ -1233,6 +1235,51 @@ describe("generateWithAimlapi", () => {
           previousProviderJobId: "fixture-dns-1",
           providerJobId: "fixture-dns-2",
         }),
+      );
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+  test("retries once when AI/ML API times out downloading its own staged reference", async () => {
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const message =
+      "The parameter `image` specified in the request are not valid: Timeout while downloading url=https://files.aimlapi.com/files/fixture-staged.webp. Request id: fixture-timeout-1";
+    try {
+      expect(aimlapiImageFailureClass(400, message)).toBe(
+        "staging-download-timeout",
+      );
+      expect(isAimlapiInvalidParameter(400, message)).toBe(false);
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json(
+          { error: { message } },
+          { status: 400, headers: { "x-request-id": "fixture-timeout-1" } },
+        ),
+        Response.json(
+          {
+            data: [{ url: "https://files.aimlapi.com/files/ok-edit.png" }],
+            meta: { usage: { credits_used: 48000, usd_spent: 0.024 } },
+          },
+          { status: 200, headers: { "x-request-id": "fixture-timeout-2" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "fixture",
+        inputMediaUrl: "data:image/png;base64,AAAA",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(calls).toHaveLength(2);
+      expect(result.success).toBe(true);
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Retrying after transient upstream error",
+        expect.objectContaining({ reason: "staging-download-timeout" }),
       );
     } finally {
       info.mockRestore();

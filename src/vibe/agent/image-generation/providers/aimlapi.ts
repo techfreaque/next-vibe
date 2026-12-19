@@ -318,6 +318,9 @@ export function aimlapiImageFailureClass(
   if (/error while downloading:.*no such host/i.test(errorMessage)) {
     return "staging-cdn-dns";
   }
+  if (isAimlapiStagingFailure(errorMessage)) {
+    return "staging-download-timeout";
+  }
   if (/error while downloading/i.test(errorMessage)) {
     return "reference-download";
   }
@@ -334,6 +337,23 @@ export function aimlapiImageFailureClass(
 }
 
 /**
+ * AI/ML API could not fetch a reference it staged on its own hosts
+ * (mcdn.freecdn.io DNS miss; prod 2026-12-19: "Timeout while downloading
+ * url=https://files.aimlapi.com/files/..."). Their storage, not our input:
+ * retried once and never reported to the user as an invalid image.
+ */
+export function isAimlapiStagingFailure(errorMessage: string): boolean {
+  return (
+    /error while downloading:\s*https?:\/\/mcdn\.freecdn\.io\/[^\s,]+.*no such host/i.test(
+      errorMessage,
+    ) ||
+    /timeout while downloading url=https?:\/\/(?:files\.aimlapi\.com|mcdn\.freecdn\.io)\//i.test(
+      errorMessage,
+    )
+  );
+}
+
+/**
  * AI/ML API's own request validation: "The parameter `image` specified in
  * the request are not valid: ..." (prod 2026-12-15, a 33:1 reference on
  * Seedream). The words are the provider's, so the user gets our message and
@@ -345,6 +365,7 @@ export function isAimlapiInvalidParameter(
 ): boolean {
   return (
     (status === 400 || status === 422) &&
+    !isAimlapiStagingFailure(errorMessage) &&
     /\bparameter\b.*\bspecified in the request (?:are|is) not valid\b/i.test(
       errorMessage,
     )
@@ -792,14 +813,12 @@ export async function generateWithAimlapi(params: {
           /proxy read timeout|origin web server did not return a complete response/i.test(
             errorMessage,
           );
-        // Seedream edits stage inline/uploaded references on AI/ML API's own
-        // mcdn.freecdn.io host; transient DNS misses there fail as HTTP 400.
+        // AI/ML API stages references on its own hosts; a DNS miss or a
+        // download timeout there is theirs and transient, never our input.
         const transientStagingDnsFailure =
           response.status === 400 &&
           Boolean(inputMediaUrl) &&
-          /error while downloading:\s*https?:\/\/mcdn\.freecdn\.io\/[^\s,]+.*no such host/i.test(
-            errorMessage,
-          );
+          isAimlapiStagingFailure(errorMessage);
         // The supplier's own Retry-After (HTTP 529/503 overloads) beats our
         // 1 s default; one longer than we can wait fails now with the header
         // in the evidence instead of a blind retry.
@@ -841,9 +860,7 @@ export async function generateWithAimlapi(params: {
               hasReference: Boolean(inputMediaUrl),
               retryAfterMs,
               ...(!transientHttp5xx && {
-                reason: transientProxyTimeout
-                  ? "proxy-read-timeout"
-                  : "staging-cdn-dns",
+                reason: aimlapiImageFailureClass(response.status, errorMessage),
               }),
             },
           );
