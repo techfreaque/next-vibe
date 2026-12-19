@@ -97,7 +97,9 @@ async function createWallet(): Promise<JwtPrivatePayloadType> {
     isPublic: false,
     id,
     leadId,
-    roles: [UserPermissionRole.CUSTOMER, UserPermissionRole.ADMIN],
+    // A paying customer the owner unlocked native agents for: an ADMIN is
+    // metered without wallet debits since db68852807 (12-17).
+    roles: [UserPermissionRole.CUSTOMER],
   };
 }
 
