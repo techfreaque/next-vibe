@@ -2308,6 +2308,67 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   ]);
 });
 
+it("counts a credentialless write posing as Chrome with a copied app Origin", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const chromeMobile =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36";
+  const post = (ip: string, extra: Record<string, string> = {}): NextRequest =>
+    new NextRequest(
+      new URL(`/api/${defaultLocale}/vibe/agent/ai-stream/stream`, "https://example.test"),
+      {
+        method: "POST",
+        headers: {
+          "x-forwarded-for": ip,
+          [HTTP_CALLER_ADDRESS_HEADER]: `ha-edge:${ip}`,
+          "user-agent": chromeMobile,
+          origin: appOrigin,
+          referer: `${appOrigin}/en-GLOBAL/threads`,
+          ...extra,
+        },
+        body: "{}",
+      },
+    );
+
+  // Prod j2vjoA_KH5zLqFn9 2026-12-19 05:18: Chrome UA, app Origin and Referer,
+  // no cookies, no Sec-Fetch-*, no client hints, no page build header.
+  const forged = await middleware(post("198.51.100.241"), options);
+  expect(forged.status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+    expect.objectContaining({
+      route: "vibe/agent/ai-stream/stream",
+      method: "POST",
+      httpCaller: expect.objectContaining({ ip: "198.51.100.241" }),
+    }),
+  );
+
+  // A real browser write carries fetch metadata, our page the build header:
+  // without identity those stay visible.
+  // (401, or 429 once the shared refusal guard of earlier cases trips.)
+  for (const response of [
+    await middleware(post("198.51.100.242", { "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" }), options),
+    await middleware(post("198.51.100.243", { [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736" }), options),
+  ]) {
+    expect([401, 429]).toContain(response.status);
+  }
+  expect(
+    info.mock.calls.filter(([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE),
+  ).toHaveLength(1);
+  expect(
+    warn.mock.calls
+      .filter(([message]) => message === "API identity rejected in middleware")
+      .map(([, meta]) => JSON.stringify(meta).includes("198.51.100.241")),
+  ).not.toContain(true);
+});
+
 it("counts a credentialless write from a non-browser client and warns for our own stacks", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

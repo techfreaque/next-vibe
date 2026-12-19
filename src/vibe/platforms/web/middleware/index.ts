@@ -1661,6 +1661,36 @@ export async function middleware(
           !(credentiallessScriptShape || browserImpersonationReadShape),
         );
       }
+      // The write twin: a POST/PUT/PATCH/DELETE posing as Chrome or Firefox
+      // with no cookie, Authorization, fetch metadata, client hints or page
+      // build header. Those browsers send Sec-Fetch-* and Origin on every
+      // HTTPS write and our pages add cookies and the build header, so a
+      // copied app Origin/Referer is the script's own (prod j2vjoA_KH5zLqFn9
+      // 2026-12-19 05:18: ai-stream POST, Chrome UA, forged app Origin and
+      // Referer, no Accept-Language, no Sec-Fetch-*, no cookies, the route
+      // repeated from the same address).
+      if (
+        request.method !== "GET" &&
+        request.method !== "HEAD" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
+        verifiedCrawler === null &&
+        !botLikeCaller &&
+        isBrowserImpersonatingScript(caller)
+      ) {
+        return refuseCredentiallessScript(
+          caller,
+          false,
+          OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+        );
+      }
       if (
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
