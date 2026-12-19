@@ -25,7 +25,7 @@ import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { emails } from "@/messenger/messages/db";
+import { emails, recipientDeliveryFailures } from "@/messenger/messages/db";
 
 import { signupVerificationDeferredDomains } from "../public/signup/verification-deferred";
 import { requestAccountChallenge } from "../public/verify-email/account-challenge";
@@ -69,6 +69,23 @@ export class VerifyEmailReminderRepository {
             ),
             eq(users.isActive, true),
             eq(users.isBanned, false),
+            // An address with a recorded delivery failure gets no automated
+            // mail (recipient-delivery.ts). Picking it anyway made each run
+            // log one "send failed" error per suppressed address, and the
+            // deferred-signup accounts below are due every hour, so they
+            // filled every batch again (prod E9H2jzwtraWK_OBw 2026-12-19
+            // 13:42: 12 rows in one run).
+            notExists(
+              db
+                .select({ email: recipientDeliveryFailures.email })
+                .from(recipientDeliveryFailures)
+                .where(
+                  eq(
+                    recipientDeliveryFailures.email,
+                    sql`lower(btrim(${users.email}))`,
+                  ),
+                ),
+            ),
             or(
               and(gte(users.createdAt, from), lt(users.createdAt, to)),
               hasDeferredSignupEmail(),
