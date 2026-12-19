@@ -24,7 +24,7 @@ import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/re
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
-import { AbortReason, isStreamAbort } from "../core/constants";
+import { isStreamAbort } from "../core/constants";
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
@@ -368,7 +368,7 @@ export class CompactingHandler {
               creditsAlreadyDeducted: ctx.dbWriter.totalCreditsDeducted,
             },
           };
-          if (abort?.reason === AbortReason.USER_CANCELLED) {
+          if (abort?.endedByCaller) {
             logger.info(
               OperationalOutcome.COMPACTING_USER_CANCELLED,
               interruptMeta,

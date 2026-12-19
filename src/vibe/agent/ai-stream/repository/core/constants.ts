@@ -256,6 +256,19 @@ export class StreamAbortError extends Error {
   get isLoopStop(): boolean {
     return this.reason === AbortReason.LOOP_STOP;
   }
+
+  /**
+   * The person ended this run: Stop, a closed tab, or a newer request of
+   * theirs that replaced it. Not a failure on any path (the abort handler
+   * writes no error for these; compacting uses the same rule).
+   */
+  get endedByCaller(): boolean {
+    return (
+      this.reason === AbortReason.USER_CANCELLED ||
+      this.reason === AbortReason.CLIENT_DISCONNECTED ||
+      this.reason === AbortReason.SUPERSEDED
+    );
+  }
 }
 
 /** True when a StreamAbortError came from a provider first-token or stall timeout. */

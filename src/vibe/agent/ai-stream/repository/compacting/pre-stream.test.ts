@@ -64,7 +64,11 @@ afterAll(() => {
 });
 
 describe("CompactingHandler.executeCompacting outer-stream interruption", () => {
-  it("counts user-cancelled summarization at info without warning", async () => {
+  // Stop and a newer request that replaced the run (prod 2026-12-19
+  // 7p5Jg4zj: "superseded" 19 s into the summary) both end the run on the
+  // person's side.
+  for (const endReason of [AbortReason.USER_CANCELLED, AbortReason.SUPERSEDED]) {
+  it(`counts summarization ended by the caller (${endReason}) at info without warning`, async () => {
     const locale = "en-US";
     const logger = createEndpointLogger(false, locale);
     const infoSpy = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -146,7 +150,7 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
         modelConfig: model,
         creditBalance: 50,
         skill: null,
-        providerModel: createAbortedModel(outer, AbortReason.USER_CANCELLED),
+        providerModel: createAbortedModel(outer, endReason),
         abortSignal: outer.signal,
         logger,
         timezone: "UTC",
@@ -167,7 +171,7 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
       expect(infoSpy).toHaveBeenCalledWith(
         OperationalOutcome.COMPACTING_USER_CANCELLED,
         expect.objectContaining({
-          abortReason: AbortReason.USER_CANCELLED,
+          abortReason: endReason,
           cancelSource: "local-request",
         }),
       );
@@ -181,6 +185,7 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
       errorSpy.mockRestore();
     }
   });
+  }
 
   it("keeps a warning when a non-user parent abort interrupts summarization", async () => {
     const locale = "en-US";

@@ -2469,19 +2469,21 @@ export class AiStreamRepository {
                 streamAbortController.signal.reason instanceof Error
                   ? streamAbortController.signal.reason
                   : null;
-              const parentAbortReason =
+              const parentAbort =
                 abortCause instanceof Error && isStreamAbort(abortCause)
-                  ? abortCause.reason
+                  ? abortCause
                   : null;
+              const parentAbortReason = parentAbort?.reason ?? null;
               // The person pressed Stop (or closed the tab) while the history
               // was being summarized: the turn ends on their request, not on
               // a failure (prod 2026-12-06 7p5Jg4zja1suJD69, parentAbortReason
               // "user_cancelled", main model never dispatched). The compacting
-              // message is already marked "Interrupted".
+              // message is already marked "Interrupted". A newer request that
+              // replaced the run is the same (prod 2026-12-19 7p5Jg4zj,
+              // "superseded" by a replacement 19 s into the summary).
               const stoppedByCaller =
                 compactingResult.failureCause === "outer-stream" &&
-                (parentAbortReason === AbortReason.USER_CANCELLED ||
-                  parentAbortReason === AbortReason.CLIENT_DISCONNECTED);
+                parentAbort?.endedByCaller === true;
               if (stoppedByCaller) {
                 logger.info("[AI Stream] Compacting stopped with the turn", {
                   compactingMessageId: compactingResult.compactingMessageId,
