@@ -65,6 +65,43 @@ export function userAgentProduct(userAgent: string | null): string {
   return product ?? "unparsed";
 }
 
+/** Host apps whose in-app browser names itself in the user agent. */
+const IN_APP_HOSTS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bInstagram\b/, "instagram"],
+  [/\bFBAN\/|\bFBAV\/|\bFB_IAB\//, "facebook"],
+  [/\bTelegram/, "telegram"],
+  [/\bWhatsApp/, "whatsapp"],
+  [/\bLine\//, "line"],
+  [/\bSnapchat/, "snapchat"],
+  [/musical_ly|BytedanceWebview|\bTikTok/, "tiktok"],
+  [/\bTwitter|\bX-Client/, "x"],
+  [/\bGSA\//, "google-app"],
+  [/\bLinkedInApp/, "linkedin"],
+  [/\bReddit\//, "reddit"],
+  [/\bDuckDuckGo\//, "duckduckgo"],
+  [/\bSamsungBrowser\//, "samsung-internet"],
+  [/\bMiuiBrowser\//, "miui-browser"],
+  [/\bUCBrowser\//, "uc-browser"],
+];
+
+/**
+ * Which shell runs the page: a named host app, an unnamed Android WebView
+ * ("; wv)"), or a plain browser. Fixed categories only, never the raw user
+ * agent. Cookie refusals depend on the shell, not the engine (prod 12-19:
+ * cookieless chrome-mobile calls from /track with no way to tell a WebView
+ * that never stores cookies from a browser that cleared them).
+ */
+export function userAgentShell(userAgent: string | null): string {
+  if (!userAgent) {
+    return "none";
+  }
+  const host = IN_APP_HOSTS.find(([pattern]) => pattern.test(userAgent));
+  if (host) {
+    return host[1];
+  }
+  return userAgent.includes("; wv)") ? "android-webview" : "browser";
+}
+
 /** Coarse browser/client family for diagnostics. */
 export function userAgentFamily(userAgent: string | null): string {
   if (!userAgent) {

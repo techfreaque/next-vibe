@@ -100,6 +100,7 @@ import {
   sanitizeRoutePath,
   userAgentFamily,
   userAgentProduct,
+  userAgentShell,
 } from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import {
@@ -874,7 +875,7 @@ export async function middleware(
       );
       const refererPage =
         referer && refererMatchesPublicApp
-          ? (/^\/(?:[a-z]{2}-[A-Z]+\/)?(threads|story|models|skills|pricing|signup|login|tools|frame|docs)(?:\/|$)/.exec(
+          ? (/^\/(?:[a-z]{2}-[A-Z]+\/)?(threads|story|models|skills|pricing|signup|login|tools|frame|docs|track)(?:\/|$)/.exec(
               sanitizeRoutePath(referer),
             )?.[1] ?? "other")
           : null;
@@ -1263,6 +1264,17 @@ export async function middleware(
           telemetryEndpoint: cookielessTelemetry,
           method: request.method,
           refererPage,
+          // Which shell dropped the cookies (WebView, named in-app browser,
+          // plain browser), what the document saw and whether the proxy hop
+          // still had a Cookie header: tells a host app that never stores
+          // cookies from a cleared browser or a lost header on our side.
+          userAgentShell: userAgentShell(userAgent),
+          reportedDocumentLeadState: readDocumentLeadState(
+            request.headers.get(DOCUMENT_LEAD_HEADER),
+          ),
+          proxyCookieState: readTelemetryProxyCookieState(
+            request.headers.get(TELEMETRY_PROXY_COOKIE_HEADER),
+          ),
           httpCaller: caller,
           refusalGuardEvidence: guardEvidence,
         });

@@ -2933,6 +2933,55 @@ it("classifies cookieless same-origin SPA POSTs carrying page build and app Orig
         route: "vibe/agent/ai-stream/stream",
         method: "POST",
         refererPage: "threads",
+        userAgentShell: "browser",
+        reportedDocumentLeadState: null,
+        proxyCookieState: null,
+      }),
+    ],
+  ]);
+});
+
+it("names the shell and the /track page on a cookieless referral redirect read (prod 12-19)", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  // An Android WebView opened a /track link; its leads/tracking GET and
+  // web-vitals came back without any Cookie header.
+  const trackRead = new NextRequest(
+    new URL(`/api/${defaultLocale}/leads/tracking?ref=X`, "https://example.test"),
+    {
+      method: "GET",
+      headers: {
+        "x-request-id": "36ab174a-68ae-48f0-ba30-023abf163c89",
+        "x-forwarded-for": "198.51.100.254",
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:198.51.100.254",
+        "user-agent":
+          "Mozilla/5.0 (Linux; Android 14; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36",
+        referer: `${appOrigin}/en-IN/track?ref=X`,
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-dest": "empty",
+        [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736",
+      },
+    },
+  );
+  expect((await middleware(trackRead, options)).status).toBe(401);
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        route: "leads/tracking",
+        refererPage: "track",
+        userAgentShell: "android-webview",
       }),
     ],
   ]);
