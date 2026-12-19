@@ -132,6 +132,15 @@ def main():
         pct = round(100 * steal / total)
         now = time.monotonic()
         event = shed.observe(now, pct)
+        if pct >= shed.enter_pct and event is None:
+            # Evidence for bursts that did not (or not yet) switch: prod 12-19
+            # 02:00-02:01 S1 had 35-91% steal in short spikes and no shed.
+            high = sum(1 for value in shed.recent if value >= shed.enter_pct)
+            print(
+                f"steal sample {pct}%: {high} of the last {len(shed.recent)} samples >= "
+                f"{shed.enter_pct:g}% (shedding={str(shed.shedding).lower()})",
+                flush=True,
+            )
         if event == "on":
             tmp = f"{marker}.tmp"
             with open(tmp, "w", encoding="utf-8") as handle:
