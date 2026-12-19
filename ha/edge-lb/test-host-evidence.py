@@ -28,6 +28,17 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def test_drift_check_defers_only_while_a_routing_install_holds_its_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"HA_ROUTING_INSTALL_LOCK": str(Path(tmp) / "routing.lock")}
+            self.assertFalse(host.routing_install_running(env))
+            with open(env["HA_ROUTING_INSTALL_LOCK"], "w") as lock:
+                self.assertFalse(host.routing_install_running(env))
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                self.assertTrue(host.routing_install_running(env))
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                self.assertFalse(host.routing_install_running(env))
+
     def test_peer_export_returns_only_requested_committed_disconnect_ids(self):
         known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         absent = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"

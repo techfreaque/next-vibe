@@ -138,6 +138,35 @@ def clean_restart(old, new, failures):
     )
 
 
+ROUTING_INSTALL_LOCK = "/run/unbottled-ha-routing.lock"
+
+
+def routing_install_running(env):
+    """True while install-routing.sh holds its lock on this host.
+
+    That tool writes the routing snippets, validates and reloads under an
+    exclusive lock. Between its write and its reload the disk configuration
+    really differs from the running edge for a few seconds (prod 2026-12-19
+    11:39:36 S1: a hand-run install wrote api-request-access.caddy, this check
+    sampled before the reload 9 s later and reported zuqBzMcC3qdj3Wj6). The
+    tool ends with `--check-drift` itself, and the next collection checks the
+    final state, so a drift that outlives the install still reports.
+    """
+    try:
+        fd = os.open(
+            env.get("HA_ROUTING_INSTALL_LOCK", ROUTING_INSTALL_LOCK), os.O_RDONLY
+        )
+    except FileNotFoundError:
+        return False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        return False
+    except BlockingIOError:
+        return True
+    finally:
+        os.close(fd)
+
+
 def drift(env, cfg):
     caddy = cfg["caddy"]
     ex = ["docker", "exec", caddy]
@@ -2278,19 +2307,22 @@ def monitor(env, cfg, db, private, start, end, replacement):
             )
         reporter.save_setting(db, "container:" + name, new)
         present_for_logs.append((role, name))
-    try:
-        problem = drift(env, cfg)
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        StopIteration,
-        subprocess.SubprocessError,
-    ) as err:
-        problem = "Edge configuration inspection failed: " + type(err).__name__
-    if problem and reporter.load_setting(db, "config_drift", None) != problem:
-        incident("HA edge configuration drift", {"detail": problem})
-    reporter.save_setting(db, "config_drift", problem)
+    if routing_install_running(env):
+        print("Edge routing install in progress; drift check deferred", flush=True)
+    else:
+        try:
+            problem = drift(env, cfg)
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            StopIteration,
+            subprocess.SubprocessError,
+        ) as err:
+            problem = "Edge configuration inspection failed: " + type(err).__name__
+        if problem and reporter.load_setting(db, "config_drift", None) != problem:
+            incident("HA edge configuration drift", {"detail": problem})
+        reporter.save_setting(db, "config_drift", problem)
     for role, name in present_for_logs:
         if role in ("edge", "wg-keepalive"):
             continue
