@@ -75,6 +75,11 @@ export function getVisibilityState(): DocumentVisibilityState {
   return document.visibilityState;
 }
 
+/** Whether the page has keyboard focus; null where there is no document. */
+export function getDocumentHasFocus(): boolean | null {
+  return document.hasFocus();
+}
+
 export function getReadyState(): DocumentReadyState {
   return document.readyState;
 }

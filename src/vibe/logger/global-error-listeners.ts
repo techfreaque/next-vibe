@@ -107,6 +107,10 @@ import {
 import { OperationalOutcome } from "./operational-outcomes";
 import { recoverableComponentStack } from "./react-recoverable-error";
 import {
+  installReactReentryEvidence,
+  reactReentryMetadata,
+} from "./react-reentry-evidence";
+import {
   reactHeadRemovalMetadata,
   renderLoopMetadata,
 } from "./render-loop-monitor";
@@ -3636,6 +3640,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         ...(mismatchKind ? { hydrationMismatchKind: mismatchKind } : {}),
       },
       ...renderLoopMetadata(error.message),
+      ...reactReentryMetadata(error.message),
       ...(attributed.errorSource === "our-bundle"
         ? reactHeadRemovalMetadata(error.message)
         : {}),
@@ -5201,6 +5206,7 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
     return;
   }
   observeRecentResourceTimings();
+  installReactReentryEvidence();
   const current = (): EndpointLogger =>
     globalThis.__vibeGlobalErrorListeners ?? logger;
   addWindowListener(
