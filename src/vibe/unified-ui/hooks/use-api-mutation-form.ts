@@ -78,6 +78,8 @@ type ApiFormKeyOptions<TEndpoint extends CreateApiEndpointAny> =
  * Chromium zeroes `requestStart` even though the server already received the
  * request and ran the provider job (prod kFmo4rJKgq-5Ab6F + CVtGwyRWoYs89gaw:
  * 117 s client drop after 36.4 s of ModelsLab polling, retried into HTTP 402).
+ * Endpoints declared `idempotencyKey` are still resent: callApi sends their
+ * key on every attempt and the server answers a repeat with the first run.
  */
 export function shouldRetryPreRequestFormMutation(
   endpoint: Pick<CreateApiEndpointAny, "credits" | "dynamicCredits">,

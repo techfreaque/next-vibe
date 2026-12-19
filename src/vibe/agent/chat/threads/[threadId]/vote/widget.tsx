@@ -38,12 +38,14 @@ export function ThreadVoteButtons({
   const { t } = scopedTranslation.scopedT(locale);
   const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
-  const { mutateAsync } = useApiMutation(
-    definition.POST,
-    logger,
-    user,
-    definition.POST.options?.mutationOptions,
-  );
+  const { mutateAsync } = useApiMutation(definition.POST, logger, user, {
+    ...definition.POST.options?.mutationOptions,
+    // A vote sends its absolute target (up/down/remove, upserted) and clicks
+    // are serialized by pendingRef, so a repeat changes nothing: resend after
+    // any network loss (prod kFmo4rJKgq-5Ab6F 2026-12-19: a 2g phone's vote
+    // POST proven never sent was dropped with "Your connection dropped").
+    retryPreRequestTransport: { idempotent: true },
+  });
   const pendingRef = useRef(false);
   const [optimistic, setOptimistic] = useState<{
     score: number;
