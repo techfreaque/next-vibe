@@ -28,7 +28,11 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { forwardWireObserver } from "./stream-transport";
+import {
+  forwardWireObserver,
+  PROVIDER_GATE_WAIT_MS,
+  type ProviderGateWaitInit,
+} from "./stream-transport";
 
 export interface ProviderConcurrencyGateOptions {
   /** Provider label for logs. */
@@ -298,9 +302,15 @@ export function gatedFetch(
         ...gateNumbers(gate),
       });
     }
+    // The attempt timer starts inside fetchImpl, after this wait: hand it the
+    // wait so turn timing names it as ours (concurrency-gate-wait).
+    const timedInit: (RequestInit & ProviderGateWaitInit) | undefined =
+      ticket.waitedMs > 0
+        ? { ...init, [PROVIDER_GATE_WAIT_MS]: ticket.waitedMs }
+        : init;
     let response: Response;
     try {
-      response = await fetchImpl(input, init);
+      response = await fetchImpl(input, timedInit);
     } catch (error) {
       releaseSlot();
       return Promise.reject(error);

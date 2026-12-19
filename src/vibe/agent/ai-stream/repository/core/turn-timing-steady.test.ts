@@ -2477,3 +2477,36 @@ it("counts a new assistant message's content in message-created as the turn's fi
   expect(timing.observePublish("content-delta")).toBeUndefined();
   expect(timing.snapshot().firstDeltaPublishedAtMs).toEqual(expect.any(Number));
 });
+
+it("names a wait in our provider concurrency gate as our own phase, never the vendor's", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    // The request waited 30 s for a free provider slot, then was sent.
+    now = 30_000;
+    const attempt = timing.startAttempt(undefined, {
+      apiProvider: "uncensored-ai",
+      gateWaitMs: 30_000,
+    });
+    now = 31_000;
+    attempt?.headers(200, "fixture-gated");
+    attempt?.observeRead(512, now, "chunk");
+    now = 32_000;
+    attempt?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
+    expect(timing.snapshot().steps[0]?.attempts[0]?.providerGateWaitMs).toBe(30_000);
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "uncensored-ai", "fixture");
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({ slowPhase: "concurrency-gate-wait" }),
+    );
+    expect(
+      warn.mock.calls.some(([message]) => String(message).startsWith("[AI Stream] Slow upstream wait")),
+    ).toBe(false);
+  } finally {
+    clock.mockRestore();
+  }
+});

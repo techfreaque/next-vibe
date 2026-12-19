@@ -288,6 +288,21 @@ export class SseEndMarkerScanner {
   }
 }
 
+/**
+ * How long a request waited in our provider concurrency gate before it was
+ * sent (provider-concurrency-gate.ts). The gate wraps the timed fetch, so the
+ * wait is never counted as the vendor's time; it travels on the request init
+ * so the attempt records it as our own wait instead of an unnamed gap.
+ */
+export const PROVIDER_GATE_WAIT_MS: unique symbol = Symbol(
+  "vibe.providerGateWaitMs",
+);
+
+/** Request init fields the provider gate adds for the attempt timer. */
+export interface ProviderGateWaitInit {
+  readonly [PROVIDER_GATE_WAIT_MS]?: number;
+}
+
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
@@ -297,7 +312,7 @@ export function waitForProviderStream(
   return Object.assign(
     (
       input: RequestInfo | URL,
-      init?: BunFetchRequestInit,
+      init?: BunFetchRequestInit & ProviderGateWaitInit,
     ): Promise<Response> => {
       if (
         init?.method?.toUpperCase() !== "POST" ||
@@ -321,6 +336,7 @@ export function waitForProviderStream(
       const attempt = timing?.startAttempt(receipts, {
         apiProvider: servingProvider,
         providerModel,
+        gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
       });
       if (!attempt) {
         return fetchImpl(input, { ...init, timeout: false });

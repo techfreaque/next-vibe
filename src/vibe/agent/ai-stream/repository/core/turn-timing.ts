@@ -836,7 +836,12 @@ export class TurnTiming {
 
   startAttempt(
     validationReceipts: readonly string[] = [],
-    route?: { apiProvider?: string; providerModel?: string },
+    route?: {
+      apiProvider?: string;
+      providerModel?: string;
+      /** Time spent in our provider concurrency gate before the send. */
+      gateWaitMs?: number;
+    },
   ):
     | {
         headers: (
@@ -870,6 +875,10 @@ export class TurnTiming {
         providerModel: route.providerModel.slice(0, 160),
       }),
       sentAtMs: this.offset(),
+      ...(route?.gateWaitMs !== undefined &&
+        route.gateWaitMs > 0 && {
+          providerGateWaitMs: Math.round(route.gateWaitMs),
+        }),
     };
     let readWaitMs = 0;
     let longestReadWaitMs = -1;
@@ -2191,6 +2200,13 @@ export class TurnTiming {
             attempt.apiProvider ?? provider,
           );
         }
+        // Our own concurrency gate held the request before it was sent.
+        consider(
+          "concurrency-gate-wait",
+          attempt.providerGateWaitMs,
+          step.index,
+          attemptIndex,
+        );
         const bodyWaitMs = attempt.longestBodyReadWaitMs ?? 0;
         if (
           (attempt.bodyReadCount ?? 0) > 1 &&
@@ -2210,7 +2226,9 @@ export class TurnTiming {
         }
         const previousEnd = step.attempts[attemptIndex - 1]?.endedAtMs;
         if (previousEnd !== undefined) {
-          const resendPreparationMs = attempt.sentAtMs - previousEnd;
+          // The gate wait before the resend is reported on its own.
+          const resendPreparationMs =
+            attempt.sentAtMs - previousEnd - (attempt.providerGateWaitMs ?? 0);
           hasSlowResendPreparation ||= resendPreparationMs >= SLOW_PHASE_MS;
           consider(
             "provider-resend-preparation",

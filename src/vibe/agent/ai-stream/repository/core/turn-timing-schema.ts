@@ -241,6 +241,8 @@ export const turnTimingSchema = z.object({
           apiProvider: tolerantId,
           providerModel: tolerantId,
           sentAtMs: ms,
+          /** Wait in our provider concurrency gate before sentAtMs (ours). */
+          providerGateWaitMs: optionalMs,
           headersAtMs: optionalMs,
           httpStatus: z.number().int().optional(),
           firstByteAtMs: optionalMs,

@@ -6,6 +6,7 @@ import {
   ProviderConcurrencyGate,
   releaseWithBody,
 } from "./provider-concurrency-gate";
+import { PROVIDER_GATE_WAIT_MS } from "./stream-transport";
 
 function gate(initialLimit?: number, maxQueued = 8): ProviderConcurrencyGate {
   return new ProviderConcurrencyGate({
@@ -98,6 +99,35 @@ describe("ProviderConcurrencyGate", () => {
 
 describe("gatedFetch", () => {
   const logger = createEndpointLogger(false, "en-US");
+
+  it("hands a request's gate wait to the timed fetch it wraps", async () => {
+    const g = gate(1);
+    const waits: Array<number | undefined> = [];
+    const send = mock(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        waits.push(
+          init && PROVIDER_GATE_WAIT_MS in init
+            ? Number(init[PROVIDER_GATE_WAIT_MS])
+            : undefined,
+        );
+        return Promise.resolve(new Response("data: ok\n\n"));
+      },
+    );
+    const fetchGated = gatedFetch(send, g, () => Promise.resolve(false), {
+      ...logger,
+      info: () => undefined,
+    });
+    // Another request holds the only slot for ~30 ms.
+    const held = await g.acquire(undefined);
+    const queued = fetchGated("https://fixture.test", {}, "m");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    held.release();
+    await (await queued).text();
+    // A free slot: no wait to report.
+    await (await fetchGated("https://fixture.test", {}, "m")).text();
+    expect(waits[0]).toBeGreaterThanOrEqual(20);
+    expect(waits[1]).toBeUndefined();
+  });
 
   it("holds the slot until the response body is read to the end", async () => {
     const g = gate(1);
