@@ -39,6 +39,7 @@ import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { type ToolExecutionContextImpl } from "../core/stream";
 import { walkToLeafMessage } from "../core/tree-walk";
 import type { HeadlessAiStreamResult } from "../setup/setup";
+import { deliverRemoteWakeUp, listenForRemoteWakeUps } from "./wake-up-signal";
 
 /**
  * Wake-up signal helpers.
@@ -50,11 +51,9 @@ import type { HeadlessAiStreamResult } from "../setup/setup";
  * this prevents concurrent-insertion race conditions since only one live stream
  * runs per thread.
  *
- * Architecture:
- * - Uses a global in-process Map for single-process deployments (local dev + prod single-instance).
- * - For multi-process deployments (Redis pub/sub), a Redis adapter can replace this.
- * - The pub/sub adapter's subscribe() is a no-op for the local adapter (WS-only),
- *   so we use a direct in-process handler map here instead.
+ * Across processes and HA nodes the wake-up rides the keyed signal
+ * transport with an ack (wake-up-signal.ts); this process's handlers are
+ * called directly.
  */
 
 export interface WakeUpPayload {
@@ -70,20 +69,32 @@ export interface WakeUpPayload {
   favoriteId: string | undefined;
 }
 
-/** Global map: threadId → handler registered by the live stream. */
+/** This process's live streams: threadId → handler. */
 const wakeUpHandlers = new Map<string, (payload: WakeUpPayload) => void>();
 
 /**
- * Subscribe this live stream to wake-up signals for the given thread.
- * Returns an unsubscribe function - MUST be called when the stream ends.
+ * Subscribe this live stream to wake-up signals for the given thread, from
+ * this process and from every other one. Returns an unsubscribe function -
+ * MUST be called when the stream ends.
  */
 export function subscribeWakeUpSignal(
   threadId: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
   handler: (payload: WakeUpPayload) => void,
 ): () => void {
   wakeUpHandlers.set(threadId, handler);
+  const stopRemote = listenForRemoteWakeUps({
+    threadId,
+    user,
+    logger,
+    handler,
+  });
   return () => {
-    wakeUpHandlers.delete(threadId);
+    if (wakeUpHandlers.get(threadId) === handler) {
+      wakeUpHandlers.delete(threadId);
+    }
+    stopRemote();
   };
 }
 
@@ -91,18 +102,21 @@ export function subscribeWakeUpSignal(
  * Publish a wake-up signal for the given thread.
  * Called by resume-stream when a wakeUp deferred result is ready and isStreaming=true.
  * The live stream handles deferred insertion - no insertion happens here.
- * Returns true if a handler was found and invoked, false if no live stream is registered.
+ * True when a live stream took it (here, or acked from another process or
+ * node); false sends the caller to the dead-stream revival.
  */
-export function publishWakeUpSignal(
+export async function publishWakeUpSignal(
   threadId: string,
   payload: WakeUpPayload,
-): boolean {
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): Promise<boolean> {
   const handler = wakeUpHandlers.get(threadId);
   if (handler) {
     handler(payload);
     return true;
   }
-  return false;
+  return deliverRemoteWakeUp({ threadId, payload, user, logger });
 }
 /**
  * Live-stream wakeUp result injection — the spec's "stream still running:

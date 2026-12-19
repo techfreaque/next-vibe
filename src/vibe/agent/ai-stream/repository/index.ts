@@ -2185,6 +2185,8 @@ export class AiStreamRepository {
         // and fall through to the post-stream revival batch below.
         const unsubscribeWakeUp = subscribeWakeUpSignal(
           threadResultThreadId,
+          user,
+          logger,
           (payload) => {
             logger.debug(
               "[WakeUp] Signal received - queued for live-stream injection",

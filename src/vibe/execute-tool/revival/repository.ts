@@ -709,19 +709,24 @@ export class RevivalRepository {
 
             // Live stream: inject the wakeUp result directly into the running stream.
             if (isLive) {
-              const signaled = publishWakeUpSignal(effectiveThreadId, {
-                toolMessageId,
-                authorId:
-                  resolvedExisting?.authorId ?? existing?.authorId ?? null,
-                originalSequenceId: existing?.sequenceId ?? null,
-                originalToolCall: toolCall,
-                wakeUpResult: wakeUpResultObj ?? undefined,
-                wakeUpStatus,
-                resolvedModel,
-                resolvedSkill,
-                leafMessageId: leafMessageId ?? undefined,
-                favoriteId: revivalFavoriteId,
-              });
+              const signaled = await publishWakeUpSignal(
+                effectiveThreadId,
+                {
+                  toolMessageId,
+                  authorId:
+                    resolvedExisting?.authorId ?? existing?.authorId ?? null,
+                  originalSequenceId: existing?.sequenceId ?? null,
+                  originalToolCall: toolCall,
+                  wakeUpResult: wakeUpResultObj ?? undefined,
+                  wakeUpStatus,
+                  resolvedModel,
+                  resolvedSkill,
+                  leafMessageId: leafMessageId ?? undefined,
+                  favoriteId: revivalFavoriteId,
+                },
+                user,
+                logger,
+              );
 
               if (signaled) {
                 logger.debug(
@@ -736,7 +741,7 @@ export class RevivalRepository {
               }
 
               logger.debug(
-                "[Revival] wakeUp - isLive but no handler (stream just ended), falling through to dead-stream revival",
+                "[Revival] wakeUp - isLive but no live stream took it (ended, or no ack), falling through to dead-stream revival",
                 { threadId: effectiveThreadId, toolMessageId },
               );
             }
