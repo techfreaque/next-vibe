@@ -268,7 +268,9 @@ it("supplies the exact stored reference for each attached image on the Qwen tool
       { type: "image", image: expect.stringContaining(png) },
       {
         type: "text",
-        text: expect.stringContaining("Do not construct /uploads/<filename>"),
+        // An inline image without a stored file has no link: the model is
+        // told not to invent one (24150230e1, prod TdbQIKsST0hZmhOs).
+        text: expect.stringContaining("This image has no link"),
       },
       { type: "image", image: expect.stringContaining(png) },
     ],
