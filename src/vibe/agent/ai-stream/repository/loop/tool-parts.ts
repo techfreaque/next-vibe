@@ -1814,11 +1814,17 @@ async function executeFallbackTool(
       // A tool name the catalog does not know is the same kind of mistake:
       // the result names tool-help, and the model reads it on its next step.
       // Prod 2026-12-18 XUwrUQfnqxm3WfFy: UncensoredLM called "upload".
+      // A cortex-edit whose find text or path is not in the file is the
+      // model's argument too: the 404 names cortex-read / cortex-list and the
+      // model recovers on its next step, as a native call's result does
+      // (prod 2026-12-19 ZpeG6iNbnrRoR8it: read, then the edit succeeded).
       const argumentRefusal =
         result.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey ||
         result.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
-        failureSource?.denialCode === "tool-route-not-in-local-catalog";
+        failureSource?.denialCode === "tool-route-not-in-local-catalog" ||
+        failureSource?.denialCode === "cortex-edit-text-not-found" ||
+        failureSource?.denialCode === "cortex-edit-target-not-found";
       // A credit refusal its endpoint decided and recorded (route credit
       // precheck, media hold: the turn's own model hold stays reserved for
       // its next step) reaches the model the same way. Prod NfGuLa

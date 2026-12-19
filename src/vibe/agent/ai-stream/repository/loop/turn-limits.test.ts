@@ -1117,6 +1117,44 @@ it("counts an unknown tool name once the model's next request carried the catalo
   );
 });
 
+it("counts a cortex-edit find miss once the model's next request carried it", async () => {
+  // Prod 2026-12-19 ZpeG6iNbnrRoR8it: the find text was not in the file; the
+  // 404 told the model to read the file first, and its next edit succeeded.
+  const timing = new TurnTiming(performance.now());
+  const { loop } = makeToolLoop({
+    creditBalance: 100_000,
+    timing,
+    recording: [
+      {
+        toolName: "cortex-edit",
+        args: { path: "/memories/notes.md", find: "old", replace: "new" },
+      },
+    ],
+  });
+  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    withRouteFailureSource(
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      }),
+      "handler-result",
+      "cortex-edit-text-not-found",
+    ),
+  );
+  const warn = spyOn(loop.p.logger, "warn");
+  const info = spyOn(loop.p.logger, "info");
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
+    expect.objectContaining({ toolName: "cortex-edit", errorCode: 404 }),
+  );
+});
+
 it("counts a discovered tool's credit refusal once the model's next request carried it", async () => {
   // Prod NfGuLa (2026-12-08): the model's image call needed 1.7 credits while
   // the turn's own model hold kept the rest for its next step. The 402 is the

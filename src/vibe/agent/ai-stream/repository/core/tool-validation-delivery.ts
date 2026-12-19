@@ -135,8 +135,9 @@ export function wireToolValidationReceipts(
       // Argument refusals: schema validation, or a handler's bad request
       // (e.g. a reference image sent to a text-only image model), a tool
       // name the catalog does not know (invalid request, names tool-help),
-      // and the credits layer's refusal of a paid tool call. Only receipts
-      // the loop registered for the call are ever matched.
+      // the credits layer's refusal of a paid tool call, and a cortex-edit
+      // whose find text or path is not there (not found, names cortex-read).
+      // Only receipts the loop registered for the call are ever matched.
       if (
         error?.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
@@ -144,7 +145,8 @@ export function wireToolValidationReceipts(
         error?.errorType.errorKey ===
           ErrorResponseTypes.INVALID_REQUEST_ERROR.errorKey ||
         error?.errorType.errorKey ===
-          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey ||
+        error?.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey
       ) {
         receipts.push(toolValidationReceipt(id, "result", error.message));
       }
