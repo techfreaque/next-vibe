@@ -15,9 +15,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
-import trackingEndpoints from "./definition";
+import { sendEngagement } from "./send-engagement";
 
 const WALL_ENGAGEMENT = {
   credits: EngagementTypes.CREDIT_WALL,
@@ -35,31 +34,36 @@ export function sendWallBeacon(params: {
   prompt?: "select" | "send";
 }): void {
   const { wall, model, user, locale, logger, prompt } = params;
-  void (async (): Promise<void> => {
-    const result = await apiClient.mutate(
-      trackingEndpoints.POST,
-      logger,
-      user,
-      {
-        engagementType: WALL_ENGAGEMENT[wall],
-        metadata: {
-          url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
-          customData: {
-            model,
-            who: user.isPublic ? "guest" : "account",
-            via: "client",
-            ...(prompt ? { prompt } : {}),
-          },
+  void sendEngagement({
+    requestData: {
+      engagementType: WALL_ENGAGEMENT[wall],
+      metadata: {
+        url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
+        customData: {
+          model,
+          who: user.isPublic ? "guest" : "account",
+          via: "client",
+          ...(prompt ? { prompt } : {}),
         },
       },
-      undefined,
-      locale,
-    );
-    if (!result.success) {
+    },
+    user,
+    locale,
+    logger,
+  })
+    .then((notRecorded) => {
+      if (notRecorded) {
+        logger.debug("Wall beacon not recorded", {
+          wall,
+          error: notRecorded.message,
+        });
+      }
+      return undefined;
+    })
+    .catch((error: Error) => {
       logger.debug("Wall beacon not recorded", {
         wall,
-        error: parseError(result).message,
+        error: parseError(error).message,
       });
-    }
-  })();
+    });
 }

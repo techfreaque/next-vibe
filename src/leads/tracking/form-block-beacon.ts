@@ -18,9 +18,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
-import trackingEndpoints from "./definition";
+import { sendEngagement } from "./send-engagement";
 
 export interface FormBlockEvent {
   /** "user/public/signup/POST" */
@@ -51,40 +50,41 @@ export function sendFormBlockBeacon(params: {
   if (!user.leadId) {
     return;
   }
-  void (async (): Promise<void> => {
-    const result = await apiClient.mutate(
-      trackingEndpoints.POST,
-      logger,
-      user,
-      {
-        engagementType: EngagementTypes.FORM_BLOCKED,
-        metadata: {
-          url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
-          customData: {
-            endpoint: event.endpoint,
-            field: event.field ?? "",
-            rule: event.rule ?? "",
-            rules: event.rules.slice(0, 400),
-            feedback: event.feedback,
-            consecutive: event.consecutive,
-            activation: event.activation ?? "",
-            who: user.isPublic ? "guest" : "account",
-          },
+  void sendEngagement({
+    requestData: {
+      engagementType: EngagementTypes.FORM_BLOCKED,
+      metadata: {
+        url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
+        customData: {
+          endpoint: event.endpoint,
+          field: event.field ?? "",
+          rule: event.rule ?? "",
+          rules: event.rules.slice(0, 400),
+          feedback: event.feedback,
+          consecutive: event.consecutive,
+          activation: event.activation ?? "",
+          who: user.isPublic ? "guest" : "account",
         },
       },
-      undefined,
-      locale,
-    );
-    if (!result.success) {
+    },
+    user,
+    locale,
+    logger,
+  })
+    .then((notRecorded) => {
+      if (notRecorded) {
+        logger.warn("Form block beacon not recorded", {
+          endpoint: event.endpoint,
+          error: notRecorded.message,
+          requestId: notRecorded.requestId,
+        });
+      }
+      return undefined;
+    })
+    .catch((error: Error) => {
       logger.warn("Form block beacon not recorded", {
         endpoint: event.endpoint,
-        error: parseError(result).message,
+        error: parseError(error).message,
       });
-    }
-  })().catch((error: Error) => {
-    logger.warn("Form block beacon not recorded", {
-      endpoint: event.endpoint,
-      error: parseError(error).message,
     });
-  });
 }
