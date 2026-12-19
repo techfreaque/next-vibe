@@ -555,21 +555,32 @@ export async function runAutoQueueBranch(params: {
           role: ChatMessageRole.USER,
           content: data.content,
           parentId,
-          metadata: {
-            isQueued: true,
-            // The files are stored: replaces the blob previews and ends
-            // the bubble's upload state (false overrides the cached true).
-            ...(extraMetadata.attachments && {
-              attachments: extraMetadata.attachments,
-              isUploadingAttachments: false,
-            }),
-          },
+          metadata: { isQueued: true },
           authorName,
           authorId: userId ?? null,
         }),
       ],
     },
   });
+
+  // The files are stored: swap the bubble's blob previews for them and end
+  // its upload state. files-uploaded replaces the attachments list;
+  // message-created merges arrays, which showed every image twice.
+  if (extraMetadata.attachments) {
+    wsEmit("files-uploaded", {
+      responseData: {
+        messages: [
+          {
+            id: data.userMessageId,
+            metadata: {
+              isUploadingAttachments: false,
+              attachments: extraMetadata.attachments,
+            },
+          },
+        ],
+      },
+    });
+  }
 
   // Register in-memory so the running stream's prepareStep can inject this
   // message as the next user turn without ending and restarting the stream.
