@@ -657,7 +657,7 @@ export class PlanMoveNoticeRepository {
             eq(subscriptions.providerSubscriptionId, recipient.subscriptionId),
           ),
         )
-        .for("update")
+        .for("no key update")
         .limit(1);
       if (
         !current ||

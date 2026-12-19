@@ -47,7 +47,7 @@ export async function enqueueBackgroundSchedule(
           eq(cronTasks.enabled, true),
         ),
       )
-      .for("update");
+      .for("no key update");
     if (!row || !isBackgroundScheduleDue(row, now, logger)) {
       return "skipped";
     }

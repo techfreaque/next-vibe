@@ -1840,7 +1840,7 @@ export class SubscriptionRepository {
           .select({ id: users.id })
           .from(users)
           .where(eq(users.id, userId))
-          .for("update");
+          .for("no key update");
         const [current] = await tx
           .select({
             status: subscriptions.status,

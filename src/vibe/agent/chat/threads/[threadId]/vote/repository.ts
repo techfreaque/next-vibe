@@ -125,7 +125,7 @@ export class ThreadVoteRepository {
           .select({ id: chatThreads.id })
           .from(chatThreads)
           .where(eq(chatThreads.id, threadId))
-          .for("update");
+          .for("no key update");
         if (!locked) {
           return notFound;
         }

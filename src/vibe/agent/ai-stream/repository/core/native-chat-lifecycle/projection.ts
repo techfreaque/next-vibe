@@ -70,7 +70,7 @@ export async function projectNativeRecord(params: {
       .select({ state: chatThreads.streamingState })
       .from(chatThreads)
       .where(nativeClaimGuard(fence))
-      .for("update");
+      .for("no key update");
     if (!active) {
       return null;
     }

@@ -126,7 +126,7 @@ export class BackgroundAgentSetupRepository {
           .select({ id: users.id })
           .from(users)
           .where(eq(users.id, user.id))
-          .for("update");
+          .for("no key update");
         if (!owner) {
           return notFound;
         }
@@ -261,7 +261,7 @@ export class BackgroundAgentSetupRepository {
                 eq(cronTasks.targetInstance, instanceId),
               ),
             )
-            .for("update");
+            .for("no key update");
           if (!existing || existing.taskInput.threadId !== thread.id) {
             return notFound;
           }

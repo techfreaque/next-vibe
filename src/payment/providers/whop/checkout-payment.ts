@@ -67,7 +67,7 @@ export async function claimWhopCheckoutPayment(params: {
         ),
       )
       .limit(1)
-      .for("update");
+      .for("no key update");
     if (!checkout?.userId || checkout.deletedUserRef) {
       return null;
     }
@@ -80,7 +80,7 @@ export async function claimWhopCheckoutPayment(params: {
       .from(paymentTransactions)
       .where(whopPaymentMatches(paymentId))
       .limit(1)
-      .for("update");
+      .for("no key update");
     if (existing?.id === checkout.id) {
       return {
         transaction: checkout,

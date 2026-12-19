@@ -113,7 +113,7 @@ export class PublicBanRepository {
           .select({ email: users.email })
           .from(users)
           .where(eq(users.id, data.accountId))
-          .for("update");
+          .for("no key update");
         if (!account) {
           return fail({
             message: t("errors.notFound"),

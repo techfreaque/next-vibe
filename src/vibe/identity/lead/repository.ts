@@ -1241,7 +1241,7 @@ export class LeadsRepository {
             .from(leads)
             .where(eq(leads.id, leadId))
             .limit(1)
-            .for("update");
+            .for("no key update");
 
           if (!existingLead) {
             return fail({

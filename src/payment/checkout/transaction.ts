@@ -24,7 +24,7 @@ export async function ensureCheckoutTransaction(
       .select({ id: users.id })
       .from(users)
       .where(eq(users.id, input.userId))
-      .for("update");
+      .for("no key update");
     const [existing] = await tx
       .select()
       .from(paymentTransactions)

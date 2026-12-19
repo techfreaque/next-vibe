@@ -36,7 +36,7 @@ export async function setManualIdCheck(
         .select({ id: users.id })
         .from(users)
         .where(eq(users.id, data.userId))
-        .for("update");
+        .for("no key update");
       if (!account) {
         return fail({
           message: t("errors.missing"),

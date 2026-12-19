@@ -142,7 +142,7 @@ export class PaymentClawbackRepository {
               .select()
               .from(creditWallets)
               .where(eq(creditWallets.id, walletId))
-              .for("update")
+              .for("no key update")
               .limit(1);
             if (!wallet) {
               return {
@@ -375,7 +375,7 @@ export class PaymentClawbackRepository {
           .select()
           .from(creditWallets)
           .where(eq(creditWallets.id, walletId))
-          .for("update")
+          .for("no key update")
           .limit(1);
         if (!wallet) {
           return 0;

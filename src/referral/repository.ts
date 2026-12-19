@@ -957,7 +957,7 @@ export class ReferralRepository {
               .select()
               .from(creditWallets)
               .where(eq(creditWallets.userId, locked.earnerUserId))
-              .for("update")
+              .for("no key update")
               .limit(1);
             if (!wallet) {
               return null;
@@ -1155,7 +1155,7 @@ export class ReferralRepository {
             .select()
             .from(creditWallets)
             .where(eq(creditWallets.userId, locked.earnerUserId))
-            .for("update")
+            .for("no key update")
             .limit(1);
           if (!wallet) {
             return {
@@ -1174,7 +1174,7 @@ export class ReferralRepository {
               ),
             )
             .orderBy(desc(creditPacks.createdAt))
-            .for("update");
+            .for("no key update");
 
           let toRecover = reduceBy;
           for (const pack of earnedPacks) {
@@ -1527,7 +1527,7 @@ export class ReferralRepository {
       .select({ id: creditWallets.id })
       .from(creditWallets)
       .where(eq(creditWallets.userId, userId))
-      .for("update")
+      .for("no key update")
       .limit(1);
     if (!wallet) {
       return null;

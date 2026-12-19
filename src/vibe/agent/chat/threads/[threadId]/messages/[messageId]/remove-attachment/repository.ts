@@ -94,7 +94,7 @@ export class RemoveAttachmentRepository {
           .select()
           .from(chatThreads)
           .where(eq(chatThreads.id, target.threadId))
-          .for("update");
+          .for("no key update");
         if (!locked) {
           return notFound;
         }
@@ -125,7 +125,7 @@ export class RemoveAttachmentRepository {
               eq(chatMessages.threadId, thread.id),
             ),
           )
-          .for("update");
+          .for("no key update");
         if (!message) {
           return notFound;
         }
@@ -199,7 +199,7 @@ export class RemoveAttachmentRepository {
                     sql`${chatMessages.metadata} ?| array['attachments', 'generatedMedia', 'compactedAttachments']`,
                   ),
                 )
-                .for("update");
+                .for("no key update");
         const removedAt = new Date();
         const makeTombstone = ({
           id,

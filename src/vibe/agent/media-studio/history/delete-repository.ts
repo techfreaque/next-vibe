@@ -144,7 +144,7 @@ export class MediaDeleteRepository {
           .from(chatMessages)
           .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
           .where(and(eq(chatMessages.id, id), chatFilter(user, undefined)))
-          .for("update");
+          .for("no key update");
         const toolCall = message?.metadata?.toolCall;
         const result = readStudioChatResult(toolCall);
         if (

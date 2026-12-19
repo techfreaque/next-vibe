@@ -380,7 +380,7 @@ async function finishNativeChat(params: {
       .select({ state: chatThreads.streamingState })
       .from(chatThreads)
       .where(nativeClaimGuard(fence))
-      .for("update");
+      .for("no key update");
     if (!current) {
       return null;
     }

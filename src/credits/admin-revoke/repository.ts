@@ -148,7 +148,7 @@ export class AdminRevokeCreditsRepository {
               })
               .from(creditWallets)
               .where(eq(creditWallets.id, wallet.id))
-              .for("update")
+              .for("no key update")
               .limit(1);
             if (!locked) {
               return { kind: "packNotFound" };

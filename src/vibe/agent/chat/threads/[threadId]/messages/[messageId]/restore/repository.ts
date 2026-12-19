@@ -67,7 +67,7 @@ export class RestoreMessageRepository {
             .select()
             .from(chatThreads)
             .where(eq(chatThreads.id, threadId))
-            .for("update");
+            .for("no key update");
           if (!thread || thread.rootFolderId !== DefaultFolderId.PUBLIC) {
             return fail({
               message: t("attachmentModeration.notFound"),
@@ -104,7 +104,7 @@ export class RestoreMessageRepository {
             .from(chatMessages)
             .where(inArray(chatMessages.id, linkedIds))
             .orderBy(chatMessages.id)
-            .for("update");
+            .for("no key update");
           const child = rows.find((row) => row.id === data.childId);
           const parent = rows.find((row) => row.id === parentId);
           if (

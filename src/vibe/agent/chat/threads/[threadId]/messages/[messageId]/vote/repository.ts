@@ -133,7 +133,7 @@ export class voteRepository {
           })
           .from(chatMessages)
           .where(messageScope)
-          .for("update");
+          .for("no key update");
         if (!message) {
           return withHttpFailureSource(
             logger,

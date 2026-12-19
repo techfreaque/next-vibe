@@ -57,7 +57,7 @@ export async function revokeFromPacksInTx(
     .select({ balance: creditWallets.balance })
     .from(creditWallets)
     .where(eq(creditWallets.id, walletId))
-    .for("update")
+    .for("no key update")
     .limit(1);
   const balanceBefore = wallet?.balance ?? 0;
 
@@ -74,7 +74,7 @@ export async function revokeFromPacksInTx(
       .where(
         and(eq(creditPacks.id, packId), eq(creditPacks.walletId, walletId)),
       )
-      .for("update")
+      .for("no key update")
       .limit(1);
     if (!pack || pack.remaining <= 0) {
       continue;

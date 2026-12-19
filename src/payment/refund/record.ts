@@ -108,7 +108,7 @@ export async function recordProviderRefund(
           })
           .from(paymentTransactions)
           .where(match)
-          .for("update")
+          .for("no key update")
           .limit(1)
       : [];
     if (!payment) {

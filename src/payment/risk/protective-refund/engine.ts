@@ -162,7 +162,7 @@ async function lockOwner(tx: Tx, userId: string): Promise<boolean> {
     .select({ id: users.id })
     .from(users)
     .where(eq(users.id, userId))
-    .for("update");
+    .for("no key update");
   return Boolean(user);
 }
 
@@ -377,7 +377,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
           inArray(subscriptions.status, ACTIVE),
         ),
       )
-      .for("update");
+      .for("no key update");
     if (
       scope.kind === "user" &&
       local &&

@@ -819,7 +819,7 @@ export class CreditRepository {
             .select()
             .from(creditWallets)
             .where(eq(creditWallets.id, pack.walletId))
-            .for("update")
+            .for("no key update")
             .limit(1);
 
           if (!wallet) {
@@ -1005,7 +1005,7 @@ export class CreditRepository {
                       .select()
                       .from(creditWallets)
                       .where(eq(creditWallets.id, pack.walletId))
-                      .for("update")
+                      .for("no key update")
                       .limit(1);
 
                     const [lockedPack] = await tx
@@ -1977,7 +1977,7 @@ export class CreditRepository {
         .from(creditWallets)
         .where(inArray(creditWallets.id, leadWalletIds));
       const wallets = lock
-        ? await walletsQuery.for("update")
+        ? await walletsQuery.for("no key update")
         : await walletsQuery;
       const periodTxs = await tx
         .select({
@@ -2216,7 +2216,7 @@ export class CreditRepository {
         .select({ freePeriodId: creditWallets.freePeriodId })
         .from(creditWallets)
         .where(eq(creditWallets.id, oldestLeadWallet.id))
-        .for("update")
+        .for("no key update")
         .limit(1);
 
       if (lockedOldest && lockedOldest.freePeriodId === newPeriodId) {
@@ -3013,7 +3013,7 @@ export class CreditRepository {
               .select({ id: creditWallets.id })
               .from(creditWallets)
               .where(eq(creditWallets.id, wallet.id))
-              .for("update");
+              .for("no key update");
             const existingId = await CreditRepository.findPackIdBySessionId(
               tx,
               sessionId,
@@ -3357,7 +3357,7 @@ export class CreditRepository {
       .from(creditWallets)
       .where(inArray(creditWallets.id, leadWalletIds));
     const freshLeadWallets = forUpdate
-      ? await walletQuery.for("update")
+      ? await walletQuery.for("no key update")
       : await walletQuery;
     const remainingInWallets = freshLeadWallets.reduce(
       (sum, w) => sum + w.freeCreditsRemaining,
@@ -4208,7 +4208,7 @@ export class CreditRepository {
             .select({ id: creditWallets.id })
             .from(creditWallets)
             .where(eq(creditWallets.id, pool.userWallet.id))
-            .for("update");
+            .for("no key update");
         }
         // After our own holds are consumed, every remaining hold belongs to
         // other work. An oversized model debit still settles partially, but
@@ -4412,7 +4412,7 @@ export class CreditRepository {
               .select()
               .from(creditWallets)
               .where(eq(creditWallets.id, wallet.id))
-              .for("update");
+              .for("no key update");
 
             if (!lockedWallet || lockedWallet.freeCreditsRemaining <= 0) {
               continue;
@@ -6105,7 +6105,7 @@ export class CreditRepository {
                 .select()
                 .from(creditWallets)
                 .where(eq(creditWallets.id, pack.walletId))
-                .for("update")
+                .for("no key update")
                 .limit(1);
 
               if (wallet) {
@@ -7398,7 +7398,7 @@ export class CreditRepository {
           .select()
           .from(creditWallets)
           .where(eq(creditWallets.userId, userId))
-          .for("update")
+          .for("no key update")
           .limit(1);
 
         if (!lockedWallet) {

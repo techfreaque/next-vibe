@@ -493,6 +493,22 @@ await db
   .where(eq(leads.id, leadId));
 ```
 
+### Row Locks
+
+Lock a row you are about to update with `FOR NO KEY UPDATE`, not `FOR UPDATE`:
+
+```typescript
+const [wallet] = await tx
+  .select()
+  .from(creditWallets)
+  .where(eq(creditWallets.id, walletId))
+  .for("no key update");
+```
+
+`FOR NO KEY UPDATE` still serializes every writer of that row. `FOR UPDATE` also blocks the `KEY SHARE` lock that every foreign-key check takes, so each insert that references the row (a link, a transaction row, a message) waits for your whole transaction. Example: on 2026-12-19, lead engagements held `FOR UPDATE` on a guest lead, which stalled same-IP `lead_lead_links` inserts by up to 1.5 s.
+
+Keep `FOR UPDATE` only when the transaction deletes the row, changes a unique key column (`leads.email`, `users.stripe_customer_id`, ...), or must keep new foreign-key edges out on purpose (guest media cleanup locks a lead component so no account can link to it during the cleanup). In each of those cases, add a comment saying which one applies.
+
 ### Delete Operations
 
 ```typescript

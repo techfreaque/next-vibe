@@ -87,7 +87,7 @@ export async function recordNowPaymentsPayment(
         ),
       )
       .limit(1)
-      .for("update");
+      .for("no key update");
     if (!row) {
       return false;
     }

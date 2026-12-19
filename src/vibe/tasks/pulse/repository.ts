@@ -473,7 +473,7 @@ export class PulseHealthRepository {
                   eq(cronTasksTable.enabled, true),
                 ),
               )
-              .for("update", { skipLocked: true })
+              .for("no key update", { skipLocked: true })
               .limit(1);
 
             if (!row || !canClaimTask(row, now)) {

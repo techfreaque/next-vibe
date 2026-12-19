@@ -1635,7 +1635,7 @@ export class PaymentRepository {
           .select()
           .from(creditWallets)
           .where(eq(creditWallets.id, lockedPack.walletId))
-          .for("update")
+          .for("no key update")
           .limit(1);
 
         if (wallet) {

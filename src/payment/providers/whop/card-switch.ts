@@ -188,7 +188,7 @@ export async function claimWhopCardSwitch(
           eq(paymentTransactions.provider, PaymentProvider.WHOP),
         ),
       )
-      .for("update");
+      .for("no key update");
     const current = switchMetadata.safeParse(anchor?.metadata);
     if (!current.success || current.data.cardSwitchAnchor !== anchorId) {
       return null;

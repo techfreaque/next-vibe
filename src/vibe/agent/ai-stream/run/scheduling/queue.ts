@@ -46,7 +46,7 @@ export async function persistBackgroundQueuedMessage(params: {
       })
       .from(chatThreads)
       .where(eq(chatThreads.id, params.threadId))
-      .for("update");
+      .for("no key update");
     if (!thread) {
       return { status: "conflict" };
     }

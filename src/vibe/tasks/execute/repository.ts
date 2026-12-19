@@ -120,7 +120,7 @@ export class TaskExecuteRepository {
             ),
           ),
         )
-        .for("update", { skipLocked: true })
+        .for("no key update", { skipLocked: true })
         .limit(1);
 
       if (!row) {

@@ -116,7 +116,7 @@ export class EndSubscriptionRepository {
           })
           .from(subscriptions)
           .where(eq(subscriptions.id, data.subscriptionId))
-          .for("update");
+          .for("no key update");
         if (!row) {
           return fail({
             message: t("errors.notFound"),

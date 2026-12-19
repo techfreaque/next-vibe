@@ -124,7 +124,7 @@ async function claimNextDelivery(instanceId: string): Promise<DeliveryClaim> {
         .select({ id: cronTasks.id })
         .from(cronTasks)
         .where(activeSchedule(delivery))
-        .for("update");
+        .for("no key update");
       if (!schedule) {
         return null;
       }

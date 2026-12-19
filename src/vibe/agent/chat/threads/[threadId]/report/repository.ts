@@ -165,7 +165,7 @@ export class ThreadReportRepository {
           })
           .from(chatThreads)
           .where(eq(chatThreads.id, threadId))
-          .for("update");
+          .for("no key update");
         if (
           !current ||
           current.status === ThreadStatus.DELETED ||

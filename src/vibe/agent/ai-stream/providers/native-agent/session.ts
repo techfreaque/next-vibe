@@ -73,7 +73,7 @@ export class NativeTurnSession {
         .select({ runId: chatThreads.streamingRunId })
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId))
-        .for("update");
+        .for("no key update");
       if (thread?.runId !== runId) {
         return null;
       }
@@ -193,7 +193,7 @@ export class NativeTurnSession {
           .select({ runId: chatThreads.streamingRunId })
           .from(chatThreads)
           .where(eq(chatThreads.id, threadId))
-          .for("update");
+          .for("no key update");
         if (thread?.runId !== runId) {
           return;
         }

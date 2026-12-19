@@ -117,7 +117,7 @@ export async function withholdNowPaymentsEvent(
             ),
           )
           .limit(1)
-          .for("update")
+          .for("no key update")
       : [];
     // Older callbacks may have no local checkout row. The customer in a
     // verified event comes from the order ID generated at invoice creation.

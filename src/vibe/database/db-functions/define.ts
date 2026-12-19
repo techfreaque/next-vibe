@@ -100,7 +100,7 @@ interface DbFunctionDef<
    * queries: (p) => ({
    *   wallets: db.select().from(creditWallets)
    *     .where(eq(creditWallets.userId, p.p_user_id))
-   *     .for("update"),
+   *     .for("no key update"),
    * })
    */
   queries: (p: PlaceholderProxy<TParams>) => TQueries;

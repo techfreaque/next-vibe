@@ -109,7 +109,7 @@ export async function claimBackgroundMainStream(params: {
           ),
         ),
       )
-      .for("update");
+      .for("no key update");
     if (!thread) {
       return occurrence ? "lost" : "unmanaged";
     }
