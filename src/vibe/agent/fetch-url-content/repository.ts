@@ -3481,9 +3481,17 @@ export class FetchUrlContentRepository {
         );
       }
 
+      // The site's server reset our robots.txt connection before any header
+      // (prod yM6fG744NllD3z5M 2026-12-19 15:08: a state government site,
+      // ECONNRESET after 10.5 s here and from outside, both scraper lanes
+      // silent until their deadlines) is the same evidence as silence: the
+      // site did not answer.
+      const robotsReset =
+        result.directLane?.outcome === "transport-error" &&
+        result.directLane.transportError?.code === "ECONNRESET";
       const robotsSilent =
-        result.directLane?.outcome === "deadline" &&
-        result.directLane.phase === "robots-request" &&
+        (result.directLane?.outcome === "deadline" || robotsReset) &&
+        result.directLane?.phase === "robots-request" &&
         result.directLane.robotsHeadersReceived === 0 &&
         result.directLane.robotsUrlChecks?.lastDnsOutcome === "resolved";
       if (
@@ -3515,7 +3523,9 @@ export class FetchUrlContentRepository {
         recordLaneTiming(undefined, undefined);
         return success(
           {
-            message: t("get.errors.target.network.timeout"),
+            message: robotsReset
+              ? t("get.errors.target.network.reset")
+              : t("get.errors.target.network.timeout"),
             content: "",
             fetchedUrl: url,
             timeElapsed: Date.now() - startedAt,

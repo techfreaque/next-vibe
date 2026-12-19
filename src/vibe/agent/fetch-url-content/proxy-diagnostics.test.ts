@@ -531,6 +531,12 @@ it.each([
     refusal: true,
   },
   {
+    name: "the site reset our robots.txt connection and both scraper lanes got no answer (prod yM6fG744 15:08)",
+    request: { failureStage: "proxy-headers" as const, deadlineFired: true },
+    refusal: true,
+    reset: true,
+  },
+  {
     name: "the request lane got a supplier error",
     request: {
       failureStage: "proxy-status" as const,
@@ -542,7 +548,7 @@ it.each([
   },
 ])(
   "a robots.txt silent to our lane after scraper lanes ran: site unreachable when $name (prod yM6fG744NllD3z5M libgen 12:36)",
-  async ({ request, refusal }) => {
+  async ({ request, refusal, reset }) => {
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
@@ -568,7 +574,10 @@ it.each([
         { ...attempt, mode: "request", elapsedMs: 25_002, ...request },
       ],
       directLane: {
-        outcome: "deadline",
+        outcome: reset ? "transport-error" : "deadline",
+        ...(reset && {
+          transportError: { name: "TypeError", code: "ECONNRESET" },
+        }),
         phase: "robots-request",
         elapsedMs: 25_001,
         deadlineMs: 25_000,
@@ -594,7 +603,13 @@ it.each([
         expect(result).toMatchObject({
           success: true,
           isErrorResponse: true,
-          data: { message: t("get.errors.target.network.timeout") },
+          data: {
+            message: t(
+              reset
+                ? "get.errors.target.network.reset"
+                : "get.errors.target.network.timeout",
+            ),
+          },
         });
         expect(error).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
