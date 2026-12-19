@@ -219,6 +219,24 @@ const CHROME_IOS_TRANSLATOR_RECURSION = new RegExp(
 const TRANSLATOR_PROPERTY_ERROR =
   "undefined is not an object (evaluating 'a.L')";
 
+/**
+ * The Google Translate element's short coded rejection: `Error: Ma` (its
+ * translateHtml request failed) or `Error: Na`, raised from three minified
+ * frames (`@ / Ei@ / @`). Chrome for iOS reports the frames with the
+ * document URL; the Google app for iOS reports them unlocated (prod
+ * ryE7AyVewiMC6493 12-19, cross-realm Error on a translated-ltr page).
+ * Our bundles never throw these codes.
+ */
+export function isGoogleTranslateShortRejection(
+  message: string,
+  stack: string,
+): boolean {
+  return (
+    (message === "Error: Na" || message === "Error: Ma") &&
+    CHROME_IOS_TRANSLATOR_SHORT_REJECTION.test(stack)
+  );
+}
+
 export function isChromeIosTranslationMessage(message: string): boolean {
   return (
     message === "ra" ||
@@ -339,8 +357,7 @@ function chromeIosTranslationFailure(
     ((input.message === TRANSLATOR_PROPERTY_ERROR ||
       input.message === `TypeError: ${TRANSLATOR_PROPERTY_ERROR}`) &&
       CHROME_IOS_TRANSLATOR_REJECTION.test(stack)) ||
-    ((input.message === "Error: Na" || input.message === "Error: Ma") &&
-      CHROME_IOS_TRANSLATOR_SHORT_REJECTION.test(stack)) ||
+    isGoogleTranslateShortRejection(input.message, stack) ||
     (input.message === "Error: Ma`prod" &&
       CHROME_IOS_TRANSLATOR_NESTED_REJECTION.test(stack))
   ) {

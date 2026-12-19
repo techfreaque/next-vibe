@@ -693,6 +693,16 @@ describe("isTranslatorInjectedRejection", () => {
     expect(isTranslatorInjectedRejection({ stack, translatedClass: false, fontWrapperCount: 0 })).toBe(false);
     expect(isTranslatorInjectedRejection({ stack: `${stack}\nf@${origin}${asset}:1:2`, translatedClass: true, fontWrapperCount: 4 })).toBe(false);
   });
+
+  it("matches the Google app's unlocated translate-element rejection only on a translated page (prod ryE7AyVewiMC6493)", () => {
+    const unlocated = "@\nEi@\n@";
+    expect(isTranslatorInjectedRejection({ stack: unlocated, translatedClass: true, fontWrapperCount: 0, summary: "Error: Ma" })).toBe(true);
+    expect(isTranslatorInjectedRejection({ stack: unlocated, translatedClass: true, fontWrapperCount: 0, summary: "Error: Na" })).toBe(true);
+    // Untranslated page, another message or another shape stay errors.
+    expect(isTranslatorInjectedRejection({ stack: unlocated, translatedClass: false, fontWrapperCount: 0, summary: "Error: Ma" })).toBe(false);
+    expect(isTranslatorInjectedRejection({ stack: unlocated, translatedClass: true, fontWrapperCount: 0, summary: "Error: boom" })).toBe(false);
+    expect(isTranslatorInjectedRejection({ stack: "@\nEi@\n@\nf@\n@", translatedClass: true, fontWrapperCount: 0, summary: "Error: Ma" })).toBe(false);
+  });
 });
 
 describe("isForeignBrowserLanguage", () => {

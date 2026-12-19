@@ -92,6 +92,7 @@ import {
   FRIENDLY_IOS_INJECTED_GLOBAL,
   isChromeIosTranslationMessage,
   isForeignErrorSource,
+  isGoogleTranslateShortRejection,
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
   X_IOS_CONFIG_INJECTOR,
@@ -1143,9 +1144,19 @@ export function isTranslatorInjectedRejection(params: {
   stack: string | undefined;
   translatedClass: boolean;
   fontWrapperCount: number;
+  /** The rejection summary (`Error: Ma`, ...). */
+  summary?: string;
 }): boolean {
   if (!params.translatedClass && params.fontWrapperCount === 0) {
     return false;
+  }
+  // The Google app for iOS reports the translate element's frames without a
+  // location: no document frame to count, but its fixed code and shape.
+  if (
+    params.summary !== undefined &&
+    isGoogleTranslateShortRejection(params.summary, params.stack ?? "")
+  ) {
+    return true;
   }
   const evidence = browserStackEvidence(params.stack);
   return (
@@ -4851,6 +4862,7 @@ function handleUnhandledRejection(
         stack: details.reasonStack,
         translatedClass: dom.translatedClass,
         fontWrapperCount: dom.fontWrapperCount,
+        summary: details.summary,
       })
     ) {
       logger.info(OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION, {
