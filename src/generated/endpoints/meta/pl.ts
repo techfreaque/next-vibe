@@ -52325,7 +52325,7 @@ const chunk5: EndpointMeta[] = [
     title: "Edytuj plik",
     titleShort: "Edytuj plik",
     description:
-      "Zmień fragment pliku. Zawsze podaj path. Żeby zamienić tekst, użyj razem find i replace. Żeby zastąpić zakres wierszy, podaj startLine, endLine i newContent.",
+      "Zmień fragment pliku. Zawsze podaj path. Żeby zamienić tekst, użyj razem find i replace. Żeby zastąpić zakres wierszy, podaj startLine, endLine i newContent. Plik musi już istnieć; nowy plik utworzysz przez cortex-write.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

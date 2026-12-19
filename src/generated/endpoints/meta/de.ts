@@ -52384,7 +52384,7 @@ const chunk5: EndpointMeta[] = [
     title: "Datei bearbeiten",
     titleShort: "Datei bearbeiten",
     description:
-      "Bearbeite einen Teil der Datei. Gib immer path an. Zum Ersetzen von Text brauchst du find und replace. Für einen Zeilenbereich brauchst du startLine, endLine und newContent.",
+      "Bearbeite einen Teil der Datei. Gib immer path an. Zum Ersetzen von Text brauchst du find und replace. Für einen Zeilenbereich brauchst du startLine, endLine und newContent. Die Datei muss schon existieren; neue Dateien legst du mit cortex-write an.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

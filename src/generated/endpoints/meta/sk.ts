@@ -52348,7 +52348,7 @@ const chunk5: EndpointMeta[] = [
     title: "Upraviť súbor",
     titleShort: "Upraviť súbor",
     description:
-      "Uprav časť súboru. Vždy uveď path. Pri nahrádzaní textu použi find a replace spolu. Pri nahrádzaní rozsahu riadkov uveď startLine, endLine a newContent.",
+      "Uprav časť súboru. Vždy uveď path. Pri nahrádzaní textu použi find a replace spolu. Pri nahrádzaní rozsahu riadkov uveď startLine, endLine a newContent. Súbor už musí existovať; nový súbor vytvoríš cez cortex-write.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
