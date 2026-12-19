@@ -32,7 +32,10 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../logger/page-build-header";
-import { userAgentFamily } from "../../logger/request-diagnostics";
+import {
+  userAgentFamily,
+  userAgentProduct,
+} from "../../logger/request-diagnostics";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
@@ -340,6 +343,22 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           hasRequestId: callerRequestId !== null,
           csrfCallerContext: {
             client: userAgentFamily(request.headers.get("user-agent")),
+            // Names software the family table does not know ("other-mobile"
+            // gave no clue in prod -wwL0Mnd-Wo2Gscw 2026-12-19: client-log
+            // POSTs from our page build with no Origin, no fetch metadata
+            // and a foreign Referer).
+            userAgentProduct: userAgentProduct(
+              request.headers.get("user-agent"),
+            ),
+            // Host of a foreign Referer only (no path or query): tells a
+            // proxy, translator or mirror serving our page from its origin.
+            foreignRefererHost:
+              parsedReferer &&
+              !refererFromApp &&
+              (parsedReferer.protocol === "https:" ||
+                parsedReferer.protocol === "http:")
+                ? parsedReferer.hostname.slice(0, 100)
+                : null,
             refererPage,
             requestIdHeader:
               callerRequestId === null

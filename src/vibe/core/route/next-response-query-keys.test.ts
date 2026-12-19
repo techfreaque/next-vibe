@@ -635,6 +635,9 @@ it.each([
           csrfClientReportedCookieReadable: reported,
           csrfCallerContext: {
             client: "chrome",
+            userAgentProduct: "Mozilla",
+            // Same-origin referer: no host recorded.
+            foreignRefererHost: null,
             refererPage: "threads",
             requestIdHeader: "malformed",
           },
