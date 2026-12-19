@@ -817,6 +817,25 @@ function isOptionalInputMediaTool(toolName: string): boolean {
   );
 }
 
+const QUOTE_PAIRS: Readonly<Record<string, string>> = {
+  "`": "`",
+  '"': '"',
+  "'": "'",
+  "<": ">",
+  "(": ")",
+};
+
+/** A reference wrapped in one pair of quotes, backticks or brackets, unwrapped. */
+function unwrapQuotedReference(value: string): string {
+  const trimmed = value.trim();
+  const close = QUOTE_PAIRS[trimmed.charAt(0)];
+  if (!close || trimmed.length < 3 || !trimmed.endsWith(close)) {
+    return value;
+  }
+  const inner = trimmed.slice(1, -1).trim();
+  return inner.length > 0 && !/\s/.test(inner) ? inner : value;
+}
+
 /**
  * `schemaFields` null: the target of an execute-tool envelope, whose schema
  * this module does not load. The aliases are curated per tool, so the rename
@@ -834,6 +853,16 @@ export function renameToolFieldAliases(
     result["inputMediaUrl"] === null
   ) {
     result = without(result, "inputMediaUrl");
+  }
+  const mediaUrl = result["inputMediaUrl"];
+  if (
+    isOptionalInputMediaTool(toolName) &&
+    typeof mediaUrl === "string" &&
+    unwrapQuotedReference(mediaUrl) !== mediaUrl
+  ) {
+    // uncensored-lm quoted the link (prod 2026-12-19 0XaqUIPL: format
+    // wrapped-text) and was told a file name is not a link.
+    result = { ...result, inputMediaUrl: unwrapQuotedReference(mediaUrl) };
   }
   const tool = Object.keys(TOOL_FIELD_ALIASES).find(
     (name) => toolName === name || toolName.endsWith(`__${name}`),

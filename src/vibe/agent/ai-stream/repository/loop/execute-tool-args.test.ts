@@ -303,6 +303,29 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("unwraps a quoted image reference", () => {
+    for (const wrapped of [
+      "`https://a.example/cat.png`",
+      '"https://a.example/cat.png"',
+      "<https://a.example/cat.png>",
+    ]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "generate_image",
+          input: { prompt: "A cat", inputMediaUrl: wrapped },
+        }),
+      ).toEqual({
+        toolName: "generate_image",
+        input: { prompt: "A cat", inputMediaUrl: "https://a.example/cat.png" },
+      });
+    }
+    const prose = {
+      toolName: "generate_image",
+      input: { prompt: "A cat", inputMediaUrl: '"the cat picture"' },
+    };
+    expect(normalizeExecuteToolArgs(prose)).toEqual(prose);
+  });
+
   it("drops a second input level around a named target's fields", () => {
     expect(
       normalizeExecuteToolArgs({
