@@ -1,5 +1,15 @@
 /* eslint-disable oxlint-plugin-jsx-capitalization/jsx-capitalization */
-export const dynamic = "force-dynamic";
+/**
+ * Site chrome (navbar + footer) for the story and model pages.
+ *
+ * No route config here on purpose: a layout's `dynamic` applies to every page
+ * below it, and Next lets a "force-static" anywhere in the tree blank
+ * cookies() for the whole render (a static layout would sign every visitor
+ * out of the dynamic home page). Each page opts in itself: static/ISR pages
+ * export `dynamic = "force-static"` and render as a leadless guest; the chrome
+ * then resolves the visitor on the client (site-session.tsx). Pages that read
+ * the visitor on the server stay dynamic.
+ */
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
@@ -16,10 +26,13 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import { Main } from "next-vibe/ui/components/main";
 import { PageLayout } from "next-vibe/ui/components/page-layout";
+import { cookies } from "next-vibe/ui/lib/headers";
 import type { JSX, ReactNode } from "react";
 
 import Footer from "@/_pages/story/_components/footer";
 import { Navbar } from "@/_pages/story/_components/nav/navbar";
+import { SiteSessionProvider } from "@/_pages/story/_components/site-session";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-status-provider";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
@@ -37,6 +50,10 @@ export interface SiteLayoutData {
   userProfile: StandardUserType | undefined;
   hasSubscription: boolean;
   totalModelCount: number;
+  /** Model count an admin sees (for a session resolved on the client). */
+  adminModelCount: number;
+  /** Rendered without the visitor (static/ISR page): resolve on the client. */
+  resolveOnClient: boolean;
   projectUrl: string;
   /** Visitor's own newsletter status, so footer promos render right on SSR */
   newsletterStatus: StatusGetResponseOutput | undefined;
@@ -53,12 +70,23 @@ export async function tanstackLoader({
   const { locale } = await params;
   const logger = createEndpointLogger(false, locale);
 
+  // No session and no lead cookie: a static page's one render for everyone
+  // (cookies() is empty there), or a crawler/leadless document. Render the
+  // leadless guest without any identity lookup, so a cached render never
+  // creates a lead; the client resolves the real visitor.
+  const jar = await cookies();
+  const resolveOnClient =
+    !jar.get(AUTH_TOKEN_COOKIE_NAME)?.value &&
+    !jar.get(LEAD_ID_COOKIE_NAME)?.value;
+
   const [user, envAvailability] = await Promise.all([
-    AuthRepository.getAuthMinimalUser(
-      [UserRole.PUBLIC, UserRole.CUSTOMER],
-      { platform: Platform.NEXT_PAGE, locale },
-      logger,
-    ),
+    resolveOnClient
+      ? AuthRepository.anonymousPublicUser()
+      : AuthRepository.getAuthMinimalUser(
+          [UserRole.PUBLIC, UserRole.CUSTOMER],
+          { platform: Platform.NEXT_PAGE, locale },
+          logger,
+        ),
     getEnvAvailability(),
   ]);
 
@@ -105,6 +133,8 @@ export async function tanstackLoader({
     userProfile,
     hasSubscription,
     totalModelCount,
+    adminModelCount: getAvailableChatModelCount(true, envAvailability),
+    resolveOnClient,
     projectUrl: coreClientEnv.NEXT_PUBLIC_PROJECT_URL,
     newsletterStatus,
   };
@@ -116,39 +146,54 @@ export function TanstackPage({
   userProfile,
   hasSubscription,
   totalModelCount,
+  adminModelCount,
+  resolveOnClient,
   projectUrl,
   newsletterStatus,
   hideNewsletter,
   children,
 }: SiteLayoutData): JSX.Element {
   return (
-    <NewsletterStatusProvider status={newsletterStatus}>
-      <PageLayout scrollable={true}>
-        <Main className="min-h-screen ">
-          <Navbar
-            user={user}
-            userProfile={userProfile}
-            locale={locale}
-            hasSubscription={hasSubscription}
-            navigationItems={navItems}
-            totalModelCount={totalModelCount}
-          />
-          {children}
-          <Div id={SITE_FOOTER_ID}>
-            <Footer
-              locale={locale}
-              projectUrl={projectUrl}
-              totalModelCount={totalModelCount}
-              isPublic={user.isPublic}
+    <SiteSessionProvider
+      locale={locale}
+      user={user}
+      userProfile={userProfile}
+      totalModelCount={totalModelCount}
+      adminModelCount={adminModelCount}
+      resolveOnClient={resolveOnClient}
+    >
+      <NewsletterStatusProvider
+        status={newsletterStatus}
+        verifyOnClient={resolveOnClient}
+      >
+        <PageLayout scrollable={true}>
+          <Main className="min-h-screen ">
+            <Navbar
               user={user}
-              userEmail={userProfile?.email}
-              newsletterStatus={newsletterStatus}
-              hideNewsletter={hideNewsletter}
+              userProfile={userProfile}
+              locale={locale}
+              hasSubscription={hasSubscription}
+              navigationItems={navItems}
+              totalModelCount={totalModelCount}
             />
-          </Div>
-        </Main>
-      </PageLayout>
-    </NewsletterStatusProvider>
+            {children}
+            <Div id={SITE_FOOTER_ID}>
+              <Footer
+                locale={locale}
+                projectUrl={projectUrl}
+                totalModelCount={totalModelCount}
+                adminModelCount={adminModelCount}
+                isPublic={user.isPublic}
+                user={user}
+                userEmail={userProfile?.email}
+                newsletterStatus={newsletterStatus}
+                hideNewsletter={hideNewsletter}
+              />
+            </Div>
+          </Main>
+        </PageLayout>
+      </NewsletterStatusProvider>
+    </SiteSessionProvider>
   );
 }
 

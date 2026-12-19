@@ -34,8 +34,6 @@ import type React from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
-import { NewsletterPromoGate } from "@/newsletter/_components/newsletter-promo-gate";
-import { NewsletterSubscribeInline } from "@/newsletter/_components/newsletter-subscribe-inline";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 
 import { Logo } from "../../_components/logo";
@@ -45,12 +43,20 @@ import { scopedTranslation as investTranslation } from "../invest/i18n";
 import { scopedTranslation as securityTranslation } from "../security/i18n";
 import { scopedTranslation as faqTranslation } from "../uncensored-ai-faq/i18n";
 import { FeaturedOn } from "./featured-on";
+import {
+  FooterAccountLink,
+  FooterNewsletterForm,
+  FooterNewsletterGate,
+} from "./footer-session";
 import { scopedTranslation } from "./i18n";
+import { SiteModelCountText } from "./site-session";
 
 interface FooterProps {
   locale: CountryLanguage;
   projectUrl: string;
   totalModelCount: number;
+  /** Model count an admin sees (static pages resolve admins on the client). */
+  adminModelCount?: number;
   isPublic: boolean;
   user: JwtPayloadType;
   userEmail: string | undefined;
@@ -70,6 +76,7 @@ const Footer: React.FC<FooterProps> = ({
   locale,
   projectUrl,
   totalModelCount,
+  adminModelCount,
   isPublic,
   user,
   userEmail,
@@ -90,7 +97,7 @@ const Footer: React.FC<FooterProps> = ({
         {/* Newsletter capture on every non-home story page. The whole card
             drops for confirmed subscribers; pending shows "check your inbox". */}
         {!hideNewsletter && (
-          <NewsletterPromoGate
+          <FooterNewsletterGate
             locale={locale}
             user={user}
             initialStatus={newsletterStatus}
@@ -105,16 +112,15 @@ const Footer: React.FC<FooterProps> = ({
                 </P>
               </Div>
               <Div className="w-full md:max-w-md">
-                <NewsletterSubscribeInline
+                <FooterNewsletterForm
                   locale={locale}
                   user={user}
                   userEmail={userEmail}
-                  variant="compact"
                   initialStatus={newsletterStatus}
                 />
               </Div>
             </Div>
-          </NewsletterPromoGate>
+          </FooterNewsletterGate>
         )}
 
         <Div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
@@ -122,14 +128,28 @@ const Footer: React.FC<FooterProps> = ({
           <Div className="lg:col-span-1 flex flex-col gap-4">
             <Logo locale={locale} pathName="/story" />
             <P className="text-sm text-muted-foreground max-w-xs">
-              {t("footer.tagline", {
-                modelCount: totalModelCount,
-              })}
+              <SiteModelCountText
+                text={t("footer.tagline", { modelCount: totalModelCount })}
+                adminText={
+                  adminModelCount === undefined
+                    ? undefined
+                    : t("footer.tagline", { modelCount: adminModelCount })
+                }
+              />
             </P>
             <P className="text-sm text-muted-foreground max-w-xs">
-              {t("footer.privacyTagline", {
-                modelCount: totalModelCount,
-              })}
+              <SiteModelCountText
+                text={t("footer.privacyTagline", {
+                  modelCount: totalModelCount,
+                })}
+                adminText={
+                  adminModelCount === undefined
+                    ? undefined
+                    : t("footer.privacyTagline", {
+                        modelCount: adminModelCount,
+                      })
+                }
+              />
             </P>
           </Div>
 
@@ -248,17 +268,15 @@ const Footer: React.FC<FooterProps> = ({
             </H3>
             <Ul className="flex flex-col gap-3 text-sm text-muted-foreground">
               <Li>
-                <Link
-                  href={
-                    isPublic
-                      ? `/${locale}/story#privacy`
-                      : `/${locale}/threads/private/new`
-                  }
+                <FooterAccountLink
+                  isPublic={isPublic}
+                  publicHref={`/${locale}/story#privacy`}
+                  privateHref={`/${locale}/threads/private/new`}
                   className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
                   <Folder className="h-4 w-4" />
                   {t("footer.product.privateChats")}
-                </Link>
+                </FooterAccountLink>
               </Li>
               <Li>
                 <Link
@@ -270,17 +288,15 @@ const Footer: React.FC<FooterProps> = ({
                 </Link>
               </Li>
               <Li>
-                <Link
-                  href={
-                    isPublic
-                      ? `/${locale}/story#privacy`
-                      : `/${locale}/threads/shared/new`
-                  }
+                <FooterAccountLink
+                  isPublic={isPublic}
+                  publicHref={`/${locale}/story#privacy`}
+                  privateHref={`/${locale}/threads/shared/new`}
                   className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
                   <Users className="h-4 w-4" />
                   {t("footer.product.sharedFolders")}
-                </Link>
+                </FooterAccountLink>
               </Li>
               <Li>
                 <Link

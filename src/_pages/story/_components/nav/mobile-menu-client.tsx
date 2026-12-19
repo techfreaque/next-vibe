@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ThemeToggleMobile } from "../../../_components/theme-toggle";
 import { scopedTranslation } from "../i18n";
 import { navLabelTranslation } from "../i18n/nav-labels";
+import { useSiteIsPublic } from "../site-session";
 import type { NavItemType } from "./nav-constants";
 
 interface MobileMenuClientProps {
@@ -64,8 +65,9 @@ function getBadgeClasses(variant: BadgeVariant | null): string {
 export function MobileMenuClient({
   locale,
   navigationItems,
-  isPublic,
+  isPublic: serverIsPublic,
 }: MobileMenuClientProps): JSX.Element {
+  const isPublic = useSiteIsPublic(serverIsPublic);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: navLabel } = navLabelTranslation.scopedT(locale);
   const [isMenuOpen, setIsMenuOpen] = useState(false);

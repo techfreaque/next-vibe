@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       locale: "Jazyk a oblasť",
       isActive: "Stav aktivity",
       emailVerified: "E-mail overený",
+      emailConfirmationDeferred: "Potvrdenie e-mailu zatiaľ netreba",
       pendingEmail: "E-mail čakajúci na potvrdenie",
       requireTwoFactor: "Vyžaduje sa dvojfaktorové overenie",
       marketingConsent: "Súhlas s marketingom",

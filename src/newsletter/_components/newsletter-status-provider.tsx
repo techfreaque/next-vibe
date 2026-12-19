@@ -10,18 +10,27 @@ import {
 
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 
+interface LayoutNewsletterStatus {
+  status: StatusGetResponseOutput | undefined;
+  /** `status` is the guest default of a page rendered once for everyone
+   *  (static/ISR): render it, then read the visitor's own status. */
+  verifyOnClient: boolean;
+}
+
 declare global {
-  var __vibeNewsletterStatusContext:
-    | Context<StatusGetResponseOutput | undefined>
+  var __vibeNewsletterLayoutStatusContext:
+    | Context<LayoutNewsletterStatus>
     | undefined;
 }
 
 // HMR-stable context (see logger-provider.tsx): a re-evaluated module must not
 // mint a new context while the mounted provider still holds the old one.
-const NewsletterStatusContext: Context<StatusGetResponseOutput | undefined> =
-  (globalThis.__vibeNewsletterStatusContext ??= createContext<
-    StatusGetResponseOutput | undefined
-  >(undefined));
+const NewsletterStatusContext: Context<LayoutNewsletterStatus> =
+  (globalThis.__vibeNewsletterLayoutStatusContext ??=
+    createContext<LayoutNewsletterStatus>({
+      status: undefined,
+      verifyOnClient: false,
+    }));
 
 /**
  * Hands the visitor's own newsletter status (loaded by the page layout on the
@@ -30,13 +39,15 @@ const NewsletterStatusContext: Context<StatusGetResponseOutput | undefined> =
  */
 export function NewsletterStatusProvider({
   status,
+  verifyOnClient = false,
   children,
 }: {
   status: StatusGetResponseOutput | undefined;
+  verifyOnClient?: boolean;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <NewsletterStatusContext.Provider value={status}>
+    <NewsletterStatusContext.Provider value={{ status, verifyOnClient }}>
       {children}
     </NewsletterStatusContext.Provider>
   );
@@ -46,5 +57,10 @@ export function NewsletterStatusProvider({
 export function useLayoutNewsletterStatus():
   | StatusGetResponseOutput
   | undefined {
-  return useContext(NewsletterStatusContext);
+  return useContext(NewsletterStatusContext).status;
+}
+
+/** True when the layout status is only the static guest default. */
+export function useLayoutNewsletterStatusNeedsVerify(): boolean {
+  return useContext(NewsletterStatusContext).verifyOnClient;
 }

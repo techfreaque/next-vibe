@@ -68,6 +68,7 @@ import {
 import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "azure-openai-alternatives";

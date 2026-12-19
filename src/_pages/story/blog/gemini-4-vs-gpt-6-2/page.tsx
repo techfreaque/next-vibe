@@ -66,6 +66,7 @@ import type { ComparePair } from "../uncensored-rows";
 import { loadComparePairs } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "gemini-4-vs-gpt-6-2";

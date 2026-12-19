@@ -14,11 +14,16 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import {
+  LEADLESS_DOCUMENT_META_NAME,
+  VERIFIED_CRAWLER_META_NAME,
+} from "next-vibe/platforms/web/middleware/public-document";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import {
   addDocumentListener,
   addWindowListener,
   getVisibilityState,
+  querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getCurrentPathname } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -71,7 +76,16 @@ export function WebVitalsReporter({
   const logger = useLogger();
 
   useEffect(() => {
-    if (!platform.isBrowser || Math.random() >= SAMPLE_RATE) {
+    if (
+      !platform.isBrowser ||
+      // A static page served to a verified crawler or as a leadless document
+      // (lead provisioning failed): a dynamic render would not mount this
+      // reporter at all. The head script adds these metas on cached pages.
+      querySelector(
+        `meta[name="${LEADLESS_DOCUMENT_META_NAME}"],meta[name="${VERIFIED_CRAWLER_META_NAME}"]`,
+      ) ||
+      Math.random() >= SAMPLE_RATE
+    ) {
       return undefined;
     }
 

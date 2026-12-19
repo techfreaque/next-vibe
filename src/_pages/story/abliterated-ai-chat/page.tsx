@@ -71,6 +71,7 @@ import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

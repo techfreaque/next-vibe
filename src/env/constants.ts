@@ -99,6 +99,12 @@ export const AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS =
  * In production there's only one port so no suffix is needed.
  */
 export const AUTH_TOKEN_COOKIE_NAME = `token${PORT_SUFFIX}`;
+/**
+ * Readable "a session cookie exists" hint (value "1"), kept in step with the
+ * HttpOnly auth cookie. Static pages read it before first paint to show the
+ * signed-in chrome; it grants nothing (see middleware/document-hints.ts).
+ */
+export const SESSION_HINT_COOKIE_NAME = `signed_in${PORT_SUFFIX}`;
 export const RESET_TOKEN_EXPIRY = 4; // hours
 
 /**

@@ -310,8 +310,10 @@ it("marks verified crawler HTML before starting browser telemetry", async () => 
   }
   const visitor = await tanstackLoader({ params });
   expect(visitor.verifiedCrawler).toBe(false);
+  // The document-hints head script names the meta (it adds it on cached
+  // pages from Server-Timing); a visitor's render must not emit the tag.
   expect(renderToStaticMarkup(TanstackPage(visitor))).not.toContain(
-    VERIFIED_CRAWLER_META_NAME,
+    `<meta name="${VERIFIED_CRAWLER_META_NAME}"`,
   );
 });
 

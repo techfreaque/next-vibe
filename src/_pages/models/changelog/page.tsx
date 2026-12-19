@@ -35,6 +35,7 @@ import { ModelChangelogList } from "../_shared/model-changelog-ui";
 import { formatNumber } from "../_shared/model-format";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

@@ -147,6 +147,8 @@ interface WebpackConfigShape {
 
 const nextConfig: NextConfig = {
   typedRoutes: true,
+  // LRU for the ISR page cache (see experimental.isrFlushToDisk).
+  cacheMaxMemorySize: 128 * 1024 * 1024,
   crossOrigin: "anonymous",
   productionBrowserSourceMaps: false,
   // `next dev` auto-writes AGENTS.md/CLAUDE.md with its own agent-rules block
@@ -179,6 +181,10 @@ const nextConfig: NextConfig = {
     // the number of pages a worker can prerender at once.
     cpus: 3,
     staticGenerationMaxConcurrency: 2,
+    // Static/ISR public pages (/models/*, /story/*) are cached per URL. In
+    // memory only (cacheMaxMemorySize, LRU): flushing to disk would let a
+    // crawl over every locale x model pair grow the container's disk.
+    isrFlushToDisk: false,
     // Release each compiler's heap before starting the next compiler.
     webpackBuildWorker: true,
     // Off: every entry loads on its first request. Preloading all 1209 page

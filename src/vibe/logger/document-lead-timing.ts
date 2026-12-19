@@ -1,4 +1,10 @@
 export const DOCUMENT_LEAD_TIMING_METRIC = "vibe-document-lead";
+/**
+ * Navigation Server-Timing on a verified crawler's document. Static pages are
+ * one HTML for everyone, so the root head script reads this (and the
+ * "degraded" document-lead state) to add the markers a dynamic render emits.
+ */
+export const VERIFIED_CRAWLER_TIMING_METRIC = "vibe-verified-crawler";
 export const DOCUMENT_LEAD_HEADER = "x-vibe-document-lead";
 export const GUEST_DOCUMENT_PROOF_TIMING_METRIC = "vibe-guest-document";
 export const GUEST_DOCUMENT_PROOF_HEADER = "x-vibe-guest-document";

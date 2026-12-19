@@ -91,6 +91,7 @@ import {
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "ai-roleplay-without-filter";

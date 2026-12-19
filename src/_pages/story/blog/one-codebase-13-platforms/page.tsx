@@ -31,6 +31,7 @@ import { Callout, Cta } from "../../_shared/marketing";
 import { scopedTranslation } from "./i18n";
 import { ROUTE_CODE } from "./snippets";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

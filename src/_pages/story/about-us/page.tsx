@@ -36,6 +36,7 @@ import {
 import { scopedTranslation } from "./i18n";
 
 // Revalidate every hour (ISR)
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

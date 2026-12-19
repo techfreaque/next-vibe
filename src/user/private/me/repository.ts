@@ -58,6 +58,7 @@ import {
   emailDomain,
   isDisposableEmail,
 } from "../../public/signup/email-identity";
+import { isSignupVerificationDeferred } from "../../public/signup/verification-deferred";
 import type {
   MeDeleteResponseOutput,
   MeGetResponseOutput,
@@ -250,6 +251,9 @@ export class UserProfileRepository {
         emailDeliveryFailed: userResponse.data.email
           ? await hasRecipientDeliveryFailure(userResponse.data.email)
           : false,
+        emailConfirmationDeferred:
+          !userResponse.data.emailVerified &&
+          isSignupVerificationDeferred(userResponse.data.email),
         skills,
       } as MeGetResponseOutput);
     } catch (error) {

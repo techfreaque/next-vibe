@@ -67,6 +67,7 @@ import { requireBlogPostLocale } from "../post-locale";
 import { blogPostSeoLocales } from "../posts-meta";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "seedream-uncensored-guide";

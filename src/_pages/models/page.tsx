@@ -60,6 +60,7 @@ import {
 import { scopedTranslation } from "./i18n";
 import { ModelsIndexClient } from "./page-client";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Media catalog tabs and the Studio tool each one maps to. */

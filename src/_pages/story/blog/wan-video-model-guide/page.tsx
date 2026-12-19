@@ -77,6 +77,7 @@ import {
   type VideoFacts,
 } from "./video-facts";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "wan-video-model-guide";

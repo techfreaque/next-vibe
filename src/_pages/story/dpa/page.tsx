@@ -23,6 +23,9 @@ import {
 import { PrintButton } from "../_shared/print-button";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
+export const revalidate = 3600;
+
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
 }

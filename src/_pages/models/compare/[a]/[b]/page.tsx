@@ -44,6 +44,7 @@ import {
 import { scopedTranslation } from "../../../i18n";
 import { ComparePageClient } from "./page-client";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

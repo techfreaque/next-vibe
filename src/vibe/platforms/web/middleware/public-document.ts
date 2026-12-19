@@ -6,6 +6,8 @@ import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
 export const DEGRADED_PUBLIC_DOCUMENT_HEADER = "x-vibe-leadless-document";
 export const VERIFIED_CRAWLER_HEADER = "x-vibe-verified-crawler";
 export const VERIFIED_CRAWLER_META_NAME = "vibe-verified-crawler";
+/** Added by the root head script on static pages served as leadless documents. */
+export const LEADLESS_DOCUMENT_META_NAME = "vibe-leadless-document";
 
 const markedResponses = new WeakSet<Response>();
 const verifiedCrawlerResponses = new WeakSet<Response>();

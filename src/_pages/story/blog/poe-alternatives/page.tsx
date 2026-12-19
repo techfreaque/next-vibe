@@ -7,6 +7,7 @@ import {
 } from "../_multi-model/article";
 import type { MultiModelProps } from "../_multi-model/loader";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export async function generateMetadata(

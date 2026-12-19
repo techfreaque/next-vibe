@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       locale: "भाषा",
       isActive: "एक्टिव स्टेटस",
       emailVerified: "ईमेल वेरिफ़ाइड",
+      emailConfirmationDeferred: "ईमेल की पुष्टि अभी ज़रूरी नहीं",
       pendingEmail: "पेंडिंग ईमेल",
       requireTwoFactor: "टू-फ़ैक्टर ऑथेंटिकेशन ज़रूरी",
       marketingConsent: "मार्केटिंग की सहमति",

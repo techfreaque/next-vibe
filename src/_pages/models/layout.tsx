@@ -1,9 +1,8 @@
 /**
  * Public model pages layout - same site chrome (navbar + footer) as the
  * story pages, so /models reads as part of the marketing site.
+ * No route config: each page sets its own (see ../story/layout.tsx).
  */
-
-export const dynamic = "force-dynamic";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX, ReactNode } from "react";

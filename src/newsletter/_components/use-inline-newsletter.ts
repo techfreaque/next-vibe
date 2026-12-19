@@ -7,7 +7,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import {
   NEWSLETTER_STATUS_QUERY_PREFIX,
@@ -21,7 +21,14 @@ import type {
   SubscribePostRequestOutput,
   SubscribePostResponseOutput,
 } from "../subscribe/definition";
-import { useLayoutNewsletterStatus } from "./newsletter-status-provider";
+import {
+  useLayoutNewsletterStatus,
+  useLayoutNewsletterStatusNeedsVerify,
+} from "./newsletter-status-provider";
+
+function subscribeNever(): () => void {
+  return (): void => undefined;
+}
 
 async function readStatus(
   locale: CountryLanguage,
@@ -60,14 +67,25 @@ export function useInlineNewsletterPromo(
 } {
   const logger = useLogger();
   const layoutStatus = useLayoutNewsletterStatus();
+  // Verify on the client only: a server render must not run the read.
+  const needsVerify = useLayoutNewsletterStatusNeedsVerify();
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const verify = needsVerify && hydrated;
   const seed = initialStatus ?? layoutStatus;
   const status = useQuery<ResponseType<StatusGetResponseOutput> | null>({
     queryKey: [OWN_NEWSLETTER_STATUS_QUERY_KEY],
     queryFn: () => readStatus(locale, user, logger),
     initialData: seed ? { success: true, data: seed } : undefined,
+    // A static page's seed is the guest default: stale at once, so the
+    // visitor's own status replaces it after mount.
+    initialDataUpdatedAt: verify ? 0 : undefined,
     // SSR supplies the first render. Observe the shared cache for changes, and
-    // fetch on mount only when the server's lookup failed.
-    enabled: !seed,
+    // fetch on mount only when the server's lookup failed (or was skipped).
+    enabled: !seed || verify,
   });
   const response: ResponseType<StatusGetResponseOutput> | null | undefined =
     status.data;

@@ -2,7 +2,6 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { StandardUserType } from "next-vibe/identity/user/types";
 import { Avatar, AvatarFallback } from "next-vibe/ui/components/avatar";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,10 +27,11 @@ import type { JSX } from "react";
 import { useLogout } from "@/user/private/logout/hooks";
 
 import { scopedTranslation } from "../i18n";
+import type { SiteUserProfile } from "../site-session";
 
 interface UserMenuProps {
   user: JwtPayloadType;
-  userProfile: StandardUserType | undefined;
+  userProfile: SiteUserProfile | undefined;
   locale: CountryLanguage;
   hasSubscription: boolean;
 }

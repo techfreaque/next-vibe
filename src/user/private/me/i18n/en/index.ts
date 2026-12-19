@@ -16,6 +16,7 @@ export const translations = {
       locale: "Locale",
       isActive: "Active Status",
       emailVerified: "Email Verified",
+      emailConfirmationDeferred: "Email confirmation not required yet",
       pendingEmail: "Pending Email",
       requireTwoFactor: "Two-Factor Authentication Required",
       marketingConsent: "Marketing Consent",

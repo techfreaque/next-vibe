@@ -58,6 +58,7 @@ import {
 import { loadComparePairs, loadModelRowsByIds } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "claude-without-filters";

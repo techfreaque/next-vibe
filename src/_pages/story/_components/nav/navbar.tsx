@@ -1,26 +1,22 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { StandardUserType } from "next-vibe/identity/user/types";
 import { Div } from "next-vibe/ui/components/div";
 import { Nav } from "next-vibe/ui/components/nav";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { LocalePicker } from "../../../_components/locale-picker";
 import { Logo } from "../../../_components/logo";
 import { ThemeToggle } from "../../../_components/theme-toggle";
 import { SITE_CONTAINER } from "../../constants";
-import { AppEntryButton } from "./app-entry-button";
-import { AuthButtons } from "./auth-buttons";
+import type { SiteUserProfile } from "../site-session";
 import { MobileMenuClient } from "./mobile-menu-client";
 import type { NavItemType } from "./nav-constants";
-import { Notifications } from "./notifications";
+import { NavbarAccount, NavbarLocalePicker } from "./navbar-account";
 import { OverflowNav } from "./overflow-nav";
-import { UserMenu } from "./user-menu";
 
 interface NavbarProps {
   user: JwtPayloadType;
-  userProfile: StandardUserType | undefined;
+  userProfile: SiteUserProfile | undefined;
   locale: CountryLanguage;
   hasSubscription: boolean;
   navigationItems: NavItemType[];
@@ -53,7 +49,9 @@ export function Navbar({
             "flex items-center gap-2 shrink-0",
             isLoggedIn
               ? "max-[360px]:[&_a>span]:hidden"
-              : "max-[340px]:[&_a>span]:hidden",
+              : // A static page's signed-in visitor gets the wider rule from
+                // the head script's hint (<html data-signed-in>).
+                "max-[340px]:[&_a>span]:hidden [:root[data-signed-in]_&]:max-[360px]:[&_a>span]:hidden",
           )}
         >
           <Logo locale={locale} pathName="/story" />
@@ -75,27 +73,16 @@ export function Navbar({
             <ThemeToggle locale={locale} />
           </Div>
 
-          <LocalePicker locale={locale} user={user} />
+          <NavbarLocalePicker locale={locale} user={user} />
 
           {/* Auth buttons display logic */}
           {!hideUserMenu && (
-            <>
-              {!user.isPublic ? (
-                <>
-                  <Notifications locale={locale} user={user} />
-                  {/* Returning user: straight into the app, one click */}
-                  <AppEntryButton locale={locale} />
-                  <UserMenu
-                    user={user}
-                    userProfile={userProfile}
-                    locale={locale}
-                    hasSubscription={hasSubscription}
-                  />
-                </>
-              ) : (
-                <AuthButtons locale={locale} />
-              )}
-            </>
+            <NavbarAccount
+              locale={locale}
+              user={user}
+              userProfile={userProfile}
+              hasSubscription={hasSubscription}
+            />
           )}
 
           {/* Mobile hamburger menu */}

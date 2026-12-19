@@ -17,9 +17,11 @@ import { guestLeadCheckoutDelayMs } from "./vibe/identity/lead/database-deadline
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   GUEST_DOCUMENT_PROOF_TIMING_METRIC,
+  VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
+import { applySessionHint } from "./vibe/platforms/web/middleware/document-hints";
 import {
   issueGuestDocumentProof,
   permitsGuestDocumentProof,
@@ -103,6 +105,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
     if (verifiedCrawler) {
       markVerifiedCrawlerDocument(withPathname);
+      // Static pages cannot render the crawler meta per request: the root
+      // head script adds it from this navigation timing entry.
+      withPathname.headers.append(
+        "Server-Timing",
+        `${VERIFIED_CRAWLER_TIMING_METRIC};desc="1"`,
+      );
+    } else if (
+      !degraded &&
+      !/^\/api(?:\/|$)/.test(request.nextUrl.pathname) &&
+      typeof withPathname.cookies?.set === "function"
+    ) {
+      // Static pages render once for everyone: the readable hint lets the
+      // head script show a signed-in visitor's chrome before first paint.
+      applySessionHint(request, withPathname);
     }
     if (
       !verifiedCrawler &&

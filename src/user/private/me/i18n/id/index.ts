@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       locale: "Setelan bahasa",
       isActive: "Status aktif",
       emailVerified: "Email terverifikasi",
+      emailConfirmationDeferred: "Konfirmasi email belum diperlukan",
       pendingEmail: "Email menunggu konfirmasi",
       requireTwoFactor: "Autentikasi dua faktor wajib",
       marketingConsent: "Persetujuan menerima promosi",

@@ -23,6 +23,7 @@ interface Props {
   params: Promise<{ locale: CountryLanguage }>;
 }
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const FAQ_ITEMS = [

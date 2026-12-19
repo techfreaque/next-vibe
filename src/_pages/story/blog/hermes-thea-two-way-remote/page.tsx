@@ -35,6 +35,7 @@ import {
 } from "../../_shared/marketing";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Shipped with commit 4a24358341 (30 Oct 2026); post published 6 Nov 2026. */

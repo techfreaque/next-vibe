@@ -7,6 +7,7 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   BEARER_LEAD_ID_SEPARATOR,
   LEAD_ID_COOKIE_NAME,
+  SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
@@ -21,6 +22,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { Environment } from "../../env/env-util";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as cliScopedTranslation } from "../../platforms/cli/i18n";
+import { sessionHintCookie } from "../../platforms/web/middleware/document-hints";
 import { type AuthContext, BaseAuthHandler } from "./base-auth-handler";
 
 /**
@@ -117,6 +119,8 @@ export class WebAuthHandler extends BaseAuthHandler {
       cookieOptions.maxAge = AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS;
 
       cookieStore.set(cookieOptions);
+      // Readable twin for static pages' signed-in chrome (grants nothing).
+      cookieStore.set(sessionHintCookie());
 
       // Set lead ID cookie for client-side tracking
       // This cookie is readable by client (httpOnly: false) for analytics/tracking
@@ -164,6 +168,7 @@ export class WebAuthHandler extends BaseAuthHandler {
       try {
         const cookieStore = await cookies();
         cookieStore.delete(AUTH_TOKEN_COOKIE_NAME);
+        cookieStore.delete(SESSION_HINT_COOKIE_NAME);
         // CRITICAL: We NEVER delete LEAD_ID_COOKIE_NAME
         // Lead ID persists across sessions for tracking purposes
         // Even after logout, the lead ID should remain for analytics

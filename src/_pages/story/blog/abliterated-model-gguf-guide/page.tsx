@@ -54,6 +54,7 @@ import { blogPostSeoLocales } from "../posts-meta";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "abliterated-model-gguf-guide";

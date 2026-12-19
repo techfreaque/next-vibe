@@ -131,6 +131,13 @@ const { GET } = createEndpoint({
         text: "get.response.emailVerified" as const,
         schema: z.boolean().nullable(),
       }),
+      /** Unconfirmed address that may stay unconfirmed for now (mail to its
+       *  provider is blocked), so no "confirm your email" notice. */
+      emailConfirmationDeferred: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.emailConfirmationDeferred" as const,
+        schema: z.boolean().optional(),
+      }),
       emailDeliveryFailed: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "widget.emailDeliveryFailed.title",

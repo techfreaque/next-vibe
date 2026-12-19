@@ -124,6 +124,7 @@ import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
 import { EndpointFanout } from "./_components/endpoint-fanout";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 interface Props {

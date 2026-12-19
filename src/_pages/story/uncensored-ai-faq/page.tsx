@@ -79,6 +79,7 @@ import {
 import { loadUncensoredFaqData } from "./faq-loader";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Platforms in the short "best" table: the ones people compare most. */

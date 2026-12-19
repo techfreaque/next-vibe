@@ -85,6 +85,7 @@ import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import { ABLITERATION_SOURCES } from "../../compare/_shared/platforms";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "abliterated-vs-uncensored-models";

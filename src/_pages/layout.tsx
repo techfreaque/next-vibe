@@ -14,7 +14,14 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { htmlLang } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-import { VERIFIED_CRAWLER_META_NAME } from "next-vibe/platforms/web/middleware/public-document";
+import {
+  DOCUMENT_LEAD_TIMING_METRIC,
+  VERIFIED_CRAWLER_TIMING_METRIC,
+} from "next-vibe/logger/document-lead-timing";
+import {
+  LEADLESS_DOCUMENT_META_NAME,
+  VERIFIED_CRAWLER_META_NAME,
+} from "next-vibe/platforms/web/middleware/public-document";
 import {
   isDegradedPublicDocument,
   isVerifiedCrawlerDocument,
@@ -34,7 +41,11 @@ import { cookies } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX, ReactNode } from "react";
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  SESSION_HINT_COOKIE_NAME,
+} from "@/env/constants";
+import { HintedSessionNotice } from "@/user/public/verify-email/hinted-session-notice";
 import { SessionEmailBanner } from "@/user/public/verify-email/session-banner";
 import { sessionNoticeRecipient } from "@/user/public/verify-email/session-notice";
 
@@ -44,6 +55,15 @@ import { RootProviders } from "./layout-shared";
 import { rootViewport } from "./layout-viewport";
 
 export const viewport: Viewport = rootViewport;
+
+/**
+ * Head script for cached public pages, which are one HTML for everyone:
+ * marks <html data-signed-in> from the readable session hint
+ * (middleware/document-hints.ts), and adds the verified-crawler /
+ * leadless-document meta a dynamic render emits, read from the document's
+ * navigation Server-Timing (proxy.ts).
+ */
+const DOCUMENT_HINTS_SCRIPT = `(function(){try{var d=document;if(new RegExp("(?:^|;\\\\s*)"+${JSON.stringify(SESSION_HINT_COOKIE_NAME)}+"=1(?:;|$)").test(d.cookie))d.documentElement.setAttribute("data-signed-in","");var t=(performance.getEntriesByType("navigation")[0]||{}).serverTiming||[],n=null;for(var i=0;i<t.length;i++){if(t[i].name===${JSON.stringify(VERIFIED_CRAWLER_TIMING_METRIC)})n=${JSON.stringify(VERIFIED_CRAWLER_META_NAME)};else if(t[i].name===${JSON.stringify(DOCUMENT_LEAD_TIMING_METRIC)}&&t[i].description==="degraded")n=${JSON.stringify(LEADLESS_DOCUMENT_META_NAME)}}if(n&&!d.querySelector('meta[name="'+n+'"]')){var e=d.createElement("meta");e.name=n;e.content="1";d.head.appendChild(e)}}catch(e){}})();`;
 
 interface RootLayoutMetaProps {
   params: Promise<{ locale: CountryLanguage }>;
@@ -106,6 +126,8 @@ interface RootLayoutData {
   locale: CountryLanguage;
   structuredData: JsonLdNode;
   emailNotice: Awaited<ReturnType<typeof sessionNoticeRecipient>>;
+  /** The server saw an auth cookie (false on static pages, rendered once). */
+  sessionCookie: boolean;
   theme: ThemePreference;
   availability: AgentEnvAvailability;
   verifiedCrawler: boolean;
@@ -148,6 +170,7 @@ export async function tanstackLoader({
     theme,
     availability,
     emailNotice,
+    sessionCookie: token !== undefined,
     verifiedCrawler,
     reportWebVitals,
   };
@@ -157,6 +180,7 @@ export function TanstackPage({
   locale,
   structuredData,
   emailNotice,
+  sessionCookie,
   theme,
   availability,
   verifiedCrawler,
@@ -184,6 +208,13 @@ export function TanstackPage({
             __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)theme_v2=(light|dark|system)/);if(m)localStorage.setItem('theme_v2',m[1]);}catch(e){}})();`,
           }}
         />
+        {/* Static pages are one HTML for everyone: restore the visitor's
+            session chrome and document markers before first paint. */}
+        <Script
+          id="document-hints"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: DOCUMENT_HINTS_SCRIPT }}
+        />
       </Head>
       <Body>
         <RootProviders
@@ -192,12 +223,14 @@ export function TanstackPage({
           availability={availability}
           reportWebVitals={reportWebVitals}
         >
-          {emailNotice && (
+          {emailNotice ? (
             <SessionEmailBanner
               key={emailNotice.user.id + emailNotice.email}
               {...emailNotice}
               locale={locale}
             />
+          ) : (
+            !sessionCookie && <HintedSessionNotice locale={locale} />
           )}
           <Outlet>{children}</Outlet>
         </RootProviders>

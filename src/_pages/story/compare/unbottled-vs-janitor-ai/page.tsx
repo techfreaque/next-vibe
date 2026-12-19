@@ -9,6 +9,7 @@ import type { JSX } from "react";
 import type { VersusProps } from "../_shared/versus-loader";
 import { VersusPage, type VersusPageData } from "../_shared/versus-page";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const VERSUS = "janitorAi";

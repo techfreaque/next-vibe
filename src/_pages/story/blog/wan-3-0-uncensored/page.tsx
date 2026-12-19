@@ -5,6 +5,7 @@ import type { UseCasePageData, UseCaseProps } from "../_use-cases/loader";
 
 const SUBJECT = "wan30" as const;
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export const generateMetadata = (

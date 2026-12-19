@@ -54,6 +54,7 @@ import { Callout, Cta } from "../../_shared/marketing";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const SLUG = "unbottled-api-in-coding-tools";
