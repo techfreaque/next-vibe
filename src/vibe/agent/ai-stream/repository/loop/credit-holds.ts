@@ -66,14 +66,29 @@ export type AffordableCap = Exclude<OutputCap, { kind: "unaffordable" }>;
  */
 const CONSERVATIVE_CHARS_PER_TOKEN = 2;
 
+/**
+ * Output tokens one request's hold reserves at most. Holds only gate
+ * admission (a smaller grant never caps output), so the hold is what a real
+ * step may write, not the route's theoretical limit: kimi-k3's 943,718-token
+ * route limit made one request hold a Starter user's whole 794-credit wallet,
+ * and the three threads they opened next were refused as "held by requests
+ * in progress" (prod 2026-12-18, churned after one day). Prod replies,
+ * 2026-12-16..19: median 1k, p90 6k, p99 37k output tokens per MESSAGE (all
+ * its steps; a hold covers one step and is settled to the step's actual cost
+ * before the next). 32k keeps four parallel kimi-k3 requests inside a
+ * Starter wallet. A step that writes more is still billed in full at
+ * settlement.
+ */
+export const REQUEST_HOLD_OUTPUT_TOKENS = 32_000;
+
 /** Invoices round up to a tenth of a credit (see computeOutputCap). */
 function ceilTenth(credits: number): number {
   return Math.ceil(credits * 10 - 1e-9) / 10;
 }
 
 /**
- * Credits one prepared request may cost: `desired` = worst case under its
- * output cap (the whole remaining context when uncapped), `minimum` = the
+ * Credits one prepared request reserves: `desired` = worst case under its
+ * output cap, at most REQUEST_HOLD_OUTPUT_TOKENS of output, `minimum` = the
  * smallest output worth starting it with. 0 for a free model (no hold).
  */
 export function requestHoldCredits(params: {
@@ -101,9 +116,13 @@ export function requestHoldCredits(params: {
       : (stepOutputTokenLimit(model, inputTokens) ??
         Math.max(0, model.contextWindow - inputTokens));
   const minOutput = Math.min(minAffordableOutputTokens(model), maxOutput);
+  const heldOutput = Math.max(
+    minOutput,
+    Math.min(maxOutput, REQUEST_HOLD_OUTPUT_TOKENS),
+  );
   return {
     desired: ceilTenth(
-      inputCredits + worstCaseOutputCredits(model, maxOutput, inputTokens),
+      inputCredits + worstCaseOutputCredits(model, heldOutput, inputTokens),
     ),
     minimum: ceilTenth(
       inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),

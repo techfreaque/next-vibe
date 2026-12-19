@@ -18,7 +18,10 @@ import {
   getChatModelById,
 } from "../../models";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import { requestHoldCredits } from "../loop/credit-holds";
+import {
+  REQUEST_HOLD_OUTPUT_TOKENS,
+  requestHoldCredits,
+} from "../loop/credit-holds";
 import { worstCaseInputCredits } from "./input-cost-gate";
 import {
   affordableOutputTokens,
@@ -241,5 +244,56 @@ describe("computeOutputCap", () => {
     if (cap.kind === "unaffordable") {
       expect(cap.requiredCredits).toBeGreaterThan(14.73);
     }
+  });
+});
+
+describe("requestHoldCredits", () => {
+  it("one kimi-k3 request no longer holds a whole Starter wallet (prod 2026-12-18)", () => {
+    // 794 credits, four threads started within a second: the first request
+    // reserved the route's 943k-token worst case = the whole wallet, the
+    // other three were refused as "held by requests in progress".
+    const wallet = 794;
+    const inputTokens = 20_000;
+    const hold = requestHoldCredits({
+      model: kimi,
+      modelCost: 2.5,
+      inputTokens,
+      cap: { kind: "uncapped" },
+    });
+    expect(hold.desired).toBe(
+      Math.ceil(
+        (worstCaseInputCredits(kimi, inputTokens) +
+          worstCaseOutputCredits(kimi, REQUEST_HOLD_OUTPUT_TOKENS, inputTokens)) *
+          10 -
+          1e-9,
+      ) / 10,
+    );
+    expect(hold.desired * 4).toBeLessThan(wallet);
+    expect(hold.minimum).toBeLessThanOrEqual(hold.desired);
+  });
+
+  it("a capped request below the ceiling keeps its exact worst case", () => {
+    const inputTokens = 20_000;
+    const cap = computeOutputCap({
+      model: kimi,
+      modelCost: 2.5,
+      remainingCredits: 30,
+      inputTokens,
+    });
+    expect(cap.kind).toBe("capped");
+    if (cap.kind !== "capped") {
+      return;
+    }
+    expect(cap.maxOutputTokens).toBeLessThan(REQUEST_HOLD_OUTPUT_TOKENS);
+    const hold = requestHoldCredits({
+      model: kimi,
+      modelCost: 2.5,
+      inputTokens,
+      cap,
+    });
+    expect(hold.desired).toBeLessThanOrEqual(30);
+    expect(hold.desired).toBeGreaterThanOrEqual(
+      worstCaseOutputCredits(kimi, cap.maxOutputTokens, inputTokens),
+    );
   });
 });
