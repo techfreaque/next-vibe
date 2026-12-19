@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       subject: {
         label: "Oggetto",
         description:
-          "Categoria dell'inchiesta - usato per indirizzare il messaggio alla squadra corretta.",
-        placeholder: "Richiesta generale sui servizi",
+          "Scegli l'argomento più vicino alla tua richiesta. I dettagli vanno nel messaggio.",
+        placeholder: "Scegli un argomento",
       },
       message: {
         label: "Messaggio",

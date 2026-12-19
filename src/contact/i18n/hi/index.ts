@@ -40,8 +40,9 @@ export const translations: typeof enTranslations = {
       },
       subject: {
         label: "विषय",
-        description: "पूछताछ की कैटेगरी। इससे मैसेज सही टीम तक पहुँचता है।",
-        placeholder: "सेवाओं के बारे में सामान्य सवाल",
+        description:
+          "वह विषय चुनें जो आपके सवाल से सबसे ज़्यादा मेल खाता है। पूरी बात संदेश में लिखें।",
+        placeholder: "विषय चुनें",
       },
       message: {
         label: "मैसेज",

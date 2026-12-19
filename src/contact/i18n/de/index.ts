@@ -36,8 +36,9 @@ export const translations: typeof enTranslations = {
       },
       subject: {
         label: "Betreff",
-        description: "Worum geht es?",
-        placeholder: "Allgemeine Anfrage zu Dienstleistungen",
+        description:
+          "Wähle das Thema, das am besten passt. Die Details gehören in die Nachricht.",
+        placeholder: "Thema wählen",
       },
       message: {
         label: "Nachricht",

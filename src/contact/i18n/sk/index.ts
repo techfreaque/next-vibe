@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
       subject: {
         label: "Predmet",
         description:
-          "Kategória otázky nám pomôže doručiť správu správnemu tímu.",
-        placeholder: "Všeobecná otázka o službách",
+          "Vyber tému, ktorá najlepšie sedí. Podrobnosti napíš do správy.",
+        placeholder: "Vyber tému",
       },
       message: {
         label: "Správa",

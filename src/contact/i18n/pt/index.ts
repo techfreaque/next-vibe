@@ -43,8 +43,8 @@ export const translations: typeof enTranslations = {
       subject: {
         label: "Assunto",
         description:
-          "Escolha o assunto para encaminharmos a mensagem à equipe certa.",
-        placeholder: "Dúvidas sobre os serviços",
+          "Escolha o assunto mais próximo do seu pedido. Os detalhes vão na mensagem.",
+        placeholder: "Escolha um assunto",
       },
       message: {
         label: "Mensagem",

@@ -41,9 +41,8 @@ export const translations: typeof enTranslations = {
       },
       subject: {
         label: "Subjek",
-        description:
-          "Kategori pertanyaan untuk meneruskan pesan ke tim yang tepat.",
-        placeholder: "Pertanyaan umum tentang layanan",
+        description: "Pilih topik yang paling cocok. Tulis detailnya di pesan.",
+        placeholder: "Pilih topik",
       },
       message: {
         label: "Pesan",

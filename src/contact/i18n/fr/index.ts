@@ -39,8 +39,8 @@ export const translations: typeof enTranslations = {
       subject: {
         label: "Objet",
         description:
-          "Catégorie de la demande, utilisée pour transmettre le message à la bonne équipe.",
-        placeholder: "Question générale sur nos services",
+          "Choisissez le sujet le plus proche de votre demande. Les détails vont dans le message.",
+        placeholder: "Choisir un sujet",
       },
       message: {
         label: "Message",

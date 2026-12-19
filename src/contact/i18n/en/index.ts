@@ -41,8 +41,8 @@ export const translations = {
       subject: {
         label: "Subject",
         description:
-          "Category of the inquiry - used to route the message to the correct team.",
-        placeholder: "General inquiry about services",
+          "Pick the topic closest to your message. Put the details in the message.",
+        placeholder: "Choose a topic",
       },
       message: {
         label: "Message",
