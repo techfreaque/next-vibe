@@ -4418,6 +4418,12 @@ describe("request id propagation", () => {
 
       // 3b. An unload later than TEARDOWN_LEAD_MS into the backoff
       // keeps the error: the abort is not provably caused by the teardown.
+      // Start after 3a's pagehide millisecond: a request that starts in the
+      // same millisecond counts that unload as its own (`at >= startedAt`),
+      // which made this step fail about half the time.
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
       const lateUnloadRows: LogRow[] = [];
       recordBrowserTransportFailure(
         "websocket",
