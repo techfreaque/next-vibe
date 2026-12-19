@@ -8,7 +8,10 @@ import {
   createEndpointEmitter,
 } from "next-vibe/realtime/core/emitter";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
-import type { EmitEventNamed } from "next-vibe/realtime/core/structured-events";
+import type {
+  AnyEndpointEventEnvelope,
+  EmitEventNamed,
+} from "next-vibe/realtime/core/structured-events";
 
 import messagesDefinitions from "./definition";
 
@@ -100,7 +103,10 @@ export function createMessagesEmitter(
   routing: MessagesChannelRouting,
   options?: {
     fanOut?: boolean;
-    observePublish?: (event: string) => (() => void) | undefined;
+    observePublish?: (
+      event: string,
+      envelope: AnyEndpointEventEnvelope,
+    ) => (() => void) | undefined;
     /**
      * Inference-provider receiver loops run incognito here but the thread
      * lives on the CALLER, which persists the transcript from these events -

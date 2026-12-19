@@ -1927,7 +1927,8 @@ export class AiStreamRepository {
       },
       {
         relayToCaller: relayReceiver === true && isIncognito,
-        observePublish: (event) => timing.observePublish(event),
+        observePublish: (event, envelope) =>
+          timing.observePublish(event, envelope.responseData),
       },
     );
     const emitTitle = (threadId: string, title: string): void => {

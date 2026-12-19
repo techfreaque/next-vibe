@@ -294,7 +294,10 @@ type ChannelRequestData<TEndpoint extends CreateApiEndpointAny> = {
  */
 interface EmitterOptions {
   /** Observe completion of an unbatched local publication. */
-  readonly observePublish?: (event: string) => (() => void) | undefined;
+  readonly observePublish?: (
+    event: string,
+    envelope: AnyEndpointEventEnvelope,
+  ) => (() => void) | undefined;
   /** When provided, local delivery goes through the batcher instead of direct publish. */
   readonly batcher?: {
     emit: (channel: string, event: string, data: WsWireMessage["data"]) => void;
@@ -491,7 +494,7 @@ export function createEndpointEmitter(
           },
           logger,
           user,
-          options.observePublish?.(eventName),
+          options.observePublish?.(eventName, envelope),
         );
       }
       delivered = true;

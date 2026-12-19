@@ -2459,3 +2459,21 @@ it("names why the text was held in the held-output warning", () => {
     clock.mockRestore();
   }
 });
+
+it("counts a new assistant message's content in message-created as the turn's first delta", () => {
+  const timing = new TurnTiming(performance.now());
+  // A tool row's creation carries no answer content: not a delta.
+  expect(
+    timing.observePublish("message-created", {
+      messages: [{ role: "tool", content: "" }],
+    }),
+  ).toBeUndefined();
+  const published = timing.observePublish("message-created", {
+    messages: [{ role: "assistant", content: "<think>" }],
+  });
+  expect(published).toBeDefined();
+  published?.();
+  // Only the first one counts.
+  expect(timing.observePublish("content-delta")).toBeUndefined();
+  expect(timing.snapshot().firstDeltaPublishedAtMs).toEqual(expect.any(Number));
+});

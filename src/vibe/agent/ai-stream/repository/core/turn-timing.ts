@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 import type { StepResult, ToolSet } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
-import { WidgetDataSchema } from "next-vibe/core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { takeRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 import { z } from "zod";
 
+import { ChatMessageRole } from "../../../chat/enum";
 import { CORTEX_EXEC_ALIAS } from "../../../cortex/constants";
 import {
   FETCH_URL_ALIAS,
@@ -653,6 +654,32 @@ export type ToolValidationReport = (
   },
 ) => void;
 
+const assistantCreationSchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.literal(ChatMessageRole.ASSISTANT),
+        content: z.string().min(1),
+      }),
+    )
+    .min(1),
+});
+
+/**
+ * A new assistant message's first content (opening <think> or first words)
+ * travels inside message-created, so that publication is the turn's first
+ * delta for the timing too.
+ */
+function createsAssistantWithContent(
+  event: string,
+  responseData: WidgetData | undefined,
+): boolean {
+  return (
+    event === "message-created" &&
+    assistantCreationSchema.safeParse(responseData).success
+  );
+}
+
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
@@ -1179,8 +1206,17 @@ export class TurnTiming {
     }
   }
 
-  observePublish(event: string): (() => void) | undefined {
-    if (event !== "content-delta" || this.firstDeltaQueuedAtMs !== undefined) {
+  observePublish(
+    event: string,
+    responseData?: WidgetData,
+  ): (() => void) | undefined {
+    if (
+      this.firstDeltaQueuedAtMs !== undefined ||
+      !(
+        event === "content-delta" ||
+        createsAssistantWithContent(event, responseData)
+      )
+    ) {
       return undefined;
     }
     const queuedAtMs = this.offset();
