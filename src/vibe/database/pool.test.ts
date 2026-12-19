@@ -21,6 +21,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { checkoutTimeoutEvidence } from "./checkout-evidence";
 import { createStandardPool } from "./pool";
 
 const PG_URL =
@@ -258,6 +259,10 @@ describe("pool self-healing (real Postgres)", () => {
       const attempt = await elapsed(() => pool.query("SELECT 1"));
       expect(attempt.error?.message).toContain("timeout");
       expect(attempt.ms).toBeLessThan(3_000);
+      // The error carries the pool state for the error log.
+      expect(
+        attempt.error ? checkoutTimeoutEvidence(attempt.error) : undefined,
+      ).toMatchObject({ poolMax: 1, poolWaiting: 0 });
     } finally {
       proxy.setBlackHole(false);
       await pool.end().catch(() => undefined);

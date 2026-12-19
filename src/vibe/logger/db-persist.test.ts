@@ -326,6 +326,38 @@ describe("persistErrorLog", () => {
     ).toBe(false);
   });
 
+  it("stores the pool state of a checkout timeout without splitting the row", async () => {
+    const { recordCheckoutTimeoutEvidence } =
+      await import("../database/checkout-evidence");
+    for (const waiting of [3, 7]) {
+      const pgError = new Error("timeout exceeded when trying to connect");
+      recordCheckoutTimeoutEvidence(pgError, {
+        poolMax: 10,
+        poolTotal: 10,
+        poolIdle: 0,
+        poolWaiting: waiting,
+      });
+      persistErrorLog(
+        "error",
+        "checkout timeout probe",
+        // Drizzle/parseError wrap the pg error: evidence is found via cause.
+        new Error("Failed query", { cause: pgError }),
+        [],
+        "en-GLOBAL",
+      );
+    }
+    await settle(1300);
+    const rows = upserts.filter((r) =>
+      r.message.startsWith("checkout timeout probe"),
+    );
+    expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
+    expect(
+      rows.some((r) =>
+        JSON.stringify(r.metadata).includes('"pgCheckoutTimeout":{"poolMax":10'),
+      ),
+    ).toBe(true);
+  });
+
   it("puts one error class on one row when only ids and numbers vary", async () => {
     const users = [
       "71df9839-1f3d-412f-8fa9-014580b9d7d9",

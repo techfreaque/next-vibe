@@ -2,6 +2,7 @@ import "server-only";
 
 import { Pool, type PoolClient, type PoolConfig } from "pg";
 
+import { recordCheckoutTimeoutEvidence } from "./checkout-evidence";
 import { databaseEnv } from "./env";
 import {
   describeActivePgQuery,
@@ -321,6 +322,7 @@ export class ResilientPool extends Pool {
       return callback ? lane.to.connect(callback) : lane.to.connect();
     }
     const caller = context?.caller;
+    const requestedAt = performance.now();
     const connected = retryTransientConnect(async () => {
       const client = await (globalThis.__vibeRootAsyncSnapshot ||
       this.idleCount === 0
@@ -354,7 +356,9 @@ export class ResilientPool extends Pool {
         });
       client.release(error);
       return Promise.reject(error);
-    }, this.connectRetry);
+    }, this.connectRetry).catch((caught: Error) =>
+      Promise.reject(annotateCheckoutTimeout(caught, this, requestedAt)),
+    );
     if (!callback) {
       return connected;
     }
@@ -376,6 +380,42 @@ export class ResilientPool extends Pool {
     })();
     return undefined;
   }
+}
+
+/**
+ * pg-pool's two connectionTimeoutMillis failures: the first when the caller
+ * waited in the queue because every slot was checked out, the second when a
+ * new connection's TCP/startup did not finish.
+ */
+const PG_CHECKOUT_TIMEOUT_MESSAGES: ReadonlySet<string> = new Set([
+  "timeout exceeded when trying to connect",
+  "Connection terminated due to connection timeout",
+]);
+
+/**
+ * A checkout timeout says nothing about who held the slots or for how long.
+ * Callers each added their own pool fields (credits, leads, device auth) and
+ * most added none (prod 2026-12-19 SuZQcy5E: the credit hold refused two
+ * fetch-url calls with only the bare message). Attach the pool state once
+ * here; the error log reads it from the error.
+ */
+function annotateCheckoutTimeout(
+  error: Error,
+  pool: Pool,
+  requestedAt: number,
+): Error {
+  if (!PG_CHECKOUT_TIMEOUT_MESSAGES.has(error.message)) {
+    return error;
+  }
+  recordCheckoutTimeoutEvidence(error, {
+    waitedMs: Math.round(performance.now() - requestedAt),
+    poolMax: pool.options.max ?? null,
+    poolTotal: pool.totalCount,
+    poolIdle: pool.idleCount,
+    poolWaiting: pool.waitingCount,
+    oldestCheckouts: describePgPoolCheckouts(pool),
+  });
+  return error;
 }
 
 function clientQueryTimeout(

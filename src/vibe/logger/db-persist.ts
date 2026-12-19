@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { setInterval } from "node:timers";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
+import { checkoutTimeoutEvidence } from "../database/checkout-evidence";
 import { resolveEffectiveDatabaseUrl } from "../database/effective-url";
 import { RunningTaskRegistry } from "../tasks/watchdog/registry";
 import {
@@ -586,6 +587,12 @@ function buildRow(
       );
   if (causes) {
     allMeta.push({ errorCauses: causes });
+  }
+  // After fingerprinting: pool counts vary per occurrence.
+  const checkout =
+    error instanceof Error ? checkoutTimeoutEvidence(error) : undefined;
+  if (checkout) {
+    allMeta.push({ pgCheckoutTimeout: serializeLogValue(checkout) });
   }
   if (!sourceFingerprint && stableFingerprint) {
     allMeta.push({ logMessageTemplate: messageTemplate });
