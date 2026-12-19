@@ -44,6 +44,10 @@ export const translations: typeof enTranslations = {
         title: "Login necessário",
         description: "Entre para continuar",
       },
+      rootFolder:
+        "{{path}} é uma pasta principal e permanece. Apague os arquivos e pastas dentro dela: {{listTool}} mostra quais são.",
+      readOnly:
+        "{{path}} é somente leitura e não pode ser apagado. Só é possível apagar arquivos e pastas das suas memórias e documentos.",
       forbidden: {
         title: "Acesso negado",
         description: "Você não pode excluir este item",

@@ -62,6 +62,8 @@ export const translations = {
       notFound: {
         title: "Not Found",
         description: "File doesn't exist",
+        noSuchName:
+          "There is no file named {{name}} in {{roots}}. To create it, call {{writeTool}} with path {{path}}. To find an existing file, call {{listTool}}.",
         findPath:
           "File not found. Use {{listTool}} to locate it, then retry with the full path.",
         candidates:

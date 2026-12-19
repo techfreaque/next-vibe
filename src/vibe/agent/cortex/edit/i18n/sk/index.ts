@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenašlo sa",
         description: "Súbor neexistuje",
+        noSuchName:
+          "V {{roots}} nie je žiadny súbor s názvom {{name}}. Ak ho chceš vytvoriť, zavolaj {{writeTool}} s cestou {{path}}. Existujúci súbor nájdeš cez {{listTool}}.",
         findPath:
           "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:

@@ -163,7 +163,13 @@ describe("Cortex Edit E2E", () => {
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: editEndpoint.PATCH,
-      data: { path, startLine: 2, endLine: 3, newContent: "REPLACED" },
+      data: {
+        path,
+        replace: undefined,
+        startLine: 2,
+        endLine: 3,
+        newContent: "REPLACED",
+      },
       user,
     });
     expect(res.success, `edit failed: ${res.success ? "" : res.message}`).toBe(
@@ -237,6 +243,9 @@ describe("Cortex Edit E2E", () => {
     expect(res.errorType?.errorCode).toBe(
       ErrorResponseTypes.NOT_FOUND.errorCode,
     );
+    // No file of that name anywhere: name creating it and listing.
+    expect(res.message).toContain("no file named ghost-never-written.md");
+    expect(res.message).toContain("cortex-write");
   });
 
   it("edit a read-only virtual mount path (/threads) is rejected with FORBIDDEN", async () => {

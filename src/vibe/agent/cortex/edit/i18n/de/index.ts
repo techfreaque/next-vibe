@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Datei existiert nicht",
+        noSuchName:
+          "In {{roots}} gibt es keine Datei namens {{name}}. Zum Anlegen rufst du {{writeTool}} mit dem Pfad {{path}} auf. Eine vorhandene Datei findest du mit {{listTool}}.",
         findPath:
           "Datei nicht gefunden. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
         candidates:

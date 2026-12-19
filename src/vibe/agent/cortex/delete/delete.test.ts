@@ -297,6 +297,27 @@ describe("Cortex DELETE — E2E", () => {
         return;
       }
       expect(del.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+      // The refusal names the reason and the call that works.
+      expect(del.message).toContain("/memories is a top-level folder");
+      expect(del.message).toContain("cortex-list");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "names a read-only path as read-only",
+    async () => {
+      const del = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: deleteEndpoint.DELETE,
+        data: { path: "/threads/private", recursive: false },
+        user,
+      });
+      expect(del).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+      expect(del.success ? "" : del.message).toContain("is read-only");
     },
     TEST_TIMEOUT,
   );

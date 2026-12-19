@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       validation: { title: "गलत इनपुट", description: "पाथ जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },
+      rootFolder:
+        "{{path}} मुख्य फ़ोल्डर है और यह बना रहेगा। इसके अंदर की फ़ाइलें और फ़ोल्डर डिलीट करें, {{listTool}} उन्हें दिखाता है।",
+      readOnly:
+        "{{path}} सिर्फ़ पढ़ने के लिए है, इसे डिलीट नहीं किया जा सकता। सिर्फ़ आपकी यादों और दस्तावेज़ों की फ़ाइलें और फ़ोल्डर डिलीट हो सकते हैं।",
       forbidden: { title: "एक्सेस नहीं है", description: "इसे हटाया नहीं जा सकता" },
       notFound: { title: "नहीं मिला", description: "इस पाथ पर कुछ नहीं है" },
       server: { title: "सर्वर एरर", description: "कुछ टूट गया" },

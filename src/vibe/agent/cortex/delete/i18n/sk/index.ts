@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
         title: "Vyžaduje sa prihlásenie",
         description: "Najprv sa prihlás",
       },
+      rootFolder:
+        "{{path}} je hlavný priečinok a zostáva. Vymaž súbory a priečinky v ňom, {{listTool}} ti ich ukáže.",
+      readOnly:
+        "{{path}} je len na čítanie a nedá sa vymazať. Vymazať sa dajú len súbory a priečinky v tvojich spomienkach a dokumentoch.",
       forbidden: {
         title: "Bez prístupu",
         description: "Túto položku nemôžeš odstrániť.",

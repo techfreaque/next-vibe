@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       validation: { title: "Ungültige Eingabe", description: "Pfad prüfen" },
       network: { title: "Offline", description: "Server nicht erreichbar" },
       unauthorized: { title: "Nicht eingeloggt", description: "Erst anmelden" },
+      rootFolder:
+        "{{path}} ist ein Hauptordner und bleibt bestehen. Lösch die Dateien und Ordner darin, {{listTool}} zeigt sie dir.",
+      readOnly:
+        "{{path}} ist schreibgeschützt und lässt sich nicht löschen. Löschen kannst du nur Dateien und Ordner in deinen Erinnerungen und Dokumenten.",
       forbidden: {
         title: "Kein Zugriff",
         description: "Darfst du nicht löschen",

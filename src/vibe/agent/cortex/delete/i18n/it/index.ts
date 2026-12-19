@@ -44,6 +44,10 @@ export const translations: typeof enTranslations = {
         title: "Non è stato registrato",
         description: "Accedi per primo",
       },
+      rootFolder:
+        "{{path}} è una cartella principale e resta. Elimina i file e le cartelle al suo interno: {{listTool}} te li mostra.",
+      readOnly:
+        "{{path}} è di sola lettura e non si può eliminare. Si possono eliminare solo file e cartelle nei tuoi ricordi e documenti.",
       forbidden: {
         title: "Nessun accesso",
         description: "Non riesco a cancellare questo",

@@ -37,6 +37,10 @@ export const translations: typeof enTranslations = {
         title: "Niezalogowany",
         description: "Najpierw się zaloguj",
       },
+      rootFolder:
+        "{{path}} to folder główny i zostaje. Usuń pliki i foldery w środku, {{listTool}} je pokaże.",
+      readOnly:
+        "{{path}} jest tylko do odczytu i nie da się go usunąć. Usuwać można tylko pliki i foldery we wspomnieniach i dokumentach.",
       forbidden: {
         title: "Brak dostępu",
         description: "Nie możesz tego usunąć",

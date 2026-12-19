@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
         title: "Belum masuk",
         description: "Masuk terlebih dahulu",
       },
+      rootFolder:
+        "{{path}} adalah folder utama dan tetap ada. Hapus file dan folder di dalamnya, {{listTool}} menampilkannya.",
+      readOnly:
+        "{{path}} hanya bisa dibaca dan tidak bisa dihapus. Yang bisa dihapus hanya file dan folder di memori dan dokumenmu.",
       forbidden: {
         title: "Akses ditolak",
         description: "Item ini tidak dapat dihapus",

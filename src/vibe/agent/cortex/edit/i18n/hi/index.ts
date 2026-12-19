@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "नहीं मिला",
         description: "फ़ाइल मौजूद नहीं है",
+        noSuchName:
+          "{{roots}} में {{name}} नाम की कोई फ़ाइल नहीं है। इसे बनाने के लिए {{writeTool}} को पाथ {{path}} के साथ कॉल करें। मौजूदा फ़ाइल ढूँढने के लिए {{listTool}} कॉल करें।",
         findPath:
           "फ़ाइल नहीं मिली। इसे {{listTool}} से ढूँढें और पूरे पाथ के साथ फिर से कोशिश करें।",
         candidates:

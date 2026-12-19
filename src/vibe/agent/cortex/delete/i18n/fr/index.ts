@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
         title: "Non connecté",
         description: "Connectez-vous d'abord",
       },
+      rootFolder:
+        "{{path}} est un dossier racine et reste en place. Supprime les fichiers et dossiers qu'il contient : {{listTool}} te les affiche.",
+      readOnly:
+        "{{path}} est en lecture seule et ne peut pas être supprimé. Seuls les fichiers et dossiers de tes souvenirs et documents peuvent l'être.",
       forbidden: {
         title: "Accès refusé",
         description: "Impossible de supprimer ceci",

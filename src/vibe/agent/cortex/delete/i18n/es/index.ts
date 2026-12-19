@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
         title: "No está atrapado.",
         description: "Inicia sesión primero",
       },
+      rootFolder:
+        "{{path}} es una carpeta principal y no se borra. Borra los archivos y carpetas que contiene: {{listTool}} te los muestra.",
+      readOnly:
+        "{{path}} es de solo lectura y no se puede borrar. Solo se pueden borrar archivos y carpetas de tus recuerdos y documentos.",
       forbidden: {
         title: "No hay acceso",
         description: "No puedo borrar esto.",

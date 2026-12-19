@@ -475,9 +475,22 @@ export class CortexEditRepository {
       return retry(only);
     }
     if (candidates.length === 0) {
+      // No file of that name in the searched roots: the model edits a file it
+      // never created (prod 2026-12-19 AYqnfXUT, glm-5.3: four edits on
+      // missing paths, each answered "use cortex-list"). Name both ways on.
       return CortexEditRepository.notFound(
         logger,
-        t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
+        roots.length > 0
+          ? t("patch.errors.notFound.noSuchName", {
+              name,
+              roots: roots.join(", "),
+              path,
+              writeTool: CORTEX_WRITE_ALIAS,
+              listTool: CORTEX_LIST_ALIAS,
+            })
+          : t("patch.errors.notFound.findPath", {
+              listTool: CORTEX_LIST_ALIAS,
+            }),
         "cortex-edit-target-not-found",
       );
     }

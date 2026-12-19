@@ -21,9 +21,11 @@ import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { CORTEX_LIST_ALIAS } from "../constants";
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
 import {
+  DOCUMENTS_PREFIX,
   escapeLikePattern,
   getMountPrefix,
   getNode,
@@ -31,6 +33,7 @@ import {
   isValidPath,
   isVirtualWritable,
   isWritablePath,
+  MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
   tombstoneTemplateEntries,
@@ -131,7 +134,10 @@ export class CortexDeleteRepository {
       const mountPrefix = getMountPrefix(path, locale);
       if (!mountPrefix) {
         return fail({
-          message: t("delete.errors.forbidden.title"),
+          message: t("delete.errors.rootFolder", {
+            path,
+            listTool: CORTEX_LIST_ALIAS,
+          }),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
@@ -177,16 +183,22 @@ export class CortexDeleteRepository {
       }
     }
 
-    if (!isWritablePath(path, locale)) {
+    // Each refusal names its reason and the call that works: a bare "No
+    // Access" left qwen4 retrying the root delete (prod 2026-12-19 E-8z7vEg)
+    // before it deleted the memory files one by one.
+    if (path === "/" || path === DOCUMENTS_PREFIX || path === MEMORIES_PREFIX) {
       return fail({
-        message: t("delete.errors.forbidden.title"),
+        message: t("delete.errors.rootFolder", {
+          path,
+          listTool: CORTEX_LIST_ALIAS,
+        }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
 
-    if (path === "/documents" || path === "/memories") {
+    if (!isWritablePath(path, locale)) {
       return fail({
-        message: t("delete.errors.forbidden.title"),
+        message: t("delete.errors.readOnly", { path }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
