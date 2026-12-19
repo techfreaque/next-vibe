@@ -787,6 +787,29 @@ describe("unwrapSelfToolEnvelope", () => {
     ).toEqual({ title: "Plans", description: "Q1", callbackMode: "endLoop" });
   });
 
+  it("lifts an execute-tool envelope sent to the direct tool (prod b5gmwfOS)", () => {
+    const edit = { path: "/memories/a.md", find: "x", replace: "y" };
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
+        toolName: "execute-tool",
+        input: edit,
+      }),
+    ).toEqual(edit);
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
+        toolName: "execute-tool",
+        input: { toolName: "cortex-edit", input: edit },
+      }),
+    ).toEqual(edit);
+    const other = { toolName: "cortex-write", input: { path: "/a.md", content: "x" } };
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
+        toolName: "execute-tool",
+        input: other,
+      }),
+    ).toEqual(other);
+  });
+
   it("keeps an envelope that names another tool (prod mF_Ewev9)", () => {
     const args = {
       toolName: "cortex-write",

@@ -742,8 +742,12 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
  * uncensored-lm sent rename-thread { input: { title, description } } (prod
  * ShKryx5q, l13mPhVa). When the tool has no own `input`/`toolName` fields,
  * the envelope names this tool (or no tool), and every field has exactly one
- * place, lift input to the top level. An envelope naming another tool stays
- * as is: the validator tells the model to call that tool directly.
+ * place, lift input to the top level. An envelope naming the dispatcher
+ * (glm-5.3 sent cortex-edit { toolName: "execute-tool", input }, prod
+ * b5gmwfOS) names no other tool either: it is lifted the same way, and a
+ * self envelope nested inside it is lifted once more. An envelope naming
+ * another tool stays as is: the validator tells the model to call that tool
+ * directly.
  */
 export function unwrapSelfToolEnvelope(
   toolName: string,
@@ -751,7 +755,12 @@ export function unwrapSelfToolEnvelope(
   args: ArgsRecord,
 ): ArgsRecord {
   const input = args["input"];
-  const target = args["toolName"];
+  const rawTarget = args["toolName"];
+  const viaDispatcher =
+    typeof rawTarget === "string" &&
+    (rawTarget === EXECUTE_TOOL_ALIAS ||
+      rawTarget.endsWith(`__${EXECUTE_TOOL_ALIAS}`));
+  const target = viaDispatcher ? undefined : rawTarget;
   if (
     schemaFields.includes("input") ||
     schemaFields.includes("toolName") ||
@@ -766,9 +775,13 @@ export function unwrapSelfToolEnvelope(
   ) {
     return args;
   }
-  return args["callbackMode"] === undefined
-    ? input
-    : { ...input, callbackMode: args["callbackMode"] };
+  const lifted =
+    args["callbackMode"] === undefined
+      ? input
+      : { ...input, callbackMode: args["callbackMode"] };
+  return viaDispatcher
+    ? unwrapSelfToolEnvelope(toolName, schemaFields, lifted)
+    : lifted;
 }
 
 /**
