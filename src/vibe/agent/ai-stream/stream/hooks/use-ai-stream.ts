@@ -114,7 +114,13 @@ export interface StreamFailure {
     | "non-api-response"
     | "server-rejection"
     /** The user pressed Stop while the multipart upload was still running. */
-    | "user-cancel";
+    | "user-cancel"
+    /** A picked file's backing file was gone (CHAT_ATTACHMENT_FILE_GONE, toast). */
+    | "attachment-unreadable"
+    /** A large attachment's chunked upload failed before the stream request. */
+    | "upload-interrupted"
+    /** The send threw; the "Failed to send message" error row explains it. */
+    | "client-error";
   requestId?: string;
   errorKey?: string;
   errorCode?: number;

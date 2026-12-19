@@ -32,7 +32,7 @@ import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { isBackingFileGone } from "./attachment-readability";
 import { selectIncognitoBranchHistory } from "./upload-limit";
-import type { UseAIStreamReturn } from "./use-ai-stream";
+import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
 
 export type StartStreamFn = UseAIStreamReturn["startStream"];
 
@@ -73,6 +73,14 @@ export interface MessageOperationDeps {
   /** Called immediately after the optimistic user message is added - switches the visible branch */
   setLeafMessageId?: (messageId: string) => void;
   locale: CountryLanguage;
+  /**
+   * Why the send stopped before or around the stream request, for the
+   * caller's rollback row: without it the rollback reads as an unexplained
+   * "Stream failed" (prod bi-ux8oFff0uamDP, D79cjQ-1NSaaFPkm 12-19: an
+   * attachment whose backing file was gone, already counted as
+   * CHAT_ATTACHMENT_FILE_GONE).
+   */
+  onStopped?: (failure: StreamFailure) => void;
 }
 
 /**
@@ -445,6 +453,11 @@ export async function createAndSendUserMessage(
             mimeType: file.type,
             largeAttachmentCount: largeAttachments.length,
           });
+          deps.onStopped?.({
+            stage: "upload-interrupted",
+            errorKey: uploaded.errorType.errorKey,
+            errorCode: uploaded.errorType.errorCode,
+          });
           return false;
         }
         storedAttachments.push({ url: uploaded.data.fileUrl });
@@ -553,9 +566,11 @@ export async function createAndSendUserMessage(
         ...failureContext,
         errorName: cause.name,
       });
+      deps.onStopped?.({ stage: "attachment-unreadable" });
       return false;
     }
     logger.error(`Failed to ${operation} message`, cause, failureContext);
+    deps.onStopped?.({ stage: "client-error" });
     return false;
   }
 }

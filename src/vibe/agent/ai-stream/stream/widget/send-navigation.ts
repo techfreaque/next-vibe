@@ -1,6 +1,9 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import type { SendMessageResult } from "../hooks/send-message";
+import {
+  type SendMessageResult,
+  shouldWarnOnThreadRollback,
+} from "../hooks/send-message";
 
 interface SendNavigation {
   activeThreadId: string | null;
@@ -43,9 +46,7 @@ export function shouldWarnOnNavigationRevert(
   ) {
     return false;
   }
-  return (
-    !ownsThread || (failure?.stage !== "user-cancel" && !failure?.requestId)
-  );
+  return !ownsThread || shouldWarnOnThreadRollback(failure);
 }
 
 export function getCommittedThreadUrl(

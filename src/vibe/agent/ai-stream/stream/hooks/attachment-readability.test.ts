@@ -10,6 +10,8 @@ import {
   findUnreadableAttachment,
   isBackingFileGone,
 } from "./attachment-readability";
+import { shouldWarnOnThreadRollback } from "./send-message";
+import type { StreamFailure } from "./use-ai-stream";
 
 class MissingFileSlice extends Blob {
   override arrayBuffer(): Promise<ArrayBuffer> {
@@ -70,6 +72,7 @@ it("prompts reattachment and counts the gone file when only the full read fails 
     type: "text/plain",
   });
   const startStream = mock(() => Promise.resolve(true));
+  const onStopped = mock<(failure: StreamFailure) => void>(() => undefined);
   const error = mock<EndpointLogger["error"]>(() => undefined);
   const info = mock<EndpointLogger["info"]>(() => undefined);
   const logger: EndpointLogger = {
@@ -107,10 +110,17 @@ it("prompts reattachment and counts the gone file when only the full read fails 
       },
       favoriteConfig: null,
       locale: "en-GLOBAL",
+      onStopped,
     },
   );
 
   expect(result).toBe(false);
+  // The rollback after it is the designed recovery, not an unexplained
+  // "Stream failed" warning (prod bi-ux8oFff0uamDP / D79cjQ-1NSaaFPkm 12-19).
+  expect(onStopped).toHaveBeenCalledWith({ stage: "attachment-unreadable" });
+  expect(shouldWarnOnThreadRollback({ stage: "attachment-unreadable" })).toBe(
+    false,
+  );
   expect(startStream).not.toHaveBeenCalled();
   expect(error).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(

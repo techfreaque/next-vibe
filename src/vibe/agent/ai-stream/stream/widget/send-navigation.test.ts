@@ -6,6 +6,7 @@ import {
   shouldWarnOnNavigationRevert,
 } from "./send-navigation";
 import { shouldWarnOnThreadRollback } from "../hooks/send-message";
+import type { StreamFailure } from "../hooks/use-ai-stream";
 
 it("restores the failed send only while it owns the active composer", () => {
   const original = {
@@ -99,6 +100,29 @@ it("treats a Stop during the upload as the reason for the rollback", () => {
   );
   expect(shouldWarnOnThreadRollback({ stage: "user-cancel" })).toBe(false);
   expect(shouldWarnOnThreadRollback(undefined)).toBe(true);
+});
+
+it("names why a send stopped before its request, and warns only when nothing else explained it", () => {
+  // Prod bi-ux8oFff0uamDP / D79cjQ-1NSaaFPkm 12-19: a gone attachment
+  // (counted as CHAT_ATTACHMENT_FILE_GONE, toast) rolled back as an
+  // unexplained "Stream failed".
+  const selfReported: StreamFailure["stage"][] = [
+    "attachment-unreadable",
+    "client-error",
+  ];
+  for (const stage of selfReported) {
+    expect(shouldWarnOnThreadRollback({ stage })).toBe(false);
+    expect(shouldWarnOnNavigationRevert(true, { stage })).toBe(false);
+    expect(shouldWarnOnNavigationRevert(false, { stage })).toBe(true);
+  }
+  // An interrupted upload is still a failure the row must show.
+  const upload: StreamFailure = {
+    stage: "upload-interrupted",
+    errorKey: "errorTypes.network_error",
+    errorCode: 0,
+  };
+  expect(shouldWarnOnThreadRollback(upload)).toBe(true);
+  expect(shouldWarnOnNavigationRevert(true, upload)).toBe(true);
 });
 
 it("does not warn for a logged 402 credit refusal after the active thread changed", () => {

@@ -87,7 +87,21 @@ export interface SendMessageResult {
 export function shouldWarnOnThreadRollback(
   failure: StreamFailure | undefined,
 ): boolean {
-  return failure?.stage !== "user-cancel" && !failure?.requestId;
+  return !failure?.requestId && !isSelfReportedStop(failure);
+}
+
+/**
+ * Stops that wrote their own row (outcome or error) and showed the user why:
+ * a Stop during the upload, a picked file that is gone, a thrown send. The
+ * rollback after them is the designed recovery, not a second warning. An
+ * interrupted upload or an unknown stop still warns, now with its stage.
+ */
+function isSelfReportedStop(failure: StreamFailure | undefined): boolean {
+  return (
+    failure?.stage === "user-cancel" ||
+    failure?.stage === "attachment-unreadable" ||
+    failure?.stage === "client-error"
+  );
 }
 
 export async function sendMessage(
@@ -417,6 +431,9 @@ export async function sendMessage(
           startStream(data, (reason) => {
             failure = reason;
           }),
+        onStopped: (reason) => {
+          failure = reason;
+        },
         currentRootFolderId,
         currentSubFolderId,
         user,
