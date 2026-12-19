@@ -779,8 +779,12 @@ function isObservedAutomaticReload(
     navigationType === "reload" &&
     record.reloadRequestedAt !== null &&
     record.reloadRequestedAt >= record.at &&
-    performance.timeOrigin >= record.reloadRequestedAt &&
-    matchesReloadPath(record.path)
+    performance.timeOrigin >= record.reloadRequestedAt
+    // No path check: a "reload" document that started after this tab asked
+    // for the reload is that reload. The server can redirect the reloaded
+    // URL (prod QeNc9SMLhvlZhe1v 12-19: /threads/private reloads into
+    // /threads/private/new, 4 ms after the request) and a "reload" never
+    // starts on another page.
   );
 }
 
@@ -830,7 +834,9 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const docStartedAfterFailureMs = Math.round(
     performance.timeOrigin - previous.at,
   );
-  const documentMatchesFailurePath = matchesReloadPath(previous.path);
+  const documentMatchesFailurePath =
+    matchesReloadPath(previous.path) ||
+    isObservedAutomaticReload(previous, navigationType);
   const referrerMatchesFailurePath =
     previous.path !== null &&
     sanitizeTelemetryUrl(getReferrer()) === previous.path;

@@ -2380,6 +2380,61 @@ describe("handleChunkLoadFailure", () => {
     }
   });
 
+  it("counts a reload the server redirected to another path as the reload (prod QeNc9SMLhvlZhe1v)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const failedAt = Math.floor(performance.timeOrigin) - 900;
+    session.setItem(
+      CHUNK_RELOAD_KEY,
+      JSON.stringify({
+        at: failedAt,
+        reloadRequestedAt: failedAt + 800,
+        source: "unhandledrejection",
+        path: "/en-GLOBAL/threads/private",
+        level: "error",
+        buildId: "old-build",
+        chunkId: "216030",
+        chunkUrl: "/_next/static/chunks/216030-eaa37b9fd1bdece2.js",
+        failKind: "timeout",
+        responseStatus: null,
+        edgeRequestId: null,
+        edgeTimingNode: null,
+        resourceStartedAtMs: null,
+        outcome: null,
+        report: JSON.stringify({ chunkId: "216030", errorName: "ChunkLoadError" }),
+        reported: false,
+      }),
+    );
+    // /threads/private redirects to /threads/private/new on the server.
+    pagePath = "/en-GLOBAL/threads/private/new";
+    class RedirectedReload extends StubNavigationTiming {
+      override readonly entryType = "navigation";
+      override readonly name = "https://unbottled.ai/en-GLOBAL/threads/private/new";
+      override readonly startTime = 0;
+      override readonly duration = 120;
+      override readonly type: NavigationTimingType = "reload";
+      override readonly serverTiming: PerformanceServerTiming[] = [];
+    }
+    const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind: string) => (kind === "navigation" ? [new RedirectedReload()] : []),
+    );
+    const clock = spyOn(Date, "now").mockReturnValue(failedAt + 3_000);
+    try {
+      observeChunkReloadOutcome(logger);
+      await waitForReload();
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_RELOAD,
+          context: { chunkId: "216030", recoveredByReload: true },
+        },
+      ]);
+    } finally {
+      clock.mockRestore();
+      navigation.mockRestore();
+    }
+  });
+
   it("merges concurrent same-source rejections for the same chunk before reloadPage() runs (prod G_ybILqqXQE3v1D2)", async () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
