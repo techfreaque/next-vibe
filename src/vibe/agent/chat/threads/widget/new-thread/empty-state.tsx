@@ -5,6 +5,10 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { H1, P } from "next-vibe/ui/components/typography";
+import {
+  useWidgetLogger,
+  useWidgetUser,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
 
@@ -12,6 +16,7 @@ import { DOM_IDS, LAYOUT } from "@/_pages/chat/lib/config/constants";
 
 import { getDefaultFolderConfig } from "../../../config";
 import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
+import { useThreadSelection } from "../../../settings/use-thread-selection";
 import { scopedTranslation } from "../../i18n";
 import { SpotlightEmptyState } from "./empty-state-spotlight";
 
@@ -36,6 +41,18 @@ export function ChatEmptyState({
   skillId,
 }: ChatEmptyStateProps): JSX.Element {
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  // A new chat starts from the default, never from a selection an open
+  // thread restored or changed.
+  useThreadSelection({
+    threadId: null,
+    rootFolderId,
+    messages: undefined,
+    user,
+    logger,
+    locale,
+  });
   const bottomPadding = platform.isReactNative
     ? LAYOUT.MESSAGES_BOTTOM_PADDING
     : inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING;

@@ -65,6 +65,7 @@ import {
 } from "../../../../hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
+import { useThreadSelection } from "../../../../settings/use-thread-selection";
 import messagesDefinition from "../definition";
 import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
@@ -148,6 +149,21 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // Settings - pass SSR initialData so no client fetch on hydration
   const availability = useProviderAvailability();
   const { settings } = useChatSettings(user, logger, initialSettingsData);
+  // Each thread keeps the skill + model it runs with: opening it restores its
+  // own selection instead of whatever another chat picked last.
+  useThreadSelection({
+    threadId:
+      activeThreadId && activeThreadId !== NEW_MESSAGE_ID
+        ? activeThreadId
+        : null,
+    rootFolderId: currentRootFolderId,
+    messages: endpointMutations?.read?.isLoadingFresh
+      ? undefined
+      : messagesData?.messages,
+    user,
+    logger,
+    locale,
+  });
   const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
   const effectiveSettings = settings ?? defaults;
   const viewMode = effectiveSettings.viewMode;
