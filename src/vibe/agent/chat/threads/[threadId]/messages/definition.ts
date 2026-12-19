@@ -485,6 +485,37 @@ const { GET } = createEndpoint({
       },
     },
 
+    // ── message-deleted ──────────────────────────────────────────────────────
+    // A delete in one tab or device removes the row in every other open view
+    // of the thread (prod jtBPthbbvud1IgfV 2026-12-19: other views kept the
+    // deleted message and their deletes found nothing). removeMessage
+    // re-parents children onto the deleted row's parent, like the server.
+    "message-deleted": {
+      responseFields: { messages: ["id", "threadId"] } as const,
+      urlPathParamsFields: ["threadId"] as const,
+      onEvent: async (ctx) => {
+        const threadId = ctx.urlPathParams.threadId;
+        const deletedIds = (ctx.responseData.messages ?? []).flatMap(
+          (message) => (message.id ? [message.id] : []),
+        );
+        if (!threadId || deletedIds.length === 0) {
+          return;
+        }
+        const { getCachedMessages, removeMessage } =
+          await import("./hooks/update-messages");
+        // Only caches that hold the row: writing an absent cache would seed
+        // an empty transcript for that folder key.
+        for (const rootFolderId of Object.values(DefaultFolderId)) {
+          const cached = getCachedMessages(threadId, rootFolderId, ctx.logger);
+          for (const messageId of deletedIds) {
+            if (cached.some((message) => message.id === messageId)) {
+              removeMessage(threadId, rootFolderId, ctx.logger, messageId);
+            }
+          }
+        }
+      },
+    },
+
     // ── tokens-updated ───────────────────────────────────────────────────────
     "tokens-updated": {
       remoteEvent: true,

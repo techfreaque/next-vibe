@@ -28,6 +28,7 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { recallSendRefusal } from "../../../../../ai-stream/stream/send-answer";
 import {
   CHAT_MESSAGE_COLUMNS,
   chatFolders,
@@ -46,6 +47,7 @@ import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
 import { withAttachmentRemovalText } from "../attachment-moderation";
 import { redactCreditRefusal } from "../credit-refusal";
+import { createMessagesGetEmitter } from "../emitter";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
 import type {
   MessageDeleteResponseOutput,
@@ -136,6 +138,13 @@ export class MessageRepository {
       if (!thread) {
         // The chat's send check for a new thread whose send never arrived:
         // the thread was never created, which is the answer it asked for.
+        // A send the server refused answers with that refusal instead.
+        const refusal = admissionCheck
+          ? await recallSendRefusal(user, urlPathParams.messageId)
+          : null;
+        if (refusal) {
+          return refusal;
+        }
         return fail({
           message: t("get.errors.threadNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -175,6 +184,12 @@ export class MessageRepository {
         .limit(1);
 
       if (!message) {
+        const refusal = admissionCheck
+          ? await recallSendRefusal(user, urlPathParams.messageId)
+          : null;
+        if (refusal) {
+          return refusal;
+        }
         return fail({
           message: t("get.errors.messageNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -720,6 +735,17 @@ export class MessageRepository {
           await import("../../../../../ai-stream/repository/core/stream");
         QueueRegistry.remove(urlPathParams.threadId, urlPathParams.messageId);
       }
+
+      // Every other open view of the thread drops the row too; without this
+      // they kept showing it and their own deletes found nothing.
+      createMessagesGetEmitter(logger, user, {
+        threadId: thread.id,
+        rootFolderId: thread.rootFolderId,
+      })("message-deleted", {
+        responseData: {
+          messages: [{ id: deletedMessage.id, threadId: thread.id }],
+        },
+      });
 
       // Clean up materialized cortex index rows derived from this message so
       // search never surfaces orphaned embeddings. /searches and /gens paths
