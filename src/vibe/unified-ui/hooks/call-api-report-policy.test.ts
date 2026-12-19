@@ -7,7 +7,7 @@ import {
   isContentBlockedTrackingResponse,
   isContentBlockedWebVitalsResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
-  isReadBodyCancelledByNavigation,
+  isReadTornDownByPageUnload,
   serverLoggedPublicRefusal,
 } from "./call-api-report-policy";
 
@@ -274,24 +274,37 @@ describe("isContentBlockedTrackingResponse (prod rfFJ34gJCiF60BGP)", () => {
     ).toBe(false);
   });
 
-  it("counts a browser-aborted read body only when a navigation unloaded the page soon after", () => {
-    const base = {
-      abortedReadBody: true,
-      pageUnloaded: true,
-      msSinceFailure: 1_876,
+  it("counts a torn-down read only when the page lifecycle names teardown", () => {
+    const teardown = {
+      reason: "teardown" as const,
+      evidence: { pagehideAfterFailureMs: 1_876 },
     };
-    expect(isReadBodyCancelledByNavigation(base)).toBe(true);
+    const base = {
+      isIdempotentRead: true,
+      isBrowserNetworkLoss: false,
+      abortedReadBody: true,
+      cause: teardown,
+    };
+    expect(isReadTornDownByPageUnload(base)).toBe(true);
     expect(
-      isReadBodyCancelledByNavigation({ ...base, abortedReadBody: false }),
+      isReadTornDownByPageUnload({
+        ...base,
+        abortedReadBody: false,
+        isBrowserNetworkLoss: true,
+      }),
+    ).toBe(true);
+    expect(
+      isReadTornDownByPageUnload({ ...base, abortedReadBody: false }),
     ).toBe(false);
     expect(
-      isReadBodyCancelledByNavigation({ ...base, pageUnloaded: false }),
+      isReadTornDownByPageUnload({ ...base, isIdempotentRead: false }),
     ).toBe(false);
+    expect(isReadTornDownByPageUnload({ ...base, cause: null })).toBe(false);
     expect(
-      isReadBodyCancelledByNavigation({ ...base, msSinceFailure: 12_000 }),
-    ).toBe(false);
-    expect(
-      isReadBodyCancelledByNavigation({ ...base, msSinceFailure: -1 }),
+      isReadTornDownByPageUnload({
+        ...base,
+        cause: { reason: "offline", evidence: {} },
+      }),
     ).toBe(false);
   });
 });

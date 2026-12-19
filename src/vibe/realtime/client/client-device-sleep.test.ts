@@ -173,9 +173,17 @@ it("does not count a device sleep with the tab in front as visible outage time",
     failRetries(30);
     expect(errors).toHaveLength(0);
     failRetries(20);
+    // Still the error, and it names the wake the page lifecycle recorded.
     expect(errors).toContainEqual(
       expect.objectContaining({
         message: "[WS Client] Connection did not recover by the outage deadline",
+        context: expect.objectContaining({
+          dropCause: "device-suspended",
+          lifecycle: expect.objectContaining({
+            reason: "device-sleep",
+            sleepDetectedBy: "clock-jump",
+          }),
+        }),
       }),
     );
   } finally {

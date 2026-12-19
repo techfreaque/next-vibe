@@ -515,15 +515,19 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
+    // A close in the same moment as the page's own pagehide is its teardown,
+    // named by the page lifecycle, not a connection that stayed down.
+    const errorsBeforeTeardown = errors.length;
     TestSocket.sockets.at(-1)?.drop(1001, "going away");
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection was still down when the page left",
+    expect(errors).toHaveLength(errorsBeforeTeardown);
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Socket closed on page unload",
       context: {
         code: 1001,
-        attempts: 0,
-        recovered: false,
+        closedByPageTeardown: true,
         dropReportTrigger: "pagehide",
+        lifecycle: { reason: "teardown" },
       },
     });
     // The first upgrade on a restored page can stall before any drop exists.
@@ -672,7 +676,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // An unplanned drop still reports an error on pagehide even quickly.
+    // An unplanned drop still reports an error on pagehide once it is
+    // older than the page lifecycle's teardown lead (1 s).
     fakeWindow.dispatchEvent(
       Object.assign(new Event("pageshow"), { persisted: true }),
     );
@@ -680,7 +685,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     const restoredForUnplanned = TestSocket.sockets.at(-1);
     restoredForUnplanned?.open();
     restoredForUnplanned?.drop(1006, "");
-    jest.advanceTimersByTime(400);
+    jest.advanceTimersByTime(1_500);
     fakeWindow.dispatchEvent(new Event("pagehide"));
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection was still down when the page left",
@@ -937,8 +942,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // An unclean connecting-socket 1006 (or one that fired an error event)
-    // still reports a page-leave error on pagehide.
+    // A connecting socket that fired an error event and closed more than the
+    // page lifecycle's teardown lead (1 s) before pagehide still reports a
+    // page-leave error: the page did not tear it down.
     fakeWindow.dispatchEvent(new Event("pageshow"));
     TestSocket.sockets.at(-1)?.open();
     fakeWindow.dispatchEvent(new Event("pagehide"));
@@ -946,7 +952,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     const uncleanConnecting = TestSocket.sockets.at(-1);
     uncleanConnecting?.dispatchEvent(new Event("error"));
     uncleanConnecting?.drop(1006, "", true);
-    jest.advanceTimersByTime(650);
+    jest.advanceTimersByTime(1_500);
     fakeWindow.dispatchEvent(new Event("pagehide"));
     expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
     expect(errors.at(-1)).toMatchObject({

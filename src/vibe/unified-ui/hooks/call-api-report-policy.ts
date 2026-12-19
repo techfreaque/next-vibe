@@ -1,4 +1,5 @@
 import { ErrorResponseTypes } from "../../core/route/response.schema";
+import type { LifecycleCause } from "../../logger/page-lifecycle";
 
 /**
  * Auth/permission denials a logged-out visitor gets by design (the client
@@ -144,67 +145,26 @@ export function isContentBlockedTrackingResponse(
 }
 
 /**
- * Max gap between an online hidden read abort (`TypeError: Failed to fetch`)
- * and a non-persisted `pagehide` for the abort to be provably caused by page
- * teardown (prod `3o-uGXOeL5Iwts0q`: 5 ms; `RLuIkiTysK3RUqY7`: 1 ms).
+ * An idempotent read (`GET` or a caller-marked read-only status poll like
+ * `signup-confirm`) that the page's own unload tore down: the browser lost
+ * the network mid-read, or cancelled the body itself, and the page lifecycle
+ * names the failure `teardown` (non-persisted pagehide right after it, with
+ * no return to the page in between; the windows live in
+ * `logger/page-lifecycle.ts`). Prod `3o-uGXOeL5Iwts0q` / `RLuIkiTysK3RUqY7`:
+ * hidden read aborts 5 ms and 1 ms before pagehide; `T5cqRuBWRGiv88t3`:
+ * Firefox cancelled a thread read for a navigation that answered 1,876 ms
+ * later. Offline drops, writes, and failures without that cause stay errors.
  */
-export const READ_TEARDOWN_PAGEHIDE_MS = 1_000;
-
-/**
- * When an online browser unloads a document (`pagehide` with `persisted: false`),
- * it tears down in-flight idempotent reads (`GET` or caller-marked read-only
- * status polls like `signup-confirm`). Count those teardown aborts as an
- * operational outcome while keeping offline drops, non-idempotent writes,
- * prolonged hidden failures, and pages that returned visible before unload at
- * error level.
- */
-export function isIdempotentReadUnloadedDuringTeardown(params: {
+export function isReadTornDownByPageUnload(params: {
   isIdempotentRead: boolean;
   isBrowserNetworkLoss: boolean;
-  onlineAtFailure: boolean;
-  pageUnloaded: boolean;
-  sawVisibleBeforeUnload: boolean;
-  waitedForVisibleMs: number;
+  abortedReadBody: boolean;
+  cause: LifecycleCause | null;
 }): boolean {
   return (
     params.isIdempotentRead &&
-    params.isBrowserNetworkLoss &&
-    params.onlineAtFailure &&
-    params.pageUnloaded &&
-    !params.sawVisibleBeforeUnload &&
-    params.waitedForVisibleMs >= 0 &&
-    params.waitedForVisibleMs <= READ_TEARDOWN_PAGEHIDE_MS
-  );
-}
-
-/**
- * Max gap between a read body the browser itself cancelled and the
- * non-persisted `pagehide` of the navigation that cancelled it. Firefox stops
- * a document's loads with an AbortError when the visitor navigates away
- * (reload, link, typed URL); `pagehide` only fires once the next document
- * answers, so the gap is that document's response time (prod
- * `T5cqRuBWRGiv88t3` 12-19: Firefox thread read cut at 128 KiB while visible
- * and online, our signal not aborted, its retry already had headers, unload
- * 1,876 ms later).
- */
-export const READ_NAVIGATION_PAGEHIDE_MS = 10_000;
-
-/**
- * A GET whose response body the browser aborted (AbortError, not our signal)
- * and whose document then unloaded while the retry was still in flight: the
- * visitor's navigation cancelled the read. Without that unload, or with a
- * network-loss error instead of an abort, it stays a failure.
- */
-export function isReadBodyCancelledByNavigation(params: {
-  abortedReadBody: boolean;
-  pageUnloaded: boolean;
-  msSinceFailure: number;
-}): boolean {
-  return (
-    params.abortedReadBody &&
-    params.pageUnloaded &&
-    params.msSinceFailure >= 0 &&
-    params.msSinceFailure <= READ_NAVIGATION_PAGEHIDE_MS
+    (params.isBrowserNetworkLoss || params.abortedReadBody) &&
+    params.cause?.reason === "teardown"
   );
 }
 

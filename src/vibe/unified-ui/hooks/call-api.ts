@@ -78,6 +78,10 @@ import {
 } from "../../logger/page-build-header";
 import { markPageBusy } from "../../logger/page-busy";
 import {
+  type LifecycleCause,
+  pageLifecycle,
+} from "../../logger/page-lifecycle";
+import {
   documentLeadTimingEvidence,
   guestDocumentProof,
   navigationTimingEvidence,
@@ -106,8 +110,7 @@ import {
   isForeignProxyGatewayTimeoutWebVitalsResponse,
   isForeignProxyRateLimitResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
-  isIdempotentReadUnloadedDuringTeardown,
-  isReadBodyCancelledByNavigation,
+  isReadTornDownByPageUnload,
   isThirdPartyHtmlPortalResponse,
   isUnattributedEmptyJsonResponse,
 } from "./call-api-report-policy";
@@ -120,9 +123,8 @@ import {
 import { holdLostWriteReport } from "./lost-write-report";
 import {
   classifyRequestTrigger,
-  createNetworkEventClock,
   describeNetworkEvents,
-  trackNetworkEvents,
+  type NetworkEventClock,
 } from "./network-events";
 import { markNetworkReachable } from "./network-reachable";
 
@@ -507,6 +509,10 @@ interface CallDiagnostics {
   fetchStartedAt?: number;
   fetchStartedAtMonotonic?: number;
   failureObservedAtMonotonic?: number;
+  /** Wall time the failure was observed (the lifecycle cause is read for it). */
+  failedAt?: number;
+  /** The browser aborted the read body itself (not our signal). */
+  cancelledByBrowser?: boolean;
   fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
   serviceWorkerAtDispatch?: ReturnType<typeof serviceWorkerControl>;
   headersReceivedAt?: number;
@@ -694,14 +700,11 @@ function waitForRetryBackoff(
   if (signal?.aborted) {
     return Promise.resolve({ outcome: "unavailable", unloadedAt: null });
   }
-  if (
-    lastPagehide !== null &&
-    !lastPagehide.persisted &&
-    lastPagehide.at >= startedAt
-  ) {
+  const unloadedAfterMs = pageLifecycle().pageUnloadedSince(startedAt);
+  if (unloadedAfterMs !== null) {
     return Promise.resolve({
       outcome: "page-unloaded",
-      unloadedAt: lastPagehide.at,
+      unloadedAt: startedAt + unloadedAfterMs,
     });
   }
   if (delayMs <= 0) {
@@ -718,21 +721,21 @@ function waitForRetryBackoff(
       }
       settled = true;
       clearTimeout(timer);
-      removePageHide?.();
+      removePageHide();
       signal?.removeEventListener("abort", cancel);
       resolve(result);
     };
     const cancel = (): void => {
       finish({ outcome: "unavailable", unloadedAt: null });
     };
-    const removePageHide =
-      typeof window !== "undefined"
-        ? addWindowListener("pagehide", (event) => {
-            if (!event.persisted) {
-              finish({ outcome: "page-unloaded", unloadedAt: Date.now() });
-            }
-          })
-        : null;
+    const removePageHide = pageLifecycle().onPageLifecycle(
+      "pagehide",
+      (event) => {
+        if (!event.persisted) {
+          finish({ outcome: "page-unloaded", unloadedAt: event.at });
+        }
+      },
+    );
     const timer = setTimeout(() => {
       finish({
         outcome: canRetry() ? "retry" : "unavailable",
@@ -741,15 +744,6 @@ function waitForRetryBackoff(
     }, delayMs);
     signal?.addEventListener("abort", cancel, { once: true });
   });
-}
-
-/** Ms from `startedAt` to a non-persisted pagehide after it, else null. */
-function pageUnloadedSince(startedAt: number): number | null {
-  return lastPagehide !== null &&
-    !lastPagehide.persisted &&
-    lastPagehide.at >= startedAt
-    ? lastPagehide.at - startedAt
-    : null;
 }
 
 function browserCanRetryRead(): boolean {
@@ -791,11 +785,7 @@ export function waitForRequestRetry(
       sawVisibleBeforeUnload: false,
     });
   }
-  if (
-    lastPagehide !== null &&
-    !lastPagehide.persisted &&
-    lastPagehide.at >= startedAt
-  ) {
+  if (pageLifecycle().pageUnloadedSince(startedAt) !== null) {
     return Promise.resolve({
       outcome: "page-unloaded",
       sawVisibleBeforeUnload: false,
@@ -822,7 +812,7 @@ export function waitForRequestRetry(
       removeVisibility();
       removeOnline?.();
       removePageShow?.();
-      removePageHide?.();
+      removePageHide();
       signal?.removeEventListener("abort", onAbort);
       resolve({ outcome, sawVisibleBeforeUnload });
     };
@@ -842,14 +832,14 @@ export function waitForRequestRetry(
       typeof window !== "undefined"
         ? addWindowListener("pageshow", check)
         : null;
-    const removePageHide =
-      typeof window !== "undefined"
-        ? addWindowListener("pagehide", (event) => {
-            if (!event.persisted) {
-              finish("page-unloaded");
-            }
-          })
-        : null;
+    const removePageHide = pageLifecycle().onPageLifecycle(
+      "pagehide",
+      (event) => {
+        if (!event.persisted) {
+          finish("page-unloaded");
+        }
+      },
+    );
   });
 }
 
@@ -880,27 +870,30 @@ export async function waitForInterruptedWriteRetry(
   );
 }
 
+/** What the page lifecycle says caused a failed read (null: nothing). */
+function readFailureLifecycle(failure: {
+  diag: CallDiagnostics;
+  failedAt: number;
+  abortedReadBody: boolean;
+}): LifecycleCause | null {
+  return pageLifecycle().lifecycleCause({
+    startedAt: failure.diag.startedAt,
+    failedAt: failure.failedAt,
+    cancelledByBrowser: failure.abortedReadBody,
+  });
+}
+
 // Online/offline/visibility history of this page, read by failure reports.
-const networkEventClock = createNetworkEventClock();
-let lastPagehide: { at: number; persisted: boolean } | null = null;
-if (typeof document !== "undefined") {
-  addWindowListener("pagehide", (event) => {
-    lastPagehide = { at: Date.now(), persisted: event.persisted };
-  });
-  trackNetworkEvents(networkEventClock, {
-    addWindowListener: (event, handler) => {
-      if (event === "pageshow") {
-        addWindowListener("pageshow", (e) => handler(e.persisted));
-        return;
-      }
-      addWindowListener(event, () => handler(false));
-    },
-    addVisibilityListener: (handler) => {
-      addDocumentListener("visibilitychange", () =>
-        handler(currentVisibility() === "visible"),
-      );
-    },
-  });
+// The page lifecycle module records it; this is the view the reports use.
+function networkEventClock(): NetworkEventClock {
+  const lifecycle = pageLifecycle();
+  return {
+    lastOnlineAt: lifecycle.lastEventAt("online"),
+    lastOfflineAt: lifecycle.lastEventAt("offline"),
+    lastVisibleAt: lifecycle.lastEventAt("visible"),
+    lastHiddenAt: lifecycle.lastEventAt("hidden"),
+    lastPageRestoreAt: lifecycle.lastPageRestoreAt(),
+  };
 }
 
 /** Network Information API values (Chromium only; null elsewhere). */
@@ -995,6 +988,7 @@ function requestProgress(
   diag: CallDiagnostics,
 ): Record<string, LoggerMetadata> {
   const startedAt = diag.fetchStartedAt ?? diag.startedAt;
+  const lastPagehide = pageLifecycle().lastPagehide();
   const pagehide =
     lastPagehide && lastPagehide.at >= startedAt ? lastPagehide : null;
   return {
@@ -1076,7 +1070,7 @@ function captureTransportAttempt(
     online: browserOnline(),
     fetchElapsedMs: Math.max(0, failedAt - (diag.fetchStartedAt ?? failedAt)),
     ...describeNetworkEvents(
-      networkEventClock,
+      networkEventClock(),
       diag.fetchStartedAt ?? diag.startedAt,
       failedAt,
     ),
@@ -1170,7 +1164,7 @@ function networkFailureContext(
     visibilityAtFailure,
     online,
     ...describeNetworkEvents(
-      networkEventClock,
+      networkEventClock(),
       diag.fetchStartedAt ?? diag.startedAt,
       reportedAt,
     ),
@@ -1591,6 +1585,15 @@ function reportApiFailure(
     durationMs,
     requestBodyKind: diag.requestBody?.kind ?? null,
     requestBodySize: diag.requestBody?.size ?? null,
+    // Teardown, BFCache, offline, device sleep or a frozen page, named by
+    // the one module that decides it for every transport (null: none).
+    ...(diag.failedAt === undefined
+      ? {}
+      : pageLifecycle().lifecycleEvidence({
+          startedAt: diag.startedAt,
+          failedAt: diag.failedAt,
+          cancelledByBrowser: diag.cancelledByBrowser === true,
+        })),
     ...(diag.trackingEngagementType === undefined
       ? {}
       : { trackingEngagementType: diag.trackingEngagementType }),
@@ -1947,9 +1950,8 @@ function reportApiFailure(
             // document starts to unload, before pagehide fires (prod
             // a_YdKZQAtIFQSIjI 12-18: 742-byte send failed 1.3 s in, resend
             // never started on a visible, online page).
-            lostWritePageUnloadedAfterStartMs: pageUnloadedSince(
-              diag.startedAt,
-            ),
+            lostWritePageUnloadedAfterStartMs:
+              pageLifecycle().pageUnloadedSince(diag.startedAt),
             ...(!settlement.recovered && settlement.evidence),
           };
           if (settlement.recovered) {
@@ -2224,30 +2226,22 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       reportFailure(previous.result, previous.diag, previous.durationMs);
     };
     if (previous && typeof window !== "undefined") {
-      removePageHide = addWindowListener("pagehide", (event) => {
+      removePageHide = pageLifecycle().onPageLifecycle("pagehide", (event) => {
         // A cached document can resume this retry and observe its result.
         // Reporting it now would replace a later success with a pending error.
-        if (event.persisted) {
+        if (event.persisted === true) {
           return;
         }
         // Firefox aborts in-flight GET fetches during a reload/navigation
         // shortly before `pagehide` fires (`uaFJD3Dx_KpOGALA`, `471758e9`):
-        // if a non-persisted `pagehide` arrives within READ_TEARDOWN_PAGEHIDE_MS
-        // of the online read abort while Retry 1 is still in flight, count it
-        // as page-unload teardown rather than an unhandled transport error.
+        // the page lifecycle names that read abort `teardown` while Retry 1
+        // is still in flight, instead of an unhandled transport error.
         if (
-          isIdempotentReadUnloadedDuringTeardown({
+          isReadTornDownByPageUnload({
             isIdempotentRead: previous.isIdempotentRead,
             isBrowserNetworkLoss: previous.interruptedResponse,
-            onlineAtFailure: previous.onlineAtFailure,
-            pageUnloaded: true,
-            sawVisibleBeforeUnload: previous.waitedForVisibleMs !== undefined,
-            waitedForVisibleMs: Math.max(0, Date.now() - previous.failedAt),
-          }) ||
-          isReadBodyCancelledByNavigation({
             abortedReadBody: previous.abortedReadBody,
-            pageUnloaded: true,
-            msSinceFailure: Date.now() - previous.failedAt,
+            cause: readFailureLifecycle(previous),
           })
         ) {
           previous.diag.unloadedReadTeardown = true;
@@ -2263,7 +2257,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           previous.diag.unloadedHiddenPendingRead = true;
         }
         reportedOnPagehide = true;
-        reportPrevious("pending", event.persisted);
+        reportPrevious("pending", false);
       });
     }
     const result = await callApiInner(
@@ -2300,6 +2294,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       return result;
     }
     const failedAt = Date.now();
+    diag.failedAt = failedAt;
     const durationMs = failedAt - diag.startedAt;
     if (
       diag.fetchStartedAt !== undefined &&
@@ -2389,9 +2384,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
     const unloadedBeforeFailure =
-      lastPagehide !== null &&
-      !lastPagehide.persisted &&
-      lastPagehide.at >= diag.startedAt;
+      pageLifecycle().pageUnloadedSince(diag.startedAt) !== null;
     // A cached document can still read again after its body transfer aborts
     // during pagehide. A discarded document or caller abort ends the read.
     const abortedReadBody =
@@ -2402,6 +2395,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       !unloadedBeforeFailure &&
       diag.bodyReadEvidence?.["appDeadline"] === null &&
       diag.bodyReadEvidence["responseBodyPresent"] === true;
+    diag.cancelledByBrowser = abortedReadBody;
     const retryableKeepaliveLoss =
       retryOf === undefined &&
       diag.keepalive === true &&
@@ -2490,14 +2484,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         waitedForVisibleMs,
       };
       if (
-        (isIdempotentRead || retryablePreRequestLoss) &&
-        isIdempotentReadUnloadedDuringTeardown({
-          isIdempotentRead: true,
+        waitResult.outcome === "page-unloaded" &&
+        isReadTornDownByPageUnload({
+          isIdempotentRead: isIdempotentRead || retryablePreRequestLoss,
           isBrowserNetworkLoss: interruptedResponse,
-          onlineAtFailure,
-          pageUnloaded: waitResult.outcome === "page-unloaded",
-          sawVisibleBeforeUnload: waitResult.sawVisibleBeforeUnload,
-          waitedForVisibleMs,
+          abortedReadBody,
+          cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
         })
       ) {
         diag.unloadedReadTeardown = true;
@@ -2526,13 +2518,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     }
     if (
       unloadedBeforeFailure &&
-      isIdempotentReadUnloadedDuringTeardown({
+      isReadTornDownByPageUnload({
         isIdempotentRead,
         isBrowserNetworkLoss: interruptedResponse,
-        onlineAtFailure,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: false,
-        waitedForVisibleMs: 0,
+        abortedReadBody,
+        cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
       })
     ) {
       diag.unloadedReadTeardown = true;
@@ -2605,7 +2595,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       interruptedResponse &&
       isNoRequestStartTiming(diag);
     const requestTrigger = classifyRequestTrigger(
-      networkEventClock,
+      networkEventClock(),
       diag.fetchStartedAt ?? diag.startedAt,
     );
     const interruptedOnResume =
@@ -2665,7 +2655,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         } else if (readiness.outcome === "page-unloaded") {
           backoff = {
             outcome: "page-unloaded",
-            unloadedAt: lastPagehide?.at ?? null,
+            unloadedAt: pageLifecycle().lastPagehide()?.at ?? null,
           };
         }
       }
@@ -2699,13 +2689,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       // unload while the retry is in flight.
       if (
         backoff.unloadedAt !== null &&
-        isIdempotentReadUnloadedDuringTeardown({
+        isReadTornDownByPageUnload({
           isIdempotentRead,
           isBrowserNetworkLoss: interruptedResponse,
-          onlineAtFailure,
-          pageUnloaded: true,
-          sawVisibleBeforeUnload: false,
-          waitedForVisibleMs: backoff.unloadedAt - failedAt,
+          abortedReadBody,
+          cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
         })
       ) {
         diag.unloadedReadTeardown = true;
@@ -3660,9 +3648,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
             : "active"
           : null,
         pagehideDuringRead:
-          lastPagehide !== null &&
           diag.headersReceivedAt !== undefined &&
-          lastPagehide.at >= diag.headersReceivedAt,
+          (pageLifecycle().lastPagehide()?.at ?? -1) >= diag.headersReceivedAt,
         visibilityAtReadFailure: currentVisibility(),
         timingCandidateCount: timing.resourceTimingCandidateCount,
         ...(timing.fetchTimingCorrelation

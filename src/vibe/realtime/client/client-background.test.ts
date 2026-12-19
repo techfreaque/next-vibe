@@ -90,6 +90,11 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
     () => baseDateNow() + systemClockOffsetMs,
   );
+  // Starved timers: wall and monotonic time both move, no timer runs.
+  const basePerformanceNow = performance.now.bind(performance);
+  const performanceNowSpy = spyOn(performance, "now").mockImplementation(
+    () => basePerformanceNow() + systemClockOffsetMs,
+  );
   const jumpSystemClock = (deltaMs: number): void => {
     systemClockOffsetMs += deltaMs;
   };
@@ -1157,6 +1162,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     });
   } finally {
     dateNowSpy.mockRestore();
+    performanceNowSpy.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

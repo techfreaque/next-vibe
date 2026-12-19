@@ -91,6 +91,11 @@ it("counts a background outage that reopened before the tab returned as unseen",
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
     () => baseDateNow() + systemClockOffsetMs,
   );
+  // Throttled timers: wall and monotonic time both move, no timer runs.
+  const basePerformanceNow = performance.now.bind(performance);
+  const performanceNowSpy = spyOn(performance, "now").mockImplementation(
+    () => basePerformanceNow() + systemClockOffsetMs,
+  );
   // The device sleeps: wall time moves, no timer runs.
   const sleepDevice = (ms: number): void => {
     systemClockOffsetMs += ms;
@@ -141,6 +146,7 @@ it("counts a background outage that reopened before the tab returned as unseen",
     );
   } finally {
     dateNowSpy.mockRestore();
+    performanceNowSpy.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

@@ -75,6 +75,23 @@ export function getVisibilityState(): DocumentVisibilityState {
   return document.visibilityState;
 }
 
+/**
+ * The current page's global window and document, for state that belongs to
+ * one page (page-lifecycle.ts). Null where there is no window (SSR).
+ */
+export function getPageScope(): {
+  window: Window;
+  document: Document | null;
+} | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return {
+    window,
+    document: typeof document === "undefined" ? null : document,
+  };
+}
+
 /** Whether the page has keyboard focus; null where there is no document. */
 export function getDocumentHasFocus(): boolean | null {
   return document.hasFocus();

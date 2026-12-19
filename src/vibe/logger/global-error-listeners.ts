@@ -105,6 +105,7 @@ import {
   readHydrationClientEnvironment,
 } from "./hydration-mismatch-evidence";
 import { OperationalOutcome } from "./operational-outcomes";
+import { pageLifecycle } from "./page-lifecycle";
 import { recoverableComponentStack } from "./react-recoverable-error";
 import {
   installReactReentryEvidence,
@@ -3227,6 +3228,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 : {}),
               documentReadyStateAtRecheck: getReadyState(),
               visibilityAtRecheck: getVisibilityState(),
+              // Teardown, BFCache, offline, device sleep or a frozen page,
+              // named by the one module that decides it for every reporter.
+              ...pageLifecycle().lifecycleEvidence({
+                startedAt: resourceFailedAt,
+                failedAt: resourceFailedAt,
+              }),
               failedTransferAtRecheck: failedTransferAtRecheck
                 ? { ...failedTransferAtRecheck }
                 : null,
@@ -3395,22 +3402,25 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       } else {
         timer = setTimeout(recheckAfterChunkRetry, RESOURCE_RECHECK_MS);
       }
-      const removePageHide = addWindowListener("pagehide", (transition) => {
-        // BFCache retains this element and its recovery listeners. A
-        // navigation that destroys the document still closes the report.
-        if (
-          transition.persisted &&
-          image?.isConnected &&
-          (hiddenAbortedEdgeImage ||
-            hiddenUnansweredImage ||
-            retryAfterFailure === "waiting" ||
-            copyRetryAfterHidden !== null ||
-            removeFallbackListeners !== null)
-        ) {
-          return;
-        }
-        reportRecheck(false, transition.persisted);
-      });
+      const removePageHide = pageLifecycle().onPageLifecycle(
+        "pagehide",
+        (transition) => {
+          // BFCache retains this element and its recovery listeners. A
+          // navigation that destroys the document still closes the report.
+          if (
+            transition.persisted === true &&
+            image?.isConnected &&
+            (hiddenAbortedEdgeImage ||
+              hiddenUnansweredImage ||
+              retryAfterFailure === "waiting" ||
+              copyRetryAfterHidden !== null ||
+              removeFallbackListeners !== null)
+          ) {
+            return;
+          }
+          reportRecheck(false, transition.persisted === true);
+        },
+      );
     }
     return;
   }
@@ -5211,6 +5221,9 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   // Every audio/video player and microphone from the first moment, so a
   // stale tab never reloads under one (stale-build.ts / page-busy.ts).
   installPageMediaObservers();
+  // Teardown, sleep and offline are recorded from the first moment, so every
+  // reporter below asks the same record (page-lifecycle.ts).
+  pageLifecycle();
   const current = (): EndpointLogger =>
     globalThis.__vibeGlobalErrorListeners ?? logger;
   addWindowListener(

@@ -5,6 +5,8 @@
  * the classification makes each occurrence explain itself.
  */
 
+import type { LifecycleReason } from "../../logger/page-lifecycle";
+
 /** Close code our server sends when it drains for a deploy or restart. */
 export const WS_SERVICE_RESTART_CODE = 1012;
 
@@ -20,14 +22,6 @@ const SUSPENDED_TIMER_OVERRUN_MS = 10_000;
 const NETWORK_CHANGE_WINDOW_MS = 15_000;
 /** A close this soon after the tab became visible was detected on resume. */
 const RESUME_WINDOW_MS = 3_000;
-/**
- * The page's own liveness timer stopped this long: the device slept or froze
- * the page (laptop lid, screen lock, occluded window) while it still counted
- * as visible. The server stopped getting pongs and closed the socket.
- */
-export const DEVICE_SUSPEND_MIN_MS = 10_000;
-/** A close this soon after such a suspend ended is attributed to it. */
-const DEVICE_RESUME_WINDOW_MS = 15_000;
 
 export type WsDropCause =
   | "server-restart"
@@ -63,11 +57,10 @@ export interface WsDropEvidence {
   msSinceNetworkChange: number | null;
   maxReconnectTimerOverrunMs: number;
   /**
-   * How long the page's liveness timer had stopped right before the close
-   * (null = it kept ticking), and how long ago the last such suspend ended.
+   * What the page lifecycle (`logger/page-lifecycle.ts`) says caused the
+   * close: a device sleep or a frozen page makes it "device-suspended".
    */
-  deviceSuspendedMs?: number | null;
-  msSinceDeviceResume?: number | null;
+  lifecycleReason?: LifecycleReason | null;
 }
 
 export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
@@ -118,10 +111,8 @@ export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
     return "detected-on-resume";
   }
   if (
-    (drop.deviceSuspendedMs ?? 0) >= DEVICE_SUSPEND_MIN_MS ||
-    (drop.msSinceDeviceResume !== null &&
-      drop.msSinceDeviceResume !== undefined &&
-      drop.msSinceDeviceResume < DEVICE_RESUME_WINDOW_MS)
+    drop.lifecycleReason === "device-sleep" ||
+    drop.lifecycleReason === "frozen"
   ) {
     // Visible, but the device slept or froze the page: no pongs, so the
     // server closed the socket, and the browser surfaced it on wake.

@@ -45,6 +45,13 @@ import {
 import { currentBuildId } from "../../logger/chunk-reload";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
+import {
+  DEVICE_SLEEP_MIN_MS,
+  type DeviceSleep,
+  type LifecycleReason,
+  pageLifecycle,
+  WAKE_SETTLE_MS,
+} from "../../logger/page-lifecycle";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -69,7 +76,6 @@ import {
 } from "../core/types";
 import {
   classifyWsDrop,
-  DEVICE_SUSPEND_MIN_MS,
   WS_BROWSER_HEARTBEAT_STALE_CODE,
   WS_SERVICE_RESTART_CODE,
 } from "./drop-cause";
@@ -148,11 +154,6 @@ const HANDSHAKE_TIMEOUT_MS = 15_000;
 /** A drained node has a serving peer. Retry one slow foreground upgrade early. */
 const FIRST_RESTART_HANDSHAKE_MS = 5_000;
 /**
- * A hidden page's connection that ended this close before pagehide was cut
- * by the page's own teardown (same window as call-api's read teardown).
- */
-const PAGE_TEARDOWN_CLOSE_MS = 1_000;
-/**
  * First foreground retry after an established-socket drop (`1006` / `4002` /
  * `4004`). Reusing a wedged TCP/H2 flow used to burn 15 s of the 20 s outage
  * window, starving the second retry to ~2.8 s (prod `8YJqDpD3i5wDO2Mv`,
@@ -203,11 +204,8 @@ const BACKGROUND_PARK_QUIET_MS = 3_000;
 const STREAM_PARK_QUIET_MS = 30_000;
 const STREAM_ACTIVITY_WINDOW_MS = 10 * 60_000;
 /**
- * Liveness tick of a visible page. A gap in it means the device slept or
- * froze the page (laptop lid, screen lock, occluded window) while the page
- * still counted as visible: the browser stops answering pings, the server
- * closes the socket, and the close only surfaces on wake. Without this such
- * drops were indistinguishable from a real mid-session cut ("silent-drop").
+ * Liveness tick: checks the socket heartbeat of a visible page and lets the
+ * page lifecycle notice a device sleep as early as possible after a wake.
  */
 const LIVENESS_TICK_MS = 5_000;
 /**
@@ -656,8 +654,6 @@ let visibilityResumeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectHeldForVisibility = false;
 let reconnectHeldForCookieLoss = false;
 let livenessTimer: ReturnType<typeof setInterval> | null = null;
-let lastLivenessTickAt: number | null = null;
-let lastDeviceResumeAt: number | null = null;
 // Evidence that the page was away long enough for its socket to be dead
 // without a close (hidden for a while, frozen, offline, BFCache). The next
 // resume then reconciles every owned channel with the server over HTTP.
@@ -730,10 +726,12 @@ interface DropInfo {
   sinceLastFrameMs: number | null;
   msSinceVisibilityChange: number | null;
   msSinceNetworkChange: number | null;
-  /** Liveness-timer gap right before the close (null = tab hidden). */
+  /** Device sleep that ended right at the close (null = none). */
   deviceSuspendedMs: number | null;
-  /** Time since the last device suspend of a visible page ended. */
+  /** Time since the last device wake or frozen-page resume. */
   msSinceDeviceResume: number | null;
+  /** What the page lifecycle says caused the close (null = nothing). */
+  lifecycleReason: LifecycleReason | null;
   /**
    * An HTTP answer from our edge cut this outage's reconnect backoff short
    * (once per outage): which request proved the path and how much wait it saved.
@@ -1063,7 +1061,7 @@ function updateBackgroundRetryClock(now: number): void {
     wasHidden: true,
   };
   const expectedCheck = previous.checkedAt + DROP_CHECK_INTERVAL_MS;
-  if (previous.wasHidden && now - expectedCheck >= DEVICE_SUSPEND_MIN_MS) {
+  if (previous.wasHidden && now - expectedCheck >= DEVICE_SLEEP_MIN_MS) {
     // When the scheduler skips outage checks, retry and handshake timers can
     // be late too. Exclude that hidden gap from the time available for retry.
     drop.backgroundRetrySuspendedMs += Math.max(
@@ -1122,6 +1120,14 @@ function dropEvidence(
     dropCause: pendingDrop
       ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
       : null,
+    // Teardown, BFCache, offline, device sleep or a frozen page, named by the
+    // one module that decides it for every transport.
+    ...(pendingDrop
+      ? pageLifecycle().lifecycleEvidence({
+          startedAt: pendingDrop.closedAtMs,
+          failedAt: pendingDrop.closedAtMs,
+        })
+      : {}),
     browserTransportDetail: pendingDrop
       ? browserTransportComparison("http", pendingDrop.closedAtMs)
       : undefined,
@@ -1278,18 +1284,19 @@ function reportDrop(
         pendingDrop.socketErrorPhase === null &&
         !pendingDrop.handshakeTimedOut &&
         failedHandshakesDuringDrop === 0));
-  // The browser ends a hidden page's socket or event stream as it tears the
-  // page down, a few ms before pagehide reaches us (prod VU0sKgSl7Ak0Lh7s
-  // 12-19 09:49: Android, event stream ended 3 ms before pagehide, tab hidden
-  // 771 ms, nothing visible down, no retry failed).
+  // The browser ends the page's socket or event stream as it tears the page
+  // down, a few ms before pagehide reaches us (prod VU0sKgSl7Ak0Lh7s 12-19
+  // 09:49: Android, event stream ended 3 ms before pagehide, tab hidden
+  // 771 ms, nothing visible down, no retry failed). The page lifecycle
+  // decides it, with the same window as every other transport.
   const closedByPageTeardown =
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    pendingDrop.hiddenAtClose &&
     failedHandshakesDuringDrop === 0 &&
-    currentNoticeableDownMs() === 0 &&
-    reportedAt - pendingDrop.closedAtMs >= 0 &&
-    reportedAt - pendingDrop.closedAtMs <= PAGE_TEARDOWN_CLOSE_MS;
+    pageLifecycle().lifecycleCause({
+      startedAt: pendingDrop.closedAtMs,
+      failedAt: pendingDrop.closedAtMs,
+    })?.reason === "teardown";
   const isPlannedRestartBeforeFailure =
     (pendingDrop?.plannedRestart === true ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
@@ -1629,7 +1636,7 @@ function startDropCheck(logger: EndpointLogger): void {
       stopDropCheck();
       return;
     }
-    absorbDeviceSuspend(Date.now());
+    pageLifecycle().checkDeviceSleep();
     if (pendingHandshake !== null) {
       noteHiddenStreamAttempt(
         pendingHandshake.visibleAtStart,
@@ -1683,8 +1690,9 @@ function holdHiddenOutageForWake(
 }
 
 /**
- * An outage that began within DROP_REPORT_AFTER_MS of a device wake waits
- * until the device stayed awake that long past the deadline. A Mac in a
+ * An outage the page lifecycle attributes to a device wake (or a frozen
+ * page's resume) waits until the device stayed awake WAKE_SETTLE_MS past the
+ * deadline. A Mac in a
  * brief (dark) wake runs the page as visible with no network, then sleeps
  * again (prod `76VcMk1v9iafeBT3` 12-18: resumed 10 s before the silent
  * socket closed, three upgrades without a server receipt, and the error
@@ -1702,20 +1710,18 @@ function holdPostWakeOutage(
     return false;
   }
   const now = Date.now();
+  const lastWakeAt = pageLifecycle().lastWakeAt();
   if (drop.postWakeConfirmStartedAt === null) {
     if (
-      lastDeviceResumeAt === null ||
-      lastDeviceResumeAt < drop.closedAtMs - DROP_REPORT_AFTER_MS
+      drop.lifecycleReason !== "device-sleep" &&
+      drop.lifecycleReason !== "frozen"
     ) {
       return false;
     }
     drop.postWakeConfirmStartedAt = now;
     return true;
   }
-  if (
-    lastDeviceResumeAt !== null &&
-    lastDeviceResumeAt > drop.postWakeConfirmStartedAt
-  ) {
+  if (lastWakeAt !== null && lastWakeAt > drop.postWakeConfirmStartedAt) {
     drop.postWakeOutageHeld = true;
     drop.foregroundWakeRecoveryGranted = true;
     logger.info(
@@ -1726,7 +1732,7 @@ function holdPostWakeOutage(
     noticeableSince = isTabVisible() && isOnline() ? now : null;
     return true;
   }
-  return now - drop.postWakeConfirmStartedAt < DROP_REPORT_AFTER_MS;
+  return now - drop.postWakeConfirmStartedAt < WAKE_SETTLE_MS;
 }
 
 /** The post-wake hold is running and its confirm window has not ended. */
@@ -1734,7 +1740,7 @@ function isInPostWakeConfirm(drop: DropInfo, now: number): boolean {
   return (
     !drop.postWakeOutageHeld &&
     drop.postWakeConfirmStartedAt !== null &&
-    now - drop.postWakeConfirmStartedAt < DROP_REPORT_AFTER_MS
+    now - drop.postWakeConfirmStartedAt < WAKE_SETTLE_MS
   );
 }
 
@@ -1804,7 +1810,7 @@ function handleOpen(
   connectStartedAt: number,
   handshakeVisibleAtStart: boolean,
 ): void {
-  absorbDeviceSuspend(Date.now());
+  pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
   consecutiveFastRefusals = 0;
   lastFrameAt = null;
@@ -1929,50 +1935,39 @@ function handleOpen(
 }
 
 /**
- * A visible page whose timers stopped for longer than DEVICE_SUSPEND_MIN_MS:
- * the device slept (laptop lid, phone screen off with the tab in front). That
+ * The page lifecycle detected a device sleep (laptop lid, screen lock). That
  * time is not an outage anyone saw: take it off both deadline clocks of a
  * pending drop and release a handshake that started before the sleep. Prod
  * `76VcMk1v9iafeBT3`: a Mac woke, closed the silent socket, slept again with
  * the reconnect upgrade pending, and on the next wake the first drop check
  * reported 305 s of "visible" downtime with that upgrade still pending.
- * Called by every timer that can run first after a wake.
+ * Every timer that can run first after a wake calls `checkDeviceSleep()`.
  */
-function absorbDeviceSuspend(now: number): void {
-  if (lastLivenessTickAt === null || !isTabVisible()) {
-    return;
-  }
-  const suspendStartedAt = lastLivenessTickAt + LIVENESS_TICK_MS;
-  if (now - suspendStartedAt < DEVICE_SUSPEND_MIN_MS) {
-    return;
-  }
-  lastDeviceResumeAt = now;
-  lastLivenessTickAt = now;
+function absorbDeviceSleep(sleep: DeviceSleep): void {
   const drop = pendingDrop;
   if (disconnectedAt === null || drop === null) {
     return;
   }
   drop.deviceSuspendedDuringDropMs += Math.max(
     0,
-    now - Math.max(suspendStartedAt, drop.closedAtMs),
+    sleep.endedAt - Math.max(sleep.startedAt, drop.closedAtMs),
   );
   if (noticeableSince !== null) {
-    noticeableDownMs += Math.max(0, suspendStartedAt - noticeableSince);
-    noticeableSince = now;
+    noticeableDownMs += Math.max(0, sleep.startedAt - noticeableSince);
+    noticeableSince = sleep.endedAt;
   }
   refreshHandshakeDeadline(true);
 }
 
 function livenessTick(): void {
   const now = Date.now();
-  absorbDeviceSuspend(now);
-  lastLivenessTickAt = now;
+  pageLifecycle().checkDeviceSleep();
   // Let queued frames reach a tab that just resumed before replacing a
   // socket on the basis of its last observed heartbeat.
   const resumedAt = Math.max(
     lastVisibilityChangeAt ?? 0,
     lastNetworkChangeAt ?? 0,
-    lastDeviceResumeAt ?? 0,
+    pageLifecycle().lastWakeAt() ?? 0,
   );
   if (isTabVisible() && isOnline() && now - resumedAt >= LIVENESS_TICK_MS) {
     checkSocketHeartbeat?.(now);
@@ -1983,7 +1978,6 @@ function ensureLivenessTimer(): void {
   if (livenessTimer !== null) {
     return;
   }
-  lastLivenessTickAt = Date.now();
   livenessTimer = setInterval(livenessTick, LIVENESS_TICK_MS);
 }
 
@@ -2467,6 +2461,9 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     pendingHandshake = null;
     refreshHandshakeDeadline();
     const closedAt = Date.now();
+    // A close that surfaces at a wake: let the lifecycle see the sleep first.
+    const sleepAtClose = pageLifecycle().checkDeviceSleep();
+    const lastWakeAtClose = pageLifecycle().lastWakeAt();
     const closeObservation = {
       source,
       socketState: ws.readyState,
@@ -2681,12 +2678,14 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
         msSinceVisibilityChange,
         msSinceNetworkChange:
           lastNetworkChangeAt === null ? null : closedAt - lastNetworkChangeAt,
-        deviceSuspendedMs:
-          isTabVisible() && lastLivenessTickAt !== null
-            ? Math.max(0, closedAt - lastLivenessTickAt - LIVENESS_TICK_MS)
-            : null,
+        deviceSuspendedMs: sleepAtClose?.durationMs ?? null,
         msSinceDeviceResume:
-          lastDeviceResumeAt === null ? null : closedAt - lastDeviceResumeAt,
+          lastWakeAtClose === null ? null : closedAt - lastWakeAtClose,
+        lifecycleReason:
+          pageLifecycle().lifecycleCause({
+            startedAt: socketOpenedAt ?? closedAt,
+            failedAt: closedAt,
+          })?.reason ?? null,
       };
       startDropCheck(logger);
     }
@@ -3140,6 +3139,11 @@ function resumeReconnect(): void {
 // Guard: this module is also loaded during SSR (TanStack/Vite), where `document`
 // doesn't exist. Only register the listener in a real browser context.
 if (typeof document !== "undefined") {
+  pageLifecycle().onPageLifecycle("device-wake", (event) => {
+    if (event.sleep) {
+      absorbDeviceSleep(event.sleep);
+    }
+  });
   onBrowserEdgeResponse(({ requestId }) => retryAfterEdgeResponse(requestId));
   addWindowListener("pagehide", () => {
     pageUnloading = true;
@@ -3194,13 +3198,6 @@ if (typeof document !== "undefined") {
     ) {
       connecting.hiddenBeforeDeadlineAt = lastVisibilityChangeAt;
     }
-    // Hidden tabs throttle timers on purpose; only a gap while visible is a
-    // device suspend.
-    if (lastLivenessTickAt !== null) {
-      // Report before the pending retry is cleared, so `retryScheduled` and
-      // `reconnectDueInMs` show whether a retry was still due.
-      lastLivenessTickAt = lastVisibilityChangeAt;
-    }
     clearReconnectTimer();
     updateDropVisibility();
     updateSubscriptionRecoveryVisibility();
@@ -3244,7 +3241,6 @@ if (typeof document !== "undefined") {
   // Page Lifecycle: a frozen page (Android Chrome background tab) resumes
   // without a visibilitychange when it was already visible again.
   addDocumentListener("resume", () => {
-    lastDeviceResumeAt = Date.now();
     resumeReconnect();
   });
   addDocumentListener("freeze", () => {

@@ -2799,7 +2799,7 @@ describe("request id propagation", () => {
         }),
       );
 
-      // 2. Non-persisted pagehide within READ_TEARDOWN_PAGEHIDE_MS of an online
+      // 2. Non-persisted pagehide within TEARDOWN_LEAD_MS of an online
       // GET network-loss abort (prod uaFJD3Dx_KpOGALA, 471758e9) counts as
       // HTTP_READ_ABORTED_ON_PAGEHIDE with retryOutcome: "pending" instead of
       // logging an error.
@@ -2836,7 +2836,7 @@ describe("request id propagation", () => {
       expect((await interruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(0);
 
-      // 3. Pagehide > READ_TEARDOWN_PAGEHIDE_MS after the initial failure while
+      // 3. Pagehide > TEARDOWN_LEAD_MS after the initial failure while
       // retry is still pending still reports the error once with retryOutcome: "pending".
       rows.length = 0;
       const slowPagehideRetry = Promise.withResolvers<Response>();
@@ -3093,6 +3093,10 @@ describe("request id propagation", () => {
               failurePhase: "response-body",
               retryOutcome: "pending",
             }),
+          );
+          // The report names the reason the page lifecycle decided.
+          expect(JSON.stringify(counted[0]?.metadata)).toContain(
+            '"lifecycle":{"reason":"teardown"',
           );
         } else {
           // Too long for the navigation that cancelled it: stays an error.
@@ -3790,8 +3794,6 @@ describe("request id propagation", () => {
   });
 
   it("counts online idempotent read aborts during pagehide teardown without suppressing writes or prolonged hidden drops", async () => {
-    const { isIdempotentReadUnloadedDuringTeardown } =
-      await import("./call-api-report-policy");
     const { OperationalOutcome, isClientOperationalOutcome } =
       await import("../../logger/operational-outcomes");
 
@@ -3800,56 +3802,7 @@ describe("request id propagation", () => {
         OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
       ),
     ).toBe(true);
-    expect(
-      isIdempotentReadUnloadedDuringTeardown({
-        isIdempotentRead: true,
-        isBrowserNetworkLoss: true,
-        onlineAtFailure: true,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: false,
-        waitedForVisibleMs: 5,
-      }),
-    ).toBe(true);
-    expect(
-      isIdempotentReadUnloadedDuringTeardown({
-        isIdempotentRead: false,
-        isBrowserNetworkLoss: true,
-        onlineAtFailure: true,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: false,
-        waitedForVisibleMs: 5,
-      }),
-    ).toBe(false);
-    expect(
-      isIdempotentReadUnloadedDuringTeardown({
-        isIdempotentRead: true,
-        isBrowserNetworkLoss: true,
-        onlineAtFailure: false,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: false,
-        waitedForVisibleMs: 5,
-      }),
-    ).toBe(false);
-    expect(
-      isIdempotentReadUnloadedDuringTeardown({
-        isIdempotentRead: true,
-        isBrowserNetworkLoss: true,
-        onlineAtFailure: true,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: true,
-        waitedForVisibleMs: 5,
-      }),
-    ).toBe(false);
-    expect(
-      isIdempotentReadUnloadedDuringTeardown({
-        isIdempotentRead: true,
-        isBrowserNetworkLoss: true,
-        onlineAtFailure: true,
-        pageUnloaded: true,
-        sawVisibleBeforeUnload: false,
-        waitedForVisibleMs: 5_000,
-      }),
-    ).toBe(false);
+    // The teardown window itself is tested in logger/page-lifecycle.test.ts.
 
     const originalDocument = Object.getOwnPropertyDescriptor(
       globalThis,
@@ -3933,6 +3886,8 @@ describe("request id propagation", () => {
       ).toHaveLength(1);
 
       // 2. Online signup-confirm read-only PATCH poll aborted on pagehide (RLuIkiTysK3RUqY7)
+      // Start after the unload above (lifecycle timestamps are in ms).
+      await new Promise((resolve) => setTimeout(resolve, 5));
       waiting = Promise.withResolvers<void>();
       const patchRows: LogRow[] = [];
       fetchFailures = 1;
@@ -3969,6 +3924,9 @@ describe("request id propagation", () => {
       ).toHaveLength(1);
 
       // 3. Visible read retry interrupted when the tab hides waits once and recovers to HTTP_RETRY (YhzBprLC0KsBJl8u)
+      // A fresh document starts after the unloads above (the page lifecycle
+      // records them with millisecond timestamps).
+      await new Promise((resolve) => setTimeout(resolve, 5));
       resetBrowserTransportEvidenceForTests();
       waiting = Promise.withResolvers<void>();
       doc.visibilityState = "visible";
@@ -4447,7 +4405,7 @@ describe("request id propagation", () => {
       const unloadResult = await unloadPromise;
       expect(unloadResult.success).toBe(false);
       expect(sentHeaders.length - beforeUnload).toBe(1);
-      // The unload within READ_TEARDOWN_PAGEHIDE_MS of the abort is page
+      // The unload within TEARDOWN_LEAD_MS of the abort is page
       // teardown (prod uaFJD3Dx_KpOGALA 2026-12-09), not a transport error.
       expect(unloadRows.filter((row) => row.level === "error")).toHaveLength(0);
       expect(
@@ -4458,7 +4416,7 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(1);
 
-      // 3b. An unload later than READ_TEARDOWN_PAGEHIDE_MS into the backoff
+      // 3b. An unload later than TEARDOWN_LEAD_MS into the backoff
       // keeps the error: the abort is not provably caused by the teardown.
       const lateUnloadRows: LogRow[] = [];
       recordBrowserTransportFailure(
@@ -4500,7 +4458,12 @@ describe("request id propagation", () => {
       ).toHaveLength(1);
       // 4. Sibling HTTP transport drop within 2 s (prod uaFJD3Dx_KpOGALA:
       // shared H2 connection reset without a WebSocket drop): backs off across
-      // two retries and recovers to HTTP_RETRY with zero errors.
+      // two retries and recovers to HTTP_RETRY with zero errors. A new
+      // document: the one above unloaded (its lifecycle keeps that pagehide).
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { ...window },
+      });
       resetBrowserTransportEvidenceForTests();
       setConcurrentDropRetryDelaysForTests([15, 25]);
       const siblingRows: LogRow[] = [];
@@ -6937,7 +6900,7 @@ describe("request id propagation", () => {
     },
   );
 
-  it("counts hidden pre-request-aborted retryPreRequestTransport writes unloaded within READ_TEARDOWN_PAGEHIDE_MS (prod L7KiCp9pDG_hpTsA)", async () => {
+  it("counts hidden pre-request-aborted retryPreRequestTransport writes unloaded within TEARDOWN_LEAD_MS (prod L7KiCp9pDG_hpTsA)", async () => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
     const documentDescriptor = Object.getOwnPropertyDescriptor(

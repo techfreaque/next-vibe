@@ -67,6 +67,11 @@ export function hasUnsavedTextInput(): boolean | null {
   return null;
 }
 
+/** No browser page here: nothing to key page-lifecycle state on. */
+export function getPageScope(): null {
+  return null;
+}
+
 export interface MediaActivity {
   playing: boolean;
   recording: boolean;

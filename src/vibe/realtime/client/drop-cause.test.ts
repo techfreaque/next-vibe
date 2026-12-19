@@ -91,11 +91,9 @@ describe("classifyWsDrop", () => {
   });
 
   it("names a visible page whose device slept or froze it", () => {
-    expect(classifyWsDrop({ ...base, deviceSuspendedMs: 74_000 })).toBe("device-suspended");
-    expect(classifyWsDrop({ ...base, msSinceDeviceResume: 4_000 })).toBe("device-suspended");
-    expect(classifyWsDrop({ ...base, deviceSuspendedMs: 900, msSinceDeviceResume: 60_000 })).toBe(
-      "silent-drop",
-    );
+    expect(classifyWsDrop({ ...base, lifecycleReason: "device-sleep" })).toBe("device-suspended");
+    expect(classifyWsDrop({ ...base, lifecycleReason: "frozen" })).toBe("device-suspended");
+    expect(classifyWsDrop({ ...base, lifecycleReason: null })).toBe("silent-drop");
   });
 
   it("leaves visible mid-session cuts as silent drops", () => {
