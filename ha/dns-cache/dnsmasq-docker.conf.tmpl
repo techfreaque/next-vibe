@@ -25,3 +25,11 @@ dns-forward-max=500
 user=nobody
 pid-file=
 log-facility=-
+# Log every query, its forward and its reply (with the serial of the query)
+# to the journal, so a lookup Docker reports as timed out shows whether it
+# reached this forwarder and when each upstream answered. Prod dftHo6
+# 2026-12-19 12:40:40 S1: 11 lookups timed out at once while every upstream
+# counter showed 0 failed, and nothing proved where they were lost. The app
+# network makes a few hundred lookups an hour, so the volume is small.
+log-queries=extra
+log-async=50
