@@ -17,7 +17,7 @@ import { API_KEYS_PAGE_PATH } from "../constants";
 import { ApiUnlockHold } from "./enum";
 import { scopedTranslation } from "./i18n";
 import type { ApiUnlockDecision } from "./rules";
-import { apiUnlockConfig, getApiUnlockDecision, isAdminUser } from "./status";
+import { getApiUnlockDecision, isAdminUser } from "./status";
 
 type LockedDecision = Extract<ApiUnlockDecision, { unlocked: false }>;
 
@@ -86,7 +86,7 @@ export function remoteInferenceRefused(
   if (refusal.reason === "cap_reached" && decision.unlocksAt) {
     return fail({
       message: t("status.widget.remoteWaitingError", {
-        days: apiUnlockConfig().cardWaitDays,
+        days: decision.cardWaitDays,
         remaining,
         date: formatUnlockDateUtc(decision.unlocksAt, locale),
         url: refusal.verificationUrl,

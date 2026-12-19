@@ -4,6 +4,9 @@
  *    attachments, the account, and the card holder names from our Whop
  *    payments, plus the exact commands to approve or reject. The review
  *    endpoint cleans up the review mailbox after the decision.
+ *  - the person-review notice to the ops inbox (the user chose a person over
+ *    Thea): the same account and payment details with a link to the web
+ *    admin review, never the images (they stay in our database);
  *  - the decision mail to the user, in their own locale.
  * Internal review mail text is English (ops audience, like the cancellation
  * alert); the user mail is translated.
@@ -12,6 +15,7 @@
 import "server-only";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
+import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
@@ -23,10 +27,16 @@ import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { getWhopPayment } from "@/payment/providers/whop/api";
 
-import { API_UNLOCK_REVIEW_RECIPIENT } from "./constants";
+import {
+  API_UNLOCK_PERSON_REVIEW_RECIPIENT,
+  API_UNLOCK_REVIEW_ALIAS,
+  API_UNLOCK_REVIEW_RECIPIENT,
+} from "./constants";
 import {
   ApiVerificationKind,
   type ApiVerificationKindValue,
+  ApiVerificationReviewer,
+  type ApiVerificationReviewerValue,
   ApiVerificationStatus,
   type IdDocumentTypeValue,
 } from "./enum";
@@ -272,6 +282,66 @@ export async function sendReviewMail(
   return { ok: true, messageId: sent.data.result.messageId };
 }
 
+/** Admin review page of pending ID checks (web only; images open there). */
+export function personReviewUrl(): string {
+  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${defaultLocale}/tools/${API_UNLOCK_REVIEW_ALIAS}`;
+}
+
+/** Text of the person-review notice (pure, testable): no images, a link. */
+export function buildPersonReviewNoticeLines(
+  params: ReviewMailParams,
+): string[] {
+  const review = buildReviewMailLines(params);
+  // Keep the account, code, duplicate-file and payment lines; drop the AI
+  // intro and the CLI/mailbox instructions that belong to Thea's review.
+  const firstCommand = review.findIndex((line) => line.startsWith("Approve:"));
+  const details = review.slice(
+    1,
+    firstCommand === -1 ? undefined : firstCommand,
+  );
+  return [
+    `ID check ${params.verificationId} to stop credit purchases with stolen cards. The user asked for a person instead of AI: compare the name on the document with the card holder names below, the face in the selfie with the document photo, and check the code. Thea and no other AI may review or decide it.`,
+    ...details,
+    `Open the photos and decide in the web admin: ${personReviewUrl()}`,
+    "The photos are in our database, not attached to this mail. The decision deletes them.",
+  ];
+}
+
+/** Notifies the ops inbox of an ID check a person reviews. */
+export async function sendPersonReviewNotice(
+  params: ReviewMailParams,
+  logger: EndpointLogger,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const lines = buildPersonReviewNoticeLines(params);
+  const { EmailSendingRepository } =
+    await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const { CampaignType } = await import("@/messenger/accounts/enum");
+  const sent = await EmailSendingRepository.sendEmail(
+    {
+      jsx: createElement(
+        "div",
+        { style: { fontFamily: "sans-serif", lineHeight: "1.6" } },
+        ...lines.map((line, index) =>
+          createElement("p", { key: String(index) }, line),
+        ),
+      ),
+      text: lines.join("\n\n"),
+      subject: `API unlock ID check for a person ${params.verificationId}`,
+      toEmail: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
+      toName: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
+      locale: defaultLocale,
+      campaignType: CampaignType.SYSTEM,
+      skipRateLimitCheck: true,
+    },
+    logger,
+    defaultLocale,
+  );
+  if (!sent.success) {
+    return { ok: false, message: sent.message };
+  }
+  return { ok: true };
+}
+
 /** Tells the user how their ID check or appeal was decided, in their locale. */
 export async function sendDecisionMail(
   params: {
@@ -279,6 +349,8 @@ export async function sendDecisionMail(
     name: string;
     locale: CountryLanguage;
     kind: typeof ApiVerificationKindValue;
+    /** Who reviewed: Thea (AI) or a person. */
+    reviewer: typeof ApiVerificationReviewerValue;
     status:
       | typeof ApiVerificationStatus.APPROVED
       | typeof ApiVerificationStatus.REJECTED;
@@ -293,13 +365,18 @@ export async function sendDecisionMail(
 ): Promise<void> {
   const approved = params.status === ApiVerificationStatus.APPROVED;
   const appeal = params.kind === ApiVerificationKind.APPEAL;
+  const person = params.reviewer === ApiVerificationReviewer.PERSON;
   const cleanup =
     params.documentCleanup === "noDocument"
       ? []
       : [
           params.documentCleanup === "confirmed"
-            ? t("mail.deleted")
-            : t("mail.deletionUnconfirmed"),
+            ? person
+              ? t("mail.deletedPerson")
+              : t("mail.deleted")
+            : person
+              ? t("mail.deletionUnconfirmedPerson")
+              : t("mail.deletionUnconfirmed"),
         ];
   const resultLines = appeal
     ? approved
@@ -327,7 +404,11 @@ export async function sendDecisionMail(
         ];
   const lines = [
     ...resultLines,
-    appeal ? t("mail.appealReview") : t("mail.idReview"),
+    appeal
+      ? t("mail.appealReview")
+      : person
+        ? t("mail.idReviewPerson")
+        : t("mail.idReview"),
     ...(appeal && params.documentCleanup !== "noDocument"
       ? [t("mail.appealPhotoReview")]
       : []),

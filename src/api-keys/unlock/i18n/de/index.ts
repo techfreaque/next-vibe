@@ -43,6 +43,11 @@ export const translations: typeof enTranslations = {
       approve: "Freigeben",
       reject: "Ablehnen",
     },
+    reviewer: {
+      ai: "Unsere KI-Assistentin Thea prüft meinen Ausweis",
+      person:
+        "Ausweis lieber von einem Menschen statt von der KI prüfen lassen",
+    },
   },
   errors: {
     validation: {
@@ -106,7 +111,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Identitätsprüfung starten",
       paymentRiskSupport: "Hilfe bei der Identitätsprüfung anfragen",
       lockedTitle: "Deine API-Nutzung ist vorerst begrenzt",
-      why: "Mit gestohlenen Karten wurden Credits gekauft, deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar. Du musst dafür nichts tun: Die Freischaltung kommt automatisch.",
+      why: "Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar, ganz automatisch. Schneller geht es mit einer Krypto-Zahlung oder der freiwilligen Ausweisprüfung.",
       meanwhile:
         "Während der Wartezeit teilen sich die API und verbundene Instanzen ein Limit von {{cap}} Credits. Hier im Chat kannst du deine Credits weiter nutzen.",
       usedInWindow:
@@ -118,7 +123,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "{{count}} Tage",
       remainingHours: "{{count}} Std.",
       whyNoId:
-        "Mit gestohlenen Karten wurden Credits gekauft, deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar.",
+        "Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar. Krypto-Zahlungen gelten sofort für die API.",
       afterRefund:
         "Eine Zahlung auf diesem Konto wurde erstattet oder angefochten. Die volle API wird {{days}} Tage nach deiner nächsten Kartenzahlung freigeschaltet. Krypto-Zahlungen gelten sofort für die API.",
       rejectedHold:
@@ -141,6 +146,8 @@ export const translations: typeof enTranslations = {
       codeExpires: "Gültig bis {{date}}. Danach bekommst du einen neuen Code.",
       pending:
         "Deine Ausweisprüfung ist am {{date}} eingegangen. Unsere KI-Assistentin Thea prüft sie und du bekommst das Ergebnis per E-Mail.",
+      pendingPerson:
+        "Deine Ausweisprüfung ist am {{date}} eingegangen. Ein Mensch aus unserem Team prüft sie und du bekommst das Ergebnis per E-Mail.",
       rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
       verifyCta: "Früher freischalten mit freiwilliger Ausweisprüfung",
       waitingTitle: "Voller API-Zugang ab {{date}}",
@@ -162,7 +169,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Der verbundene Anbieter begrenzt den Verbrauch, um Käufe mit gestohlenen Karten zu verhindern, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus ({{url}}).",
       remoteWaitingError:
-        "Der verbundene Anbieter begrenzt den Credit-Verbrauch in den ersten {{days}} Tagen nach einer Kartenzahlung, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus. Der volle Zugang kommt automatisch am {{date}} UTC. Eine Ausweisprüfung ist freiwillig und schaltet nur früher frei: {{url}}",
+        "Der verbundene Anbieter begrenzt den Credit-Verbrauch in den ersten {{days}} Tagen nach einer Kartenzahlung, weil Betrug mit gestohlenen Karten oft erst Tage später auffällt. Die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus. Der volle Zugang kommt automatisch am {{date}} UTC. Schneller geht es mit einer Krypto-Zahlung oder der freiwilligen Ausweisprüfung: {{url}}",
       remoteVerify: "Zur Ausweisprüfung",
       remoteReviewPrivacy:
         "Die KI-Assistentin Thea prüft deinen Ausweis und dein Selfie anhand deiner Kartenzahlung und deines Einmalcodes, und mit der Entscheidung startet die Löschung der Fotos aus dem Prüfpostfach.",
@@ -192,10 +199,21 @@ export const translations: typeof enTranslations = {
         "Mit der Entscheidung startet die Löschung der E-Mail mit deinen Bildern aus unserem Prüfpostfach. Wir behalten den Prüfvermerk und einen digitalen Fingerabdruck der Datei, um dieselbe Datei bei mehreren Konten zu erkennen.",
       redact:
         "Du kannst die Ausweisnummer schwärzen. Lass Name, Foto, Dokumentart und Ablaufdatum sichtbar.",
+      personReview:
+        "Ein Mensch aus unserem Team, der Betreiber des Dienstes, gleicht den Namen auf dem Ausweis mit deiner Kartenzahlung ab, vergleicht dein Gesicht mit dem Ausweisfoto, prüft den handschriftlichen Code und entscheidet dann.",
+      personNoAi:
+        "Deine Fotos gehen an keinen KI-Anbieter. Sie liegen in unserer Datenbank auf unseren Servern in Deutschland, und nur der Betreiber sieht sie in unserem Admin-Bereich.",
+      personDeletion:
+        "Mit der Entscheidung löschen wir deine Fotos aus unserer Datenbank. Wir behalten den Prüfvermerk und einen digitalen Fingerabdruck der Datei, um dieselbe Datei bei mehreren Konten zu erkennen.",
       linkPrefix: "Alle Details:",
       link: "Datenschutzerklärung, Ausweisprüfung für die API",
     },
     fields: {
+      reviewer: {
+        label: "Wer deinen Ausweis prüft",
+        description:
+          "Standardmäßig prüft unsere KI-Assistentin Thea. Wählst du einen Menschen, gehen deine Fotos an keinen KI-Anbieter.",
+      },
       documentType: {
         label: "Dokument",
         description: "Welches Dokument auf dem Foto zu sehen ist.",
@@ -229,6 +247,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "Ich willige ein, dass Thea mein Gesicht auf dem Selfie mit dem Ausweisfoto vergleicht. Dabei können biometrische Daten verarbeitet werden.",
+        personLabel:
+          "Ich willige ein, dass ein Mensch aus dem Team von unbottled.ai mein Gesicht auf dem Selfie mit dem Ausweisfoto vergleicht. Dabei können biometrische Daten verarbeitet werden.",
         description:
           "Gesonderte Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO. Mit der Entscheidung startet die Löschung des Selfies aus dem Prüfpostfach.",
         validation: {
@@ -252,6 +272,8 @@ export const translations: typeof enTranslations = {
         "Unsere KI-Assistentin Thea prüft deine Bilder anhand deiner Kartenzahlung und des Codes. Das Ergebnis kommt per E-Mail.",
     },
     done: "Danke für deine Bilder. Unsere KI-Assistentin Thea prüft sie anhand deiner Kartenzahlung und des Codes, und das Ergebnis kommt per E-Mail.",
+    donePerson:
+      "Danke für deine Bilder. Ein Mensch aus unserem Team prüft sie anhand deiner Kartenzahlung und des Codes, und das Ergebnis kommt per E-Mail.",
     errors: {
       alreadyUnlocked:
         "Dein API-Zugang ist schon freigeschaltet. Keine Ausweisprüfung nötig.",
@@ -345,7 +367,7 @@ export const translations: typeof enTranslations = {
       title: "Offene Ausweisprüfungen",
       titleShort: "Ausweisprüfungen",
       description:
-        "Ausweisprüfungen und Einsprüche helfen, Käufe mit gestohlenen Karten zu verhindern. Ausweisfotos und Selfies liegen im Prüfpostfach.",
+        "Ausweisprüfungen und Einsprüche helfen, Käufe mit gestohlenen Karten zu verhindern. Fotos für Theas Prüfungen liegen im Prüfpostfach. Fotos für Prüfungen, die der Nutzer einem Menschen geschickt hat, öffnest du hier.",
       response: {
         pending: "Wartet auf Entscheidung",
       },
@@ -363,6 +385,8 @@ export const translations: typeof enTranslations = {
         noDocument: "kein Dokument",
         message: "Nachricht: {{message}}",
         code: "Code {{code}}",
+        person: "Prüfung durch Menschen",
+        viewPhotos: "Fotos ansehen",
       },
     },
     decide: {
@@ -409,7 +433,100 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Wähle einen Grund für die Ablehnung.",
         notPending:
           "Diese Ausweisprüfung gibt es nicht, oder sie ist schon entschieden.",
+        personOnly:
+          "Der Nutzer will, dass ein Mensch diesen Ausweis prüft. Öffne ihn im Web-Admin; KI-Tools, MCP und CLI können ihn weder sehen noch entscheiden.",
       },
+    },
+    files: {
+      title: "Fotos der Ausweisprüfung",
+      titleShort: "Fotos",
+      description:
+        "Fotos und Zahlungsdaten einer Ausweisprüfung, die der Nutzer einem Menschen geschickt hat. Nur im Web-Admin sichtbar, nie für eine KI.",
+      fields: {
+        verificationId: {
+          label: "Ausweisprüfung",
+          description:
+            "Die ID aus der Benachrichtigungsmail oder der Prüfliste.",
+        },
+      },
+      response: {
+        document: "Dokument",
+        selfie: "Selfie",
+        details: "Konto und Kartenzahlungen",
+      },
+      backButton: "Zurück",
+      success: {
+        title: "Fotos geladen",
+        description: "Vergleiche sie, dann gib frei oder lehne ab.",
+      },
+      widget: {
+        personOnly:
+          "Der Nutzer will einen Menschen statt der KI. Entscheide selbst und gib diese Fotos nie an eine KI weiter.",
+        missing: "Kein Foto gespeichert.",
+        openFile: "Datei öffnen",
+      },
+      errors: {
+        notFound:
+          "Keine offene Ausweisprüfung durch einen Menschen mit dieser ID. Vielleicht ist sie schon entschieden oder wird von Thea geprüft.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "API-Wartezeit für ein Konto",
+      titleShort: "Wartezeit",
+      description:
+        "Zeigt, welche Kartenwartezeit für ein Konto gilt: ein eigener Wert oder der globale.",
+      success: {
+        title: "Wartezeit geladen",
+        description: "Diese Wartezeit gilt für dieses Konto.",
+      },
+    },
+    post: {
+      title: "API-Wartezeit für ein Konto festlegen",
+      titleShort: "Wartezeit festlegen",
+      description:
+        "Gib einem Konto eine eigene Kartenwartezeit oder entferne sie, damit wieder der globale Wert gilt.",
+      submitButton: {
+        label: "Speichern",
+        loading: "Wird gespeichert…",
+      },
+      success: {
+        title: "Wartezeit gespeichert",
+        description:
+          "Die API dieses Kontos folgt ab jetzt der neuen Wartezeit.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "Nutzer-ID",
+        description: "Das Konto, das du ändern willst.",
+      },
+      days: {
+        label: "Wartezeit in Tagen",
+        description:
+          "Tage nach der ersten Kartenzahlung, bis die volle API freigeschaltet wird. 0 schaltet sie sofort frei.",
+      },
+      clear: {
+        label: "Globale Wartezeit verwenden",
+        description: "Entfernt den eigenen Wert dieses Kontos.",
+      },
+    },
+    response: {
+      overrideDays: "Eigener Wert für dieses Konto",
+      globalDays: "Globale Wartezeit",
+      effectiveDays: "Geltende Wartezeit",
+    },
+    widget: {
+      days: "{{count}} Tage",
+      none: "keine",
+      change: "Ändern",
+      explain:
+        "Kartenbetrug fällt oft erst Tage nach der Zahlung auf. Eine kürzere Wartezeit für ein Konto heißt: Du vertraust ihm mehr.",
+    },
+    errors: {
+      daysRequired:
+        "Gib eine Zahl von Tagen ein oder setz den Haken, um den Wert zu entfernen.",
     },
   },
   mail: {
@@ -447,5 +564,11 @@ export const translations: typeof enTranslations = {
       "Neue Bilder haben wir zur Prüfung deiner Kartenzahlung verwendet.",
     deletionUnconfirmed:
       "Wir konnten die Löschung deines Ausweisfotos und deines Selfies aus unserem Prüfpostfach nicht bestätigen.",
+    idReviewPerson:
+      "Wir prüfen Ausweise, weil mit gestohlenen Karten Credits gekauft wurden. Ein Mensch aus unserem Team hat deinen Ausweis und dein Selfie mit deiner Kartenzahlung und deinem Einmalcode abgeglichen.",
+    deletedPerson:
+      "Nach der Entscheidung haben wir dein Ausweisfoto und dein Selfie aus unserer Datenbank gelöscht.",
+    deletionUnconfirmedPerson:
+      "Wir konnten die Löschung deines Ausweisfotos und deines Selfies aus unserer Datenbank nicht bestätigen. Wir löschen sie von Hand.",
   },
 };

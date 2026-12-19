@@ -40,6 +40,10 @@ export const translations: typeof enTranslations = {
       approve: "Schváliť",
       reject: "Zamietnuť",
     },
+    reviewer: {
+      ai: "Môj doklad skontroluje naša asistentka AI Thea",
+      person: "Nech môj doklad skontroluje človek namiesto AI",
+    },
   },
   errors: {
     validation: {
@@ -101,7 +105,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Spustiť overenie totožnosti",
       paymentRiskSupport: "Požiadať podporu o pomoc s overením",
       lockedTitle: "Používanie API máš zatiaľ obmedzené",
-      why: "Na nákup kreditov sa použili ukradnuté karty, preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou. Nemusíš nič robiť: odomkne sa samo.",
+      why: "Platba kartou môže prísť z ukradnutej karty a taký podvod sa často ukáže až o niekoľko dní. Preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou, samo. Rýchlejšie to ide s platbou kryptomenou alebo s dobrovoľným overením totožnosti.",
       meanwhile:
         "Počas čakania sa API a pripojené inštancie delia o limit {{cap}} kreditov. V tomto chate môžeš kredity používať ďalej.",
       usedInWindow:
@@ -112,7 +116,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "{{count}} d.",
       remainingHours: "{{count}} h",
       whyNoId:
-        "Na nákup kreditov sa použili ukradnuté karty, preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou.",
+        "Platba kartou môže prísť z ukradnutej karty a taký podvod sa často ukáže až o niekoľko dní. Preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou. Platby kryptomenou fungujú v API hneď.",
       afterRefund:
         "Platba na tomto účte bola vrátená alebo napadnutá. Celé API sa odomkne {{days}} dní po tvojej ďalšej platbe kartou. Platby kryptomenou fungujú v API hneď.",
       rejectedHold:
@@ -133,6 +137,8 @@ export const translations: typeof enTranslations = {
       codeExpires: "Platí do {{date}}. Potom dostaneš nový kód.",
       pending:
         "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju naša asistentka AI Thea a výsledok ti pošleme e-mailom.",
+      pendingPerson:
+        "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju človek z nášho tímu a výsledok ti pošleme e-mailom.",
       rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
       verifyCta: "Odomknúť skôr dobrovoľným overením",
       waitingTitle: "Plný prístup k API od {{date}}",
@@ -154,7 +160,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Pripojený poskytovateľ obmedzuje čerpanie kreditov, aby zabránil nákupom ukradnutými kartami, a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí ({{url}}).",
       remoteWaitingError:
-        "Pripojený poskytovateľ obmedzuje čerpanie kreditov {{days}} dní po platbe kartou a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí. Plný prístup sa odomkne sám {{date}} UTC. Overenie totožnosti je dobrovoľné a len ho urýchli: {{url}}",
+        "Pripojený poskytovateľ obmedzuje čerpanie kreditov {{days}} dní po platbe kartou, pretože podvod s ukradnutými kartami sa často ukáže až o niekoľko dní. Zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí. Plný prístup sa odomkne sám {{date}} UTC. Rýchlejšie to ide s platbou kryptomenou alebo s dobrovoľným overením totožnosti: {{url}}",
       remoteVerify: "Prejsť na overenie totožnosti",
       remoteReviewPrivacy:
         "Asistentka AI Thea overí doklad a selfie podľa platby kartou a jednorazového kódu a rozhodnutím sa spúšťa mazanie fotiek z poštovej schránky na overovanie.",
@@ -184,10 +190,21 @@ export const translations: typeof enTranslations = {
         "Rozhodnutie spustí mazanie e-mailu s fotkami z našej schránky na overovanie. Uchováme záznam a digitálny odtlačok súboru, aby sme zistili, keď ten istý súbor príde z viacerých účtov.",
       redact:
         "Číslo dokladu môžeš zakryť. Meno, fotku, typ dokladu a dátum skončenia platnosti nechaj viditeľné.",
+      personReview:
+        "Človek z nášho tímu, prevádzkovateľ služby, porovná meno na doklade s menom pri platbe kartou, tvoju tvár s fotkou na doklade, overí rukou napísaný kód a potom rozhodne.",
+      personNoAi:
+        "Tvoje fotky nejdú k žiadnemu poskytovateľovi AI. Zostávajú v našej databáze na našich serveroch v Nemecku a vidí ich len prevádzkovateľ v našej administrácii.",
+      personDeletion:
+        "Rozhodnutím tvoje fotky vymažeme z našej databázy. Uchováme záznam a digitálny odtlačok súboru, aby sme zistili, keď ten istý súbor príde z viacerých účtov.",
       linkPrefix: "Všetky podrobnosti:",
       link: "Zásady ochrany osobných údajov, overenie totožnosti pre API",
     },
     fields: {
+      reviewer: {
+        label: "Kto skontroluje tvoj doklad",
+        description:
+          "Štandardne ho skontroluje naša asistentka AI Thea. Ak vyberieš človeka, tvoje fotky nejdú k žiadnemu poskytovateľovi AI.",
+      },
       documentType: {
         label: "Doklad",
         description: "Aký doklad je na fotke.",
@@ -222,6 +239,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "Súhlasím, aby Thea porovnala moju tvár na selfie s fotkou na doklade. Porovnanie môže zahŕňať spracovanie biometrických údajov.",
+        personLabel:
+          "Súhlasím, aby človek z tímu unbottled.ai porovnal moju tvár na selfie s fotkou na doklade. Porovnanie môže zahŕňať spracovanie biometrických údajov.",
         description:
           "Vyžaduje sa samostatný súhlas podľa čl. 9 ods. 2 písm. a) GDPR. Rozhodnutie spustí mazanie selfie zo schránky na overovanie.",
         validation: {
@@ -245,6 +264,8 @@ export const translations: typeof enTranslations = {
         "Naša asistentka AI Thea skontroluje fotky podľa platby kartou a kódu. Výsledok ti pošleme e-mailom.",
     },
     done: "Ďakujeme za fotky. Naša asistentka AI Thea ich skontroluje podľa platby kartou a kódu a výsledok ti pošleme e-mailom.",
+    donePerson:
+      "Ďakujeme za fotky. Človek z nášho tímu ich skontroluje podľa platby kartou a kódu a výsledok ti pošleme e-mailom.",
     errors: {
       alreadyUnlocked: "Prístup k API už máš odomknutý. Overenie netreba.",
       alreadyPending:
@@ -335,7 +356,7 @@ export const translations: typeof enTranslations = {
       title: "Doklady na kontrolu",
       titleShort: "Overenia dokladov",
       description:
-        "Overovanie dokladov a odvolania pomáhajú brániť nákupom ukradnutými kartami. Fotky dokladov a selfie sú v schránke na overovanie.",
+        "Overovanie dokladov a odvolania pomáhajú brániť nákupom ukradnutými kartami. Fotky na overenie cez Theu sú v schránke na overovanie. Fotky z overení, ktoré používateľ poslal človeku, otvoríš tu.",
       response: {
         pending: "Čaká na rozhodnutie",
       },
@@ -353,6 +374,8 @@ export const translations: typeof enTranslations = {
         noDocument: "bez dokladu",
         message: "Správa: {{message}}",
         code: "kód {{code}}",
+        person: "kontrola človekom",
+        viewPhotos: "Zobraziť fotky",
       },
     },
     decide: {
@@ -397,7 +420,99 @@ export const translations: typeof enTranslations = {
       errors: {
         reasonRequired: "Vyber dôvod zamietnutia.",
         notPending: "Toto overenie neexistuje alebo už bolo rozhodnuté.",
+        personOnly:
+          "Používateľ chce, aby tento doklad skontroloval človek. Otvor ho vo webovej administrácii; nástroje AI, MCP ani CLI ho nevidia a nemôžu o ňom rozhodnúť.",
       },
+    },
+    files: {
+      title: "Fotky z overenia totožnosti",
+      titleShort: "Fotky",
+      description:
+        "Fotky a platobné údaje z overenia, ktoré používateľ poslal človeku. Zobrazujú sa len vo webovej administrácii, nikdy AI.",
+      fields: {
+        verificationId: {
+          label: "Overenie",
+          description:
+            "ID z e-mailu s upozornením alebo zo zoznamu na kontrolu.",
+        },
+      },
+      response: {
+        document: "Doklad",
+        selfie: "Selfie",
+        details: "Účet a platby kartou",
+      },
+      backButton: "Späť",
+      success: {
+        title: "Fotky načítané",
+        description: "Porovnaj ich a potom schváľ alebo zamietni.",
+      },
+      widget: {
+        personOnly:
+          "Používateľ chce človeka namiesto AI. Rozhodni sám a tieto fotky nikdy nedávaj AI.",
+        missing: "Žiadna uložená fotka.",
+        openFile: "Otvoriť súbor",
+      },
+      errors: {
+        notFound:
+          "S týmto ID nečaká žiadne overenie na človeka. Možno je už rozhodnuté alebo ho kontroluje Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "Čakacia doba API pre jeden účet",
+      titleShort: "Čakacia doba",
+      description:
+        "Ukáže, aká čakacia doba po platbe kartou platí pre účet: jeho vlastná alebo globálna.",
+      success: {
+        title: "Čakacia doba načítaná",
+        description: "Táto čakacia doba platí pre tento účet.",
+      },
+    },
+    post: {
+      title: "Nastaviť čakaciu dobu API pre jeden účet",
+      titleShort: "Nastaviť čakaciu dobu",
+      description:
+        "Daj jednému účtu inú čakaciu dobu po platbe kartou alebo ju zruš, aby znova platila globálna hodnota.",
+      submitButton: {
+        label: "Uložiť",
+        loading: "Ukladá sa...",
+      },
+      success: {
+        title: "Čakacia doba uložená",
+        description: "API tohto účtu sa už riadi novou čakacou dobou.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "ID používateľa",
+        description: "Účet, ktorý chceš zmeniť.",
+      },
+      days: {
+        label: "Čakacia doba v dňoch",
+        description:
+          "Počet dní od prvej platby kartou, kým sa otvorí plné API. 0 ho otvorí hneď.",
+      },
+      clear: {
+        label: "Použiť globálnu čakaciu dobu",
+        description: "Zruší vlastnú hodnotu tohto účtu.",
+      },
+    },
+    response: {
+      overrideDays: "Vlastná hodnota tohto účtu",
+      globalDays: "Globálna čakacia doba",
+      effectiveDays: "Platná čakacia doba",
+    },
+    widget: {
+      days: "{{count}} dní",
+      none: "žiadna",
+      change: "Zmeniť",
+      explain:
+        "Podvod s kartou sa často ukáže až niekoľko dní po platbe. Kratšia čakacia doba pre jeden účet znamená, že mu viac dôveruješ.",
+    },
+    errors: {
+      daysRequired:
+        "Zadaj počet dní alebo zaškrtni políčko, aby sa hodnota zrušila.",
     },
   },
   mail: {
@@ -435,5 +550,11 @@ export const translations: typeof enTranslations = {
       "Nové fotky, ktoré si poslal, sme použili na overenie platby kartou.",
     deletionUnconfirmed:
       "Vymazanie fotky dokladu a selfie z našej schránky na overovanie sa nám nepodarilo potvrdiť.",
+    idReviewPerson:
+      "O overenie totožnosti žiadame, lebo na nákup kreditov sa použili ukradnuté karty. Človek z nášho tímu porovnal tvoj doklad a selfie s platbou kartou a jednorazovým kódom.",
+    deletedPerson:
+      "Po rozhodnutí sme fotku dokladu aj selfie vymazali z našej databázy.",
+    deletionUnconfirmedPerson:
+      "Vymazanie fotky dokladu a selfie z našej databázy sa nám nepodarilo potvrdiť. Vymažeme ich ručne.",
   },
 };

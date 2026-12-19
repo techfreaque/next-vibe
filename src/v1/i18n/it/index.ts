@@ -42,9 +42,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Troppi stream simultanei aperti per questa chiave (limite {{limit}}). Chiudi uno stream attivo o riprova tra {{seconds}} s.",
     apiUnlockRequired:
-      "Questa richiesta supera la quota complessiva di {{cap}} crediti API prevista durante l’attesa. L’accesso completo si sblocca da solo il {{unlocksAt}} UTC, {{days}} giorni dopo il pagamento con carta, senza mostrare alcun documento. La verifica dell’identità è facoltativa e serve solo ad anticiparlo: {{url}}",
+      "Questa richiesta supera la quota complessiva di {{cap}} crediti API prevista durante l’attesa. Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno, quindi l’accesso completo si sblocca da solo il {{unlocksAt}} UTC, {{days}} giorni dopo il pagamento con carta, senza mostrare alcun documento. I pagamenti in crypto valgono subito sull’API, e una verifica dell’identità facoltativa lo anticipa: {{url}}",
     apiUnlockRequiredNoId:
-      "Questa richiesta supera la quota complessiva di {{cap}} crediti API prevista durante l’attesa. Avrai accesso completo {{days}} giorni dopo il pagamento con carta, il {{unlocksAt}} UTC. Dettagli su {{url}}.",
+      "Questa richiesta supera la quota complessiva di {{cap}} crediti API prevista durante l’attesa. Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno, quindi avrai accesso completo {{days}} giorni dopo il pagamento con carta, il {{unlocksAt}} UTC. I pagamenti in crypto valgono subito sull’API. Dettagli su {{url}}.",
     apiUnlockRejected:
       "Questa richiesta supera la quota complessiva di {{cap}} crediti API. Puoi chiedere un riesame del rifiuto della verifica d’identità su {{url}}.",
     apiUnlockAfterRefund:

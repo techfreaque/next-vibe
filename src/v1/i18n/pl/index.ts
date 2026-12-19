@@ -42,9 +42,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Zbyt wiele jednoczesnych streamów dla tego klucza (limit {{limit}}). Zamknij aktywny stream lub spróbuj za {{seconds}} s.",
     apiUnlockRequired:
-      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Pełny dostęp odblokuje się sam {{unlocksAt}} UTC, {{days}} dni po płatności kartą, bez żadnego dokumentu. Weryfikacja tożsamości jest dobrowolna i tylko przyspiesza odblokowanie: {{url}}",
+      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach, dlatego pełny dostęp odblokuje się sam {{unlocksAt}} UTC, {{days}} dni po płatności kartą, bez żadnego dokumentu. Płatności kryptowalutą działają w API od razu, a dobrowolna weryfikacja tożsamości przyspiesza odblokowanie: {{url}}",
     apiUnlockRequiredNoId:
-      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Pełny dostęp uzyskasz {{days}} dni po płatności kartą, {{unlocksAt}} UTC. Szczegóły na stronie {{url}}.",
+      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach, dlatego pełny dostęp uzyskasz {{days}} dni po płatności kartą, {{unlocksAt}} UTC. Płatności kryptowalutą działają w API od razu. Szczegóły na stronie {{url}}.",
     apiUnlockRejected:
       "To żądanie przekracza łączny limit {{cap}} kredytów API. Na stronie {{url}} możesz poprosić o ponowne rozpatrzenie odrzuconej weryfikacji tożsamości.",
     apiUnlockAfterRefund:

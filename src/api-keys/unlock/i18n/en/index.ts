@@ -38,6 +38,10 @@ export const translations = {
       approve: "Approve",
       reject: "Reject",
     },
+    reviewer: {
+      ai: "Our AI assistant Thea checks my ID",
+      person: "Have a person check my ID instead of AI",
+    },
   },
   errors: {
     validation: {
@@ -99,7 +103,7 @@ export const translations = {
       paymentRiskVerify: "Start an ID check",
       paymentRiskSupport: "Contact support about verification",
       lockedTitle: "Your API use is limited for now",
-      why: "Stolen cards have been used to buy credits, so full API access opens {{days}} days after your first card payment. You don’t need to do anything: it unlocks on its own.",
+      why: "Card payments can come from stolen cards, and that fraud often shows up only days later. So full API access opens {{days}} days after your first card payment, on its own. Faster: pay with crypto, or use the optional ID check.",
       meanwhile:
         "While you wait, the API and connected instances share one allowance of {{cap}} credits. You can still use your credits in chat here.",
       usedInWindow:
@@ -110,7 +114,7 @@ export const translations = {
       remainingDays: "{{count}} days",
       remainingHours: "{{count}} hours",
       whyNoId:
-        "Stolen cards have been used to buy credits, so full API access opens {{days}} days after your first card payment.",
+        "Card payments can come from stolen cards, and that fraud often shows up only days later. So full API access opens {{days}} days after your first card payment. Crypto payments work on the API right away.",
       afterRefund:
         "A payment on this account was refunded or disputed. The full API unlocks {{days}} days after your next card payment. Crypto payments work on the API right away.",
       rejectedHold:
@@ -131,6 +135,8 @@ export const translations = {
       codeExpires: "Valid until {{date}}. After that you get a new code.",
       pending:
         "You sent your ID check on {{date}}. Our AI assistant Thea reviews it, and we’ll email you the result.",
+      pendingPerson:
+        "You sent your ID check on {{date}}. A person on our team reviews it, and we’ll email you the result.",
       rejected: "Your ID check was rejected: {{reason}}.",
       verifyCta: "Unlock sooner with an optional ID check",
       waitingTitle: "Full API access opens on {{date}}",
@@ -152,7 +158,7 @@ export const translations = {
       remoteAllowanceError:
         "The connected provider limits credit use to prevent purchases with stolen cards, and the {{remaining}} credits left won’t cover this request ({{url}}).",
       remoteWaitingError:
-        "The connected provider caps credit use for {{days}} days after a card payment, and the {{remaining}} credits left won’t cover this request. Full access opens on its own on {{date}} UTC. An ID check is optional and only unlocks it sooner: {{url}}",
+        "The connected provider caps credit use for {{days}} days after a card payment, because fraud with stolen cards often shows up only days later. The {{remaining}} credits left won’t cover this request. Full access opens on its own on {{date}} UTC. Crypto payments and the optional ID check are faster: {{url}}",
       remoteVerify: "Open ID check",
       remoteReviewPrivacy:
         "Thea, the AI assistant, checks your ID and selfie against your card payment and one-time code, and the decision starts removal of your photos from the review mailbox.",
@@ -182,10 +188,21 @@ export const translations = {
         "The decision triggers deletion of the email with your photos from our review mailbox. We keep the review record and a fingerprint of the document file to spot repeat uploads across accounts.",
       redact:
         "You can cover the document number. Keep the name, photo, document type and expiry date visible.",
+      personReview:
+        "A person on our team, the operator of the service, compares the name on your ID with your card payment, your face with the ID photo and checks the handwritten code, then decides.",
+      personNoAi:
+        "Your photos go to no AI provider. They stay in our database on our servers in Germany, and only the operator sees them in our admin area.",
+      personDeletion:
+        "The decision deletes your photos from our database. We keep the review record and a fingerprint of the document file to spot repeat uploads across accounts.",
       linkPrefix: "All details:",
       link: "Privacy policy, ID check for the API",
     },
     fields: {
+      reviewer: {
+        label: "Who checks your ID",
+        description:
+          "By default our AI assistant Thea checks it. Pick a person and your photos go to no AI provider.",
+      },
       documentType: {
         label: "Document",
         description: "Which document is in the photo.",
@@ -219,6 +236,8 @@ export const translations = {
       biometricConsent: {
         label:
           "I agree to let Thea compare my face in the selfie with my ID photo. This can involve biometric data.",
+        personLabel:
+          "I agree to let a person on the unbottled.ai team compare my face in the selfie with my ID photo. This can involve biometric data.",
         description:
           "Required separately (Art. 9(2)(a) GDPR). The decision triggers removal of the selfie from our review mailbox.",
         validation: {
@@ -242,6 +261,8 @@ export const translations = {
         "Our AI assistant Thea reviews your photos against your card payment and code. We’ll email you the result.",
     },
     done: "Thanks for sending your photos. Our AI assistant Thea checks them against your card payment and code, and we’ll email you the result.",
+    donePerson:
+      "Thanks for sending your photos. A person on our team checks them against your card payment and code, and we’ll email you the result.",
     errors: {
       alreadyUnlocked:
         "Your API access is already unlocked. No ID check needed.",
@@ -333,7 +354,7 @@ export const translations = {
       title: "ID checks to review",
       titleShort: "ID checks",
       description:
-        "ID checks and appeals help stop purchases made with stolen cards. Any ID photos and selfies are in the review mailbox.",
+        "ID checks and appeals help stop purchases made with stolen cards. Photos for Thea’s checks are in the review mailbox. Photos for checks the user sent to a person open here.",
       response: {
         pending: "Waiting for a decision",
       },
@@ -351,6 +372,8 @@ export const translations = {
         noDocument: "no document",
         message: "Message: {{message}}",
         code: "code {{code}}",
+        person: "person review",
+        viewPhotos: "View photos",
       },
     },
     decide: {
@@ -396,7 +419,97 @@ export const translations = {
       errors: {
         reasonRequired: "Pick a reason for the rejection.",
         notPending: "This ID check does not exist or was already decided.",
+        personOnly:
+          "The user asked for a person to check this ID. Open it in the web admin; AI tools, MCP and CLI cannot see or decide it.",
       },
+    },
+    files: {
+      title: "ID check photos",
+      titleShort: "Photos",
+      description:
+        "Photos and payment details of an ID check the user sent to a person. Shown only in the web admin, never to an AI.",
+      fields: {
+        verificationId: {
+          label: "ID check",
+          description: "The id from the notification mail or the review list.",
+        },
+      },
+      response: {
+        document: "Document",
+        selfie: "Selfie",
+        details: "Account and card payments",
+      },
+      backButton: "Back",
+      success: {
+        title: "Photos loaded",
+        description: "Compare them, then approve or reject.",
+      },
+      widget: {
+        personOnly:
+          "The user asked for a person instead of AI. Decide yourself; never pass these photos to an AI.",
+        missing: "No photo stored.",
+        openFile: "Open the file",
+      },
+      errors: {
+        notFound:
+          "No pending ID check for a person with this id. It may be decided already or reviewed by Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "API waiting period for one account",
+      titleShort: "Waiting period",
+      description:
+        "See which card waiting period applies to one account: its own override or the global value.",
+      success: {
+        title: "Waiting period loaded",
+        description: "This is the waiting period for this account.",
+      },
+    },
+    post: {
+      title: "Set the API waiting period for one account",
+      titleShort: "Set waiting period",
+      description:
+        "Give one account a different card waiting period, or clear it so the global value applies again.",
+      submitButton: {
+        label: "Save",
+        loading: "Saving...",
+      },
+      success: {
+        title: "Waiting period saved",
+        description: "The account’s API follows the new waiting period now.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "User ID",
+        description: "The account to change.",
+      },
+      days: {
+        label: "Waiting period in days",
+        description:
+          "Days after the first card payment before the full API opens. 0 opens it right away.",
+      },
+      clear: {
+        label: "Use the global waiting period",
+        description: "Removes this account’s override.",
+      },
+    },
+    response: {
+      overrideDays: "Override for this account",
+      globalDays: "Global waiting period",
+      effectiveDays: "Waiting period that applies",
+    },
+    widget: {
+      days: "{{count}} days",
+      none: "none",
+      change: "Change",
+      explain:
+        "Card fraud often shows up only days after the payment. A shorter wait for one account means you trust it more.",
+    },
+    errors: {
+      daysRequired: "Enter a number of days, or tick the box to clear it.",
     },
   },
   mail: {
@@ -434,5 +547,11 @@ export const translations = {
       "We used the new photos you sent to review your card payment.",
     deletionUnconfirmed:
       "We couldn’t confirm removal of your ID photo and selfie from our review mailbox.",
+    idReviewPerson:
+      "We ask for an ID check because stolen cards have been used to buy credits. A person on our team compared your ID and selfie with your card payment details and one-time code.",
+    deletedPerson:
+      "We deleted your ID photo and selfie from our database after the decision.",
+    deletionUnconfirmedPerson:
+      "We couldn’t confirm deletion of your ID photo and selfie from our database. We’ll delete them by hand.",
   },
 };

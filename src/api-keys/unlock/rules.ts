@@ -55,6 +55,19 @@ export interface ApiUnlockFacts {
   apiSpentTotal: number;
   /** Credits billed through all of the account's keys in the active card window. */
   apiSpentInWindow: number;
+  /**
+   * Waiting period an admin set for this account (api_unlock_settings);
+   * null = the global config.cardWaitDays applies.
+   */
+  cardWaitDaysOverride: number | null;
+}
+
+/** The waiting period that applies to the account, in days. */
+export function effectiveCardWaitDays(
+  facts: Pick<ApiUnlockFacts, "cardWaitDaysOverride">,
+  config: Pick<ApiUnlockConfig, "cardWaitDays">,
+): number {
+  return facts.cardWaitDaysOverride ?? config.cardWaitDays;
 }
 
 export interface ApiUnlockConfig {
@@ -80,6 +93,8 @@ export type ApiUnlockDecision =
        * waiting period runs (see hold).
        */
       unlocksAt: Date | null;
+      /** The account's waiting period in days (its override, else global). */
+      cardWaitDays: number;
       /** Why no waiting period runs; null = it runs (unlocksAt is set). */
       hold: typeof ApiUnlockHoldValue | null;
       /**
@@ -124,6 +139,7 @@ export function decideApiUnlock(
       hold: ApiUnlockHold.PAYMENT_RISK,
       holdSince: null,
       unlocksAt: null,
+      cardWaitDays: effectiveCardWaitDays(facts, config),
       allowanceRemaining: 0,
       windowCreditsLeft: 0,
       trustedCreditsLeft: 0,
@@ -140,7 +156,7 @@ export function decideApiUnlock(
       : null;
   const endsAt =
     hold === null && start !== null
-      ? waitingPeriodEndsAt(start, config.cardWaitDays)
+      ? waitingPeriodEndsAt(start, effectiveCardWaitDays(facts, config))
       : null;
   if (endsAt !== null && endsAt.getTime() <= now.getTime()) {
     return { unlocked: true, source: ApiUnlockSource.WAITING_PERIOD };
@@ -159,6 +175,7 @@ export function decideApiUnlock(
     unlocked: false,
     source: ApiUnlockSource.LOCKED,
     unlocksAt: endsAt,
+    cardWaitDays: effectiveCardWaitDays(facts, config),
     hold,
     holdSince:
       hold === ApiUnlockHold.AWAITING_CARD_PAYMENT

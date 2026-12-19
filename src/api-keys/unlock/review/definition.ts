@@ -4,8 +4,10 @@
  * POST /api-keys/unlock/review  approve or reject one (an approved appeal
  *                               unlocks, a rejected one keeps the account
  *                               limited). Deletes the review mail (the only
- *                               copy of any images) from the review mailbox
- *                               right away.
+ *                               copy of any images on Thea's review) from the
+ *                               review mailbox right away, or the stored
+ *                               images of a person's review. A person's
+ *                               review is decided only in the web admin.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -38,6 +40,8 @@ import {
   ApiVerificationRejectReason,
   ApiVerificationRejectReasonDB,
   ApiVerificationRejectReasonOptions,
+  ApiVerificationReviewer,
+  ApiVerificationReviewerDB,
   ApiVerificationStatus,
   ApiVerificationStatusDB,
   IdDocumentType,
@@ -85,6 +89,8 @@ const { GET } = createEndpoint({
             /** Null = an appeal without a document. */
             documentType: z.enum(IdDocumentTypeDB).nullable(),
             hasSelfie: z.boolean(),
+            /** Thea (AI, images in the review mailbox) or a person (images in the admin). */
+            reviewer: z.enum(ApiVerificationReviewerDB),
             submittedAt: dateSchema,
             /** Other accounts that submitted the very same file. */
             sameDocumentAccounts: z.number(),
@@ -111,6 +117,7 @@ const { GET } = createEndpoint({
             selfieCode: "UB-4821",
             documentType: IdDocumentType.PASSPORT,
             hasSelfie: true,
+            reviewer: ApiVerificationReviewer.PERSON,
             submittedAt: "2026-12-04T10:00:00.000Z",
             sameDocumentAccounts: 0,
           },
@@ -123,6 +130,7 @@ const { GET } = createEndpoint({
             selfieCode: null,
             documentType: null,
             hasSelfie: false,
+            reviewer: ApiVerificationReviewer.AI,
             submittedAt: "2026-12-04T12:00:00.000Z",
             sameDocumentAccounts: 0,
           },

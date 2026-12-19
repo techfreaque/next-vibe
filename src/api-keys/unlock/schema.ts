@@ -11,6 +11,7 @@ import {
   ApiUnlockSourceDB,
   ApiVerificationKindDB,
   ApiVerificationRejectReasonDB,
+  ApiVerificationReviewerDB,
   ApiVerificationStatusDB,
   IdDocumentTypeDB,
 } from "./enum";
@@ -24,6 +25,8 @@ export const apiUnlockVerificationSchema = z.object({
   submittedAt: dateSchema,
   decidedAt: dateSchema.nullable(),
   rejectReason: z.enum(ApiVerificationRejectReasonDB).nullable(),
+  /** Who reviews it: Thea (AI) or a person. */
+  reviewer: z.enum(ApiVerificationReviewerDB),
 });
 
 export const apiUnlockStatusSchema = z.object({

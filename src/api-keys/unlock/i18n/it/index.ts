@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
       approve: "Approva",
       reject: "Respingi",
     },
+    reviewer: {
+      ai: "Il mio documento lo controlla la nostra assistente IA Thea",
+      person: "Voglio che il mio documento lo controlli una persona, non l’IA",
+    },
   },
   errors: {
     validation: {
@@ -104,7 +108,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Avvia la verifica dell’identità",
       paymentRiskSupport: "Contatta l’assistenza per la verifica",
       lockedTitle: "Per ora il tuo uso dell’API è limitato",
-      why: "Sono state usate carte rubate per acquistare crediti, quindi l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta. Non devi fare nulla: si sblocca da sola.",
+      why: "Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno. Per questo l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta, da sola. Se hai fretta: paga in crypto oppure usa la verifica dell’identità facoltativa.",
       meanwhile:
         "Durante l’attesa, l’API e le istanze collegate condividono un limite di {{cap}} crediti. Qui puoi continuare a usare i tuoi crediti in chat.",
       usedInWindow:
@@ -115,7 +119,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "{{count}} giorni",
       remainingHours: "{{count}} h",
       whyNoId:
-        "Sono state usate carte rubate per acquistare crediti, quindi l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta.",
+        "Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno. Per questo l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta. I pagamenti in crypto valgono subito sull’API.",
       afterRefund:
         "Un pagamento su questo account è stato rimborsato o contestato. L’API completa si sblocca {{days}} giorni dopo il tuo prossimo pagamento con carta. I pagamenti in crypto valgono subito sull’API.",
       rejectedHold:
@@ -137,6 +141,8 @@ export const translations: typeof enTranslations = {
       codeExpires: "Valido fino al {{date}}. Dopo ricevi un nuovo codice.",
       pending:
         "Hai inviato la verifica il {{date}}. La nostra assistente IA Thea se ne occupa e ti comunicheremo l’esito via e-mail.",
+      pendingPerson:
+        "Hai inviato la verifica il {{date}}. Una persona del nostro team se ne occupa e ti comunicheremo l’esito via e-mail.",
       rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
       verifyCta: "Sblocca prima con la verifica facoltativa",
       waitingTitle: "Accesso API completo dal {{date}}",
@@ -158,7 +164,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Il fornitore collegato limita l’uso dei crediti per evitare acquisti con carte rubate e i {{remaining}} crediti che ti restano non bastano per questa richiesta ({{url}}).",
       remoteWaitingError:
-        "Il fornitore collegato limita l’uso dei crediti per {{days}} giorni dopo un pagamento con carta e i {{remaining}} crediti che ti restano non bastano per questa richiesta. L’accesso completo si apre da solo il {{date}} UTC. La verifica dell’identità è facoltativa e serve solo ad anticiparlo: {{url}}",
+        "Il fornitore collegato limita l’uso dei crediti per {{days}} giorni dopo un pagamento con carta, perché le frodi con carte rubate spesso emergono solo dopo qualche giorno. I {{remaining}} crediti che ti restano non bastano per questa richiesta. L’accesso completo si apre da solo il {{date}} UTC. Più veloce: paga in crypto o usa la verifica dell’identità facoltativa: {{url}}",
       remoteVerify: "Apri la verifica d’identità",
       remoteReviewPrivacy:
         "L’assistente IA Thea verifica il documento e il selfie usando il pagamento con carta e il codice monouso, e la decisione avvia la cancellazione delle foto dalla casella di verifica.",
@@ -188,10 +194,21 @@ export const translations: typeof enTranslations = {
         "La decisione avvia la cancellazione dell’e-mail con le foto dalla nostra casella di verifica. Conserviamo il fascicolo e un’impronta digitale del file per rilevare quando più account inviano lo stesso documento.",
       redact:
         "Puoi oscurare il numero del documento. Lascia visibili il nome, la foto, il tipo di documento e la data di scadenza.",
+      personReview:
+        "Una persona del nostro team, il gestore del servizio, confronta il nome sul documento con quello del pagamento, il tuo volto con la foto del documento, verifica il codice scritto a mano e poi decide.",
+      personNoAi:
+        "Le tue foto non vanno a nessun fornitore di IA. Restano nel nostro database, sui nostri server in Germania, e solo il gestore le vede nella nostra area di amministrazione.",
+      personDeletion:
+        "Con la decisione cancelliamo le tue foto dal nostro database. Conserviamo il fascicolo e un’impronta digitale del file per rilevare quando più account inviano lo stesso documento.",
       linkPrefix: "Tutti i dettagli:",
       link: "Informativa sulla privacy, verifica dell’identità per l’API",
     },
     fields: {
+      reviewer: {
+        label: "Chi controlla il tuo documento",
+        description:
+          "Di norma lo controlla la nostra assistente IA Thea. Se scegli una persona, le tue foto non vanno a nessun fornitore di IA.",
+      },
       documentType: {
         label: "Documento",
         description: "Quale documento c’è nella foto.",
@@ -226,6 +243,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "Acconsento che Thea confronti il mio volto nel selfie con la foto sul documento. Il confronto può comportare il trattamento di dati biometrici.",
+        personLabel:
+          "Acconsento che una persona del team di unbottled.ai confronti il mio volto nel selfie con la foto sul documento. Il confronto può comportare il trattamento di dati biometrici.",
         description:
           "Serve un consenso distinto (articolo 9, paragrafo 2, lettera a, del GDPR). La decisione avvia la cancellazione del selfie dalla casella di verifica.",
         validation: {
@@ -249,6 +268,8 @@ export const translations: typeof enTranslations = {
         "La nostra assistente IA Thea verifica le foto usando il pagamento con carta e il codice. Ti comunicheremo l’esito via e-mail.",
     },
     done: "Grazie per aver inviato le foto. La nostra assistente IA Thea le verifica usando il pagamento con carta e il codice, poi ti comunicheremo l’esito via e-mail.",
+    donePerson:
+      "Grazie per aver inviato le foto. Una persona del nostro team le verifica usando il pagamento con carta e il codice, poi ti comunicheremo l’esito via e-mail.",
     errors: {
       alreadyUnlocked:
         "Il tuo accesso API è già sbloccato. Nessuna verifica necessaria.",
@@ -342,7 +363,7 @@ export const translations: typeof enTranslations = {
       title: "Verifiche da esaminare",
       titleShort: "Verifiche",
       description:
-        "Verifiche d’identità e ricorsi aiutano a prevenire gli acquisti con carte rubate. Le foto dei documenti e i selfie sono nella casella di verifica.",
+        "Verifiche d’identità e ricorsi aiutano a prevenire gli acquisti con carte rubate. Le foto per le verifiche di Thea sono nella casella di verifica. Quelle delle verifiche che l’utente ha affidato a una persona si aprono qui.",
       response: {
         pending: "In attesa di decisione",
       },
@@ -360,6 +381,8 @@ export const translations: typeof enTranslations = {
         noDocument: "nessun documento",
         message: "Messaggio: {{message}}",
         code: "codice {{code}}",
+        person: "verifica di una persona",
+        viewPhotos: "Vedi foto",
       },
     },
     decide: {
@@ -405,7 +428,99 @@ export const translations: typeof enTranslations = {
       errors: {
         reasonRequired: "Scegli un motivo per il rifiuto.",
         notPending: "Questa verifica non esiste o è già stata decisa.",
+        personOnly:
+          "L’utente ha chiesto che questo documento lo controlli una persona. Aprilo nell’admin web; strumenti IA, MCP e CLI non possono vederlo né decidere.",
       },
+    },
+    files: {
+      title: "Foto della verifica",
+      titleShort: "Foto",
+      description:
+        "Foto e dati di pagamento di una verifica che l’utente ha affidato a una persona. Visibili solo nell’admin web, mai a un’IA.",
+      fields: {
+        verificationId: {
+          label: "Verifica",
+          description:
+            "L’id dell’e-mail di notifica o dell’elenco da esaminare.",
+        },
+      },
+      response: {
+        document: "Documento",
+        selfie: "Selfie",
+        details: "Account e pagamenti con carta",
+      },
+      backButton: "Indietro",
+      success: {
+        title: "Foto caricate",
+        description: "Confrontale, poi approva o rifiuta.",
+      },
+      widget: {
+        personOnly:
+          "L’utente ha chiesto una persona al posto dell’IA. Decidi tu e non passare mai queste foto a un’IA.",
+        missing: "Nessuna foto salvata.",
+        openFile: "Apri il file",
+      },
+      errors: {
+        notFound:
+          "Nessuna verifica in attesa di una persona con questo id. Forse è già stata decisa o la sta esaminando Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "Attesa API per un account",
+      titleShort: "Attesa",
+      description:
+        "Mostra quale attesa dopo il pagamento con carta vale per un account: il suo valore o quello globale.",
+      success: {
+        title: "Attesa caricata",
+        description: "Questa è l’attesa che vale per questo account.",
+      },
+    },
+    post: {
+      title: "Imposta l’attesa API per un account",
+      titleShort: "Imposta attesa",
+      description:
+        "Dai a un account un’attesa diversa dopo il pagamento con carta, o toglila per tornare al valore globale.",
+      submitButton: {
+        label: "Salva",
+        loading: "Salvataggio…",
+      },
+      success: {
+        title: "Attesa salvata",
+        description: "L’API dell’account segue ora la nuova attesa.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "ID utente",
+        description: "L’account da modificare.",
+      },
+      days: {
+        label: "Attesa in giorni",
+        description:
+          "Giorni dal primo pagamento con carta prima che l’API completa si sblocchi. 0 la sblocca subito.",
+      },
+      clear: {
+        label: "Usa l’attesa globale",
+        description: "Toglie il valore specifico di questo account.",
+      },
+    },
+    response: {
+      overrideDays: "Valore specifico dell’account",
+      globalDays: "Attesa globale",
+      effectiveDays: "Attesa applicata",
+    },
+    widget: {
+      days: "{{count}} giorni",
+      none: "nessuno",
+      change: "Modifica",
+      explain:
+        "Le frodi con carta spesso emergono solo qualche giorno dopo il pagamento. Un’attesa più breve per un account vuol dire che ti fidi di più.",
+    },
+    errors: {
+      daysRequired:
+        "Inserisci un numero di giorni o spunta la casella per toglierlo.",
     },
   },
   mail: {
@@ -443,5 +558,11 @@ export const translations: typeof enTranslations = {
       "Abbiamo usato le nuove foto che hai inviato per controllare il pagamento con carta.",
     deletionUnconfirmed:
       "Non abbiamo potuto confermare la cancellazione della foto del documento e del selfie dalla nostra casella di verifica.",
+    idReviewPerson:
+      "Chiediamo di verificare l’identità perché sono state usate carte rubate per acquistare crediti. Una persona del nostro team ha confrontato il documento e il selfie con il pagamento con carta e il codice monouso.",
+    deletedPerson:
+      "Dopo la decisione abbiamo cancellato la foto del documento e il selfie dal nostro database.",
+    deletionUnconfirmedPerson:
+      "Non abbiamo potuto confermare la cancellazione della foto del documento e del selfie dal nostro database. Li cancelleremo a mano.",
   },
 };

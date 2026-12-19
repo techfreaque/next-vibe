@@ -42,9 +42,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Demasiados streams simultáneos abiertos para esta clave (límite {{limit}}). Cierra un stream activo o reintenta en {{seconds}} s.",
     apiUnlockRequired:
-      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. El acceso completo se desbloquea solo el {{unlocksAt}} UTC, {{days}} días después de tu pago con tarjeta, sin enseñar ningún documento. Verificar tu identidad es opcional y solo lo adelanta: {{url}}",
+      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. Un pago con tarjeta puede venir de una tarjeta robada, y ese fraude suele descubrirse días después, así que el acceso completo se desbloquea solo el {{unlocksAt}} UTC, {{days}} días después de tu pago con tarjeta, sin enseñar ningún documento. Los pagos en cripto funcionan en la API al instante, y la verificación de identidad opcional lo adelanta: {{url}}",
     apiUnlockRequiredNoId:
-      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. Tendrás acceso completo {{days}} días después de tu pago con tarjeta, el {{unlocksAt}} UTC. Más información en {{url}}.",
+      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. Un pago con tarjeta puede venir de una tarjeta robada, y ese fraude suele descubrirse días después, así que tendrás acceso completo {{days}} días después de tu pago con tarjeta, el {{unlocksAt}} UTC. Los pagos en cripto funcionan en la API al instante. Más información en {{url}}.",
     apiUnlockRejected:
       "Esta solicitud supera el cupo total de {{cap}} créditos de API. Puedes pedir que revisemos tu verificación de identidad rechazada en {{url}}.",
     apiUnlockAfterRefund:

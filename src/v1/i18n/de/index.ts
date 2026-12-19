@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Zu viele gleichzeitige Streams für diesen Schlüssel (Limit {{limit}}). Schließe einen laufenden Stream oder versuch es in {{seconds}} s erneut.",
     apiUnlockRequired:
-      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Der volle Zugriff wird am {{unlocksAt}} UTC automatisch freigeschaltet, {{days}} Tage nach deiner Kartenzahlung, ganz ohne Ausweis. Willst du früher loslegen, ist eine freiwillige Ausweisprüfung möglich: {{url}}",
+      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb wird der volle Zugriff am {{unlocksAt}} UTC automatisch freigeschaltet, {{days}} Tage nach deiner Kartenzahlung, ganz ohne Ausweis. Krypto-Zahlungen gelten sofort für die API, und eine freiwillige Ausweisprüfung schaltet früher frei: {{url}}",
     apiUnlockRequiredNoId:
-      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Du erhältst {{days}} Tage nach deiner Kartenzahlung vollen Zugriff, am {{unlocksAt}} UTC. Details unter {{url}}.",
+      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb erhältst du {{days}} Tage nach deiner Kartenzahlung vollen Zugriff, am {{unlocksAt}} UTC. Krypto-Zahlungen gelten sofort für die API. Details unter {{url}}.",
     apiUnlockRejected:
       "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits. Unter {{url}} kannst du die abgelehnte Ausweisprüfung überprüfen lassen.",
     apiUnlockAfterRefund:

@@ -29,6 +29,7 @@ const decision = {
   unlocked: false,
   source: ApiUnlockSource.LOCKED,
   unlocksAt: new Date("2026-12-10T12:00:00Z"),
+  cardWaitDays: 14,
   hold: null,
   holdSince: null,
   windowCreditsLeft: 0,

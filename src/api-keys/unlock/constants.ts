@@ -1,3 +1,5 @@
+import { Platform } from "next-vibe/platforms/platforms";
+
 /** Alias of the user-facing unlock page (status + ID check). */
 export const API_UNLOCK_ALIAS = "api-unlock" as const;
 
@@ -20,8 +22,25 @@ export const API_UNLOCK_DECIDE_ALIAS = "api-unlock-decide" as const;
  */
 export const API_UNLOCK_REVIEW_RECIPIENT = "thea@unbottled.ai" as const;
 
-/** Ops alerts (locked account hit its daily cap). */
+/** Ops alerts (a locked account used up its waiting-period allowance). */
 export const API_UNLOCK_ALERT_RECIPIENTS = ["thea@unbottled.ai"] as const;
+
+/**
+ * Mailbox notified of ID checks a person reviews: the human support inbox,
+ * never Thea's (an AI reads that one). The notice carries a link to the
+ * admin review, never the images.
+ */
+export const API_UNLOCK_PERSON_REVIEW_RECIPIENT = "hi@unbottled.ai" as const;
+
+/** Alias of the admin per-account waiting-period override. */
+export const API_UNLOCK_WAIT_OVERRIDE_ALIAS =
+  "api-unlock-wait-override" as const;
+
+/** Alias of the admin view of a person-reviewed ID check's images. */
+export const API_UNLOCK_REVIEW_FILE_ALIAS = "api-unlock-review-file" as const;
+
+/** Largest per-account waiting period an admin can set, in days. */
+export const API_UNLOCK_WAIT_OVERRIDE_MAX_DAYS = 365;
 
 /** Largest accepted upload per file, decoded. Phone photos fit easily. */
 export const API_UNLOCK_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -52,3 +71,17 @@ export const API_UNLOCK_CODE_TTL_HOURS = 24;
 
 /** Format example shown next to the instruction. */
 export const API_UNLOCK_CODE_EXAMPLE = "UB-4821" as const;
+
+/**
+ * Surfaces where a person (not an AI, MCP client, CLI agent or cron run)
+ * sees the images of, or decides, an ID check the user sent to a person:
+ * the web and desktop admin.
+ */
+export function isPersonReviewPlatform(platform: Platform): boolean {
+  return (
+    platform === Platform.NEXT_API ||
+    platform === Platform.NEXT_PAGE ||
+    platform === Platform.TRPC ||
+    platform === Platform.ELECTRON
+  );
+}

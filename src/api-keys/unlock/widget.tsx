@@ -4,8 +4,9 @@
  *    own, the newest ID check or appeal, and the button to start one (or
  *    "coming soon" while ID checks are switched off, or the appeal after a
  *    rejection);
- *  - submit: the ID check form with a plain account of what happens to the
- *    photo, then the "sent" confirmation.
+ *  - submit: the ID check form with the choice of Thea (AI) or a person and
+ *    a plain account of what happens to the photo on that path, then the
+ *    "sent" confirmation.
  */
 
 "use client";
@@ -24,6 +25,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
@@ -50,6 +52,7 @@ import {
   ApiUnlockHold,
   ApiUnlockSource,
   ApiVerificationKind,
+  ApiVerificationReviewer,
   ApiVerificationStatus,
 } from "./enum";
 import type { ApiUnlockStatus } from "./schema";
@@ -264,9 +267,13 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
             ? t("status.widget.appealPending", {
                 date: formatDate(verification.submittedAt, locale),
               })
-            : t("status.widget.pending", {
-                date: formatDate(verification.submittedAt, locale),
-              })}
+            : verification.reviewer === ApiVerificationReviewer.PERSON
+              ? t("status.widget.pendingPerson", {
+                  date: formatDate(verification.submittedAt, locale),
+                })
+              : t("status.widget.pending", {
+                  date: formatDate(verification.submittedAt, locale),
+                })}
         </P>
       )}
       {rejected && verification && (
@@ -379,6 +386,19 @@ export function ApiUnlockSubmitWidget({
   const user = useWidgetUser();
   const locale = useWidgetLocale();
   const emptyField = useMemo(() => ({}), []);
+  const form = useWidgetForm<typeof definition.POST>();
+  const person = form?.watch("reviewer") === ApiVerificationReviewer.PERSON;
+  // On a person's review the face-comparison consent names a person.
+  const biometricConsentField = useMemo(
+    () =>
+      person
+        ? {
+            ...children.biometricConsent,
+            label: "submit.fields.biometricConsent.personLabel" as const,
+          }
+        : children.biometricConsent,
+    [person, children.biometricConsent],
+  );
   // The selfie must show the current one-time code from the status.
   const status = useEndpoint(
     { GET: definition.GET },
@@ -395,7 +415,9 @@ export function ApiUnlockSubmitWidget({
           className="flex items-start gap-3 rounded-xl border bg-card p-4"
         >
           <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-          <P className="m-0 text-sm">{t("submit.done")}</P>
+          <P className="m-0 text-sm">
+            {person ? t("submit.donePerson") : t("submit.done")}
+          </P>
         </Div>
         <NavigateButtonWidget field={children.backButton} />
       </WidgetShell>
@@ -413,16 +435,27 @@ export function ApiUnlockSubmitWidget({
 
       <P className="m-0 text-sm">{t("submit.intro")}</P>
 
+      <SelectFieldWidget fieldName="reviewer" field={children.reviewer} />
+
       <Div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-3">
         <Span className="text-sm font-medium">{t("submit.privacy.title")}</Span>
-        <Ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
-          <Li>{t("submit.privacy.aiReview")}</Li>
-          <Li>{t("submit.privacy.provider")}</Li>
-          <Li>{t("submit.privacy.human")}</Li>
-          <Li>{t("submit.privacy.noStorage")}</Li>
-          <Li>{t("submit.privacy.deletion")}</Li>
-          <Li>{t("submit.privacy.redact")}</Li>
-        </Ul>
+        {person ? (
+          <Ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+            <Li>{t("submit.privacy.personReview")}</Li>
+            <Li>{t("submit.privacy.personNoAi")}</Li>
+            <Li>{t("submit.privacy.personDeletion")}</Li>
+            <Li>{t("submit.privacy.redact")}</Li>
+          </Ul>
+        ) : (
+          <Ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+            <Li>{t("submit.privacy.aiReview")}</Li>
+            <Li>{t("submit.privacy.provider")}</Li>
+            <Li>{t("submit.privacy.human")}</Li>
+            <Li>{t("submit.privacy.noStorage")}</Li>
+            <Li>{t("submit.privacy.deletion")}</Li>
+            <Li>{t("submit.privacy.redact")}</Li>
+          </Ul>
+        )}
       </Div>
 
       <FormAlertWidget field={emptyField} />
@@ -439,10 +472,12 @@ export function ApiUnlockSubmitWidget({
         />
       )}
       <FileFieldWidget fieldName="selfie" field={children.selfie} />
-      <BooleanFieldWidget fieldName="consent" field={children.consent} />
+      {!person && (
+        <BooleanFieldWidget fieldName="consent" field={children.consent} />
+      )}
       <BooleanFieldWidget
         fieldName="biometricConsent"
-        field={children.biometricConsent}
+        field={biometricConsentField}
       />
       <P className="m-0 text-xs text-muted-foreground">
         {t("submit.privacy.linkPrefix")}{" "}

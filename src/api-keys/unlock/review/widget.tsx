@@ -2,7 +2,8 @@
  * Admin review widgets for API unlock ID checks:
  *  - list: pending checks and appeals (with the user's message) and the
  *    duplicate-file signal, one-click
- *    approve / reject (opens the decision form prefilled);
+ *    approve / reject (opens the decision form prefilled); checks the user
+ *    sent to a person open their photos first;
  *  - decide: the decision form, then whether the review mail with the
  *    images is gone from the mailbox.
  */
@@ -40,6 +41,7 @@ import {
   type ApiVerificationDecisionValue,
   ApiVerificationKind,
   ApiVerificationRejectReason,
+  ApiVerificationReviewer,
 } from "../enum";
 import type definition from "./definition";
 
@@ -72,6 +74,15 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
       })();
     };
 
+  const openPhotos = (id: string) => (): void => {
+    void (async (): Promise<void> => {
+      const filesDefinition = await import("./files/definition");
+      navigation.push(filesDefinition.default.GET, {
+        data: { verificationId: id },
+      });
+    })();
+  };
+
   if (!data) {
     return <LoadingBlock />;
   }
@@ -84,6 +95,7 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
         <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card">
           {data.pending.map((item) => {
             const appeal = item.kind === ApiVerificationKind.APPEAL;
+            const person = item.reviewer === ApiVerificationReviewer.PERSON;
             const parts = [
               item.documentType
                 ? t(item.documentType)
@@ -105,6 +117,13 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
                   subtitle={parts.join(" · ")}
                   badges={
                     <Div className="flex flex-wrap gap-1">
+                      {person && (
+                        <StatusPill
+                          status="person"
+                          variant="info"
+                          label={t("review.list.widget.person")}
+                        />
+                      )}
                       {appeal && (
                         <StatusPill
                           status="appeal"
@@ -124,31 +143,41 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
                     </Div>
                   }
                   actions={
-                    <Div className="flex gap-2">
+                    person ? (
                       <Button
                         type="button"
                         size="sm"
-                        onClick={open(
-                          item.id,
-                          ApiVerificationDecision.APPROVE,
-                          appeal,
-                        )}
+                        onClick={openPhotos(item.id)}
                       >
-                        {t("review.list.widget.approve")}
+                        {t("review.list.widget.viewPhotos")}
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={open(
-                          item.id,
-                          ApiVerificationDecision.REJECT,
-                          appeal,
-                        )}
-                      >
-                        {t("review.list.widget.reject")}
-                      </Button>
-                    </Div>
+                    ) : (
+                      <Div className="flex gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={open(
+                            item.id,
+                            ApiVerificationDecision.APPROVE,
+                            appeal,
+                          )}
+                        >
+                          {t("review.list.widget.approve")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={open(
+                            item.id,
+                            ApiVerificationDecision.REJECT,
+                            appeal,
+                          )}
+                        >
+                          {t("review.list.widget.reject")}
+                        </Button>
+                      </Div>
+                    )
                   }
                 />
                 {item.message && (

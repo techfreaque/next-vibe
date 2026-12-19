@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
       approve: "Zatwierdź",
       reject: "Odrzuć",
     },
+    reviewer: {
+      ai: "Mój dokument sprawdzi nasza asystentka AI Thea",
+      person: "Niech mój dokument sprawdzi człowiek, a nie AI",
+    },
   },
   errors: {
     validation: {
@@ -104,7 +108,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Rozpocznij weryfikację tożsamości",
       paymentRiskSupport: "Skontaktuj się z nami w sprawie weryfikacji",
       lockedTitle: "Na razie z API korzystasz w ograniczonym zakresie",
-      why: "Zdarzały się zakupy kredytów kradzionymi kartami, dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą. Nic nie musisz robić: dostęp odblokuje się sam.",
+      why: "Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach. Dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą, bez żadnych kroków z Twojej strony. Szybciej: zapłać kryptowalutą albo skorzystaj z dobrowolnej weryfikacji tożsamości.",
       meanwhile:
         "W czasie oczekiwania API i połączone instancje korzystają ze wspólnej puli kredytów ({{cap}}). Tutaj na czacie nadal możesz korzystać ze swoich kredytów.",
       usedInWindow:
@@ -115,7 +119,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "pozostało dni: {{count}}",
       remainingHours: "pozostało godzin: {{count}}",
       whyNoId:
-        "Zdarzały się zakupy kredytów kradzionymi kartami, dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą.",
+        "Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach. Dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą. Płatności kryptowalutą działają w API od razu.",
       afterRefund:
         "Płatność na tym koncie została zwrócona albo zakwestionowana. Pełne API odblokuje się {{days}} dni po twojej następnej płatności kartą. Płatności kryptowalutą działają w API od razu.",
       rejectedHold:
@@ -136,6 +140,8 @@ export const translations: typeof enTranslations = {
       codeExpires: "Ważny do {{date}}. Potem dostaniesz nowy kod.",
       pending:
         "Zgłoszenie wpłynęło {{date}}. Nasza asystentka AI Thea je sprawdzi, a wynik wyślemy Ci e-mailem.",
+      pendingPerson:
+        "Zgłoszenie wpłynęło {{date}}. Sprawdzi je osoba z naszego zespołu, a wynik wyślemy Ci e-mailem.",
       rejected: "Twoja weryfikacja dokumentu została odrzucona: {{reason}}.",
       verifyCta: "Odblokuj wcześniej dobrowolną weryfikacją",
       waitingTitle: "Pełny dostęp do API od {{date}}",
@@ -157,7 +163,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Połączony dostawca ogranicza zużycie kredytów, żeby zapobiegać zakupom kradzionymi kartami, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie ({{url}}).",
       remoteWaitingError:
-        "Połączony dostawca ogranicza zużycie kredytów przez {{days}} dni od płatności kartą, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie. Pełny dostęp odblokuje się sam {{date}} UTC. Weryfikacja tożsamości jest dobrowolna i tylko przyspiesza odblokowanie: {{url}}",
+        "Połączony dostawca ogranicza zużycie kredytów przez {{days}} dni od płatności kartą, bo oszustwa kradzionymi kartami wychodzą na jaw często dopiero po kilku dniach. Pozostała pula ({{remaining}}) nie wystarczy na to żądanie. Pełny dostęp odblokuje się sam {{date}} UTC. Szybciej pójdzie z płatnością kryptowalutą albo dobrowolną weryfikacją tożsamości: {{url}}",
       remoteVerify: "Przejdź do weryfikacji",
       remoteReviewPrivacy:
         "Asystentka AI Thea sprawdza dokument i selfie na podstawie płatności kartą i kodu jednorazowego, a decyzja rozpoczyna usuwanie zdjęć ze skrzynki do weryfikacji.",
@@ -187,10 +193,21 @@ export const translations: typeof enTranslations = {
         "Decyzja uruchamia usuwanie e-maila ze zdjęciami ze skrzynki do weryfikacji. Zachowujemy zapis weryfikacji i cyfrowy odcisk dokumentu, żeby wykryć tę samą kopię pliku na kilku kontach.",
       redact:
         "Możesz zasłonić numer dokumentu. Zostaw widoczne imię i nazwisko, zdjęcie, rodzaj dokumentu i termin jego ważności.",
+      personReview:
+        "Osoba z naszego zespołu, czyli operator serwisu, porównuje imię i nazwisko w dokumencie z danymi płatności kartą, Twoją twarz ze zdjęciem w dokumencie i sprawdza odręczny kod. Potem podejmuje decyzję.",
+      personNoAi:
+        "Twoje zdjęcia nie trafiają do żadnego dostawcy AI. Zostają w naszej bazie danych na naszych serwerach w Niemczech i widzi je tylko operator w panelu administracyjnym.",
+      personDeletion:
+        "Po decyzji usuwamy Twoje zdjęcia z naszej bazy danych. Zachowujemy zapis weryfikacji i cyfrowy odcisk dokumentu, żeby wykryć tę samą kopię pliku na kilku kontach.",
       linkPrefix: "Wszystkie szczegóły:",
       link: "Polityka prywatności, weryfikacja tożsamości dla API",
     },
     fields: {
+      reviewer: {
+        label: "Kto sprawdzi Twój dokument",
+        description:
+          "Domyślnie sprawdza go nasza asystentka AI Thea. Jeśli wybierzesz człowieka, Twoje zdjęcia nie trafią do żadnego dostawcy AI.",
+      },
       documentType: {
         label: "Dokument",
         description: "Jaki dokument jest na zdjęciu.",
@@ -224,6 +241,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "Zgadzam się, by Thea porównała moją twarz na selfie ze zdjęciem w dokumencie. Może się to wiązać z przetwarzaniem danych biometrycznych.",
+        personLabel:
+          "Zgadzam się, by osoba z zespołu unbottled.ai porównała moją twarz na selfie ze zdjęciem w dokumencie. Może się to wiązać z przetwarzaniem danych biometrycznych.",
         description:
           "Wymagana jest osobna zgoda (art. 9 ust. 2 lit. a RODO). Po decyzji rozpoczyna się usuwanie selfie ze skrzynki do weryfikacji.",
         validation: {
@@ -247,6 +266,8 @@ export const translations: typeof enTranslations = {
         "Nasza asystentka AI Thea sprawdzi zdjęcia na podstawie płatności kartą i kodu. Wynik wyślemy Ci e-mailem.",
     },
     done: "Dziękujemy za zdjęcia. Nasza asystentka AI Thea sprawdzi je na podstawie płatności kartą i kodu, a wynik wyślemy Ci e-mailem.",
+    donePerson:
+      "Dziękujemy za zdjęcia. Osoba z naszego zespołu sprawdzi je na podstawie płatności kartą i kodu, a wynik wyślemy Ci e-mailem.",
     errors: {
       alreadyUnlocked:
         "Twój dostęp do API jest już odblokowany. Weryfikacja nie jest potrzebna.",
@@ -339,7 +360,7 @@ export const translations: typeof enTranslations = {
       title: "Weryfikacje do sprawdzenia",
       titleShort: "Weryfikacje",
       description:
-        "Weryfikacja dokumentów i odwołania pomagają ograniczyć zakupy kradzionymi kartami. Zdjęcia dokumentów i selfie są w skrzynce do weryfikacji.",
+        "Weryfikacja dokumentów i odwołania pomagają ograniczyć zakupy kradzionymi kartami. Zdjęcia do weryfikacji przez Theę są w skrzynce do weryfikacji. Zdjęcia, które użytkownik wysłał do sprawdzenia przez człowieka, otworzysz tutaj.",
       response: {
         pending: "Czeka na decyzję",
       },
@@ -357,6 +378,8 @@ export const translations: typeof enTranslations = {
         noDocument: "bez dokumentu",
         message: "Wiadomość: {{message}}",
         code: "kod {{code}}",
+        person: "sprawdza człowiek",
+        viewPhotos: "Pokaż zdjęcia",
       },
     },
     decide: {
@@ -403,7 +426,99 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Wybierz powód odrzucenia.",
         notPending:
           "Ta weryfikacja nie istnieje albo została już rozstrzygnięta.",
+        personOnly:
+          "Użytkownik chce, żeby ten dokument sprawdził człowiek. Otwórz go w panelu webowym; narzędzia AI, MCP i CLI nie mogą go zobaczyć ani rozstrzygnąć.",
       },
+    },
+    files: {
+      title: "Zdjęcia do weryfikacji",
+      titleShort: "Zdjęcia",
+      description:
+        "Zdjęcia i dane płatności z weryfikacji, którą użytkownik wysłał do sprawdzenia przez człowieka. Widoczne tylko w panelu webowym, nigdy dla AI.",
+      fields: {
+        verificationId: {
+          label: "Weryfikacja",
+          description:
+            "ID z e-maila z powiadomieniem albo z listy weryfikacji.",
+        },
+      },
+      response: {
+        document: "Dokument",
+        selfie: "Selfie",
+        details: "Konto i płatności kartą",
+      },
+      backButton: "Wstecz",
+      success: {
+        title: "Zdjęcia wczytane",
+        description: "Porównaj je, potem zatwierdź albo odrzuć.",
+      },
+      widget: {
+        personOnly:
+          "Użytkownik wybrał człowieka zamiast AI. Zdecyduj sam i nigdy nie przekazuj tych zdjęć AI.",
+        missing: "Brak zapisanego zdjęcia.",
+        openFile: "Otwórz plik",
+      },
+      errors: {
+        notFound:
+          "Brak oczekującej weryfikacji przez człowieka o tym ID. Mogła już zostać rozstrzygnięta albo sprawdza ją Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "Czas oczekiwania API dla jednego konta",
+      titleShort: "Czas oczekiwania",
+      description:
+        "Pokazuje, jaki czas oczekiwania po płatności kartą obowiązuje dane konto: własny albo globalny.",
+      success: {
+        title: "Czas oczekiwania wczytany",
+        description: "Taki czas oczekiwania obowiązuje to konto.",
+      },
+    },
+    post: {
+      title: "Ustaw czas oczekiwania API dla jednego konta",
+      titleShort: "Ustaw czas oczekiwania",
+      description:
+        "Nadaj jednemu kontu inny czas oczekiwania po płatności kartą albo usuń go, żeby znów obowiązywała wartość globalna.",
+      submitButton: {
+        label: "Zapisz",
+        loading: "Zapisywanie…",
+      },
+      success: {
+        title: "Czas oczekiwania zapisany",
+        description:
+          "API tego konta działa już według nowego czasu oczekiwania.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "ID użytkownika",
+        description: "Konto, które chcesz zmienić.",
+      },
+      days: {
+        label: "Czas oczekiwania w dniach",
+        description:
+          "Liczba dni od pierwszej płatności kartą do odblokowania pełnego API. 0 odblokowuje je od razu.",
+      },
+      clear: {
+        label: "Użyj globalnego czasu oczekiwania",
+        description: "Usuwa własną wartość tego konta.",
+      },
+    },
+    response: {
+      overrideDays: "Własna wartość tego konta",
+      globalDays: "Globalny czas oczekiwania",
+      effectiveDays: "Obowiązujący czas oczekiwania",
+    },
+    widget: {
+      days: "{{count}} dni",
+      none: "brak",
+      change: "Zmień",
+      explain:
+        "Oszustwa kartowe wychodzą na jaw często dopiero kilka dni po płatności. Krótszy czas dla jednego konta oznacza, że ufasz mu bardziej.",
+    },
+    errors: {
+      daysRequired: "Wpisz liczbę dni albo zaznacz pole, żeby usunąć wartość.",
     },
   },
   mail: {
@@ -441,5 +556,11 @@ export const translations: typeof enTranslations = {
       "Wykorzystaliśmy przesłane nowe zdjęcia, by sprawdzić płatność kartą.",
     deletionUnconfirmed:
       "Nie udało nam się potwierdzić usunięcia zdjęcia dokumentu i selfie z naszej skrzynki do weryfikacji.",
+    idReviewPerson:
+      "Sprawdzamy dokumenty, bo zdarzały się zakupy kredytów kradzionymi kartami. Osoba z naszego zespołu porównała dokument i selfie z danymi płatności kartą i kodem jednorazowym.",
+    deletedPerson:
+      "Po decyzji usunęliśmy zdjęcie dokumentu i selfie z naszej bazy danych.",
+    deletionUnconfirmedPerson:
+      "Nie udało nam się potwierdzić usunięcia zdjęcia dokumentu i selfie z naszej bazy danych. Usuniemy je ręcznie.",
   },
 };

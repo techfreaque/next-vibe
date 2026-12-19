@@ -42,9 +42,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Trop de flux simultanés ouverts pour cette clé (limite {{limit}}). Fermez un flux actif ou réessayez dans {{seconds}} s.",
     apiUnlockRequired:
-      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. L’accès complet s’ouvre automatiquement le {{unlocksAt}} UTC, {{days}} jours après votre paiement par carte, sans aucune pièce d’identité. La vérification d’identité est facultative et sert seulement à l’obtenir plus tôt : {{url}}",
+      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. Un paiement par carte peut provenir d’une carte volée, et ce genre de fraude n’apparaît souvent que plusieurs jours plus tard : l’accès complet s’ouvre donc automatiquement le {{unlocksAt}} UTC, {{days}} jours après votre paiement par carte, sans aucune pièce d’identité. Les paiements en crypto fonctionnent tout de suite sur l’API, et une vérification d’identité facultative permet de l’obtenir plus tôt : {{url}}",
     apiUnlockRequiredNoId:
-      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. Vous aurez un accès complet {{days}} jours après votre paiement par carte, le {{unlocksAt}} UTC. Détails sur {{url}}.",
+      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. Un paiement par carte peut provenir d’une carte volée, et ce genre de fraude n’apparaît souvent que plusieurs jours plus tard : vous aurez donc un accès complet {{days}} jours après votre paiement par carte, le {{unlocksAt}} UTC. Les paiements en crypto fonctionnent tout de suite sur l’API. Détails sur {{url}}.",
     apiUnlockRejected:
       "Cette requête dépasse le quota total de {{cap}} crédits API. Vous pouvez demander le réexamen du refus de votre vérification d’identité sur {{url}}.",
     apiUnlockAfterRefund:

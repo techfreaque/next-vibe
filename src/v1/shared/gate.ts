@@ -265,7 +265,7 @@ export function apiUnlockRequiredError(
           : "openai.apiUnlockRequiredNoId",
         {
           ...params,
-          days: config.cardWaitDays,
+          days: unlock.cardWaitDays,
           unlocksAt: formatUnlockDateUtc(unlock.unlocksAt, locale),
         },
       )
@@ -273,7 +273,7 @@ export function apiUnlockRequiredError(
       ? t("openai.apiUnlockRejected", params)
       : t("openai.apiUnlockAfterRefund", {
           ...params,
-          days: config.cardWaitDays,
+          days: unlock.cardWaitDays,
         });
   // The photo-handling note belongs only where an ID check is the way
   // forward. During a plain waiting period the check is optional, and the

@@ -14,7 +14,15 @@ export const { GET, POST, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, request, t }) =>
-      ApiUnlockRepository.decide(user, data, logger, request, t),
+    handler: ({ data, user, logger, request, t, platform }) =>
+      ApiUnlockRepository.decide(
+        user,
+        data,
+        logger,
+        request,
+        t,
+        undefined,
+        platform,
+      ),
   },
 });

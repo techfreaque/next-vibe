@@ -42,6 +42,7 @@ function locked(overrides: Partial<Locked>): Locked {
     unlocked: false,
     source: ApiUnlockSource.LOCKED,
     unlocksAt: null,
+    cardWaitDays: apiUnlockConfig().cardWaitDays,
     hold: null,
     holdSince: null,
     allowanceRemaining: 0,

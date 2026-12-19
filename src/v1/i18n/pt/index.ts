@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Esta chave tem muitas transmissões simultâneas abertas (limite de {{limit}}). Feche uma transmissão ativa ou tente de novo em {{seconds}} s.",
     apiUnlockRequired:
-      "Esta solicitação ultrapassa a cota total de {{cap}} créditos de API durante a espera. O acesso total é liberado automaticamente em {{unlocksAt}} UTC, {{days}} dias após o pagamento com cartão, sem enviar nenhum documento. A verificação de identidade é opcional e só antecipa a liberação: {{url}}",
+      "Esta solicitação ultrapassa a cota total de {{cap}} créditos de API durante a espera. Um pagamento com cartão pode vir de um cartão roubado, e esse tipo de fraude muitas vezes só aparece dias depois, por isso o acesso total é liberado automaticamente em {{unlocksAt}} UTC, {{days}} dias após o pagamento com cartão, sem enviar nenhum documento. Pagamentos em cripto valem na API na hora, e a verificação de identidade opcional antecipa a liberação: {{url}}",
     apiUnlockRequiredNoId:
-      "Esta solicitação ultrapassa a cota total de {{cap}} créditos de API durante a espera. O acesso total fica disponível {{days}} dias após o pagamento com cartão, em {{unlocksAt}} UTC. Veja os detalhes em {{url}}.",
+      "Esta solicitação ultrapassa a cota total de {{cap}} créditos de API durante a espera. Um pagamento com cartão pode vir de um cartão roubado, e esse tipo de fraude muitas vezes só aparece dias depois, por isso o acesso total fica disponível {{days}} dias após o pagamento com cartão, em {{unlocksAt}} UTC. Pagamentos em cripto valem na API na hora. Veja os detalhes em {{url}}.",
     apiUnlockRejected:
       "Esta solicitação ultrapassa a cota total de {{cap}} créditos de API. Você pode pedir uma nova análise da verificação de identidade recusada em {{url}}.",
     apiUnlockAfterRefund:

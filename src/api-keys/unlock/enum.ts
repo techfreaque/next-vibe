@@ -21,7 +21,10 @@ export const {
   VERIFIED: "enums.unlockSource.verified",
   /** Admin accounts without elevated risk skip the waiting period. */
   ADMIN: "enums.unlockSource.admin",
-  /** /v1 is restricted by a payment risk hold or a daily cap. */
+  /**
+   * /v1 is restricted: a payment risk hold, or the one credit allowance for
+   * the whole waiting period.
+   */
   LOCKED: "enums.unlockSource.locked",
 });
 
@@ -122,6 +125,25 @@ export const ApiVerificationRejectReasonDB = [
   ApiVerificationRejectReason.NOT_AN_ID,
   ApiVerificationRejectReason.EXPIRED,
   ApiVerificationRejectReason.OTHER,
+] as const;
+
+/**
+ * Who reviews an ID check: our AI assistant Thea (default; the images go to
+ * Thea's review mailbox and the AI model provider), or a person (the images
+ * stay in our own file storage and no AI provider sees them).
+ */
+export const {
+  enum: ApiVerificationReviewer,
+  options: ApiVerificationReviewerOptions,
+  Value: ApiVerificationReviewerValue,
+} = createEnumOptions(scopedTranslation, {
+  AI: "enums.reviewer.ai",
+  PERSON: "enums.reviewer.person",
+});
+
+export const ApiVerificationReviewerDB = [
+  ApiVerificationReviewer.AI,
+  ApiVerificationReviewer.PERSON,
 ] as const;
 
 /** Reviewer decision on a pending ID check. */

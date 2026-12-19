@@ -1,11 +1,14 @@
 /**
  * API unlock - endpoint definitions
  * GET  /api-keys/unlock  the caller's unlock status (why the API is limited,
- *                        when it unlocks, today's cap, the newest ID check)
+ *                        when it unlocks, the allowance for the whole
+ *                        waiting period, the newest ID check)
  * POST /api-keys/unlock  submit an ID check (document photo plus a selfie
  *                        holding the document and a handwritten slip with the
- *                        one-time code from the status). The files go to a
- *                        reviewer by mail and are never stored on our servers.
+ *                        one-time code from the status). Thea's review: the
+ *                        files go to the review mailbox and are never stored
+ *                        on our servers. A person's review: they stay in our
+ *                        database until the decision deletes them.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -38,6 +41,9 @@ import {
 } from "./constants";
 import {
   ApiUnlockSource,
+  ApiVerificationReviewer,
+  ApiVerificationReviewerDB,
+  ApiVerificationReviewerOptions,
   ApiVerificationStatus,
   ApiVerificationStatusDB,
   IdDocumentType,
@@ -213,14 +219,22 @@ const { POST } = createEndpoint({
             message: "submit.fields.document.validation.tooLarge",
           }),
       }),
+      reviewer: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "submit.fields.reviewer.label",
+        description: "submit.fields.reviewer.description",
+        options: ApiVerificationReviewerOptions,
+        schema: z.enum(ApiVerificationReviewerDB).optional(),
+      }),
+      // Required for Thea's (AI) review only; a person review needs no AI
+      // consent. missingIdCheckConsent (./consent.ts) enforces it per reviewer.
       consent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "submit.fields.consent.label",
         description: "submit.fields.consent.description",
-        schema: z.boolean().refine((value) => value, {
-          message: "submit.fields.consent.validation.required",
-        }),
+        schema: z.boolean().optional(),
       }),
       biometricConsent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -271,6 +285,15 @@ const { POST } = createEndpoint({
         selfie:
           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
         consent: true,
+        biometricConsent: true,
+      },
+      person: {
+        documentType: IdDocumentType.ID_CARD,
+        document:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+        selfie:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+        reviewer: ApiVerificationReviewer.PERSON,
         biometricConsent: true,
       },
     },

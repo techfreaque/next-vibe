@@ -1,8 +1,11 @@
 /**
  * API unlock repository: the caller's status, the ID check upload, and the
- * admin review (list + decide). The app decodes identity documents in
- * memory and sends them as review mail attachments. The decision attempts
- * to delete that mail from the review mailbox.
+ * admin review (list + decide). On Thea's (AI) review the app decodes
+ * identity documents in memory and sends them as review mail attachments;
+ * the decision attempts to delete that mail from the review mailbox. When
+ * the user picks a person instead, the images stay in apiUnlockReviewFiles
+ * (shown only in the web admin), the ops inbox gets a notice without them,
+ * and the decision deletes the rows.
  */
 
 import "server-only";
@@ -26,6 +29,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as systemMailboxTranslation } from "@/messenger/system-mailbox/i18n";
 import { deleteMailByMessageId } from "@/messenger/system-mailbox/imap-ops";
@@ -46,8 +50,9 @@ import { API_UNLOCK_CONSENT_VERSION, missingIdCheckConsent } from "./consent";
 import {
   API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_MAX_FILE_BYTES,
+  isPersonReviewPlatform,
 } from "./constants";
-import { apiUnlockVerifications } from "./db";
+import { apiUnlockReviewFiles, apiUnlockVerifications } from "./db";
 import type {
   ApiUnlockGetResponseOutput,
   ApiUnlockPostRequestOutput,
@@ -58,6 +63,7 @@ import {
   type ApiVerificationDecisionValue,
   ApiVerificationKind,
   type ApiVerificationRejectReasonValue,
+  ApiVerificationReviewer,
   ApiVerificationStatus,
 } from "./enum";
 import { type ApiUnlockT, scopedTranslation } from "./i18n";
@@ -65,9 +71,12 @@ import type {
   ApiUnlockReviewGetResponseOutput,
   ApiUnlockReviewPostResponseOutput,
 } from "./review/definition";
+import type { ApiUnlockReviewFilesGetResponseOutput } from "./review/files/definition";
 import {
+  buildPersonReviewNoticeLines,
   loadCardPaymentDetails,
   sendDecisionMail,
+  sendPersonReviewNotice,
   sendReviewMail,
   type UnlockUpload,
 } from "./review-mail";
@@ -84,6 +93,14 @@ import {
 } from "./status";
 
 const DAY_MS = 86_400_000;
+
+function encodeReviewImage(
+  upload: UnlockUpload | null,
+): { mime: string; base64: string } | null {
+  return upload
+    ? { mime: upload.mime, base64: upload.bytes.toString("base64") }
+    : null;
+}
 
 /** Recognizes the upload by its first bytes; the client's claim is ignored. */
 export function sniffUpload(
@@ -196,6 +213,19 @@ export class ApiUnlockRepository {
     config: ApiUnlockConfig = apiUnlockConfig(),
   ): Promise<ResponseType<ApiUnlockPostResponseOutput>> {
     try {
+      // Thea's review needs both explicit consents (AI review + automated
+      // decision, face comparison); a person's review only the face
+      // comparison. The schema cannot tie the consents to
+      // the reviewer, so this is the check for every caller, before anything
+      // else.
+      const person = data.reviewer === ApiVerificationReviewer.PERSON;
+      const missingConsent = missingIdCheckConsent(data);
+      if (missingConsent) {
+        return fail({
+          message: t(missingConsent),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       if (!config.idCheckEnabled) {
         return fail({
           message: t("submit.errors.disabled"),
@@ -236,16 +266,6 @@ export class ApiUnlockRepository {
         });
       }
 
-      // Both explicit consents (AI review + automated decision, face
-      // comparison) are required; the schema checks them too, this is the
-      // guard for every other caller of submit().
-      const missingConsent = missingIdCheckConsent(data);
-      if (missingConsent) {
-        return fail({
-          message: t(missingConsent),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
       const consentedAt = new Date();
 
       const documentBytes = decodeUpload(data.document);
@@ -305,8 +325,12 @@ export class ApiUnlockRepository {
           hasSelfie: true,
           documentSha256: sha,
           selfieCode,
+          reviewer: person
+            ? ApiVerificationReviewer.PERSON
+            : ApiVerificationReviewer.AI,
           consentVersion: API_UNLOCK_CONSENT_VERSION,
-          consentedAt,
+          // No AI consent on a person's review: none was given or needed.
+          consentedAt: person ? null : consentedAt,
           biometricConsentedAt: consentedAt,
         })
         .returning({
@@ -320,25 +344,31 @@ export class ApiUnlockRepository {
         });
       }
 
-      const mail = await sendReviewMail(
-        {
-          verificationId: row.id,
-          kind: ApiVerificationKind.ID_CHECK,
-          userId: user.id,
-          email: account.email,
-          accountName: account.name,
-          accountCreatedAt: account.createdAt,
-          documentType: data.documentType,
-          document: { bytes: documentBytes, ...documentKind },
-          selfie,
-          sameDocumentAccounts: same?.accounts ?? 0,
-          payments: await loadCardPaymentDetails(user.id, logger),
-          appealMessage: null,
-          lastRejectReason: null,
-          selfieCode,
-        },
-        logger,
-      );
+      const reviewParams = {
+        verificationId: row.id,
+        kind: ApiVerificationKind.ID_CHECK,
+        userId: user.id,
+        email: account.email,
+        accountName: account.name,
+        accountCreatedAt: account.createdAt,
+        documentType: data.documentType,
+        document: { bytes: documentBytes, ...documentKind },
+        selfie,
+        sameDocumentAccounts: same?.accounts ?? 0,
+        payments: await loadCardPaymentDetails(user.id, logger),
+        appealMessage: null,
+        lastRejectReason: null,
+        selfieCode,
+      };
+      if (person) {
+        return await ApiUnlockRepository.submitForPerson(
+          reviewParams,
+          logger,
+          t,
+          row.status,
+        );
+      }
+      const mail = await sendReviewMail(reviewParams, logger);
       if (!mail.ok) {
         // No reviewer copy exists, so no record either: the user retries.
         await db
@@ -375,6 +405,82 @@ export class ApiUnlockRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * A person reviews this ID check (the user chose that over Thea): the
+   * images go into our database for the web admin, never to an AI provider
+   * or into a mail, and the ops inbox gets a notice with a link to the
+   * review. Without a stored copy or a sent notice nothing is kept and the
+   * user retries.
+   */
+  private static async submitForPerson(
+    params: Parameters<typeof sendPersonReviewNotice>[0],
+    logger: EndpointLogger,
+    t: ApiUnlockT,
+    verificationStatus: ApiUnlockPostResponseOutput["verificationStatus"],
+  ): Promise<ResponseType<ApiUnlockPostResponseOutput>> {
+    const verificationId = params.verificationId;
+    const dropVerification = async (): Promise<void> => {
+      // The cascade removes any stored images with the row.
+      await db
+        .delete(apiUnlockVerifications)
+        .where(eq(apiUnlockVerifications.id, verificationId));
+    };
+    try {
+      await db.insert(apiUnlockReviewFiles).values([
+        ...(params.document
+          ? [
+              {
+                verificationId,
+                role: "document" as const,
+                mime: params.document.mime,
+                contents: params.document.bytes,
+              },
+            ]
+          : []),
+        ...(params.selfie
+          ? [
+              {
+                verificationId,
+                role: "selfie" as const,
+                mime: params.selfie.mime,
+                contents: params.selfie.bytes,
+              },
+            ]
+          : []),
+      ]);
+    } catch (error) {
+      await dropVerification();
+      logger.error("API unlock person review images not stored", {
+        verificationId,
+        error: parseError(error).message,
+      });
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    const notice = await sendPersonReviewNotice(params, logger);
+    if (!notice.ok) {
+      await dropVerification();
+      logger.error("API unlock person review notice failed", {
+        verificationId,
+        error: notice.message,
+      });
+      return fail({
+        message: t("submit.errors.mailFailed"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    await deleteSelfieCode(params.userId);
+    // Ids only: never the files, names or document details.
+    logger.info("API unlock ID check submitted for a person's review", {
+      verificationId,
+      userId: params.userId,
+      sameDocumentAccounts: params.sameDocumentAccounts,
+    });
+    return success({ verificationId, verificationStatus });
   }
 
   /**
@@ -607,6 +713,7 @@ export class ApiUnlockRepository {
           selfieCode: apiUnlockVerifications.selfieCode,
           documentType: apiUnlockVerifications.documentType,
           hasSelfie: apiUnlockVerifications.hasSelfie,
+          reviewer: apiUnlockVerifications.reviewer,
           submittedAt: apiUnlockVerifications.createdAt,
           sha: apiUnlockVerifications.documentSha256,
         })
@@ -654,11 +761,15 @@ export class ApiUnlockRepository {
     t: ApiUnlockT,
     deleteMail: (messageId: string) => Promise<boolean> = (messageId) =>
       ApiUnlockRepository.deleteReviewMail(messageId, logger),
+    platform: Platform = Platform.NEXT_API,
   ): Promise<ResponseType<ApiUnlockReviewPostResponseOutput>> {
     try {
       const approve = data.decision === ApiVerificationDecision.APPROVE;
       const [target] = await db
-        .select({ kind: apiUnlockVerifications.kind })
+        .select({
+          kind: apiUnlockVerifications.kind,
+          reviewer: apiUnlockVerifications.reviewer,
+        })
         .from(apiUnlockVerifications)
         .where(eq(apiUnlockVerifications.id, data.verificationId))
         .limit(1);
@@ -666,6 +777,16 @@ export class ApiUnlockRepository {
         return fail({
           message: t("review.decide.errors.notPending"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const personReview = target.reviewer === ApiVerificationReviewer.PERSON;
+      // The user chose a person over Thea: an AI tool, MCP client or cron run
+      // must not decide it (the privacy policy promises no automated
+      // decision on this path).
+      if (personReview && !isPersonReviewPlatform(platform)) {
+        return fail({
+          message: t("review.decide.errors.personOnly"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
       const appeal = target.kind === ApiVerificationKind.APPEAL;
@@ -729,7 +850,12 @@ export class ApiUnlockRepository {
       resetApiUnlockCache(row.userId);
 
       let documentDeleted = false;
-      if (row.reviewMailId) {
+      if (personReview) {
+        documentDeleted = await ApiUnlockRepository.deletePersonReviewFiles(
+          data.verificationId,
+          logger,
+        );
+      } else if (row.reviewMailId) {
         documentDeleted = await deleteMail(row.reviewMailId);
         if (documentDeleted) {
           await db
@@ -765,6 +891,7 @@ export class ApiUnlockRepository {
             name: account.name,
             locale: account.locale,
             kind: target.kind,
+            reviewer: target.reviewer,
             status,
             reason: data.rejectReason ? userT(data.rejectReason) : null,
             documentCleanup:
@@ -795,6 +922,142 @@ export class ApiUnlockRepository {
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    }
+  }
+
+  /**
+   * The photos of a pending ID check the user sent to a person, with the
+   * account and payment details, for the web admin only.
+   */
+  static async getPersonReviewFiles(
+    verificationId: string,
+    platform: Platform,
+    logger: EndpointLogger,
+    t: ApiUnlockT,
+  ): Promise<ResponseType<ApiUnlockReviewFilesGetResponseOutput>> {
+    if (!isPersonReviewPlatform(platform)) {
+      return fail({
+        message: t("review.decide.errors.personOnly"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    try {
+      const [row] = await db
+        .select({
+          userId: apiUnlockVerifications.userId,
+          kind: apiUnlockVerifications.kind,
+          documentType: apiUnlockVerifications.documentType,
+          selfieCode: apiUnlockVerifications.selfieCode,
+          sha: apiUnlockVerifications.documentSha256,
+          email: users.email,
+          accountName: users.privateName,
+          accountCreatedAt: users.createdAt,
+        })
+        .from(apiUnlockVerifications)
+        .innerJoin(users, eq(users.id, apiUnlockVerifications.userId))
+        .where(
+          and(
+            eq(apiUnlockVerifications.id, verificationId),
+            eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+            eq(apiUnlockVerifications.reviewer, ApiVerificationReviewer.PERSON),
+          ),
+        )
+        .limit(1);
+      if (!row) {
+        return fail({
+          message: t("review.files.errors.notFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const files = await db
+        .select({
+          role: apiUnlockReviewFiles.role,
+          mime: apiUnlockReviewFiles.mime,
+          contents: apiUnlockReviewFiles.contents,
+        })
+        .from(apiUnlockReviewFiles)
+        .where(eq(apiUnlockReviewFiles.verificationId, verificationId));
+      const toUpload = (role: "document" | "selfie"): UnlockUpload | null => {
+        const file = files.find((entry) => entry.role === role);
+        return file
+          ? { bytes: file.contents, mime: file.mime, extension: "" }
+          : null;
+      };
+      const document = toUpload("document");
+      const selfie = toUpload("selfie");
+      const [same] = row.sha
+        ? await db
+            .select({ accounts: count() })
+            .from(apiUnlockVerifications)
+            .where(
+              and(
+                eq(apiUnlockVerifications.documentSha256, row.sha),
+                ne(apiUnlockVerifications.userId, row.userId),
+              ),
+            )
+        : [];
+      const lines = buildPersonReviewNoticeLines({
+        verificationId,
+        kind: row.kind,
+        userId: row.userId,
+        email: row.email,
+        accountName: row.accountName,
+        accountCreatedAt: row.accountCreatedAt,
+        documentType: row.documentType,
+        document,
+        selfie,
+        sameDocumentAccounts: same?.accounts ?? 0,
+        payments: await loadCardPaymentDetails(row.userId, logger),
+        appealMessage: null,
+        lastRejectReason: null,
+        selfieCode: row.selfieCode,
+      });
+      // Ids only: never the files or document details.
+      logger.info("API unlock person review photos opened", {
+        verificationId,
+        userId: row.userId,
+      });
+      return success({
+        document: encodeReviewImage(document),
+        selfie: encodeReviewImage(selfie),
+        // The intro and the closing link/deletion lines are for the mail.
+        details: lines.slice(1, -2),
+      });
+    } catch (error) {
+      logger.error("API unlock person review photos failed", {
+        verificationId,
+        error: parseError(error).message,
+      });
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /**
+   * Deletes the stored images of a person-reviewed ID check. True once no
+   * image row is left for it (also when none was stored).
+   */
+  static async deletePersonReviewFiles(
+    verificationId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    try {
+      await db
+        .delete(apiUnlockReviewFiles)
+        .where(eq(apiUnlockReviewFiles.verificationId, verificationId));
+      await db
+        .update(apiUnlockVerifications)
+        .set({ documentDeletedAt: new Date() })
+        .where(eq(apiUnlockVerifications.id, verificationId));
+      return true;
+    } catch (error) {
+      logger.error("API unlock person review images not deleted", {
+        verificationId,
+        error: parseError(error).message,
+      });
+      return false;
     }
   }
 

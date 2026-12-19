@@ -43,7 +43,11 @@ import {
   API_UNLOCK_CODE_PREFIX,
   API_UNLOCK_CODE_TTL_HOURS,
 } from "./constants";
-import { apiUnlockCodes, apiUnlockVerifications } from "./db";
+import {
+  apiUnlockCodes,
+  apiUnlockSettings,
+  apiUnlockVerifications,
+} from "./db";
 import {
   ApiUnlockHold,
   ApiUnlockSource,
@@ -58,6 +62,7 @@ import {
   createSelfieCode,
   decideApiUnlock,
   decideAppeal,
+  effectiveCardWaitDays,
   isSelfieCodeLive,
   selfieCodeExpiresAt,
   waitingPeriodStart,
@@ -105,6 +110,19 @@ export function isAdminUser(user: JwtPrivatePayloadType): boolean {
   return user.roles.includes(UserPermissionRole.ADMIN);
 }
 
+/** The admin-set waiting period of the account; null = the global one. */
+export async function loadCardWaitDaysOverride(
+  userId: string,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<number | null> {
+  const [row] = await reader
+    .select({ days: apiUnlockSettings.cardWaitDaysOverride })
+    .from(apiUnlockSettings)
+    .where(eq(apiUnlockSettings.userId, userId))
+    .limit(1);
+  return row?.days ?? null;
+}
+
 /** Facts the rules need. Spend and trusted credits only when they matter. */
 async function loadApiUnlockFacts(
   userId: string,
@@ -147,6 +165,7 @@ async function loadApiUnlockFacts(
     trustedCredits: 0,
     apiSpentTotal: 0,
     apiSpentInWindow: 0,
+    cardWaitDaysOverride: await loadCardWaitDaysOverride(userId, reader),
   };
   if (
     elevated ||
@@ -515,6 +534,7 @@ export async function getApiUnlockStatus(
       submittedAt: apiUnlockVerifications.createdAt,
       decidedAt: apiUnlockVerifications.decidedAt,
       rejectReason: apiUnlockVerifications.rejectReason,
+      reviewer: apiUnlockVerifications.reviewer,
     })
     .from(apiUnlockVerifications)
     .where(
@@ -554,7 +574,7 @@ export async function getApiUnlockStatus(
             ),
           ),
     hold: decision.unlocked ? null : decision.hold,
-    waitDays: config.cardWaitDays,
+    waitDays: effectiveCardWaitDays(facts, config),
     windowCreditLimit: paymentRiskHold ? 0 : config.windowCredits,
     windowCreditsUsed: facts.apiSpentInWindow,
     trustedCreditsLeft: decision.unlocked ? 0 : decision.trustedCreditsLeft,

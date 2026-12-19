@@ -1,9 +1,12 @@
 /**
  * ID checks that unlock the /v1 API for card buyers before the waiting period
- * ends. Privacy: the document images are NEVER stored here. They travel only
- * inside the review mail to Thea's mailbox, and that mail is deleted when the
- * reviewer decides (reviewMailId is the handle for the deletion and is
- * cleared with it). The SHA-256 of the files stays, so the same document
+ * ends. Privacy: the document images are NEVER stored in this table. On
+ * Thea's (AI) review they travel only inside the review mail to Thea's
+ * mailbox, and that mail is deleted when the reviewer decides (reviewMailId
+ * is the handle for the deletion and is cleared with it). When the user picks
+ * a person instead, the images sit in apiUnlockReviewFiles (our database)
+ * until the decision deletes them; no AI provider sees them.
+ * The SHA-256 of the files stays, so the same document
  * submitted from another account is flagged; a hash cannot be turned back
  * into the image.
  *
@@ -14,7 +17,9 @@
 
 import {
   boolean,
+  customType,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -26,6 +31,8 @@ import {
   ApiVerificationKind,
   ApiVerificationKindDB,
   ApiVerificationRejectReasonDB,
+  ApiVerificationReviewer,
+  ApiVerificationReviewerDB,
   ApiVerificationStatus,
   ApiVerificationStatusDB,
   IdDocumentTypeDB,
@@ -46,6 +53,13 @@ export const apiUnlockVerifications = pgTable(
       .default(ApiVerificationStatus.PENDING),
     /** Null = an appeal without a document. */
     documentType: text("document_type", { enum: IdDocumentTypeDB }),
+    /**
+     * Who reviews: Thea (AI, images in the review mail) or a person (images
+     * in apiUnlockReviewFiles until the decision).
+     */
+    reviewer: text("reviewer", { enum: ApiVerificationReviewerDB })
+      .notNull()
+      .default(ApiVerificationReviewer.AI),
     /** A selfie holding the document was attached. */
     hasSelfie: boolean("has_selfie").notNull().default(false),
     /**
@@ -114,3 +128,48 @@ export const apiUnlockCodes = pgTable("api_unlock_codes", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+/**
+ * Per-account API unlock settings set by an admin. cardWaitDaysOverride
+ * replaces the global waiting period (API_UNLOCK_CARD_WAIT_DAYS) for this
+ * account; null = the global value applies.
+ */
+export const apiUnlockSettings = pgTable("api_unlock_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  cardWaitDaysOverride: integer("card_wait_days_override"),
+  updatedBy: uuid("updated_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (bytes) => Buffer.from(bytes),
+});
+
+/**
+ * Images of an ID check a person reviews (the user chose a person over
+ * Thea): kept only so an admin can view them in the review tool, never sent
+ * to an AI provider or by mail. The decision deletes the rows; withdrawing
+ * consent or deleting the account deletes them through the cascade.
+ */
+export const apiUnlockReviewFiles = pgTable(
+  "api_unlock_review_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    verificationId: uuid("verification_id")
+      .notNull()
+      .references(() => apiUnlockVerifications.id, { onDelete: "cascade" }),
+    /** "document" or "selfie". */
+    role: text("role", { enum: ["document", "selfie"] }).notNull(),
+    mime: text("mime").notNull(),
+    contents: bytea("contents").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("api_unlock_review_files_verification_idx").on(table.verificationId),
+  ],
+);

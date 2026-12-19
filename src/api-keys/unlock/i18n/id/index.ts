@@ -40,6 +40,10 @@ export const translations: typeof enTranslations = {
       approve: "Setujui",
       reject: "Tolak",
     },
+    reviewer: {
+      ai: "Asisten AI kami, Thea, yang memeriksa identitas saya",
+      person: "Saya ingin identitas saya diperiksa manusia, bukan AI",
+    },
   },
   errors: {
     validation: {
@@ -101,7 +105,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Mulai verifikasi identitas",
       paymentRiskSupport: "Hubungi tim dukungan soal verifikasi",
       lockedTitle: "Pemakaian API Anda dibatasi untuk sementara",
-      why: "Kartu curian pernah digunakan untuk membeli kredit, jadi akses penuh ke API terbuka {{days}} hari setelah pembayaran kartu pertama. Anda tidak perlu melakukan apa pun: akses terbuka otomatis.",
+      why: "Pembayaran kartu bisa saja berasal dari kartu curian, dan penipuan seperti itu sering baru ketahuan beberapa hari kemudian. Karena itu akses penuh ke API terbuka otomatis {{days}} hari setelah pembayaran kartu pertama. Ingin lebih cepat? Bayar dengan kripto atau gunakan verifikasi identitas opsional.",
       meanwhile:
         "Selama masa tunggu, API dan instans terhubung berbagi satu kuota sebesar {{cap}} kredit. Anda tetap bisa menggunakan kredit untuk chat di sini.",
       usedInWindow:
@@ -112,7 +116,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "{{count}} hari",
       remainingHours: "{{count}} jam",
       whyNoId:
-        "Kartu curian pernah digunakan untuk membeli kredit, jadi akses penuh ke API terbuka {{days}} hari setelah pembayaran kartu pertama.",
+        "Pembayaran kartu bisa saja berasal dari kartu curian, dan penipuan seperti itu sering baru ketahuan beberapa hari kemudian. Karena itu akses penuh ke API terbuka {{days}} hari setelah pembayaran kartu pertama. Pembayaran kripto langsung berlaku di API.",
       afterRefund:
         "Ada pembayaran di akun ini yang di-refund atau disengketakan. API penuh terbuka {{days}} hari setelah pembayaran kartu berikutnya. Pembayaran kripto langsung berlaku di API.",
       rejectedHold:
@@ -135,6 +139,8 @@ export const translations: typeof enTranslations = {
         "Berlaku sampai {{date}}. Setelah itu kamu mendapat kode baru.",
       pending:
         "Permintaan verifikasi Anda masuk pada {{date}}. Asisten AI kami, Thea, akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
+      pendingPerson:
+        "Permintaan verifikasi Anda masuk pada {{date}}. Anggota tim kami akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
       rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
       verifyCta: "Buka lebih awal dengan verifikasi opsional",
       waitingTitle: "Akses API penuh mulai {{date}}",
@@ -156,7 +162,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Penyedia terhubung membatasi pemakaian kredit untuk mencegah pembelian dengan kartu curian, dan sisa {{remaining}} kredit dalam batas tersebut belum cukup untuk permintaan ini ({{url}}).",
       remoteWaitingError:
-        "Penyedia terhubung membatasi pemakaian kredit selama {{days}} hari setelah pembayaran kartu, dan sisa {{remaining}} kredit belum cukup untuk permintaan ini. Akses penuh terbuka otomatis pada {{date}} UTC. Verifikasi identitas bersifat opsional dan hanya mempercepatnya: {{url}}",
+        "Penyedia terhubung membatasi pemakaian kredit selama {{days}} hari setelah pembayaran kartu, karena penipuan dengan kartu curian sering baru ketahuan beberapa hari kemudian. Sisa {{remaining}} kredit belum cukup untuk permintaan ini. Akses penuh terbuka otomatis pada {{date}} UTC. Lebih cepat dengan pembayaran kripto atau verifikasi identitas opsional: {{url}}",
       remoteVerify: "Buka verifikasi identitas",
       remoteReviewPrivacy:
         "Asisten AI Thea memeriksa identitas dan swafoto Anda dengan data pembayaran kartu dan kode sekali pakai, lalu keputusan itu memicu penghapusan foto dari kotak masuk verifikasi.",
@@ -186,10 +192,21 @@ export const translations: typeof enTranslations = {
         "Keputusan memicu penghapusan email berisi foto dari kotak masuk verifikasi. Kami menyimpan catatan pemeriksaan dan sidik digital file untuk mendeteksi berkas yang sama pada beberapa akun.",
       redact:
         "Anda boleh menutupi nomor dokumen. Biarkan nama, foto, jenis dokumen, dan tanggal kedaluwarsanya tetap terlihat.",
+      personReview:
+        "Anggota tim kami, yaitu pengelola layanan, mencocokkan nama pada dokumen dengan pembayaran kartu Anda, membandingkan wajah Anda dengan foto pada dokumen, memeriksa kode tulisan tangan, lalu memutuskan.",
+      personNoAi:
+        "Foto Anda tidak dikirim ke penyedia AI mana pun. Foto disimpan di database kami pada server kami di Jerman, dan hanya pengelola yang melihatnya di area admin kami.",
+      personDeletion:
+        "Begitu keputusan diambil, kami menghapus foto Anda dari database kami. Kami menyimpan catatan pemeriksaan dan sidik digital file untuk mendeteksi berkas yang sama pada beberapa akun.",
       linkPrefix: "Detail lengkap:",
       link: "Kebijakan privasi, verifikasi identitas untuk API",
     },
     fields: {
+      reviewer: {
+        label: "Siapa yang memeriksa identitas Anda",
+        description:
+          "Secara default, asisten AI kami, Thea, yang memeriksa. Jika Anda memilih manusia, foto Anda tidak dikirim ke penyedia AI mana pun.",
+      },
       documentType: {
         label: "Dokumen",
         description: "Dokumen apa yang ada di foto.",
@@ -223,6 +240,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "Saya setuju Thea membandingkan wajah saya pada swafoto dengan foto pada dokumen identitas. Pemeriksaan ini dapat melibatkan data biometrik.",
+        personLabel:
+          "Saya setuju anggota tim unbottled.ai membandingkan wajah saya pada swafoto dengan foto pada dokumen identitas. Pemeriksaan ini dapat melibatkan data biometrik.",
         description:
           "Persetujuan terpisah wajib (Pasal 9(2)(a) GDPR). Keputusan memicu penghapusan swafoto dari kotak masuk verifikasi.",
         validation: {
@@ -246,6 +265,8 @@ export const translations: typeof enTranslations = {
         "Asisten AI kami, Thea, akan memeriksa foto dengan data pembayaran kartu dan kode. Kami akan mengirim hasilnya lewat email.",
     },
     done: "Terima kasih sudah mengirim foto. Asisten AI kami, Thea, akan memeriksanya dengan data pembayaran kartu dan kode, lalu kami akan mengirim hasilnya lewat email.",
+    donePerson:
+      "Terima kasih sudah mengirim foto. Anggota tim kami akan memeriksanya dengan data pembayaran kartu dan kode, lalu kami akan mengirim hasilnya lewat email.",
     errors: {
       alreadyUnlocked:
         "Akses API Anda sudah terbuka. Verifikasi identitas tidak diperlukan.",
@@ -337,7 +358,7 @@ export const translations: typeof enTranslations = {
       title: "Verifikasi identitas untuk diperiksa",
       titleShort: "Verifikasi",
       description:
-        "Verifikasi identitas dan banding membantu mencegah pembelian dengan kartu curian. Foto dokumen dan swafoto ada di kotak masuk verifikasi.",
+        "Verifikasi identitas dan banding membantu mencegah pembelian dengan kartu curian. Foto untuk pemeriksaan oleh Thea ada di kotak masuk verifikasi. Foto dari pemeriksaan yang dikirim pengguna ke manusia dibuka di sini.",
       response: {
         pending: "Menunggu keputusan",
       },
@@ -355,6 +376,8 @@ export const translations: typeof enTranslations = {
         noDocument: "tanpa dokumen",
         message: "Pesan: {{message}}",
         code: "kode {{code}}",
+        person: "diperiksa manusia",
+        viewPhotos: "Lihat foto",
       },
     },
     decide: {
@@ -400,7 +423,98 @@ export const translations: typeof enTranslations = {
       errors: {
         reasonRequired: "Pilih alasan penolakan.",
         notPending: "Verifikasi ini tidak ada atau sudah diputuskan.",
+        personOnly:
+          "Pengguna meminta identitas ini diperiksa manusia. Buka di admin web; alat AI, MCP, dan CLI tidak bisa melihat atau memutuskannya.",
       },
+    },
+    files: {
+      title: "Foto verifikasi identitas",
+      titleShort: "Foto",
+      description:
+        "Foto dan data pembayaran dari verifikasi yang dikirim pengguna ke manusia. Hanya tampil di admin web, tidak pernah untuk AI.",
+      fields: {
+        verificationId: {
+          label: "Verifikasi",
+          description: "ID dari email notifikasi atau daftar pemeriksaan.",
+        },
+      },
+      response: {
+        document: "Dokumen",
+        selfie: "Swafoto",
+        details: "Akun dan pembayaran kartu",
+      },
+      backButton: "Kembali",
+      success: {
+        title: "Foto dimuat",
+        description: "Bandingkan, lalu setujui atau tolak.",
+      },
+      widget: {
+        personOnly:
+          "Pengguna meminta manusia, bukan AI. Putuskan sendiri dan jangan pernah meneruskan foto ini ke AI.",
+        missing: "Tidak ada foto tersimpan.",
+        openFile: "Buka file",
+      },
+      errors: {
+        notFound:
+          "Tidak ada verifikasi tertunda untuk manusia dengan ID ini. Mungkin sudah diputuskan atau sedang diperiksa Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "Masa tunggu API untuk satu akun",
+      titleShort: "Masa tunggu",
+      description:
+        "Lihat masa tunggu setelah pembayaran kartu yang berlaku untuk satu akun: nilai khusus akun itu atau nilai global.",
+      success: {
+        title: "Masa tunggu dimuat",
+        description: "Ini masa tunggu yang berlaku untuk akun ini.",
+      },
+    },
+    post: {
+      title: "Atur masa tunggu API untuk satu akun",
+      titleShort: "Atur masa tunggu",
+      description:
+        "Beri satu akun masa tunggu kartu yang berbeda, atau hapus agar nilai global berlaku lagi.",
+      submitButton: {
+        label: "Simpan",
+        loading: "Menyimpan...",
+      },
+      success: {
+        title: "Masa tunggu disimpan",
+        description: "API akun ini sekarang mengikuti masa tunggu yang baru.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "ID pengguna",
+        description: "Akun yang ingin diubah.",
+      },
+      days: {
+        label: "Masa tunggu dalam hari",
+        description:
+          "Jumlah hari setelah pembayaran kartu pertama sampai API penuh terbuka. 0 langsung membukanya.",
+      },
+      clear: {
+        label: "Pakai masa tunggu global",
+        description: "Menghapus nilai khusus akun ini.",
+      },
+    },
+    response: {
+      overrideDays: "Nilai khusus akun ini",
+      globalDays: "Masa tunggu global",
+      effectiveDays: "Masa tunggu yang berlaku",
+    },
+    widget: {
+      days: "{{count}} hari",
+      none: "tidak ada",
+      change: "Ubah",
+      explain:
+        "Penipuan kartu sering baru ketahuan beberapa hari setelah pembayaran. Masa tunggu yang lebih singkat untuk satu akun berarti Anda lebih memercayainya.",
+    },
+    errors: {
+      daysRequired:
+        "Masukkan jumlah hari, atau centang kotak untuk menghapus nilainya.",
     },
   },
   mail: {
@@ -438,5 +552,11 @@ export const translations: typeof enTranslations = {
       "Foto baru yang Anda kirim kami pakai untuk memeriksa pembayaran kartu.",
     deletionUnconfirmed:
       "Kami belum bisa memastikan foto dokumen dan swafoto Anda sudah terhapus dari kotak masuk verifikasi.",
+    idReviewPerson:
+      "Kami meminta verifikasi identitas karena kartu curian pernah digunakan untuk membeli kredit. Anggota tim kami telah membandingkan dokumen dan swafoto Anda dengan data pembayaran kartu dan kode sekali pakai.",
+    deletedPerson:
+      "Setelah keputusan diambil, kami menghapus foto dokumen dan swafoto Anda dari database kami.",
+    deletionUnconfirmedPerson:
+      "Kami belum bisa memastikan foto dokumen dan swafoto Anda sudah terhapus dari database kami. Kami akan menghapusnya secara manual.",
   },
 };

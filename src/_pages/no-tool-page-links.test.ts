@@ -44,6 +44,9 @@ const ALLOWED_FILES: Record<string, string> = {
   // Conversion mail: internal ops mail to hi@/thea@ linking the admin user view.
   [join("leads", "growth", "conversion-mail", "context.ts")]:
     "internal ops mail",
+  // API unlock: the person-review notice to the ops inbox links the admin
+  // review; the user decision mails in the same file link /user/api-keys.
+  [join("api-keys", "unlock", "review-mail.ts")]: "internal ops mail",
   // This guard.
   [join("_pages", "no-tool-page-links.test.ts")]: "this file",
   // AGENTS.md generator: tells coding agents how to test endpoints.

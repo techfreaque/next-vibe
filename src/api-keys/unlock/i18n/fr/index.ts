@@ -43,6 +43,11 @@ export const translations: typeof enTranslations = {
       approve: "Approuver",
       reject: "Refuser",
     },
+    reviewer: {
+      ai: "Notre assistante IA Thea vérifie ma pièce d’identité",
+      person:
+        "Faire vérifier ma pièce d’identité par une personne plutôt que par l’IA",
+    },
   },
   errors: {
     validation: {
@@ -104,7 +109,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Lancer la vérification d’identité",
       paymentRiskSupport: "Contacter l’assistance au sujet de la vérification",
       lockedTitle: "Votre usage de l’API est limité pour l’instant",
-      why: "Des cartes volées ont servi à acheter des crédits, c’est pourquoi l’accès complet à l’API s’ouvre {{days}} jours après votre premier paiement par carte. Vous n’avez rien à faire : le déblocage est automatique.",
+      why: "Un paiement par carte peut provenir d’une carte volée, et ce genre de fraude n’apparaît souvent que plusieurs jours plus tard. L’accès complet à l’API s’ouvre donc automatiquement {{days}} jours après votre premier paiement par carte. Pour aller plus vite : payez en crypto ou faites la vérification d’identité facultative.",
       meanwhile:
         "Pendant l’attente, l’API et les instances connectées se partagent un quota de {{cap}} crédits. Vos crédits restent utilisables ici dans le chat.",
       usedInWindow:
@@ -115,7 +120,7 @@ export const translations: typeof enTranslations = {
       remainingDays: "{{count}} jours",
       remainingHours: "{{count}} h",
       whyNoId:
-        "Des cartes volées ont servi à acheter des crédits, c’est pourquoi l’accès complet à l’API s’ouvre {{days}} jours après votre premier paiement par carte.",
+        "Un paiement par carte peut provenir d’une carte volée, et ce genre de fraude n’apparaît souvent que plusieurs jours plus tard. L’accès complet à l’API s’ouvre donc {{days}} jours après votre premier paiement par carte. Les paiements en crypto fonctionnent tout de suite sur l’API.",
       afterRefund:
         "Un paiement sur ce compte a été remboursé ou contesté. L’API complète se débloque {{days}} jours après votre prochain paiement par carte. Les paiements en crypto fonctionnent tout de suite sur l’API.",
       rejectedHold:
@@ -139,6 +144,8 @@ export const translations: typeof enTranslations = {
         "Valable jusqu’au {{date}}. Ensuite, vous recevez un nouveau code.",
       pending:
         "Vous avez envoyé votre demande de vérification le {{date}}. Notre assistante IA Thea l’examine et nous vous écrirons pour vous donner le résultat.",
+      pendingPerson:
+        "Vous avez envoyé votre demande de vérification le {{date}}. Une personne de notre équipe l’examine et nous vous écrirons pour vous donner le résultat.",
       rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
       verifyCta: "Débloquer plus tôt (vérification facultative)",
       waitingTitle: "Accès complet à l’API le {{date}}",
@@ -160,7 +167,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Le fournisseur connecté limite l’utilisation des crédits pour éviter les achats par carte volée, et il vous reste {{remaining}} crédits, ce qui ne suffit pas pour cette demande ({{url}}).",
       remoteWaitingError:
-        "Le fournisseur connecté limite l’utilisation des crédits pendant {{days}} jours après un paiement par carte, et les {{remaining}} crédits restants ne suffisent pas pour cette demande. L’accès complet s’ouvre automatiquement le {{date}} UTC. La vérification d’identité est facultative et sert seulement à l’obtenir plus tôt : {{url}}",
+        "Le fournisseur connecté limite l’utilisation des crédits pendant {{days}} jours après un paiement par carte, car la fraude par carte volée n’apparaît souvent que plusieurs jours plus tard. Les {{remaining}} crédits restants ne suffisent pas pour cette demande. L’accès complet s’ouvre automatiquement le {{date}} UTC. Plus rapide : payer en crypto ou faire la vérification d’identité facultative : {{url}}",
       remoteVerify: "Ouvrir la vérification d’identité",
       remoteReviewPrivacy:
         "L’assistante IA Thea vérifie votre pièce d’identité et votre selfie à partir du paiement par carte et du code à usage unique, puis la décision lance la suppression des photos de la boîte de vérification.",
@@ -190,10 +197,21 @@ export const translations: typeof enTranslations = {
         "La décision lance la suppression de l’e-mail contenant vos photos de notre boîte de vérification. Nous gardons le dossier et une empreinte numérique du fichier pour repérer les envois du même document par plusieurs comptes.",
       redact:
         "Vous pouvez masquer le numéro du document. Laissez visibles le nom, la photo, le type de pièce et sa date d’expiration.",
+      personReview:
+        "Une personne de notre équipe, l’exploitant du service, compare le nom sur la pièce d’identité à celui du paiement par carte, votre visage à la photo de la pièce, vérifie le code manuscrit, puis décide.",
+      personNoAi:
+        "Vos photos ne sont envoyées à aucun fournisseur d’IA. Elles restent dans notre base de données, sur nos serveurs en Allemagne, et seul l’exploitant les voit dans notre espace d’administration.",
+      personDeletion:
+        "La décision supprime vos photos de notre base de données. Nous gardons le dossier et une empreinte numérique du fichier pour repérer les envois du même document par plusieurs comptes.",
       linkPrefix: "Tous les détails :",
       link: "Politique de confidentialité, vérification d’identité pour l’API",
     },
     fields: {
+      reviewer: {
+        label: "Qui vérifie votre pièce d’identité",
+        description:
+          "Par défaut, notre assistante IA Thea s’en charge. Si vous choisissez une personne, vos photos ne sont envoyées à aucun fournisseur d’IA.",
+      },
       documentType: {
         label: "Document",
         description: "Le document visible sur la photo.",
@@ -228,6 +246,8 @@ export const translations: typeof enTranslations = {
       biometricConsent: {
         label:
           "J’accepte que Thea compare mon visage sur le selfie à la photo de ma pièce d’identité. Cette comparaison peut impliquer des données biométriques.",
+        personLabel:
+          "J’accepte qu’une personne de l’équipe unbottled.ai compare mon visage sur le selfie à la photo de ma pièce d’identité. Cette comparaison peut impliquer des données biométriques.",
         description:
           "Consentement distinct requis (article 9, paragraphe 2, point a, du RGPD). La décision lance la suppression du selfie de la boîte de vérification.",
         validation: {
@@ -251,6 +271,8 @@ export const translations: typeof enTranslations = {
         "Notre assistante IA Thea vérifie vos photos à partir du paiement et du code. Nous vous enverrons le résultat par e-mail.",
     },
     done: "Merci pour vos photos. Notre assistante IA Thea les vérifie à partir du paiement et du code, puis nous vous enverrons le résultat par e-mail.",
+    donePerson:
+      "Merci pour vos photos. Une personne de notre équipe les vérifie à partir du paiement et du code, puis nous vous enverrons le résultat par e-mail.",
     errors: {
       alreadyUnlocked:
         "Votre accès API est déjà débloqué. Aucune vérification nécessaire.",
@@ -345,7 +367,7 @@ export const translations: typeof enTranslations = {
       title: "Vérifications à examiner",
       titleShort: "Vérifications",
       description:
-        "Les vérifications d’identité et les recours aident à empêcher les achats par carte volée. Les photos et les selfies sont dans la boîte de vérification.",
+        "Les vérifications d’identité et les recours aident à empêcher les achats par carte volée. Les photos des vérifications de Thea sont dans la boîte de vérification. Celles des vérifications que l’utilisateur a confiées à une personne s’ouvrent ici.",
       response: {
         pending: "En attente de décision",
       },
@@ -364,6 +386,8 @@ export const translations: typeof enTranslations = {
         noDocument: "aucun document",
         message: "Message : {{message}}",
         code: "code {{code}}",
+        person: "vérification humaine",
+        viewPhotos: "Voir les photos",
       },
     },
     decide: {
@@ -410,7 +434,99 @@ export const translations: typeof enTranslations = {
       errors: {
         reasonRequired: "Choisissez un motif de refus.",
         notPending: "Cette vérification n’existe pas ou a déjà été traitée.",
+        personOnly:
+          "L’utilisateur a demandé qu’une personne vérifie cette pièce. Ouvrez-la dans l’admin web ; les outils IA, MCP et CLI ne peuvent ni la voir ni la trancher.",
       },
+    },
+    files: {
+      title: "Photos de la vérification",
+      titleShort: "Photos",
+      description:
+        "Photos et données de paiement d’une vérification que l’utilisateur a confiée à une personne. Visibles uniquement dans l’admin web, jamais par une IA.",
+      fields: {
+        verificationId: {
+          label: "Vérification",
+          description:
+            "L’identifiant indiqué dans l’e-mail de notification ou dans la liste à examiner.",
+        },
+      },
+      response: {
+        document: "Pièce d’identité",
+        selfie: "Selfie",
+        details: "Compte et paiements par carte",
+      },
+      backButton: "Retour",
+      success: {
+        title: "Photos chargées",
+        description: "Comparez-les, puis validez ou refusez.",
+      },
+      widget: {
+        personOnly:
+          "L’utilisateur a demandé une personne plutôt que l’IA. Décidez vous-même et ne transmettez jamais ces photos à une IA.",
+        missing: "Aucune photo enregistrée.",
+        openFile: "Ouvrir le fichier",
+      },
+      errors: {
+        notFound:
+          "Aucune vérification en attente d’une personne avec cet identifiant. Elle est peut-être déjà tranchée ou examinée par Thea.",
+      },
+    },
+  },
+  waitOverride: {
+    get: {
+      title: "Délai d’attente API d’un compte",
+      titleShort: "Délai d’attente",
+      description:
+        "Montre quel délai après paiement par carte s’applique à un compte : sa valeur propre ou la valeur globale.",
+      success: {
+        title: "Délai chargé",
+        description: "Voici le délai qui s’applique à ce compte.",
+      },
+    },
+    post: {
+      title: "Définir le délai d’attente API d’un compte",
+      titleShort: "Définir le délai",
+      description:
+        "Attribuez à un compte un autre délai après paiement par carte, ou supprimez-le pour revenir à la valeur globale.",
+      submitButton: {
+        label: "Enregistrer",
+        loading: "Enregistrement…",
+      },
+      success: {
+        title: "Délai enregistré",
+        description: "L’API de ce compte suit désormais le nouveau délai.",
+      },
+    },
+    fields: {
+      userId: {
+        label: "ID utilisateur",
+        description: "Le compte à modifier.",
+      },
+      days: {
+        label: "Délai en jours",
+        description:
+          "Nombre de jours après le premier paiement par carte avant l’ouverture complète de l’API. 0 l’ouvre tout de suite.",
+      },
+      clear: {
+        label: "Utiliser le délai global",
+        description: "Supprime la valeur propre de ce compte.",
+      },
+    },
+    response: {
+      overrideDays: "Valeur propre de ce compte",
+      globalDays: "Délai global",
+      effectiveDays: "Délai appliqué",
+    },
+    widget: {
+      days: "{{count}} jours",
+      none: "aucune",
+      change: "Modifier",
+      explain:
+        "La fraude à la carte n’apparaît souvent que plusieurs jours après le paiement. Un délai plus court pour un compte signifie que vous lui faites davantage confiance.",
+    },
+    errors: {
+      daysRequired:
+        "Saisissez un nombre de jours, ou cochez la case pour supprimer la valeur.",
     },
   },
   mail: {
@@ -448,5 +564,11 @@ export const translations: typeof enTranslations = {
       "Les nouvelles photos que vous avez envoyées ont servi à vérifier le paiement par carte.",
     deletionUnconfirmed:
       "Nous n’avons pas pu confirmer la suppression de la photo de votre pièce d’identité et de votre selfie de notre boîte de vérification.",
+    idReviewPerson:
+      "Nous demandons une vérification d’identité parce que des cartes volées ont servi à acheter des crédits. Une personne de notre équipe a comparé votre pièce d’identité et votre selfie au paiement par carte et au code à usage unique.",
+    deletedPerson:
+      "Après la décision, nous avons supprimé la photo de votre pièce d’identité et votre selfie de notre base de données.",
+    deletionUnconfirmedPerson:
+      "Nous n’avons pas pu confirmer la suppression de la photo de votre pièce d’identité et de votre selfie de notre base de données. Nous les supprimerons manuellement.",
   },
 };

@@ -109,6 +109,7 @@ function facts(overrides: Partial<ApiUnlockFacts>): ApiUnlockFacts {
     trustedCredits: 0,
     apiSpentTotal: 0,
     apiSpentInWindow: 0,
+    cardWaitDaysOverride: null,
     ...overrides,
   };
 }
@@ -127,6 +128,7 @@ describe("unlock rules", () => {
       hold: ApiUnlockHold.PAYMENT_RISK,
       holdSince: null,
       unlocksAt: null,
+      cardWaitDays: CONFIG.cardWaitDays,
       allowanceRemaining: 0,
       windowCreditsLeft: 0,
       trustedCreditsLeft: 0,
@@ -1064,11 +1066,9 @@ describe("unlock chain on the real DB", () => {
 
   it("enforces one account allowance across UTC days and revoked keys", async () => {
     expect(modelId).not.toBe("");
-    // The privacy policy promises the API unlocks 7 days after the first
-    // card payment; the default must say the same.
     expect(apiUnlockConfig()).toMatchObject({
       windowCredits: 800,
-      cardWaitDays: 7,
+      cardWaitDays: 14,
     });
     const yesterday = new Date(Date.now() - DAY);
     const cap = apiUnlockConfig().windowCredits;
