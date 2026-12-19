@@ -8,6 +8,7 @@ import { makeHeadlessContext } from "next-vibe/core/execution-context";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint-dev";
 
+import { getReadAliasHint } from "../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import {
   DefinitionLoader,
@@ -274,7 +275,8 @@ export class RouteDelegationHandler {
     const startTime = Date.now();
 
     // Default to interactive mode if no command provided
-    const resolvedCommand = command || `${TOOL_HELP_ALIAS} --interactive`;
+    const requestedCommand = command || `${TOOL_HELP_ALIAS} --interactive`;
+    let resolvedCommand = requestedCommand;
 
     try {
       // Load route handler first - route.ts imports definition.ts transitively,
@@ -284,7 +286,18 @@ export class RouteDelegationHandler {
       const endpointLoadStart = Date.now();
       const { getRouteHandler } =
         await import("@/generated/routes/handlers-dev");
-      const routeHandler = await getRouteHandler(resolvedCommand);
+      let routeHandler = await getRouteHandler(requestedCommand);
+      // A "-get" guess of a read tool resolves to that tool, the same rule
+      // the execute-tool registry lookup applies (prod z1UjNyRkv3rR9BGD).
+      const readAlias = routeHandler
+        ? null
+        : getReadAliasHint(requestedCommand);
+      if (readAlias) {
+        routeHandler = await getRouteHandler(readAlias);
+        if (routeHandler) {
+          resolvedCommand = readAlias;
+        }
+      }
       const peekedEndpoint = await getEndpoint(resolvedCommand);
       const endpointLoadMs = Date.now() - endpointLoadStart;
       logger.debug(`[ROUTE] endpoint loaded (${endpointLoadMs}ms)`);

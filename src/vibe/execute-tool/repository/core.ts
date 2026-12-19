@@ -169,6 +169,24 @@ export class RouteExecutionExecutor {
                 effectiveToolName = legacyVibeToolName;
               }
             }
+            // "<tool>-get" for a read tool registered as plain "<tool>" whose
+            // siblings carry suffixes ("support-ticket-admin" beside
+            // "-update" and "-reply"). The name is a guess the family's own
+            // naming invites: naming the tool in the refusal (826bfea4b0)
+            // did not stop new callers from making it (prod z1UjNyRkv3rR9BGD
+            // recurred 12-19 11:18). getReadAliasHint only answers when the
+            // base alias is the GET route of that same endpoint, so this
+            // reaches the one read the caller meant, never another tool or
+            // a write.
+            const readAlias = handlerResult
+              ? null
+              : getReadAliasHint(trimmedToolName);
+            if (readAlias) {
+              handlerResult = await getRouteHandler(readAlias);
+              if (handlerResult) {
+                effectiveToolName = readAlias;
+              }
+            }
             break;
           } catch (importError) {
             if (attempt === 7) {

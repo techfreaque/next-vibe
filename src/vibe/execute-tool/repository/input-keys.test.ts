@@ -140,6 +140,30 @@ it("names the registered read tool for a '-get' guess of it", async () => {
   }
 });
 
+it("dispatches a '-get' guess to the read tool it names (prod z1UjNyRkv3rR9BGD recurred)", async () => {
+  // The refusal named the tool, yet new callers kept guessing "-get" beside
+  // "support-ticket-admin-update" / "-reply". The registry lookup now
+  // reaches the same GET endpoint instead of refusing the call.
+  const requestLogger = createEndpointLogger(false, defaultLocale);
+  const result = await RouteExecutionExecutor.executeGenericHandler({
+    toolName: "support-ticket-admin-get",
+    data: {},
+    user: admin,
+    locale: defaultLocale,
+    logger: requestLogger,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+  });
+  // It reached the read endpoint: its own input check names ticketId.
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(JSON.stringify(httpFailureSource(result) ?? null)).not.toContain(
+      "tool-route-not-in-local-catalog",
+    );
+    expect(result.message).toContain("ticketId");
+  }
+});
+
 describe("auditInputKeys", () => {
   it("IK-1: declared keys pass", () => {
     expect(
