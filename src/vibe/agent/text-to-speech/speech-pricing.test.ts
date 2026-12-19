@@ -13,6 +13,7 @@ import {
   getModelPrice,
   getModelPriceBasis,
   PRICE_REFERENCE_TTS_CHARS,
+  ttsBilledCharacters,
 } from "../models/models";
 import sttEndpoints from "../speech-to-text/definition";
 import sttHotkeyEndpoints from "../speech-to-text/hotkey/definition";
@@ -292,5 +293,18 @@ describe("TTS and STT upstream cost recording", () => {
     expect(meta?.upstreamCostUsd).toBeCloseTo(0.002, 12);
     expect(meta?.fallbackCostUsd).toBeCloseTo(0.003, 12);
     expect(buildSttUpstreamCost(ApiProvider.UNBOTTLED, mixed)).toBeUndefined();
+  });
+});
+
+describe("TTS billed characters", () => {
+  it("counts Han ideographs twice for MiniMax speech, everything else once", () => {
+    const minimax = { providerModel: "minimax/speech-2.8-hd:English_radiant_girl" };
+    const eleven = { providerModel: "elevenlabs/eleven-v4:river" };
+    // OpenRouter receipts 12-19: these billed 22, 10, 37 and 38 characters.
+    expect(ttsBilledCharacters(minimax, "你好，这是一个语音测试。")).toBe(22);
+    expect(ttsBilledCharacters(minimax, "こんにちはありがとう")).toBe(10);
+    expect(ttsBilledCharacters(minimax, "Grüße aus Köln, schön dass Sie hören.")).toBe(37);
+    expect(ttsBilledCharacters(minimax, "Привет, это короткий тест модели речи.")).toBe(38);
+    expect(ttsBilledCharacters(eleven, "你好，这是一个语音测试。")).toBe(12);
   });
 });

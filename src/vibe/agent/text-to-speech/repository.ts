@@ -38,7 +38,7 @@ import {
   type StudioRunCallbacks,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
-import { calculateTtsCreditCost } from "../models/models";
+import { calculateTtsCreditCost, ttsBilledCharacters } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
@@ -306,13 +306,12 @@ export class TextToSpeechRepository {
       textLength: data.text.length,
     });
 
-    const characterCount = data.text.length;
     const reserve = (
       model: typeof primary,
     ): Promise<ResponseType<MediaBalanceCheckResult>> =>
       checkMediaBalance(
         user,
-        calculateTtsCreditCost(model, characterCount),
+        calculateTtsCreditCost(model, ttsBilledCharacters(model, data.text)),
         locale,
         logger,
         model.id,
@@ -323,7 +322,10 @@ export class TextToSpeechRepository {
               t("post.errors.insufficientCredits", {
                 balance: formatCreditAmount(available, locale),
                 minimum: formatCreditAmount(
-                  calculateTtsCreditCost(model, characterCount),
+                  calculateTtsCreditCost(
+                    model,
+                    ttsBilledCharacters(model, data.text),
+                  ),
                   locale,
                 ),
               }),
@@ -395,6 +397,7 @@ export class TextToSpeechRepository {
         providerJobId,
       } = generated.data;
       let { audioUrl } = generated.data;
+      const characterCount = ttsBilledCharacters(modelOption, data.text);
       if (providerJobId) {
         callbacks.recordProviderJobId?.(providerJobId);
       }

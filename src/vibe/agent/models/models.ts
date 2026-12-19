@@ -1359,6 +1359,26 @@ export function resolveMediaCharge(
   return { credits: listedCredits, fromUpstreamCost: false };
 }
 
+/** Han ideographs: MiniMax speech bills each as two characters. */
+const HAN_IDEOGRAPH = /\p{Script=Han}/gu;
+
+/**
+ * Characters a voice route's provider bills for `text`. MiniMax speech counts
+ * every Han ideograph twice (OpenRouter receipts 12-19: 10 Han + 2 fullwidth
+ * punctuation = 22 billed; kana, Hangul, Cyrillic and Latin count once).
+ * Counting only text.length billed Chinese text at about two thirds of
+ * MiniMax's charge.
+ */
+export function ttsBilledCharacters(
+  option: Pick<ModelOptionTtsBased, "providerModel">,
+  text: string,
+): number {
+  if (!option.providerModel.startsWith("minimax/")) {
+    return text.length;
+  }
+  return text.length + (text.match(HAN_IDEOGRAPH)?.length ?? 0);
+}
+
 /**
  * Credits billed for speaking `characterCount` characters with a voice route:
  * that route's own per-character rate x standard markup, rounded up to 0.1.

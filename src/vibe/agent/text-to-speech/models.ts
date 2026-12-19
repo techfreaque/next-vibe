@@ -22,6 +22,7 @@ import {
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionTtsBased,
+  ttsBilledCharacters,
 } from "../models/models";
 import type { FiltersModelSelection } from "../models/selection";
 import {
@@ -16491,7 +16492,8 @@ export function estimateReadAloudCredits(
     return 0;
   }
   const total = chunkTextForTTS(text).reduce(
-    (sum, chunk) => sum + calculateTtsCreditCost(option, chunk.length),
+    (sum, chunk) =>
+      sum + calculateTtsCreditCost(option, ttsBilledCharacters(option, chunk)),
     0,
   );
   // Snap float noise from summing 0.1 steps (0.30000000000000004).
