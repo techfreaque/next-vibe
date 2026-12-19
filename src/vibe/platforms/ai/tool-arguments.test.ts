@@ -164,6 +164,14 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
       `input is empty. ${FETCH_URL_ALIAS} needs url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":...}}`,
     ]);
+    // prod Zlvoe8ma: glm-5.3 sent fetch-url { query } for a web search.
+    expect(
+      await modelTargetIssues(FETCH_URL_ALIAS, { query: "train schedules" }, signed),
+    ).toEqual([
+      expect.stringContaining(
+        `To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`,
+      ),
+    ]);
     // prod EIiTXHAd: glm-5.3 named generate_image and sent none of its fields.
     expect(await modelTargetIssues("generate_image", {}, signed)).toEqual([
       expect.stringContaining(

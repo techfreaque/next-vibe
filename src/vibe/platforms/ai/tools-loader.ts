@@ -921,12 +921,23 @@ export async function modelTargetIssues(
     if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
     } else if (missingRequiredFields.length > 0) {
+      const searchInsteadOfFetch =
+        endpoint.aliases?.includes(FETCH_URL_ALIAS) &&
+        missingRequiredFields.includes("url") &&
+        Object.hasOwn(suppliedFields, "query");
+      // glm-5.3 sent fetch-url { query } 4 times in one turn (prod
+      // 2026-12-19 Zlvoe8ma): it wanted a web search; query here only
+      // filters the page fetched from url.
       issues.push(
-        partialInputIssue(
+        `${partialInputIssue(
           toolName,
           Object.keys(suppliedFields),
           missingRequiredFields,
-        ),
+        )}${
+          searchInsteadOfFetch
+            ? `. ${FETCH_URL_ALIAS} reads one page at url; query only filters that page. To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`
+            : ""
+        }`,
       );
     }
   } else if (source === "model") {
