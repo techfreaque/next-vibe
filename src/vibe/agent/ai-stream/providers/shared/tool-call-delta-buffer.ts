@@ -1474,6 +1474,23 @@ async function* transformEvents(
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
+          // The re-send could not even start: the next route takes the
+          // request, as when the re-send's own socket closes. Prod
+          // 2026-12-19 17:37 (uQsFM4cc): NanoGPT terra reset after 905
+          // answer chars, the re-send got HTTP 502, and the turn failed
+          // although the model had an AI/ML API route.
+          if (upstreamFailure && failoverBlockedBy(true) === null) {
+            const outcome = yield* failOver(
+              "body-terminated",
+              performance.now(),
+            );
+            if (outcome === "aborted") {
+              return;
+            }
+            if (outcome === "started") {
+              continue;
+            }
+          }
           await Promise.reject(next);
           return;
         }
@@ -2069,6 +2086,27 @@ async function* transformEvents(
             void response.body?.cancel().catch(() => undefined);
           }
           reportRetryOpenFailure(response, retryStartedAt);
+          // The re-send could not start: the next route takes the request.
+          const failoverKind = malformed
+            ? "malformed-tool-call"
+            : busy
+              ? "busy-on-retry"
+              : interrupted
+                ? "interrupted"
+                : null;
+          if (failoverKind !== null && failoverBlockedBy(true) === null) {
+            const outcome = yield* failOver(
+              failoverKind,
+              performance.now(),
+              failoverKind !== "interrupted" && hasReceipt ? chunk : undefined,
+            );
+            if (outcome === "aborted") {
+              return;
+            }
+            if (outcome === "started") {
+              continue;
+            }
+          }
         }
         // The SDK never executes a call after an error part; partial calls
         // the error interrupted are dropped with it.

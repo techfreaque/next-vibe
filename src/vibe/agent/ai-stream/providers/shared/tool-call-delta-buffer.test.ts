@@ -1208,6 +1208,78 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("fails over when the re-send after a socket reset cannot start", async () => {
+    // Prod 2026-12-19 17:37 (uQsFM4cc): NanoGPT terra reset after 905 answer
+    // chars, the re-send got HTTP 502, and the turn failed with an AI/ML API
+    // route available.
+    const error = mock<typeof logger.error>(() => undefined);
+    let sent = false;
+    const original = new Response(
+      new ReadableStream<Uint8Array>({
+        pull(controller): void {
+          if (sent) {
+            controller.error(new TypeError("ECONNRESET"));
+            return;
+          }
+          sent = true;
+          controller.enqueue(encoder.encode(text("Half an ans")));
+        },
+      }),
+      { status: 200, headers: { "content-type": "text/event-stream" } },
+    );
+    const resend = mock(async () => new Response("Bad Gateway", { status: 502 }));
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(original, {
+      provider: "NanoGPT",
+      providerModel: "openai/gpt-6.1-terra",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "aimlapi:openai/gpt-6.1-terra", start },
+    }).text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Replacement.");
+    expect(body).toContain('"rule":"route-failover"');
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Mid-stream retry could not start",
+      expect.objectContaining({ status: 502 }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream response body read failed",
+      expect.objectContaining({ recovered: true }),
+    );
+  });
+
+  it("fails a busy attempt over when its re-send cannot start", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const body = await withBufferedToolCalls(
+      sse([
+        data({
+          error: {
+            code: "stream_truncated",
+            message: "Service temporarily unavailable. Please try again later.",
+          },
+        }),
+      ]),
+      {
+        provider: "NanoGPT",
+        logger: { ...logger, error },
+        retry: {
+          resend: async () => new Response("Unavailable", { status: 503 }),
+          replaceVisible: true,
+        },
+        failover: { route: "openuncensored:glm-5.3-uncensored", start },
+      },
+    ).text();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Replacement.");
+    expect(body).not.toContain("stream_truncated");
+  });
+
   it("records an early DONE before an answer even when a failover completes", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
