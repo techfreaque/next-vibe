@@ -18,10 +18,21 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { ChatModelId } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { scopedTranslation } from "../stream/i18n";
+import { hasAiRunModelSource } from "./constants";
 import endpoints from "./definition";
 
 describe("ai-run model source", () => {
   const { POST } = endpoints;
+
+  it("every example still names a model source once model is hidden from AI callers (prod 12-19 8RB0OdA0)", () => {
+    for (const [name, example] of Object.entries(POST.examples.requests)) {
+      const { model: _hidden, ...aiVisible } = example;
+      expect({ name, ok: hasAiRunModelSource(aiVisible) }).toEqual({
+        name,
+        ok: true,
+      });
+    }
+  });
 
   it("rejects a prompt with no source before dispatch, including calls with pre-calls", () => {
     for (const schema of [POST.requestSchema, POST.formSchema]) {
@@ -52,7 +63,10 @@ describe("ai-run model source", () => {
       handler,
     });
     const result = await run({
-      data: POST.requestSchema.parse(POST.examples.requests.simple),
+      data: POST.requestSchema.parse({
+        model: ChatModelId["CLAUDE_HAIKU_4_5"],
+        prompt: "Write a 3-sentence summary.",
+      }),
       urlPathParams: {},
       user: {
         isPublic: true,

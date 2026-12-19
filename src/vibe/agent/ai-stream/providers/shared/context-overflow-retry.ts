@@ -48,6 +48,17 @@ const OVERFLOW_PATTERNS: ReadonlyArray<{
   read: (match: RegExpExecArray) => ProviderContextOverflow;
 }> = [
   {
+    // NanoGPT (prod 2026-12-19 5qoDl43T: 141,677 input + 128,000 requested
+    // output > 262,144; the prompt fit, only the output reservation did not).
+    pattern:
+      /Estimated input tokens: ([\d,]+)\. Requested output tokens: ([\d,]+)\. Max context tokens: ([\d,]+)/i,
+    read: (m) => ({
+      promptTokens: toInt(m[1]),
+      contextLimit: toInt(m[3]),
+      outputTokens: toInt(m[2]),
+    }),
+  },
+  {
     // DeepInfra (prod 2026-12-15 JV6UvC).
     pattern:
       /input \(([\d,]+) tokens\) is longer than the model's context length \(([\d,]+) tokens\)/i,

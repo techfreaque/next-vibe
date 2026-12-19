@@ -204,6 +204,42 @@ describe("withContextOverflowRetry", () => {
     body: JSON.stringify(body),
   });
 
+  it("re-sends NanoGPT's output-reservation overflow with the output the window leaves (prod 12-19 5qoDl43T)", async () => {
+    const nanoGptOverflow = JSON.stringify({
+      error: {
+        message:
+          "Your prompt exceeds the model's context length. Please shorten the input and/or reduce max_tokens. Estimated input tokens: 141677. Requested output tokens: 128000. Max context tokens: 262144.",
+        status: 400,
+        type: "invalid_request_error",
+        code: "context_length_exceeded",
+      },
+    });
+    const { fetchImpl, sent } = fakeFetch((call) =>
+      call === 1
+        ? new Response(nanoGptOverflow, {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          })
+        : okResponse(),
+    );
+    const wrapped = withContextOverflowRetry(fetchImpl, logger, "nano-gpt");
+    const body = { ...chatBody(3, 900), max_tokens: 128_000 };
+    const response = await wrapped(
+      "https://example.com/v1/chat/completions",
+      post(body),
+    );
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(2);
+    const resent = z
+      .object({
+        max_tokens: z.number(),
+        messages: z.array(z.object({ role: z.string() })),
+      })
+      .parse(JSON.parse((sent[1] ?? "").slice((sent[1] ?? "").indexOf("{"))));
+    expect(resent.max_tokens).toBe(262_144 - 141_677);
+    expect(resent.messages).toHaveLength(body.messages.length);
+  });
+
   it("re-sends a context-window 400 once with a shorter history", async () => {
     const { fetchImpl, sent } = fakeFetch((call) =>
       call === 1 ? overflowResponse() : okResponse(),

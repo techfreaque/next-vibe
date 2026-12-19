@@ -547,8 +547,11 @@ const { POST: runPost } = createEndpoint({
         prompt:
           "Create a Python code reviewer skill. Personality: direct, zero-fluff. Focuses on correctness and idiomatic Python. Target: professional developers. Model: BRILLIANT.",
       },
-      // Simple: just prompt - no pre-calls, default skill
+      // Simple: a skill picks the model (AI callers cannot pass model; an
+      // example without skill/favoriteId taught them prompt-only calls,
+      // prod 12-19 8RB0OdA0). Human surfaces may add model.
       simple: {
+        skill: "thea",
         model: ChatModelId["CLAUDE_HAIKU_4_5"],
         prompt: "Write a 3-sentence summary of what unbottled.ai is.",
         instructions: "Be concise and friendly.",
@@ -570,6 +573,7 @@ const { POST: runPost } = createEndpoint({
       },
       // Delegate: fetch data first via preCalls, then summarise
       withPreCall: {
+        skill: "thea",
         model: ChatModelId["CLAUDE_HAIKU_4_5"],
         prompt:
           "Summarise the available skills. Which is most suitable for customer support?",
@@ -596,6 +600,7 @@ const { POST: runPost } = createEndpoint({
       },
       // Continue an existing thread
       continueThread: {
+        skill: "thea",
         model: ChatModelId["CLAUDE_HAIKU_4_5"],
         prompt: "Follow up: what were the key action items from our last run?",
         appendThreadId: "550e8400-e29b-41d4-a716-446655440000",
