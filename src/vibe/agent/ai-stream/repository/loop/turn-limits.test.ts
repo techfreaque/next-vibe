@@ -769,7 +769,8 @@ it.each([
     );
     await loop.run();
     expect(replay).toHaveBeenCalledTimes(2);
-    expect(requestBodies[1]?.match(/Use duration in seconds/g)).toHaveLength(
+    // durationSeconds is renamed to duration on both paths; ratio stays wrong.
+    expect(requestBodies[1]?.match(/Use aspectRatio/g)).toHaveLength(
       rejectedCalls.length,
     );
     expect(
@@ -2533,7 +2534,7 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   if (!validation || !("success" in validation) || validation.success) {
     return;
   }
-  expect(validation.message).toContain("at least one field is provided");
+  expect(validation.message).toContain("Send a new title");
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(2);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);

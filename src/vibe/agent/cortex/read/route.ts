@@ -24,6 +24,7 @@ export const { GET, tools } = endpointsHandler({
         path: data.path,
         startLine: data.startLine,
         maxLines: data.maxLines,
+        endLine: data.endLine,
         download: data.download,
         request,
         toolExecutionContext,

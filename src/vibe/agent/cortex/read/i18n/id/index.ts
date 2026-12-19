@@ -28,6 +28,11 @@ export const translations: typeof enTranslations = {
         label: "Maksimum baris",
         description: "Hanya tampilkan sebanyak jumlah baris ini",
       },
+      endLine: {
+        label: "Baris akhir",
+        description:
+          "Baca sampai baris ini, termasuk baris ini. Pakai sebagai pengganti maxLines.",
+      },
       download: {
         label: "Unduh",
         description: "Mengirim file itu sendiri, bukan menampilkannya",
@@ -62,6 +67,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Catatan" },
     },
     errors: {
+      endBeforeStart:
+        "endLine {{endLine}} ada sebelum startLine {{startLine}}. Kirim endLine yang sama dengan atau setelah startLine, atau pakai maxLines.",
       isDirectory:
         "{{path}} adalah folder. Lihat berkasnya dengan cortex-list, lalu baca salah satunya.",
       pathEncoding:

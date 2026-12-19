@@ -28,6 +28,11 @@ export const translations: typeof enTranslations = {
         label: "अधिकतम लाइनें",
         description: "सिर्फ़ इतनी लाइनें दिखाएँ",
       },
+      endLine: {
+        label: "आख़िरी लाइन",
+        description:
+          "इस लाइन तक पढ़ें, यह लाइन भी शामिल। maxLines की जगह इस्तेमाल करें।",
+      },
       download: {
         label: "डाउनलोड",
         description: "फ़ाइल दिखाने के बजाय सीधे फ़ाइल देता है",
@@ -62,6 +67,8 @@ export const translations: typeof enTranslations = {
       note: { content: "नोट" },
     },
     errors: {
+      endBeforeStart:
+        "endLine {{endLine}}, startLine {{startLine}} से पहले है। startLine या उसके बाद की endLine भेजें, या maxLines इस्तेमाल करें।",
       isDirectory:
         "{{path}} एक फ़ोल्डर है। cortex-list से उसकी फ़ाइलें देखें, फिर उनमें से कोई एक पढ़ें।",
       pathEncoding:

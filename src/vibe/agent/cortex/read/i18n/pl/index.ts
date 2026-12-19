@@ -28,6 +28,10 @@ export const translations: typeof enTranslations = {
         label: "Max linii",
         description: "Pokaż tylko tyle linii",
       },
+      endLine: {
+        label: "Ostatnia linia",
+        description: "Czytaj do tej linii włącznie. Zamiast maxLines.",
+      },
       download: {
         label: "Pobierz",
         description: "Zwraca sam plik zamiast go wyświetlać",
@@ -62,6 +66,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Uwaga" },
     },
     errors: {
+      endBeforeStart:
+        "endLine {{endLine}} jest przed startLine {{startLine}}. Wyślij endLine równe startLine lub dalsze albo użyj maxLines.",
       isDirectory:
         "{{path}} to folder. Wyświetl jego pliki przez cortex-list i otwórz jeden z nich.",
       pathEncoding:

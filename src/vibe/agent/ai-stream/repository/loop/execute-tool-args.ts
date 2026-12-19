@@ -53,6 +53,7 @@ import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -296,6 +297,24 @@ export function describeExecuteToolValidationStage(args: ArgsRecord): string {
 }
 
 export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
+  const out = repairExecuteToolEnvelope(args);
+  const target = out["toolName"];
+  const input = out["input"];
+  if (
+    typeof target !== "string" ||
+    out["instanceId"] !== undefined ||
+    !isRecord(input)
+  ) {
+    return out;
+  }
+  // Direct calls rename field aliases in tools-loader; a call through the
+  // envelope gets the same renames (prod 2026-12-19 yD3TDtGR: generate_video
+  // with durationSeconds, wrapped in execute-tool, was rejected).
+  const renamed = renameToolFieldAliases(target, null, input);
+  return renamed === input ? out : { ...out, input: renamed };
+}
+
+function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = args;
 
   // MiniMax on ModelRun occasionally prefixes the envelope's `toolName` key
@@ -428,6 +447,26 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     typeof doubleWrappedInner["toolName"] === "string"
   ) {
     out = { ...out, input: doubleWrappedInner };
+  }
+
+  // deepseek-1214 on NanoGPT nested the local dispatcher in itself twice
+  // (prod 2026-12-19 rNimmhmG: { toolName: "execute-tool", input: {
+  // toolName: "execute-tool", input: { toolName: "fetch-url", input } } }).
+  // A middle level holding only another dispatcher's toolName and input names
+  // no tool and carries no field, so drop it; the unwrap below then sees one
+  // redundant level.
+  for (
+    let middle = out["input"];
+    out["toolName"] === EXECUTE_TOOL_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(middle) &&
+    middle["toolName"] === EXECUTE_TOOL_ALIAS &&
+    Object.keys(middle).every((key) => key === "toolName" || key === "input") &&
+    isRecord(middle["input"]) &&
+    typeof middle["input"]["toolName"] === "string";
+    middle = out["input"]
+  ) {
+    out = { ...out, input: middle["input"] };
   }
 
   const nested = out["input"];
@@ -744,6 +783,11 @@ const TOOL_FIELD_ALIASES: Readonly<
     old: "find",
     old_string: "find",
   },
+  // uncensored-lm sent generate_video { prompt, durationSeconds: 8 } (prod
+  // 2026-12-19 yD3TDtGR); the tool's field is duration, in seconds.
+  [VIDEO_GEN_ALIAS]: {
+    durationSeconds: "duration",
+  },
 };
 
 function isOptionalInputMediaTool(toolName: string): boolean {
@@ -755,15 +799,20 @@ function isOptionalInputMediaTool(toolName: string): boolean {
   );
 }
 
+/**
+ * `schemaFields` null: the target of an execute-tool envelope, whose schema
+ * this module does not load. The aliases are curated per tool, so the rename
+ * then only requires the canonical field to be absent.
+ */
 export function renameToolFieldAliases(
   toolName: string,
-  schemaFields: readonly string[],
+  schemaFields: readonly string[] | null,
   args: ArgsRecord,
 ): ArgsRecord {
   let result = args;
   if (
     isOptionalInputMediaTool(toolName) &&
-    schemaFields.includes("inputMediaUrl") &&
+    (schemaFields === null || schemaFields.includes("inputMediaUrl")) &&
     result["inputMediaUrl"] === null
   ) {
     result = without(result, "inputMediaUrl");
@@ -781,8 +830,8 @@ export function renameToolFieldAliases(
     if (
       !Object.hasOwn(source, alias) ||
       Object.hasOwn(source, canonical) ||
-      schemaFields.includes(alias) ||
-      !schemaFields.includes(canonical)
+      (schemaFields !== null &&
+        (schemaFields.includes(alias) || !schemaFields.includes(canonical)))
     ) {
       continue;
     }

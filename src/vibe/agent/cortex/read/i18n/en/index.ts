@@ -26,6 +26,11 @@ export const translations = {
         label: "Max Lines",
         description: "Only show this many lines",
       },
+      endLine: {
+        label: "End line",
+        description:
+          "Stop after this line, inclusive. Use it instead of maxLines.",
+      },
       download: {
         label: "Download",
         description: "Return the file itself instead of showing it",
@@ -60,6 +65,8 @@ export const translations = {
       note: { content: "Note" },
     },
     errors: {
+      endBeforeStart:
+        "endLine {{endLine}} comes before startLine {{startLine}}. Send an endLine at or after startLine, or use maxLines.",
       isDirectory:
         "{{path}} is a folder. List its files with cortex-list, then read one of them.",
       pathEncoding:

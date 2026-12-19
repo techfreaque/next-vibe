@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
         label: "Maximálny počet riadkov",
         description: "Zobrazí najviac tento počet riadkov.",
       },
+      endLine: {
+        label: "Posledný riadok",
+        description: "Čítať po tento riadok vrátane. Použi namiesto maxLines.",
+      },
       download: {
         label: "Stiahnuť",
         description: "Vráti samotný súbor namiesto zobrazenia",
@@ -63,6 +67,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Poznámka" },
     },
     errors: {
+      endBeforeStart:
+        "endLine {{endLine}} je pred startLine {{startLine}}. Pošli endLine rovný startLine alebo neskorší, alebo použi maxLines.",
       isDirectory:
         "{{path}} je priečinok. Zobraz jeho súbory cez cortex-list a potom si jeden prečítaj.",
       pathEncoding:

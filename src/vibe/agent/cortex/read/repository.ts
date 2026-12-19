@@ -118,12 +118,19 @@ export class CortexReadRepository {
   static async readOrDownload({
     download,
     startLine,
-    maxLines,
+    maxLines: maxLinesInput,
+    endLine,
     locale,
     request,
     ...params
   }: {
     userId: string;
+    /**
+     * Inclusive last line, as cortex-edit takes a range; maxLines wins when
+     * both come (prod 2026-12-19: glm-5.3 and deepseek-1214 sent cortex-read
+     * { path, startLine, endLine }).
+     */
+    endLine?: number;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
@@ -135,6 +142,23 @@ export class CortexReadRepository {
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
+    const firstLine = startLine ?? 1;
+    if (
+      maxLinesInput === undefined &&
+      endLine !== undefined &&
+      endLine < firstLine
+    ) {
+      return fail({
+        message: params.t("get.errors.endBeforeStart", {
+          endLine,
+          startLine: firstLine,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const maxLines =
+      maxLinesInput ??
+      (endLine === undefined ? undefined : endLine - firstLine + 1);
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,

@@ -254,6 +254,43 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("drops every extra local dispatcher level around the target", () => {
+    const target = { toolName: "fetch-url", input: { url: "https://a.b" } };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          toolName: "execute-tool",
+          input: { toolName: "execute-tool", input: target },
+        },
+      }),
+    ).toEqual(target);
+    // A middle level with its own fields stays for validation.
+    const mixed = {
+      toolName: "execute-tool",
+      input: { toolName: "execute-tool", callbackMode: "detach", input: target },
+    };
+    expect(normalizeExecuteToolArgs(mixed).toolName).toBe("execute-tool");
+  });
+
+  it("renames a target's field aliases inside the envelope", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_video",
+        input: { prompt: "p", durationSeconds: 8 },
+      }),
+    ).toEqual({
+      toolName: "generate_video",
+      input: { prompt: "p", duration: 8 },
+    });
+    // The canonical field keeps its value; the alias stays for validation.
+    const both = {
+      toolName: "generate_video",
+      input: { prompt: "p", duration: 5, durationSeconds: 8 },
+    };
+    expect(normalizeExecuteToolArgs(both)).toBe(both);
+  });
+
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
       normalizeExecuteToolArgs({

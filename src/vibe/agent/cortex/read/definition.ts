@@ -111,6 +111,18 @@ const { GET } = createEndpoint({
         schema: z.coerce.number().int().min(1).max(10000).optional(),
         includeInCacheKey: true,
       }),
+      // cortex-edit takes a line range as startLine..endLine; models carry that
+      // shape over to reads (prod 2026-12-19: glm-5.3 and deepseek-1214 sent
+      // cortex-read { path, startLine, endLine }). Same field, same meaning.
+      endLine: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.fields.endLine.label" as const,
+        description: "get.fields.endLine.description" as const,
+        columns: 6,
+        schema: z.coerce.number().int().min(1).optional(),
+        includeInCacheKey: true,
+      }),
       // `?download=true` answers with the file itself (see
       // _shared/document-download.ts). A link, not a tool argument.
       download: requestField(scopedTranslation, {

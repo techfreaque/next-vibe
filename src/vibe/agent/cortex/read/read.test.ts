@@ -192,6 +192,41 @@ describe("Cortex Read E2E", () => {
     expect(res.data.content.length).toBeLessThan(full.length);
   });
 
+  it("reads an inclusive startLine..endLine range, as cortex-edit takes it", async () => {
+    const path = `${TEST_PREFIX}/range.md`;
+    const lines = [...Array(20).keys()].map((i) => `line ${i + 1}`);
+    await writeFile(path, lines.join("\n"));
+
+    const res = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, startLine: 4, endLine: 6 },
+      user,
+    });
+    expect(res.success, res.success ? "" : res.message).toBe(true);
+    if (!res.success) {
+      return;
+    }
+    expect(res.data.content).toContain("line 4");
+    expect(res.data.content).toContain("line 6");
+    expect(res.data.content).not.toContain("line 7");
+    expect(res.data.content).not.toContain("line 3\n");
+
+    const backwards = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, startLine: 6, endLine: 4 },
+      user,
+    });
+    expect(backwards).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(backwards.success ? "" : backwards.message).toContain(
+      "endLine 4 comes before startLine 6",
+    );
+  });
+
   it("rejects reading a native document directory with VALIDATION_ERROR", async () => {
     // Writing a child auto-creates the parent dir node in the document workspace.
     const childPath = `${TEST_PREFIX}/dir-probe/child.md`;
