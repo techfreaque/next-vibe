@@ -1,6 +1,7 @@
 /**
  * What crop_image does to an image of a given size (pure, no decoding):
- * 1. cut out the box x, y, cropWidth, cropHeight (when given),
+ * 1. cut out the box x, y, cropWidth, cropHeight (when given; a side left
+ *    out runs to the image edge),
  * 2. reach the aspect ratio and/or target size with the fit mode:
  *    crop = cut the edges evenly, pad = fit inside and fill the rest,
  *    stretch = scale width and height apart.
@@ -35,7 +36,7 @@ export type ImageCropPlan =
     }
   | {
       ok: false;
-      reason: "boxIncomplete" | "boxOutside" | "ratioConflict" | "tooLarge";
+      reason: "boxOutside" | "ratioConflict" | "tooLarge";
     };
 
 export interface ImageCropOptions {
@@ -77,24 +78,31 @@ export function planImageCrop(
     cropWidth !== undefined ||
     cropHeight !== undefined;
   if (wantsBox) {
-    if (cropWidth === undefined || cropHeight === undefined) {
-      return { ok: false, reason: "boxIncomplete" };
-    }
     const left = x ?? 0;
     const top = y ?? 0;
-    if (left + cropWidth > source.width || top + cropHeight > source.height) {
+    // A side left out runs to the image edge, as x and y default to 0
+    // (prod 2026-12-19 XHAJ56Na: glm-5.3 sent x, y and cropHeight to keep
+    // the top of a screenshot and was refused for the missing cropWidth).
+    const boxWidth = cropWidth ?? source.width - left;
+    const boxHeight = cropHeight ?? source.height - top;
+    if (
+      boxWidth <= 0 ||
+      boxHeight <= 0 ||
+      left + boxWidth > source.width ||
+      top + boxHeight > source.height
+    ) {
       return { ok: false, reason: "boxOutside" };
     }
     if (
       left !== 0 ||
       top !== 0 ||
-      cropWidth !== source.width ||
-      cropHeight !== source.height
+      boxWidth !== source.width ||
+      boxHeight !== source.height
     ) {
-      extract = { left, top, width: cropWidth, height: cropHeight };
+      extract = { left, top, width: boxWidth, height: boxHeight };
     }
-    width = cropWidth;
-    height = cropHeight;
+    width = boxWidth;
+    height = boxHeight;
   }
 
   if (

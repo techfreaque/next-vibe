@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Lebar area",
-      description: "Lebar area potong dalam piksel gambar asli.",
+      description:
+        "Lebar area potong dalam piksel gambar asli. Kosongkan agar area sampai ke tepi kanan.",
     },
     cropHeight: {
       label: "Tinggi area",
-      description: "Tinggi area potong dalam piksel gambar asli.",
+      description:
+        "Tinggi area potong dalam piksel gambar asli. Kosongkan agar area sampai ke tepi bawah.",
     },
     aspectRatio: {
       label: "Rasio aspek",
@@ -132,8 +134,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "Gambar lebih besar dari {{limit}} MB.",
       badRatio:
         "{{ratio}} bukan rasio aspek. Tulis sebagai lebar:tinggi, misalnya 9:16.",
-      boxIncomplete:
-        "Area potong butuh cropWidth dan cropHeight (x dan y default 0).",
       boxOutside:
         "Area potong melewati tepi gambar. Gambar berukuran {{width}} x {{height}} piksel: x + cropWidth dan y + cropHeight harus tetap di dalam.",
       ratioConflict:

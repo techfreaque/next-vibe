@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "बॉक्स की चौड़ाई",
-      description: "ओरिजिनल इमेज के पिक्सेल में क्रॉप बॉक्स की चौड़ाई।",
+      description:
+        "ओरिजिनल इमेज के पिक्सेल में क्रॉप बॉक्स की चौड़ाई। न दें तो बॉक्स दाएँ किनारे तक जाता है।",
     },
     cropHeight: {
       label: "बॉक्स की ऊँचाई",
-      description: "ओरिजिनल इमेज के पिक्सेल में क्रॉप बॉक्स की ऊँचाई।",
+      description:
+        "ओरिजिनल इमेज के पिक्सेल में क्रॉप बॉक्स की ऊँचाई। न दें तो बॉक्स निचले किनारे तक जाता है।",
     },
     aspectRatio: {
       label: "आस्पेक्ट रेशियो",
@@ -127,8 +129,6 @@ export const translations: typeof enTranslations = {
         "यह फ़ाइल PNG, JPEG, WebP, GIF या AVIF इमेज नहीं है, या {{megapixels}} मेगापिक्सेल से बड़ी है।",
       fileTooLarge: "इमेज {{limit}} MB से बड़ी है।",
       badRatio: "{{ratio}} कोई आस्पेक्ट रेशियो नहीं है। इसे चौड़ाई:ऊँचाई लिखें, जैसे 9:16।",
-      boxIncomplete:
-        "क्रॉप बॉक्स के लिए cropWidth और cropHeight चाहिए (x और y डिफ़ॉल्ट 0 हैं)।",
       boxOutside:
         "क्रॉप बॉक्स इमेज के किनारे से बाहर जा रहा है। इमेज {{width}} x {{height}} पिक्सेल की है: x + cropWidth और y + cropHeight इसके अंदर रहने चाहिए।",
       ratioConflict:

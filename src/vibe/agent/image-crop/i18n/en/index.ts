@@ -26,11 +26,13 @@ export const translations = {
     },
     cropWidth: {
       label: "Box width",
-      description: "Width of the crop box in pixels of the original image.",
+      description:
+        "Width of the crop box in pixels of the original image. Leave it out to run to the right edge.",
     },
     cropHeight: {
       label: "Box height",
-      description: "Height of the crop box in pixels of the original image.",
+      description:
+        "Height of the crop box in pixels of the original image. Leave it out to run to the bottom edge.",
     },
     aspectRatio: {
       label: "Aspect ratio",
@@ -130,8 +132,6 @@ export const translations = {
       fileTooLarge: "The image is larger than {{limit}} MB.",
       badRatio:
         "{{ratio}} is not an aspect ratio. Write it as width:height, for example 9:16.",
-      boxIncomplete:
-        "A crop box needs cropWidth and cropHeight (x and y default to 0).",
       boxOutside:
         "The crop box reaches past the image edge. The image is {{width}} x {{height}} pixels: x + cropWidth and y + cropHeight must stay inside.",
       ratioConflict:

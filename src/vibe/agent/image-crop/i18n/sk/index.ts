@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Šírka výrezu",
-      description: "Šírka výrezu v pixeloch originálu.",
+      description:
+        "Šírka výrezu v pixeloch originálu. Bez hodnoty siaha po pravý okraj.",
     },
     cropHeight: {
       label: "Výška výrezu",
-      description: "Výška výrezu v pixeloch originálu.",
+      description:
+        "Výška výrezu v pixeloch originálu. Bez hodnoty siaha po spodný okraj.",
     },
     aspectRatio: {
       label: "Pomer strán",
@@ -130,8 +132,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "Obrázok má viac ako {{limit}} MB.",
       badRatio:
         "{{ratio}} nie je pomer strán. Zapíš ho ako šírka:výška, napríklad 9:16.",
-      boxIncomplete:
-        "Výrez potrebuje cropWidth a cropHeight (x a y sú predvolene 0).",
       boxOutside:
         "Výrez presahuje okraj obrázka. Obrázok má {{width}} x {{height}} pixelov: x + cropWidth a y + cropHeight musia zostať vnútri.",
       ratioConflict:

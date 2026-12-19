@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Ausschnittbreite",
-      description: "Breite des Ausschnitts in Pixeln des Originals.",
+      description:
+        "Breite des Ausschnitts in Pixeln des Originals. Ohne Angabe reicht er bis zum rechten Rand.",
     },
     cropHeight: {
       label: "Ausschnitthöhe",
-      description: "Höhe des Ausschnitts in Pixeln des Originals.",
+      description:
+        "Höhe des Ausschnitts in Pixeln des Originals. Ohne Angabe reicht er bis zum unteren Rand.",
     },
     aspectRatio: {
       label: "Seitenverhältnis",
@@ -131,8 +133,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "Das Bild ist größer als {{limit}} MB.",
       badRatio:
         "{{ratio}} ist kein Seitenverhältnis. Schreib es als Breite:Höhe, zum Beispiel 9:16.",
-      boxIncomplete:
-        "Ein Ausschnitt braucht cropWidth und cropHeight (x und y sind standardmäßig 0).",
       boxOutside:
         "Der Ausschnitt ragt über den Bildrand. Das Bild hat {{width}} x {{height}} Pixel: x + cropWidth und y + cropHeight müssen darin bleiben.",
       ratioConflict:

@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Largura do recorte",
-      description: "Largura da área de recorte em pixels do original.",
+      description:
+        "Largura da área de recorte em pixels do original. Sem valor, vai até a borda direita.",
     },
     cropHeight: {
       label: "Altura do recorte",
-      description: "Altura da área de recorte em pixels do original.",
+      description:
+        "Altura da área de recorte em pixels do original. Sem valor, vai até a borda inferior.",
     },
     aspectRatio: {
       label: "Proporção",
@@ -130,8 +132,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "A imagem tem mais de {{limit}} MB.",
       badRatio:
         "{{ratio}} não é uma proporção. Escreva como largura:altura, por exemplo 9:16.",
-      boxIncomplete:
-        "Um recorte precisa de cropWidth e cropHeight (x e y são 0 por padrão).",
       boxOutside:
         "O recorte passa da borda da imagem. A imagem tem {{width}} x {{height}} pixels: x + cropWidth e y + cropHeight precisam ficar dentro.",
       ratioConflict:

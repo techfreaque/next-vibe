@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Largeur de la zone",
-      description: "Largeur de la zone en pixels de l'original.",
+      description:
+        "Largeur de la zone en pixels de l'original. Sans valeur, elle va jusqu'au bord droit.",
     },
     cropHeight: {
       label: "Hauteur de la zone",
-      description: "Hauteur de la zone en pixels de l'original.",
+      description:
+        "Hauteur de la zone en pixels de l'original. Sans valeur, elle va jusqu'au bord inférieur.",
     },
     aspectRatio: {
       label: "Format",
@@ -132,8 +134,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "L'image dépasse {{limit}} Mo.",
       badRatio:
         "{{ratio}} n'est pas un format. Écris-le en largeur:hauteur, par exemple 9:16.",
-      boxIncomplete:
-        "Une zone de recadrage demande cropWidth et cropHeight (x et y valent 0 par défaut).",
       boxOutside:
         "La zone dépasse le bord de l'image. L'image fait {{width}} x {{height}} pixels : x + cropWidth et y + cropHeight doivent rester dedans.",
       ratioConflict:

@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Larghezza riquadro",
-      description: "Larghezza del riquadro in pixel dell'originale.",
+      description:
+        "Larghezza del riquadro in pixel dell'originale. Se lo ometti, arriva fino al bordo destro.",
     },
     cropHeight: {
       label: "Altezza riquadro",
-      description: "Altezza del riquadro in pixel dell'originale.",
+      description:
+        "Altezza del riquadro in pixel dell'originale. Se lo ometti, arriva fino al bordo inferiore.",
     },
     aspectRatio: {
       label: "Proporzioni",
@@ -135,8 +137,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "L'immagine supera {{limit}} MB.",
       badRatio:
         "{{ratio}} non è una proporzione. Scrivila come larghezza:altezza, per esempio 9:16.",
-      boxIncomplete:
-        "Un riquadro richiede cropWidth e cropHeight (x e y valgono 0 di default).",
       boxOutside:
         "Il riquadro esce dall'immagine. L'immagine è {{width}} x {{height}} pixel: x + cropWidth e y + cropHeight devono restare dentro.",
       ratioConflict:

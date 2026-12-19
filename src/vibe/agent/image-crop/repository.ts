@@ -133,13 +133,11 @@ export class ImageCropRepository {
       };
       return fail({
         message:
-          plan.reason === "boxIncomplete"
-            ? t("post.errors.boxIncomplete")
-            : plan.reason === "boxOutside"
-              ? t("post.errors.boxOutside", sizes)
-              : plan.reason === "ratioConflict"
-                ? t("post.errors.ratioConflict")
-                : t("post.errors.tooLarge", sizes),
+          plan.reason === "boxOutside"
+            ? t("post.errors.boxOutside", sizes)
+            : plan.reason === "ratioConflict"
+              ? t("post.errors.ratioConflict")
+              : t("post.errors.tooLarge", sizes),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }

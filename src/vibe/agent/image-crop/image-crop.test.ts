@@ -123,11 +123,22 @@ describe("planImageCrop", () => {
     expect(plan).toMatchObject({ ok: true, width: 680, height: 1210 });
   });
 
-  it("refuses incomplete, outside and conflicting requests", () => {
-    expect(planImageCrop(source, { ratio: null, fit: "crop", x: 10 })).toEqual({
-      ok: false,
-      reason: "boxIncomplete",
+  it("runs a box side that was left out to the image edge (prod XHAJ56Na)", () => {
+    expect(
+      planImageCrop(source, { ratio: null, fit: "crop", x: 0, y: 0, cropHeight: 600 }),
+    ).toMatchObject({
+      ok: true,
+      extract: { left: 0, top: 0, width: source.width, height: 600 },
+      width: source.width,
+      height: 600,
     });
+    expect(planImageCrop(source, { ratio: null, fit: "crop", x: 10 })).toMatchObject({
+      ok: true,
+      extract: { left: 10, top: 0, width: source.width - 10, height: source.height },
+    });
+  });
+
+  it("refuses outside and conflicting requests", () => {
     expect(
       planImageCrop(source, {
         ratio: null,

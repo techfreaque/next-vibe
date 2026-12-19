@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     },
     cropWidth: {
       label: "Szerokość wycinka",
-      description: "Szerokość wycinka w pikselach oryginału.",
+      description:
+        "Szerokość wycinka w pikselach oryginału. Bez wartości sięga do prawej krawędzi.",
     },
     cropHeight: {
       label: "Wysokość wycinka",
-      description: "Wysokość wycinka w pikselach oryginału.",
+      description:
+        "Wysokość wycinka w pikselach oryginału. Bez wartości sięga do dolnej krawędzi.",
     },
     aspectRatio: {
       label: "Proporcje",
@@ -132,8 +134,6 @@ export const translations: typeof enTranslations = {
       fileTooLarge: "Obraz ma więcej niż {{limit}} MB.",
       badRatio:
         "{{ratio}} to nie są proporcje. Zapisz je jako szerokość:wysokość, np. 9:16.",
-      boxIncomplete:
-        "Wycinek wymaga cropWidth i cropHeight (x i y domyślnie wynoszą 0).",
       boxOutside:
         "Wycinek wychodzi poza krawędź obrazu. Obraz ma {{width}} x {{height}} pikseli: x + cropWidth i y + cropHeight muszą się w nim mieścić.",
       ratioConflict:
