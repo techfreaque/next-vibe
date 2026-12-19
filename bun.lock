@@ -306,6 +306,7 @@
     },
   },
   "patchedDependencies": {
+    "drizzle-orm@0.45.4": "patches/drizzle-orm@0.45.4.patch",
     "babel-dead-code-elimination@1.0.12": "patches/babel-dead-code-elimination@1.0.12.patch",
     "nitro@3.0.261103-rc": "patches/nitro@3.0.261103-rc.patch",
     "react-hook-form@7.91.0": "patches/react-hook-form@7.91.0.patch",

@@ -1,0 +1,32 @@
+diff --git a/pg-core/dialect.cjs b/pg-core/dialect.cjs
+index b2c2a77086503f751985bc6928d398c62cf79762..752012975cfc423626672da0d0946b2284a8f581 100644
+--- a/pg-core/dialect.cjs
++++ b/pg-core/dialect.cjs
+@@ -266,7 +266,10 @@ class PgDialect {
+         );
+       }
+     }
+-    const isSingleTable = !joins || joins.length === 0;
++    // next-vibe patch: always qualify select-list columns. Unqualified, a
++    // correlated subquery in the select list bound an outer column to a
++    // same-named column of the subquery's table (leads.id -> lead_lead_links.id).
++    const isSingleTable = false;
+     const withSql = this.buildWithCTE(withList);
+     let distinctSql;
+     if (distinct) {
+diff --git a/pg-core/dialect.js b/pg-core/dialect.js
+index 31a019cc0a6bc67303a745fdf9ad613e8fbdcb5f..e773300ab603075bcc952cab771bad4afa70794c 100644
+--- a/pg-core/dialect.js
++++ b/pg-core/dialect.js
+@@ -264,7 +264,10 @@ class PgDialect {
+         );
+       }
+     }
+-    const isSingleTable = !joins || joins.length === 0;
++    // next-vibe patch: always qualify select-list columns. Unqualified, a
++    // correlated subquery in the select list bound an outer column to a
++    // same-named column of the subquery's table (leads.id -> lead_lead_links.id).
++    const isSingleTable = false;
+     const withSql = this.buildWithCTE(withList);
+     let distinctSql;
+     if (distinct) {
