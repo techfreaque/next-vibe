@@ -11,6 +11,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { runWithTurnCreditHolds } from "@/credits/turn-holds-context";
 import {
   endpointCreditUsageChannel,
   runWithCreditUsageChannel,
@@ -906,10 +907,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         > = Promise.resolve().then(() =>
           // Pool checkout diagnostics name this endpoint as the connection holder.
           runWithPgCaller(`${endpoint.path.join("/")}/${endpoint.method}`, () =>
-            runWithCreditUsageChannel(usageChannel, () =>
-              dbPool === "long-running"
-                ? runOnLongRunningPool(async () => await runHandler())
-                : runHandler(),
+            runWithTurnCreditHolds(toolExecutionContext.turnCreditHoldIds, () =>
+              runWithCreditUsageChannel(usageChannel, () =>
+                dbPool === "long-running"
+                  ? runOnLongRunningPool(async () => await runHandler())
+                  : runHandler(),
+              ),
             ),
           ),
         );

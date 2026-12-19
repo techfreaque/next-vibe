@@ -289,6 +289,13 @@ export interface ToolExecutionContext {
    */
   stepHasToolsAwaitingConfirmation?: boolean;
   /**
+   * The calling chat turn's own credit holds (live list, set by the AI
+   * loop). A paid tool inside the turn reads them so the turn's own step
+   * hold is never reported as "another request in progress": that credit
+   * is this reply's cost and stays spent when the reply ends.
+   */
+  turnCreditHoldIds?: readonly string[];
+  /**
    * Set by tool-confirmation-handler before re-executing a confirmed tool.
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.
    * Without this, re-executing execute-tool(toolName='contact-form') would

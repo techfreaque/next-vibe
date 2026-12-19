@@ -745,6 +745,51 @@ describe("media credit holds", () => {
         }),
       );
 
+      // Inside a chat turn whose own step hold is the only holder, the
+      // refusal is plain insufficient credits: that hold is this reply's
+      // cost, so "let it finish, then send again" could never work (prod
+      // 2026-12-19, 9 image calls in 5 chats).
+      reserve.mockResolvedValueOnce(
+        success({
+          holdId: null,
+          granted: 0,
+          available: 6.3,
+          spendable: 40,
+          reserved: 33.7,
+          activeHolderCount: 1,
+          holders: [
+            {
+              holdId: "turn-step-hold",
+              amount: 33.7,
+              modelId: null,
+              ageMs: 1000,
+              lastRefreshAgeMs: 1000,
+              expiresInMs: 60_000,
+            },
+          ],
+        }),
+      );
+      const { runWithTurnCreditHolds } =
+        await import("@/credits/turn-holds-context");
+      const ownTurn = await runWithTurnCreditHolds(["turn-step-hold"], () =>
+        checkMediaBalance(
+          user,
+          33.7,
+          "en-GLOBAL",
+          logger,
+          VideoGenModelId.KLING_V2_5_TURBO_T2V,
+          { reserve: true },
+        ),
+      );
+      expect(ownTurn).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      });
+      expect(ownTurn.success ? null : ownTurn.allowance).toBeUndefined();
+      expect(ownTurn.success ? null : String(ownTurn.message)).toContain(
+        "33.7",
+      );
+
       // Settlement forwards holdIds to deductCreditsForFeature so the hold is
       // cleared inside the debit transaction; settled release skips DELETE.
       const billed = await deductMediaCredits(

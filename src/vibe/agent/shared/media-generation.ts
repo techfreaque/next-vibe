@@ -42,6 +42,7 @@ import {
   CREDIT_HOLD_KEEPALIVE_MS,
   CreditRepository,
 } from "@/credits/repository";
+import { currentTurnCreditHoldIds } from "@/credits/turn-holds-context";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
@@ -570,9 +571,16 @@ export async function checkMediaBalance(
       return reservation;
     }
     if (!reservation.data.holdId) {
+      // The calling turn's own step hold is this reply's cost, not another
+      // request: once the reply ends that credit is spent, so "let it finish,
+      // then send again" could never succeed. Only other holders count.
+      const ownHoldIds = new Set(currentTurnCreditHoldIds());
+      const ownHeld = (reservation.data.holders ?? [])
+        .filter((holder) => ownHoldIds.has(holder.holdId))
+        .reduce((sum, holder) => sum + holder.amount, 0);
       const heldByOtherRequest =
-        reservation.data.reserved > 0 &&
-        reservation.data.spendable + 1e-9 >= creditCost;
+        reservation.data.reserved - ownHeld > 1e-9 &&
+        reservation.data.spendable - ownHeld + 1e-9 >= creditCost;
       const inFlightAllowance = heldByOtherRequest
         ? {
             scope: "inFlight" as const,
@@ -589,6 +597,7 @@ export async function checkMediaBalance(
           reservedCredits: reservation.data.reserved,
           availableCredits: reservation.data.available,
           activeHolderCount: reservation.data.activeHolderCount ?? 0,
+          ownTurnHeldCredits: ownHeld,
           heldByOtherRequest,
           stage: "before-provider-request",
         },

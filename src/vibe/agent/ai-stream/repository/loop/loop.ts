@@ -957,6 +957,8 @@ export class StreamLoop implements StreamLoopState {
       locale,
     } = this.p;
     const id = ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId;
+    // Paid tools of this turn tell its own holds from other requests'.
+    this.p.toolExecutionContext.turnCreditHoldIds = ctx.dbWriter.creditHoldIds;
     return await trackActiveLoop(
       {
         id,
