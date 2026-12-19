@@ -246,7 +246,8 @@ beforeAll(async (): Promise<void> => {
     fixtureLaunch = installGatewayCliFixture(bin);
   }
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
-  // These synthetic accounts assert the hosted debit contract.
+  // Cloud mode, as hosted. Since db68852807 a local admin is metered in any
+  // mode, so these admin accounts assert the owner ledger, not debits.
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
   agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = temp;
   agentEnv.OPENROUTER_API_KEY = undefined;
@@ -1302,17 +1303,21 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         const after = await readGatewayWallet(user);
         const usage = live.usage();
         const metered = live.reading(modelConfig);
-        const debit = after.usage.find(
+        // A local admin is metered, never debited (db68852807): the run's
+        // usage is one owner ledger row at list value; the wallet is untouched.
+        const meteredRows = (await readOwnerUsage(user)).filter(
           (row) => row.model === selectedModel,
-        )?.amount;
-        if (debit === undefined) {
+        );
+        const listValueUsd = meteredRows[0]?.listValueUsd;
+        if (listValueUsd === undefined || listValueUsd === null) {
           return expect.unreachable(
-            "Expected one native charge for the billed test user",
+            "Expected one metered native run for the owner",
           );
         }
-        expect(after.usage).toHaveLength(1);
+        expect(meteredRows).toHaveLength(1);
+        expect(after.usage).toEqual([]);
         expect(after.holderCount).toBe(0);
-        expect(after.spendable).toBeCloseTo(before.spendable + debit, 6);
+        expect(after.spendable).toBeCloseTo(before.spendable, 6);
         const settledReplies = messages.filter(
           ({ role, sequenceId, metadata }) =>
             role === ChatMessageRole.ASSISTANT &&
@@ -1324,14 +1329,14 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         expect(settledReplies).toHaveLength(1);
         const [settledReply] = settledReplies;
         expect(settledReply?.metadata?.finishReason).toBe("stop");
-        expect(settledReply?.metadata?.creditCost).toBeCloseTo(-debit, 2);
+        expect(settledReply?.metadata?.creditCost).toBe(0);
         if (metered.requestCount > 0) {
           expect(settledReply?.metadata).toMatchObject({
             promptTokens: metered.inputTokens,
             completionTokens: metered.outputTokens,
             cachedInputTokens: metered.cachedInputTokens,
           });
-          expect(-debit).toBeCloseTo(metered.credits, 6);
+          expect(listValueUsd).toBeCloseTo(metered.usd, 9);
         }
         writeFileSync(
           join(captureDir, `${capture.cli}-user-cancel.json`),
@@ -1347,7 +1352,7 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
                 barrier: cancelAtAcp ? "acp-permission" : "mcp-execution",
               }),
               ...(acp && { acp }),
-              debitedCredits: -debit,
+              meteredListValueUsd: listValueUsd,
               measured: metered.requestCount > 0,
               settlementOnRetainedReply: settledReply?.id === observedReply.id,
               promptTokens: settledReply?.metadata?.promptTokens,

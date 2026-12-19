@@ -332,6 +332,22 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
     expect(result.map((m) => m.role)).toEqual(["system", "user", "system", "user"]);
   });
 
+  it("drops an empty error turn instead of sending an empty message (prod 12-19 eqEh4C17)", async () => {
+    const result = await convert([
+      chatMessage(ChatMessageRole.USER, "first"),
+      chatMessage(ChatMessageRole.ERROR, ""),
+      chatMessage(ChatMessageRole.USER, "second"),
+    ]);
+    expect(
+      result.filter(
+        (m) =>
+          (m.role === "user" || m.role === "assistant") &&
+          m.content.length === 0,
+      ),
+    ).toHaveLength(0);
+    expect(result.filter((m) => m.role === "assistant")).toHaveLength(0);
+  });
+
   it("merges a step's tool calls into its reasoning-only assistant message", async () => {
     const result = await convert([
       chatMessage(ChatMessageRole.USER, "look it up"),
@@ -600,4 +616,52 @@ it("counts stored media for a token estimate without reading it", async () => {
   expect(partTypes).toContain("image");
   expect(partTypes).toContain("file");
   expect(estimateModelMessageTokens(messages)).toBeGreaterThanOrEqual(700);
+});
+
+describe("toAiSdkMessages Gemini thought signatures", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const signed = {
+    ...call("sig-call", { toolName: "a" }),
+    thoughtSignature: "stored-signature",
+  };
+  const replayed = async (
+    providerModel: string,
+  ): Promise<string | undefined> => {
+    const model = chatModelOptionsPool.find(
+      (option) => option.providerModel === providerModel,
+    );
+    expect(model).toBeDefined();
+    const messages = await toAiSdkMessages(
+      [toolMessage(signed)],
+      logger,
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      model,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    for (const message of messages) {
+      if (message.role === "assistant" && Array.isArray(message.content)) {
+        for (const part of message.content) {
+          if (part.type === "tool-call") {
+            const value = part.providerOptions?.["google"]?.["thoughtSignature"];
+            return typeof value === "string" ? value : undefined;
+          }
+        }
+      }
+    }
+    return undefined;
+  };
+
+  it("replays the stored signature to a Gemini route (prod 12-19 BBdVoQ)", async () => {
+    expect(await replayed("google/gemini-4-neon")).toBe("stored-signature");
+  });
+
+  it("never sends Google's field to other models", async () => {
+    const other = chatModelOptionsPool.find(
+      (option) => !option.providerModel.includes("gemini") && option.supportsTools,
+    );
+    expect(other).toBeDefined();
+    expect(await replayed(other?.providerModel ?? "")).toBeUndefined();
+  });
 });

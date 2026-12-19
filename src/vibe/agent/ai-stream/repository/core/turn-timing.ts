@@ -1513,6 +1513,7 @@ export class TurnTiming {
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
       promptEstimate: this.promptEstimate,
+      phases: { ...this.phases },
       attempts: this.steps.flatMap((step) =>
         step.attempts.map((attempt) => ({
           step: step.index,

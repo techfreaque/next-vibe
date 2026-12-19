@@ -32,6 +32,22 @@ const preparationBreakdown = z
   })
   .optional();
 
+/** Pre-stream phase durations of a turn (ms). */
+export const turnPhasesSchema = z.object({
+  httpIntake: optionalMs,
+  access: optionalMs,
+  skillAndPreferences: optionalMs,
+  modelAndCredits: optionalMs,
+  threadAndUserMessage: optionalMs,
+  systemPrompt: optionalMs,
+  history: optionalMs,
+  toolCatalog: optionalMs,
+  compactionDecision: optionalMs,
+  compaction: optionalMs,
+  initialCreditHold: optionalMs,
+  attachmentBridge: optionalMs,
+});
+
 export const turnTimingSchema = z.object({
   version: z.literal(1),
   totalMs: ms,
@@ -60,20 +76,7 @@ export const turnTimingSchema = z.object({
       stepIndex: z.number().int().nonnegative().optional(),
     })
     .optional(),
-  phases: z.object({
-    httpIntake: optionalMs,
-    access: optionalMs,
-    skillAndPreferences: optionalMs,
-    modelAndCredits: optionalMs,
-    threadAndUserMessage: optionalMs,
-    systemPrompt: optionalMs,
-    history: optionalMs,
-    toolCatalog: optionalMs,
-    compactionDecision: optionalMs,
-    compaction: optionalMs,
-    initialCreditHold: optionalMs,
-    attachmentBridge: optionalMs,
-  }),
+  phases: turnPhasesSchema,
   steps: z.array(
     z.object({
       index: z.number().int().nonnegative(),
@@ -286,6 +289,11 @@ export const ledgerTurnTimingSchema = z.object({
   firstTextEmittedAtMs: optionalMs,
   firstMeaningfulPartAtMs: optionalMs,
   promptEstimate,
+  /**
+   * Pre-stream phase durations (access, history, compactionDecision, ...),
+   * so a speed change is checkable from SQL like the attempt timing.
+   */
+  phases: turnPhasesSchema.optional(),
   attempts: z.array(
     z.object({
       step: z.number().int().nonnegative(),

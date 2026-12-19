@@ -177,8 +177,14 @@ it("an incognito turn stores its route and first-output timing on the ledger row
     "firstMeaningfulPartAtMs",
     // The pre-call check's two token counts (repository/index.ts).
     "promptEstimate",
+    // Pre-stream phase durations: numbers only.
+    "phases",
     "attempts",
   ]);
+  expect(turnTiming?.phases).toBeDefined();
+  for (const value of Object.values(turnTiming?.phases ?? {})) {
+    expect(value === undefined || typeof value === "number").toBe(true);
+  }
   expect(Object.keys(turnTiming ?? {}).filter((key) => !allowedKeys.has(key))).toEqual([]);
   for (const attempt of turnTiming?.attempts ?? []) {
     for (const [key, value] of Object.entries(attempt)) {

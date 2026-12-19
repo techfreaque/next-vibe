@@ -48,6 +48,7 @@ import {
 } from "../../../shared/compact-vision-image";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
+import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { isDocumentMimeType } from "../handlers/attachments";
@@ -293,6 +294,19 @@ async function buildOutputForToolCall(
                   hint: "Result not yet available.",
                 },
               };
+}
+
+/** A stored Gemini thought signature, replayed only to Gemini routes. */
+function replayedSignature(
+  toolCall: ToolCall,
+  modelConfig: ChatModelOption | undefined,
+): { providerOptions: ProviderOptions } | null {
+  return modelConfig
+    ? thoughtSignatureOptions(
+        toolCall.thoughtSignature,
+        modelConfig.providerModel,
+      )
+    : null;
 }
 
 /**
@@ -899,6 +913,7 @@ export async function toAiSdkMessage(
                   toolCallId: toolCall.toolCallId,
                   toolName: toolCall.toolName,
                   input: toolCall.rawArgs ?? toolCall.args,
+                  ...replayedSignature(toolCall, modelConfig),
                 },
               ],
             },
@@ -924,6 +939,7 @@ export async function toAiSdkMessage(
               toolCallId: toolCall.toolCallId,
               toolName: toolCall.toolName,
               input: toolCall.rawArgs ?? toolCall.args,
+              ...replayedSignature(toolCall, modelConfig),
             },
           ],
         };
@@ -1184,6 +1200,7 @@ export async function toAiSdkMessages(
         toolCallId: string;
         toolName: string;
         input: WidgetData;
+        providerOptions?: ProviderOptions;
       }> = [];
 
       // Build separate tool result messages (one per tool call with result)
@@ -1274,6 +1291,7 @@ export async function toAiSdkMessages(
           toolCallId: effectiveToolCallId,
           toolName: toolCall.toolName,
           input: toolCall.rawArgs ?? toolCall.args,
+          ...replayedSignature(toolCall, modelConfig),
         });
 
         if (toolCall.isDeferred) {
@@ -1510,7 +1528,19 @@ export async function toAiSdkMessages(
   }
   // A large text the user sent several times goes out once (the newest
   // copy): see context/repeated-user-text.ts.
-  const collapsed = collapseRepeatedUserText(finalMessages);
+  // A turn that produced nothing (an error placeholder, a refused send's
+  // empty answer) carries no information for the model: an empty user or
+  // assistant message is dropped, never sent as a prompt message. Prod
+  // 2026-12-19 17:20 (eqEh4C17): two empty error turns rode along with the
+  // refused copies of a 696k-char text.
+  const withContent = finalMessages.filter(
+    (msg) =>
+      (msg.role !== "user" && msg.role !== "assistant") ||
+      (typeof msg.content === "string"
+        ? msg.content.length > 0
+        : msg.content.length > 0),
+  );
+  const collapsed = collapseRepeatedUserText(withContent);
   if (collapsed.collapsedParts > 0) {
     logger.info("[MessageConverter] Collapsed repeated user text", {
       collapsedParts: collapsed.collapsedParts,
