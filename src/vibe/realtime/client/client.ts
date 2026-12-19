@@ -1114,6 +1114,12 @@ function dropEvidence(
       ? reportedAt - pendingHandshake.startedAt
       : null,
     pendingHandshakeVisibleAtStart: pendingHandshake?.visibleAtStart ?? null,
+    // Which transport the pending attempt uses and how far the WebSocket
+    // fallback count got: prod uFAUD0NKlji0i3rS 12-19 (Windows Chrome,
+    // HTTP reached both edges, three attempts reached neither) did not say
+    // whether the third attempt was already the event stream.
+    transportMode,
+    wsFallbackFailedHandshakes: failedWsHandshakes,
     msSinceVisibilityChangeAtReport:
       lastVisibilityChangeAt === null
         ? null

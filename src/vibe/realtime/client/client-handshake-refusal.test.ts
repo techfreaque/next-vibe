@@ -179,6 +179,12 @@ it("reports an outage whose handshakes the hub saw altered as an outcome, others
       {
         message:
           "[WS Client] Connection did not recover by the outage deadline",
+        // The report names the pending attempt's transport (prod
+        // uFAUD0NKlji0i3rS).
+        context: {
+          transportMode: expect.any(String),
+          wsFallbackFailedHandshakes: expect.any(Number),
+        },
       },
     ]);
   } finally {
