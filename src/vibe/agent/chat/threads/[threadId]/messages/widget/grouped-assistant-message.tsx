@@ -584,6 +584,12 @@ interface MessagesListProps {
   sendMessage: ConfirmationSender | null;
   platformOverride: Platform | null;
   rootFolderId: DefaultFolderId;
+  /**
+   * The thread's run is working on this group's next step (stream progress
+   * target): no row carries isStreaming between steps, yet the stop button
+   * is up.
+   */
+  turnInProgress: boolean;
 }
 
 const MessagesList = memo(function MessagesList({
@@ -597,6 +603,7 @@ const MessagesList = memo(function MessagesList({
   sendMessage,
   platformOverride,
   rootFolderId,
+  turnInProgress,
 }: MessagesListProps): JSX.Element {
   // Find tools waiting for confirmation
   const toolsWaitingForConfirmation = useMemo(
@@ -884,7 +891,12 @@ const MessagesList = memo(function MessagesList({
     );
   }
 
-  const isTurnStreaming = allMessages.some((msg) => msg.metadata?.isStreaming);
+  // The same run state that keeps the stop button up: between two steps no
+  // row is streaming, and the steps row must not read "Done" (prod
+  // 2026-12-19 T-159: 370 s waiting on the next step showed "Done" next to
+  // an active stop button).
+  const isTurnStreaming =
+    turnInProgress || allMessages.some((msg) => msg.metadata?.isStreaming);
   const firstPendingSegmentKey = segments.find(
     (segment) => segment.kind === "pendingTool",
   )?.key;
@@ -1385,6 +1397,7 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
             sendMessage={sendMessage}
             platformOverride={platformOverride}
             rootFolderId={rootFolderId}
+            turnInProgress={showStreamProgress === true}
           />
           {showStreamProgress && (
             <LoadingIndicator

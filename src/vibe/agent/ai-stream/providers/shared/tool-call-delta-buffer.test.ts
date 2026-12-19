@@ -197,6 +197,26 @@ describe("OpenUncensored structured stream interruption", () => {
     expect(result).not.toContain("Model stopped responding");
   });
 
+  it("re-sends the host's 'provider stopped responding' stall before any output", async () => {
+    // Prod 2026-12-19: OpenUncensored GLM 5.3 Uncensored sent this after 370 s
+    // without output; unclassified, the turn ended without a re-send.
+    const stalled = data({
+      error: {
+        message:
+          "The provider stopped responding in the middle of the stream; please retry.",
+      },
+    });
+    const resend = mock(async () => sse([text("Recovered."), finish("stop")]));
+    const result = await withBufferedToolCalls(sse([stalled]), {
+      provider: "OpenUncensored",
+      logger,
+      retry: { resend, replaceVisible: true },
+    }).text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(result).toContain("Recovered.");
+    expect(result).not.toContain("stopped responding");
+  });
+
   it("leaves a second interruption visible and does not issue another retry", async () => {
     const resend = mock(async () => sse([interrupted]));
     const result = await withBufferedToolCalls(sse([interrupted]), {

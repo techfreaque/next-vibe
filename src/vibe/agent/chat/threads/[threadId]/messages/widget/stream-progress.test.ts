@@ -87,7 +87,8 @@ describe("chat stream progress", () => {
     // The step's tools returned: the model works on its next step, which has
     // no assistant row until its first output.
     expect(whileStreaming(user, assistant, result)).toEqual({
-      location: "thread",
+      location: "message",
+      messageId: result.id,
     });
     // A sibling tool of the same step is still running and shows its own state.
     expect(whileStreaming(user, assistant, tool, result)).toBeNull();

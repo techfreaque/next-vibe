@@ -46,7 +46,9 @@ export function getStreamProgressTarget(
   // Every tool of the step has returned and the model is on its next step,
   // which has no assistant row until its first output. A model that thinks
   // without streaming it (prod 2026-12-14: Venice Qwen 3.6 Plus, 104 s)
-  // otherwise left a finished tool row and no sign of progress.
+  // otherwise left a finished tool row and no sign of progress. The target
+  // is the tool row, so its message group shows the progress and keeps its
+  // steps row working instead of "Done" (prod 2026-12-19 T-159: 370 s).
   if (latest.role === ChatMessageRole.TOOL) {
     const lastNonTool = messages.findLastIndex(
       ({ role }) => role !== ChatMessageRole.TOOL,
@@ -63,7 +65,7 @@ export function getStreamProgressTarget(
         !toolCall.waitingForConfirmation &&
         toolCall.status !== "pending",
     );
-    return allReturned ? { location: "thread" } : null;
+    return allReturned ? { location: "message", messageId: latest.id } : null;
   }
 
   // An opening think tag by itself renders no reasoning block.

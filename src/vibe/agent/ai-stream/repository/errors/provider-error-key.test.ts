@@ -11,6 +11,7 @@ import {
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "./provider-error-key";
+import { isTransientErrorText } from "./transient";
 
 describe("providerErrorTranslationKey", () => {
   it("identifies the provider's per-image limit without treating a token limit as an image error", () => {
@@ -267,6 +268,17 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("The model stopped responding. Please retry."),
     ).toBe("errors.upstreamConnectionClosed");
+    // OpenUncensored GLM 5.3 Uncensored, 370 s without output (prod 2026-12-19).
+    expect(
+      providerErrorTranslationKey(
+        "The provider stopped responding in the middle of the stream; please retry.",
+      ),
+    ).toBe("errors.upstreamConnectionClosed");
+    expect(
+      isTransientErrorText(
+        "The provider stopped responding in the middle of the stream; please retry.",
+      ),
+    ).toBe(true);
     expect(
       providerErrorTranslationKey("Stream interrupted: peer closed connection"),
     ).toBe("errors.upstreamConnectionClosed");

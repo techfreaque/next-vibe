@@ -11,6 +11,7 @@
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { isContextOverflowText } from "../loop/prompt-size";
+import { UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
 
 // "The request is prohibited due to a violation of provider Terms Of Service"
 // (OpenRouter 403, prod 12-08: Anthropic/Google refused the request content
@@ -206,12 +207,12 @@ export function providerErrorTranslationKey(
   // few seconds"; checked before BUSY_PATTERN, which matches "Timeout".
   // "Stream ended before a terminal response event" (prod 2026-12-11,
   // OpenRouter grok-4.7, 5-36 s into the answer): the upstream stream closed
-  // before its completion event, same class.
-  if (
-    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b|\brouter_restarting\b/i.test(
-      providerErrorText,
-    )
-  ) {
+  // before its completion event, same class. "The provider stopped
+  // responding in the middle of the stream; please retry." (prod 2026-12-19,
+  // OpenUncensored GLM 5.3 Uncensored after 370 s without output) is the same
+  // stall in the host's other wording; unmatched, the turn ended in a
+  // generic error with no re-send and no failover.
+  if (UPSTREAM_INTERRUPTED_PATTERN.test(providerErrorText)) {
     return "errors.upstreamConnectionClosed";
   }
   if (httpFailure) {
