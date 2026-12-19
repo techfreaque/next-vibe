@@ -378806,7 +378806,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Szerokość wycinka",
-          "description": "Szerokość wycinka w pikselach oryginału.",
+          "description": "Szerokość wycinka w pikselach oryginału. Bez wartości sięga do prawej krawędzi.",
           "columns": 3,
           "schema": {
             "def": {
@@ -378845,7 +378845,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Wysokość wycinka",
-          "description": "Wysokość wycinka w pikselach oryginału.",
+          "description": "Wysokość wycinka w pikselach oryginału. Bez wartości sięga do dolnej krawędzi.",
           "columns": 3,
           "schema": {
             "def": {

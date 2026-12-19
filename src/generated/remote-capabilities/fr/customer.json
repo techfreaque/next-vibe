@@ -378806,7 +378806,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Largeur de la zone",
-          "description": "Largeur de la zone en pixels de l'original.",
+          "description": "Largeur de la zone en pixels de l'original. Sans valeur, elle va jusqu'au bord droit.",
           "columns": 3,
           "schema": {
             "def": {
@@ -378845,7 +378845,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Hauteur de la zone",
-          "description": "Hauteur de la zone en pixels de l'original.",
+          "description": "Hauteur de la zone en pixels de l'original. Sans valeur, elle va jusqu'au bord inférieur.",
           "columns": 3,
           "schema": {
             "def": {

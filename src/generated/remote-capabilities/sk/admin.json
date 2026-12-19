@@ -740001,7 +740001,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Šírka výrezu",
-          "description": "Šírka výrezu v pixeloch originálu.",
+          "description": "Šírka výrezu v pixeloch originálu. Bez hodnoty siaha po pravý okraj.",
           "columns": 3,
           "schema": {
             "def": {
@@ -740040,7 +740040,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Výška výrezu",
-          "description": "Výška výrezu v pixeloch originálu.",
+          "description": "Výška výrezu v pixeloch originálu. Bez hodnoty siaha po spodný okraj.",
           "columns": 3,
           "schema": {
             "def": {

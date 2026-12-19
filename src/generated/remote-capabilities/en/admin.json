@@ -740007,7 +740007,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Box width",
-          "description": "Width of the crop box in pixels of the original image.",
+          "description": "Width of the crop box in pixels of the original image. Leave it out to run to the right edge.",
           "columns": 3,
           "schema": {
             "def": {
@@ -740046,7 +740046,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Box height",
-          "description": "Height of the crop box in pixels of the original image.",
+          "description": "Height of the crop box in pixels of the original image. Leave it out to run to the bottom edge.",
           "columns": 3,
           "schema": {
             "def": {

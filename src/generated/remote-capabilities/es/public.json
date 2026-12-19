@@ -43462,7 +43462,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Ancho del recorte",
-          "description": "Ancho del área de recorte en píxeles del original.",
+          "description": "Ancho del área de recorte en píxeles del original. Si lo omites, llega hasta el borde derecho.",
           "columns": 3,
           "schema": {
             "def": {
@@ -43501,7 +43501,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Alto del recorte",
-          "description": "Alto del área de recorte en píxeles del original.",
+          "description": "Alto del área de recorte en píxeles del original. Si lo omites, llega hasta el borde inferior.",
           "columns": 3,
           "schema": {
             "def": {

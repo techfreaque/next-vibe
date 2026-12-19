@@ -43454,7 +43454,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Ausschnittbreite",
-          "description": "Breite des Ausschnitts in Pixeln des Originals.",
+          "description": "Breite des Ausschnitts in Pixeln des Originals. Ohne Angabe reicht er bis zum rechten Rand.",
           "columns": 3,
           "schema": {
             "def": {
@@ -43493,7 +43493,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Ausschnitthöhe",
-          "description": "Höhe des Ausschnitts in Pixeln des Originals.",
+          "description": "Höhe des Ausschnitts in Pixeln des Originals. Ohne Angabe reicht er bis zum unteren Rand.",
           "columns": 3,
           "schema": {
             "def": {

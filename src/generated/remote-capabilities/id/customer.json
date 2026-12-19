@@ -378783,7 +378783,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Lebar area",
-          "description": "Lebar area potong dalam piksel gambar asli.",
+          "description": "Lebar area potong dalam piksel gambar asli. Kosongkan agar area sampai ke tepi kanan.",
           "columns": 3,
           "schema": {
             "def": {
@@ -378822,7 +378822,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Tinggi area",
-          "description": "Tinggi area potong dalam piksel gambar asli.",
+          "description": "Tinggi area potong dalam piksel gambar asli. Kosongkan agar area sampai ke tepi bawah.",
           "columns": 3,
           "schema": {
             "def": {

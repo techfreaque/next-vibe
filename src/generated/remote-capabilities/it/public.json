@@ -43462,7 +43462,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Larghezza riquadro",
-          "description": "Larghezza del riquadro in pixel dell'originale.",
+          "description": "Larghezza del riquadro in pixel dell'originale. Se lo ometti, arriva fino al bordo destro.",
           "columns": 3,
           "schema": {
             "def": {
@@ -43501,7 +43501,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Altezza riquadro",
-          "description": "Altezza del riquadro in pixel dell'originale.",
+          "description": "Altezza del riquadro in pixel dell'originale. Se lo ometti, arriva fino al bordo inferiore.",
           "columns": 3,
           "schema": {
             "def": {

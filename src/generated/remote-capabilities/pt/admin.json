@@ -740037,7 +740037,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Largura do recorte",
-          "description": "Largura da área de recorte em pixels do original.",
+          "description": "Largura da área de recorte em pixels do original. Sem valor, vai até a borda direita.",
           "columns": 3,
           "schema": {
             "def": {
@@ -740076,7 +740076,7 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Altura do recorte",
-          "description": "Altura da área de recorte em pixels do original.",
+          "description": "Altura da área de recorte em pixels do original. Sem valor, vai até a borda inferior.",
           "columns": 3,
           "schema": {
             "def": {
