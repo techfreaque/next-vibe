@@ -196,6 +196,28 @@ type CompactingInterruption =
 const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
 
 /**
+ * Output budget of one summary (reasoning included, it shares the output
+ * limit): a fifth of the input it replaces, at least SUMMARY_BUDGET_FLOOR_TOKENS.
+ * Compaction fires once the input reaches the compact trigger, so the budget
+ * follows the trigger. Before it a summary could use the route's whole output
+ * limit (131K tokens on DeepSeek): prod LcN3GFJrMkHohPcD streamed 230,336
+ * chars for 898 s while stored summaries top out near 69K chars. A summary
+ * longer than the history it replaces defeats compaction.
+ */
+export const SUMMARY_BUDGET_INPUT_FRACTION = 0.2;
+export const SUMMARY_BUDGET_FLOOR_TOKENS = 16_384;
+
+export function summaryOutputBudget(estimatedInputTokens: number): number {
+  return Math.max(
+    SUMMARY_BUDGET_FLOOR_TOKENS,
+    Math.ceil(estimatedInputTokens * SUMMARY_BUDGET_INPUT_FRACTION),
+  );
+}
+
+/** Reasoning tail the loop check keeps (the block check reads 12K). */
+const REASONING_LOOP_TAIL_CHARS = 48_000;
+
+/**
  * Interval of the "summarizer still running" diagnostic log. A healthy
  * summary of this user's prompts took 50-80 s; three minutes without a finish
  * is worth one line per interval. Diagnostic only: nothing is aborted.
@@ -534,6 +556,15 @@ export async function runCompactingLLM(params: {
           affordableSummaryTokens,
         )
       : undefined;
+  // Never more than the summary budget; never below the smallest summary.
+  const summaryBudget = Math.max(
+    minimumSummaryTokens,
+    summaryOutputBudget(estimatedInputTokens),
+  );
+  compactingOutputLimit = Math.min(
+    compactingOutputLimit ?? contextOutputRoom,
+    summaryBudget,
+  );
 
   // Reserve the summary's worst case pool-wide before it is sent, like every
   // request of a turn (loop/credit-holds.ts). The balance check above sees
@@ -711,6 +742,18 @@ export async function runCompactingLLM(params: {
     cutChars: number;
   } | null = null;
   let summaryLoopCheckedAt = 0;
+  // Reasoning loops are cut like summary loops: prod summarizers spent
+  // minutes reasoning before any summary text, which the summary check
+  // never saw.
+  let reasoningTail = "";
+  let reasoningLoopCheckedAt = 0;
+  let reasoningLoopCut: {
+    unitLength: number;
+    repeats: number;
+    reasoningChars: number;
+  } | null = null;
+  const loopStopped = (): boolean =>
+    summaryLoopCut !== null || reasoningLoopCut !== null;
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
   const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
     wireSettlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
@@ -721,7 +764,7 @@ export async function runCompactingLLM(params: {
       );
       // A summary the loop guard stopped is a model fault: absorbed, like a
       // chat step stopped while still looping (loop/repetition-billing.ts).
-      if (charge && charge.credits > 0 && !summaryLoopCut) {
+      if (charge && charge.credits > 0 && !loopStopped()) {
         await ctx.dbWriter.deductAndEmitCredits({
           user,
           amount: charge.credits,
@@ -926,10 +969,9 @@ export async function runCompactingLLM(params: {
       messages: withSdkImageFileParts(compactingMessages),
       allowSystemInMessages: true,
       ...temperatureParam,
-      // The route's own output limit, never the host default (output-token-limit.ts).
-      ...(compactingOutputLimit !== undefined
-        ? { maxOutputTokens: compactingOutputLimit }
-        : {}),
+      // The summary budget within the route's own output limit, never the
+      // host default (output-token-limit.ts).
+      maxOutputTokens: compactingOutputLimit,
       // OpenUncensored GLM 5.3 uses max reasoning unless requested. The
       // flagship spent 7,236 reasoning tokens before returning a 771-char summary.
       providerOptions: requestedReasoningEffort
@@ -1013,6 +1055,57 @@ export async function runCompactingLLM(params: {
       );
     };
 
+    /**
+     * A summarizer stuck repeating itself in its reasoning never reaches the
+     * summary. Same guard as the chat stream's reasoning check: stop the
+     * request, finish with the summary text so far (none: the compaction
+     * fails and says so instead of burning the whole output budget).
+     */
+    const noteReasoning = (text: string): void => {
+      providerTiming.firstReasoningMs ??= elapsedMs();
+      reasoningChars += text.length;
+      if (reasoningLoopCut || summaryLoopCut) {
+        return;
+      }
+      reasoningTail += text;
+      if (reasoningTail.length > REASONING_LOOP_TAIL_CHARS) {
+        const drop = reasoningTail.length - REASONING_LOOP_TAIL_CHARS;
+        reasoningTail = reasoningTail.slice(drop);
+        reasoningLoopCheckedAt = Math.max(0, reasoningLoopCheckedAt - drop);
+      }
+      if (reasoningTail.length - reasoningLoopCheckedAt < 32) {
+        return;
+      }
+      reasoningLoopCheckedAt = reasoningTail.length;
+      const loop = findTrailingRepetitionLoop(reasoningTail, "");
+      if (!loop) {
+        return;
+      }
+      reasoningLoopCut = {
+        unitLength: loop.unitLength,
+        repeats: loop.repeats,
+        reasoningChars,
+      };
+      logger.warn(
+        "[Compacting] Summarizer reasoning looped - request stopped",
+        {
+          model,
+          apiProvider: servingConfig.apiProvider,
+          providerModel: servingConfig.providerModel,
+          threadId,
+          compactingMessageId,
+          ...reasoningLoopCut,
+          summaryChars: compactedSummary.length,
+          elapsedMs: elapsedMs(),
+          estimatedInputTokens,
+          providerRequestId: providerTiming.providerRequestId ?? null,
+        },
+      );
+      summaryLoopAbort.abort(
+        new DOMException("Summarizer reasoning loop cut", "AbortError"),
+      );
+    };
+
     // Inline <think>…</think> reasoning never belongs in the summary.
     let inlineThink = new InlineThinkSplitter();
     const appendSummary = (events: InlineThinkEvent[]): void => {
@@ -1038,8 +1131,7 @@ export async function runCompactingLLM(params: {
           ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
           cutSummaryLoop();
         } else if (event.type === "reasoning-delta") {
-          providerTiming.firstReasoningMs ??= elapsedMs();
-          reasoningChars += event.text.length;
+          noteReasoning(event.text);
         }
       }
     };
@@ -1051,6 +1143,8 @@ export async function runCompactingLLM(params: {
         if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
           compactedSummary = "";
           summaryLoopCheckedAt = 0;
+          reasoningTail = "";
+          reasoningLoopCheckedAt = 0;
           inlineThink = new InlineThinkSplitter();
           providerTiming.summaryRetries =
             (providerTiming.summaryRetries ?? 0) + 1;
@@ -1064,9 +1158,8 @@ export async function runCompactingLLM(params: {
         break;
       }
       if (part.type === "reasoning-delta") {
-        providerTiming.firstReasoningMs ??= elapsedMs();
         reasoningDeltaCount++;
-        reasoningChars += part.text.length;
+        noteReasoning(part.text);
       }
       if (part.type === "tool-call") {
         toolCallCount++;
@@ -1125,6 +1218,27 @@ export async function runCompactingLLM(params: {
           };
         }
 
+        // The summary used its whole output budget: it is kept as written
+        // (the newest history it covers is the part it got to), never cut
+        // silently.
+        if (part.finishReason === "length") {
+          logger.warn("[Compacting] Summary reached its output budget", {
+            model,
+            apiProvider: servingConfig.apiProvider,
+            providerModel: servingConfig.providerModel,
+            threadId,
+            compactingMessageId,
+            outputLimit: compactingOutputLimit,
+            outputTokens,
+            reasoningTokens:
+              usageData.outputTokenDetails?.reasoningTokens ?? null,
+            summaryChars: compactedSummary.length,
+            estimatedInputTokens,
+            elapsedMs: elapsedMs(),
+            providerRequestId: providerTiming.providerRequestId ?? null,
+          });
+        }
+
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
@@ -1177,7 +1291,7 @@ export async function runCompactingLLM(params: {
         if (!finishHandled && compactingSignal.aborted) {
           return withoutFinish();
         }
-        if (!finishHandled && summaryLoopCut) {
+        if (!finishHandled && loopStopped()) {
           return await finishLoopCutSummary();
         }
         const errorObj =
@@ -1195,7 +1309,7 @@ export async function runCompactingLLM(params: {
     if (!finishHandled && compactingSignal.aborted) {
       return withoutFinish();
     }
-    if (!finishHandled && summaryLoopCut) {
+    if (!finishHandled && loopStopped()) {
       return await finishLoopCutSummary();
     }
     const errorObj = error instanceof Error ? error : new Error(String(error));
@@ -1232,7 +1346,7 @@ export async function runCompactingLLM(params: {
     }
   }
 
-  if (!finishHandled && summaryLoopCut && !compactingSignal.aborted) {
+  if (!finishHandled && loopStopped() && !compactingSignal.aborted) {
     return await finishLoopCutSummary();
   }
   if (!finishHandled) {

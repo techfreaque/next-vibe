@@ -27,7 +27,12 @@ import { worstCaseInputCredits } from "../core/input-cost-gate";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
-import { runCompactingLLM, threadMediaListCallable } from "./core";
+import {
+  runCompactingLLM,
+  SUMMARY_BUDGET_FLOOR_TOKENS,
+  summaryOutputBudget,
+  threadMediaListCallable,
+} from "./core";
 import { compactedSummaryWithMedia } from "./media-recovery";
 
 const successfulWrite: ModelMessage[] = [
@@ -950,6 +955,212 @@ it("logs a summarizer that is still running without stopping it", async () => {
     expect(result.status).toBe("no-finish");
     expect(requestAborted).toBe(true);
   } finally {
+    warnSpy.mockRestore();
+  }
+});
+
+function budgetTestSetup(): {
+  logger: ReturnType<typeof createEndpointLogger>;
+  ctx: ToolExecutionContextImpl;
+  modelConfig: NonNullable<(typeof chatModelOptionsPool)[number]>;
+} {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+      option.apiProvider === ApiProvider.COMPUTE_CHEAP,
+  );
+  if (!modelConfig) {
+    expect.unreachable("compute-cheap DeepSeek route is required");
+  }
+  return { logger, ctx, modelConfig };
+}
+
+const budgetRunUser: JwtPayloadType = {
+  isPublic: true,
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.PUBLIC],
+};
+
+it("sizes the summary budget from the input it replaces, with a floor", () => {
+  expect(summaryOutputBudget(30_000)).toBe(SUMMARY_BUDGET_FLOOR_TOKENS);
+  expect(summaryOutputBudget(68_000)).toBe(SUMMARY_BUDGET_FLOOR_TOKENS);
+  expect(summaryOutputBudget(200_000)).toBe(40_000);
+});
+
+it("caps the summary at its budget instead of the route's output limit and logs a budget hit", async () => {
+  // Prod LcN3GFJrMkHohPcD: a DeepSeek summary with the route's full 131K
+  // output limit streamed 230,336 chars for 898 s.
+  const { logger, ctx, modelConfig } = budgetTestSetup();
+  expect(modelConfig.maxOutputTokens ?? 0).toBeGreaterThan(
+    SUMMARY_BUDGET_FLOOR_TOKENS,
+  );
+  const warnSpy = spyOn(logger, "warn");
+  const done = spyOn(ctx.dbWriter, "emitCompactingDone");
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 1 }));
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t1" });
+          controller.enqueue({
+            type: "text-delta",
+            id: "t1",
+            delta: "The user is building firmware for a sensor board",
+          });
+          controller.enqueue({ type: "text-end", id: "t1" });
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: "length", raw: "length" },
+            usage: {
+              inputTokens: {
+                total: 1000,
+                noCache: 1000,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
+              outputTokens: {
+                total: SUMMARY_BUDGET_FLOOR_TOKENS,
+                text: 2000,
+                reasoning: SUMMARY_BUDGET_FLOOR_TOKENS - 2000,
+              },
+            },
+          });
+          controller.close();
+        },
+      }),
+    }),
+  });
+
+  try {
+    const result = await runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 1000,
+      model: modelConfig.id,
+      compactingMessageId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: budgetRunUser,
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+    expect(providerModel.doStreamCalls[0]?.maxOutputTokens).toBe(
+      SUMMARY_BUDGET_FLOOR_TOKENS,
+    );
+    // Kept as written, never a silent cut.
+    expect(result).toEqual({
+      status: "done",
+      compactedSummary: "The user is building firmware for a sensor board",
+    });
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summary reached its output budget",
+      expect.objectContaining({
+        outputLimit: SUMMARY_BUDGET_FLOOR_TOKENS,
+        summaryChars: "The user is building firmware for a sensor board"
+          .length,
+      }),
+    );
+  } finally {
+    deductSpy.mockRestore();
+    done.mockRestore();
+    warnSpy.mockRestore();
+  }
+});
+
+it("stops a summarizer whose reasoning loops before any summary text", async () => {
+  const { logger, ctx, modelConfig } = budgetTestSetup();
+  const warnSpy = spyOn(logger, "warn");
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 1 }));
+  let sentDeltas = 0;
+  let requestAborted = false;
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "reasoning-start", id: "r1" });
+          controller.enqueue({
+            type: "reasoning-delta",
+            id: "r1",
+            delta: "I need to summarize the thread. ",
+          });
+          options.abortSignal?.addEventListener("abort", () => {
+            requestAborted = true;
+            controller.error(options.abortSignal?.reason);
+          });
+        },
+        async pull(controller): Promise<void> {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          if (requestAborted || sentDeltas > 2000) {
+            return;
+          }
+          sentDeltas++;
+          controller.enqueue({
+            type: "reasoning-delta",
+            id: "r1",
+            delta: "Let me check again. ",
+          });
+        },
+      }),
+    }),
+  });
+
+  try {
+    const result = await runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 1000,
+      model: modelConfig.id,
+      compactingMessageId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: budgetRunUser,
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+    expect(requestAborted).toBe(true);
+    expect(sentDeltas).toBeLessThan(100);
+    // No summary text: the compaction fails visibly instead of looping on.
+    expect(result.status).toBe("no-finish");
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summarizer reasoning looped - request stopped",
+      expect.objectContaining({ summaryChars: 0 }),
+    );
+  } finally {
+    deductSpy.mockRestore();
     warnSpy.mockRestore();
   }
 });
