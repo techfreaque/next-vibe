@@ -7,11 +7,19 @@
  * Chrome holds background fetches; prod lYsf5_NsrBCaeom7 2026-12-18: a part
  * PUT 58 s after the user switched apps, both tries unsent, the new thread
  * reverted) waits for the page to be visible and goes out then
- * (retryPreRequestTransport: only when no byte left the browser).
+ * (retryPreRequestTransport: start and complete only when no byte left the
+ * browser; a part after any loss, since re-storing it replaces it).
  */
 
-/** Calls whose request never left the browser are sent once visible. */
-const UNSENT_RETRY = { retryPreRequestTransport: true } as const;
+/**
+ * Start and complete are not idempotent (a repeat opens a second upload or
+ * completes one that is gone): resent only when provably unsent. Re-storing
+ * the same part number replaces it, so a lost part is resent after any loss.
+ */
+const UNSENT_RETRY = {
+  retryPreRequestTransport: { idempotent: false },
+} as const;
+const PART_RETRY = { retryPreRequestTransport: { idempotent: true } } as const;
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -70,7 +78,7 @@ export async function uploadLargeChatFile(params: {
         { uploadToken, partNumber, chunk },
         undefined,
         locale,
-        UNSENT_RETRY,
+        PART_RETRY,
       );
     let stored = await putPart();
     if (!stored.success) {

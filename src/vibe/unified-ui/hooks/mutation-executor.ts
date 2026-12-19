@@ -17,12 +17,13 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import type { callApi as CallApiFn } from "./call-api";
 import { scopedTranslation as hooksTranslation } from "./i18n";
+import type { UnsentWriteRetry } from "./unsent-write-retry";
 
 interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
   /** This payload only reads or the server applies it once: resend after a transport loss (see callApi). */
   retryIdempotentTransport?: boolean;
-  /** Permit recovery when ResourceTiming proves fetch failed before requestStart. */
-  retryPreRequestTransport?: boolean;
+  /** Resend of a write lost on the network; the caller declares idempotency. */
+  retryPreRequestTransport?: UnsentWriteRetry | false;
   /** Identifies an attempt whose canonical error row was already logged by callApi. */
   onTransportFailureReported?: (requestId: string) => void;
   /**

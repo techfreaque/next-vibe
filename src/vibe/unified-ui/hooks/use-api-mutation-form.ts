@@ -521,8 +521,12 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             // hid, on a stalled link, and offline). Credit-bearing endpoints
             // are excluded because Chromium also zeroes `requestStart` on a
             // long-running POST dropped after reaching the server.
-            retryPreRequestTransport:
-              shouldRetryPreRequestFormMutation(endpoint),
+            // A generic form submit may create or charge: not idempotent.
+            retryPreRequestTransport: shouldRetryPreRequestFormMutation(
+              endpoint,
+            )
+              ? { idempotent: false }
+              : false,
             confirmLostWrite,
           });
 

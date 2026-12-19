@@ -112,7 +112,9 @@ export async function submitUncensoredConsent(
     undefined,
     locale,
     {
-      retryPreRequestTransport: true,
+      // Not idempotent: a repeat records a second "accepted" funnel event.
+      // A loss that may have reached us is settled by confirmLostWrite.
+      retryPreRequestTransport: { idempotent: false },
       confirmLostWrite: async () => {
         if (!isOnline()) {
           return false;

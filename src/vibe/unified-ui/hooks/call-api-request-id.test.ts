@@ -5936,7 +5936,7 @@ describe("request id propagation", () => {
         funnelBody,
         undefined,
         undefined,
-        { retryPreRequestTransport: true },
+        { retryPreRequestTransport: { idempotent: false } },
       );
       expect(funnel.success).toBe(true);
       expect(sentBodies.slice(firstFunnelBody)).toEqual([
@@ -5963,6 +5963,70 @@ describe("request id propagation", () => {
       expect(JSON.stringify(originalFailure?.metadata)).not.toContain(
         funnelBody.clientEventId,
       );
+
+      // WebKit keeps no Resource Timing entry for a failed fetch, so "never
+      // sent" is unprovable there. A write declared not idempotent is not
+      // resent and its row says why; one declared idempotent is resent (prod
+      // a_YdKZQAtIFQSIjI: an iOS Stop POST lost and never resent).
+      getEntriesByName.mockImplementation(() => []);
+      queuedResponses.length = 0;
+      const unprovableRows: LogRow[] = [];
+      const beforeUnprovable = sentHeaders.length;
+      fetchFailures = 1;
+      const unprovable = await callApi<CreateApiEndpointAny>(
+        funnelDefinition.POST,
+        recordingLogger(unprovableRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: { idempotent: false } },
+      );
+      expect(unprovable.success).toBe(false);
+      expect(sentHeaders.length - beforeUnprovable).toBe(1);
+      expect(unprovableRows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint transport failed: POST request",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              resendPolicy: "unsent-only",
+              unsentProof: "unprovable",
+            }),
+          ]),
+        }),
+      );
+
+      const idempotentRows: LogRow[] = [];
+      const beforeIdempotent = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const idempotent = await callApi<CreateApiEndpointAny>(
+        funnelDefinition.POST,
+        recordingLogger(idempotentRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: { idempotent: true } },
+      );
+      expect(idempotent.success).toBe(true);
+      expect(sentHeaders.length - beforeIdempotent).toBe(2);
+      expect(
+        idempotentRows.filter(
+          ({ message, level }) =>
+            message === "Endpoint transport failed: POST request" &&
+            level === "error",
+        ),
+      ).toHaveLength(0);
+      queuedResponses.length = 0;
 
       // The write confirmation waits long enough for Resource Timing to
       // publish. An unrelated later fetch for the same URL also publishes.
@@ -6332,7 +6396,7 @@ describe("request id propagation", () => {
         { token: "fixture-magic-token" },
         undefined,
         undefined,
-        { retryPreRequestTransport: true },
+        { retryPreRequestTransport: { idempotent: false } },
       );
       await new Promise((resolve) => setTimeout(resolve, 10));
       visibility = "hidden";
@@ -6372,7 +6436,7 @@ describe("request id propagation", () => {
         { token: "fixture-magic-token" },
         undefined,
         undefined,
-        { retryPreRequestTransport: true },
+        { retryPreRequestTransport: { idempotent: false } },
       );
       await new Promise((resolve) => setTimeout(resolve, 10));
       visibility = "hidden";
@@ -6411,7 +6475,7 @@ describe("request id propagation", () => {
         signupDefinition.POST.examples.requests?.default,
         undefined,
         undefined,
-        { retryPreRequestTransport: true },
+        { retryPreRequestTransport: { idempotent: false } },
       );
       await new Promise((resolve) => setTimeout(resolve, 10));
       browserIsOnline = false;
@@ -7022,7 +7086,7 @@ describe("request id propagation", () => {
         { token: "fixture-token" },
         undefined,
         undefined,
-        { retryPreRequestTransport: true },
+        { retryPreRequestTransport: { idempotent: false } },
       );
       await waiting.promise;
       pageEvents.dispatchEvent(

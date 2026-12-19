@@ -18,6 +18,7 @@ import {
   settleMutationResult,
 } from "./mutation-executor";
 import type { ApiMutationOptions } from "./types";
+import type { UnsentWriteRetry } from "./unsent-write-retry";
 
 /**
  * Type for mutation variables
@@ -51,8 +52,8 @@ export type MutationVariables<TRequest, TUrlVariables> = MutationData<
   confirmLostWrite?: (requestId: string) => Promise<boolean>;
   /** This payload only reads or the server applies it once (see callApi). */
   retryIdempotentTransport?: boolean;
-  /** Resend once when ResourceTiming proves no byte left the browser. */
-  retryPreRequestTransport?: boolean;
+  /** Resend of a write lost on the network; the caller declares idempotency. */
+  retryPreRequestTransport?: UnsentWriteRetry | false;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 };

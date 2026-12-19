@@ -10,8 +10,11 @@ afterEach(() => {
   mock.restore();
 });
 
-it("sends every upload call once visible when the browser never sent it", async () => {
-  const calls: Array<{ method: string; retry: boolean | undefined }> = [];
+it("declares idempotency on every upload call: only part PUTs are resent after any loss", async () => {
+  const calls: Array<{
+    method: string;
+    retry: { idempotent: boolean } | false | undefined;
+  }> = [];
   spyOn(apiClient, "mutate").mockImplementation(
     async (endpoint, _logger, _user, _data, _path, _locale, options) => {
       calls.push({
@@ -43,9 +46,9 @@ it("sends every upload call once visible when the browser never sent it", async 
   });
 
   expect(calls).toEqual([
-    { method: "POST", retry: true },
-    { method: "PUT", retry: true },
-    { method: "PUT", retry: true },
-    { method: "PATCH", retry: true },
+    { method: "POST", retry: { idempotent: false } },
+    { method: "PUT", retry: { idempotent: true } },
+    { method: "PUT", retry: { idempotent: true } },
+    { method: "PATCH", retry: { idempotent: false } },
   ]);
 });

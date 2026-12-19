@@ -9,6 +9,7 @@ import type {
 } from "../../core/route/response.schema";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
+import type { UnsentWriteRetry } from "./unsent-write-retry";
 
 /**
  * Utility types to extract types from CreateApiEndpoint definitions
@@ -110,8 +111,8 @@ export interface ApiMutationOptions<TRequest, TResponse, TUrlVariables> {
   invalidateQueries?: string[]; // List of queries to invalidate after mutation
   /** Retry once on a transport drop when this write is strictly idempotent. */
   retryIdempotentTransport?: boolean;
-  /** Retry a transport drop when timing shows the request did not start. */
-  retryPreRequestTransport?: boolean;
+  /** Resend of a write lost on the network; the caller declares idempotency. */
+  retryPreRequestTransport?: UnsentWriteRetry | false;
   /**
    * Proves a write that lost its response was stored (see callApi). Forms
    * pass it to every submit; the failed result then carries

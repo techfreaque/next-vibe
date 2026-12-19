@@ -69,7 +69,7 @@ describe("submitUncensoredConsent", () => {
       .toEqual(accepted);
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(mutate.mock.calls[0]?.[6]).toEqual({
-      retryPreRequestTransport: true,
+      retryPreRequestTransport: { idempotent: false },
       confirmLostWrite: expect.any(Function),
     });
     expect(fetch).toHaveBeenCalledTimes(1);

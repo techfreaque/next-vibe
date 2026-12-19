@@ -198,7 +198,10 @@ export function SignupConfirmationStep({
             // The poll reads again every 15 s and on return to the tab: a
             // lost poll waits for that read instead of reporting at once.
             refetchesOnReconnect: statusPoll,
-            retryPreRequestTransport: Boolean(data.token),
+            // A magic-link token is consumed once: not idempotent.
+            retryPreRequestTransport: data.token
+              ? { idempotent: false }
+              : false,
             // A code the server accepted while the browser lost the answer
             // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was
             // hidden and the PATCH failed 49.7 s later) is not a failed

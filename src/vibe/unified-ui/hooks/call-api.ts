@@ -127,6 +127,7 @@ import {
   type NetworkEventClock,
 } from "./network-events";
 import { markNetworkReachable } from "./network-reachable";
+import type { UnsentWriteRetry } from "./unsent-write-retry";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
@@ -482,6 +483,12 @@ function recordMalformedJsonResponse(
  */
 interface CallDiagnostics {
   startedAt: number;
+  /**
+   * Writes only: how a network loss of this write may be resent. "idempotent"
+   * after any loss, "unsent-only" only with ResourceTiming proof that it never
+   * left the browser, "none" never.
+   */
+  resendPolicy?: "idempotent" | "unsent-only" | "none";
   phase?: "prepare" | "fetch" | "response-body";
   status?: number;
   transport?: "http" | "client-route";
@@ -1177,7 +1184,33 @@ function networkFailureContext(
       visibilityAtFailure,
       online,
     ),
+    ...(diag.resendPolicy === undefined
+      ? {}
+      : {
+          resendPolicy: diag.resendPolicy,
+          unsentProof: describeUnsentProof(
+            noRequestStart,
+            timing.resourceTimingPhase,
+          ),
+        }),
   };
+}
+
+/**
+ * Whether the browser can show that a lost write never left it. WebKit keeps
+ * no ResourceTiming entry for a failed fetch ("unavailable"), so there the
+ * question is unprovable, not answered.
+ */
+function describeUnsentProof(
+  noRequestStart: boolean,
+  resourceTimingPhase: string,
+): "proven-unsent" | "request-started" | "unprovable" {
+  if (noRequestStart) {
+    return "proven-unsent";
+  }
+  return resourceTimingPhase === "unavailable"
+    ? "unprovable"
+    : "request-started";
 }
 
 /** Record what the browser observed before fetch returned a response. */
@@ -2068,8 +2101,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   onRequestId?: (requestId: string) => void,
   {
-    retryIdempotentTransport = false,
-    retryPreRequestTransport = false,
+    retryIdempotentTransport: retryIdempotentOption = false,
+    retryPreRequestTransport: unsentRetry = false,
     onTransportFailureReported,
     confirmLostWrite,
     refetchesOnReconnect = false,
@@ -2083,7 +2116,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
      * loss is resent once.
      */
     retryIdempotentTransport?: boolean;
-    retryPreRequestTransport?: boolean;
+    /** Resend of a write lost on the network: see UnsentWriteRetry. */
+    retryPreRequestTransport?: UnsentWriteRetry | false;
     onTransportFailureReported?: (requestId: string) => void;
     /**
      * The caller reads this GET again when the network returns (query hooks:
@@ -2102,6 +2136,19 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     signal?: AbortSignal;
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
+  const retryPreRequestTransport = unsentRetry !== false;
+  // A write its caller declared idempotent is resent after any network loss:
+  // the unsent-only proof (ResourceTiming) never exists on WebKit.
+  const retryIdempotentTransport =
+    retryIdempotentOption || (unsentRetry !== false && unsentRetry.idempotent);
+  const resendPolicy: CallDiagnostics["resendPolicy"] =
+    endpoint.method === Methods.GET
+      ? undefined
+      : retryIdempotentTransport
+        ? "idempotent"
+        : retryPreRequestTransport
+          ? "unsent-only"
+          : "none";
   // Identity of this query read, to hold a lost read's report until the
   // hook's next read of it settles (lost-read-report.ts).
   const readKey =
@@ -2162,6 +2209,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     const diag: CallDiagnostics = {
       requestId,
       retryOf,
+      resendPolicy,
       visibilityAtStart: currentVisibility(),
       initiatingPage: platform.isBrowser ? getCurrentPathname() : undefined,
       startedAt: Date.now(),

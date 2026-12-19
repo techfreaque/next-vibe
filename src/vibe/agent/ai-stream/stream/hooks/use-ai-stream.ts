@@ -199,21 +199,14 @@ export interface ExecuteCancelStreamParams {
     requestData: { threadId: string };
     onRequestId: (id: string) => void;
     /**
-     * A cancel the browser never started sending (ResourceTiming shows no
-     * request start) is sent again when the page is visible or online again,
-     * instead of surfacing a transport error the server never saw.
-     */
-    retryPreRequestTransport: true;
-    /**
      * A cancel is safe to send twice: the server answers a repeat with
      * `cancelled: false` (IDLE) or keeps the running abort (ABORTING). So a
-     * cancel lost on the network is resent once (hidden: once visible), not
-     * only when ResourceTiming proves it never started. WebKit records no
-     * ResourceTiming entry for a failed fetch at all, so that proof never
-     * exists on Safari (prod a_YdKZQAtIFQSIjI 2026-12-19: iOS "Load failed"
-     * 2.4 s in on a visible page; neither edge logged the cancel).
+     * cancel lost on the network is resent once (hidden: once visible), also
+     * on Safari, where no ResourceTiming proof of "never sent" exists (prod
+     * a_YdKZQAtIFQSIjI 2026-12-19: iOS "Load failed" 2.4 s in on a visible
+     * page; neither edge logged the cancel).
      */
-    retryIdempotentTransport: true;
+    retryPreRequestTransport: { idempotent: true };
   }) => Promise<ResponseType<{ cancelled: boolean }>>;
   setAborting: (threadId: string, aborting: boolean) => void;
   clearThread: (threadId: string) => void;
@@ -437,8 +430,7 @@ export async function executeCancelStream({
       requestData: { threadId },
       // Prod 338415f6: Android cut a Stop POST 20 s after the tab hid,
       // before it left the browser; the run went on until its own end.
-      retryPreRequestTransport: true,
-      retryIdempotentTransport: true,
+      retryPreRequestTransport: { idempotent: true },
       onRequestId: (id) => {
         attempt.requestId = id;
         attempt.requestStartedAt = Date.now();
@@ -521,8 +513,7 @@ export async function executeCancelStream({
   try {
     const second = await sendCancel({
       requestData: { threadId },
-      retryPreRequestTransport: true,
-      retryIdempotentTransport: true,
+      retryPreRequestTransport: { idempotent: true },
       onRequestId: (id) => {
         resend.requestId = id;
       },
