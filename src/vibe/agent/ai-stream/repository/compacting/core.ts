@@ -195,6 +195,13 @@ type CompactingInterruption =
  */
 const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
 
+/**
+ * Interval of the "summarizer still running" diagnostic log. A healthy
+ * summary of this user's prompts took 50-80 s; three minutes without a finish
+ * is worth one line per interval. Diagnostic only: nothing is aborted.
+ */
+export const SUMMARIZER_PROGRESS_LOG_MS = 180_000;
+
 /** Never keeps the process alive on its own (credit-holds.ts unrefTimer). */
 function unrefTimer(handle: number | { unref?: () => void }): void {
   if (typeof handle === "object") {
@@ -337,6 +344,8 @@ export async function runCompactingLLM(params: {
   ctx: ToolExecutionContextImpl;
   logger: EndpointLogger;
   midStreamPartition?: CompactionProviderTiming["midStreamPartition"];
+  /** Interval of the "still running" log; tests pass a short one. */
+  progressLogMs?: number;
   /**
    * The execution chain's context: a NanoGPT refusal before any output
    * (paused model family, content policy) moves the summary to the model's
@@ -863,6 +872,36 @@ export async function runCompactingLLM(params: {
         }
       : {};
 
+  // A summary still running after SUMMARIZER_PROGRESS_LOG_MS is logged (and
+  // again every interval) with what the provider has sent so far, never
+  // stopped: the log tells provider queueing (no request start or no output
+  // yet), a reasoning loop (reasoning chars growing, no summary) and a
+  // looping summary apart. Support report 2026-12-19: a DeepSeek summary of
+  // three messages ran 20+ minutes on prod with nothing in the logs.
+  const summarizerProgressLog = setInterval(() => {
+    logger.warn("[Compacting] Summarizer still running", {
+      model,
+      apiProvider: servingConfig.apiProvider,
+      providerModel: servingConfig.providerModel,
+      threadId,
+      compactingMessageId,
+      elapsedMs: elapsedMs(),
+      estimatedInputTokens,
+      sdkRequestCount: providerTiming.sdkRequestCount ?? 0,
+      lastSdkRequestStartMs: providerTiming.lastSdkRequestStartMs ?? null,
+      firstReasoningMs: providerTiming.firstReasoningMs ?? null,
+      firstSummaryMs: providerTiming.firstSummaryMs ?? null,
+      lastSummaryMs: providerTiming.lastSummaryMs ?? null,
+      reasoningDeltaCount,
+      reasoningChars,
+      summaryChars: compactedSummary.length,
+      summaryRetries: providerTiming.summaryRetries ?? 0,
+      lastPartType,
+      outputLimit: compactingOutputLimit ?? null,
+    });
+  }, params.progressLogMs ?? SUMMARIZER_PROGRESS_LOG_MS);
+  unrefTimer(summarizerProgressLog);
+
   try {
     const streamResult = streamText({
       model: summarizerModel,
@@ -1153,6 +1192,7 @@ export async function runCompactingLLM(params: {
       }
     );
   } finally {
+    clearInterval(summarizerProgressLog);
     providerTiming.elapsedMs = elapsedMs();
     // A summary that never finished (deadline, abort, stream error) gets no
     // SDK step timing, so its whole provider request read as our own slow

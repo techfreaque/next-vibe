@@ -845,6 +845,106 @@ it("cuts a looping summary, stops the request and finishes with the kept text un
   }
 });
 
+it("logs a summarizer that is still running without stopping it", async () => {
+  // Support report 2026-12-19: a summary ran 20+ minutes on prod with nothing
+  // in the logs. The progress line names what the provider sent so far.
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const warnSpy = spyOn(logger, "warn");
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+  }
+  const run = new AbortController();
+  let requestAborted = false;
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "reasoning-start", id: "r1" });
+          controller.enqueue({
+            type: "reasoning-delta",
+            id: "r1",
+            delta: "Thinking about the thread.",
+          });
+          options.abortSignal?.addEventListener("abort", () => {
+            requestAborted = true;
+            controller.error(options.abortSignal?.reason);
+          });
+        },
+      }),
+    }),
+  });
+
+  try {
+    const pending = runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 100,
+      model: modelConfig.id,
+      compactingMessageId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      abortSignal: run.signal,
+      ctx,
+      logger,
+      progressLogMs: 20,
+    });
+    const stillRunning = (): boolean =>
+      warnSpy.mock.calls.some(
+        (call) => call[0] === "[Compacting] Summarizer still running",
+      );
+    for (let i = 0; i < 100 && !stillRunning(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summarizer still running",
+      expect.objectContaining({
+        sdkRequestCount: 1,
+        reasoningChars: "Thinking about the thread.".length,
+        summaryChars: 0,
+      }),
+    );
+    expect(requestAborted).toBe(false);
+
+    run.abort(new Error("user stopped"));
+    const result = await pending;
+    expect(result.status).toBe("no-finish");
+    expect(requestAborted).toBe(true);
+  } finally {
+    warnSpy.mockRestore();
+  }
+});
+
 it("summarizes a thread whose single attachment text is larger than the summarizer window", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
