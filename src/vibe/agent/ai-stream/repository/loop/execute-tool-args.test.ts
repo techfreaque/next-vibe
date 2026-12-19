@@ -536,6 +536,26 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("restores the rename target of an endLoop title call without one (prod 12-19 66Xrw0M_)", () => {
+    const bare = {
+      input: { title: "Weekend plans", description: "Trip ideas" },
+      callbackMode: "endLoop",
+    };
+    expect(normalizeExecuteToolArgs(bare)).toEqual({
+      ...bare,
+      toolName: "rename-thread",
+    });
+    for (const ambiguous of [
+      { ...bare, callbackMode: "wait" },
+      { input: bare.input },
+      { ...bare, instanceId: "thea" },
+      { ...bare, input: { ...bare.input, extra: "x" } },
+      { ...bare, input: { description: "Trip ideas" } },
+    ]) {
+      expect(normalizeExecuteToolArgs(ambiguous)["toolName"]).toBeUndefined();
+    }
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

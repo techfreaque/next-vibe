@@ -34,6 +34,8 @@
  *     fenced code block) instead of `{ code }` becomes `{ code }`: the
  *     target's only required field (deepseek-v4.1-flash on NanoGPT, prod
  *     2026-12-19 msbEktNrJTEsqBY4, 24 occ, a 3,740-char script).
+ * 10. An endLoop call with only a title (and preview) and no target becomes
+ *     the rename-thread call it can only be.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
  * all) still produce the validation error the model learns from.
@@ -380,6 +382,29 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
         description: splitRename["description"],
       },
     };
+  }
+
+  // glm-5.3 on OpenUncensored sent the end-of-turn rename without its target
+  // (prod 2026-12-19 66Xrw0M_: { input: { title, description },
+  // callbackMode: "endLoop" }). A title (plus optional preview) closing the
+  // turn names exactly one catalog tool, so restore the target.
+  const bareRename = out["input"];
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    out["instanceId"] === undefined &&
+    out["callbackMode"] === CallbackMode.END_LOOP &&
+    Object.keys(out).every(
+      (key) => key === "input" || key === "callbackMode",
+    ) &&
+    isRecord(bareRename) &&
+    typeof bareRename["title"] === "string" &&
+    Object.keys(bareRename).every(
+      (key) =>
+        key === "title" ||
+        (key === "description" && typeof bareRename[key] === "string"),
+    )
+  ) {
+    out = { ...out, toolName: THREAD_RENAME_ALIAS };
   }
 
   // MiniMax via OpenRouter wrapped the whole envelope in one extra `input`
