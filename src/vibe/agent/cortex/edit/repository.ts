@@ -37,6 +37,7 @@ import {
   applyTolerantFindReplace,
   closestLines,
 } from "../_shared/edit-operations";
+import { serializeCortexPath } from "../_shared/path-serializer";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
@@ -100,6 +101,10 @@ interface CortexEditResult {
   diff: CortexDiff | null;
 }
 
+type CortexEditApplied =
+  | { ok: true; content: string; replacements: number }
+  | { ok: false; failure: ErrorResponseType };
+
 export class CortexEditRepository {
   private static notFound(
     logger: EndpointLogger,
@@ -142,6 +147,101 @@ export class CortexEditRepository {
         : t("patch.errors.findNotFound", { snippet, path }),
       "cortex-edit-text-not-found",
     );
+  }
+
+  /** One edit on `current`: find/replace or a line range. Pure, no writes. */
+  private static applyEditStrategy({
+    current,
+    find,
+    replace,
+    startLine,
+    endLine,
+    newContent,
+    path,
+    logger,
+    t,
+  }: {
+    current: string;
+    find: string | undefined;
+    replace: string | undefined;
+    startLine: number | undefined;
+    endLine: number | undefined;
+    newContent: string | undefined;
+    path: string;
+    logger: EndpointLogger;
+    t: CortexEditT;
+  }): CortexEditApplied {
+    // Strategy 1: Find and replace
+    if (find !== undefined && replace !== undefined) {
+      const result = applyTolerantFindReplace(current, find, replace);
+      if (result.replacements === 0) {
+        return {
+          ok: false,
+          failure: CortexEditRepository.findMissed(
+            logger,
+            t,
+            current,
+            find,
+            path,
+          ),
+        };
+      }
+      if (result.tolerant) {
+        logger.info(
+          "[Cortex] Edit matched after whitespace/quote normalization",
+          {
+            findChars: find.length,
+          },
+        );
+      }
+      return {
+        ok: true,
+        content: result.content,
+        replacements: result.replacements,
+      };
+    }
+    // Strategy 2: Line range replace
+    if (
+      startLine !== undefined &&
+      endLine !== undefined &&
+      newContent !== undefined
+    ) {
+      const lineCount = current.split("\n").length;
+      if (startLine > lineCount || endLine > lineCount) {
+        return {
+          ok: false,
+          failure: fail({
+            message: t("patch.errors.lineRangeOutOfBounds", {
+              startLine,
+              endLine,
+              lineCount,
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+        };
+      }
+      return {
+        ok: true,
+        content: applyLineReplace(current, startLine, endLine, newContent),
+        replacements: 1,
+      };
+    }
+    return {
+      ok: false,
+      failure: fail({
+        message: t("patch.errors.missingEditStrategy", {
+          writeTool: CORTEX_WRITE_ALIAS,
+          provided: listProvidedEditParams(t, {
+            find,
+            replace,
+            startLine,
+            endLine,
+            newContent,
+          }),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    };
   }
 
   static async editFile({
@@ -296,71 +396,71 @@ export class CortexEditRepository {
       });
     }
 
-    const before = node.content ?? "";
-    let content = before;
-    let replacements = 0;
-
-    // Strategy 1: Find and replace
-    if (find !== undefined && replace !== undefined) {
-      const result = applyTolerantFindReplace(content, find, replace);
-      if (result.replacements === 0) {
-        return CortexEditRepository.findMissed(logger, t, content, find, path);
-      }
-      if (result.tolerant) {
-        logger.info(
-          "[Cortex] Edit matched after whitespace/quote normalization",
-          {
-            findChars: find.length,
-          },
-        );
-      }
-      content = result.content;
-      replacements = result.replacements;
-    }
-    // Strategy 2: Line range replace
-    else if (
-      startLine !== undefined &&
-      endLine !== undefined &&
-      newContent !== undefined
-    ) {
-      const lineCount = content.split("\n").length;
-      if (startLine > lineCount || endLine > lineCount) {
-        return fail({
-          message: t("patch.errors.lineRangeOutOfBounds", {
-            startLine,
-            endLine,
-            lineCount,
-          }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
-      content = applyLineReplace(content, startLine, endLine, newContent);
-      replacements = 1;
-    } else {
-      return fail({
-        message: t("patch.errors.missingEditStrategy", {
-          writeTool: CORTEX_WRITE_ALIAS,
-          provided: listProvidedEditParams(t, {
-            find,
-            replace,
-            startLine,
-            endLine,
-            newContent,
-          }),
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    // Read, edit and write under a row lock: parallel edits of one file in
+    // one step (prod 2026-12-19 AYqn: 7 cortex-edits on one file within
+    // 200 ms) each read the same content and the last write dropped the
+    // others' changes. Now each applies to the content its predecessor wrote.
+    const applyEdit = (current: string): CortexEditApplied =>
+      CortexEditRepository.applyEditStrategy({
+        current,
+        find,
+        replace,
+        startLine,
+        endLine,
+        newContent,
+        path,
+        logger,
+        t,
       });
-    }
 
-    const { frontmatter } = parseFrontmatter(content);
-    const size = Buffer.byteLength(content, "utf8");
     const now = new Date();
-
+    let edited:
+      | {
+          ok: true;
+          before: string;
+          content: string;
+          replacements: number;
+          size: number;
+        }
+      | { ok: false; failure: ErrorResponseType };
     try {
-      await db
-        .update(cortexNodes)
-        .set({ content, size, frontmatter, updatedAt: now })
-        .where(and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)));
+      edited = await serializeCortexPath(userId, path, () =>
+        db.transaction(async (tx) => {
+          const [locked] = await tx
+            .select({ content: cortexNodes.content })
+            .from(cortexNodes)
+            .where(
+              and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)),
+            )
+            .limit(1)
+            .for("update");
+          const current = locked?.content ?? node.content ?? "";
+          const applied = applyEdit(current);
+          if (!applied.ok) {
+            return applied;
+          }
+          const { frontmatter } = parseFrontmatter(applied.content);
+          const size = Buffer.byteLength(applied.content, "utf8");
+          await tx
+            .update(cortexNodes)
+            .set({
+              content: applied.content,
+              size,
+              frontmatter,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)),
+            );
+          return {
+            ok: true as const,
+            before: current,
+            content: applied.content,
+            replacements: applied.replacements,
+            size,
+          };
+        }),
+      );
     } catch (error) {
       logger.error(`Cortex edit failed: ${path}`, parseError(error));
       return fail({
@@ -368,6 +468,10 @@ export class CortexEditRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+    if (!edited.ok) {
+      return edited.failure;
+    }
+    const { before, content, replacements, size } = edited;
 
     logger.info(`Cortex edit: ${path} (${replacements} replacements)`);
 
@@ -545,86 +649,60 @@ export class CortexEditRepository {
       });
     }
 
-    // Read current content via virtual mount
+    // Read, edit and write back via the mount, one edit of this file at a
+    // time (parallel edits in one step lost each other's changes).
     const { resolveVirtualRead, resolveVirtualWrite } =
       await import("../mounts/resolver");
-    const current = await resolveVirtualRead(
-      userId,
-      path,
-      mountPrefix,
-      !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
-      locale,
-    );
-    if (!current) {
+    const outcome = await serializeCortexPath(userId, path, async () => {
+      const current = await resolveVirtualRead(
+        userId,
+        path,
+        mountPrefix,
+        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+        locale,
+      );
+      if (!current) {
+        return { kind: "missing" as const };
+      }
+      const applied = CortexEditRepository.applyEditStrategy({
+        current: current.content,
+        find,
+        replace,
+        startLine,
+        endLine,
+        newContent,
+        path,
+        logger,
+        t,
+      });
+      if (!applied.ok) {
+        return { kind: "refused" as const, failure: applied.failure };
+      }
+      const written = await resolveVirtualWrite(
+        { userId, user, locale, logger, toolExecutionContext },
+        path,
+        applied.content,
+        mountPrefix,
+      );
+      return {
+        kind: "edited" as const,
+        before: current.content,
+        content: applied.content,
+        replacements: applied.replacements,
+        writeResult: written,
+      };
+    });
+    if (outcome.kind === "missing") {
       return CortexEditRepository.notFound(
         logger,
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );
     }
-
-    let content = current.content;
-    let replacements = 0;
-
-    // Strategy 1: Find and replace
-    if (find !== undefined && replace !== undefined) {
-      const result = applyTolerantFindReplace(content, find, replace);
-      if (result.replacements === 0) {
-        return CortexEditRepository.findMissed(logger, t, content, find, path);
-      }
-      if (result.tolerant) {
-        logger.info(
-          "[Cortex] Edit matched after whitespace/quote normalization",
-          {
-            findChars: find.length,
-          },
-        );
-      }
-      content = result.content;
-      replacements = result.replacements;
+    if (outcome.kind === "refused") {
+      return outcome.failure;
     }
-    // Strategy 2: Line range replace
-    else if (
-      startLine !== undefined &&
-      endLine !== undefined &&
-      newContent !== undefined
-    ) {
-      const lineCount = content.split("\n").length;
-      if (startLine > lineCount || endLine > lineCount) {
-        return fail({
-          message: t("patch.errors.lineRangeOutOfBounds", {
-            startLine,
-            endLine,
-            lineCount,
-          }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
-      content = applyLineReplace(content, startLine, endLine, newContent);
-      replacements = 1;
-    } else {
-      return fail({
-        message: t("patch.errors.missingEditStrategy", {
-          writeTool: CORTEX_WRITE_ALIAS,
-          provided: listProvidedEditParams(t, {
-            find,
-            replace,
-            startLine,
-            endLine,
-            newContent,
-          }),
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
-    }
-
-    // Write back via virtual mount
-    const writeResult = await resolveVirtualWrite(
-      { userId, user, locale, logger, toolExecutionContext },
-      path,
-      content,
-      mountPrefix,
-    );
+    const { before, content, replacements, writeResult } = outcome;
 
     if (!writeResult) {
       return fail({
@@ -639,7 +717,7 @@ export class CortexEditRepository {
     const revisionId = await recordCortexRevision({
       userId,
       path,
-      before: current.content,
+      before,
       after: content,
       source: cortexRevisionSource({ toolExecutionContext, platform }),
       operation: CortexRevisionOperation.EDIT,
@@ -652,7 +730,7 @@ export class CortexEditRepository {
       replacements,
       updatedAt: new Date(),
       revisionId,
-      diff: buildCortexDiff(current.content, content),
+      diff: buildCortexDiff(before, content),
     });
   }
 

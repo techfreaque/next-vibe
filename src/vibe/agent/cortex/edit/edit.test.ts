@@ -304,4 +304,38 @@ describe("Cortex Edit E2E", () => {
     expect(row.frontmatter.status).toBe("open");
     expect(row.frontmatter.priority).toBe(3);
   });
+  it("parallel edits of one file all apply on the latest content", async () => {
+    const path = `${TEST_PREFIX}/parallel-edits.md`;
+    const markers = ["A1", "B2", "C3", "D4", "E5", "F6", "G7"];
+    await writeFile(
+      path,
+      markers.map((marker) => `line ${marker} old`).join("\n"),
+    );
+
+    const results = await Promise.all(
+      markers.map((marker) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: editEndpoint.PATCH,
+          data: {
+            path,
+            find: `line ${marker} old`,
+            replace: `line ${marker} new`,
+          },
+          user,
+        }),
+      ),
+    );
+    for (const res of results) {
+      expect(
+        res.success,
+        `edit failed: ${res.success ? "" : res.message}`,
+      ).toBe(true);
+    }
+
+    const content = await readContent(path);
+    expect(content).toBe(
+      markers.map((marker) => `line ${marker} new`).join("\n"),
+    );
+  });
 });
