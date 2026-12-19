@@ -30,6 +30,10 @@
  *     level so validation, the executor and the loop see the same control.
  *  8. A rename-thread call without the outer target, with target and title
  *     nested below the description, gets its envelope back.
+ *  9. A run_code call whose `input` is the code itself as plain text (or a
+ *     fenced code block) instead of `{ code }` becomes `{ code }`: the
+ *     target's only required field (deepseek-v4.1-flash on NanoGPT, prod
+ *     2026-12-19 msbEktNrJTEsqBY4, 24 occ, a 3,740-char script).
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
  * all) still produce the validation error the model learns from.
@@ -43,6 +47,10 @@ import {
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "next-vibe/agent/run-code/constants";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -161,6 +169,38 @@ function parseWrappedInput(value: WidgetData): ArgsRecord | null {
     return parseRecordString(input) ?? parseTaggedRecord(input);
   }
   return isRecord(input) ? input : null;
+}
+
+const RUN_CODE_TARGETS: readonly string[] = [
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+  "python",
+];
+
+function isRunCodeTarget(target: WidgetData): boolean {
+  return (
+    typeof target === "string" &&
+    RUN_CODE_TARGETS.some(
+      (alias) => target === alias || target.endsWith(`__${alias}`),
+    )
+  );
+}
+
+/**
+ * The script a model sent as run_code's whole `input`: plain text or one
+ * fenced block. JSON-looking text stays a string (a broken object is a
+ * mistake the validation error explains, not code).
+ */
+function plainTextCode(value: string): string | null {
+  const trimmed = value.trim();
+  const fenced = /^```[A-Za-z0-9_+-]*[ \t]*\r?\n([\s\S]*?)\r?\n?```$/.exec(
+    trimmed,
+  )?.[1];
+  const code = fenced ?? trimmed;
+  if (code.trim().length === 0 || /^[{[]/.test(code.trim())) {
+    return null;
+  }
+  return code;
 }
 
 /** Targets without an `input` field of their own. */
@@ -294,6 +334,14 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     const decoded = parseWrappedInput(encodedInput);
     if (decoded) {
       out = { ...out, input: decoded };
+    } else if (
+      typeof encodedInput === "string" &&
+      isRunCodeTarget(out["toolName"])
+    ) {
+      const code = plainTextCode(encodedInput);
+      if (code !== null) {
+        out = { ...out, input: { code } };
+      }
     }
   }
 

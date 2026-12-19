@@ -44,6 +44,35 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("wraps run_code code sent as the plain-text input (prod 2026-12-19 msbEktNrJTEsqBY4)", () => {
+    const script = "import math\nprint(math.sqrt(2))\n";
+    expect(
+      normalizeExecuteToolArgs({ toolName: "run_code", input: script }),
+    ).toEqual({ toolName: "run_code", input: { code: script.trim() } });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "remote__run-code",
+        input: "```python\nprint(1)\n```",
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      toolName: "remote__run-code",
+      input: { code: "print(1)" },
+      callbackMode: "wait",
+    });
+    // A JSON-encoded object still decodes as before.
+    expect(
+      normalizeExecuteToolArgs({ toolName: "run_code", input: '{"code":"print(2)"}' }),
+    ).toEqual({ toolName: "run_code", input: { code: "print(2)" } });
+    // Broken JSON and other targets stay for the validation error.
+    expect(
+      normalizeExecuteToolArgs({ toolName: "run_code", input: '{"code": "print(' }),
+    ).toEqual({ toolName: "run_code", input: '{"code": "print(' });
+    expect(
+      normalizeExecuteToolArgs({ toolName: "rename-thread", input: "a title" }),
+    ).toEqual({ toolName: "rename-thread", input: "a title" });
+  });
+
   it("repairs a duplicated inputinput wrapper key when unambiguous", () => {
     expect(
       normalizeExecuteToolArgs({
