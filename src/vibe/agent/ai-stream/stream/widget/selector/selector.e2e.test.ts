@@ -14,13 +14,22 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import { type E2EFixtures, useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { isOnTop } from "next-vibe/tooling/testing/e2e/visibility";
+import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
+import { z } from "zod";
 
 import { scopedTranslation as consentT } from "../../../../models/uncensored-consent/i18n";
 import { scopedTranslation as skillT } from "../../../../skills/[id]/i18n";
+import { COMPANION_SKILLS } from "../../../../skills/config";
+import { chatFavorites } from "../../../../skills/favorites/db";
 import { scopedTranslation as favoritesT } from "../../../../skills/favorites/i18n";
 import { chatModelDefinitions, ChatModelId } from "../../../models";
 import { TOUR_DATA_ATTRS } from "../chat-ui/data-attrs";
@@ -81,6 +90,59 @@ describe("E2E: chat selector + empty state", () => {
       expect(
         await page.locator('[data-favorite-row] [aria-current="true"]').count(),
       ).toBe(1);
+    },
+  );
+
+  e2e.it(
+    "a signed-in first run seeds the companion in one batch request",
+    async ({ page, gotoReady, loginAs, uniqueEmail, cleanup }) => {
+      const account = await createTestUser(
+        uniqueEmail("onboarding-batch"),
+        "Onboarding batch tester",
+      );
+      if (!account.success) {
+        throw new Error(account.message);
+      }
+      const { user } = account.data;
+      cleanup(async () => {
+        await db.delete(chatFavorites).where(eq(chatFavorites.userId, user.id));
+        await deleteTestUser(user.id);
+      });
+      await loginAs(user);
+      const batches: string[] = [];
+      let singleCreates = 0;
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (request.method() !== "POST") {
+          return;
+        }
+        if (url.pathname.endsWith("/vibe/agent/skills/favorites/create-batch")) {
+          batches.push(request.postData() ?? "");
+        } else if (
+          url.pathname.endsWith("/vibe/agent/skills/favorites/create")
+        ) {
+          singleCreates += 1;
+        }
+      });
+
+      await openChat(page, gotoReady);
+      const setup = page.getByTestId("selector-setup");
+      await setup.waitFor();
+      await setup.getByTestId("selector-setup-start").click();
+      await page.locator("[data-favorite-row]").first().waitFor();
+
+      const companion = COMPANION_SKILLS[0];
+      expect(batches).toHaveLength(1);
+      const sent = z
+        .object({ favorites: z.array(z.object({ skillId: z.string() })) })
+        .parse(JSON.parse(batches[0] ?? "{}"));
+      expect(sent.favorites).toHaveLength(companion?.variants.length ?? 0);
+      expect(singleCreates).toBe(0);
+      const stored = await db
+        .select({ id: chatFavorites.id })
+        .from(chatFavorites)
+        .where(eq(chatFavorites.userId, user.id));
+      expect(stored).toHaveLength(companion?.variants.length ?? 0);
     },
   );
 

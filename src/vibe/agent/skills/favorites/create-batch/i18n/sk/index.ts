@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "Tieto obľúbené sa zmenili. Obnov stránku a skús to znova",
       },
     },
+    widget: {
+      submit: "Pridať obľúbené",
+      summary: "Pridané: {{created}}, nepridané: {{failed}}",
+      created: "Pridané",
+      failed: "Nepridané",
+    },
     success: {
       title: "Obľúbené pridané",
       description: "Tvoje obľúbené sú pripravené vo výbere",

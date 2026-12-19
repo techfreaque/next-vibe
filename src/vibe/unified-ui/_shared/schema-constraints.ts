@@ -94,6 +94,20 @@ export type ArrayWidgetSchema<TItem extends z.ZodTypeAny = z.ZodTypeAny> =
   | z.ZodNullable<z.ZodOptional<z.ZodArray<TItem>>>;
 
 /**
+ * JSON field: a JSON string, or a structured array/object/record the field
+ * edits as JSON text and submits parsed (see json-field usesStructuredInput).
+ */
+export type JsonWidgetSchema =
+  | StringWidgetSchema
+  | ArrayWidgetSchema
+  | z.ZodObject<z.ZodRawShape>
+  | z.ZodOptional<z.ZodObject<z.ZodRawShape>>
+  | z.ZodNullable<z.ZodObject<z.ZodRawShape>>
+  | z.ZodRecord
+  | z.ZodOptional<z.ZodRecord>
+  | z.ZodNullable<z.ZodRecord>;
+
+/**
  * Enum widgets: Select, Badge, FilterPills
  */
 export type EnumWidgetSchema =

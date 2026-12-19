@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "Questi preferiti sono cambiati. Ricarica e riprova",
       },
     },
+    widget: {
+      submit: "Aggiungi preferiti",
+      summary: "{{created}} aggiunti, {{failed}} non aggiunti",
+      created: "Aggiunti",
+      failed: "Non aggiunti",
+    },
     success: {
       title: "Preferiti aggiunti",
       description: "I tuoi preferiti sono pronti nel selettore",

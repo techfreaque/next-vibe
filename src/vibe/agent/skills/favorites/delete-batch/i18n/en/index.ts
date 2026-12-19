@@ -48,6 +48,9 @@ export const translations = {
         description: "These favorites changed. Please refresh and try again",
       },
     },
+    widget: {
+      submit: "Remove favorites",
+    },
     success: {
       title: "Favorites Removed",
       description: "The selected favorites have been removed",

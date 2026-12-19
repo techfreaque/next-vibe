@@ -14,7 +14,7 @@ import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-
 import { type WidgetData, WidgetDataSchema } from "../../../../core/utils/json";
 import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
-import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
+import type { JsonWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
 import {
   useWidgetContext,
@@ -68,7 +68,7 @@ export function JsonFieldWidget<
   TKey extends (TEndpoint extends CreateApiEndpointAny
     ? TEndpoint["scopedTranslation"]["ScopedTranslationKey"]
     : never),
-  TSchema extends StringWidgetSchema,
+  TSchema extends JsonWidgetSchema,
   TUsage extends FieldUsageConfig,
 >({
   field,

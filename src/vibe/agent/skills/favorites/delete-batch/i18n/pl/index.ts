@@ -51,6 +51,9 @@ export const translations: typeof enTranslations = {
           "Te ulubione się zmieniły. Odśwież stronę i spróbuj ponownie",
       },
     },
+    widget: {
+      submit: "Usuń ulubione",
+    },
     success: {
       title: "Ulubione usunięte",
       description: "Wybrane ulubione zostały usunięte",

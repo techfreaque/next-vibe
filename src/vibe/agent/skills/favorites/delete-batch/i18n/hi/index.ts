@@ -50,6 +50,9 @@ export const translations: typeof enTranslations = {
         description: "ये पसंदीदा बदल गए हैं। रीफ़्रेश करें और दोबारा कोशिश करें",
       },
     },
+    widget: {
+      submit: "पसंदीदा हटाएं",
+    },
     success: {
       title: "पसंदीदा हटा दिए",
       description: "चुने हुए पसंदीदा हटा दिए गए हैं",

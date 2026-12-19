@@ -11,13 +11,13 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  objectField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -30,6 +30,10 @@ import { scopedTranslation } from "./i18n";
  * Batch-Delete Favorites Endpoint (POST)
  * Remove multiple favorites by id in one call.
  */
+const FavoritesDeleteBatchWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.FavoritesDeleteBatchWidget })),
+);
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
@@ -47,14 +51,13 @@ const { POST } = createEndpoint({
 
   aliases: [FAVORITES_DELETE_BATCH_ALIAS],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
-    usage: { request: "data", response: true },
+  fields: customWidgetObject({
+    render: FavoritesDeleteBatchWidget,
+    usage: { request: "data", response: true } as const,
     children: {
       ids: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.TEXT_ARRAY,
         label: "post.ids.label" as const,
         schema: z.array(z.string()).min(1),
       }),

@@ -55,8 +55,11 @@ export const translations: typeof enTranslations = {
           "Questi preferiti sono cambiati. Si prega di rinfrescare e riprovare",
       },
     },
+    widget: {
+      submit: "Rimuovi preferiti",
+    },
     success: {
-      title: "Rimuovi i preferiti",
+      title: "Preferiti rimossi",
       description: "I preferiti selezionati sono stati rimossi",
     },
   },

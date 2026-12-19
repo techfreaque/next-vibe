@@ -55,6 +55,12 @@ export const translations: typeof enTranslations = {
           "Diese Favoriten haben sich geändert. Lade neu und versuche es erneut",
       },
     },
+    widget: {
+      submit: "Favoriten hinzufügen",
+      summary: "{{created}} hinzugefügt, {{failed}} nicht hinzugefügt",
+      created: "Hinzugefügt",
+      failed: "Nicht hinzugefügt",
+    },
     success: {
       title: "Favoriten hinzugefügt",
       description: "Deine Favoriten stehen in der Auswahl bereit",

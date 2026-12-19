@@ -11,13 +11,13 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  objectField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -29,6 +29,10 @@ import { scopedTranslation } from "./i18n";
 
 /** Upper bound of one batch: every variant of every built-in skill fits. */
 export const FAVORITES_CREATE_BATCH_MAX = 200;
+
+const FavoritesCreateBatchWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.FavoritesCreateBatchWidget })),
+);
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -47,10 +51,9 @@ const { POST } = createEndpoint({
 
   aliases: [FAVORITES_CREATE_BATCH_ALIAS],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
-    usage: { request: "data", response: true },
+  fields: customWidgetObject({
+    render: FavoritesCreateBatchWidget,
+    usage: { request: "data", response: true } as const,
     children: {
       favorites: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

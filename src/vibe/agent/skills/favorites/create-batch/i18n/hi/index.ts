@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "ये पसंदीदा बदल गए। रीफ़्रेश करके फिर कोशिश करें",
       },
     },
+    widget: {
+      submit: "पसंदीदा जोड़ें",
+      summary: "{{created}} जोड़े गए, {{failed}} नहीं जुड़े",
+      created: "जोड़े गए",
+      failed: "नहीं जुड़े",
+    },
     success: {
       title: "पसंदीदा जुड़ गए",
       description: "आपके पसंदीदा सेलेक्टर में तैयार हैं",

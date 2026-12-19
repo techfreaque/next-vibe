@@ -50,6 +50,12 @@ export const translations = {
         description: "These favorites changed. Refresh and try again",
       },
     },
+    widget: {
+      submit: "Add favorites",
+      summary: "{{created}} added, {{failed}} not added",
+      created: "Added",
+      failed: "Not added",
+    },
     success: {
       title: "Favorites Added",
       description: "Your favorites are ready in the selector",

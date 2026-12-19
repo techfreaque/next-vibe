@@ -50,6 +50,9 @@ export const translations: typeof enTranslations = {
         description: "Favorit ini sudah berubah. Muat ulang, lalu coba lagi",
       },
     },
+    widget: {
+      submit: "Hapus favorit",
+    },
     success: {
       title: "Favorit dihapus",
       description: "Favorit yang dipilih sudah dihapus",

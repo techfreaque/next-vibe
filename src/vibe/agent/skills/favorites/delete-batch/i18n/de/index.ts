@@ -54,6 +54,9 @@ export const translations: typeof enTranslations = {
           "Diese Favoriten haben sich geändert. Bitte lade die Seite neu und versuche es erneut",
       },
     },
+    widget: {
+      submit: "Favoriten entfernen",
+    },
     success: {
       title: "Favoriten entfernt",
       description: "Die ausgewählten Favoriten wurden entfernt",

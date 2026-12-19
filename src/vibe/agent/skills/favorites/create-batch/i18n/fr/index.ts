@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "Ces favoris ont changé. Recharge et réessaie",
       },
     },
+    widget: {
+      submit: "Ajouter les favoris",
+      summary: "{{created}} ajoutés, {{failed}} non ajoutés",
+      created: "Ajoutés",
+      failed: "Non ajoutés",
+    },
     success: {
       title: "Favoris ajoutés",
       description: "Tes favoris t'attendent dans le sélecteur",

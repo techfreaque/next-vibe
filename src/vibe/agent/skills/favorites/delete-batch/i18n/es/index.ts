@@ -54,6 +54,9 @@ export const translations: typeof enTranslations = {
           "Estos favoritos cambiaron. Por favor, refresca y prueba de nuevo",
       },
     },
+    widget: {
+      submit: "Quitar favoritos",
+    },
     success: {
       title: "Favoritos Quitados",
       description: "Los favoritos seleccionados han sido eliminados",

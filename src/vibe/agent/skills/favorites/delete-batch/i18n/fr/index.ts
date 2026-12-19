@@ -50,6 +50,9 @@ export const translations: typeof enTranslations = {
         description: "Ces favoris ont changé. Actualisez et réessayez",
       },
     },
+    widget: {
+      submit: "Retirer les favoris",
+    },
     success: {
       title: "Favoris retirés",
       description: "Les favoris sélectionnés ont été retirés",

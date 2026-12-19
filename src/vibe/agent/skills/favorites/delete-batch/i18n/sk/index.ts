@@ -53,6 +53,9 @@ export const translations: typeof enTranslations = {
           "Tieto konfigurácie sa zmenili. Obnov stránku a skús to znova.",
       },
     },
+    widget: {
+      submit: "Odstrániť obľúbené",
+    },
     success: {
       title: "Obľúbené konfigurácie odstránené",
       description: "Vybrané konfigurácie sa odstránili.",

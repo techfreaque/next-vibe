@@ -4,7 +4,7 @@
  */
 
 import type { FieldDataType } from "../../../../core/definition/enums";
-import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
+import type { JsonWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
 import type { BaseFormFieldWidgetConfig } from "../_shared/types";
 
@@ -13,7 +13,7 @@ import type { BaseFormFieldWidgetConfig } from "../_shared/types";
  */
 export interface JsonFieldWidgetConfig<
   out TKey extends string,
-  TSchema extends StringWidgetSchema,
+  TSchema extends JsonWidgetSchema,
   TUsage extends FieldUsageConfig,
 > extends BaseFormFieldWidgetConfig<TKey, TUsage, "primitive", TSchema> {
   fieldType: FieldDataType.JSON;

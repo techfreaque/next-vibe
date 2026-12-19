@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "Te ulubione się zmieniły. Odśwież i spróbuj ponownie",
       },
     },
+    widget: {
+      submit: "Dodaj ulubione",
+      summary: "Dodano: {{created}}, nie dodano: {{failed}}",
+      created: "Dodane",
+      failed: "Niedodane",
+    },
     success: {
       title: "Ulubione dodane",
       description: "Twoje ulubione czekają w selektorze",

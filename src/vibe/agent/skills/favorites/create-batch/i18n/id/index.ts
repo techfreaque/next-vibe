@@ -52,6 +52,12 @@ export const translations: typeof enTranslations = {
         description: "Favorit ini sudah berubah. Muat ulang lalu coba lagi",
       },
     },
+    widget: {
+      submit: "Tambahkan favorit",
+      summary: "{{created}} ditambahkan, {{failed}} gagal ditambahkan",
+      created: "Ditambahkan",
+      failed: "Gagal ditambahkan",
+    },
     success: {
       title: "Favorit ditambahkan",
       description: "Favoritmu siap di pemilih",
