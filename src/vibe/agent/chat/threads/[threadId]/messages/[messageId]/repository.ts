@@ -28,6 +28,10 @@ import {
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  createSharedExpiryStore,
+  realtimeRedisKv,
+} from "next-vibe/realtime/shared-expiry-store";
 
 import { recallSendRefusal } from "../../../../../ai-stream/stream/send-answer";
 import {
@@ -66,15 +70,28 @@ import type { MessageByIdT } from "./i18n";
  * Message Repository Implementation
  */
 /**
- * Message ids this node deleted lately (id -> deletedAt). A delete that finds
- * no row says whether this node removed it moments ago (a second tap, a
- * second tab) or never held it (prod 2026-12-18 11:19 D5xAQp8MUuccivAl).
+ * Message ids deleted lately (id -> deletedAt). A delete that finds no row
+ * says whether we removed it moments ago (a second tap, a second tab, a
+ * browser resend of a delete whose answer was lost) or never held it (prod
+ * 2026-12-18 11:19 D5xAQp8MUuccivAl). Kept on every node through the shared
+ * expiry store: a resend can land on the other HA node (prod
+ * axGk0x5ADZWw_eIa 12-19: a delete lost after 14 s), and this process's copy
+ * answers first.
  */
 const recentMessageDeletes = new Map<string, number>();
+const sharedMessageDeletes = createSharedExpiryStore(
+  "chat:message-deleted:",
+  realtimeRedisKv,
+);
 const RECENT_DELETE_WINDOW_MS = 15 * 60_000;
 const RECENT_DELETE_LIMIT = 2_000;
 
 export function rememberMessageDelete(messageId: string, now: number): void {
+  void sharedMessageDeletes.record(
+    messageId,
+    now + RECENT_DELETE_WINDOW_MS,
+    now,
+  );
   recentMessageDeletes.delete(messageId);
   recentMessageDeletes.set(messageId, now);
   for (const [id, deletedAt] of recentMessageDeletes) {
@@ -88,14 +105,18 @@ export function rememberMessageDelete(messageId: string, now: number): void {
   }
 }
 
-export function messageDeletedAgoMs(
+export async function messageDeletedAgoMs(
   messageId: string,
   now: number,
-): number | null {
+): Promise<number | null> {
   const deletedAt = recentMessageDeletes.get(messageId);
-  return deletedAt !== undefined && now - deletedAt <= RECENT_DELETE_WINDOW_MS
-    ? now - deletedAt
-    : null;
+  if (deletedAt !== undefined && now - deletedAt <= RECENT_DELETE_WINDOW_MS) {
+    return now - deletedAt;
+  }
+  const until = await sharedMessageDeletes.until(messageId, now);
+  return until === undefined
+    ? null
+    : Math.max(0, now - (until - RECENT_DELETE_WINDOW_MS));
 }
 
 /** The id a user-scoped channel is keyed by: the account, else the lead. */
@@ -531,7 +552,7 @@ export class MessageRepository {
           threadStreamingState: thread.streamingState,
           threadHasStreamingRun: thread.streamingRunId !== null,
           threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
-          deletedOnThisNodeAgoMs: messageDeletedAgoMs(
+          deletedAgoMs: await messageDeletedAgoMs(
             urlPathParams.messageId,
             Date.now(),
           ),
@@ -558,11 +579,8 @@ export class MessageRepository {
           markHttpRefusalReported(refusal);
           return refusal;
         }
-        if (
-          elsewhere === undefined &&
-          deleteEvidence.deletedOnThisNodeAgoMs !== null
-        ) {
-          // This node deleted this exact row moments ago (prod
+        if (elsewhere === undefined && deleteEvidence.deletedAgoMs !== null) {
+          // We deleted this exact row moments ago, on either node (prod
           // jtBPthbbvud1IgfV 2026-12-19: two more deletes 2.5 s and 17.5 s
           // after the one that removed it, from a view that still showed
           // it). The user's delete is done; the client drops its stale row

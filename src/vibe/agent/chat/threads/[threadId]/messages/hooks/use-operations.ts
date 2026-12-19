@@ -236,16 +236,24 @@ export function useMessageOperations(
   const retryCredits = useCallback((): void => {
     refetchCredits?.();
   }, [refetchCredits]);
+  // Both are safe to send twice, so any network loss is resent (prod
+  // axGk0x5ADZWw_eIa 12-19: a delete lost after 14 s was dropped). A repeated
+  // delete is answered 404 and the row is dropped below; every node knows
+  // the delete (rememberMessageDelete). A vote sends its target, not a toggle.
   const { mutateAsync: deleteMutateAsync } = useApiMutation(
     messageIdDefinitions.DELETE,
     logger,
     user,
+    { retryPreRequestTransport: { idempotent: true } },
   );
   const { mutateAsync: voteMutateAsync } = useApiMutation(
     voteDefinitions.POST,
     logger,
     user,
-    voteDefinitions.POST.options?.mutationOptions,
+    {
+      ...voteDefinitions.POST.options?.mutationOptions,
+      retryPreRequestTransport: { idempotent: true },
+    },
   );
 
   // Keep a ref to deps so async callbacks always use the latest values.

@@ -10,6 +10,7 @@ import {
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { createSharedExpiryStore } from "next-vibe/realtime/shared-expiry-store";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ThreadStreamingState } from "../../../../enum";
@@ -34,6 +35,30 @@ const where = (): { limit: typeof limit } => ({ limit });
 const from = (): { where: typeof where } => ({ where });
 const select = (): { from: typeof from } => ({ from });
 void mock.module("next-vibe/database", () => ({ db: { select } }));
+// Redis as both HA nodes see it: a delete one node made is read by the other.
+const sharedKv = new Map<string, string>();
+const realCreateSharedExpiryStore = createSharedExpiryStore;
+void mock.module("next-vibe/realtime/shared-expiry-store", () => ({
+  createSharedExpiryStore: realCreateSharedExpiryStore,
+  realtimeRedisKv: () => ({
+    get: (key: string) => Promise.resolve(sharedKv.get(key) ?? null),
+    setWithTtl: (key: string, value: string) => {
+      sharedKv.set(key, value);
+      return Promise.resolve();
+    },
+    setIfAbsent: (key: string, value: string) => {
+      const created = !sharedKv.has(key);
+      if (created) {
+        sharedKv.set(key, value);
+      }
+      return Promise.resolve(created);
+    },
+    delete: (key: string) => {
+      sharedKv.delete(key);
+      return Promise.resolve();
+    },
+  }),
+}));
 const checkPermission = mock(() => Promise.resolve(false));
 void mock.module("../../../../permissions/permissions", () => ({
   canDeleteMessage: checkPermission,
@@ -165,7 +190,7 @@ it("distinguishes a missing thread from a missing message during delete", async 
           threadStreamingState: ThreadStreamingState.IDLE,
           threadHasStreamingRun: false,
           threadUpdatedAgeMs: expect.any(Number),
-          deletedOnThisNodeAgoMs: null,
+          deletedAgoMs: null,
           reportedPageBuildId: null,
         },
       },
@@ -173,20 +198,29 @@ it("distinguishes a missing thread from a missing message during delete", async 
   ]);
 });
 
-it("remembers which messages this node deleted lately (prod D5xAQp8MUuccivAl)", async () => {
+it("remembers which messages were deleted lately (prod D5xAQp8MUuccivAl)", async () => {
   const { messageDeletedAgoMs, rememberMessageDelete } = await import(
     "./repository"
   );
   const id = crypto.randomUUID();
   const now = 1_797_600_000_000;
-  expect(messageDeletedAgoMs(id, now)).toBeNull();
+  expect(await messageDeletedAgoMs(id, now)).toBeNull();
   rememberMessageDelete(id, now);
-  expect(messageDeletedAgoMs(id, now + 54_000)).toBe(54_000);
+  expect(await messageDeletedAgoMs(id, now + 54_000)).toBe(54_000);
   // Past the window the id is no longer evidence of a repeated delete.
-  expect(messageDeletedAgoMs(id, now + 16 * 60_000)).toBeNull();
+  expect(await messageDeletedAgoMs(id, now + 16 * 60_000)).toBeNull();
 });
 
-it("answers a repeat delete of a row this node just deleted as an outcome (prod jtBPthbbvud1IgfV)", async () => {
+it("knows a delete the other node made (prod axGk0x5ADZWw_eIa: a resend after a lost answer)", async () => {
+  const { messageDeletedAgoMs } = await import("./repository");
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  // The other node deleted it 30 s ago and recorded it for 15 minutes.
+  sharedKv.set(`chat:message-deleted:${id}`, String(now - 30_000 + 15 * 60_000));
+  expect(await messageDeletedAgoMs(id, now)).toBe(30_000);
+});
+
+it("answers a repeat delete of a row just deleted as an outcome (prod jtBPthbbvud1IgfV)", async () => {
   const { MessageRepository, rememberMessageDelete } = await import(
     "./repository"
   );
@@ -231,7 +265,7 @@ it("answers a repeat delete of a row this node just deleted as an outcome (prod 
       operation: "delete-message",
       deleteEvidence: expect.objectContaining({
         messageInOtherThread: false,
-        deletedOnThisNodeAgoMs: expect.any(Number),
+        deletedAgoMs: expect.any(Number),
       }),
     }),
   );
