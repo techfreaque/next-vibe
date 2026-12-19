@@ -1562,6 +1562,7 @@ function logWiredProviderStep(sample: {
   model?: ChatModelId;
   sdkProviderMs: number;
   firstByteMs: number;
+  firstWireKind?: "reasoning" | "text";
   longestReadWaitMs?: number;
   toolInputEvents: number;
   chars: { text: number; reasoning: number; toolInput: number };
@@ -1582,7 +1583,7 @@ function logWiredProviderStep(sample: {
     now = sample.firstByteMs;
     attempt?.headers(200, "req_fixture");
     attempt?.observeRead(512, now, "chunk");
-    attempt?.wireOutput("reasoning");
+    attempt?.wireOutput(sample.firstWireKind ?? "reasoning");
     if (sample.longestReadWaitMs !== undefined) {
       const readStartedAt = now;
       now += sample.longestReadWaitMs;
@@ -2290,3 +2291,32 @@ it.each([
     }
   },
 );
+
+it("names text we held back as our slow phase, not the vendor's first output", () => {
+  // Prod 2026-12-19 4P9fw0YC: Uncensored LM sent text 3.7 s after the
+  // request; the turn showed it at 34.8 s and blamed uncensored-ai.
+  const { warn } = logWiredProviderStep({
+    provider: "uncensored-ai",
+    model: ChatModelId.UNCENSORED_LM_V1_2,
+    sdkProviderMs: 40_893,
+    firstByteMs: 3_719,
+    firstWireKind: "text",
+    toolInputEvents: 0,
+    chars: { text: 1_141, reasoning: 0, toolInput: 0 },
+    completion: {
+      finishReason: "stop",
+      outputTokens: 1_112,
+      reasoningTokens: 0,
+      firstOutputMs: 34_765,
+      longestOutputGapMs: 1_071,
+    },
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "held-output" }),
+  );
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: uncensored-ai",
+    expect.anything(),
+  );
+});

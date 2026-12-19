@@ -2273,14 +2273,37 @@ export class TurnTiming {
             step.sdkProviderMs,
           );
         }
+        // The SDK's first output is after our own stream processing. When
+        // the single request's first output is on the wire, the time between
+        // the two is ours: text held back while it could still become a
+        // prompt-format tool call or an echoed tool result. Prod 2026-12-19
+        // 4P9fw0YC: Uncensored LM sent text 3.7 s after the request, the
+        // turn showed it 31 s later, and the warning blamed the vendor.
+        const singleWire =
+          timedStep?.attempts.length === 1 && timedStep.attempts[0]
+            ? this.providerWireOutput.get(timedStep.attempts[0])
+            : undefined;
+        const sdkFirstOutputAtMs =
+          completion?.firstOutputMs === undefined
+            ? undefined
+            : step.startedAtMs + completion.firstOutputMs;
+        const heldOutputMs =
+          singleWire?.first.kind === "text" && sdkFirstOutputAtMs !== undefined
+            ? Math.max(0, sdkFirstOutputAtMs - singleWire.first.receivedAtMs)
+            : 0;
+        const vendorFirstOutputMs =
+          completion?.firstOutputMs === undefined
+            ? undefined
+            : completion.firstOutputMs - heldOutputMs;
         consider(
           "provider-first-output",
-          completion?.firstOutputMs,
+          vendorFirstOutputMs,
           step.index,
           undefined,
           firstOutputThreshold,
-          completion?.firstOutputMs,
+          vendorFirstOutputMs,
         );
+        consider("held-output", heldOutputMs, step.index);
         consider(
           "provider-output-gap",
           outputGapMs,
