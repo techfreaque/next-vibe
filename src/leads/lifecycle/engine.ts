@@ -35,6 +35,7 @@ import {
 } from "next-vibe/database/error-diagnostics";
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
@@ -652,6 +653,42 @@ export async function advanceDue(opts: {
   return result;
 }
 
+/**
+ * Signup steps are due at fixed ages of the account (createdAt plus the
+ * delays so far). From step `from`, skip every step whose relevance has
+ * ended: the next step's due time has come, or for the last step its own
+ * delay has passed once more. Returns where to continue, or null when the
+ * current step still fits. Pure, unit tested.
+ */
+export function staleSignupSteps(
+  steps: readonly { delayHours: number }[],
+  from: number,
+  createdAtMs: number,
+  nowMs: number,
+): { nextStep: number; nextDueAtMs: number } | null {
+  const dueAt = (index: number): number =>
+    createdAtMs +
+    steps
+      .slice(0, index + 1)
+      .reduce((hours, item) => hours + item.delayHours, 0) *
+      HOUR_MS;
+  const relevantUntil = (index: number): number =>
+    index + 1 < steps.length
+      ? dueAt(index + 1)
+      : dueAt(index) + (steps[index]?.delayHours ?? 0) * HOUR_MS;
+  let next = from;
+  while (next < steps.length && nowMs >= relevantUntil(next)) {
+    next += 1;
+  }
+  if (next === from) {
+    return null;
+  }
+  return {
+    nextStep: next,
+    nextDueAtMs: next < steps.length ? dueAt(next) : nowMs,
+  };
+}
+
 async function signupExitReason(
   enrollment: LifecycleEnrollment,
 ): Promise<typeof LifecycleExitReasonValue | null> {
@@ -682,7 +719,7 @@ async function signupExitReason(
 }
 
 async function processEnrollment(
-  enrollment: LifecycleEnrollment,
+  stored: LifecycleEnrollment,
   snapshot: ContactSnapshot,
   blocked: boolean,
   opts: {
@@ -693,6 +730,7 @@ async function processEnrollment(
     checkDomain?: CheckLifecycleDomain;
   },
 ): Promise<keyof AdvanceResult> {
+  let enrollment = stored;
   const journey = LIFECYCLE_JOURNEYS[enrollment.journey];
   const signup = journey.key === LifecycleJourney.UNPAID_SIGNUP;
 
@@ -718,6 +756,52 @@ async function processEnrollment(
   if (cls.journey !== enrollment.journey) {
     await exitEnrollment(enrollment.id, LifecycleExitReason.INELIGIBLE);
     return "exited";
+  }
+  // 3b. A signup step is stale once the next step's own due time has come
+  // (day 1 on day 3, or day 1 and day 3 within hours after a backlog); the
+  // last step is stale once its own delay has passed again. Skip to the step
+  // that fits the account's age now (prod 2026-12-19: 1,247 signup steps
+  // overdue, oldest 5.5 h; sending them in order would have mailed many
+  // users twice in one day).
+  if (signup && snapshot.user) {
+    const skipped = staleSignupSteps(
+      journey.steps,
+      enrollment.nextStep,
+      snapshot.user.createdAt.getTime(),
+      opts.now.getTime(),
+    );
+    if (skipped) {
+      opts.logger.info(OperationalOutcome.LIFECYCLE_STALE_STEPS_SKIPPED, {
+        journey: enrollment.journey,
+        fromStep: enrollment.nextStep,
+        toStep: skipped.nextStep,
+        overdueMinutes: Math.round(
+          (opts.now.getTime() - enrollment.nextDueAt.getTime()) / 60_000,
+        ),
+      });
+      const finished = skipped.nextStep >= journey.steps.length;
+      const nextDueAt = new Date(skipped.nextDueAtMs);
+      await db
+        .update(lifecycleEnrollments)
+        .set({
+          nextStep: skipped.nextStep,
+          nextDueAt,
+          status: finished
+            ? LifecycleEnrollmentStatus.COMPLETED
+            : LifecycleEnrollmentStatus.ACTIVE,
+          updatedAt: opts.now,
+        })
+        .where(
+          and(
+            eq(lifecycleEnrollments.id, enrollment.id),
+            eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
+          ),
+        );
+      if (finished) {
+        return "exited";
+      }
+      enrollment = { ...enrollment, nextStep: skipped.nextStep, nextDueAt };
+    }
   }
   const step = journey.steps[enrollment.nextStep];
   if (!step) {

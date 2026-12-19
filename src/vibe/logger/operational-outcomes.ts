@@ -227,6 +227,10 @@ export const OperationalOutcome = {
     "Automated mail suppressed after the recipient's mailbox refused it",
   LIFECYCLE_RECIPIENT_BOUNCED:
     "Lifecycle mail bounced at the recipient's mailbox",
+  // A signup step whose time had passed (the next step's due time came)
+  // was skipped, so the account gets the step that fits its age now.
+  LIFECYCLE_STALE_STEPS_SKIPPED:
+    "Lifecycle skipped signup steps that were no longer timely",
   SIGNUP_PENDING_UNAVAILABLE:
     "Signup confirmation status poll hit an unavailable pending signup",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",

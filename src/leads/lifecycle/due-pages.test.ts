@@ -29,7 +29,8 @@ const capped = Array.from(
 );
 const free = `lc-pages-${RUN}-free@example-test.invalid`;
 const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`);
-const everyone = [...capped, free, ...late];
+const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
+const everyone = [...capped, free, ...late, signup];
 const userIds: string[] = [];
 const leadIds: string[] = [];
 
@@ -163,5 +164,47 @@ describe("lifecycle due pages", () => {
     } finally {
       error.mockRestore();
     }
+  }, 60_000);
+
+  it("sends day 3, not day 1, to an account whose day 1 waited until day 3 was due", async () => {
+    const createdAt = new Date(NOW.getTime() - 73 * HOUR);
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: signup,
+        password: "x",
+        privateName: "Test",
+        publicName: "Test",
+        locale: defaultLocale,
+        emailVerified: true,
+        marketingConsent: true,
+        createdAt,
+      })
+      .returning({ id: users.id });
+    userIds.push(user.id);
+    await db.insert(lifecycleEnrollments).values({
+      email: signup,
+      journey: LifecycleJourney.UNPAID_SIGNUP,
+      userId: user.id,
+      locale: defaultLocale,
+      nextDueAt: new Date(createdAt.getTime() + 24 * HOUR),
+    });
+    const result = await advanceDue({
+      now: NOW,
+      settings: { ...settings, maxSendsPerRun: 5 },
+      logger,
+      onlyEmails: [signup],
+      signupOnly: true,
+      checkDomain: async () => "reachable",
+      transport: {
+        send: async (mail) => success({ messageId: mail.messageId ?? "s" }),
+      },
+    });
+    expect(result.sent).toBe(1);
+    const rows = await db
+      .select({ step: lifecycleSends.step })
+      .from(lifecycleSends)
+      .where(inArray(lifecycleSends.email, [signup]));
+    expect(rows).toEqual([{ step: 1 }]);
   }, 60_000);
 });
