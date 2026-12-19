@@ -76,6 +76,25 @@ export const crawlerVisits = pgTable(
 );
 
 /**
+ * Daily document views per localized path for verified crawlers. The boot
+ * warm-up ranks crawler-only pages from it (web vitals never see bots), after
+ * every page real visitors opened (platforms/web/start/traffic-warmup.ts).
+ * Rows older than CRAWLER_PAGE_VISIT_RETENTION_DAYS are pruned on flush.
+ */
+export const crawlerPageVisits = pgTable(
+  "crawler_page_visits",
+  {
+    bucketDay: timestamp("bucket_day").notNull(),
+    path: text("path").notNull(),
+    visitCount: integer("visit_count").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bucketDay, table.path] }),
+    index("idx_crawler_page_visits_bucket_day").on(table.bucketDay),
+  ],
+);
+
+/**
  * Campaign Links
  * Admin-built UTM links. `utm_id` on the generated URL carries the link id.
  */

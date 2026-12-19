@@ -71,3 +71,40 @@ it("picks the busiest URL per entry and skips entries the fixed list warms", () 
     "/en-GLOBAL/story/business",
   ]);
 });
+
+it("fills only the slots real visitors leave with crawler-ranked entries", () => {
+  const rows = [{ path: "/en-GLOBAL/models" }, { path: "/en-US/story" }];
+  const crawlerRows = [
+    { path: "/en-GLOBAL/models/compare" },
+    { path: "/de-DE/models" },
+    { path: "/en-GLOBAL/story/business" },
+    { path: "/en-GLOBAL/pricing" },
+  ];
+  // A crawler-busy entry never displaces a page a person opened.
+  expect(
+    trafficWarmupPaths({
+      rows,
+      crawlerRows,
+      entries,
+      alreadyWarmed: [],
+      limit: 2,
+      locale: "en-GLOBAL",
+    }),
+  ).toEqual(["/en-GLOBAL/models", "/en-GLOBAL/story"]);
+  // Free slots go to crawler entries, busiest first, one URL per entry.
+  expect(
+    trafficWarmupPaths({
+      rows,
+      crawlerRows,
+      entries,
+      alreadyWarmed: [],
+      limit: 4,
+      locale: "en-GLOBAL",
+    }),
+  ).toEqual([
+    "/en-GLOBAL/models",
+    "/en-GLOBAL/story",
+    "/en-GLOBAL/models/compare",
+    "/en-GLOBAL/story/business",
+  ]);
+});

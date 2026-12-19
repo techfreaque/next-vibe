@@ -560,7 +560,12 @@ export async function createLeadId(
         !request.headers.get("purpose")?.includes("prefetch") &&
         !request.headers.get("sec-purpose")?.includes("prefetch");
       if (isDocumentGet) {
-        recordVerifiedCrawlerVisit(botFamily, logger);
+        recordVerifiedCrawlerVisit(
+          botFamily,
+          logger,
+          new Date(),
+          request.nextUrl.pathname,
+        );
       }
       const response = NextResponseClass.next();
       markVerifiedCrawlerDocument(response);

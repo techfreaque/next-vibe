@@ -411,7 +411,12 @@ describe("lead-id middleware verified crawler bypass", () => {
       expect(forwardDegradedPublicDocument(new Headers(), response)).toBe(
         false,
       );
-      expect(visit).toHaveBeenLastCalledWith(family, expect.anything());
+      expect(visit).toHaveBeenLastCalledWith(
+        family,
+        expect.anything(),
+        expect.any(Date),
+        `/en-GLOBAL/${path}`,
+      );
     }
 
     const head = await proxy(

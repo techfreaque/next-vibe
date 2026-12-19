@@ -19,7 +19,11 @@ import { RENDERER_WARMUP_LOCALE } from "../renderer-warmup-token";
  *
  * The list comes from the last week's page loads (web vitals TTFB samples)
  * mapped onto the build's page entries (`app-paths-manifest.json`), one URL
- * per entry, busiest first. It follows traffic and new pages by itself.
+ * per entry, busiest first. Verified-crawler views (`crawler_page_visits`)
+ * fill only the slots real visitors' entries leave free, so a page only
+ * crawlers open (/story/business had 0 user loads in the 2026-12-19 window)
+ * is warm too, and a bot can never push out a page a person opened. It
+ * follows traffic and new pages by itself.
  */
 
 /**
@@ -146,6 +150,8 @@ export function entryForPath(
  */
 export function trafficWarmupPaths(options: {
   rows: readonly { path: string }[];
+  /** Crawler-ranked paths; used only for slots `rows` leave free. */
+  crawlerRows?: readonly { path: string }[];
   entries: readonly PageEntry[];
   alreadyWarmed: readonly string[];
   limit: number;
@@ -159,7 +165,7 @@ export function trafficWarmupPaths(options: {
     }
   }
   const paths: string[] = [];
-  for (const { path } of options.rows) {
+  for (const { path } of [...options.rows, ...(options.crawlerRows ?? [])]) {
     if (paths.length >= options.limit) {
       break;
     }
@@ -192,16 +198,20 @@ export async function loadTrafficWarmupPaths(
   distDir: string,
   alreadyWarmed: readonly string[],
 ): Promise<string[]> {
-  const [{ topLandingPaths }, entries] = await Promise.all([
-    import("@/analytics/web-vitals/top-landing-paths"),
-    readPageEntries(distDir),
-  ]);
-  const rows = await topLandingPaths(
-    TRAFFIC_WARMUP_DAYS,
-    TRAFFIC_WARMUP_PATH_SAMPLE,
+  const [{ topLandingPaths }, { topCrawlerPaths }, entries] = await Promise.all(
+    [
+      import("@/analytics/web-vitals/top-landing-paths"),
+      import("@/leads/growth/top-crawler-paths"),
+      readPageEntries(distDir),
+    ],
   );
+  const [rows, crawlerRows] = await Promise.all([
+    topLandingPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
+    topCrawlerPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
+  ]);
   return trafficWarmupPaths({
     rows,
+    crawlerRows,
     entries,
     alreadyWarmed,
     limit: TRAFFIC_WARMUP_ENTRY_LIMIT,
