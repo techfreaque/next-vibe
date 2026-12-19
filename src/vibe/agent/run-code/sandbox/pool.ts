@@ -49,6 +49,13 @@ const readyMessageSchema = z.object({
   bootMs: z.number(),
 });
 
+/** Progress line: the phase the run entered and the packages it loaded. */
+const phaseMessageSchema = z.object({
+  type: z.literal("phase"),
+  phase: z.enum(["packages", "code"]),
+  packages: z.array(z.string()).max(200),
+});
+
 const resultMessageSchema = z.object({
   type: z.literal("result"),
   ok: z.boolean(),
@@ -133,6 +140,10 @@ type SandboxExecutionOutcome =
       cpuSeconds: number;
       peakMemoryMb: number;
       wallMs: number;
+      /** Last phase the runner reported; null before the first one. */
+      runnerPhase?: "packages" | "code" | null;
+      /** Pyodide packages loaded before the stop (empty while loading). */
+      loadedPackages?: string[];
     };
 
 export type SandboxRunOutcome = SandboxExecutionOutcome & {
@@ -544,6 +555,8 @@ function executeOnce(
   const baselineCpu = baseline?.cpuSeconds ?? 0;
   let cpuSeconds = 0;
   let peakMemoryMb = baseline?.rssMb ?? 0;
+  let runnerPhase: "packages" | "code" | null = null;
+  let loadedPackages: string[] = [];
 
   return new Promise<SandboxExecutionOutcome>((resolve) => {
     let settled = false;
@@ -568,6 +581,8 @@ function executeOnce(
         cpuSeconds,
         peakMemoryMb: Math.round(peakMemoryMb),
         wallMs: Date.now() - startedAt,
+        runnerPhase,
+        loadedPackages,
       });
     };
 
@@ -613,7 +628,21 @@ function executeOnce(
     signal?.addEventListener("abort", onAbort, { once: true });
 
     const tryParse = (): void => {
-      const newline = sandbox.buffer.indexOf("\n");
+      let newline = sandbox.buffer.indexOf("\n");
+      // Phase lines come before the result: record them and read on.
+      while (newline !== -1) {
+        const phase = phaseMessageSchema.safeParse(
+          safeJson(sandbox.buffer.slice(0, newline)),
+        );
+        if (!phase.success) {
+          break;
+        }
+        runnerPhase = phase.data.phase;
+        loadedPackages = phase.data.packages;
+        sandbox.buffer = sandbox.buffer.slice(newline + 1);
+        sandbox.bufferBytes = sandbox.buffer.length;
+        newline = sandbox.buffer.indexOf("\n");
+      }
       if (newline === -1) {
         if (sandbox.bufferBytes > MAX_PROTOCOL_BYTES) {
           fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);

@@ -14,6 +14,7 @@
  * Protocol (newline-delimited JSON): stdout carries ONLY protocol lines.
  *   -> {"type":"ready","bootMs":n}                  after packages preloaded
  *   <- {"type":"run",...RunRequest}                 one job, then exit
+ *   -> {"type":"phase","phase":p,"packages":[...]}  entering packages / code
  *   -> {"type":"result",...RunResult}
  *
  * The parent enforces CPU, memory and wall bounds by watching this process
@@ -136,7 +137,17 @@ os.environ.update({"HOME": "/home/pyodide", "MPLBACKEND": "Agg", "TZ": "UTC"})
 sys.modules.pop("pyodide_js", None)
 `;
 
-function send(message: { type: "ready"; bootMs: number } | RunResult): void {
+/** Where a run is, so a run the parent stops at a limit names its phase. */
+interface PhaseMessage {
+  type: "phase";
+  phase: "packages" | "code";
+  /** Pyodide packages loaded for the imports (names from its index). */
+  packages: string[];
+}
+
+function send(
+  message: { type: "ready"; bootMs: number } | PhaseMessage | RunResult,
+): void {
   process.stdout.write(`${JSON.stringify(message)}\n`);
 }
 
@@ -312,6 +323,7 @@ async function run(
   let error: string | null = null;
   try {
     runnerPhase = "packages";
+    send({ type: "phase", phase: "packages", packages: [] });
     const loaded = await runtime.loadPackagesFromImports(request.code, {
       messageCallback: () => undefined,
       errorCallback: (message) => stderr.push(message),
@@ -326,6 +338,7 @@ async function run(
       Date.now = (): number => fixedClockMs;
     }
     runnerPhase = "code";
+    send({ type: "phase", phase: "code", packages });
     runtime.runPython(PREAMBLE);
     await runtime.runPythonAsync(request.code);
   } catch (caught) {

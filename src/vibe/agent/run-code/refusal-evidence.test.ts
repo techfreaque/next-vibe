@@ -28,6 +28,8 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
     cpuSeconds: 1.5,
     peakMemoryMb: 14,
     wallMs,
+    runnerPhase: "code",
+    loadedPackages: ["pandas"],
     timing: { assetsMs: 21, slotWaitMs: 120, bootMs: 300 },
   });
   const currentToolMessageId = "fixture-python-tool";
@@ -44,7 +46,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
   const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   try {
     const result = await RunCodeRepository.run({
-      code: "print(1)",
+      code: "import pandas as pd\nimport client_secret_module\nprint(1)",
       files: [],
       user: {
         id: "11111111-1111-4111-8111-111111111111",
@@ -87,8 +89,17 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
             .update(currentToolMessageId)
             .digest("base64url")
             .slice(0, 12),
+          // Structure only (prod X7QHrD5LbE_lfTEI): the phase, the loaded
+          // packages, known imports by name, others only counted.
+          runnerPhase: "code",
+          loadedPackages: ["pandas"],
+          inputExtensions: {},
+          imports: { knownModules: ["pandas"], otherModuleCount: 1 },
         }),
       }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      "client_secret_module",
     );
   } finally {
     release.mockRestore();
