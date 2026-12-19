@@ -662,13 +662,16 @@ export async function advanceDue(opts: {
       "[Lifecycle] Due steps are waiting past the alert window",
       {
         alertAfterMinutes: OVERDUE_ALERT_MS / 60_000,
-        maxSendsPerRun: opts.settings.maxSendsPerRun,
         signupOnly: opts.signupOnly === true,
         // Counts change every run; at the top level each run's values made
         // a new error group (prod 2026-12-19: 646 vs 629 waiting split one
-        // backlog into two rows). Per-occurrence detail stays out of the
-        // fingerprint, the row keeps the latest values.
+        // backlog into two rows). The send cap is a setting raised while a
+        // backlog drains, exactly when this fires (prod 2026-12-19: cap 25
+        // -> 80 opened kqLzuZ3_DTVVbaBG next to tBayO-LQdfRSfS0F).
+        // Per-occurrence detail stays out of the fingerprint, the row keeps
+        // the latest values.
         [REFUSAL_DETAIL_LOG_KEY]: {
+          maxSendsPerRun: opts.settings.maxSendsPerRun,
           waiting: overdue.waiting,
           oldestWaitMinutes: Math.round(
             (opts.now.getTime() - new Date(overdue.oldest).getTime()) / 60_000,

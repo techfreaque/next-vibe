@@ -183,11 +183,15 @@ describe("lifecycle due pages", () => {
         expect.objectContaining({
           signupOnly: false,
           refusalDetail: expect.objectContaining({
+            maxSendsPerRun: 1,
             waiting: 1,
             oldestWaitMinutes: 180,
           }),
         }),
       );
+      // The cap changes while a backlog drains; at the top level it split
+      // one backlog into two groups (prod kqLzuZ3_DTVVbaBG / tBayO).
+      expect(error.mock.calls[0]?.[1]).not.toHaveProperty("maxSendsPerRun");
     } finally {
       error.mockRestore();
     }
