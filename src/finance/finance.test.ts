@@ -21,7 +21,7 @@ import {
   setDefaultTimeout,
   spyOn,
 } from "bun:test";
-import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, like, lt, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -1587,12 +1587,23 @@ setDefaultTimeout(60_000);
 describe("finance ingest (mocked externals)", () => {
   let savedStatus: (typeof financeSourceStatus.$inferSelect)[] = [];
   let savedThresholds: (typeof financeThresholds.$inferSelect)[] = [];
+  // Real readings in the dev DB would be the "previous" snapshot of every
+  // test run (the test clock is past them), so a no-history test saw a
+  // spend delta from a months-old dev reading. Park them for the suite.
+  let savedSnapshots: (typeof financeProviderSnapshots.$inferSelect)[] = [];
 
   beforeAll(async () => {
     await pgliteReady;
     FinanceRepository.deps = testDeps;
     savedStatus = await db.select().from(financeSourceStatus);
     savedThresholds = await db.select().from(financeThresholds);
+    savedSnapshots = await db
+      .select()
+      .from(financeProviderSnapshots)
+      .where(lt(financeProviderSnapshots.bucketAt, FUTURE));
+    await db
+      .delete(financeProviderSnapshots)
+      .where(lt(financeProviderSnapshots.bucketAt, FUTURE));
     await db.delete(financeThresholds);
     await purge();
   });
@@ -1632,6 +1643,9 @@ describe("finance ingest (mocked externals)", () => {
     await db.delete(financeThresholds);
     if (savedThresholds.length > 0) {
       await db.insert(financeThresholds).values(savedThresholds);
+    }
+    if (savedSnapshots.length > 0) {
+      await db.insert(financeProviderSnapshots).values(savedSnapshots);
     }
     FinanceRepository.deps = defaultFinanceDeps;
   });
