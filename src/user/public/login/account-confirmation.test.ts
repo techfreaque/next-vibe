@@ -144,6 +144,8 @@ describe("confirmation for existing accounts", () => {
       ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED,
     );
     expect(!first.success && first.emailConfirmationFailed).toBeUndefined();
+    // A sent code is the expected second step: logged at debug, not warn.
+    expect(!first.success && first.expected).toBe(true);
     await login();
     const cooldown = await login({ resendPending: true });
     expect(!cooldown.success && cooldown.errorType).toEqual(
@@ -153,6 +155,7 @@ describe("confirmation for existing accounts", () => {
       ErrorResponseTypes.CONFLICT,
     );
     expect(!cooldown.success && cooldown.emailConfirmationFailed).toBe(true);
+    expect(!cooldown.success && cooldown.expected).toBeUndefined();
     expect(inbox).toHaveLength(1);
     const code = inbox[0]!.code;
     const wrong = code === "000000" ? "111111" : "000000";

@@ -650,7 +650,13 @@ export class LoginRepository {
                 : issued.message,
               errorType: ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED,
               cause: issued.success ? undefined : issued,
-              ...(issued.success ? {} : { emailConfirmationFailed: true }),
+              // A sent code is the designed second step of signing in to an
+              // unconfirmed account (202), not a refusal: the route logs it
+              // at debug (prod sh-8Exfsyj6FqNcw: one warn row per such
+              // login). A delivery error or cooldown keeps the warn row.
+              ...(issued.success
+                ? { expected: true }
+                : { emailConfirmationFailed: true }),
             }),
             "handler-result",
             "login-email-confirmation-required",

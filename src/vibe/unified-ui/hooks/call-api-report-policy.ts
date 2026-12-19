@@ -59,7 +59,8 @@ export function serverLoggedPublicRefusal(params: {
     ((params.errorCode >= 400 &&
       params.errorCode < 500 &&
       PUBLIC_EXPECTED_ERROR_KEYS.has(params.errorKey)) ||
-      // The login route records the 202 challenge, including delivery errors.
+      // The login route records the 202 challenge: a sent code at debug, a
+      // delivery error or cooldown at warn.
       (params.endpointPath === "user/public/login" &&
         params.errorCode ===
           ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorCode &&
