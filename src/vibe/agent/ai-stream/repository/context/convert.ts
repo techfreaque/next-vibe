@@ -95,6 +95,17 @@ const storedErrorMessage: z.ZodType<StoredErrorMessage> = z.lazy(() =>
   }),
 );
 
+/** "inline" sends media bytes; "estimate" only counts tokens (no reads). */
+export type ConversionMediaMode = "inline" | "estimate";
+
+function isBinaryMedia(mimeType: string): boolean {
+  return (
+    mimeType.startsWith("image/") ||
+    mimeType.startsWith("audio/") ||
+    mimeType.startsWith("video/")
+  );
+}
+
 async function compactInlineImageBase64(
   base64Data: string,
   declaredMimeType: string | undefined,
@@ -313,6 +324,7 @@ export async function toAiSdkMessage(
    */
   overNativeCapIds: ReadonlySet<string> = new Set(),
   locale: CountryLanguage = defaultLocale,
+  mediaMode: ConversionMediaMode = "inline",
 ): Promise<ModelMessage | ModelMessage[] | null> {
   const content =
     "metadata" in message
@@ -460,6 +472,26 @@ export async function toAiSdkMessage(
                 ),
               }
             : {};
+
+          // Counting tokens only: an image, audio or video part counts the
+          // same without its bytes, so none are read or resized.
+          if (
+            mediaMode === "estimate" &&
+            !("data" in attachment && attachment.data) &&
+            isBinaryMedia(attachment.mimeType)
+          ) {
+            contentParts.push(
+              attachment.mimeType.startsWith("image/")
+                ? { type: "image", image: "", ...partOptions }
+                : {
+                    type: "file",
+                    data: "",
+                    mediaType: attachment.mimeType,
+                    ...partOptions,
+                  },
+            );
+            continue;
+          }
 
           // Get base64 data - either from attachment.data or from URL
           let base64Data: string | null = null;
@@ -760,7 +792,17 @@ export async function toAiSdkMessage(
       // across providers that may not accept raw CDN URLs.
       const generatedMedia =
         "metadata" in message ? message.metadata?.generatedMedia : undefined;
-      if (generatedMedia?.url && generatedMedia.type === "image") {
+      if (
+        mediaMode === "estimate" &&
+        generatedMedia?.url &&
+        generatedMedia.type === "image"
+      ) {
+        assistantParts.push({
+          type: "file",
+          data: "",
+          mediaType: generatedMedia.mimeType ?? "image/png",
+        });
+      } else if (generatedMedia?.url && generatedMedia.type === "image") {
         const base64Data = await fetchStorageFileAsBase64(
           generatedMedia.url,
           undefined,
@@ -953,6 +995,13 @@ export async function toAiSdkMessages(
   isRevival: boolean | undefined,
   toolExecutionContext: ToolExecutionContext,
   locale: CountryLanguage = defaultLocale,
+  /**
+   * "estimate": the result only feeds a token count (compacting decision):
+   * stored images, audio and video are not read (prod 2026-12-19: the
+   * decision re-read and resized a thread's 34 images, up to 4 s before
+   * the first token).
+   */
+  mediaMode: ConversionMediaMode = "inline",
 ): Promise<ModelMessage[]> {
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -1319,6 +1368,7 @@ export async function toAiSdkMessages(
       fetchImpl,
       overNativeCapIds,
       locale,
+      mediaMode,
     );
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too

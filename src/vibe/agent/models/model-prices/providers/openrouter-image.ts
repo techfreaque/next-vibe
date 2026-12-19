@@ -27,6 +27,7 @@
 
 import "server-only";
 
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -231,29 +232,6 @@ function parseModelPrice(
   return best
     ? { ok: true, parsed: best }
     : { ok: false, reason: reasons.join("; ") };
-}
-
-async function mapWithConcurrency<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next;
-      next++;
-      const item = items[index];
-      if (item !== undefined) {
-        results[index] = await fn(item);
-      }
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
-  );
-  return results;
 }
 
 export class OpenRouterImagePriceFetcher extends PriceFetcher {

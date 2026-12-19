@@ -8,6 +8,7 @@ import "server-only";
 import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -100,6 +101,9 @@ export async function fetchBranchMessages(params: {
   });
   return branchMessages;
 }
+
+/** Stored attachments read at once while the history loads. */
+const ATTACHMENT_READ_CONCURRENCY = 6;
 
 // ─── Stage: hydrate (attachment base64) ───
 // Server-mode attachment hydration (storage.readFileAsBase64 → attachment.data)
@@ -315,34 +319,33 @@ export async function buildMessageContext(
     const { getStorageAdapter } = await import("../../../chat/storage");
     const storage = getStorageAdapter();
 
-    for (const message of history) {
-      if (message.metadata?.attachments) {
-        for (const attachment of message.metadata.attachments) {
-          // Large uploads (over the request limit) stay in storage: the
-          // model gets their link (convert.ts), never their bytes.
-          if (
-            attachment.url &&
-            !attachment.data &&
-            attachment.size <= MAX_UPLOAD_BYTES
-          ) {
-            const base64Data = await storage.readFileAsBase64(
-              attachment.id,
-              params.threadId,
-            );
-            if (base64Data) {
-              attachment.data = base64Data;
-              params.logger.debug(
-                "[BuildMessageContext] Fetched file data for attachment",
-                {
-                  attachmentId: attachment.id,
-                  filename: attachment.filename,
-                },
-              );
-            }
-          }
+    const threadId = params.threadId;
+    // Read in parallel (bounded): one storage round trip per file in a row
+    // held the first token for seconds on image-heavy threads (prod
+    // 2026-12-19: a thread with 34 images spent 1.4-2.3 s here every turn).
+    const pending = history.flatMap((message) =>
+      (message.metadata?.attachments ?? []).filter(
+        // Large uploads (over the request limit) stay in storage: the
+        // model gets their link (convert.ts), never their bytes.
+        (attachment) =>
+          attachment.url &&
+          !attachment.data &&
+          attachment.size <= MAX_UPLOAD_BYTES,
+      ),
+    );
+    await mapWithConcurrency(
+      pending,
+      ATTACHMENT_READ_CONCURRENCY,
+      async (attachment): Promise<void> => {
+        const base64Data = await storage.readFileAsBase64(
+          attachment.id,
+          threadId,
+        );
+        if (base64Data) {
+          attachment.data = base64Data;
         }
-      }
-    }
+      },
+    );
 
     params.logger.debug(
       "[BuildMessageContext] Fetched message history from DB (server)",

@@ -448,6 +448,7 @@ export async function shouldTriggerCompacting(
     modelConfig,
     timezone,
     rootFolderId,
+    locale,
     logger,
     compactTrigger,
     toolExecutionContext,
@@ -554,6 +555,8 @@ export async function shouldTriggerCompacting(
           modelConfig,
           undefined,
           toolExecutionContext,
+          locale,
+          "estimate",
         );
   const [summarizableSdkMessages, currentUserSdkMessages] = await Promise.all([
     toModelMessages(summarizableMessages),

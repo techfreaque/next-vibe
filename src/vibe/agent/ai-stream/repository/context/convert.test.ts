@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -13,6 +13,7 @@ import {
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
 import { chatModelOptionsPool } from "../../models";
+import { estimateModelMessageTokens } from "../core/token-estimator";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
 const threadId = "00000000-0000-4000-8000-000000000001";
@@ -551,4 +552,52 @@ it("names the exact path of an image the model generated in an earlier reply (pr
   } finally {
     await getStorageAdapter().deleteFile(uploaded.fileId, generatedThread);
   }
+});
+
+it("counts stored media for a token estimate without reading it", async () => {
+  const urlUtils = await import("../../../chat/storage/url-utils");
+  const storageUrl = await import("../../../chat/storage/storage-url");
+  const readSpy = spyOn(urlUtils, "fetchStorageFileAsBase64");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const userMsg: ChatMessage = {
+    ...chatMessage(ChatMessageRole.USER, "compare these"),
+    metadata: {
+      attachments: [
+        {
+          id: "att-stored-1",
+          url: storageUrl.buildStorageFilePath(threadId, "att-stored-1.png"),
+          filename: "a.png",
+          mimeType: "image/png",
+          size: 900_000,
+        },
+        {
+          id: "att-stored-2",
+          url: storageUrl.buildStorageFilePath(threadId, "att-stored-2.mp3"),
+          filename: "b.mp3",
+          mimeType: "audio/mpeg",
+          size: 400_000,
+        },
+      ],
+    },
+  };
+  const messages = await toAiSdkMessages(
+    [userMsg],
+    logger,
+    "UTC",
+    DefaultFolderId.PRIVATE,
+    undefined,
+    undefined,
+    rootlessToolExecutionContext(),
+    defaultLocale,
+    "estimate",
+  );
+  expect(readSpy).not.toHaveBeenCalled();
+  readSpy.mockRestore();
+  const user = messages.find((message) => message.role === "user");
+  const partTypes = Array.isArray(user?.content)
+    ? user.content.map((part) => part.type)
+    : [];
+  expect(partTypes).toContain("image");
+  expect(partTypes).toContain("file");
+  expect(estimateModelMessageTokens(messages)).toBeGreaterThanOrEqual(700);
 });
