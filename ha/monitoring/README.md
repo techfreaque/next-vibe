@@ -29,6 +29,18 @@ For ERP backfills, run the wrapper on the backup workstation with `DOCKER_HOST=s
 
 Run `python3 postfix-queue.py -- <read-only command that runs postqueue -j>` from the monitor. Omit the command when Postfix is local. The check returns 2 when 30 or more deferred messages arrived in the past six hours, 3 when the queue cannot be read, and 0 otherwise. Its output includes the total deferred count for trend monitoring and excludes recipient addresses.
 
+### Host relay (S2 Microsoft relay, 2026-12-19)
+
+The same monitor watches the relay-only host Postfix. Without `MAILCOW_DIR` it reads the local `postqueue -j` and sends the alert through the HA mailer (`/usr/local/sbin/ha-mail`, SMTPS to mailcow, recipients `HA_MAIL_TO`), so a wedged relay cannot hold back its own alert. A relay should hold nothing for long: `QUEUE_CHECK_ARGS="--max-total 30 --max-deferred-age-minutes 60"` raises it at 30 queued entries in any queue (the mailcow MAILQ_CRIT value) or when the oldest deferred message is an hour old. Greylisting on the way back to mailcow (a mixed message's local copy) defers about 5 minutes and stays below that. Two consecutive critical samples (ten minutes apart) send one mail; recovery re-arms it. Install `postfix-queue.py`, `postfix-queue-monitor.sh` and both units as in steps 2 and 4 below, with this `/etc/postfix-queue-monitor.conf` (mode 600):
+
+```ini
+QUEUE_CHECK_ARGS=--max-total 30 --max-deferred-age-minutes 60
+ALERT_MAILER=/usr/local/sbin/ha-mail
+ALERT_LABEL=<node> relay
+```
+
+`bash test-postfix-queue-monitor.sh` covers the relay mode (greylisting stays quiet, a stuck deferral alerts once after two samples, recovery clears it).
+
 ### Install on a mailcow host
 
 1. On the workstation, create a private directory under `~/backups/mail/` for the change. Use the host's privileged SSH access to stream `cat "$MAILCOW_DIR/mailcow.conf"` into the local directory. Compare the local and remote SHA-256 digests and record the matching digest. Also back up any existing monitor files before replacing them. Streaming creates no host-side backup. If files were staged on the host for backup, remove those copies after verifying the checksums.
