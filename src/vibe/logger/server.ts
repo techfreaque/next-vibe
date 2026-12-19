@@ -12,6 +12,7 @@ import type { CountryLanguage } from "../core/i18n/core/config";
 import { createLogger } from "./create-logger";
 import { persistErrorLog, startErrorLogReplay } from "./db-persist";
 import { recordOperationalOutcome } from "./error-monitor/operational-outcome-counter";
+import { noteErrorLogged } from "./error-scope";
 import { serverFileLog } from "./file";
 import { resolveLogTarget } from "./log-target";
 import type { EndpointLogger } from "./types";
@@ -296,6 +297,9 @@ export function createEndpointLogger(
     locale,
     persistToDb
       ? (level, message, error, metadata, loc) => {
+          if (level === "error") {
+            noteErrorLogged();
+          }
           persistErrorLog(
             level,
             message,

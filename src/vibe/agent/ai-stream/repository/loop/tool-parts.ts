@@ -19,6 +19,7 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { runWithErrorLogListener } from "next-vibe/logger/error-scope";
 import {
   OperationalOutcome,
   type OperationalOutcomeName,
@@ -54,6 +55,7 @@ import {
 } from "../context/tool-result-bound";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
+import { markToolFailureLogged } from "../core/tool-failure-log";
 import {
   isSdkToolValidationMessage,
   toolValidationReceipt,
@@ -507,6 +509,11 @@ async function logValidationFailure(
     );
     return detail;
   }
+  // A model mistake is a hard error to fix at the root (Max 2026-12-19),
+  // grouped per tool + field (fingerprint-evidence). The shared failure row
+  // (emitToolResult) skips this call so it is counted once.
+  logger.error("[AI Stream] Invalid model tool arguments", metadata);
+  markToolFailureLogged(call.toolCallId);
   // A clean call, or JSON the model left unfinished: either way the model gets
   // the error back (corrective SDK notice or tool result). Repaired arguments are
   // ours, not the model's. The silent rename counts the same way: a rejected
@@ -536,19 +543,15 @@ async function logValidationFailure(
         : resultError !== undefined
           ? toolValidationReceipt(call.toolCallId, "result", resultError)
           : undefined;
-    if (
-      receipt &&
+    if (receipt) {
       reportOnDelivery(
         state,
         receipt,
         "[AI Stream] Invalid model tool arguments",
         metadata,
-      )
-    ) {
-      return detail;
+      );
     }
   }
-  logger.warn("[AI Stream] Invalid model tool arguments", metadata);
   return detail;
 }
 
@@ -666,7 +669,8 @@ function reportOnDelivery(
       );
       return;
     }
-    logger.warn(warning, metadata, {
+    // The failure itself is already an error row; this is evidence only.
+    logger.info(`${warning}: not delivered to the model`, metadata, {
       undeliveredValidation: { ...requests, turnEnd },
     });
   });
@@ -1723,16 +1727,22 @@ async function executeFallbackTool(
     const callbackMode = wrapper
       ? CallbackMode.WAIT
       : (controls.callbackMode ?? CallbackMode.WAIT);
-    const result = await runEndpointByName({
-      toolName,
-      input: inputArgs,
-      callbackMode,
-      user,
-      locale,
-      logger,
-      toolExecutionContext,
-      platform: Platform.AI,
-    });
+    // A tool that logs its own error is this call's failure row (as in
+    // tools-loader): the shared row skips it.
+    const result = await runWithErrorLogListener(
+      () => markToolFailureLogged(toolCallId),
+      () =>
+        runEndpointByName({
+          toolName,
+          input: inputArgs,
+          callbackMode,
+          user,
+          locale,
+          logger,
+          toolExecutionContext,
+          platform: Platform.AI,
+        }),
+    );
     // Flags the loop reads from the shared context (tools-loader does the same).
     if (toolExecutionContext.waitingForRemoteResult) {
       sharedContext.waitingForRemoteResult = true;
@@ -1765,6 +1775,7 @@ async function executeFallbackTool(
         ),
         errorKey: result.errorType.errorKey,
         errorCode: result.errorType.errorCode,
+        serverFailure: isServerFailure,
         causeKey: result.cause?.errorType.errorKey ?? null,
         fallbackToolRefusal: {
           stage: failureSource?.stage ?? null,
@@ -1845,10 +1856,14 @@ async function executeFallbackTool(
       const creditRefusal =
         result.errorType.errorKey ===
         ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
-      if (
-        !(argumentRefusal || creditRefusal) ||
-        toolCallId.includes("::dup") ||
-        !reportOnDelivery(
+      // The failed call's error row is written once for every path where
+      // its result is stored (emitToolResult -> logToolCallFailure, grouped
+      // per tool + error class). This line keeps the fallback's argument
+      // evidence next to it; whether the model read the refusal is evidence
+      // too, never a reason to skip the error row (Max 2026-12-19).
+      logger.info("[AI Stream] Fallback tool execution failed", failure);
+      if ((argumentRefusal || creditRefusal) && !toolCallId.includes("::dup")) {
+        reportOnDelivery(
           state,
           toolValidationReceipt(toolCallId, "result", result.message),
           "[AI Stream] Fallback tool execution failed",
@@ -1856,12 +1871,7 @@ async function executeFallbackTool(
           creditRefusal
             ? OperationalOutcome.MODEL_TOOL_CREDIT_REFUSAL_DELIVERED
             : OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
-        )
-      ) {
-        const logFailure = isServerFailure
-          ? logger.error.bind(logger)
-          : logger.warn.bind(logger);
-        logFailure("[AI Stream] Fallback tool execution failed", failure);
+        );
       }
       // Detail that used to arrive via messageParams is now interpolated into
       // the message itself, so it needs no separate append.

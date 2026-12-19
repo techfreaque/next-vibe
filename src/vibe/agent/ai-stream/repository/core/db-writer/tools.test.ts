@@ -513,3 +513,89 @@ it("identifies a missing abort target without triggering a foreign-key error", a
     },
   );
 });
+
+it.each([
+  {
+    name: "a handler refusal is one tool failure row",
+    error: fail({
+      message: scopedTranslation.scopedT("en-US").t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+    marked: false,
+    rows: 1,
+  },
+  {
+    name: "a user stop is no failure",
+    error: fail({
+      message: scopedTranslation.scopedT("en-US").t("errors.userDeclinedTool"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+    marked: false,
+    rows: 0,
+  },
+  {
+    name: "a call that already has its error row is not counted twice",
+    error: fail({
+      message: scopedTranslation.scopedT("en-US").t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+    marked: true,
+    rows: 0,
+  },
+])("logs failed tool calls: $name", async ({ error: failure, marked, rows }) => {
+  const { ToolExecutionContextImpl } = await import("../stream");
+  const { markToolFailureLogged, TOOL_CALL_FAILED } = await import(
+    "../tool-failure-log"
+  );
+  const failedCall: ToolCall = {
+    ...toolCall,
+    toolCallId: `failed-${crypto.randomUUID()}`,
+    toolName: "execute-tool",
+    args: { toolName: "describe_image", input: {} },
+    status: "failed",
+    error: failure,
+  };
+  if (marked) {
+    markToolFailureLogged(failedCall.toolCallId);
+  }
+  error.mockClear();
+  const locale = "en-US";
+  const context = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): EmitResult => ({ delivered: false, relayed: false, dropped: true }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  await context.dbWriter.emitToolResult({
+    toolMessageId: crypto.randomUUID(),
+    threadId,
+    parentId: null,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    skill: "fixture",
+    sequenceId: null,
+    toolCall: failedCall,
+    toolName: failedCall.toolName,
+    result: undefined,
+    error: failure,
+  });
+  const failureRows = error.mock.calls.filter(
+    ([message]) => message === TOOL_CALL_FAILED,
+  );
+  expect(failureRows).toHaveLength(rows);
+  if (rows > 0) {
+    expect(failureRows[0]?.[1]).toMatchObject({
+      toolName: "execute-tool",
+      targetToolName: "describe_image",
+      errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+      failureClass: "credits",
+    });
+  }
+});

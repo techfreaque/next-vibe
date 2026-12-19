@@ -115,6 +115,8 @@ const PROXY_RENDERER_UNREACHABLE = new Set([
 ]);
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
 const INVALID_MODEL_TOOL_ARGS = "[AI Stream] Invalid model tool arguments";
+/** Every failed AI tool call (agent/ai-stream/repository/core/tool-failure-log.ts). */
+export const TOOL_CALL_FAILED = "[AI Tool] Tool call failed";
 const TOOL_CALLS_JSON_FAILURE = "Failed to parse tool calls JSON";
 const TOOL_MARKUP_UNPARSED = /^\[[\w. -]+\] Tool-call markup did not parse$/;
 const SCRAPER_RECOVERIES = new Set([
@@ -1066,6 +1068,22 @@ function getEvidence(
   // One schema mismatch or envelope mistake is one row. Model, family,
   // provider and the redacted arguments stay in the stored sample
   // (2026-12-04: tool x model family opened 21 rows in a day, mostly 1 each).
+  // One row per tool + error class + field/denial: the group names the tool
+  // schema, description or refusal to fix. Model and ids stay in the sample.
+  if (message === TOOL_CALL_FAILED) {
+    const errorKey = field("errorKey");
+    if (typeof errorKey !== "string") {
+      return undefined;
+    }
+    return [
+      field("targetToolName") ?? field("toolName"),
+      field("toolName"),
+      errorKey,
+      field("field"),
+      field("denialCode"),
+    ];
+  }
+
   if (message === INVALID_MODEL_TOOL_ARGS) {
     const kind = field("issueKind");
     if (typeof kind !== "string") {
@@ -1895,6 +1913,7 @@ export function fingerprintFromEvidence(
     message !== RUN_CODE_STOPPED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
+    message !== TOOL_CALL_FAILED &&
     message !== TOOL_CALLS_JSON_FAILURE &&
     !TOOL_MARKUP_UNPARSED.test(message) &&
     !GUEST_LEAD_DEADLINE_REPORTS.has(message) &&

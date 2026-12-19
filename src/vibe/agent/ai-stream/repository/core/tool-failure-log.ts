@@ -1,0 +1,182 @@
+/**
+ * Every failed AI tool call becomes one error_logs entry (Max 2026-12-19:
+ * "failed tool calls show up in the error log right? if not they should" and
+ * "model mistakes are hard errors we need to fix at the root"). On 12-19 only
+ * ~5% of 191 failed calls had a row: model argument mistakes the model read
+ * back were counted as info outcomes, and most handler refusals (credits,
+ * wrong ids, unknown files) logged nothing.
+ *
+ * The one place every stored tool result passes is emitToolResult (db-writer
+ * tools.ts); it calls logToolCallFailure. A path that already wrote an error
+ * row for the same call (the argument validator, the fallback executor, a
+ * tool handler that logged at error) marks the call id, so no call is
+ * counted twice.
+ *
+ * Groups: tool + error key + field (validation) or denial code. Never values,
+ * user text or ids, so one schema or description gap is one row.
+ */
+
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
+import { httpFailureSource } from "next-vibe/logger/security-event";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
+
+export { TOOL_CALL_FAILED };
+
+/** Who has to act on a failed tool call. */
+export type ToolFailureClass =
+  /** The model sent wrong input: fix the tool's schema/description/examples. */
+  | "model-input"
+  /** The user's credits or allowance refused it. */
+  | "credits"
+  /** Permission, consent or account state refused it. */
+  | "access"
+  /** A third-party provider failed. */
+  | "provider"
+  /** Our own failure. */
+  | "system";
+
+const MODEL_INPUT_KEYS: ReadonlySet<string> = new Set([
+  ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_REQUEST_ERROR.errorKey,
+  ErrorResponseTypes.BAD_REQUEST.errorKey,
+  ErrorResponseTypes.NOT_FOUND.errorKey,
+  ErrorResponseTypes.CONFLICT.errorKey,
+  ErrorResponseTypes.INVALID_DATA_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_INPUT_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_PAYLOAD_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_FORMAT_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_PARAMETER_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_QUERY_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_URL_ERROR.errorKey,
+  ErrorResponseTypes.INVALID_PATH_ERROR.errorKey,
+]);
+const CREDIT_KEYS: ReadonlySet<string> = new Set([
+  ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+  ErrorResponseTypes.SHARED_ALLOWANCE_REACHED.errorKey,
+  ErrorResponseTypes.PURCHASED_MODEL_REQUIRED.errorKey,
+]);
+const ACCESS_KEYS: ReadonlySet<string> = new Set([
+  ErrorResponseTypes.FORBIDDEN.errorKey,
+  ErrorResponseTypes.UNAUTHORIZED.errorKey,
+  ErrorResponseTypes.CONSENT_REQUIRED.errorKey,
+  ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey,
+  ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey,
+  ErrorResponseTypes.TWO_FACTOR_REQUIRED.errorKey,
+  ErrorResponseTypes.PERMISSION_DENIED.errorKey,
+  ErrorResponseTypes.PERMISSION_ERROR.errorKey,
+  ErrorResponseTypes.AUTH_ERROR.errorKey,
+]);
+const PROVIDER_KEYS: ReadonlySet<string> = new Set([
+  ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+  ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey,
+]);
+
+export function toolFailureClass(errorKey: string): ToolFailureClass {
+  if (MODEL_INPUT_KEYS.has(errorKey)) {
+    return "model-input";
+  }
+  if (CREDIT_KEYS.has(errorKey)) {
+    return "credits";
+  }
+  if (ACCESS_KEYS.has(errorKey)) {
+    return "access";
+  }
+  if (PROVIDER_KEYS.has(errorKey)) {
+    return "provider";
+  }
+  return "system";
+}
+
+/**
+ * Field names a validation message names (`• fileUrl: ...`,
+ * `input.url: required`). Schema names only: the value after the colon is
+ * never read. An unknown key the model invented groups as "unknown-field".
+ */
+const ISSUE_FIELD =
+  /(?:•\s*|\binput\.)([A-Za-z_$][\w$]*)(?:\.[\w$]+|\[\d*\])*:\s/g;
+const UNKNOWN_KEY = /\bUnknown keys? '/;
+const MAX_FIELDS = 3;
+
+export function toolFailureField(message: string): string | undefined {
+  if (UNKNOWN_KEY.test(message)) {
+    return "unknown-field";
+  }
+  const fields = new Set<string>();
+  for (const match of message.matchAll(ISSUE_FIELD)) {
+    const field = match[1];
+    if (field && field !== "input" && field !== "arguments") {
+      fields.add(field);
+    }
+  }
+  return fields.size > 0
+    ? [...fields].toSorted().slice(0, MAX_FIELDS).join(",")
+    : undefined;
+}
+
+const LOGGED_TTL_MS = 30 * 60 * 1000;
+const MAX_LOGGED = 5000;
+const logged = new Map<string, number>();
+
+function baseCallId(toolCallId: string): string {
+  return toolCallId.split("::dup")[0] ?? toolCallId;
+}
+
+/** This call's failure already has an error row (validator, handler, ...). */
+export function markToolFailureLogged(toolCallId: string): void {
+  if (logged.size >= MAX_LOGGED) {
+    // Map keeps insertion order: drop the oldest mark.
+    const oldest = logged.keys().next().value;
+    if (oldest !== undefined) {
+      logged.delete(oldest);
+    }
+  }
+  logged.set(baseCallId(toolCallId), Date.now());
+}
+
+function takeLogged(toolCallId: string): boolean {
+  const id = baseCallId(toolCallId);
+  const at = logged.get(id);
+  logged.delete(id);
+  return at !== undefined && Date.now() - at <= LOGGED_TTL_MS;
+}
+
+export function logToolCallFailure(params: {
+  logger: EndpointLogger;
+  toolCallId: string;
+  /** The tool the model called (execute-tool for the wrapper). */
+  toolName: string;
+  /** The tool execute-tool ran, when wrapped. */
+  targetToolName: string | undefined;
+  error: ErrorResponseType;
+  model: string;
+}): void {
+  const { logger, error } = params;
+  if (takeLogged(params.toolCallId)) {
+    return;
+  }
+  const errorKey = error.errorType.errorKey;
+  const failureClass = toolFailureClass(errorKey);
+  const denialCode =
+    httpFailureSource(error)?.denialCode ??
+    error.cause?.errorType.errorKey ??
+    null;
+  logger.error(TOOL_CALL_FAILED, {
+    // Catalog names only: a name the model invented is "[unrecognized]".
+    toolName: loggedToolName(params.toolName),
+    targetToolName: params.targetToolName
+      ? loggedToolName(params.targetToolName)
+      : null,
+    errorKey,
+    errorCode: error.errorType.errorCode,
+    failureClass,
+    field:
+      failureClass === "model-input"
+        ? (toolFailureField(error.message) ?? null)
+        : null,
+    denialCode,
+    model: params.model,
+  });
+}

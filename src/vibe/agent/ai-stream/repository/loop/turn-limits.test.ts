@@ -583,7 +583,13 @@ function makeRenameReplay(
     success({ result: { updatedTitle: "Weekend plans" } }),
   );
   const stored = spyOn(p.ctx.dbWriter, "emitToolResult");
-  const warnings = spyOn(p.logger, "warn").mockImplementation(() => undefined);
+  // Warn and error reports in one list: a model's invalid arguments are an
+  // error row since 2026-12-19, their delivery evidence stays a warning.
+  const warnings = mock<StreamLoop["p"]["logger"]["warn"]>(() => undefined);
+  spyOn(p.logger, "warn").mockImplementation(warnings);
+  spyOn(p.logger, "error").mockImplementation((message, error, ...metadata) =>
+    warnings(message, ...(error === undefined ? [] : [error]), ...metadata),
+  );
   return { ...replay, dispatch, stored, warnings };
 }
 
@@ -1221,7 +1227,9 @@ it("counts a discovered tool's credit refusal once the model's next request carr
 
 it("records the allowance scope of a discovered tool refusal", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
-  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
+  // The refusal's error row is the shared tool failure row (emitToolResult);
+  // the fallback's line keeps the refusal evidence.
+  const evidence = spyOn(loop.p.logger, "info");
   const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
   const refusal = fail({
     message: t("errors.toolExecutionError"),
@@ -1258,7 +1266,7 @@ it("records the allowance scope of a discovered tool refusal", async () => {
 
   expect(dispatch).toHaveBeenCalledTimes(1);
   expect(stored.mock.calls[0]?.[0].error).toBe(refusal);
-  expect(warn).toHaveBeenCalledWith(
+  expect(evidence).toHaveBeenCalledWith(
     "[AI Stream] Fallback tool execution failed",
     expect.objectContaining({
       fallbackToolRefusal: {
@@ -2737,9 +2745,10 @@ it("counts a rejected rename once the model's next request carried the error", a
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(requestBodies[1]).toContain("Provide title or description");
-  expect(warnings).not.toHaveBeenCalledWith(
+  // A model mistake is an error row even when the model read it back.
+  expect(warnings).toHaveBeenCalledWith(
     "[AI Stream] Invalid model tool arguments",
-    expect.anything(),
+    expect.objectContaining({ targetToolName: "rename-thread" }),
   );
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
@@ -2784,8 +2793,15 @@ it("says why the last rejected rename never reached the model", async () => {
         message === OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
     ),
   ).toHaveLength(1);
-  const undelivered = warnings.mock.calls.filter(
-    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  expect(
+    warnings.mock.calls.filter(
+      ([message]) => message === "[AI Stream] Invalid model tool arguments",
+    ),
+  ).toHaveLength(2);
+  const undelivered = info.mock.calls.filter(
+    ([message]) =>
+      message ===
+      "[AI Stream] Invalid model tool arguments: not delivered to the model",
   );
   expect(undelivered).toHaveLength(1);
   expect(undelivered[0]?.[2]).toMatchObject({
@@ -2803,7 +2819,7 @@ it("says why the last rejected rename never reached the model", async () => {
 it("names the repeated call that stopped delivery of the last validation error", async () => {
   const timing = new TurnTiming(performance.now());
   const invalidCall = { toolName: "cortex-read", input: {} };
-  const { loop, replay, warnings } = makeRenameReplay(
+  const { loop, replay } = makeRenameReplay(
     [
       { answer: "Hello!", args: invalidCall },
       { args: invalidCall },
@@ -2816,12 +2832,14 @@ it("names the repeated call that stopped delivery of the last validation error",
     timing,
   );
 
+  const info = spyOn(loop.p.logger, "info");
+
   await loop.run();
   timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
 
   expect(replay).toHaveBeenCalledTimes(4);
-  expect(warnings).toHaveBeenCalledWith(
-    "[AI Stream] Invalid model tool arguments",
+  expect(info).toHaveBeenCalledWith(
+    "[AI Stream] Invalid model tool arguments: not delivered to the model",
     expect.objectContaining({ targetToolName: "cortex-read" }),
     {
       undeliveredValidation: expect.objectContaining({

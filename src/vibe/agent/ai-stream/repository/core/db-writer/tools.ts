@@ -14,6 +14,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads, type ToolCall } from "../../../../chat/db";
@@ -25,6 +26,7 @@ import {
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
 import type { ToolExecutionContextImpl } from "../stream";
+import { logToolCallFailure } from "../tool-failure-log";
 import {
   type DbWriterState,
   noteRunMessageWrite,
@@ -371,6 +373,28 @@ export async function emitToolResult(
     toolName,
     skipSseEmit,
   } = params;
+
+  // Every failed call is one error row, grouped per tool + error class; a
+  // stop the user (or the watchdog) asked for is no failure.
+  const failure = params.error ?? toolCall.error;
+  if (failure && !isToolCancellation(failure, w.deps.locale)) {
+    const args = toolCall.args;
+    const target =
+      typeof args === "object" &&
+      args !== null &&
+      !Array.isArray(args) &&
+      !(args instanceof Date)
+        ? args["toolName"]
+        : undefined;
+    logToolCallFailure({
+      logger: w.deps.logger,
+      toolCallId: toolCall.toolCallId,
+      toolName,
+      targetToolName: typeof target === "string" ? target : undefined,
+      error: failure,
+      model,
+    });
+  }
 
   // SSE: MESSAGE_CREATED with updated toolCall (result/error)
   w.deps.wsEmit("message-created", {

@@ -1,0 +1,133 @@
+import { describe, expect, it, mock } from "bun:test";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { noteErrorLogged, runWithErrorLogListener } from "next-vibe/logger/error-scope";
+
+import { scopedTranslation } from "../../stream/i18n";
+import {
+  logToolCallFailure,
+  markToolFailureLogged,
+  TOOL_CALL_FAILED,
+  type ToolFailureClass,
+  toolFailureClass,
+  toolFailureField,
+} from "./tool-failure-log";
+
+const { t } = scopedTranslation.scopedT("en-US");
+
+function recordingLogger(): {
+  logger: EndpointLogger;
+  error: ReturnType<typeof mock<EndpointLogger["error"]>>;
+} {
+  const error = mock<EndpointLogger["error"]>(() => undefined);
+  return {
+    error,
+    logger: {
+      isDebugEnabled: false,
+      error,
+      debug: () => undefined,
+      info: () => undefined,
+      warn: () => undefined,
+      vibe: () => undefined,
+    },
+  };
+}
+
+describe("toolFailureClass", () => {
+  it.each<[string, ToolFailureClass]>([
+    [ErrorResponseTypes.VALIDATION_ERROR.errorKey, "model-input"],
+    [ErrorResponseTypes.NOT_FOUND.errorKey, "model-input"],
+    [ErrorResponseTypes.BAD_REQUEST.errorKey, "model-input"],
+    [ErrorResponseTypes.PAYMENT_REQUIRED.errorKey, "credits"],
+    [ErrorResponseTypes.FORBIDDEN.errorKey, "access"],
+    [ErrorResponseTypes.CONSENT_REQUIRED.errorKey, "access"],
+    [ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey, "provider"],
+    [ErrorResponseTypes.INTERNAL_ERROR.errorKey, "system"],
+  ])("%s is %s", (errorKey, expected) => {
+    expect(toolFailureClass(errorKey)).toBe(expected);
+  });
+});
+
+describe("toolFailureField", () => {
+  it("names schema fields, never values", () => {
+    expect(
+      toolFailureField(
+        "Invalid request data: Validation failed (1 error): • fileUrl: Expected an absolute URL",
+      ),
+    ).toBe("fileUrl");
+    expect(toolFailureField("Tool error: input: input.url: required")).toBe(
+      "url",
+    );
+    expect(
+      toolFailureField("Tool error: Unknown key 'oldContent' in arguments."),
+    ).toBe("unknown-field");
+    expect(toolFailureField('Text not found: "my private note"')).toBe(
+      undefined,
+    );
+  });
+});
+
+describe("logToolCallFailure", () => {
+  const base = {
+    toolName: "describe_image",
+    targetToolName: undefined,
+    model: "glm-5.3-uncensored",
+  };
+
+  it("writes one error row per call with the grouping fields", () => {
+    const { logger, error } = recordingLogger();
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]?.[0]).toBe(TOOL_CALL_FAILED);
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      toolName: "describe_image",
+      errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+      failureClass: "model-input",
+    });
+  });
+
+  it("skips a call whose own error row was written in its scope", () => {
+    const { logger, error } = recordingLogger();
+    const toolCallId = `call-${crypto.randomUUID()}`;
+    runWithErrorLogListener(
+      () => markToolFailureLogged(toolCallId),
+      () => noteErrorLogged(),
+    );
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolCallId: `${toolCallId}::dup1`,
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("groups by tool and error class, not by model or message", () => {
+    const fingerprint = (meta: Record<string, string | null>): string | undefined =>
+      fingerprintFromEvidence("error", null, TOOL_CALL_FAILED, [meta]);
+    const sample = {
+      toolName: "generate_image",
+      targetToolName: null,
+      errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+      field: null,
+      denialCode: null,
+    };
+    const first = fingerprint({ ...sample, model: "glm-5.3-uncensored" });
+    expect(first).toBeDefined();
+    expect(fingerprint({ ...sample, model: "kimi-k3.1-pro" })).toBe(first);
+    expect(fingerprint({ ...sample, toolName: "run_code" })).not.toBe(first);
+  });
+});

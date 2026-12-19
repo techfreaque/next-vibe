@@ -47,3 +47,26 @@ export function isToolCallCancelled(
     error.message === TOOL_CANCELLED_REASON
   );
 }
+
+/** The raw strings the AI tool loader returns for a call the stream stopped. */
+const STREAM_STOP_MESSAGES: ReadonlySet<string> = new Set([
+  "Stream cancelled",
+  "User cancelled stream",
+]);
+
+/**
+ * A stored tool error that is a stop, not a failure: the user's Stop (stream
+ * or per call), a declined confirmation, or the task watchdog ending the run.
+ * These reach the result as the cancel sentence in the turn's locale.
+ */
+export function isToolCancellation(
+  error: ErrorResponseType,
+  locale: CountryLanguage,
+): boolean {
+  const { t } = aiStreamTranslation.scopedT(locale);
+  return (
+    STREAM_STOP_MESSAGES.has(error.message) ||
+    error.message === t("errors.userDeclinedTool") ||
+    error.message === t("info.taskWatchdog")
+  );
+}

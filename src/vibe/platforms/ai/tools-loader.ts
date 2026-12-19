@@ -14,6 +14,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
+import { markToolFailureLogged } from "../../agent/ai-stream/repository/core/tool-failure-log";
 import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
@@ -65,6 +66,7 @@ import {
 } from "../../execute-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { filterUserPermissionRoles, UserRole } from "../../identity/roles/enum";
+import { runWithErrorLogListener } from "../../logger/error-scope";
 import type { EndpointLogger } from "../../logger/types";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
@@ -589,14 +591,25 @@ export function createToolFromEndpoint(
           },
         );
 
-        const result = await RouteExecuteRepository.execute(
-          executeData.data,
-          context.user,
-          context.locale,
-          context.logger,
-          execT,
-          perCalltoolExecutionContext ?? context.toolExecutionContext,
-          Platform.AI,
+        // An error the tool logs itself is this call's failure row: the
+        // shared row (emitToolResult) then skips it.
+        const callId = options?.toolCallId;
+        const result = await runWithErrorLogListener(
+          () => {
+            if (callId) {
+              markToolFailureLogged(callId);
+            }
+          },
+          () =>
+            RouteExecuteRepository.execute(
+              executeData.data,
+              context.user,
+              context.locale,
+              context.logger,
+              execT,
+              perCalltoolExecutionContext ?? context.toolExecutionContext,
+              Platform.AI,
+            ),
         );
 
         // Propagate waitingForRemoteResult back to the shared toolExecutionContext.
