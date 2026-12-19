@@ -80,6 +80,57 @@ export function getDocumentHasFocus(): boolean | null {
   return document.hasFocus();
 }
 
+/**
+ * Whether the page holds text the user typed that a reload would lose: a
+ * focused editable element, or a non-empty text field or editable region.
+ * Null where there is no document.
+ */
+export function hasUnsavedTextInput(): boolean | null {
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLElement &&
+    (active.isContentEditable ||
+      active instanceof HTMLTextAreaElement ||
+      (active instanceof HTMLInputElement && isTextField(active)))
+  ) {
+    return true;
+  }
+  for (const field of document.querySelectorAll<
+    HTMLInputElement | HTMLTextAreaElement
+  >("textarea, input")) {
+    if (
+      (field instanceof HTMLTextAreaElement || isTextField(field)) &&
+      !field.disabled &&
+      !field.readOnly &&
+      field.value.trim() !== ""
+    ) {
+      return true;
+    }
+  }
+  for (const region of document.querySelectorAll<HTMLElement>(
+    "[contenteditable]:not([contenteditable='false'])",
+  )) {
+    if ((region.textContent ?? "").trim() !== "") {
+      return true;
+    }
+  }
+  return false;
+}
+
+const TEXT_INPUT_TYPES = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "number",
+  "password",
+]);
+
+function isTextField(input: HTMLInputElement): boolean {
+  return TEXT_INPUT_TYPES.has(input.type);
+}
+
 export function getReadyState(): DocumentReadyState {
   return document.readyState;
 }

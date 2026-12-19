@@ -63,6 +63,11 @@ export interface WsSubscribedFrame {
   readonly channel: string;
   readonly cursor: number;
   readonly complete: boolean;
+  /**
+   * Revision of the server that acknowledged, when known (production image).
+   * A page on another revision is a stale tab (logger/stale-build.ts).
+   */
+  readonly serverBuild?: string;
 }
 
 /**
@@ -151,6 +156,7 @@ const subscribedFrameSchema = z.object({
   channel: z.string(),
   cursor: z.number(),
   complete: z.boolean(),
+  serverBuild: z.string().optional(),
 });
 
 const guestIdentityChangedFrameSchema = z.object({

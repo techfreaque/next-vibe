@@ -62,6 +62,11 @@ export function getDocumentHasFocus(): boolean | null {
   return null;
 }
 
+/** Whether the page holds unsaved typed text; null where there is no document. */
+export function hasUnsavedTextInput(): boolean | null {
+  return null;
+}
+
 export function getReadyState(): DocumentReadyState {
   return "complete";
 }

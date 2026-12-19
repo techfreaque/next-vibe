@@ -1,4 +1,5 @@
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCookie } from "next-vibe/ui/lib/cookies";
 import {
   addDocumentListener,
@@ -81,6 +82,7 @@ import {
   navigationTimingEvidence,
   resourceTiming,
 } from "../../logger/resource-diagnostics";
+import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
@@ -1371,6 +1373,8 @@ function describeStreamContent(requestData: WidgetData): {
   };
 }
 
+/** The update prompt of a stale tab stays until the user acts on it. */
+const STALE_BUILD_PROMPT_MS = 10 * 60_000;
 const CLIENT_LOG_ENDPOINT_PATH = CLIENT_LOG_PATH.join("/");
 const AUTH_REFRESH_KEY = "vibe-auth-refresh-at";
 const AUTH_REFRESH_COOLDOWN_MS = 30_000;
@@ -3506,6 +3510,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const buildSkew = isResponseBuildSkew(
         serverBuildId,
         diag.reportedPageBuildId,
+      );
+      // A tab left on an older build reloads itself once idle (stale-build.ts).
+      noteServerBuild(serverBuildId, logger, () =>
+        toast({
+          description: hooksTranslation
+            .scopedT(locale)
+            .t("apiUtils.errors.appUpdated"),
+          duration: STALE_BUILD_PROMPT_MS,
+        }),
       );
       const validationResponse = validateData(
         json.data,

@@ -411,6 +411,12 @@ export const OperationalOutcome = {
   CSP_REPORT_ONLY_VIOLATION: "CSP report-only violation, nothing blocked",
   HTTP_RESPONSE_BUILD_SKEW:
     "Endpoint response shaped by another build than the page, reload asked",
+  // A tab on an older revision than the server (seen in an API response or a
+  // WebSocket acknowledgement) reloaded itself while idle with no typed text,
+  // or showed the update prompt (logger/stale-build.ts).
+  STALE_TAB_RELOADED: "Tab on an older build reloaded itself while idle",
+  STALE_TAB_UPDATE_PROMPTED:
+    "Tab on an older build asked the user to reload (typed text or reload tried)",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
     "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
@@ -617,6 +623,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
   OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW,
+  OperationalOutcome.STALE_TAB_RELOADED,
+  OperationalOutcome.STALE_TAB_UPDATE_PROMPTED,
   OperationalOutcome.CSP_REPORT_ONLY_VIOLATION,
   OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,

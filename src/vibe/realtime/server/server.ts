@@ -54,6 +54,7 @@ import {
   logSecurityRejection,
   securityClientIp,
 } from "../../logger/security-event";
+import { readServerBuildId } from "../../logger/server-build";
 import type { EndpointLogger } from "../../logger/types";
 import { isWebSocketDrainActive } from "../../platforms/web/drain";
 import {
@@ -486,6 +487,8 @@ async function syncSubscription(
       });
       result = { cursor: 0, complete: since === undefined, events: [] };
     }
+    // Read once per process; null outside the production image.
+    const serverBuild = await readServerBuildId();
     if (!ws.data.channels.has(channel)) {
       return; // unsubscribed (or closed) while the replay was read
     }
@@ -534,6 +537,8 @@ async function syncSubscription(
         channel,
         cursor: Math.max(result.cursor, last),
         complete: result.complete,
+        // Lets a tab on an older revision notice the deploy and reload.
+        ...(serverBuild ? { serverBuild } : {}),
       }),
       {
         shouldContinue: () => ws.data.channels.has(channel),

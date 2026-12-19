@@ -46,6 +46,7 @@ import { currentBuildId } from "../../logger/chunk-reload";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
+import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import { EVENT_STREAM_PATH } from "../core/event-stream";
@@ -2089,6 +2090,8 @@ function handleSubscribed(
     );
   }
   state.acked = true;
+  // A tab left on an older build reloads itself once idle (stale-build.ts).
+  noteServerBuild(frame.serverBuild, logger);
   settleReconnectedSubscription(frame.channel, frame.complete);
   settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
