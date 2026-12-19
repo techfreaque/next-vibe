@@ -450,6 +450,8 @@ export const translations: typeof enTranslations = {
         heldPendingNewsletter: "Retidos: newsletter não confirmada",
         heldInactiveAccount: "Retidos: banido / inativo",
         heldNothingDue: "Retidos: nada pendente (ativo, tem créditos)",
+        heldMicrosoftDeliveryHold:
+          "Retidos: e-mails para a Microsoft (Outlook, Hotmail, Live) pausados até nosso relay entregar",
       },
       success: {
         title: "Backfill concluído",

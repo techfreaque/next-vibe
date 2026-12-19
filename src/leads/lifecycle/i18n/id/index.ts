@@ -455,6 +455,8 @@ export const translations: typeof enTranslations = {
         heldInactiveAccount: "Ditahan: diblokir / tidak aktif",
         heldNothingDue:
           "Ditahan: tidak ada yang jatuh tempo (aktif, masih punya kredit)",
+        heldMicrosoftDeliveryHold:
+          "Ditahan: email ke Microsoft (Outlook, Hotmail, Live) dijeda sampai relay kami bisa mengirim",
       },
       success: {
         title: "Backfill selesai",

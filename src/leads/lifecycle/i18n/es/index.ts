@@ -450,7 +450,9 @@ export const translations: typeof enTranslations = {
         heldUnverified: "Celebración: email noverificado",
         heldPendingNewsletter: "Celebración: boletín no confirmado",
         heldInactiveAccount: "Soldado: prohibido / inactivo",
-        heldNothingDue: "Celebración: nada debido (activo, tiene créditos)",
+        heldNothingDue: "Retenidos: nada pendiente (activos, tienen créditos)",
+        heldMicrosoftDeliveryHold:
+          "Retenidos: correo a Microsoft (Outlook, Hotmail, Live) en pausa hasta que nuestro relé entregue",
       },
       success: {
         title: "Reparación terminada",

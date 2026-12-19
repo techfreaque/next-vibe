@@ -452,6 +452,8 @@ export const translations: typeof enTranslations = {
         heldPendingNewsletter: "Retenus : newsletter non confirmée",
         heldInactiveAccount: "Retenus : bannis / inactifs",
         heldNothingDue: "Retenus : rien à envoyer (actifs, ont des crédits)",
+        heldMicrosoftDeliveryHold:
+          "Retenus : envois vers Microsoft (Outlook, Hotmail, Live) en pause tant que notre relais ne livre pas",
       },
       success: {
         title: "Rattrapage terminé",

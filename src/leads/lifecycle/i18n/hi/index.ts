@@ -433,6 +433,8 @@ export const translations: typeof enTranslations = {
         heldPendingNewsletter: "रोके गए: न्यूज़लेटर कन्फ़र्म नहीं",
         heldInactiveAccount: "रोके गए: बैन / इनएक्टिव",
         heldNothingDue: "रोके गए: कुछ बाकी नहीं (एक्टिव, क्रेडिट हैं)",
+        heldMicrosoftDeliveryHold:
+          "रोके गए: Microsoft मेल (Outlook, Hotmail, Live) तब तक रुकी है जब तक हमारा रिले डिलीवर नहीं करता",
       },
       success: {
         title: "बैकफ़िल पूरा हुआ",

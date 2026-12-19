@@ -183,6 +183,7 @@ function emptyHeld(): Record<HeldReasonValue, number> {
     pendingNewsletter: 0,
     inactiveAccount: 0,
     nothingDue: 0,
+    microsoftDeliveryHold: 0,
   };
 }
 

@@ -448,6 +448,8 @@ export const translations: typeof enTranslations = {
         heldPendingNewsletter: "Vynechané: nepotvrdený odber newsletteru",
         heldInactiveAccount: "Vynechané: zablokovaný alebo neaktívny účet",
         heldNothingDue: "Vynechané: aktívny účet s kreditmi",
+        heldMicrosoftDeliveryHold:
+          "Vynechané: pošta do Microsoftu (Outlook, Hotmail, Live) čaká, kým náš relay začne doručovať",
       },
       success: {
         title: "Dodatočné zaradenie dokončené",

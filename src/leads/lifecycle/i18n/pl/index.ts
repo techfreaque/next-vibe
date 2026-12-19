@@ -444,6 +444,8 @@ export const translations: typeof enTranslations = {
         heldPendingNewsletter: "Wstrzymani: newsletter niepotwierdzony",
         heldInactiveAccount: "Wstrzymani: zablokowani / nieaktywni",
         heldNothingDue: "Wstrzymani: nic do wysłania (aktywni, mają kredyty)",
+        heldMicrosoftDeliveryHold:
+          "Wstrzymani: poczta do Microsoftu (Outlook, Hotmail, Live) czeka, aż nasz relay zacznie doręczać",
       },
       success: {
         title: "Backfill zakończony",

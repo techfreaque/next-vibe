@@ -19,7 +19,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { lifecycleEnrollments, lifecycleSends } from "./db";
-import { advanceDue, type SettingsValues } from "./engine";
+import { advanceDue, planContacts, type SettingsValues } from "./engine";
 import { scopedTranslation } from "./i18n";
 import { LifecycleEnrollmentStatus, LifecycleJourney } from "./enum";
 import type { LifecycleMail } from "./transport";
@@ -36,7 +36,8 @@ const free = `lc-pages-${RUN}-free@example-test.invalid`;
 const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`);
 const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
 const pacedSignup = `lc-pages-${RUN}-paced@example-test.invalid`;
-const everyone = [...capped, free, ...late, signup, pacedSignup];
+const outlook = `lc-pages-${RUN}@outlook.de`;
+const everyone = [...capped, free, ...late, signup, pacedSignup, outlook];
 const userIds: string[] = [];
 const leadIds: string[] = [];
 
@@ -271,5 +272,32 @@ describe("lifecycle due pages", () => {
         .from(lifecycleSends)
         .where(inArray(lifecycleSends.email, [pacedSignup])),
     ).toEqual([]);
+  }, 60_000);
+
+  it("counts an Outlook signup under its own held reason while Microsoft delivery is on hold", async () => {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: outlook,
+        password: "x",
+        privateName: "Test",
+        publicName: "Test",
+        locale: defaultLocale,
+        emailVerified: true,
+        marketingConsent: true,
+        createdAt: new Date(NOW.getTime() - 25 * HOUR),
+      })
+      .returning({ id: users.id });
+    userIds.push(user.id);
+    const plan = await planContacts({
+      mode: "auto",
+      now: NOW,
+      settings,
+      onlyEmails: [outlook],
+      signupOnly: true,
+      checkDomain: async () => "reachable",
+    });
+    expect(plan.held.microsoftDeliveryHold).toBe(1);
+    expect(plan.held.suppressed).toBe(0);
   }, 60_000);
 });

@@ -154,6 +154,7 @@ export class LifecycleRepository {
         heldPendingNewsletter: result.held.pendingNewsletter,
         heldInactiveAccount: result.held.inactiveAccount,
         heldNothingDue: result.held.nothingDue,
+        heldMicrosoftDeliveryHold: result.held.microsoftDeliveryHold,
       });
     } catch (error) {
       this.logFailure(

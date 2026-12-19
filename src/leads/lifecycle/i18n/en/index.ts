@@ -443,6 +443,8 @@ export const translations = {
         heldPendingNewsletter: "Held: newsletter not confirmed",
         heldInactiveAccount: "Held: banned / inactive",
         heldNothingDue: "Held: nothing due (active, has credits)",
+        heldMicrosoftDeliveryHold:
+          "Held: Microsoft mail on hold (Outlook, Hotmail, Live) until our relay delivers",
       },
       success: {
         title: "Backfill finished",

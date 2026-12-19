@@ -125,7 +125,19 @@ export const HeldReason = {
   INACTIVE_ACCOUNT: "inactiveAccount",
   /** Lawful to mail, but nothing is due: active, has credits, or never chatted while paid. */
   NOTHING_DUE: "nothingDue",
+  /** Microsoft consumer mailbox while our Microsoft delivery path is on hold. */
+  MICROSOFT_DELIVERY_HOLD: "microsoftDeliveryHold",
 } as const;
+
+/**
+ * Signup series to Microsoft consumer mailboxes (Outlook, Hotmail, Live,
+ * MSN) is on hold. Since 12-16 (brief-lifecycle-1216: "skip until
+ * delisted"): our IP was on Microsoft's S3150 block list. Since 12-19
+ * Microsoft mail leaves through the S2 relay, and the hosting provider's
+ * outbound filter is holding it. Set to false once that relay delivers again.
+ * Held signups are counted under their own reason, never as suppressed.
+ */
+export const MICROSOFT_DELIVERY_HOLD = true;
 export type HeldReasonValue = (typeof HeldReason)[keyof typeof HeldReason];
 
 export type Classification =
@@ -307,8 +319,11 @@ export function classifyContact(
 export function classifyUnpaidSignup(
   snapshot: ContactSnapshot,
 ): Classification {
-  if (isSuppressed(snapshot) || isMicrosoftConsumerMail(snapshot.email)) {
+  if (isSuppressed(snapshot)) {
     return { journey: null, held: HeldReason.SUPPRESSED };
+  }
+  if (MICROSOFT_DELIVERY_HOLD && isMicrosoftConsumerMail(snapshot.email)) {
+    return { journey: null, held: HeldReason.MICROSOFT_DELIVERY_HOLD };
   }
   const user = snapshot.user;
   if (!user || !user.emailVerified) {

@@ -143,6 +143,11 @@ const { POST } = createEndpoint({
         label: "backfill.post.response.heldNothingDue",
         schema: z.number(),
       }),
+      heldMicrosoftDeliveryHold: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "backfill.post.response.heldMicrosoftDeliveryHold",
+        schema: z.number(),
+      }),
     },
   }),
 
@@ -174,6 +179,7 @@ const { POST } = createEndpoint({
         heldPendingNewsletter: 0,
         heldInactiveAccount: 0,
         heldNothingDue: 0,
+        heldMicrosoftDeliveryHold: 0,
       },
     },
   },

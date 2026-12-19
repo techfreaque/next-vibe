@@ -457,7 +457,9 @@ export const translations: typeof enTranslations = {
         heldUnverified: "Tenuto: e-mail non verificata",
         heldPendingNewsletter: "Tenuto: newsletter non confermata",
         heldInactiveAccount: "Tenuto: vietato / inattivo",
-        heldNothingDue: "Tenuto: niente dovuto (attivo, ha crediti)",
+        heldNothingDue: "In attesa: nulla da inviare (attivi, hanno crediti)",
+        heldMicrosoftDeliveryHold:
+          "In attesa: posta verso Microsoft (Outlook, Hotmail, Live) sospesa finché il nostro relay non consegna",
       },
       success: {
         title: "Riempimento finito",
