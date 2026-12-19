@@ -846,6 +846,32 @@ class Evidence(unittest.TestCase):
         self.assertEqual(level, "warn")
         self.assertTrue(evidence["incomingRequestCanceled"])
 
+    def test_public_http10_read_cancellation_is_a_client_departure(self):
+        """Prod rd2tYT 2026-12-19: an HTTP/1.0 client left /en-GLOBAL/story after
+        84 ms; the public hop's canceled read was reported as unexplained."""
+        event = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "remote_ip": "203.0.113.10",
+                "proto": "HTTP/1.0",
+                "host": "example.test",
+                "uri": "/en-US/story",
+                "headers": {
+                    "X-Vibe-Edge-Request-Id": ["22222222-2222-4222-8222-222222222222"],
+                },
+            },
+        }
+        level, _, evidence, _ = host.runtime_diagnostic_receipt(
+            "caddy", json.dumps(event), "example.test",
+        )
+        self.assertEqual(evidence["httpProtocol"], "HTTP/1.0")
+        self.assertEqual(evidence["edgeHop"], "public-edge")
+        self.assertEqual(level, "info")
+
     def test_admission_probe_writer_close_remains_reportable(self):
         event = {
             "logger": "http.handlers.reverse_proxy",

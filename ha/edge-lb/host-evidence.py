@@ -711,7 +711,11 @@ def response_read_canceled(logger, details, error):
         and details.get("targetClass") in (
             "origin-loopback", "peer-loopback", "peer-edge", "app-origin",
         )
-        and details.get("httpProtocol") in ("HTTP/1.1", "HTTP/2.0")
+        # Every client protocol cancels the request context when the client
+        # goes away; HTTP/1.0 scanners leaving a page after its headers were
+        # reported as unexplained (prod rd2tYT 2026-12-19 11:32 S2, MSIE 8 UA
+        # from a hosting network, left /en-GLOBAL/story after 84 ms).
+        and details.get("httpProtocol") in HTTP_PROTOCOLS
     )
 
 
