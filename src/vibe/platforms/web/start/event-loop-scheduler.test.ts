@@ -21,6 +21,7 @@ import {
   schedulerReadWindow,
   schedulerStallBounds,
   threadSchedulerDelta,
+  describeHostContainerCpu,
 } from "./event-loop-scheduler";
 
 describe("hostCpuStealPercent", () => {
@@ -583,5 +584,36 @@ describe("isLagBeforeTraffic", () => {
     ).toBe(false);
     expect(isLagBeforeTraffic(null)).toBe(false);
     expect(isLagBeforeTraffic(undefined)).toBe(false);
+  });
+});
+
+describe("describeHostContainerCpu", () => {
+  const at = Date.UTC(2026, 11, 19, 17, 4, 5);
+  const raw = JSON.stringify({
+    samples: [
+      { at: at / 1000 - 60, busyPct: 20, stealPct: 1, containers: { caddy: 0.1 } },
+      {
+        at: at / 1000,
+        busyPct: 68,
+        stealPct: 7,
+        containers: { "prod-postgres": 1.2, "next-vibe-app": 0.8 },
+      },
+    ],
+  });
+
+  it("names the containers that held the CPUs around the lag window", () => {
+    expect(describeHostContainerCpu(raw, at - 1000, at + 500)).toBe(
+      "17:04:05 busy 68% steal 7%: prod-postgres 1.2, next-vibe-app 0.8 vCPU",
+    );
+  });
+
+  it("returns nothing for samples outside the window or a broken file", () => {
+    expect(describeHostContainerCpu(raw, at + 60_000, at + 61_000)).toBe(
+      undefined,
+    );
+    expect(describeHostContainerCpu("{", at, at)).toBe(undefined);
+    expect(describeHostContainerCpu('{"samples":[{"at":"x"}]}', at, at)).toBe(
+      undefined,
+    );
   });
 });

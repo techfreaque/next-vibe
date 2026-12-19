@@ -66,6 +66,45 @@ class StealShed(unittest.TestCase):
             handle.write("cpu  100 0 50 800 10 0 5 35 7 0\ncpu0 1 2 3 4 5 6 7 8 9 0\n")
         self.assertEqual(shed_mod.read_steal_ticks(handle.name), (35, 1000))
 
+    def test_cpu_ticks_split_busy_from_idle_iowait_and_steal(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", delete=False) as handle:
+            handle.write("cpu  100 0 50 800 10 0 5 35 7 0\n")
+        # busy = user + nice + system + irq + softirq; idle 800, iowait 10, steal 35 excluded
+        self.assertEqual(shed_mod.read_cpu_ticks(handle.name), (155, 35, 1000))
+
+    def test_container_cpu_names_who_held_the_cpus(self):
+        import json
+        import os
+        import tempfile
+        root = tempfile.mkdtemp()
+        cgroup = os.path.join(root, "cgroup")
+        docker = os.path.join(root, "containers")
+        for cid, name, usec in (("aaa", "/prod-postgres", 3_000_000), ("bbb", "/next-vibe-app", 1_000_000)):
+            os.makedirs(os.path.join(cgroup, f"docker-{cid}.scope"))
+            with open(os.path.join(cgroup, f"docker-{cid}.scope", "cpu.stat"), "w") as handle:
+                handle.write(f"usage_usec {usec}\nuser_usec 1\n")
+            os.makedirs(os.path.join(docker, cid))
+            with open(os.path.join(docker, cid, "config.v2.json"), "w") as handle:
+                json.dump({"Name": name}, handle)
+        usage = shed_mod.read_container_usage(os.path.join(cgroup, "docker-*.scope/cpu.stat"))
+        self.assertEqual(usage, {"aaa": 3_000_000, "bbb": 1_000_000})
+        names = {}
+        sample = [
+            (shed_mod.container_name(cid, names, docker), vcpus)
+            for cid, vcpus in (("aaa", 0), ("bbb", 0))
+        ]
+        self.assertEqual([n for n, _ in sample], ["prod-postgres", "next-vibe-app"])
+        later = {"aaa": 3_000_000 + 6_000_000, "bbb": 1_000_000 + 2_000_000, "new": 5}
+        self.assertEqual(
+            shed_mod.container_cpu_sample(usage, later, 5.0, names),
+            [("prod-postgres", 1.2), ("next-vibe-app", 0.4)],
+        )
+        path = os.path.join(root, "host-cpu.json")
+        shed_mod.write_container_cpu(path, [{"at": 1, "busyPct": 68, "stealPct": 7, "containers": {"prod-postgres": 1.2}}])
+        with open(path) as handle:
+            self.assertEqual(json.load(handle)["samples"][0]["containers"], {"prod-postgres": 1.2})
+
 
 if __name__ == "__main__":
     unittest.main()

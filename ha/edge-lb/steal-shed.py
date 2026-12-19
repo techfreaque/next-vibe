@@ -20,6 +20,8 @@ Every switch prints one line (journald); host-evidence.py turns it into a
 warning naming the hosting vendor (HA_HOST_VENDOR in /etc/ha-failover/ha.env).
 """
 
+import glob
+import json
 import os
 import sys
 import time
@@ -51,6 +53,79 @@ def read_steal_ticks(path="/proc/stat"):
                 fields = [int(value) for value in line.split()[1:9]]
                 return fields[7], sum(fields)
     raise ValueError("no aggregate cpu line")
+
+
+CGROUP_DOCKER_GLOB = "/sys/fs/cgroup/system.slice/docker-*.scope/cpu.stat"
+DOCKER_CONTAINERS_DIR = "/var/lib/docker/containers"
+CONTAINER_CPU_BUSY_PCT = 60
+CONTAINER_CPU_RING = 24
+
+
+def read_cpu_ticks(path="/proc/stat"):
+    """(busy, steal, total) jiffies of the aggregate cpu line.
+
+    busy excludes idle, iowait and steal; guest time is inside user."""
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("cpu "):
+                f = [int(value) for value in line.split()[1:9]]
+                total = sum(f)
+                return total - f[3] - f[4] - f[7], f[7], total
+    raise ValueError("no aggregate cpu line")
+
+
+def read_container_usage(pattern=CGROUP_DOCKER_GLOB):
+    """{container id: cumulative CPU usec} from each Docker scope's cpu.stat."""
+    usage = {}
+    for path in glob.glob(pattern):
+        scope = os.path.basename(os.path.dirname(path))
+        container = scope[len("docker-"):-len(".scope")]
+        try:
+            with open(path, encoding="utf-8") as handle:
+                for line in handle:
+                    if line.startswith("usage_usec "):
+                        usage[container] = int(line.split()[1])
+                        break
+        except (OSError, ValueError):
+            continue
+    return usage
+
+
+def container_name(container, cache, directory=DOCKER_CONTAINERS_DIR):
+    """Compose name from Docker's own config (no docker CLI call per sample)."""
+    if container not in cache:
+        name = container[:12]
+        try:
+            with open(os.path.join(directory, container, "config.v2.json"), encoding="utf-8") as handle:
+                name = str(json.load(handle).get("Name", "")).lstrip("/") or name
+        except (OSError, ValueError):
+            pass
+        cache[container] = name
+    return cache[container]
+
+
+def container_cpu_sample(previous, current, elapsed_s, names):
+    """vCPUs each container used between two usage readings, busiest first."""
+    if elapsed_s <= 0:
+        return []
+    used = []
+    for container, usec in current.items():
+        before = previous.get(container)
+        if before is None or usec < before:
+            continue
+        vcpus = (usec - before) / 1_000_000 / elapsed_s
+        if vcpus >= 0.01:
+            used.append((container_name(container, names), round(vcpus, 2)))
+    return sorted(used, key=lambda item: -item[1])
+
+
+def write_container_cpu(path, ring):
+    """Atomic JSON ring the app reads into its lag rows (who held the CPU)."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump({"samples": list(ring)}, handle, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
 
 
 class Shed:
@@ -116,21 +191,51 @@ def main():
         f"steal shed started: node={node} shedding={str(shedding).lower()} vendor={vendor}",
         flush=True,
     )
-    previous = read_steal_ticks()
+    # Per-container CPU next to the steal share: a lag row that blames "other
+    # host processes" (prod y37fecNU3E 2026-12-19 17:04 S1: 68% host busy,
+    # 2.3 s host CPU pressure vs 0.8 s in the app's cgroup) names who held the
+    # CPUs. The ring goes to HA_HOST_CPU_FILE (a path the app container
+    # mounts); a busy sample also prints one journal line.
+    cpu_file = env.get("HA_HOST_CPU_FILE") or None
+    if cpu_file:
+        os.makedirs(os.path.dirname(cpu_file), mode=0o755, exist_ok=True)
+        os.chmod(os.path.dirname(cpu_file), 0o755)
+    names = {}
+    ring = deque(maxlen=CONTAINER_CPU_RING)
+    previous = read_cpu_ticks()
+    previous_usage = read_container_usage()
+    previous_at = time.monotonic()
     while True:
         time.sleep(sample_s)
         try:
-            current = read_steal_ticks()
+            current = read_cpu_ticks()
         except (OSError, ValueError) as error:
             print(f"steal shed: cannot read /proc/stat: {error}", flush=True)
             continue
-        steal = current[0] - previous[0]
-        total = current[1] - previous[1]
+        busy = current[0] - previous[0]
+        steal = current[1] - previous[1]
+        total = current[2] - previous[2]
         previous = current
+        now = time.monotonic()
+        usage = read_container_usage()
+        containers = container_cpu_sample(previous_usage, usage, now - previous_at, names)
+        previous_usage, previous_at = usage, now
         if total <= 0 or steal < 0:
             continue
         pct = round(100 * steal / total)
-        now = time.monotonic()
+        busy_pct = round(100 * busy / total)
+        if containers:
+            ring.append({"at": int(time.time()), "busyPct": busy_pct, "stealPct": pct,
+                         "containers": dict(containers[:6])})
+            if cpu_file:
+                try:
+                    write_container_cpu(cpu_file, ring)
+                except OSError as error:
+                    print(f"steal shed: cannot write {cpu_file}: {error}", flush=True)
+                    cpu_file = None
+            if busy_pct >= CONTAINER_CPU_BUSY_PCT:
+                top = ", ".join(f"{name} {vcpus:g}" for name, vcpus in containers[:5])
+                print(f"host cpu busy {busy_pct}% (steal {pct}%), vCPUs: {top}", flush=True)
         event = shed.observe(now, pct)
         if pct >= shed.enter_pct and event is None:
             # Evidence for bursts that did not (or not yet) switch: prod 12-19

@@ -215,6 +215,9 @@ services:
       # DISTINCT uploads dir (never shares the co-hosted site's /next-vibe-uploads).
       - ${UPLOADS_HOST_DIR:-/next-vibe-uploads}:/app/uploads
       - error-log-spool:/app/.tmp/error-log-spool
+      # Host per-container CPU ring (ha/edge-lb/steal-shed.py, HA_HOST_CPU_FILE),
+      # read into event loop lag rows. Absent on hosts without the HA scripts.
+      - /run/ha-host-cpu:/run/ha-host-cpu:ro
     depends_on:
       postgres:
         condition: service_healthy

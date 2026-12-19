@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 
+import { z } from "zod";
+
 interface HostCpuTicks {
   totalTicks: number;
   stealTicks: number;
@@ -671,4 +673,72 @@ export function isLagBeforeTraffic(
     stall?.webProxyBound === false &&
     stall.inFlightRequestsAtRecovery === "none"
   );
+}
+
+/**
+ * Host-written ring of per-container CPU (ha/edge-lb/steal-shed.py, every
+ * 5 s, bind-mounted read-only). Names who held the CPUs when a lag row says
+ * other host processes saturated them (prod y37fecNU3E 2026-12-19 17:04 S1:
+ * 68% host busy, 2.3 s host CPU pressure vs 0.8 s in this container).
+ */
+export const HOST_CONTAINER_CPU_FILE = "/run/ha-host-cpu/host-cpu.json";
+
+const hostContainerCpuSchema = z.object({
+  samples: z.array(
+    z.object({
+      at: z.number(),
+      busyPct: z.number(),
+      stealPct: z.number(),
+      containers: z.record(z.string(), z.number()),
+    }),
+  ),
+});
+
+/** Samples overlapping [fromMs - 5 s, toMs + 5 s], e.g. "17:04:05 busy 68% steal 7%: prod-postgres 1.2 vCPU, ...". */
+export function describeHostContainerCpu(
+  raw: string,
+  fromMs: number,
+  toMs: number,
+): string | undefined {
+  let parsed: ReturnType<typeof hostContainerCpuSchema.safeParse>;
+  try {
+    parsed = hostContainerCpuSchema.safeParse(JSON.parse(raw));
+  } catch {
+    return undefined;
+  }
+  if (!parsed.success) {
+    return undefined;
+  }
+  const lines = parsed.data.samples
+    .filter(
+      (sample) =>
+        sample.at * 1000 >= fromMs - 5000 && sample.at * 1000 <= toMs + 5000,
+    )
+    .map((sample) => {
+      const time = new Date(sample.at * 1000).toISOString().slice(11, 19);
+      const containers = Object.entries(sample.containers)
+        .map(([name, vcpus]) => `${name} ${String(vcpus)}`)
+        .join(", ");
+      return `${time} busy ${String(sample.busyPct)}% steal ${String(sample.stealPct)}%: ${containers} vCPU`;
+    });
+  return lines.length > 0 ? lines.join("; ") : undefined;
+}
+
+export async function readHostContainerCpu(
+  fromMs: number,
+  toMs: number,
+): Promise<string | undefined> {
+  if (process.platform !== "linux") {
+    return undefined;
+  }
+  try {
+    return describeHostContainerCpu(
+      await readFile(HOST_CONTAINER_CPU_FILE, "utf8"),
+      fromMs,
+      toMs,
+    );
+  } catch {
+    // Not mounted (dev, a host without the HA scripts).
+    return undefined;
+  }
 }

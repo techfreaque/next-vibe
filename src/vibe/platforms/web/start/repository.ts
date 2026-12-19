@@ -126,6 +126,7 @@ import {
   peakVcpuStealMs,
   readCgroupCpuSample,
   readCpuPressureSample,
+  readHostContainerCpu,
   readHostCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
@@ -1218,6 +1219,11 @@ export class ServerStartRepository {
             windowCgroupCpuMs,
             windowHostCpuStealPct,
             windowHostCpu,
+            // Per-container CPU from the host (who held the CPUs).
+            hostContainerCpu: await readHostContainerCpu(
+              stall?.startedAt ?? windowStartedAt,
+              stall?.endedAt ?? windowEndedAt,
+            ),
             stallHostCpuStealPct,
             stallPeakVcpuStealMs,
             // The watchdog's own profiler close, when it fell inside the stall
