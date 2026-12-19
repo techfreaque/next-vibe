@@ -64,10 +64,50 @@ interface ScanState {
   deletedSincePause: number;
 }
 
+/** Let pending I/O and timers run between scan batches. */
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
+    setImmediate(resolve);
   });
+}
+
+/**
+ * Namespaces to scan, one page at a time: the jobs' own thread namespaces
+ * first, then (owner-based jobs only) every namespace in storage. Pages keep
+ * the full-bucket listing out of memory (prod 12-19: 4,467 namespaces held at
+ * once while the scan ran 94 s; a 180 ms main-thread stall during it).
+ */
+async function* namespacePages(
+  adapter: StorageAdapter,
+  ownNamespaces: readonly string[],
+  scanAll: boolean,
+  abortSignal: AbortSignal | undefined,
+): AsyncGenerator<readonly string[]> {
+  if (ownNamespaces.length > 0) {
+    yield ownNamespaces;
+  }
+  if (!scanAll) {
+    return;
+  }
+  if (adapter.iterateThreadIds) {
+    yield* adapter.iterateThreadIds(abortSignal);
+    return;
+  }
+  yield await adapter.listThreadIds(abortSignal);
+}
+
+/** A namespace's files one page at a time (whole list on older adapters). */
+async function* filePages(
+  adapter: StorageAdapter,
+  namespace: string,
+  abortSignal: AbortSignal | undefined,
+): AsyncGenerator<readonly FileMetadata[]> {
+  const options = { strict: true, signal: abortSignal };
+  if (adapter.iterateFilesByThread) {
+    yield* adapter.iterateFilesByThread(namespace, options);
+    return;
+  }
+  yield await adapter.listFilesByThread(namespace, options);
 }
 
 export class StoragePurgeRepository {
@@ -199,32 +239,41 @@ export class StoragePurgeRepository {
     // Thread namespaces first (known, cheap), then the full scan, which
     // only owner-based jobs (accounts, leads) need.
     const ownNamespaces = [...index.byThread.keys()];
-    const allNamespaces =
-      index.byUser.size > 0 || index.byLead.size > 0
-        ? await adapter.listThreadIds(abortSignal)
-        : [];
-    const seen = new Set<string>();
-    for (const namespace of [...ownNamespaces, ...allNamespaces]) {
-      if (abortSignal?.aborted) {
-        break;
+    const scanAll = index.byUser.size > 0 || index.byLead.size > 0;
+    // A listing names each namespace once; only the jobs' own namespaces can
+    // come up twice (first on their own, again in the full scan).
+    const scannedOwn = new Set<string>();
+    const ownSet = new Set(ownNamespaces);
+    scan: for await (const page of namespacePages(
+      adapter,
+      ownNamespaces,
+      scanAll,
+      abortSignal,
+    )) {
+      for (const namespace of page) {
+        if (abortSignal?.aborted) {
+          break scan;
+        }
+        if (ownSet.has(namespace)) {
+          if (scannedOwn.has(namespace)) {
+            continue;
+          }
+          scannedOwn.add(namespace);
+        }
+        if (result.namespacesScanned > 0) {
+          await yieldEventLoopTurn();
+        }
+        result.namespacesScanned++;
+        await StoragePurgeRepository.purgeNamespace(
+          adapter,
+          namespace,
+          index,
+          state,
+          dryRun,
+          abortSignal,
+          logger,
+        );
       }
-      if (seen.has(namespace)) {
-        continue;
-      }
-      if (seen.size > 0) {
-        await yieldEventLoopTurn();
-      }
-      seen.add(namespace);
-      result.namespacesScanned++;
-      await StoragePurgeRepository.purgeNamespace(
-        adapter,
-        namespace,
-        index,
-        state,
-        dryRun,
-        abortSignal,
-        logger,
-      );
     }
     result.scanComplete = !abortSignal?.aborted;
     result.filesMatched = state.matched;
@@ -269,10 +318,34 @@ export class StoragePurgeRepository {
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
   ): Promise<void> {
-    const files = await adapter.listFilesByThread(namespace, {
-      strict: true,
-      signal: abortSignal,
-    });
+    for await (const files of filePages(adapter, namespace, abortSignal)) {
+      await StoragePurgeRepository.purgeFiles(
+        adapter,
+        files,
+        namespace,
+        index,
+        state,
+        dryRun,
+        abortSignal,
+        logger,
+      );
+      if (abortSignal?.aborted) {
+        return;
+      }
+      await yieldEventLoopTurn();
+    }
+  }
+
+  private static async purgeFiles(
+    adapter: StorageAdapter,
+    files: readonly FileMetadata[],
+    namespace: string,
+    index: PurgeIndex,
+    state: ScanState,
+    dryRun: boolean,
+    abortSignal: AbortSignal | undefined,
+    logger: EndpointLogger,
+  ): Promise<void> {
     for (const file of files) {
       if (abortSignal?.aborted) {
         return;

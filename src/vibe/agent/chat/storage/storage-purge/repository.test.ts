@@ -66,6 +66,20 @@ mock.module("../index", () => ({
     listThreadIds: async () => [studioNamespace, otherNamespace],
     listFilesByThread: async (threadId: string) =>
       [...stored.values()].filter((f) => f.threadId === threadId),
+    // Paged scan, one namespace and one file per page; the full listing
+    // also names the job's own thread (scanned once).
+    iterateThreadIds: async function* () {
+      for (const namespace of [ownThread, studioNamespace, otherNamespace]) {
+        yield [namespace];
+      }
+    },
+    iterateFilesByThread: async function* (threadId: string) {
+      for (const file of [...stored.values()].filter(
+        (f) => f.threadId === threadId,
+      )) {
+        yield [file];
+      }
+    },
     deleteFileContent: async (file: FileMetadata) => {
       if (file.id === flaky.id && flakyFails) {
         return Promise.reject(new Error("fixture storage unavailable"));
@@ -142,6 +156,8 @@ test("dry run counts the owned files and deletes nothing", async () => {
   }
   expect(result.data.pendingJobs).toBe(1);
   expect(result.data.filesMatched).toBe(4);
+  // Own thread once, then the two other namespaces of the paged listing.
+  expect(result.data.namespacesScanned).toBe(3);
   expect(result.data.filesDeleted).toBe(0);
   expect(stored.size).toBe(7);
   expect((await job())?.attempts).toBe(0);

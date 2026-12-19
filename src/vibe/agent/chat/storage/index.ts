@@ -227,6 +227,22 @@ export interface StorageAdapter {
    * threads, standalone tool namespaces, caches). Used by storage cleanup jobs.
    */
   listThreadIds(signal?: AbortSignal): Promise<string[]>;
+
+  /**
+   * The namespaces of {@link listThreadIds} one page at a time, for
+   * full-bucket scans that must not hold the whole listing. Adapters without
+   * it are read through listThreadIds.
+   */
+  iterateThreadIds?(signal?: AbortSignal): AsyncGenerator<string[]>;
+
+  /**
+   * The files of {@link listFilesByThread} one page at a time. Adapters
+   * without it are read through listFilesByThread.
+   */
+  iterateFilesByThread?(
+    threadId: string,
+    options?: FileListOptions,
+  ): AsyncGenerator<FileMetadata[]>;
 }
 
 let storageInstance: StorageAdapter | null = null;

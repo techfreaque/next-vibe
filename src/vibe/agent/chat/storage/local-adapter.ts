@@ -704,6 +704,14 @@ export class LocalStorageAdapter implements StorageAdapter {
     return results;
   }
 
+  /** {@link listThreadIds} in pages of 100 (a directory read is one call). */
+  async *iterateThreadIds(): AsyncGenerator<string[]> {
+    const threadIds = await this.listThreadIds();
+    for (let offset = 0; offset < threadIds.length; offset += 100) {
+      yield threadIds.slice(offset, offset + 100);
+    }
+  }
+
   async listThreadIds(): Promise<string[]> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
       return [];

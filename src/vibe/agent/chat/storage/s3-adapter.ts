@@ -45,6 +45,13 @@ import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 // yield between pages so guest cleanup never stalls concurrent HTTP traffic.
 const ATTACHMENT_LIST_PAGE_SIZE = 25;
 const MAINTENANCE_METADATA_CONCURRENCY = 4;
+
+interface KeyPageOptions {
+  delimiter?: string;
+  maxKeys?: number;
+  signal?: AbortSignal;
+  modifiedAfter?: Date;
+}
 /** Version listing pages read per permanent delete (1000 entries each). */
 const MAX_VERSION_LIST_PAGES = 10;
 const storedObjectReferenceSchema = z.looseObject({ filename: z.string() });
@@ -82,7 +89,7 @@ function streamS3WebBody(
  */
 function yieldToEventLoop(): Promise<void> {
   return new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
+    setImmediate(resolve);
   });
 }
 
@@ -885,6 +892,79 @@ export class S3StorageAdapter implements StorageAdapter {
     return results;
   }
 
+  /**
+   * Thread namespaces one listing page at a time, so a full-bucket scan never
+   * holds the whole listing (storage purge, prod 12-19: 4,467 namespaces).
+   */
+  async *iterateThreadIds(signal?: AbortSignal): AsyncGenerator<string[]> {
+    if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
+      return;
+    }
+    const root = "chat-attachments/";
+    for await (const page of this.keyPages(root, {
+      delimiter: "/",
+      maxKeys: ATTACHMENT_LIST_PAGE_SIZE,
+      signal,
+    })) {
+      const threadIds = page.prefixes
+        .map((prefix) => prefix.slice(root.length).replace(/\/$/, ""))
+        .filter((threadId) => threadId.length > 0);
+      if (threadIds.length > 0) {
+        yield threadIds;
+      }
+    }
+  }
+
+  /**
+   * A namespace's file metadata one listing page at a time (metadata read
+   * one object after another), for scans that must not hold a whole
+   * namespace in memory. Same filtering as {@link listFilesByThread}.
+   */
+  async *iterateFilesByThread(
+    threadId: string,
+    options?: FileListOptions,
+  ): AsyncGenerator<FileMetadata[]> {
+    if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
+      return;
+    }
+    const prefix = `chat-attachments/${threadId}/.metadata/${options?.fileIdPrefix ?? ""}`;
+    try {
+      for await (const page of this.keyPages(prefix, {
+        maxKeys: ATTACHMENT_LIST_PAGE_SIZE,
+        signal: options?.signal,
+        modifiedAfter: options?.uploadedAfter
+          ? new Date(options.uploadedAfter.getTime() - 1_000)
+          : undefined,
+      })) {
+        const files: FileMetadata[] = [];
+        for (const key of page.keys) {
+          if (!key.endsWith(".json")) {
+            continue;
+          }
+          const metadata = await this.readMetadataObject(
+            key,
+            storedFileMetadataSchema,
+            options,
+          );
+          if (
+            metadata &&
+            (!options?.uploadedAfter ||
+              metadata.uploadedAt > options.uploadedAfter)
+          ) {
+            files.push(metadata);
+          }
+        }
+        yield files;
+      }
+    } catch (error) {
+      if (options?.strict) {
+        // Ends the iteration with the listing failure (strict callers retry).
+        await Promise.reject(error);
+      }
+      // Bucket/prefix doesn't exist - nothing to list
+    }
+  }
+
   async listThreadIds(signal?: AbortSignal): Promise<string[]> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return [];
@@ -907,17 +987,26 @@ export class S3StorageAdapter implements StorageAdapter {
    */
   private async listAllKeys(
     prefix: string,
-    options?: {
-      delimiter?: string;
-      maxKeys?: number;
-      signal?: AbortSignal;
-      modifiedAfter?: Date;
-    },
+    options?: KeyPageOptions,
   ): Promise<{ keys: string[]; prefixes: string[] }> {
     const keys: string[] = [];
     const prefixes: string[] = [];
-    let continuationToken: string | undefined;
+    for await (const page of this.keyPages(prefix, options)) {
+      keys.push(...page.keys);
+      prefixes.push(...page.prefixes);
+    }
+    return { keys, prefixes };
+  }
 
+  /**
+   * One listing page at a time (keys and common prefixes), yielding to the
+   * event loop between pages: the SDK parses each page's XML on this thread.
+   */
+  private async *keyPages(
+    prefix: string,
+    options?: KeyPageOptions,
+  ): AsyncGenerator<{ keys: string[]; prefixes: string[] }> {
+    let continuationToken: string | undefined;
     do {
       const response = await this.client.send(
         new ListObjectsV2Command({
@@ -929,6 +1018,7 @@ export class S3StorageAdapter implements StorageAdapter {
         }),
         { abortSignal: options?.signal },
       );
+      const keys: string[] = [];
       for (const obj of response.Contents ?? []) {
         if (
           obj.Key &&
@@ -939,6 +1029,7 @@ export class S3StorageAdapter implements StorageAdapter {
           keys.push(obj.Key);
         }
       }
+      const prefixes: string[] = [];
       for (const common of response.CommonPrefixes ?? []) {
         if (common.Prefix) {
           prefixes.push(common.Prefix);
@@ -947,12 +1038,11 @@ export class S3StorageAdapter implements StorageAdapter {
       continuationToken = response.IsTruncated
         ? response.NextContinuationToken
         : undefined;
+      yield { keys, prefixes };
       if (continuationToken) {
         await yieldToEventLoop();
       }
     } while (continuationToken);
-
-    return { keys, prefixes };
   }
 
   private async readMetadataObject<TSchema extends z.ZodType>(
