@@ -536,6 +536,61 @@ it("reports an incognito list received on the server before reading the database
   }
 });
 
+it("counts an incognito list from a script posing as Chrome, not a warning", async () => {
+  // Prod G_VwTHDTiccVIsmw 2026-12-19 06:19: a bearer guest GET with a Chrome
+  // user agent and no Origin, Referer, Sec-Fetch-* or page build header.
+  const { MessagesRepository } = await import("./repository");
+  select.mockClear();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const request = new NextRequest(
+    `https://example.test/api/en-GLOBAL/agent/chat/threads/${thread.id}/messages?rootFolderId=incognito`,
+    {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        authorization: "Bearer fixture",
+        cookie: "lead_id=fixture",
+      },
+    },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id, rootFolderId: DefaultFolderId.INCOGNITO },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      { platform: Platform.NEXT_API, request },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(select).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(
+      "[Chat] Incognito message list reached the server route",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+      expect.objectContaining({
+        reason: "[Chat] Incognito message list reached the server route",
+        operation: "list-messages",
+      }),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
 it("counts a model's read of an incognito thread as an outcome, not a warning", async () => {
   // Prod 12-08 02:01: a guest model called thread-messages for its incognito
   // thread through execute-tool; the refusal went back as its tool result.

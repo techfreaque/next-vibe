@@ -32,7 +32,10 @@ import type { DbTransaction } from "next-vibe/database/utils/repository-helpers"
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
-import { presentedLeadDiagnosticTag } from "next-vibe/logger/http-refusal";
+import {
+  foreignScriptRejectionOutcome,
+  presentedLeadDiagnosticTag,
+} from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -1465,24 +1468,36 @@ export class MessagesRepository {
               logger.warn(reason, metadata);
       if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
         const headers = caller?.request?.headers;
-        const presentedLeadTag = presentedLeadDiagnosticTag(
-          httpCallerForLogger(logger),
-        );
-        refusalLog("[Chat] Incognito message list reached the server route", {
-          operation: "list-messages",
-          actor: user.isPublic ? "guest" : "authenticated",
-          refusalDetail: {
-            platform: caller?.platform ?? null,
-            hasHttpRequest: headers !== undefined,
-            reportedPageBuildId: readPageBuildId(
-              headers?.get(PAGE_BUILD_HEADER_NAME) ?? null,
-            ),
-            userAgentFamily: userAgentFamily(
-              headers?.get("user-agent") ?? null,
-            ),
-            ...(presentedLeadTag && { presentedLeadTag }),
+        const httpCaller = httpCallerForLogger(logger);
+        const presentedLeadTag = presentedLeadDiagnosticTag(httpCaller);
+        // The warning flags our own client asking the server for incognito
+        // history. A caller that is provably not our client (a Chrome user
+        // agent with no fetch metadata and no page build header, curl) got
+        // the same 403 and is counted like other chat denials (prod
+        // G_VwTHDTiccVIsmw 2026-12-19 06:19: a bearer guest GET with no
+        // Origin, Referer, Sec-Fetch-* or build header).
+        const scriptedOutcome = foreignScriptRejectionOutcome(httpCaller);
+        (scriptedOutcome === null
+          ? refusalLog
+          : (reason: string, metadata: Record<string, LoggerMetadata>): void =>
+              logger.info(scriptedOutcome, { reason, ...metadata }))(
+          "[Chat] Incognito message list reached the server route",
+          {
+            operation: "list-messages",
+            actor: user.isPublic ? "guest" : "authenticated",
+            refusalDetail: {
+              platform: caller?.platform ?? null,
+              hasHttpRequest: headers !== undefined,
+              reportedPageBuildId: readPageBuildId(
+                headers?.get(PAGE_BUILD_HEADER_NAME) ?? null,
+              ),
+              userAgentFamily: userAgentFamily(
+                headers?.get("user-agent") ?? null,
+              ),
+              ...(presentedLeadTag && { presentedLeadTag }),
+            },
           },
-        });
+        );
         return withHttpFailureSource(
           logger,
           fail({
