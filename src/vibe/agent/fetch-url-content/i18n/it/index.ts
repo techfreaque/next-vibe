@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
         "Questo link richiede un account autorizzato e non si può scaricare. Per leggere un documento di Cortex, indica il suo percorso in {{reader}}. Per un allegato, lavora con ciò che l'utente ha condiviso in questa chat.",
       privateStorageFileNoTools:
         "Questo link richiede un account autorizzato e non si può scaricare. Lavora con ciò che l'utente ha condiviso in questa chat.",
+      ownStorageFileUnreadable:
+        "Il file è salvato, ma in questo momento non si riesce a leggerlo. Riprova tra poco.",
       privateThread:
         "Questo link apre una chat privata. Usa {{tool}} con l’ID della chat per leggere i messaggi a cui il tuo account ha accesso.",
       validation: {

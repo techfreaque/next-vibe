@@ -55,6 +55,8 @@ import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
+  decodeBody,
+  DIRECT_FETCH_MAX_BYTES,
   DIRECT_FILE_MAX_BYTES,
   type DirectLaneEvidence,
   type DirectLaneResult,
@@ -62,6 +64,8 @@ import {
   hostedRenderRedirectBlocked,
   isJsonContentType,
   isTlsCertificateFailure,
+  looksLikeText,
+  readableContentKind,
 } from "./direct-fetch";
 import {
   type BotChallengeMarker,
@@ -80,6 +84,7 @@ import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { isOwnInstanceUrl } from "./own-instance-url";
+import type { OwnStorageFile } from "./own-storage-file";
 import {
   recordScrappeySessionReceipt,
   SCRAPPEY_API_URL,
@@ -2922,6 +2927,19 @@ export class FetchUrlContentRepository {
   static async saveToFile(
     params: FetchUrlSaveParams,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const ownFile = await this.loadOwnStorageFile(
+      params.url,
+      params.user,
+      params.locale,
+      params.logger,
+    );
+    if (ownFile === "unreadable") {
+      return this.ownStorageFileUnreadable(params.t);
+    }
+    if (ownFile) {
+      const { FetchUrlSaveRepository } = await import("./save-file");
+      return FetchUrlSaveRepository.saveToFile({ ...params, ownFile });
+    }
     const refusal = await this.refusePrivateFileUrl(params.url, params.t, {
       user: params.user,
       toolExecutionContext: params.toolExecutionContext,
@@ -3023,6 +3041,104 @@ export class FetchUrlContentRepository {
     });
   }
 
+  /**
+   * The caller's own chat storage file behind a link of this instance, read
+   * as the caller (own-storage-file.ts). null = not a storage link the caller
+   * owns: the private-file refusal answers.
+   */
+  private static async loadOwnStorageFile(
+    url: string,
+    user: JwtPayloadType | undefined,
+    locale: CountryLanguage | undefined,
+    logger: EndpointLogger,
+  ): Promise<OwnStorageFile | "unreadable" | null> {
+    if (
+      !user ||
+      !locale ||
+      !isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)
+    ) {
+      return null;
+    }
+    const { readOwnStorageFile } = await import("./own-storage-file");
+    return readOwnStorageFile({ url, user, locale, logger });
+  }
+
+  private static ownStorageFileUnreadable(
+    t: FetchUrlContentT,
+  ): ResponseType<FetchUrlContentGetResponseOutput> {
+    return fail({
+      message: t("get.errors.ownStorageFileUnreadable"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+
+  /**
+   * An own storage file answered exactly as a public URL of its type: text
+   * types go through the same page conversion and query selection, files the
+   * page reader cannot extract get the same saveTo guidance.
+   */
+  private static async ownStorageFileAsPage(
+    file: OwnStorageFile,
+    url: string,
+    query: string | undefined,
+    t: FetchUrlContentT,
+    startedAt: number,
+  ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const notice = (
+      message: string,
+    ): ResponseType<FetchUrlContentGetResponseOutput> =>
+      success(
+        {
+          message,
+          content: "",
+          fetchedUrl: url,
+          timeElapsed: Date.now() - startedAt,
+        },
+        { isErrorResponse: true },
+      );
+    if (file.bytes.byteLength === 0) {
+      return notice(t("get.errors.target.emptyBody"));
+    }
+    const kind = readableContentKind(file.mimeType || undefined);
+    const text =
+      kind === "text" || (kind === "sniff" && looksLikeText(file.bytes));
+    if (!text || file.bytes.byteLength > DIRECT_FETCH_MAX_BYTES) {
+      return notice(
+        file.bytes.byteLength > DIRECT_FILE_MAX_BYTES
+          ? t("get.errors.saveTo.tooLarge", {
+              limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+            })
+          : t("get.errors.directUnsupportedContent"),
+      );
+    }
+    const body = decodeBody(file.bytes, null);
+    if (body.trim() === "") {
+      return notice(t("get.errors.target.emptyBody"));
+    }
+    // JSON and CSS stay as they are, like on the direct lane.
+    const converted =
+      isJsonContentType(file.mimeType) || file.mimeType === "text/css"
+        ? null
+        : await convertHtmlInWorker(body, url);
+    if (converted && !converted.ok) {
+      return fail({
+        message: t("get.errors.internal.detail", { message: converted.error }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    const processed = selectFetchUrlContent(converted?.data ?? body, query);
+    return success({
+      success: true,
+      message: t("get.success.detail", { url }),
+      content: processed.content,
+      fetchedUrl: url,
+      statusCode: 200,
+      timeElapsed: Date.now() - startedAt,
+      truncated: processed.truncated,
+      truncatedNote: processed.truncatedNote,
+    });
+  }
+
   static async fetchUrl(
     url: string,
     query: string | undefined,
@@ -3035,6 +3151,25 @@ export class FetchUrlContentRepository {
     const ownFile = await this.readOwnCortexFile(url, user, locale, logger);
     if (ownFile) {
       return ownFile;
+    }
+    const ownStorageStartedAt = Date.now();
+    const ownStorageFile = await this.loadOwnStorageFile(
+      url,
+      user,
+      locale,
+      logger,
+    );
+    if (ownStorageFile === "unreadable") {
+      return this.ownStorageFileUnreadable(t);
+    }
+    if (ownStorageFile) {
+      return this.ownStorageFileAsPage(
+        ownStorageFile,
+        url,
+        query,
+        t,
+        ownStorageStartedAt,
+      );
     }
     const refusal = await this.refusePrivateFileUrl(
       url,

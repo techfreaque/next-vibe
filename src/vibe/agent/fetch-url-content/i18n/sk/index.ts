@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Pri prílohe pracuj s tým, čo používateľ zdieľal v tomto chate.",
       privateStorageFileNoTools:
         "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Pracuj s tým, čo používateľ zdieľal v tomto chate.",
+      ownStorageFileUnreadable:
+        "Súbor je uložený, ale teraz sa ho nepodarilo načítať. Skús to o chvíľu znova.",
       privateThread:
         "Tento odkaz otvára súkromný chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
       validation: {

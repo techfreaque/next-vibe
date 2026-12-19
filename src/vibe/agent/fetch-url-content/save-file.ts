@@ -26,7 +26,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 
@@ -55,6 +58,7 @@ import {
 } from "./direct-fetch";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
+import type { OwnStorageFile } from "./own-storage-file";
 import { withFetchProviderReceipts } from "./provider-receipts";
 import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
 import { fetchSelfHostGuidance } from "./self-host-guidance";
@@ -239,6 +243,22 @@ export interface FetchUrlSaveParams {
   toolExecutionContext: ToolExecutionContext;
   /** Tests inject a fetch; default: fixture-aware global fetch. */
   fetchImpl?: typeof globalThis.fetch;
+  /**
+   * The caller's own storage file behind `url`, already read through the
+   * ownership check (own-storage-file.ts): saved as is, nothing downloaded.
+   */
+  ownFile?: OwnStorageFile;
+}
+
+/** What was downloaded (or read from the caller's own storage), to store. */
+interface SaveDownload {
+  bytes: Uint8Array;
+  headerType: string | null;
+  dispositionName: string | null;
+  statusCode: number | undefined;
+  lane: "direct" | "scraper" | "own-storage";
+  /** Records the download lanes for the slow-turn warning. */
+  recordLanes: () => void;
 }
 
 export class FetchUrlSaveRepository {
@@ -251,6 +271,7 @@ export class FetchUrlSaveRepository {
     t,
     toolExecutionContext,
     fetchImpl,
+    ownFile,
   }: FetchUrlSaveParams): Promise<
     ResponseType<FetchUrlContentGetResponseOutput>
   > {
@@ -274,7 +295,8 @@ export class FetchUrlSaveRepository {
         locale,
         t,
       });
-    if (hostedFetchBlock(url)) {
+    // The caller's own file is read in-process, not fetched from a host.
+    if (!ownFile && hostedFetchBlock(url)) {
       return policyRefusal();
     }
     // Files (like run_code) are for signed-in accounts: tell a guest why.
@@ -302,6 +324,29 @@ export class FetchUrlSaveRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+    }
+
+    const saveParams = {
+      url,
+      saveTo,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      incognito,
+      startedAt,
+    };
+    if (ownFile) {
+      return FetchUrlSaveRepository.storeDownload(saveParams, {
+        bytes: ownFile.bytes,
+        headerType: ownFile.mimeType || null,
+        dispositionName: ownFile.filename,
+        statusCode: undefined,
+        lane: "own-storage",
+        // No download lane ran: the time is our own storage read.
+        recordLanes: () => undefined,
+      });
     }
 
     const fetcher = withFetchProviderReceipts(
@@ -463,6 +508,51 @@ export class FetchUrlSaveRepository {
       });
     }
 
+    return FetchUrlSaveRepository.storeDownload(saveParams, {
+      bytes,
+      headerType,
+      dispositionName,
+      statusCode,
+      lane,
+      recordLanes: () => recordLanes(),
+    });
+  }
+
+  /** Store a downloaded file in Cortex (incognito: as a lead-owned file). */
+  private static async storeDownload(
+    params: {
+      url: string;
+      saveTo: string;
+      /** Signed in: saving files needs an account. */
+      user: JwtPrivatePayloadType;
+      locale: CountryLanguage;
+      logger: EndpointLogger;
+      t: FetchUrlContentT;
+      toolExecutionContext: ToolExecutionContext;
+      incognito: boolean;
+      startedAt: number;
+    },
+    download: SaveDownload,
+  ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const {
+      url,
+      saveTo,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      incognito,
+      startedAt,
+    } = params;
+    const {
+      bytes,
+      headerType,
+      dispositionName,
+      statusCode,
+      lane,
+      recordLanes,
+    } = download;
     const provisionalName =
       dispositionName ?? urlFileName(url) ?? saveTo.trim();
     const mimeType = detectMimeType(bytes, headerType, provisionalName);

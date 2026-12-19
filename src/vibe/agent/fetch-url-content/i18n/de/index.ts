@@ -111,6 +111,8 @@ export const translations: typeof enTranslations = {
         "Für diesen Dateilink ist ein Konto mit Zugriff nötig, abrufen lässt er sich nicht. Gib für ein Cortex-Dokument seinen Cortex-Pfad in {{reader}} ein. Arbeite bei einem Anhang mit dem, was im Chat geteilt wurde.",
       privateStorageFileNoTools:
         "Für diesen Dateilink ist ein Konto mit Zugriff nötig, abrufen lässt er sich nicht. Arbeite mit dem, was im Chat geteilt wurde.",
+      ownStorageFileUnreadable:
+        "Die Datei liegt in deinem Speicher, ließ sich gerade aber nicht lesen. Versuch es gleich noch einmal.",
       privateThread:
         "Dieser Link führt zu einem privaten Chat. Nutze {{tool}} mit der Chat-ID. So kannst du die Nachrichten lesen, auf die dein Konto Zugriff hat.",
       validation: {

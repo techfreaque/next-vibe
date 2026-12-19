@@ -111,6 +111,8 @@ export const translations: typeof enTranslations = {
         "Ten link wymaga dostępu do pliku na koncie i nie da się go pobrać. Aby odczytać dokument z Cortex, podaj jego ścieżkę w {{reader}}. Przy załączniku pracuj na tym, co użytkownik udostępnił w tym czacie.",
       privateStorageFileNoTools:
         "Ten link wymaga dostępu do pliku na koncie i nie da się go pobrać. Pracuj na tym, co użytkownik udostępnił w tym czacie.",
+      ownStorageFileUnreadable:
+        "Plik jest w Twoim magazynie, ale teraz nie dało się go odczytać. Spróbuj ponownie za chwilę.",
       privateThread:
         "Ten link otwiera prywatny czat. Podaj identyfikator czatu w {{tool}}, aby przeczytać wiadomości, do których ma dostęp Twoje konto.",
       validation: {

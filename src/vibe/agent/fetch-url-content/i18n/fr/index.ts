@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
         "Ce lien exige un compte autorisé et ne peut pas être récupéré. Pour lire un document Cortex, indique son chemin dans {{reader}}. Pour une pièce jointe, travaille avec ce que l'utilisateur a partagé dans ce chat.",
       privateStorageFileNoTools:
         "Ce lien exige un compte autorisé et ne peut pas être récupéré. Travaille avec ce que l'utilisateur a partagé dans ce chat.",
+      ownStorageFileUnreadable:
+        "Le fichier est bien enregistré, mais sa lecture a échoué pour l'instant. Réessaie dans un instant.",
       privateThread:
         "Ce lien ouvre une conversation privée. Utilise {{tool}} avec son identifiant pour lire les messages auxquels ton compte a accès.",
       validation: {

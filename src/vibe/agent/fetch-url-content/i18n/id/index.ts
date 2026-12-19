@@ -111,6 +111,8 @@ export const translations: typeof enTranslations = {
         "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk lampiran, kerjakan dengan apa yang dibagikan pengguna di chat ini.",
       privateStorageFileNoTools:
         "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Kerjakan dengan apa yang dibagikan pengguna di chat ini.",
+      ownStorageFileUnreadable:
+        "Berkas tersimpan, tetapi saat ini tidak bisa dibaca. Coba lagi sebentar lagi.",
       privateThread:
         "Tautan ini membuka chat pribadi. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
       validation: {

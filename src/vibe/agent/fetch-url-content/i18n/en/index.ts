@@ -109,6 +109,8 @@ export const translations = {
         "This file link requires account access and cannot be fetched. For a Cortex document, give {{reader}} its Cortex path. For an attachment, work with what the user shared in this chat.",
       privateStorageFileNoTools:
         "This file link requires account access and cannot be fetched. Work with what the user shared in this chat.",
+      ownStorageFileUnreadable:
+        "The file is stored but could not be read right now. Try again in a moment.",
       privateThread:
         "This link opens a private chat. Use {{tool}} with its thread ID to read the messages your account can access.",
       validation: {

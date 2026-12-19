@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
         "Este enlace requiere acceso a la cuenta y no se puede descargar. Si es un documento de Cortex, indica su ruta de Cortex en {{reader}}. Si es un adjunto, trabaja con lo que el usuario compartió en este chat.",
       privateStorageFileNoTools:
         "Este enlace requiere acceso a la cuenta y no se puede descargar. Trabaja con lo que el usuario compartió en este chat.",
+      ownStorageFileUnreadable:
+        "El archivo está guardado, pero ahora mismo no se pudo leer. Vuelve a intentarlo en un momento.",
       privateThread:
         "Este enlace abre un chat privado. Usa {{tool}} con el ID del chat para leer los mensajes a los que tiene acceso tu cuenta.",
       validation: {

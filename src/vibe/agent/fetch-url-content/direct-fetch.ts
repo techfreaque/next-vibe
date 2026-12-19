@@ -502,6 +502,26 @@ async function readDirectBody(
 const OCTET_STREAM = "application/octet-stream";
 
 /**
+ * How the page reader treats a body of this content type: read it as text,
+ * let its bytes decide (`application/octet-stream` only says the server does
+ * not know the type), or refuse it as a file to download with saveTo. One
+ * rule for public pages and the caller's own storage files.
+ */
+export function readableContentKind(
+  mime: string | undefined,
+): "text" | "sniff" | "unsupported" {
+  if (!mime) {
+    return "text";
+  }
+  if (mime === OCTET_STREAM) {
+    return "sniff";
+  }
+  return READABLE_CONTENT_TYPES.has(mime) || isJsonContentType(mime)
+    ? "text"
+    : "unsupported";
+}
+
+/**
  * Bytes that are text: valid UTF-8 with no NUL and almost no other control
  * characters (tab, newline, carriage return and form feed are text).
  */
@@ -528,7 +548,10 @@ export function looksLikeText(data: Uint8Array): boolean {
   return control / text.length < 0.01;
 }
 
-function decodeBody(data: Uint8Array, contentType: string | null): string {
+export function decodeBody(
+  data: Uint8Array,
+  contentType: string | null,
+): string {
   const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1];
   try {
     return new TextDecoder(charset ?? "utf-8").decode(data);
@@ -621,13 +644,9 @@ export async function fetchDirect(
     // GitHub raw serves extensionless text files that way (prod
     // FGEzvWBOZ-zEJNro 2026-12-19: a 9,588-byte raw.githubusercontent.com
     // file refused as unsupported). Its bytes decide below.
-    const unknownType = mime === OCTET_STREAM;
-    if (
-      mime &&
-      !unknownType &&
-      !READABLE_CONTENT_TYPES.has(mime) &&
-      !isJsonContentType(mime)
-    ) {
+    const readable = readableContentKind(mime);
+    const unknownType = readable === "sniff";
+    if (readable === "unsupported") {
       const lengthHeader = response.headers.get("content-length");
       const declaredBytes = Number(lengthHeader);
       if (
