@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
       malformedResponse: "{{url}} से रिस्पॉन्स ग़लत फ़ॉर्मेट में है",
       recordTimeout: "यह रिकॉर्ड लोड होने में बहुत समय लगा। दोबारा कोशिश करें।",
       creditRefusalUnread: "इसे भेजने के लिए आपको और क्रेडिट चाहिए।",
+      appUpdated: "पेज खुला रहते हुए साइट अपडेट हो गई। आगे बढ़ने के लिए पेज रीलोड करें।",
       connectionLost: "आपका कनेक्शन टूट गया। उसे जाँचें और दोबारा कोशिश करें।",
       requestFailed: "{{path}} की रिक्वेस्ट विफल रही: {{error}}",
       endpointFailed: "{{reason}}, {{path}}: {{error}}",

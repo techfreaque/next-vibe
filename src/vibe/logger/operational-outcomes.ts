@@ -398,6 +398,10 @@ export const OperationalOutcome = {
     "Credit refusal body lost after its 402 status, credit card shown",
   HTTP_WRITE_LOST_OFFLINE:
     "Endpoint write not sent while the device was offline, user asked to retry",
+  // A response from a server on another build than the page failed the page's
+  // response schema; the user was asked to reload (call-api.ts).
+  HTTP_RESPONSE_BUILD_SKEW:
+    "Endpoint response shaped by another build than the page, reload asked",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
     "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
@@ -603,6 +607,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
+  OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW,
   OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,

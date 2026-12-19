@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { isOfflineUnsentWrite, isUnreadCreditRefusal } from "./call-api";
+import {
+  isOfflineUnsentWrite,
+  isResponseBuildSkew,
+  isUnreadCreditRefusal,
+} from "./call-api";
 
 describe("isOfflineUnsentWrite (prod H--Lb9H34NFqWjdB)", () => {
   const offlineUnsent = {
@@ -57,5 +61,17 @@ describe("isUnreadCreditRefusal (prod ziG7ios-4XqvwwHH)", () => {
     expect(isUnreadCreditRefusal({ phase: "response-body", status: 403 })).toBe(
       false,
     );
+  });
+});
+
+describe("isResponseBuildSkew (prod 81ArtwX5ZHttvtgH)", () => {
+  it("names a response from another build than the page as build skew", () => {
+    expect(isResponseBuildSkew("8a7356c7dd", "2d813cf2f2")).toBe(true);
+  });
+
+  it("keeps schema failures from the same build or without build ids", () => {
+    expect(isResponseBuildSkew("8a7356c7dd", "8a7356c7dd")).toBe(false);
+    expect(isResponseBuildSkew(null, "2d813cf2f2")).toBe(false);
+    expect(isResponseBuildSkew("8a7356c7dd", undefined)).toBe(false);
   });
 });

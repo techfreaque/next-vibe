@@ -208,6 +208,8 @@ export const translations: typeof enTranslations = {
       recordTimeout:
         "Este registro demorou demais para carregar. Tente de novo.",
       creditRefusalUnread: "Você precisa de mais créditos para enviar isso.",
+      appUpdated:
+        "O site foi atualizado enquanto a página estava aberta. Recarregue para continuar.",
       connectionLost: "Sua conexão caiu. Confira e tente de novo.",
       requestFailed: "Falha na solicitação para {{path}}: {{error}}",
       /**

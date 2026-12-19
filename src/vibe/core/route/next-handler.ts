@@ -31,6 +31,7 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
+  SERVER_BUILD_HEADER_NAME,
 } from "../../logger/page-build-header";
 import {
   userAgentFamily,
@@ -45,6 +46,7 @@ import {
   setHttpSecurityContext,
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
+import { readServerBuildId } from "../../logger/server-build";
 import { Platform } from "../../platforms/platforms";
 import {
   trackInFlightRequest,
@@ -722,7 +724,14 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 
       // Wrap validated success result in NextResponse
       responseStatus = 200;
-      return wrapSuccessResponse(result.data, 200, result.headers);
+      const serverBuild = await readServerBuildId();
+      return wrapSuccessResponse(
+        result.data,
+        200,
+        serverBuild === null
+          ? result.headers
+          : { ...result.headers, [SERVER_BUILD_HEADER_NAME]: serverBuild },
+      );
     } catch (error) {
       // Handle ErrorResponseError - return the contained proper error response
       if (error instanceof ErrorResponseError) {

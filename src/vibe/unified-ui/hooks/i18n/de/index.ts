@@ -207,6 +207,8 @@ export const translations: typeof enTranslations = {
         "Das Laden dieses Eintrags dauert zu lange. Versuchen Sie es erneut.",
       creditRefusalUnread:
         "Für diese Nachricht reichen Ihre Credits nicht aus.",
+      appUpdated:
+        "Die Seite wurde aktualisiert, während du sie offen hattest. Lade sie neu, um weiterzumachen.",
       connectionLost:
         "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",

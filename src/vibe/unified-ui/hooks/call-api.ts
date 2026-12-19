@@ -73,6 +73,7 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
+  SERVER_BUILD_HEADER_NAME,
 } from "../../logger/page-build-header";
 import {
   documentLeadTimingEvidence,
@@ -1242,6 +1243,22 @@ export function isUnreadCreditRefusal(diag: {
   return (
     diag.phase === "response-body" &&
     diag.status === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+  );
+}
+
+/**
+ * The answering server runs another build than the page that sent the
+ * request. Both ids are known only in production (page build from the
+ * document, server build from the image revision header).
+ */
+export function isResponseBuildSkew(
+  serverBuildId: string | null,
+  pageBuildId: string | undefined,
+): boolean {
+  return (
+    serverBuildId !== null &&
+    pageBuildId !== undefined &&
+    serverBuildId !== pageBuildId
   );
 }
 
@@ -3465,6 +3482,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         return { success: true, data: json.data };
       }
       let responseValidationDetail: Record<string, LoggerMetadata> | undefined;
+      // A server on another build than this page answered: a shape mismatch
+      // is build skew (prod 81ArtwX5ZHttvtgH 12-19: a tab open since 12-07
+      // expected apiUnlock fields that f6f8adeb35 removed on 12-13).
+      const serverBuildId = readPageBuildId(
+        response.headers.get(SERVER_BUILD_HEADER_NAME),
+      );
+      const buildSkew = isResponseBuildSkew(
+        serverBuildId,
+        diag.reportedPageBuildId,
+      );
       const validationResponse = validateData(
         json.data,
         endpoint.responseSchema,
@@ -3500,9 +3527,25 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
                   .slice(0, 16)
               : null,
           };
-          return { responseValidationDetail };
+          return {
+            responseValidationDetail,
+            ...(buildSkew ? { serverBuildId } : {}),
+          };
         },
+        false,
+        buildSkew ? OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW : null,
       );
+      if (!validationResponse.success && buildSkew) {
+        // validateData counted it with the failing paths. The page's code is
+        // older (or newer) than the API: only a reload fixes it.
+        diag.alreadyLogged = true;
+        return fail({
+          message: hooksTranslation
+            .scopedT(locale)
+            .t("apiUtils.errors.appUpdated"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       if (!validationResponse.success) {
         // validateData logged the failing paths; add the HTTP side + route
         logger.error(

@@ -202,6 +202,8 @@ export const translations = {
       malformedResponse: "Malformed response from {{url}}",
       recordTimeout: "This record took too long to load. Try again.",
       creditRefusalUnread: "You need more credits to send this.",
+      appUpdated:
+        "This site got an update while the page was open. Reload the page to continue.",
       connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**
