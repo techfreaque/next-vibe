@@ -30,7 +30,7 @@ import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hoo
 import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
-import { findAttachmentFailingFullRead } from "./attachment-full-read";
+import { readAttachmentsForResend } from "./attachment-full-read";
 import { isBackingFileGone } from "./attachment-readability";
 
 /** The just-sent user message sits on the latest page well inside this. */
@@ -284,11 +284,13 @@ async function resendOnce<
     return first;
   }
   // A picked file the browser cannot read whole fails the resend the same
-  // way: name it and let the user select it again instead.
-  const unreadable =
-    data.operation === "send"
-      ? await findAttachmentFailingFullRead(data.attachments)
+  // way: name it and let the user select it again instead. Files it reads
+  // whole go out again as in-memory copies (readAttachmentsForResend).
+  const resendFiles =
+    data.operation === "send" && data.attachments?.length
+      ? await readAttachmentsForResend(data.attachments)
       : null;
+  const unreadable = resendFiles?.failure ?? null;
   if (unreadable) {
     settle({
       recovered: false,
@@ -318,6 +320,10 @@ async function resendOnce<
     firstRequestId: attempt.requestId,
   });
   attempt.lostResponseAdmitted = undefined;
+  if (resendFiles?.copies) {
+    // sendPost sends this same request object.
+    data.attachments = resendFiles.copies;
+  }
   const second = await sendPost();
   if (
     !signal.aborted &&
@@ -338,6 +344,12 @@ async function resendOnce<
     settle({
       recovered: false,
       settledBy: signal.aborted ? "caller-aborted" : "resend-failed",
+      ...(resendFiles?.copies && {
+        evidence: {
+          resendAttachmentsInMemory: resendFiles.copies.length,
+          attachmentCount: data.attachments?.length ?? 0,
+        },
+      }),
     });
   }
   return second;

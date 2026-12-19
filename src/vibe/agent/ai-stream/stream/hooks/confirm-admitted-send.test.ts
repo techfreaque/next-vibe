@@ -688,18 +688,37 @@ describe("sendWithOneResend lost-send report", () => {
     ]);
   });
 
-  it("resends attachments the browser reads whole", async () => {
-    const { calls, settlements } = await run(
+  it("resends attachments the browser reads whole as in-memory copies (prod kFmo4rJKgq-5Ab6F)", async () => {
+    const picked = new File(["hello"], "a.txt", { type: "text/plain" });
+    const data = { ...send, attachments: [picked] };
+    const { calls, settlements } = await run(data, false, ok);
+    expect(calls).toBe(2);
+    const resent = data.attachments[0];
+    expect(resent).not.toBe(picked);
+    expect(resent?.name).toBe("a.txt");
+    expect(resent?.type).toBe(picked.type);
+    expect(await resent?.text()).toBe("hello");
+    expect(settlements).toEqual([
+      { recovered: true, settledBy: "resend-succeeded", lostAttempts: 1 },
+    ]);
+  });
+
+  it("names the in-memory resend when it is lost too", async () => {
+    const { settlements } = await run(
       {
         ...send,
         attachments: [new File(["hello"], "a.txt", { type: "text/plain" })],
       },
       false,
-      ok,
+      lost,
     );
-    expect(calls).toBe(2);
     expect(settlements).toEqual([
-      { recovered: true, settledBy: "resend-succeeded", lostAttempts: 1 },
+      {
+        recovered: false,
+        settledBy: "resend-failed",
+        lostAttempts: 2,
+        evidence: { resendAttachmentsInMemory: 1, attachmentCount: 1 },
+      },
     ]);
   });
 
