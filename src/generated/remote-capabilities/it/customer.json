@@ -373812,8 +373812,8 @@
         "maxLines": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Max Lines",
-          "description": "Mostrare solo queste tante righe",
+          "label": "Righe max",
+          "description": "Mostra al massimo questo numero di righe",
           "columns": 6,
           "schema": {
             "def": {
@@ -373834,6 +373834,45 @@
                       "isFinite": true
                     },
                     {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endLine": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Riga finale",
+          "description": "Legge fino a questa riga inclusa. Da usare al posto di maxLines.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
                     {}
                   ]
                 },

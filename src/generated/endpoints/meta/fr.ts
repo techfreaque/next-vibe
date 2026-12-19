@@ -48082,6 +48082,7 @@ const chunk4: EndpointMeta[] = [
             "Create a Python code reviewer skill. Personality: direct, zero-fluff. Focuses on correctness and idiomatic Python. Target: professional developers. Model: BRILLIANT.",
         },
         simple: {
+          skill: "thea",
           model: "claude-haiku-4.5",
           prompt: "Write a 3-sentence summary of what unbottled.ai is.",
           instructions: "Be concise and friendly.",
@@ -48100,6 +48101,7 @@ const chunk4: EndpointMeta[] = [
           maxTurns: 1,
         },
         withPreCall: {
+          skill: "thea",
           model: "claude-haiku-4.5",
           prompt:
             "Summarise the available skills. Which is most suitable for customer support?",
@@ -48125,6 +48127,7 @@ const chunk4: EndpointMeta[] = [
           maxTurns: 1,
         },
         continueThread: {
+          skill: "thea",
           model: "claude-haiku-4.5",
           prompt:
             "Follow up: what were the key action items from our last run?",

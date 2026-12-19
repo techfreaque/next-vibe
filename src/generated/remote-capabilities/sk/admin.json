@@ -731921,6 +731921,45 @@
           },
           "schemaType": "primitive"
         },
+        "endLine": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Posledný riadok",
+          "description": "Čítať po tento riadok vrátane. Použi namiesto maxLines.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "download": {
           "type": "form_field",
           "fieldType": "boolean",
