@@ -48162,7 +48162,7 @@ const chunk4: EndpointMeta[] = [
     title: "Gabungkan klip audio",
     titleShort: "Gabung audio",
     description:
-      "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount.",
+      "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -48200,7 +48200,7 @@ const chunk4: EndpointMeta[] = [
     title: "Potong Audio",
     titleShort: "Potong Audio",
     description:
-      "Memotong file audio ke rentang waktu dengan startMs dan endMs (milidetik dari awal; 90 detik = 90000). File AAC (.m4a) dan MP3 dipotong dengan salin stream tanpa penurunan kualitas, akurat hingga satu frame audio (sekitar 25 ms); codec lain, reencode=true, atau perubahan format di-encode ulang akurat per sampel ke AAC .m4a atau MP3 192 kbps. Atur format ke mp3 jika hasilnya masuk ke concat_audio (hanya menggabungkan MP3). Berikan inputAudioUrl: audioUrl persis dari file yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Video juga bisa: trek suaranya yang dipotong. Isi startMs (default 0), endMs (default akhir file), atau keduanya. Maksimal 2 jam. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec, dan reencoded.",
+      "Memotong file audio ke rentang waktu dengan startMs dan endMs (milidetik dari awal; 90 detik = 90000). File AAC (.m4a) dan MP3 dipotong dengan salin stream tanpa penurunan kualitas, akurat hingga satu frame audio (sekitar 25 ms); codec lain, reencode=true, atau perubahan format di-encode ulang akurat per sampel ke AAC .m4a atau MP3 192 kbps. Atur format ke mp3 jika hasilnya masuk ke concat_audio (hanya menggabungkan MP3). Berikan inputAudioUrl: audioUrl persis dari file yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Video juga bisa: trek suaranya yang dipotong. Isi startMs (default 0), endMs (default akhir file), atau keduanya. Maksimal 2 jam. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -52621,7 +52621,7 @@ const chunk5: EndpointMeta[] = [
     title: "Simpan Media ke Cortex",
     titleShort: "Simpan ke Cortex",
     description:
-      "Menyimpan file hasil generate atau unggahan untuk selamanya. /gens/ dan /uploads/ adalah koleksi otomatis yang terikat ke chat: menghapus chat ikut menghapus medianya. Alat ini menyimpan salinan mandiri file tersebut dan menulis file Cortex yang menampilkannya (folder bawaan /documents/media/). Menghapus chat nanti tidak menyentuh salinan ini. Berikan source: path /gens/ atau /uploads/ dari cortex-list, atau URL file tersimpan yang persis (imageUrl, audioUrl, videoUrl) dari file yang dibuat atau diunggah di sini. path opsional: lokasi file Cortex, di bawah /documents/ atau /memories/, berakhiran .md. title opsional. Tidak tersedia di chat samaran. Mengembalikan path dan mediaUrl (pakai mediaUrl sebagai input untuk alat media lain).",
+      "Menyimpan file hasil generate atau unggahan untuk selamanya. /gens/ dan /uploads/ adalah koleksi otomatis yang terikat ke chat: menghapus chat ikut menghapus medianya. Alat ini menyimpan salinan mandiri file tersebut dan menulis file Cortex yang menampilkannya (folder bawaan /documents/media/). Menghapus chat nanti tidak menyentuh salinan ini. Berikan source: path /gens/ atau /uploads/ dari cortex-list, atau URL file tersimpan yang persis (imageUrl, audioUrl, videoUrl) dari file yang dibuat atau diunggah di sini. path opsional: lokasi file Cortex, di bawah /documents/ atau /memories/, berakhiran .md. title opsional. Tidak tersedia di chat samaran. Mengembalikan path dan mediaUrl (pakai mediaUrl sebagai input untuk alat media lain). Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "save",
     category: "cortex",
     subCategory: "",
@@ -52830,7 +52830,7 @@ const chunk5: EndpointMeta[] = [
     title: "Deskripsikan Audio",
     titleShort: "Deskripsikan Audio",
     description:
-      "Mendengarkan file audio dengan model AI yang bisa memproses suara dan memberi deskripsi tertulis: apa yang diucapkan, suara orang, musik, bunyi, plus cek kualitas (suara teredam atau kusam, clipping, noise, artefak, klik, kata terpotong) dengan penanda waktu dan kesimpulan satu baris. Pakai untuk mengecek klip text-to-speech sebelum menggabungkannya dengan concat_audio. Berikan fileUrl: audioUrl persis dari file yang dibuat atau diunggah di sini, atau tautan audio HTTP(S) langsung. Pakai context untuk memberi tahu apa yang perlu didengarkan. Ditagih sesuai harga token model.",
+      "Mendengarkan file audio dengan model AI yang bisa memproses suara dan memberi deskripsi tertulis: apa yang diucapkan, suara orang, musik, bunyi, plus cek kualitas (suara teredam atau kusam, clipping, noise, artefak, klik, kata terpotong) dengan penanda waktu dan kesimpulan satu baris. Pakai untuk mengecek klip text-to-speech sebelum menggabungkannya dengan concat_audio. Berikan fileUrl: audioUrl persis dari file yang dibuat atau diunggah di sini, atau tautan audio HTTP(S) langsung. Pakai context untuk memberi tahu apa yang perlu didengarkan. Ditagih sesuai harga token model. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "music",
     category: "ai",
     subCategory: "Tools",
@@ -52864,7 +52864,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Jelaskan isi gambar",
     titleShort: "Jelaskan gambar",
-    description: "Jelaskan isi gambar dengan model AI yang bisa membaca gambar",
+    description:
+      "Jelaskan isi gambar dengan model AI yang bisa membaca gambar. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -52892,7 +52893,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Jelaskan isi video",
     titleShort: "Jelaskan video",
-    description: "Jelaskan isi video dengan model AI yang bisa membaca video",
+    description:
+      "Jelaskan isi video dengan model AI yang bisa membaca video. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",
@@ -53318,7 +53320,7 @@ const chunk5: EndpointMeta[] = [
     title: "Gambar + Audio jadi Video",
     titleShort: "Gambar + Audio",
     description:
-      "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height.",
+      "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -53357,7 +53359,7 @@ const chunk5: EndpointMeta[] = [
     title: "Gabungkan gambar",
     titleShort: "Gabungkan gambar",
     description:
-      "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
+      "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "layout",
     category: "ai",
     subCategory: "Generation",
@@ -53479,7 +53481,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat gambar",
     titleShort: "Buat gambar",
     description:
-      "Buat gambar dari prompt teks. Gunakan alat models dengan modelType=image untuk melihat model dan kemampuannya. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai bawaan pengguna. Tentukan aspectRatio, misalnya 16:9, untuk gambar mendatar atau tegak. Untuk membuat gambar dari gambar lain, isi inputMediaUrl dengan URL gambar acuan. Hasilnya mencakup imageUrl serta width, height, dan outputAspectRatio yang sebenarnya.",
+      "Buat gambar dari prompt teks. Gunakan alat models dengan modelType=image untuk melihat model dan kemampuannya. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai bawaan pengguna. Tentukan aspectRatio, misalnya 16:9, untuk gambar mendatar atau tegak. Untuk membuat gambar dari gambar lain, isi inputMediaUrl dengan URL gambar acuan. Hasilnya mencakup imageUrl serta width, height, dan outputAspectRatio yang sebenarnya. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -53533,7 +53535,7 @@ const chunk5: EndpointMeta[] = [
     title: "Perbesar Gambar",
     titleShort: "Perbesar",
     description:
-      "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format webp (default) atau png. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
+      "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format webp (default) atau png. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "maximize",
     category: "ai",
     subCategory: "Generation",
@@ -54241,7 +54243,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat musik",
     titleShort: "Buat musik",
     description:
-      "Buat musik dari prompt teks. Gunakan alat models dengan modelType=audio untuk melihat model musik yang tersedia. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai model bawaan pengguna. Tambahkan inputMediaUrl jika ingin menerapkan gaya pada audio. Mengembalikan audioUrl dan durationSeconds.",
+      "Buat musik dari prompt teks. Gunakan alat models dengan modelType=audio untuk melihat model musik yang tersedia. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai model bawaan pengguna. Tambahkan inputMediaUrl jika ingin menerapkan gaya pada audio. Mengembalikan audioUrl dan durationSeconds. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -56208,7 +56210,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ambil Audio dari Video",
     titleShort: "Ambil Audio",
     description:
-      "Menyimpan trek suara video sebagai file audio. Trek AAC (.m4a) atau MP3 (.mp3) disalin apa adanya tanpa penurunan kualitas; codec lain di-encode ulang ke AAC .m4a 192 kbps. Atur format ke mp3 jika file akan masuk ke concat_audio (hanya menggabungkan MP3), atau m4a agar selalu AAC. Berikan inputVideoUrl: URL persis video yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Jika video tidak punya trek suara, alat ini memberi pesan yang jelas. Hingga 2 jam audio dan 500 MB video. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, codec, sourceCodec, dan reencoded.",
+      "Menyimpan trek suara video sebagai file audio. Trek AAC (.m4a) atau MP3 (.mp3) disalin apa adanya tanpa penurunan kualitas; codec lain di-encode ulang ke AAC .m4a 192 kbps. Atur format ke mp3 jika file akan masuk ke concat_audio (hanya menggabungkan MP3), atau m4a agar selalu AAC. Berikan inputVideoUrl: URL persis video yang dibuat atau diunggah di sini (atau tautan https publik; file milik orang lain ditolak). Jika video tidak punya trek suara, alat ini memberi pesan yang jelas. Hingga 2 jam audio dan 500 MB video. Gratis, tanpa AI. Mengembalikan audioUrl, durationSeconds, codec, sourceCodec, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -56246,7 +56248,7 @@ const chunk5: EndpointMeta[] = [
     title: "Video + Audio Mux",
     titleShort: "Video + Audio",
     description:
-      "Menggabungkan satu klip video dan satu trek audio menjadi satu MP4 (H.264 + AAC stereo 48 kHz dengan faststart). Gunakan untuk menambahkan musik atau narasi pada klip bisu, atau mengganti/mencampur audio video asli. Masukkan inputVideoUrl dan audioUrl milik Anda. Opsi: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Maks. 30 menit. Gratis, tanpa AI.",
+      "Menggabungkan satu klip video dan satu trek audio menjadi satu MP4 (H.264 + AAC stereo 48 kHz dengan faststart). Gunakan untuk menambahkan musik atau narasi pada klip bisu, atau mengganti/mencampur audio video asli. Masukkan inputVideoUrl dan audioUrl milik Anda. Opsi: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Maks. 30 menit. Gratis, tanpa AI. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56291,7 +56293,7 @@ const chunk5: EndpointMeta[] = [
     title: "Gabungkan Klip Video",
     titleShort: "Gabungkan Video",
     description:
-      "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded.",
+      "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56330,7 +56332,7 @@ const chunk5: EndpointMeta[] = [
     title: "Simpan frame dari video",
     titleShort: "Frame video",
     description:
-      "Menyimpan satu frame video sebagai gambar: frame terakhir (default), frame pertama, atau frame pada waktu tertentu. Frame terakhir jadi frame awal klip generate_video berikutnya, sehingga klip tersambung menjadi adegan yang lebih panjang. Kirim videoUrl: videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file orang lain ditolak). Opsional position (last, first, timestamp), timestamp (detik atau m:ss, mis. 14.9 atau 0:14.9) dan format (webp default, png tanpa kehilangan kualitas). Gratis, tanpa AI. Mengembalikan imageUrl (bisa dipakai sebagai frameReferences [{url, role: first}] di generate_video), timestampSeconds, videoDurationSeconds, width dan height.",
+      "Menyimpan satu frame video sebagai gambar: frame terakhir (default), frame pertama, atau frame pada waktu tertentu. Frame terakhir jadi frame awal klip generate_video berikutnya, sehingga klip tersambung menjadi adegan yang lebih panjang. Kirim videoUrl: videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file orang lain ditolak). Opsional position (last, first, timestamp), timestamp (detik atau m:ss, mis. 14.9 atau 0:14.9) dan format (webp default, png tanpa kehilangan kualitas). Gratis, tanpa AI. Mengembalikan imageUrl (bisa dipakai sebagai frameReferences [{url, role: first}] di generate_video), timestampSeconds, videoDurationSeconds, width dan height. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -56375,7 +56377,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat video",
     titleShort: "Buat video",
     description:
-      "Buat video dari prompt teks. Buka alat models (modelType=video) untuk melihat pilihan model, supportedDurations (durasi klip dalam detik), supportedAspectRatios, dan supportedFrameImages (first_frame/last_frame menandakan dukungan gambar ke video). Gunakan frameReferences untuk mengarahkan hasil. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup. Keduanya wajib berupa URL gambar. Bingkai penutup hanya tersedia pada model yang mendukung last_frame. Peran 'reference' atau peran kosong menjadikan gambar, audio, atau video sebagai acuan. Kirim negativePrompt pada model yang mendukungnya. Hasilnya memuat videoUrl.",
+      "Buat video dari prompt teks. Buka alat models (modelType=video) untuk melihat pilihan model, supportedDurations (durasi klip dalam detik), supportedAspectRatios, dan supportedFrameImages (first_frame/last_frame menandakan dukungan gambar ke video). Gunakan frameReferences untuk mengarahkan hasil. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup. Keduanya wajib berupa URL gambar. Bingkai penutup hanya tersedia pada model yang mendukung last_frame. Peran 'reference' atau peran kosong menjadikan gambar, audio, atau video sebagai acuan. Kirim negativePrompt pada model yang mendukungnya. Hasilnya memuat videoUrl. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
@@ -56414,7 +56416,7 @@ const chunk5: EndpointMeta[] = [
     title: "Potong Video",
     titleShort: "Potong Video",
     description:
-      "Memotong klip video dengan presisi milidetik menggunakan startMs dan endMs. Menyalin aliran tanpa re-encode hanya jika kedua titik potong tepat pada keyframe MP4 H.264 tanpa B-frame; jika tidak, melakukan re-encode akurat per frame ke CFR H.264 + AAC stereo 48 kHz dengan faststart. Masukkan inputVideoUrl milik Anda. Maks. 30 menit. Gratis, tanpa AI.",
+      "Memotong klip video dengan presisi milidetik menggunakan startMs dan endMs. Menyalin aliran tanpa re-encode hanya jika kedua titik potong tepat pada keyframe MP4 H.264 tanpa B-frame; jika tidak, melakukan re-encode akurat per frame ke CFR H.264 + AAC stereo 48 kHz dengan faststart. Masukkan inputVideoUrl milik Anda. Maks. 30 menit. Gratis, tanpa AI. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56456,7 +56458,7 @@ const chunk5: EndpointMeta[] = [
     title: "Lihat gambar",
     titleShort: "Lihat gambar",
     description:
-      "Buka kembali gambar dari URL penyimpanannya. Gunakan untuk memeriksa tangkapan layar atau gambar dari giliran percakapan sebelumnya.",
+      "Buka kembali gambar dari URL penyimpanannya. Gunakan untuk memeriksa tangkapan layar atau gambar dari giliran percakapan sebelumnya. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     icon: "image",
     category: "ai",
     subCategory: "Tools",

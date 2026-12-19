@@ -48118,7 +48118,7 @@ const chunk4: EndpointMeta[] = [
     title: "Join Audio Clips",
     titleShort: "Join Audio",
     description:
-      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount.",
+      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -48156,7 +48156,7 @@ const chunk4: EndpointMeta[] = [
     title: "Trim Audio",
     titleShort: "Trim Audio",
     description:
-      "Cut an audio file to a time range using startMs and endMs (milliseconds from the start; 90 s = 90000). AAC (.m4a) and MP3 files are cut by stream copy with no quality loss, accurate to one audio frame (about 25 ms); other codecs, reencode=true or a format change re-encode sample-accurately to 192 kbps AAC .m4a or MP3. Set format to mp3 when the result goes into concat_audio (it joins MP3 only). Pass inputAudioUrl: the exact audioUrl of a file made here or uploaded by this user (or a public https link; other people's files are refused). A video works too: its sound track is cut. Provide startMs (default 0), endMs (default end of file), or both. Max 2 hours output. Free, no AI. Returns audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec and reencoded.",
+      "Cut an audio file to a time range using startMs and endMs (milliseconds from the start; 90 s = 90000). AAC (.m4a) and MP3 files are cut by stream copy with no quality loss, accurate to one audio frame (about 25 ms); other codecs, reencode=true or a format change re-encode sample-accurately to 192 kbps AAC .m4a or MP3. Set format to mp3 when the result goes into concat_audio (it joins MP3 only). Pass inputAudioUrl: the exact audioUrl of a file made here or uploaded by this user (or a public https link; other people's files are refused). A video works too: its sound track is cut. Provide startMs (default 0), endMs (default end of file), or both. Max 2 hours output. Free, no AI. Returns audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -52576,7 +52576,7 @@ const chunk5: EndpointMeta[] = [
     title: "Save Media to Cortex",
     titleShort: "Save to Cortex",
     description:
-      "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path and mediaUrl (use mediaUrl as input for other media tools).",
+      "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path and mediaUrl (use mediaUrl as input for other media tools). Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "save",
     category: "cortex",
     subCategory: "",
@@ -52785,7 +52785,7 @@ const chunk5: EndpointMeta[] = [
     title: "Describe Audio",
     titleShort: "Describe Audio",
     description:
-      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price.",
+      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "music",
     category: "ai",
     subCategory: "Tools",
@@ -52819,7 +52819,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Describe Image",
     titleShort: "Describe Image",
-    description: "Describe the contents of an image using a vision AI model",
+    description:
+      "Describe the contents of an image using a vision AI model. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -52847,7 +52848,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Describe Video",
     titleShort: "Describe Video",
-    description: "Describe the contents of a video using a vision AI model",
+    description:
+      "Describe the contents of a video using a vision AI model. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",
@@ -53273,7 +53275,7 @@ const chunk5: EndpointMeta[] = [
     title: "Image + Audio to Video",
     titleShort: "Image + Audio",
     description:
-      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
+      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -53312,7 +53314,7 @@ const chunk5: EndpointMeta[] = [
     title: "Combine Images",
     titleShort: "Combine Images",
     description:
-      "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
+      "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "layout",
     category: "ai",
     subCategory: "Generation",
@@ -53434,7 +53436,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generate Image",
     titleShort: "Generate Image",
     description:
-      "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass model id to select a specific model, or leave blank for the user's default. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Optionally pass inputMediaUrl for image-to-image generation (uses the URL as a reference/starting point). Returns imageUrl plus the real width, height and outputAspectRatio of the file.",
+      "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass model id to select a specific model, or leave blank for the user's default. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Optionally pass inputMediaUrl for image-to-image generation (uses the URL as a reference/starting point). Returns imageUrl plus the real width, height and outputAspectRatio of the file. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -53488,7 +53490,7 @@ const chunk5: EndpointMeta[] = [
     title: "Upscale Image",
     titleShort: "Upscale",
     description:
-      "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format webp (default) or png. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost.",
+      "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format webp (default) or png. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "maximize",
     category: "ai",
     subCategory: "Generation",
@@ -54196,7 +54198,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generate Music",
     titleShort: "Generate Music",
     description:
-      "Generate music from a text prompt. Use the models tool with modelType=audio to see available music models. Pass model id to select a specific model, or leave blank for the user's default. Optionally pass inputMediaUrl for audio-to-audio style transfer. Returns audioUrl and durationSeconds.",
+      "Generate music from a text prompt. Use the models tool with modelType=audio to see available music models. Pass model id to select a specific model, or leave blank for the user's default. Optionally pass inputMediaUrl for audio-to-audio style transfer. Returns audioUrl and durationSeconds. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -56159,7 +56161,7 @@ const chunk5: EndpointMeta[] = [
     title: "Extract Audio from Video",
     titleShort: "Extract Audio",
     description:
-      "Save the sound track of a video as an audio file. Keeps the original track by stream copy when it is AAC (.m4a) or MP3 (.mp3); any other codec is re-encoded to 192 kbps AAC .m4a. Set format to mp3 when the file goes into concat_audio (it joins MP3 only), or m4a to always get AAC. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Fails with a clear message when the video has no sound track. Up to 2 hours of audio, 500 MB of video. Free, no AI. Returns audioUrl, durationSeconds, codec, sourceCodec and reencoded.",
+      "Save the sound track of a video as an audio file. Keeps the original track by stream copy when it is AAC (.m4a) or MP3 (.mp3); any other codec is re-encoded to 192 kbps AAC .m4a. Set format to mp3 when the file goes into concat_audio (it joins MP3 only), or m4a to always get AAC. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Fails with a clear message when the video has no sound track. Up to 2 hours of audio, 500 MB of video. Free, no AI. Returns audioUrl, durationSeconds, codec, sourceCodec and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -56197,7 +56199,7 @@ const chunk5: EndpointMeta[] = [
     title: "Video + Audio Mux",
     titleShort: "Video + Audio",
     description:
-      "Combine one video clip and one audio track into a single MP4 (H.264 + 48 kHz stereo AAC with faststart). Use it to add music or voiceover to silent video clips (like Grok Imagine) or to replace or mix with existing video audio. Pass inputVideoUrl and audioUrl: the exact URLs of a video and an audio file made here or uploaded by this user (or a public https link; other people's files are refused). Optional audioMode ('replace' default, or 'mix' with existing video sound), audioVolume (0-4, default 1), videoAudioVolume (0-4, default 1 when mixing), and audioFit ('trim' default to cut/pad to video length, or 'loop' to repeat short audio across the full video). Stream-copies H.264 video without quality loss when possible. Max 30 minutes. Free, no AI. Returns videoUrl, durationSeconds, width, height, appliedAudioMode, mixedExistingAudio and reencodedVideo.",
+      "Combine one video clip and one audio track into a single MP4 (H.264 + 48 kHz stereo AAC with faststart). Use it to add music or voiceover to silent video clips (like Grok Imagine) or to replace or mix with existing video audio. Pass inputVideoUrl and audioUrl: the exact URLs of a video and an audio file made here or uploaded by this user (or a public https link; other people's files are refused). Optional audioMode ('replace' default, or 'mix' with existing video sound), audioVolume (0-4, default 1), videoAudioVolume (0-4, default 1 when mixing), and audioFit ('trim' default to cut/pad to video length, or 'loop' to repeat short audio across the full video). Stream-copies H.264 video without quality loss when possible. Max 30 minutes. Free, no AI. Returns videoUrl, durationSeconds, width, height, appliedAudioMode, mixedExistingAudio and reencodedVideo. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56242,7 +56244,7 @@ const chunk5: EndpointMeta[] = [
     title: "Join Video Clips",
     titleShort: "Join Videos",
     description:
-      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56281,7 +56283,7 @@ const chunk5: EndpointMeta[] = [
     title: "Save a Video Frame",
     titleShort: "Video Frame",
     description:
-      "Save one frame of a video as an image: the last frame (default), the first frame, or the frame at a timestamp. Use the last frame as the start frame of the next generate_video clip to chain clips into a longer scene. Pass videoUrl: the exact videoUrl of a clip made here or uploaded by this user (or a public https link; other people's files are refused). Optional position (last, first, timestamp), timestamp (seconds or m:ss, e.g. 14.9 or 0:14.9) and format (webp default, png lossless). Free, no AI. Returns imageUrl (usable as frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width and height.",
+      "Save one frame of a video as an image: the last frame (default), the first frame, or the frame at a timestamp. Use the last frame as the start frame of the next generate_video clip to chain clips into a longer scene. Pass videoUrl: the exact videoUrl of a clip made here or uploaded by this user (or a public https link; other people's files are refused). Optional position (last, first, timestamp), timestamp (seconds or m:ss, e.g. 14.9 or 0:14.9) and format (webp default, png lossless). Free, no AI. Returns imageUrl (usable as frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -56326,7 +56328,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generate Video",
     titleShort: "Generate Video",
     description:
-      "Generate a video from a text prompt. Use the models tool (modelType=video) to see all video models with their capabilities: supportedDurations (valid clip lengths in seconds), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = image-to-video support). Pass frameReferences to steer the video: role 'first' pins the opening frame and role 'last' pins the closing frame — both MUST be image URLs (only on models with last_frame support); role 'reference' (or no role) feeds a guiding image, audio, or video asset. Pass negativePrompt on models that support it. Returns videoUrl.",
+      "Generate a video from a text prompt. Use the models tool (modelType=video) to see all video models with their capabilities: supportedDurations (valid clip lengths in seconds), supportedAspectRatios, supportedFrameImages (first_frame/last_frame = image-to-video support). Pass frameReferences to steer the video: role 'first' pins the opening frame and role 'last' pins the closing frame — both MUST be image URLs (only on models with last_frame support); role 'reference' (or no role) feeds a guiding image, audio, or video asset. Pass negativePrompt on models that support it. Returns videoUrl. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
@@ -56365,7 +56367,7 @@ const chunk5: EndpointMeta[] = [
     title: "Trim Video",
     titleShort: "Trim Video",
     description:
-      "Cut a video clip at millisecond precision using startMs and endMs. Stream-copies only when both cuts fall cleanly on keyframes of a B-frame-free H.264 MP4; otherwise re-encodes frame-accurately to CFR H.264 + 48 kHz stereo AAC with faststart so the cut lands within one frame. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Provide startMs (milliseconds from start, default 0), endMs (milliseconds from start, default end of video), or both. Optional reencode forces a frame-accurate re-encode. Max 30 minutes output. Free, no AI. Returns videoUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, width, height and reencoded.",
+      "Cut a video clip at millisecond precision using startMs and endMs. Stream-copies only when both cuts fall cleanly on keyframes of a B-frame-free H.264 MP4; otherwise re-encodes frame-accurately to CFR H.264 + 48 kHz stereo AAC with faststart so the cut lands within one frame. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Provide startMs (milliseconds from start, default 0), endMs (milliseconds from start, default end of video), or both. Optional reencode forces a frame-accurate re-encode. Max 30 minutes output. Free, no AI. Returns videoUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, width, height and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56407,7 +56409,7 @@ const chunk5: EndpointMeta[] = [
     title: "View Image",
     titleShort: "View Image",
     description:
-      "Fetch and display a previously captured image by its storage URL. Use this to re-examine a screenshot or image from an earlier turn.",
+      "Fetch and display a previously captured image by its storage URL. Use this to re-examine a screenshot or image from an earlier turn. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     icon: "image",
     category: "ai",
     subCategory: "Tools",

@@ -48257,7 +48257,7 @@ const chunk4: EndpointMeta[] = [
     title: "Unisci clip audio",
     titleShort: "Unisci audio",
     description:
-      "Unisce da 2 a 50 clip MP3 in un unico file MP3, nell'ordine indicato. Utile per trasformare più parti di sintesi vocale in un audiolibro o in una storia. Passa audioUrls: i valori audioUrl esatti di clip create qui o caricate da questo utente (file di altri e link esterni vengono rifiutati). Tutte le clip devono avere la stessa frequenza di campionamento e lo stesso numero di canali, come succede sempre con la stessa voce. Gratis. Restituisce audioUrl, durationSeconds e clipCount.",
+      "Unisce da 2 a 50 clip MP3 in un unico file MP3, nell'ordine indicato. Utile per trasformare più parti di sintesi vocale in un audiolibro o in una storia. Passa audioUrls: i valori audioUrl esatti di clip create qui o caricate da questo utente (file di altri e link esterni vengono rifiutati). Tutte le clip devono avere la stessa frequenza di campionamento e lo stesso numero di canali, come succede sempre con la stessa voce. Gratis. Restituisce audioUrl, durationSeconds e clipCount. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -48295,7 +48295,7 @@ const chunk4: EndpointMeta[] = [
     title: "Taglia audio",
     titleShort: "Taglia audio",
     description:
-      "Taglia un file audio su un intervallo con startMs ed endMs (millisecondi dall'inizio; 90 s = 90000). I file AAC (.m4a) e MP3 vengono tagliati copiando il flusso, senza perdita di qualità e con precisione di un frame audio (circa 25 ms); altri codec, reencode=true o un cambio di formato ricodificano con precisione al campione in AAC .m4a o MP3 a 192 kbps. Imposta format su mp3 se il risultato va in concat_audio (unisce solo MP3). Passa inputAudioUrl: l'audioUrl esatto di un file creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Va bene anche un video: viene tagliata la sua traccia audio. Indica startMs (predefinito 0), endMs (predefinito la fine) o entrambi. Massimo 2 ore. Gratis, senza IA. Restituisce audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec e reencoded.",
+      "Taglia un file audio su un intervallo con startMs ed endMs (millisecondi dall'inizio; 90 s = 90000). I file AAC (.m4a) e MP3 vengono tagliati copiando il flusso, senza perdita di qualità e con precisione di un frame audio (circa 25 ms); altri codec, reencode=true o un cambio di formato ricodificano con precisione al campione in AAC .m4a o MP3 a 192 kbps. Imposta format su mp3 se il risultato va in concat_audio (unisce solo MP3). Passa inputAudioUrl: l'audioUrl esatto di un file creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Va bene anche un video: viene tagliata la sua traccia audio. Indica startMs (predefinito 0), endMs (predefinito la fine) o entrambi. Massimo 2 ore. Gratis, senza IA. Restituisce audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec e reencoded. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -52719,7 +52719,7 @@ const chunk5: EndpointMeta[] = [
     title: "Conserva media in Cortex",
     titleShort: "Conserva in Cortex",
     description:
-      "Conserva per sempre un file generato o caricato. /gens/ e /uploads/ sono raccolte automatiche legate alle chat: se elimini una chat, spariscono anche i suoi media. Questo strumento salva una copia indipendente del file e scrive un file Cortex che la mostra (cartella predefinita /documents/media/). Eliminare la chat in seguito non tocca la copia. Passa source: un percorso /gens/ o /uploads/ preso da cortex-list, oppure l'URL esatto del file salvato (imageUrl, audioUrl, videoUrl) di un file creato o caricato qui. path facoltativo: dove va il file Cortex, sotto /documents/ o /memories/, con estensione .md. title facoltativo. Non disponibile nelle chat in incognito. Restituisce path e mediaUrl (usa mediaUrl come input per gli altri strumenti media).",
+      "Conserva per sempre un file generato o caricato. /gens/ e /uploads/ sono raccolte automatiche legate alle chat: se elimini una chat, spariscono anche i suoi media. Questo strumento salva una copia indipendente del file e scrive un file Cortex che la mostra (cartella predefinita /documents/media/). Eliminare la chat in seguito non tocca la copia. Passa source: un percorso /gens/ o /uploads/ preso da cortex-list, oppure l'URL esatto del file salvato (imageUrl, audioUrl, videoUrl) di un file creato o caricato qui. path facoltativo: dove va il file Cortex, sotto /documents/ o /memories/, con estensione .md. title facoltativo. Non disponibile nelle chat in incognito. Restituisce path e mediaUrl (usa mediaUrl come input per gli altri strumenti media). Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "save",
     category: "cortex",
     subCategory: "",
@@ -52928,7 +52928,7 @@ const chunk5: EndpointMeta[] = [
     title: "Descrivi audio",
     titleShort: "Descrivi audio",
     description:
-      "Fa ascoltare un file audio a un modello AI in grado di gestire il suono e restituisce una descrizione scritta: cosa viene detto, voci, musica, rumori, più un controllo qualità (suono ovattato o spento, distorsione, fruscio, artefatti, click, parole tagliate) con timestamp e un verdetto in una riga. Serve a controllare le clip di sintesi vocale prima di unirle con concat_audio. Passa fileUrl: l'audioUrl esatto di un file creato o caricato qui, oppure un link audio HTTP(S) diretto. Usa context per dire a cosa fare attenzione. Addebitato al prezzo per token del modello.",
+      "Fa ascoltare un file audio a un modello AI in grado di gestire il suono e restituisce una descrizione scritta: cosa viene detto, voci, musica, rumori, più un controllo qualità (suono ovattato o spento, distorsione, fruscio, artefatti, click, parole tagliate) con timestamp e un verdetto in una riga. Serve a controllare le clip di sintesi vocale prima di unirle con concat_audio. Passa fileUrl: l'audioUrl esatto di un file creato o caricato qui, oppure un link audio HTTP(S) diretto. Usa context per dire a cosa fare attenzione. Addebitato al prezzo per token del modello. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "music",
     category: "ai",
     subCategory: "Tools",
@@ -52963,7 +52963,7 @@ const chunk5: EndpointMeta[] = [
     title: "Descrivere l'immagine",
     titleShort: "Descrivere l'immagine",
     description:
-      "Descrivere il contenuto di un'immagine utilizzando un modello AI vision",
+      "Descrivere il contenuto di un'immagine utilizzando un modello AI vision. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -52992,7 +52992,7 @@ const chunk5: EndpointMeta[] = [
     title: "Descrivere il video",
     titleShort: "Descrivere il video",
     description:
-      "Descrivere il contenuto di un video utilizzando un modello AI vision",
+      "Descrivere il contenuto di un video utilizzando un modello AI vision. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",
@@ -53421,7 +53421,7 @@ const chunk5: EndpointMeta[] = [
     title: "Immagine + audio in video",
     titleShort: "Immagine + audio",
     description:
-      "Trasforma un'immagine e un file audio in un video MP4: l'immagine resta sullo schermo per tutta la durata dell'audio. Nessun modello video, nessun costo: i file vengono solo combinati. Perfetto per capitoli di audiolibri, podcast o canzoni con copertina. Passa imageUrl e audioUrl: gli URL esatti di un'immagine e di un file audio creati qui o caricati da questo utente (file di altre persone e link esterni vengono rifiutati). Usa per impostazione predefinita il profilo compatto per immagini fisse (10 fps costanti, fotogrammi chiave chiusi ogni 5 s, AAC stereo 48 kHz a 128 kbps, faststart) per file leggeri e fluidi su mobile. I parametri facoltativi quality (compact, balanced, high), crf (0-51) e fps (5-60) regolano dimensione e nitidezza. Massimo 2 ore; le immagini grandi vengono ridotte a 1920 px. Gratis. Restituisce videoUrl, durationSeconds, width e height.",
+      "Trasforma un'immagine e un file audio in un video MP4: l'immagine resta sullo schermo per tutta la durata dell'audio. Nessun modello video, nessun costo: i file vengono solo combinati. Perfetto per capitoli di audiolibri, podcast o canzoni con copertina. Passa imageUrl e audioUrl: gli URL esatti di un'immagine e di un file audio creati qui o caricati da questo utente (file di altre persone e link esterni vengono rifiutati). Usa per impostazione predefinita il profilo compatto per immagini fisse (10 fps costanti, fotogrammi chiave chiusi ogni 5 s, AAC stereo 48 kHz a 128 kbps, faststart) per file leggeri e fluidi su mobile. I parametri facoltativi quality (compact, balanced, high), crf (0-51) e fps (5-60) regolano dimensione e nitidezza. Massimo 2 ore; le immagini grandi vengono ridotte a 1920 px. Gratis. Restituisce videoUrl, durationSeconds, width e height. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -53460,7 +53460,7 @@ const chunk5: EndpointMeta[] = [
     title: "Unisci immagini",
     titleShort: "Unisci immagini",
     description:
-      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format webp (predefinito) o png. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (file altrui e link esterni vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount.",
+      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format webp (predefinito) o png. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (file altrui e link esterni vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "layout",
     category: "ai",
     subCategory: "Generation",
@@ -53582,7 +53582,7 @@ const chunk5: EndpointMeta[] = [
     title: "Immagine generata",
     titleShort: "Immagine generata",
     description:
-      "Generare un'immagine da un prompt dei testi. Utilizzare lo strumento di modelli con modelType = immagine per vedere i modelli disponibili e le loro capacità. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Passare aspectRatio (es. 16:9) per l'output di paesaggio o ritratto. Facoltativamente passare inputMediaUrl per la generazione immagine-immagine (utilizza lo URL come punto di riferimento/avviamento). Restituisce imageUrl più la larghezza reale, l'altezza e outputAspectRatio del file.",
+      "Generare un'immagine da un prompt dei testi. Utilizzare lo strumento di modelli con modelType = immagine per vedere i modelli disponibili e le loro capacità. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Passare aspectRatio (es. 16:9) per l'output di paesaggio o ritratto. Facoltativamente passare inputMediaUrl per la generazione immagine-immagine (utilizza lo URL come punto di riferimento/avviamento). Restituisce imageUrl più la larghezza reale, l'altezza e outputAspectRatio del file. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -53636,7 +53636,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ingrandisci immagine",
     titleShort: "Ingrandisci",
     description:
-      "Ingrandisce un'immagine 2x o 4x e rende più nitidi i dettagli senza cambiarne il contenuto, oppure a una misura esatta. Passa inputMediaUrl (una imageUrl di generate_image, un URL HTTP(S) assoluto di un'immagine o un percorso di storage o di caricamento Cortex) e scale (2 o 4, predefinito 2). Per una misura esatta passa targetWidth e/o targetHeight (fino a 8192): si usa il fattore più piccolo che la raggiunge, poi il risultato viene ridimensionato esattamente (il centro resta, se le proporzioni cambiano i bordi vengono tagliati in modo uniforme; un solo lato mantiene la forma). Un obiettivo non più grande dell'immagine è un semplice ridimensionamento: gratis. format webp (predefinito) o png. Il passaggio IA richiede almeno 256x256 pixel. Restituisce imageUrl, width, height, appliedScale e creditCost.",
+      "Ingrandisce un'immagine 2x o 4x e rende più nitidi i dettagli senza cambiarne il contenuto, oppure a una misura esatta. Passa inputMediaUrl (una imageUrl di generate_image, un URL HTTP(S) assoluto di un'immagine o un percorso di storage o di caricamento Cortex) e scale (2 o 4, predefinito 2). Per una misura esatta passa targetWidth e/o targetHeight (fino a 8192): si usa il fattore più piccolo che la raggiunge, poi il risultato viene ridimensionato esattamente (il centro resta, se le proporzioni cambiano i bordi vengono tagliati in modo uniforme; un solo lato mantiene la forma). Un obiettivo non più grande dell'immagine è un semplice ridimensionamento: gratis. format webp (predefinito) o png. Il passaggio IA richiede almeno 256x256 pixel. Restituisce imageUrl, width, height, appliedScale e creditCost. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "maximize",
     category: "ai",
     subCategory: "Generation",
@@ -54344,7 +54344,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generare musica",
     titleShort: "Generare musica",
     description:
-      "Generare musica da un messaggio di testo. Utilizzare lo strumento dei modelli con modelType = audio per vedere i modelli musicali disponibili. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Facoltativamente passare inputMediaUrl per il trasferimento in stile audio-to-audio. Restituisce audioUrl e durationSeconds.",
+      "Generare musica da un messaggio di testo. Utilizzare lo strumento dei modelli con modelType = audio per vedere i modelli musicali disponibili. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Facoltativamente passare inputMediaUrl per il trasferimento in stile audio-to-audio. Restituisce audioUrl e durationSeconds. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -56312,7 +56312,7 @@ const chunk5: EndpointMeta[] = [
     title: "Estrai l'audio da un video",
     titleShort: "Estrai audio",
     description:
-      "Salva la traccia audio di un video come file audio. Una traccia AAC (.m4a) o MP3 (.mp3) viene copiata così com'è, senza perdita di qualità; ogni altro codec viene ricodificato in AAC .m4a a 192 kbps. Imposta format su mp3 se il file va poi in concat_audio (unisce solo MP3), oppure su m4a per avere sempre AAC. Passa inputVideoUrl: l'URL esatto di un video creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Se il video non ha una traccia audio, lo strumento lo dice chiaramente. Fino a 2 ore di audio e 500 MB di video. Gratis, senza IA. Restituisce audioUrl, durationSeconds, codec, sourceCodec e reencoded.",
+      "Salva la traccia audio di un video come file audio. Una traccia AAC (.m4a) o MP3 (.mp3) viene copiata così com'è, senza perdita di qualità; ogni altro codec viene ricodificato in AAC .m4a a 192 kbps. Imposta format su mp3 se il file va poi in concat_audio (unisce solo MP3), oppure su m4a per avere sempre AAC. Passa inputVideoUrl: l'URL esatto di un video creato o caricato qui (o un link https pubblico; i file di altre persone vengono rifiutati). Se il video non ha una traccia audio, lo strumento lo dice chiaramente. Fino a 2 ore di audio e 500 MB di video. Gratis, senza IA. Restituisce audioUrl, durationSeconds, codec, sourceCodec e reencoded. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -56350,7 +56350,7 @@ const chunk5: EndpointMeta[] = [
     title: "Video + Audio",
     titleShort: "Video + Audio",
     description:
-      "Combina una clip video e una traccia audio in un unico MP4 (H.264 + AAC stereo 48 kHz con faststart). Utile per aggiungere musica o voce a clip mute oppure sostituire o mixare l'audio esistente. Passa inputVideoUrl e audioUrl dei tuoi file. Opzioni: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max 30 minuti. Gratis, senza IA.",
+      "Combina una clip video e una traccia audio in un unico MP4 (H.264 + AAC stereo 48 kHz con faststart). Utile per aggiungere musica o voce a clip mute oppure sostituire o mixare l'audio esistente. Passa inputVideoUrl e audioUrl dei tuoi file. Opzioni: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max 30 minuti. Gratis, senza IA. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56395,7 +56395,7 @@ const chunk5: EndpointMeta[] = [
     title: "Unisci clip video",
     titleShort: "Unisci video",
     description:
-      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (oppure un link https pubblico; i file di altre persone vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
+      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (oppure un link https pubblico; i file di altre persone vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56434,7 +56434,7 @@ const chunk5: EndpointMeta[] = [
     title: "Salva un fotogramma del video",
     titleShort: "Fotogramma",
     description:
-      "Salva un fotogramma di un video come immagine: l'ultimo (predefinito), il primo o quello a un istante preciso. L'ultimo fotogramma fa da fotogramma iniziale del prossimo clip generate_video, così i clip si concatenano in una scena più lunga. Passa videoUrl: la videoUrl esatta di un clip creato qui o caricato da questo utente (oppure un link https pubblico; i file altrui vengono rifiutati). Facoltativi position (last, first, timestamp), timestamp (secondi o m:ss, es. 14.9 o 0:14.9) e format (webp predefinito, png senza perdita). Gratis, senza IA. Restituisce imageUrl (usabile come frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width e height.",
+      "Salva un fotogramma di un video come immagine: l'ultimo (predefinito), il primo o quello a un istante preciso. L'ultimo fotogramma fa da fotogramma iniziale del prossimo clip generate_video, così i clip si concatenano in una scena più lunga. Passa videoUrl: la videoUrl esatta di un clip creato qui o caricato da questo utente (oppure un link https pubblico; i file altrui vengono rifiutati). Facoltativi position (last, first, timestamp), timestamp (secondi o m:ss, es. 14.9 o 0:14.9) e format (webp predefinito, png senza perdita). Gratis, senza IA. Restituisce imageUrl (usabile come frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width e height. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -56479,7 +56479,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generare video",
     titleShort: "Generare video",
     description:
-      'Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo "primo" indica la cornice di apertura e il ruolo "ultimo" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo "riferimento" (o nessun ruolo) alimenta un\'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl.',
+      'Generare un video da un prompt dei testi. Utilizzare lo strumento dei modelli (modelType =video) per vedere tutti i modelli video con le loro capacità: supportedDurations (valida clip lunghezze in secondi), supportedAspectRatios, supportedFrameImages (first_frame / last_frame = supporto immagine-video). Passare frameReferences per guidare il video: il ruolo "primo" indica la cornice di apertura e il ruolo "ultimo" pin il frame di chiusura. sia MUST essere URL immagine (solo sui modelli con supporto last_frame); ruolo "riferimento" (o nessun ruolo) alimenta un\'immagine guida, audio o video asset. Passare negativePrompt sui modelli che lo supportano. Restituisce videoUrl. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.',
     icon: "video",
     category: "ai",
     subCategory: "Generation",
@@ -56518,7 +56518,7 @@ const chunk5: EndpointMeta[] = [
     title: "Taglia video",
     titleShort: "Taglia video",
     description:
-      "Taglia una clip video con precisione al millisecondo tramite startMs e endMs. Usa la copia diretta solo quando entrambi i tagli cadono sui keyframe di un MP4 H.264 senza B-frame; altrimenti ricodifica al fotogramma esatto in CFR H.264 + AAC stereo 48 kHz con faststart. Passa inputVideoUrl di un tuo video. Max 30 minuti. Gratis, senza IA.",
+      "Taglia una clip video con precisione al millisecondo tramite startMs e endMs. Usa la copia diretta solo quando entrambi i tagli cadono sui keyframe di un MP4 H.264 senza B-frame; altrimenti ricodifica al fotogramma esatto in CFR H.264 + AAC stereo 48 kHz con faststart. Passa inputVideoUrl di un tuo video. Max 30 minuti. Gratis, senza IA. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56560,7 +56560,7 @@ const chunk5: EndpointMeta[] = [
     title: "Visualizza immagine",
     titleShort: "Visualizza immagine",
     description:
-      "Prenda e visualizza un'immagine precedentemente catturata dal suo storage URL. Utilizzare questo per riesaminare uno screenshot o un'immagine da una volta precedente.",
+      "Prenda e visualizza un'immagine precedentemente catturata dal suo storage URL. Utilizzare questo per riesaminare uno screenshot o un'immagine da una volta precedente. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     icon: "image",
     category: "ai",
     subCategory: "Tools",

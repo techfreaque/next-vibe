@@ -48165,7 +48165,7 @@ const chunk4: EndpointMeta[] = [
     title: "Spojiť zvukové klipy",
     titleShort: "Spojiť audio",
     description:
-      "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount.",
+      "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -48203,7 +48203,7 @@ const chunk4: EndpointMeta[] = [
     title: "Orezať zvuk",
     titleShort: "Orezať zvuk",
     description:
-      "Oreže zvukový súbor na časový úsek cez startMs a endMs (milisekundy od začiatku; 90 s = 90000). Súbory AAC (.m4a) a MP3 strihá kopírovaním streamu bez straty kvality, s presnosťou na jeden zvukový rámec (asi 25 ms); iné kodeky, reencode=true alebo zmena formátu prekódujú s presnosťou na vzorku do AAC .m4a alebo MP3 s 192 kb/s. Nastav format na mp3, keď výsledok pôjde do concat_audio (spája len MP3). Odovzdaj inputAudioUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Funguje aj video: oreže sa jeho zvuková stopa. Zadaj startMs (predvolene 0), endMs (predvolene koniec súboru) alebo oboje. Najviac 2 hodiny. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec a reencoded.",
+      "Oreže zvukový súbor na časový úsek cez startMs a endMs (milisekundy od začiatku; 90 s = 90000). Súbory AAC (.m4a) a MP3 strihá kopírovaním streamu bez straty kvality, s presnosťou na jeden zvukový rámec (asi 25 ms); iné kodeky, reencode=true alebo zmena formátu prekódujú s presnosťou na vzorku do AAC .m4a alebo MP3 s 192 kb/s. Nastav format na mp3, keď výsledok pôjde do concat_audio (spája len MP3). Odovzdaj inputAudioUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Funguje aj video: oreže sa jeho zvuková stopa. Zadaj startMs (predvolene 0), endMs (predvolene koniec súboru) alebo oboje. Najviac 2 hodiny. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -52623,7 +52623,7 @@ const chunk5: EndpointMeta[] = [
     title: "Uložiť médiá do Cortexu",
     titleShort: "Uložiť do Cortexu",
     description:
-      "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje).",
+      "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje). Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "save",
     category: "cortex",
     subCategory: "",
@@ -52832,7 +52832,7 @@ const chunk5: EndpointMeta[] = [
     title: "Popísať zvuk",
     titleShort: "Popísať zvuk",
     description:
-      "Vypočuje si zvukový súbor AI modelom, ktorý rozumie zvuku, a vráti písomný popis: čo zaznie, hlasy, hudba, zvuky, k tomu kontrolu kvality (zdusený alebo matný zvuk, skreslenie, šum, artefakty, kliknutia, odseknuté slová) s časovými značkami a verdiktom v jednej vete. Použi ho na kontrolu klipov z prevodu textu na reč predtým, než ich spojíš cez concat_audio. Odovzdaj fileUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu, alebo priamy HTTP(S) odkaz na zvuk. V context napíš, na čo sa zamerať. Účtuje sa podľa ceny tokenov modelu.",
+      "Vypočuje si zvukový súbor AI modelom, ktorý rozumie zvuku, a vráti písomný popis: čo zaznie, hlasy, hudba, zvuky, k tomu kontrolu kvality (zdusený alebo matný zvuk, skreslenie, šum, artefakty, kliknutia, odseknuté slová) s časovými značkami a verdiktom v jednej vete. Použi ho na kontrolu klipov z prevodu textu na reč predtým, než ich spojíš cez concat_audio. Odovzdaj fileUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu, alebo priamy HTTP(S) odkaz na zvuk. V context napíš, na čo sa zamerať. Účtuje sa podľa ceny tokenov modelu. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "music",
     category: "ai",
     subCategory: "Tools",
@@ -52866,7 +52866,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Opísať obrázok",
     titleShort: "Opísať obrázok",
-    description: "Model AI rozpozná a opíše, čo je na obrázku.",
+    description:
+      "Model AI rozpozná a opíše, čo je na obrázku. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -52894,7 +52895,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Opísať video",
     titleShort: "Opísať video",
-    description: "Model AI rozpozná a opíše, čo sa deje vo videu.",
+    description:
+      "Model AI rozpozná a opíše, čo sa deje vo videu. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",
@@ -53319,7 +53321,7 @@ const chunk5: EndpointMeta[] = [
     title: "Obrázok + zvuk na video",
     titleShort: "Obrázok + zvuk",
     description:
-      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
+      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -53358,7 +53360,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spojiť obrázky",
     titleShort: "Spojiť obrázky",
     description:
-      "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount.",
+      "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "layout",
     category: "ai",
     subCategory: "Generation",
@@ -53480,7 +53482,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť obrázok",
     titleShort: "Vytvoriť obrázok",
     description:
-      "Vytvorí obrázok podľa textového zadania. V nástroji models s parametrom modelType=image nájdeš dostupné modely a ich možnosti. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Parametrom aspectRatio (napr. 16:9) nastavíš formát na šírku alebo na výšku. Cez inputMediaUrl môžeš zadať adresu obrázkovej predlohy. Výsledok obsahuje imageUrl, skutočnú šírku a výšku obrázka a pomer strán outputAspectRatio.",
+      "Vytvorí obrázok podľa textového zadania. V nástroji models s parametrom modelType=image nájdeš dostupné modely a ich možnosti. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Parametrom aspectRatio (napr. 16:9) nastavíš formát na šírku alebo na výšku. Cez inputMediaUrl môžeš zadať adresu obrázkovej predlohy. Výsledok obsahuje imageUrl, skutočnú šírku a výšku obrázka a pomer strán outputAspectRatio. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -53534,7 +53536,7 @@ const chunk5: EndpointMeta[] = [
     title: "Zväčšiť obrázok",
     titleShort: "Zväčšiť",
     description:
-      "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format webp (predvolene) alebo png. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
+      "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format webp (predvolene) alebo png. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "maximize",
     category: "ai",
     subCategory: "Generation",
@@ -54242,7 +54244,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť hudbu",
     titleShort: "Vytvoriť hudbu",
     description:
-      "Vytvorí hudbu podľa textového zadania. Dostupné modely nájdeš v nástroji models s parametrom modelType=audio. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Ak chceš preniesť štýl z inej nahrávky, zadaj jej adresu do inputMediaUrl. Výsledok obsahuje audioUrl a durationSeconds.",
+      "Vytvorí hudbu podľa textového zadania. Dostupné modely nájdeš v nástroji models s parametrom modelType=audio. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Ak chceš preniesť štýl z inej nahrávky, zadaj jej adresu do inputMediaUrl. Výsledok obsahuje audioUrl a durationSeconds. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -56205,7 +56207,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytiahnuť zvuk z videa",
     titleShort: "Vytiahnuť zvuk",
     description:
-      "Uloží zvukovú stopu videa ako zvukový súbor. Stopu AAC (.m4a) alebo MP3 (.mp3) skopíruje bez straty kvality; každý iný kodek prekóduje do AAC .m4a s 192 kb/s. Nastav format na mp3, keď súbor pôjde do concat_audio (spája len MP3), alebo na m4a, ak chceš vždy AAC. Odovzdaj inputVideoUrl: presnú URL videa vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Ak video nemá zvukovú stopu, dostaneš jasnú správu. Do 2 hodín zvuku, 500 MB videa. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, codec, sourceCodec a reencoded.",
+      "Uloží zvukovú stopu videa ako zvukový súbor. Stopu AAC (.m4a) alebo MP3 (.mp3) skopíruje bez straty kvality; každý iný kodek prekóduje do AAC .m4a s 192 kb/s. Nastav format na mp3, keď súbor pôjde do concat_audio (spája len MP3), alebo na m4a, ak chceš vždy AAC. Odovzdaj inputVideoUrl: presnú URL videa vytvoreného alebo nahraného tu (alebo verejný https odkaz; cudzie súbory sa odmietnu). Ak video nemá zvukovú stopu, dostaneš jasnú správu. Do 2 hodín zvuku, 500 MB videa. Zadarmo, bez AI. Vracia audioUrl, durationSeconds, codec, sourceCodec a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -56243,7 +56245,7 @@ const chunk5: EndpointMeta[] = [
     title: "Video + Audio",
     titleShort: "Video + Audio",
     description:
-      "Spojí videoklip a zvukovú stopu do jedného súboru MP4 (H.264 + 48 kHz stereo AAC s faststart). Pridaj hudbu alebo hlas k nemým klipom, prípadne nahraď alebo zmiešaj pôvodný zvuk videa. Zadaj inputVideoUrl a audioUrl vlastných súborov. Možnosti: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max. 30 minút. Zadarmo, bez AI.",
+      "Spojí videoklip a zvukovú stopu do jedného súboru MP4 (H.264 + 48 kHz stereo AAC s faststart). Pridaj hudbu alebo hlas k nemým klipom, prípadne nahraď alebo zmiešaj pôvodný zvuk videa. Zadaj inputVideoUrl a audioUrl vlastných súborov. Možnosti: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max. 30 minút. Zadarmo, bez AI. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56288,7 +56290,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spojiť videoklipy",
     titleShort: "Spojiť videá",
     description:
-      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56327,7 +56329,7 @@ const chunk5: EndpointMeta[] = [
     title: "Uložiť snímku z videa",
     titleShort: "Snímka z videa",
     description:
-      "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
+      "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -56372,7 +56374,7 @@ const chunk5: EndpointMeta[] = [
     title: "Vytvoriť video",
     titleShort: "Vytvoriť video",
     description:
-      "Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl.",
+      "Vytvorí video z textového zadania. V nástroji models (modelType=video) nájdeš modely aj ich možnosti: supportedDurations (dĺžky klipu v sekundách), supportedAspectRatios (pomery strán) a supportedFrameImages (first_frame a last_frame pri tvorbe z obrázka). Cez frameReferences môžeš určiť úvodný záber rolou 'first' a záverečný rolou 'last'. Oba musia mať adresu obrázka. Na záverečný záber model potrebuje podporu last_frame. Položka s rolou 'reference' alebo bez roly môže obsahovať obrazovú, zvukovú alebo video predlohu. Pri modeloch, ktoré to podporujú, môžeš zadať aj negativePrompt. Výsledok obsahuje videoUrl. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
@@ -56411,7 +56413,7 @@ const chunk5: EndpointMeta[] = [
     title: "Orezať video",
     titleShort: "Orezať video",
     description:
-      "Oreže videoklip s presnosťou na milisekundy pomocou startMs a endMs. Skopíruje prúd bez prekódovania len vtedy, keď oba rezy padnú presne na kľúčové snímky H.264 MP4 bez B-snímok; inak prekóduje s presnosťou na snímku do CFR H.264 + 48 kHz stereo AAC s faststart. Zadaj inputVideoUrl svojho videa. Max. 30 minút. Zadarmo, bez AI.",
+      "Oreže videoklip s presnosťou na milisekundy pomocou startMs a endMs. Skopíruje prúd bez prekódovania len vtedy, keď oba rezy padnú presne na kľúčové snímky H.264 MP4 bez B-snímok; inak prekóduje s presnosťou na snímku do CFR H.264 + 48 kHz stereo AAC s faststart. Zadaj inputVideoUrl svojho videa. Max. 30 minút. Zadarmo, bez AI. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56453,7 +56455,7 @@ const chunk5: EndpointMeta[] = [
     title: "Zobraziť obrázok",
     titleShort: "Zobraziť obrázok",
     description:
-      "Načítaj obrázok z jeho adresy v úložisku. Takto sa môžeš vrátiť k snímke obrazovky alebo k obrázku z predchádzajúcej správy.",
+      "Načítaj obrázok z jeho adresy v úložisku. Takto sa môžeš vrátiť k snímke obrazovky alebo k obrázku z predchádzajúcej správy. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "image",
     category: "ai",
     subCategory: "Tools",

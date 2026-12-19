@@ -341250,7 +341250,7 @@
     "toolName": "concat_audio",
     "title": "Juntar clipes de áudio",
     "titleShort": "Juntar áudio",
-    "description": "Junta de 2 a 50 clipes MP3 num único arquivo MP3, na ordem indicada. Serve para transformar várias partes de texto para fala num audiolivro ou numa história. Passe audioUrls: os valores exatos de audioUrl de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Todos os clipes precisam ter a mesma taxa de amostragem e o mesmo número de canais, o que sempre acontece com a mesma voz. Grátis. Retorna audioUrl, durationSeconds e clipCount.",
+    "description": "Junta de 2 a 50 clipes MP3 num único arquivo MP3, na ordem indicada. Serve para transformar várias partes de texto para fala num audiolivro ou numa história. Passe audioUrls: os valores exatos de audioUrl de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Todos os clipes precisam ter a mesma taxa de amostragem e o mesmo número de canais, o que sempre acontece com a mesma voz. Grátis. Retorna audioUrl, durationSeconds e clipCount. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -341393,7 +341393,7 @@
     "toolName": "trim_audio",
     "title": "Cortar áudio",
     "titleShort": "Cortar áudio",
-    "description": "Corta um arquivo de áudio para um trecho com startMs e endMs (milissegundos desde o início; 90 s = 90000). Arquivos AAC (.m4a) e MP3 são cortados copiando o fluxo, sem perda de qualidade e com precisão de um quadro de áudio (cerca de 25 ms); outros codecs, reencode=true ou uma troca de formato recodificam com precisão de amostra para AAC .m4a ou MP3 a 192 kbps. Defina format como mp3 se o resultado for para o concat_audio (ele junta só MP3). Passe inputAudioUrl: a audioUrl exata de um arquivo criado ou enviado aqui (ou um link https público; arquivos de outras pessoas são recusados). Um vídeo também serve: a trilha de som dele é cortada. Informe startMs (padrão 0), endMs (padrão o fim do arquivo) ou os dois. Máximo de 2 horas. Grátis, sem IA. Retorna audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec e reencoded.",
+    "description": "Corta um arquivo de áudio para um trecho com startMs e endMs (milissegundos desde o início; 90 s = 90000). Arquivos AAC (.m4a) e MP3 são cortados copiando o fluxo, sem perda de qualidade e com precisão de um quadro de áudio (cerca de 25 ms); outros codecs, reencode=true ou uma troca de formato recodificam com precisão de amostra para AAC .m4a ou MP3 a 192 kbps. Defina format como mp3 se o resultado for para o concat_audio (ele junta só MP3). Passe inputAudioUrl: a audioUrl exata de um arquivo criado ou enviado aqui (ou um link https público; arquivos de outras pessoas são recusados). Um vídeo também serve: a trilha de som dele é cortada. Informe startMs (padrão 0), endMs (padrão o fim do arquivo) ou os dois. Máximo de 2 horas. Grátis, sem IA. Retorna audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -376062,7 +376062,7 @@
     "toolName": "cortex-save-media",
     "title": "Guardar mídia no Cortex",
     "titleShort": "Guardar no Cortex",
-    "description": "Guarda de vez um arquivo gerado ou enviado. /gens/ e /uploads/ são coleções automáticas ligadas aos chats: apagar um chat apaga a mídia dele. Esta ferramenta armazena uma cópia independente do arquivo e escreve um arquivo do Cortex que a exibe (pasta padrão /documents/media/). Apagar o chat depois não afeta a cópia. Passe source: um caminho /gens/ ou /uploads/ do cortex-list, ou a URL exata do arquivo armazenado (imageUrl, audioUrl, videoUrl) de um arquivo criado ou enviado aqui. path opcional: onde fica o arquivo do Cortex, em /documents/ ou /memories/, terminando em .md. title opcional. Indisponível em chats anônimos. Retorna path e mediaUrl (use mediaUrl como entrada para outras ferramentas de mídia).",
+    "description": "Guarda de vez um arquivo gerado ou enviado. /gens/ e /uploads/ são coleções automáticas ligadas aos chats: apagar um chat apaga a mídia dele. Esta ferramenta armazena uma cópia independente do arquivo e escreve um arquivo do Cortex que a exibe (pasta padrão /documents/media/). Apagar o chat depois não afeta a cópia. Passe source: um caminho /gens/ ou /uploads/ do cortex-list, ou a URL exata do arquivo armazenado (imageUrl, audioUrl, videoUrl) de um arquivo criado ou enviado aqui. path opcional: onde fica o arquivo do Cortex, em /documents/ ou /memories/, terminando em .md. title opcional. Indisponível em chats anônimos. Retorna path e mediaUrl (use mediaUrl como entrada para outras ferramentas de mídia). Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -377181,7 +377181,7 @@
     "toolName": "describe_audio",
     "title": "Descrever áudio",
     "titleShort": "Descrever áudio",
-    "description": "Ouve um arquivo de áudio com um modelo de IA que entende som e devolve uma descrição escrita: o que é dito, vozes, música, sons, além de uma checagem de qualidade (som abafado ou sem brilho, distorção, ruído, artefatos, cliques, palavras cortadas) com marcações de tempo e um veredito de uma linha. Use para conferir clipes de texto para fala antes de juntá-los com concat_audio. Passe fileUrl: a audioUrl exata de um arquivo criado ou enviado aqui, ou um link de áudio HTTP(S) direto. Use context para dizer no que prestar atenção. Cobrado pelo preço por token do modelo.",
+    "description": "Ouve um arquivo de áudio com um modelo de IA que entende som e devolve uma descrição escrita: o que é dito, vozes, música, sons, além de uma checagem de qualidade (som abafado ou sem brilho, distorção, ruído, artefatos, cliques, palavras cortadas) com marcações de tempo e um veredito de uma linha. Use para conferir clipes de texto para fala antes de juntá-los com concat_audio. Passe fileUrl: a audioUrl exata de um arquivo criado ou enviado aqui, ou um link de áudio HTTP(S) direto. Use context para dizer no que prestar atenção. Cobrado pelo preço por token do modelo. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -377298,7 +377298,7 @@
     "toolName": "describe_image",
     "title": "Descrever imagem",
     "titleShort": "Descrever imagem",
-    "description": "Use um modelo de IA com visão para descrever o que aparece em uma imagem",
+    "description": "Use um modelo de IA com visão para descrever o que aparece em uma imagem. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -377415,7 +377415,7 @@
     "toolName": "describe_video",
     "title": "Descrever vídeo",
     "titleShort": "Descrever vídeo",
-    "description": "Use um modelo de IA com visão para descrever o que aparece em um vídeo",
+    "description": "Use um modelo de IA com visão para descrever o que aparece em um vídeo. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -377860,7 +377860,7 @@
     "toolName": "image_audio_to_video",
     "title": "Imagem + áudio em vídeo",
     "titleShort": "Imagem + áudio",
-    "description": "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Por padrão usa o perfil compacto para imagem estática (10 fps constantes, quadros-chave fechados a cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart), gerando arquivos leves que rodam sem travar no celular. Os campos opcionais quality (compact, balanced, high), crf (0-51) e fps (5-60) ajustam o equilíbrio entre tamanho e nitidez. No máximo 2 horas; imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height.",
+    "description": "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Por padrão usa o perfil compacto para imagem estática (10 fps constantes, quadros-chave fechados a cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart), gerando arquivos leves que rodam sem travar no celular. Os campos opcionais quality (compact, balanced, high), crf (0-51) e fps (5-60) ajustam o equilíbrio entre tamanho e nitidez. No máximo 2 horas; imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -378148,7 +378148,7 @@
     "toolName": "concat_image",
     "title": "Combinar imagens",
     "titleShort": "Combinar imagens",
-    "description": "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format webp (padrão) ou png. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount.",
+    "description": "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format webp (padrão) ou png. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -379027,7 +379027,7 @@
     "toolName": "generate_image",
     "title": "Gerar imagem",
     "titleShort": "Gerar imagem",
-    "description": "Gere uma imagem a partir de um prompt de texto. Use a ferramenta models com modelType=image para ver os modelos disponíveis e seus recursos. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Passe aspectRatio (por exemplo, 16:9) para gerar uma imagem na horizontal ou na vertical. Você também pode passar inputMediaUrl para gerar uma imagem a partir de outra, usando a URL como referência ou ponto de partida. O resultado inclui imageUrl e informa a largura, a altura e a proporção (outputAspectRatio) reais do arquivo.",
+    "description": "Gere uma imagem a partir de um prompt de texto. Use a ferramenta models com modelType=image para ver os modelos disponíveis e seus recursos. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Passe aspectRatio (por exemplo, 16:9) para gerar uma imagem na horizontal ou na vertical. Você também pode passar inputMediaUrl para gerar uma imagem a partir de outra, usando a URL como referência ou ponto de partida. O resultado inclui imageUrl e informa a largura, a altura e a proporção (outputAspectRatio) reais do arquivo. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -379974,7 +379974,7 @@
     "toolName": "upscale_image",
     "title": "Ampliar imagem",
     "titleShort": "Ampliar",
-    "description": "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format webp (padrão) ou png. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
+    "description": "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format webp (padrão) ou png. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -383992,7 +383992,7 @@
     "toolName": "generate_music",
     "title": "Gerar música",
     "titleShort": "Gerar música",
-    "description": "Gere música com uma descrição em texto. Use a ferramenta models com modelType=audio para consultar os modelos de música. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Para transferir o estilo de um áudio a outro, você pode informar inputMediaUrl. Retorna audioUrl e durationSeconds.",
+    "description": "Gere música com uma descrição em texto. Use a ferramenta models com modelType=audio para consultar os modelos de música. Informe o ID de um modelo ou deixe em branco para usar o padrão do usuário. Para transferir o estilo de um áudio a outro, você pode informar inputMediaUrl. Retorna audioUrl e durationSeconds. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -670241,7 +670241,7 @@
     "toolName": "extract_video_audio",
     "title": "Extrair áudio de um vídeo",
     "titleShort": "Extrair áudio",
-    "description": "Salva a trilha de som de um vídeo como arquivo de áudio. Uma trilha AAC (.m4a) ou MP3 (.mp3) é copiada como está, sem perda de qualidade; qualquer outro codec é recodificado para AAC .m4a a 192 kbps. Defina format como mp3 se o arquivo for para o concat_audio (ele junta só MP3), ou m4a para sempre receber AAC. Passe inputVideoUrl: a URL exata de um vídeo criado ou enviado aqui (ou um link https público; arquivos de outras pessoas são recusados). Se o vídeo não tiver trilha de som, a ferramenta avisa com clareza. Até 2 horas de áudio e 500 MB de vídeo. Grátis, sem IA. Retorna audioUrl, durationSeconds, codec, sourceCodec e reencoded.",
+    "description": "Salva a trilha de som de um vídeo como arquivo de áudio. Uma trilha AAC (.m4a) ou MP3 (.mp3) é copiada como está, sem perda de qualidade; qualquer outro codec é recodificado para AAC .m4a a 192 kbps. Defina format como mp3 se o arquivo for para o concat_audio (ele junta só MP3), ou m4a para sempre receber AAC. Passe inputVideoUrl: a URL exata de um vídeo criado ou enviado aqui (ou um link https público; arquivos de outras pessoas são recusados). Se o vídeo não tiver trilha de som, a ferramenta avisa com clareza. Até 2 horas de áudio e 500 MB de vídeo. Grátis, sem IA. Retorna audioUrl, durationSeconds, codec, sourceCodec e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -670441,7 +670441,7 @@
     "toolName": "mux_video_audio",
     "title": "Vídeo + Áudio",
     "titleShort": "Vídeo + Áudio",
-    "description": "Combina um clipe de vídeo e uma faixa de áudio em um único MP4 (H.264 + AAC estéreo 48 kHz com faststart). Use para adicionar música ou narração em clipes mudos ou substituir/mixar o áudio original. Passe inputVideoUrl e audioUrl dos seus arquivos. Opções: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Máx. 30 minutos. Grátis, sem IA.",
+    "description": "Combina um clipe de vídeo e uma faixa de áudio em um único MP4 (H.264 + AAC estéreo 48 kHz com faststart). Use para adicionar música ou narração em clipes mudos ou substituir/mixar o áudio original. Passe inputVideoUrl e audioUrl dos seus arquivos. Opções: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Máx. 30 minutos. Grátis, sem IA. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -670790,7 +670790,7 @@
     "toolName": "concat_video",
     "title": "Juntar clipes de vídeo",
     "titleShort": "Juntar vídeos",
-    "description": "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
+    "description": "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -671093,7 +671093,7 @@
     "toolName": "extract_video_frame",
     "title": "Salvar um quadro do vídeo",
     "titleShort": "Quadro do vídeo",
-    "description": "Salva um quadro de um vídeo como imagem: o último (padrão), o primeiro ou o de um instante específico. O último quadro vira o quadro inicial do próximo clipe de generate_video, para encadear clipes numa cena mais longa. Passe videoUrl: a videoUrl exata de um clipe criado aqui ou enviado por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Opcional: position (last, first, timestamp), timestamp (segundos ou m:ss, ex. 14.9 ou 0:14.9) e format (webp padrão, png sem perdas). Grátis, sem IA. Retorna imageUrl (usável como frameReferences [{url, role: first}] em generate_video), timestampSeconds, videoDurationSeconds, width e height.",
+    "description": "Salva um quadro de um vídeo como imagem: o último (padrão), o primeiro ou o de um instante específico. O último quadro vira o quadro inicial do próximo clipe de generate_video, para encadear clipes numa cena mais longa. Passe videoUrl: a videoUrl exata de um clipe criado aqui ou enviado por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Opcional: position (last, first, timestamp), timestamp (segundos ou m:ss, ex. 14.9 ou 0:14.9) e format (webp padrão, png sem perdas). Grátis, sem IA. Retorna imageUrl (usável como frameReferences [{url, role: first}] em generate_video), timestampSeconds, videoDurationSeconds, width e height. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -671361,7 +671361,7 @@
     "toolName": "generate_video",
     "title": "Gerar vídeo",
     "titleShort": "Gerar vídeo",
-    "description": "Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl.",
+    "description": "Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -672181,7 +672181,7 @@
     "toolName": "trim_video",
     "title": "Cortar vídeo",
     "titleShort": "Cortar vídeo",
-    "description": "Corta um clipe de vídeo com precisão de milissegundos usando startMs e endMs. Faz cópia direta apenas quando ambos os cortes caem em keyframes de um MP4 H.264 sem B-frames; caso contrário, recodifica com precisão de quadro para CFR H.264 + AAC estéreo 48 kHz com faststart. Passe o inputVideoUrl de um vídeo seu. Máx. 30 minutos. Grátis, sem IA.",
+    "description": "Corta um clipe de vídeo com precisão de milissegundos usando startMs e endMs. Faz cópia direta apenas quando ambos os cortes caem em keyframes de um MP4 H.264 sem B-frames; caso contrário, recodifica com precisão de quadro para CFR H.264 + AAC estéreo 48 kHz com faststart. Passe o inputVideoUrl de um vídeo seu. Máx. 30 minutos. Grátis, sem IA. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -672476,11 +672476,11 @@
     "toolName": "agent-view-image",
     "title": "Ver imagem",
     "titleShort": "Ver imagem",
-    "description": "Abra uma imagem já capturada pela URL em que ela está armazenada. Use este recurso para rever uma captura de tela ou imagem de uma etapa anterior da conversa.",
+    "description": "Abra uma imagem já capturada pela URL em que ela está armazenada. Use este recurso para rever uma captura de tela ou imagem de uma etapa anterior da conversa. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "type": "container",
       "title": "Ver imagem",
-      "description": "Abra uma imagem já capturada pela URL em que ela está armazenada. Use este recurso para rever uma captura de tela ou imagem de uma etapa anterior da conversa.",
+      "description": "Abra uma imagem já capturada pela URL em que ela está armazenada. Use este recurso para rever uma captura de tela ou imagem de uma etapa anterior da conversa. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

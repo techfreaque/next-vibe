@@ -48140,7 +48140,7 @@ const chunk4: EndpointMeta[] = [
     title: "Połącz klipy audio",
     titleShort: "Połącz audio",
     description:
-      "Łączy od 2 do 50 klipów MP3 w jeden plik MP3, w podanej kolejności. Użyj, żeby z kilku części zamiany tekstu na mowę zrobić jeden audiobook albo opowiadanie. Przekaż audioUrls: dokładne wartości audioUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wszystkie klipy muszą mieć tę samą częstotliwość próbkowania i liczbę kanałów; klipy tego samego głosu zawsze ją mają. Za darmo. Zwraca audioUrl, durationSeconds i clipCount.",
+      "Łączy od 2 do 50 klipów MP3 w jeden plik MP3, w podanej kolejności. Użyj, żeby z kilku części zamiany tekstu na mowę zrobić jeden audiobook albo opowiadanie. Przekaż audioUrls: dokładne wartości audioUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wszystkie klipy muszą mieć tę samą częstotliwość próbkowania i liczbę kanałów; klipy tego samego głosu zawsze ją mają. Za darmo. Zwraca audioUrl, durationSeconds i clipCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -48178,7 +48178,7 @@ const chunk4: EndpointMeta[] = [
     title: "Przytnij audio",
     titleShort: "Przytnij audio",
     description:
-      "Przycina plik audio do zakresu czasu przez startMs i endMs (milisekundy od początku; 90 s = 90000). Pliki AAC (.m4a) i MP3 tnie kopiowaniem strumienia, bez utraty jakości, z dokładnością do jednej ramki audio (ok. 25 ms); inne kodeki, reencode=true albo zmiana formatu przekodowują z dokładnością do próbki do AAC .m4a lub MP3 192 kb/s. Ustaw format na mp3, gdy wynik trafi do concat_audio (łączy tylko MP3). Przekaż inputAudioUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Wideo też zadziała: przytnie jego ścieżkę dźwiękową. Podaj startMs (domyślnie 0), endMs (domyślnie koniec pliku) albo oba. Maksymalnie 2 godziny. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec i reencoded.",
+      "Przycina plik audio do zakresu czasu przez startMs i endMs (milisekundy od początku; 90 s = 90000). Pliki AAC (.m4a) i MP3 tnie kopiowaniem strumienia, bez utraty jakości, z dokładnością do jednej ramki audio (ok. 25 ms); inne kodeki, reencode=true albo zmiana formatu przekodowują z dokładnością do próbki do AAC .m4a lub MP3 192 kb/s. Ustaw format na mp3, gdy wynik trafi do concat_audio (łączy tylko MP3). Przekaż inputAudioUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Wideo też zadziała: przytnie jego ścieżkę dźwiękową. Podaj startMs (domyślnie 0), endMs (domyślnie koniec pliku) albo oba. Maksymalnie 2 godziny. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -52600,7 +52600,7 @@ const chunk5: EndpointMeta[] = [
     title: "Zachowaj media w Cortex",
     titleShort: "Zachowaj w Cortex",
     description:
-      "Zachowuje wygenerowany lub wgrany plik na stałe. /gens/ i /uploads/ to automatyczne kolekcje powiązane z czatami: usunięcie czatu usuwa też jego media. To narzędzie zapisuje niezależną kopię pliku i tworzy plik Cortex, który ją pokazuje (domyślny folder /documents/media/). Późniejsze usunięcie czatu nie rusza kopii. Przekaż source: ścieżkę /gens/ lub /uploads/ z cortex-list albo dokładny URL zapisanego pliku (imageUrl, audioUrl, videoUrl) utworzonego lub wgranego tutaj. Opcjonalnie path: gdzie trafi plik Cortex, w /documents/ lub /memories/, z końcówką .md. Opcjonalnie title. Niedostępne w czatach incognito. Zwraca path i mediaUrl (mediaUrl możesz podać innym narzędziom do mediów).",
+      "Zachowuje wygenerowany lub wgrany plik na stałe. /gens/ i /uploads/ to automatyczne kolekcje powiązane z czatami: usunięcie czatu usuwa też jego media. To narzędzie zapisuje niezależną kopię pliku i tworzy plik Cortex, który ją pokazuje (domyślny folder /documents/media/). Późniejsze usunięcie czatu nie rusza kopii. Przekaż source: ścieżkę /gens/ lub /uploads/ z cortex-list albo dokładny URL zapisanego pliku (imageUrl, audioUrl, videoUrl) utworzonego lub wgranego tutaj. Opcjonalnie path: gdzie trafi plik Cortex, w /documents/ lub /memories/, z końcówką .md. Opcjonalnie title. Niedostępne w czatach incognito. Zwraca path i mediaUrl (mediaUrl możesz podać innym narzędziom do mediów). Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "save",
     category: "cortex",
     subCategory: "",
@@ -52809,7 +52809,7 @@ const chunk5: EndpointMeta[] = [
     title: "Opisz audio",
     titleShort: "Opisz audio",
     description:
-      "Odsłuchuje plik audio modelem AI, który rozumie dźwięk, i zwraca opis: co pada w nagraniu, głosy, muzyka, odgłosy, a do tego kontrola jakości (stłumiony lub płaski dźwięk, przesterowanie, szum, artefakty, trzaski, ucięte słowa) ze znacznikami czasu i werdyktem w jednym zdaniu. Użyj, żeby sprawdzić klipy z zamiany tekstu na mowę przed połączeniem ich przez concat_audio. Przekaż fileUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj albo bezpośredni link HTTP(S) do audio. W context napisz, na co zwrócić uwagę. Rozliczane według ceny tokenów modelu.",
+      "Odsłuchuje plik audio modelem AI, który rozumie dźwięk, i zwraca opis: co pada w nagraniu, głosy, muzyka, odgłosy, a do tego kontrola jakości (stłumiony lub płaski dźwięk, przesterowanie, szum, artefakty, trzaski, ucięte słowa) ze znacznikami czasu i werdyktem w jednym zdaniu. Użyj, żeby sprawdzić klipy z zamiany tekstu na mowę przed połączeniem ich przez concat_audio. Przekaż fileUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj albo bezpośredni link HTTP(S) do audio. W context napisz, na co zwrócić uwagę. Rozliczane według ceny tokenów modelu. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "music",
     category: "ai",
     subCategory: "Tools",
@@ -52843,7 +52843,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Opisz obraz",
     titleShort: "Opisz obraz",
-    description: "Opisz zawartość obrazu za pomocą modelu AI",
+    description:
+      "Opisz zawartość obrazu za pomocą modelu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -52871,7 +52872,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Opisz wideo",
     titleShort: "Opisz wideo",
-    description: "Opisz zawartość wideo za pomocą modelu AI",
+    description:
+      "Opisz zawartość wideo za pomocą modelu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",
@@ -53296,7 +53298,7 @@ const chunk5: EndpointMeta[] = [
     title: "Obraz + audio w wideo",
     titleShort: "Obraz + audio",
     description:
-      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
+      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -53335,7 +53337,7 @@ const chunk5: EndpointMeta[] = [
     title: "Połącz obrazy",
     titleShort: "Połącz obrazy",
     description:
-      "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie) lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount.",
+      "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie) lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "layout",
     category: "ai",
     subCategory: "Generation",
@@ -53456,7 +53458,8 @@ const chunk5: EndpointMeta[] = [
     },
     title: "Generuj obraz",
     titleShort: "Generuj obraz",
-    description: "Wygeneruj obraz z opisu tekstowego przy użyciu AI",
+    description:
+      "Wygeneruj obraz z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -53510,7 +53513,7 @@ const chunk5: EndpointMeta[] = [
     title: "Powiększ obraz",
     titleShort: "Powiększ",
     description:
-      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie) lub png. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
+      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie) lub png. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "maximize",
     category: "ai",
     subCategory: "Generation",
@@ -54217,7 +54220,8 @@ const chunk5: EndpointMeta[] = [
     ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Generuj muzykę",
     titleShort: "Generuj muzykę",
-    description: "Wygeneruj muzykę z opisu tekstowego przy użyciu AI",
+    description:
+      "Wygeneruj muzykę z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "music",
     category: "ai",
     subCategory: "Generation",
@@ -56182,7 +56186,7 @@ const chunk5: EndpointMeta[] = [
     title: "Wyodrębnij dźwięk z wideo",
     titleShort: "Wyodrębnij dźwięk",
     description:
-      "Zapisuje ścieżkę dźwiękową wideo jako plik audio. Ścieżkę AAC (.m4a) lub MP3 (.mp3) kopiuje bez utraty jakości; każdy inny kodek przekodowuje do AAC .m4a 192 kb/s. Ustaw format na mp3, gdy plik trafi do concat_audio (łączy tylko MP3), albo na m4a, żeby zawsze dostać AAC. Przekaż inputVideoUrl: dokładny URL wideo utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Gdy wideo nie ma ścieżki dźwiękowej, dostajesz jasny komunikat. Do 2 godzin dźwięku, 500 MB wideo. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, codec, sourceCodec i reencoded.",
+      "Zapisuje ścieżkę dźwiękową wideo jako plik audio. Ścieżkę AAC (.m4a) lub MP3 (.mp3) kopiuje bez utraty jakości; każdy inny kodek przekodowuje do AAC .m4a 192 kb/s. Ustaw format na mp3, gdy plik trafi do concat_audio (łączy tylko MP3), albo na m4a, żeby zawsze dostać AAC. Przekaż inputVideoUrl: dokładny URL wideo utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Gdy wideo nie ma ścieżki dźwiękowej, dostajesz jasny komunikat. Do 2 godzin dźwięku, 500 MB wideo. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, codec, sourceCodec i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "volume-2",
     category: "ai",
     subCategory: "Generation",
@@ -56220,7 +56224,7 @@ const chunk5: EndpointMeta[] = [
     title: "Połącz wideo + audio",
     titleShort: "Wideo + Audio",
     description:
-      "Łączy klip wideo ze ścieżką audio w jeden plik MP4 (H.264 + 48 kHz stereo AAC z faststart). Idealne do dodania muzyki lub lektora do niemych klipów albo podmiany/miksowania dźwięku. Przekaż inputVideoUrl i audioUrl własnych plików. Opcjonalnie audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4) i audioFit (trim/loop). Maks. 30 minut. Za darmo, bez AI.",
+      "Łączy klip wideo ze ścieżką audio w jeden plik MP4 (H.264 + 48 kHz stereo AAC z faststart). Idealne do dodania muzyki lub lektora do niemych klipów albo podmiany/miksowania dźwięku. Przekaż inputVideoUrl i audioUrl własnych plików. Opcjonalnie audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4) i audioFit (trim/loop). Maks. 30 minut. Za darmo, bez AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56265,7 +56269,7 @@ const chunk5: EndpointMeta[] = [
     title: "Połącz klipy wideo",
     titleShort: "Połącz wideo",
     description:
-      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
+      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56304,7 +56308,7 @@ const chunk5: EndpointMeta[] = [
     title: "Zapisz klatkę z wideo",
     titleShort: "Klatka wideo",
     description:
-      "Zapisuje jedną klatkę wideo jako obraz: ostatnią (domyślnie), pierwszą albo klatkę w podanym momencie. Ostatnia klatka posłuży jako klatka startowa następnego klipu generate_video, dzięki czemu połączysz klipy w dłuższą scenę. Przekaż videoUrl: dokładny videoUrl klipu utworzonego tutaj lub przesłanego przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Opcjonalnie position (last, first, timestamp), timestamp (sekundy albo m:ss, np. 14.9 lub 0:14.9) i format (webp domyślnie, png bezstratnie). Za darmo, bez AI. Zwraca imageUrl (do użycia jako frameReferences [{url, role: first}] w generate_video), timestampSeconds, videoDurationSeconds, width i height.",
+      "Zapisuje jedną klatkę wideo jako obraz: ostatnią (domyślnie), pierwszą albo klatkę w podanym momencie. Ostatnia klatka posłuży jako klatka startowa następnego klipu generate_video, dzięki czemu połączysz klipy w dłuższą scenę. Przekaż videoUrl: dokładny videoUrl klipu utworzonego tutaj lub przesłanego przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Opcjonalnie position (last, first, timestamp), timestamp (sekundy albo m:ss, np. 14.9 lub 0:14.9) i format (webp domyślnie, png bezstratnie). Za darmo, bez AI. Zwraca imageUrl (do użycia jako frameReferences [{url, role: first}] w generate_video), timestampSeconds, videoDurationSeconds, width i height. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
@@ -56348,7 +56352,8 @@ const chunk5: EndpointMeta[] = [
     ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Generuj wideo",
     titleShort: "Generuj wideo",
-    description: "Wygeneruj wideo z opisu tekstowego przy użyciu AI",
+    description:
+      "Wygeneruj wideo z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "video",
     category: "ai",
     subCategory: "Generation",
@@ -56387,7 +56392,7 @@ const chunk5: EndpointMeta[] = [
     title: "Przytnij wideo",
     titleShort: "Przytnij wideo",
     description:
-      "Przycina klip wideo z dokładnością do milisekundy za pomocą startMs i endMs. Kopiuje strumień tylko wtedy, gdy oba cięcia wypadają dokładnie na klatkach kluczowych w MP4 H.264 bez klatek B; w przeciwnym razie przekodowuje co do klatki do CFR H.264 + 48 kHz stereo AAC z faststart. Przekaż inputVideoUrl własnego wideo. Maks. 30 minut. Za darmo, bez AI.",
+      "Przycina klip wideo z dokładnością do milisekundy za pomocą startMs i endMs. Kopiuje strumień tylko wtedy, gdy oba cięcia wypadają dokładnie na klatkach kluczowych w MP4 H.264 bez klatek B; w przeciwnym razie przekodowuje co do klatki do CFR H.264 + 48 kHz stereo AAC z faststart. Przekaż inputVideoUrl własnego wideo. Maks. 30 minut. Za darmo, bez AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -56429,7 +56434,7 @@ const chunk5: EndpointMeta[] = [
     title: "Wyświetl obraz",
     titleShort: "Wyświetl obraz",
     description:
-      "Pobiera i wyświetla wcześniej przechwycony obraz na podstawie jego adresu URL. Użyj tego, aby ponownie przeanalizować zrzut ekranu lub obraz z wcześniejszego etapu rozmowy.",
+      "Pobiera i wyświetla wcześniej przechwycony obraz na podstawie jego adresu URL. Użyj tego, aby ponownie przeanalizować zrzut ekranu lub obraz z wcześniejszego etapu rozmowy. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     icon: "image",
     category: "ai",
     subCategory: "Tools",
