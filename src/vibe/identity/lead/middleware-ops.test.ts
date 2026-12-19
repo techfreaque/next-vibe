@@ -16,7 +16,9 @@ import { leadLeadLinks, leads } from "./db";
 import { LeadSource, LeadStatus } from "./enum";
 import { IP_LINK_EXEMPT_METADATA_KEY, ipPoolKey } from "./ip-key";
 import {
+  awaitPendingIpLink,
   createAnonymousLead,
+  ensureGuestIpLinks,
   isServerSideIp,
   validateLeadIdExists,
 } from "./middleware-ops";
@@ -78,6 +80,8 @@ async function visit(
     performance.now() + GUEST_LEAD_DB_BUDGET_MS,
   );
   createdLeadIds.push(leadId);
+  // The same-IP link runs after the request's deadline-bound insert.
+  await awaitPendingIpLink(leadId);
   return leadId;
 }
 
@@ -132,6 +136,36 @@ describe("linkLeadsByIp", () => {
     expect(links).toContain(legacyGuest);
     expect(links).not.toContain(probe);
     expect(await linkedIds(probe)).toEqual([]);
+  });
+
+  it("returns the lead before its same-IP link runs; the link follows", async () => {
+    const ip = freshPublicIp();
+    const guest = await insertGuestLead(ip, {});
+    const leadId = await createAnonymousLead(
+      { ipAddress: ip, userAgent: `ip-link-deferred-${String(Math.random())}` },
+      defaultLocale,
+      logger,
+      performance.now() + GUEST_LEAD_DB_BUDGET_MS,
+    );
+    createdLeadIds.push(leadId);
+    await awaitPendingIpLink(leadId);
+    expect(await linkedIds(leadId)).toEqual([guest]);
+  });
+
+  it("ensureGuestIpLinks links an unlinked guest before its first wallet, once", async () => {
+    const ip = freshPublicIp();
+    const peerA = await insertGuestLead(ip, {});
+    const peerB = await insertGuestLead(ip, {});
+    // A lead whose post-commit link never ran (other node, failed twice).
+    const orphan = await insertGuestLead(ip, {});
+    await ensureGuestIpLinks(orphan, logger);
+    expect((await linkedIds(orphan)).toSorted()).toEqual(
+      [peerA, peerB].toSorted(),
+    );
+    // Already linked: a second call adds no edges past the fan-out cap.
+    await insertGuestLead(ip, {});
+    await ensureGuestIpLinks(orphan, logger);
+    expect(await linkedIds(orphan)).toHaveLength(2);
   });
 
   it("flags a declared crawler lead as a bot and never links it into a guest pool", async () => {

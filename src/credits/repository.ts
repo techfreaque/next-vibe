@@ -77,6 +77,7 @@ import {
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { ensureGuestIpLinks } from "next-vibe/identity/lead/middleware-ops";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -1427,6 +1428,12 @@ export class CreditRepository {
     // Check if the pool (guest graph, or the owning account's whole pool)
     // already has free credits in this period
     const ownerUserId = await CreditRepository.findPoolOwner(leadId);
+    if (!ownerUserId) {
+      // Same-IP links are made after the lead row commits (outside the
+      // request deadline); the guest pool must include them before its
+      // first wallet decides on a fresh allowance.
+      await ensureGuestIpLinks(leadId, logger);
+    }
     const connectedLeadIds = ownerUserId
       ? [
           ...new Set([

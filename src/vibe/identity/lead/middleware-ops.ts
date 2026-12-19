@@ -117,6 +117,13 @@ export async function validateLeadIdExists(
   }
 }
 
+interface LeadOutcome {
+  id: string;
+  created: boolean;
+  /** Link the lead to same-IP guests (a new, non-bot lead). */
+  linkIp: boolean;
+}
+
 export async function createAnonymousLead(
   clientInfo: ClientInfo,
   locale: CountryLanguage,
@@ -125,26 +132,25 @@ export async function createAnonymousLead(
 ): Promise<string> {
   const findReusable = async (
     connection: Pick<typeof db, "select">,
-  ): Promise<{ id: string; created: boolean } | undefined> => {
+  ): Promise<LeadOutcome | undefined> => {
     const id = await findReusableGuest(connection, clientInfo, logger);
-    return id ? { id, created: false } : undefined;
+    // A reused lead was linked when it was created.
+    return id ? { id, created: false, linkIp: false } : undefined;
   };
   const provision = async (
     connection: typeof db,
     setStep?: (step: LeadProvisionStep) => void,
-    isExpired?: () => boolean,
-  ): Promise<{ id: string; created: boolean }> => ({
-    id: await provisionAnonymousLead(
+  ): Promise<LeadOutcome> => {
+    const created = await provisionAnonymousLead(
       connection,
       clientInfo,
       locale,
       logger,
-      deadlineMs !== undefined,
       setStep,
-      isExpired,
-    ),
-    created: true,
-  });
+    );
+    // A bot lead never joins a guest pool, so linking it would only add edges.
+    return { id: created.id, created: true, linkIp: !created.isBot };
+  };
   const lead =
     deadlineMs === undefined
       ? ((clientInfo.browserSession ? undefined : await findReusable(db)) ??
@@ -155,6 +161,20 @@ export async function createAnonymousLead(
           provision,
           clientInfo.browserSession ? undefined : findReusable,
         );
+  // Same-IP guest linking runs after the lead row is committed, never inside
+  // the request's 1.5 s guest deadline: a slow link (prod 2026-12-19 16:27 and
+  // 16:30, INSERT lead_lead_links stalled ~1.4 s during S1 host CPU steal)
+  // cancelled the whole provision and the visitor rendered without a lead.
+  // Now a slow DB moment costs a late link; the free-credit pool waits for it
+  // (ensureGuestIpLinks before the first lead wallet is created).
+  if (lead.linkIp && clientInfo.ipAddress) {
+    const link = linkWithRetry(lead.id, clientInfo.ipAddress, logger);
+    if (deadlineMs === undefined) {
+      await link;
+    } else {
+      trackPendingIpLink(lead.id, link);
+    }
+  }
   if (lead.created) {
     // Defer the credit anti-farming schema and pool linker off cold auth/WS imports.
     void import("@/credits/anti-farming/related-pool")
@@ -223,10 +243,8 @@ async function provisionAnonymousLead(
   clientInfo: ClientInfo,
   locale: CountryLanguage,
   logger: EndpointLogger,
-  transactional: boolean,
   setStep?: (step: LeadProvisionStep) => void,
-  isExpired?: () => boolean,
-): Promise<string> {
+): Promise<{ id: string; isBot: boolean }> {
   const { language, country } = getLanguageAndCountryFromLocale(locale);
   // Typed identity columns (lead analytics, list, detail) plus the metadata
   // copy the duplicate check above and older readers use.
@@ -280,21 +298,8 @@ async function provisionAnonymousLead(
   logger.debug(`Created anonymous lead ${newLead.id}`);
 
   // Credit wallet is created lazily on first balance check — no eager init needed here.
-
-  // A bot lead never joins a guest pool, so linking it would only add edges.
-  if (clientInfo.ipAddress && !isBot && !isExpired?.()) {
-    await linkLeadsByIp(
-      connection,
-      newLead.id,
-      clientInfo.ipAddress,
-      logger,
-      transactional,
-      setStep,
-      isExpired,
-    );
-  }
-
-  return newLead.id;
+  // Same-IP linking runs after the commit (createAnonymousLead).
+  return { id: newLead.id, isBot };
 }
 
 /**
@@ -333,36 +338,28 @@ const GUEST_IP_LINK_FANOUT_LIMIT = 2;
  * request header or user agent would let anyone opt out of guest pooling).
  */
 async function linkLeadsByIp(
-  connection: typeof db,
   newLeadId: string,
   ipAddress: string,
   logger: EndpointLogger,
-  transactional: boolean,
-  setStep?: (step: LeadProvisionStep) => void,
-  isExpired?: () => boolean,
-): Promise<void> {
+): Promise<boolean> {
   const startedAt = performance.now();
   const ipKey = ipPoolKey(ipAddress);
   if (!ipKey || isServerSideIp(ipAddress)) {
-    return;
+    return true;
   }
   const since = new Date(
     Date.now() - GUEST_IP_POOL_WINDOW_HOURS * 60 * 60 * 1000,
   );
 
-  // Select and insert in one statement on the bounded provisioning client.
-  // Keep LIMIT inside the subquery before sorting by id: putting ORDER BY
-  // leads.id + LIMIT directly on `leads` causes PostgreSQL to walk leads_pkey
-  // across the whole table for every new visitor IP (prod 2026-12-14
-  // 1LQpmEUpIGpaeRSs: 57014 statement timeouts). Bounding inside the subquery
-  // keeps the partial IP bitmap index scan (idx_leads_guest_ip_key /
-  // idx_leads_guest_ip_address), then sorts the matched ids in ascending
-  // order so concurrent same-IP inserts acquire FOR KEY SHARE FK locks in
-  // deterministic order without deadlocking (40P01, AW4yqEN2r7eZZSfg). In
-  // transactional mode, isolate the insert behind a savepoint so a 40P01
-  // against an unrelated concurrent leads update can roll back only the link
-  // step and retry once without aborting the visitor's new lead row.
-  const matched = connection
+  // Select and insert in one statement. Keep LIMIT inside the subquery before
+  // sorting by id: putting ORDER BY leads.id + LIMIT directly on `leads`
+  // causes PostgreSQL to walk leads_pkey across the whole table for every new
+  // visitor IP (prod 2026-12-14 1LQpmEUpIGpaeRSs: 57014 statement timeouts).
+  // Bounding inside the subquery keeps the partial IP bitmap index scan
+  // (idx_leads_guest_ip_key / idx_leads_guest_ip_address), then sorts the
+  // matched ids in ascending order so concurrent same-IP inserts acquire
+  // FOR KEY SHARE FK locks in deterministic order (40P01, AW4yqEN2r7eZZSfg).
+  const matched = db
     .select({ id: leads.id })
     .from(leads)
     .where(
@@ -383,7 +380,7 @@ async function linkLeadsByIp(
     .limit(GUEST_IP_LINK_FANOUT_LIMIT)
     .as("matched_guest_leads");
 
-  const eligible = connection
+  const eligible = db
     .select({
       id: sql<string>`gen_random_uuid()`,
       leadId1: sql<string>`${newLeadId}::uuid`,
@@ -395,72 +392,123 @@ async function linkLeadsByIp(
     .from(matched)
     .orderBy(matched.id);
 
-  const maxAttempts = transactional ? 2 : 1;
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    try {
-      if (transactional && attempt === 1) {
-        setStep?.("guest-pool-savepoint");
-        await connection.execute(sql`SAVEPOINT lead_ip_link`);
-        // The deadline timer may still be queued after a renderer stall.
-        // The outer transaction will abandon the provision at its deadline.
-        if (isExpired?.()) {
-          return undefined;
-        }
-      }
-      setStep?.("link-guest-pool");
-      const result = await connection
-        .insert(leadLeadLinks)
-        .select(eligible.getSQL())
-        .onConflictDoNothing();
-      // COMMIT releases this savepoint. There is no further work in the
-      // transaction, so acknowledgements for RELEASE and COMMIT would be
-      // two round trips at the end of the provisioning deadline.
-      if (result.rowCount !== null && result.rowCount > 0) {
-        logger.debug("Linked new lead to same-IP guest leads", {
-          newLeadId,
-          linkedCount: result.rowCount,
-        });
-      }
-      return undefined;
-    } catch (error) {
-      const normalized = error instanceof Error ? error : parseError(error);
-      const diagnostics = databaseFailureDiagnostics(normalized);
-      if (
-        attempt < maxAttempts &&
-        diagnostics.databaseCode === "40P01" &&
-        !isExpired?.()
-      ) {
-        setStep?.("guest-pool-savepoint");
-        await connection.execute(sql`ROLLBACK TO SAVEPOINT lead_ip_link`);
-        if (isExpired?.()) {
-          return Promise.reject(error);
-        }
-        logger.info("Retrying same-IP lead link after PostgreSQL deadlock", {
-          attempt,
-          databaseCode: diagnostics.databaseCode,
-        });
-        continue;
-      }
-      if (transactional && isExpired?.()) {
-        return Promise.reject(error);
-      }
-      logger.error("Failed to link leads by IP", {
-        ...diagnostics,
-        stage: "insert-select-links",
-        transactional,
-        refusalDetail: {
-          addressFamily: ipAddress.includes(":") ? "ipv6" : "ipv4",
-          provisioningConnection: transactional
-            ? "guest-lead-pool"
-            : "main-pool",
-        },
-        elapsedMs: Math.round(performance.now() - startedAt),
+  try {
+    const result = await db
+      .insert(leadLeadLinks)
+      .select(eligible.getSQL())
+      .onConflictDoNothing();
+    if (result.rowCount !== null && result.rowCount > 0) {
+      logger.debug("Linked new lead to same-IP guest leads", {
+        newLeadId,
+        linkedCount: result.rowCount,
       });
-      if (transactional) {
-        return Promise.reject(error);
-      }
-      return undefined;
     }
+    return true;
+  } catch (error) {
+    const normalized = error instanceof Error ? error : parseError(error);
+    logger.warn("Same-IP lead link attempt failed", {
+      ...databaseFailureDiagnostics(normalized),
+      stage: "insert-select-links",
+      refusalDetail: {
+        addressFamily: ipAddress.includes(":") ? "ipv6" : "ipv4",
+      },
+      elapsedMs: Math.round(performance.now() - startedAt),
+    });
+    return false;
   }
-  return undefined;
+}
+
+/** Wait before the second link attempt (deadlock or a slow DB moment). */
+const IP_LINK_RETRY_DELAY_MS = 2_000;
+
+/** Link after the lead row is committed; one retry, then an error row. */
+async function linkWithRetry(
+  leadId: string,
+  ipAddress: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  if (await linkLeadsByIp(leadId, ipAddress, logger)) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, IP_LINK_RETRY_DELAY_MS);
+  });
+  if (await linkLeadsByIp(leadId, ipAddress, logger)) {
+    logger.info("Same-IP lead link succeeded on retry", { leadId });
+    return;
+  }
+  // ensureGuestIpLinks retries once more before the lead's first wallet.
+  logger.error("Failed to link leads by IP", {
+    leadId,
+    attempts: 2,
+    nextAttempt: "first credit wallet",
+  });
+}
+
+/** In-flight post-commit links on this process, by lead id. */
+const pendingIpLinks = new Map<string, Promise<void>>();
+
+/** linkWithRetry never rejects: every failure is logged inside it. */
+function trackPendingIpLink(leadId: string, link: Promise<void>): void {
+  const tracked = link.finally(() => {
+    if (pendingIpLinks.get(leadId) === tracked) {
+      pendingIpLinks.delete(leadId);
+    }
+  });
+  pendingIpLinks.set(leadId, tracked);
+}
+
+/**
+ * The guest free-credit pool is computed from lead_lead_links, so a new
+ * guest's first wallet must see its same-IP links, or a fresh incognito
+ * window would start a fresh guest allowance. Call before creating a lead's
+ * first credit wallet: waits for this process's in-flight link, and when the
+ * lead has no ip_match link yet (the link ran on another node and failed, or
+ * found no peers then) runs the idempotent link once more.
+ */
+export async function ensureGuestIpLinks(
+  leadId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  const pending = pendingIpLinks.get(leadId);
+  if (pending) {
+    await pending;
+    return;
+  }
+  const [lead] = await db
+    .select({
+      ipAddress: sql<string | null>`${leads.metadata}->>'ipAddress'`,
+      isBot: leads.isBot,
+      email: leads.email,
+      convertedUserId: leads.convertedUserId,
+      linked: sql<boolean>`EXISTS (
+        SELECT 1 FROM ${leadLeadLinks} ll
+        WHERE ll.link_reason = 'ip_match'
+          AND (ll.lead_id_1 = ${leads.id} OR ll.lead_id_2 = ${leads.id})
+      )`,
+    })
+    .from(leads)
+    .where(eq(leads.id, leadId))
+    .limit(1);
+  if (
+    !lead?.ipAddress ||
+    lead.isBot ||
+    lead.email !== null ||
+    lead.convertedUserId !== null ||
+    lead.linked
+  ) {
+    return;
+  }
+  if (!(await linkLeadsByIp(leadId, lead.ipAddress, logger))) {
+    logger.error("Failed to link leads by IP", {
+      leadId,
+      attempts: 1,
+      nextAttempt: "none: wallet created from the unlinked pool",
+    });
+  }
+}
+
+/** Tests: wait for a lead's post-commit same-IP link on this process. */
+export async function awaitPendingIpLink(leadId: string): Promise<void> {
+  await pendingIpLinks.get(leadId);
 }
