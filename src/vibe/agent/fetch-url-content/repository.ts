@@ -2362,7 +2362,17 @@ class FetchUrlService {
           : await decodeScrappeyBody(raw, response.ok, signal);
       const envelope = decoded?.envelope;
       const page = envelope?.page;
-      await recordScrappeySessionReceipt(response, envelope?.status?.session);
+      await recordScrappeySessionReceipt(response, envelope?.status?.session, {
+        bodyRead: evidence.proxyBodyRead ?? "stream-error",
+        bodyChars: raw?.length ?? null,
+        decode: decoded?.mode ?? "skipped",
+        envelope: envelope?.outcome ?? "none",
+        bodyStatus: envelope?.status?.data ?? envelope?.status?.status ?? null,
+        hasStatusObject: envelope?.status !== undefined,
+        hasPage:
+          envelope?.page !== undefined ||
+          envelope?.statuslessPage !== undefined,
+      });
       const reportedUrl =
         page?.solution.currentUrl ??
         envelope?.statuslessPage?.solution.currentUrl ??

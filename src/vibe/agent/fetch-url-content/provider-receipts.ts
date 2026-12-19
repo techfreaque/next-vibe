@@ -32,9 +32,27 @@ const PROVIDERS = [
   },
 ] as const;
 type Provider = (typeof PROVIDERS)[number]["name"];
+/**
+ * How far our read of a Scrappey answer got, for a call that left no
+ * identifier: an unread or undecoded body has no session to find (prod
+ * 2026-12-19 Hzv3qRDTYX3_bPWC: 200 answers with no header, session or ray).
+ */
+export type ScrappeyBodyEvidence = {
+  bodyRead: "complete" | "deadline" | "stream-error";
+  bodyChars: number | null;
+  decode: "inline" | "worker" | "skipped";
+  envelope: "decoded" | "invalid-json" | "none";
+  bodyStatus: string | null;
+  hasStatusObject: boolean;
+  hasPage: boolean;
+};
+
 const pendingScrappeyReceipts = new WeakMap<
   Response,
-  (sessionId: string | undefined) => Promise<void>
+  (
+    sessionId: string | undefined,
+    body: ScrappeyBodyEvidence | undefined,
+  ) => Promise<void>
 >();
 
 function receiptKey(provider: Provider, requestId: string): string {
@@ -45,10 +63,11 @@ function receiptKey(provider: Provider, requestId: string): string {
 export async function recordScrappeySessionReceipt(
   response: Response,
   sessionId: string | undefined,
+  body?: ScrappeyBodyEvidence,
 ): Promise<void> {
   const recordSession = pendingScrappeyReceipts.get(response);
   pendingScrappeyReceipts.delete(response);
-  await recordSession?.(sessionId);
+  await recordSession?.(sessionId, body);
 }
 
 /** Internal lookup when a provider supplies its request identifier. */
@@ -118,6 +137,7 @@ export function withFetchProviderReceipts(
       const saveReceipt = async (
         id: string | null | undefined,
         scrappeySession?: "returned" | "malformed" | "absent",
+        scrappeyBody?: ScrappeyBodyEvidence,
       ): Promise<void> => {
         if (!id || !REQUEST_ID.test(id)) {
           // Which identifiers the answer carried (prod 2026-12-18
@@ -127,6 +147,7 @@ export function withFetchProviderReceipts(
             upstreamStatus: response.status,
             requestIdHeader: requestId === null ? "absent" : "malformed",
             ...(scrappeySession && { scrappeySession }),
+            ...(scrappeyBody && { scrappeyBody }),
             edgeRayHeader: response.headers.has("cf-ray"),
           });
           return;
@@ -151,7 +172,7 @@ export function withFetchProviderReceipts(
         (!requestId || !REQUEST_ID.test(requestId)) &&
         provider.name === "scrappey"
       ) {
-        pendingScrappeyReceipts.set(response, (sessionId) =>
+        pendingScrappeyReceipts.set(response, (sessionId, body) =>
           saveReceipt(
             sessionId ?? response.headers.get("cf-ray"),
             sessionId === undefined
@@ -159,6 +180,7 @@ export function withFetchProviderReceipts(
               : REQUEST_ID.test(sessionId)
                 ? "returned"
                 : "malformed",
+            body,
           ),
         );
       } else {

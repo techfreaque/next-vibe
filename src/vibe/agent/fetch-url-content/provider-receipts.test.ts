@@ -147,10 +147,53 @@ it("says which identifiers a Scrappey answer lacked when none can be stored", as
       upstreamStatus: 502,
       requestIdHeader: "absent",
       scrappeySession: "absent",
+      scrappeyBody: {
+        bodyRead: "complete",
+        bodyChars: 8,
+        decode: "skipped",
+        envelope: "none",
+        bodyStatus: null,
+        hasStatusObject: false,
+        hasPage: false,
+      },
       edgeRayHeader: false,
     },
   );
   expect(set).not.toHaveBeenCalled();
+});
+
+it("says how far the read got for a 200 Scrappey answer without a session (prod Hzv3qRDTYX3_bPWC)", async () => {
+  const warn = mock<EndpointLogger["warn"]>();
+  const watched: EndpointLogger = { ...logger, warn };
+  const fetchImpl = Object.assign(
+    mock(async () =>
+      Response.json({
+        data: "success",
+        solution: { currentUrl: "https://example.test/a", statusCode: 200, verified: true, response: "Fixture page" },
+      }),
+    ),
+    { preconnect: globalThis.fetch.preconnect },
+  );
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  await service.fetchRawHtml(
+    "https://example.test/a",
+    withFetchProviderReceipts(fetchImpl, user, watched, false),
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "Fetch provider returned no request identifier",
+    expect.objectContaining({
+      upstreamStatus: 200,
+      scrappeySession: "absent",
+      scrappeyBody: expect.objectContaining({
+        bodyRead: "complete",
+        decode: "inline",
+        envelope: "decoded",
+        bodyStatus: "success",
+        hasStatusObject: true,
+        hasPage: true,
+      }),
+    }),
+  );
 });
 
 it("records a secondary provider error against the incognito lead", async () => {
