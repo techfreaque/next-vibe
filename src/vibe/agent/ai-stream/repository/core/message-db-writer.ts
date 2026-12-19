@@ -70,6 +70,8 @@ export class MessageDbWriter {
   totalCreditsDeducted = 0;
   /** Live credit holds of this turn's model requests (see DbWriterState). */
   creditHoldIds: string[] = [];
+  /** Charges of a background summary, billed at use (see DbWriterState). */
+  deferredCharges: DeductAndEmitCreditsParams[] | null = null;
   /**
    * The user message's attachments are still being stored (server mode,
    * FileUploadEventHandler). Only then does its MESSAGE_CREATED echo say

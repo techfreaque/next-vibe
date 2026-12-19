@@ -249,6 +249,19 @@ export async function deductAndEmitCredits(
       : [];
   const { CreditRepository } = await import("@/credits/repository");
 
+  // A background summary bills at use (compacting/background-summary.ts):
+  // the charge is kept as it would run, without its holds, and the turn that
+  // uses the summary replays it. The summary's own hold ends here.
+  if (w.deferredCharges) {
+    await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
+    w.deferredCharges.push(
+      params.type === "model"
+        ? { ...params, settlesTurnHolds: false, settlesHoldIds: undefined }
+        : params,
+    );
+    return;
+  }
+
   const execution = w.toolExecutionContext;
   const executionLoad =
     execution.relayReceiver ||

@@ -1,0 +1,333 @@
+/**
+ * Background summary (prod 2026-12-19 ppUNMVzoFQKiG50p: 33 s before the first
+ * token for a summary). A summary made after the reply is used only for the
+ * exact history it covers, billed when used, and booked as our cost when not.
+ */
+import { describe, expect, it, spyOn } from "bun:test";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+
+import type { ChatMessage } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
+import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import { ChatModelId } from "../../models";
+import { deductAndEmitCredits } from "../core/db-writer/credits";
+import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
+import { ToolExecutionContextImpl } from "../core/stream";
+import {
+  BACKGROUND_SUMMARY_ACTIVE_GAP_MS,
+  BackgroundSummaryStore,
+  type BackgroundSummaryUnusedReason,
+  isActiveConversation,
+  matchPreparedSummary,
+  type PreparedSummary,
+} from "./background-summary";
+import { CompactingHandler } from "./pre-stream";
+
+const threadId = "00000000-0000-4000-8000-00000000b5a1";
+const userId = "00000000-0000-4000-8000-00000000b5a2";
+const logger = createEndpointLogger(false, defaultLocale);
+const user: JwtPayloadType = {
+  id: userId,
+  leadId: userId,
+  isPublic: false,
+  roles: [UserPermissionRole.CUSTOMER],
+};
+
+function message(role: ChatMessageRole, createdAt: Date): ChatMessage {
+  return {
+    id: crypto.randomUUID(),
+    threadId,
+    role,
+    content: role === ChatMessageRole.USER ? "question" : "answer",
+    parentId: null,
+    sequenceId: null,
+    authorId: null,
+    authorName: null,
+    isAI: role !== ChatMessageRole.USER,
+    model: null,
+    skill: null,
+    errorType: null,
+    errorMessage: null,
+    errorCode: null,
+    metadata: null,
+    upvotes: 0,
+    downvotes: 0,
+    createdAt,
+    updatedAt: createdAt,
+  };
+}
+
+const history = [
+  message(ChatMessageRole.USER, new Date("2026-12-19T14:30:00Z")),
+  message(ChatMessageRole.ASSISTANT, new Date("2026-12-19T14:31:00Z")),
+  message(ChatMessageRole.USER, new Date("2026-12-19T14:34:00Z")),
+  message(ChatMessageRole.ASSISTANT, new Date("2026-12-19T14:35:00Z")),
+];
+
+const charge: DeductAndEmitCreditsParams = {
+  user,
+  amount: 2.5,
+  feature: `compacting-${ChatModelId.KIMI_K2_5}`,
+  type: "model",
+  model: ChatModelId.KIMI_K2_5,
+  providerJob: { providerJobId: "gen-bg-1" },
+  meterChargeKey: "compacting:bg",
+  meterMessageId: "bg",
+};
+
+function prepared(): PreparedSummary {
+  const id = crypto.randomUUID();
+  return {
+    id,
+    threadId,
+    userId,
+    summarizerModelId: ChatModelId.KIMI_K2_5,
+    baselineCompactingId: null,
+    messagesToCompact: history,
+    done: {
+      messageId: id,
+      threadId,
+      content: "Summary of the conversation so far.",
+      inputTokens: 15_500,
+      outputTokens: 2_700,
+      totalTokens: 18_200,
+      uncachedInputTokens: 15_500,
+      model: ChatModelId.KIMI_K2_5,
+      messagesToCompact: history,
+      user,
+      creditCost: 2.5,
+    },
+    charges: [{ ...charge, meterMessageId: id }],
+  };
+}
+
+const sameHistory = {
+  userId,
+  summarizerModelId: ChatModelId.KIMI_K2_5,
+  baselineCompactingId: null,
+  messagesToCompactIds: history.map((m) => m.id),
+};
+
+function store(): {
+  store: BackgroundSummaryStore;
+  absorbed: Array<{ id: string; reason: BackgroundSummaryUnusedReason }>;
+} {
+  const absorbed: Array<{ id: string; reason: BackgroundSummaryUnusedReason }> =
+    [];
+  return {
+    absorbed,
+    store: new BackgroundSummaryStore({
+      absorb: async (
+        summary: PreparedSummary,
+        reason: BackgroundSummaryUnusedReason,
+        _logger: EndpointLogger,
+      ): Promise<void> => {
+        absorbed.push({ id: summary.id, reason });
+      },
+      ttlMs: 60_000,
+    }),
+  };
+}
+
+describe("background summary use", () => {
+  it("is used for the exact history it covers and billed by the using turn", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    summaries.put(threadId, userId, Promise.resolve(summary), logger);
+
+    const taken = await summaries.take(threadId, sameHistory, logger);
+    expect(taken?.id).toBe(summary.id);
+    expect(absorbed).toEqual([]);
+    expect(summaries.has(threadId)).toBe(false);
+
+    // The using turn writes the compacting message and replays the debit.
+    const ctx = new ToolExecutionContextImpl({
+      sequenceId: crypto.randomUUID(),
+      initialParentId: null,
+      initialAssistantMessageId: crypto.randomUUID(),
+      isIncognito: true,
+      logger,
+      creditsT: creditsScopedTranslation.scopedT(defaultLocale).t,
+      locale: defaultLocale,
+      wsEmit: createMessagesEmitter(logger, user, {
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      emitTitle: () => undefined,
+      streamRunId: undefined,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    const billed: DeductAndEmitCreditsParams[] = [];
+    spyOn(ctx.dbWriter, "deductAndEmitCredits").mockImplementation(
+      async (params) => {
+        billed.push(params);
+      },
+    );
+    const done = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(
+      undefined,
+    );
+    spyOn(ctx.dbWriter, "emitCompactingMessageCreated").mockResolvedValue(
+      undefined,
+    );
+    const result = await CompactingHandler.applyPreparedSummary({
+      prepared: summary,
+      currentUserMessage: null,
+      threadId,
+      parentId: history.at(-1)?.id ?? null,
+      sequenceId: crypto.randomUUID(),
+      ctx,
+      isIncognito: true,
+      userId,
+      user,
+      model: ChatModelId.KIMI_K2_5,
+      skill: null,
+      compactingMessageCreatedAt: new Date(),
+      logger,
+    });
+    expect(result.compactingMessageId).toBe(summary.id);
+    expect(result.compactedSummary).toBe(summary.done.content);
+    // The message write never charges; the stored debit is billed once.
+    expect(done.mock.calls[0]?.[0].creditsAlreadyDeducted).toBe(true);
+    expect(billed).toHaveLength(1);
+    expect(billed[0]?.amount).toBe(2.5);
+    expect(billed[0]?.meterMessageId).toBe(summary.id);
+  });
+
+  it("is unused when the history moved past its anchor", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    summaries.put(threadId, userId, Promise.resolve(summary), logger);
+    const later = message(
+      ChatMessageRole.ASSISTANT,
+      new Date("2026-12-19T14:36:00Z"),
+    );
+    const taken = await summaries.take(
+      threadId,
+      {
+        ...sameHistory,
+        messagesToCompactIds: [...sameHistory.messagesToCompactIds, later.id],
+      },
+      logger,
+    );
+    expect(taken).toBeNull();
+    expect(absorbed).toEqual([{ id: summary.id, reason: "stale-anchor" }]);
+    // A newer summary of the thread is a moved anchor too.
+    expect(
+      matchPreparedSummary(summary, {
+        ...sameHistory,
+        baselineCompactingId: crypto.randomUUID(),
+      }),
+    ).toBe("stale-anchor");
+  });
+
+  it("is unused after an edit, a regenerate or a branch switch", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    summaries.put(threadId, userId, Promise.resolve(summary), logger);
+    const edited = message(
+      ChatMessageRole.USER,
+      new Date("2026-12-19T14:34:30Z"),
+    );
+    const ids = [...sameHistory.messagesToCompactIds];
+    ids[2] = edited.id;
+    const taken = await summaries.take(
+      threadId,
+      { ...sameHistory, messagesToCompactIds: ids },
+      logger,
+    );
+    expect(taken).toBeNull();
+    expect(absorbed).toEqual([{ id: summary.id, reason: "branch-changed" }]);
+    // Another summarizer never substitutes (same-model rule).
+    expect(
+      matchPreparedSummary(summary, {
+        ...sameHistory,
+        summarizerModelId: ChatModelId.GLM_5_1,
+      }),
+    ).toBe("model-changed");
+  });
+
+  it("is booked as our cost when no turn uses it", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    summaries.put(threadId, userId, Promise.resolve(summary), logger);
+    summaries.discard(threadId, "not-needed", logger);
+    await Bun.sleep(0);
+    expect(absorbed).toEqual([{ id: summary.id, reason: "not-needed" }]);
+    expect(await summaries.take(threadId, sameHistory, logger)).toBeNull();
+
+    // A newer reply replaces it; the older one is unused.
+    const first = prepared();
+    const second = prepared();
+    summaries.put(threadId, userId, Promise.resolve(first), logger);
+    summaries.put(threadId, userId, Promise.resolve(second), logger);
+    await Bun.sleep(0);
+    expect(absorbed.at(-1)).toEqual({ id: first.id, reason: "replaced" });
+
+    // Nobody came back in time.
+    const short = new BackgroundSummaryStore({
+      absorb: async (s, reason): Promise<void> => {
+        absorbed.push({ id: s.id, reason });
+      },
+      ttlMs: 5,
+    });
+    const idle = prepared();
+    short.put(threadId, userId, Promise.resolve(idle), logger);
+    await Bun.sleep(30);
+    expect(absorbed.at(-1)).toEqual({ id: idle.id, reason: "expired" });
+  });
+});
+
+describe("background summary admission", () => {
+  it("runs only in an active conversation", () => {
+    expect(isActiveConversation(history)).toBe(true);
+    const slow = [
+      message(ChatMessageRole.USER, new Date("2026-12-19T14:00:00Z")),
+      message(
+        ChatMessageRole.USER,
+        new Date(
+          new Date("2026-12-19T14:00:00Z").getTime() +
+            BACKGROUND_SUMMARY_ACTIVE_GAP_MS +
+            1,
+        ),
+      ),
+    ];
+    expect(isActiveConversation(slow)).toBe(false);
+    expect(isActiveConversation(history.slice(0, 2))).toBe(false);
+  });
+
+  it("collects the run's debits instead of charging (charge at use)", async () => {
+    const ctx = new ToolExecutionContextImpl({
+      sequenceId: crypto.randomUUID(),
+      initialParentId: null,
+      initialAssistantMessageId: crypto.randomUUID(),
+      isIncognito: true,
+      logger,
+      creditsT: creditsScopedTranslation.scopedT(defaultLocale).t,
+      locale: defaultLocale,
+      wsEmit: createMessagesEmitter(logger, user, {
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      emitTitle: () => undefined,
+      streamRunId: undefined,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    const deferred: DeductAndEmitCreditsParams[] = [];
+    ctx.dbWriter.deferredCharges = deferred;
+    await deductAndEmitCredits(ctx.dbWriter, {
+      ...charge,
+      settlesHoldIds: [],
+    });
+    expect(deferred).toHaveLength(1);
+    expect(deferred[0]?.amount).toBe(2.5);
+    expect(ctx.dbWriter.totalCreditsDeducted).toBe(0);
+  });
+});

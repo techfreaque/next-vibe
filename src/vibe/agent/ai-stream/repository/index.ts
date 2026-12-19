@@ -103,6 +103,10 @@ import type {
 } from "../stream/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
+import {
+  backgroundSummaries,
+  scheduleBackgroundSummary,
+} from "./compacting/background-summary";
 import { CompactingHandler } from "./compacting/pre-stream";
 import { resolveCompactingModel } from "./compacting/summarizer-model";
 import {
@@ -2289,6 +2293,15 @@ export class AiStreamRepository {
             });
           }
 
+          if (!shouldCompact && !isRevival && !isIncognito) {
+            // The history the summary covered grows on: no later turn can use it.
+            backgroundSummaries.discard(
+              threadResultThreadId,
+              "not-needed",
+              logger,
+            );
+          }
+
           if (shouldCompact) {
             logger.debug("[Compacting] Starting compacting operation", {
               isRetry: !!compactingCheck.failedCompactingMessage,
@@ -2304,6 +2317,45 @@ export class AiStreamRepository {
               ? (compactingCheck.failedCompactingMessage.parentId ?? null)
               : effectiveParentMessageId || null;
 
+            const compactingModel = resolveCompactingModel({
+              modelConfig,
+              threadProviderModel: () =>
+                provider.chat(modelConfig.providerModel),
+              user,
+              availability: streamAvailability,
+              logger,
+              toolExecutionContext,
+            });
+            // A summary made after the previous reply (background-summary.ts)
+            // spares this turn the wait. Emergency and retry stay blocking.
+            const blockingPath =
+              compactingCheck.isEmergencyCompact ||
+              compactingCheck.failedCompactingMessage !== null;
+            if (blockingPath || !userId || isIncognito) {
+              backgroundSummaries.discard(
+                threadResultThreadId,
+                "blocking-path",
+                logger,
+              );
+            }
+            const preparedSummary =
+              !blockingPath && userId && !isIncognito
+                ? await backgroundSummaries.take(
+                    threadResultThreadId,
+                    {
+                      userId,
+                      summarizerModelId: compactingModel.modelConfig.id,
+                      baselineCompactingId:
+                        compactingCheck.lastCompactingMessage?.id ?? null,
+                      messagesToCompactIds:
+                        compactingCheck.messagesToCompact.map(
+                          (message) => message.id,
+                        ),
+                    },
+                    logger,
+                  )
+                : null;
+
             // Pre-gap-fill the branch messages so the compacting LLM gets text variants
             // for any images/audio that the compacting model can't handle natively.
             let preFilledHistoryMessages:
@@ -2311,7 +2363,7 @@ export class AiStreamRepository {
                   (typeof CompactingHandler)["executeCompacting"]
                 >["0"]["preFilledHistoryMessages"]
               | undefined;
-            {
+            if (!preparedSummary) {
               try {
                 const { toAiSdkMessages } = await import("./context/convert");
                 // modelConfig: cached attachment descriptions replace the
@@ -2365,41 +2417,49 @@ export class AiStreamRepository {
               userMessageCreatedAt.getTime() - 1,
             );
             const endCompaction = timing.phase("compaction");
-            const compactingModel = resolveCompactingModel({
-              modelConfig,
-              threadProviderModel: () =>
-                provider.chat(modelConfig.providerModel),
-              user,
-              availability: streamAvailability,
-              logger,
-              toolExecutionContext,
-            });
-            const compactingResult = await CompactingHandler.executeCompacting({
-              messagesToCompact: compactingCheck.messagesToCompact,
-              branchMessages: compactingCheck.branchMessages,
-              currentUserMessage: compactingCheck.currentUserMessage,
-              userMessageAuthor,
-              threadId: threadResultThreadId,
-              parentId: compactingParentId,
-              sequenceId: compactingSequenceId,
-              ctx,
-              isIncognito,
-              userId,
-              user,
-              model: data.model,
-              modelConfig: compactingModel.modelConfig,
-              creditBalance,
-              skill: data.skill,
-              providerModel: compactingModel.providerModel,
-              abortSignal: streamAbortController.signal,
-              logger,
-              timezone: data.timezone,
-              rootFolderId: data.rootFolderId,
-              compactingMessageCreatedAt,
-              preFilledHistoryMessages,
-              t: aiStreamT,
-              toolExecutionContext: toolExecutionContext,
-            });
+            const compactingResult = preparedSummary
+              ? await CompactingHandler.applyPreparedSummary({
+                  prepared: preparedSummary,
+                  currentUserMessage: compactingCheck.currentUserMessage,
+                  userMessageAuthor,
+                  threadId: threadResultThreadId,
+                  parentId: compactingParentId,
+                  sequenceId: compactingSequenceId,
+                  ctx,
+                  isIncognito,
+                  userId,
+                  user,
+                  model: data.model,
+                  skill: data.skill,
+                  compactingMessageCreatedAt,
+                  logger,
+                })
+              : await CompactingHandler.executeCompacting({
+                  messagesToCompact: compactingCheck.messagesToCompact,
+                  branchMessages: compactingCheck.branchMessages,
+                  currentUserMessage: compactingCheck.currentUserMessage,
+                  userMessageAuthor,
+                  threadId: threadResultThreadId,
+                  parentId: compactingParentId,
+                  sequenceId: compactingSequenceId,
+                  ctx,
+                  isIncognito,
+                  userId,
+                  user,
+                  model: data.model,
+                  modelConfig: compactingModel.modelConfig,
+                  creditBalance,
+                  skill: data.skill,
+                  providerModel: compactingModel.providerModel,
+                  abortSignal: streamAbortController.signal,
+                  logger,
+                  timezone: data.timezone,
+                  rootFolderId: data.rootFolderId,
+                  compactingMessageCreatedAt,
+                  preFilledHistoryMessages,
+                  t: aiStreamT,
+                  toolExecutionContext: toolExecutionContext,
+                });
 
             // Check if compacting failed
             if (!compactingResult.success) {
@@ -3377,13 +3437,53 @@ export class AiStreamRepository {
       // with threadId. The finally guarantees finalization even on crashes.
       // The whole chain (loop + finalization) is tracked so a deploy drain
       // waits for the turn to settle, not just for the loop to end.
-      void executeRun("interactive").catch((error: Error) => {
-        logger.error("[AI Stream] Stream failure notification failed", {
-          error: error instanceof Error ? error.message : String(error),
+      const prepareNextSummary = async (): Promise<void> => {
+        // The reply is out: prepare the summary the next turn would wait
+        // for (background-summary.ts decides whether one is due).
+        if (
+          !userId ||
+          isIncognito ||
+          isRevival ||
+          !threadResultThreadId ||
+          !capturedAssistantMessageWritten ||
+          !capturedLastAiMessageId ||
+          capturedProviderErrorText ||
+          streamAbortController.signal.aborted
+        ) {
+          return;
+        }
+        scheduleBackgroundSummary({
           threadId: threadResultThreadId,
-          runId: drainRunId,
+          user,
+          userId,
+          lastMessageId: capturedLastAiMessageId,
+          model: data.model,
+          modelConfig,
+          threadProviderModel: () => provider.chat(modelConfig.providerModel),
+          availability: await getEnvAvailability(),
+          skill: data.skill ?? null,
+          systemPrompt,
+          tools,
+          compactTrigger: effectiveCompactTrigger,
+          remainingCredits: creditBalance - capturedTotalCreditsDeducted,
+          timezone: data.timezone,
+          rootFolderId: data.rootFolderId,
+          locale,
+          logger,
+          toolExecutionContext,
+          wsEmit,
+          emitTitle,
         });
-      });
+      };
+      void executeRun("interactive")
+        .then(prepareNextSummary)
+        .catch((error: Error) => {
+          logger.error("[AI Stream] Stream failure notification failed", {
+            error: error instanceof Error ? error.message : String(error),
+            threadId: threadResultThreadId,
+            runId: drainRunId,
+          });
+        });
 
       logger.debug("[AI Stream] Interactive stream started (fire-and-forget)", {
         threadId: threadResultThreadId,

@@ -19,7 +19,10 @@ import { chatMessages } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
-import { deductAndEmitCredits } from "./credits";
+import {
+  deductAndEmitCredits,
+  type DeductAndEmitCreditsParams,
+} from "./credits";
 import type { DbWriterState } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
@@ -180,44 +183,76 @@ export function emitCompactingDelta(
   });
 }
 
+/** A finished summary: what emitCompactingDone writes, emits and bills. */
+export interface CompactingDoneParams {
+  messageId: string;
+  threadId: string;
+  content: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  uncachedInputTokens: number;
+  tokenUsage?: UsageCacheTokens;
+  model: ChatModelId;
+  apiProvider?: UsageAttribution["apiProvider"];
+  messagesToCompact: Array<{ createdAt: Date; id: string }>;
+  user: JwtPayloadType;
+  creditCost: number;
+  creditsAlreadyDeducted?: boolean;
+  /** The summary's own credit hold, deleted inside its debit. */
+  settlesHoldIds?: readonly string[];
+  /** Stored files of the summarized messages (media-recovery.ts). */
+  compactedAttachments?: Array<{
+    id: string;
+    url: string;
+    filename: string;
+    mimeType: string;
+    size: number;
+  }>;
+  /** Real upstream cost behind creditCost (actual-cost models). */
+  upstreamCost?: UsageUpstreamCost;
+  /** Provider request/generation ID(s) for matching provider dashboard charges. */
+  providerJob?: {
+    providerJobId?: string;
+    providerJobIds?: string[];
+  };
+}
+
+/**
+ * The debit of a finished summary. One definition for the live summary and a
+ * background summary billed when a turn uses it (background-summary.ts).
+ */
+export function compactingDoneCharge(
+  params: CompactingDoneParams,
+): DeductAndEmitCreditsParams {
+  return {
+    user: params.user,
+    amount: params.creditCost,
+    feature: `compacting-${params.model}`,
+    type: "model",
+    model: params.model,
+    apiProvider: params.apiProvider,
+    tokenUsage: params.tokenUsage,
+    upstreamCost: params.upstreamCost,
+    providerJob: params.providerJob,
+    settlesHoldIds: params.settlesHoldIds,
+    meterChargeKey: `compacting:${params.messageId}`,
+    meterMessageId: params.messageId,
+    meterTokens: {
+      inputTokens: params.inputTokens,
+      outputTokens: params.outputTokens,
+      cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? 0,
+      cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? 0,
+    },
+  };
+}
+
 /**
  * Finalize compacting: update DB, emit TOKENS_UPDATED, deduct + emit credits, emit COMPACTING_DONE.
  */
 export async function emitCompactingDone(
   w: DbWriterState,
-  params: {
-    messageId: string;
-    threadId: string;
-    content: string;
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-    uncachedInputTokens: number;
-    tokenUsage?: UsageCacheTokens;
-    model: ChatModelId;
-    apiProvider?: UsageAttribution["apiProvider"];
-    messagesToCompact: Array<{ createdAt: Date; id: string }>;
-    user: JwtPayloadType;
-    creditCost: number;
-    creditsAlreadyDeducted?: boolean;
-    /** The summary's own credit hold, deleted inside its debit. */
-    settlesHoldIds?: readonly string[];
-    /** Stored files of the summarized messages (media-recovery.ts). */
-    compactedAttachments?: Array<{
-      id: string;
-      url: string;
-      filename: string;
-      mimeType: string;
-      size: number;
-    }>;
-    /** Real upstream cost behind creditCost (actual-cost models). */
-    upstreamCost?: UsageUpstreamCost;
-    /** Provider request/generation ID(s) for matching provider dashboard charges. */
-    providerJob?: {
-      providerJobId?: string;
-      providerJobIds?: string[];
-    };
-  },
+  params: CompactingDoneParams,
 ): Promise<void> {
   const {
     messageId,
@@ -226,10 +261,7 @@ export async function emitCompactingDone(
     outputTokens,
     totalTokens,
     messagesToCompact,
-    model,
-    user,
     creditCost,
-    upstreamCost,
   } = params;
 
   // DB: update content + token metadata
@@ -294,26 +326,7 @@ export async function emitCompactingDone(
 
   // DB + SSE: CREDITS_DEDUCTED
   if (!params.creditsAlreadyDeducted) {
-    await deductAndEmitCredits(w, {
-      user,
-      amount: creditCost,
-      feature: `compacting-${model}`,
-      type: "model",
-      model,
-      apiProvider: params.apiProvider,
-      tokenUsage: params.tokenUsage,
-      upstreamCost,
-      providerJob: params.providerJob,
-      settlesHoldIds: params.settlesHoldIds,
-      meterChargeKey: `compacting:${messageId}`,
-      meterMessageId: messageId,
-      meterTokens: {
-        inputTokens,
-        outputTokens,
-        cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? 0,
-        cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? 0,
-      },
-    });
+    await deductAndEmitCredits(w, compactingDoneCharge(params));
   }
 
   // SSE: COMPACTING_DONE

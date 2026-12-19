@@ -28,6 +28,7 @@ import { AbortReason, isStreamAbort } from "../core/constants";
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import type { PreparedSummary } from "./background-summary";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 
 /**
@@ -124,102 +125,32 @@ export class CompactingHandler {
           params.toolExecutionContext,
         );
 
-    const { CONTEXT_LINE_PREFIX, formatAbsoluteTimestamp } =
-      await import("../../system-prompt/builder");
-    const shortId = compactingMessageId.slice(-8);
-    const timestamp = formatAbsoluteTimestamp(
-      compactingMessageCreatedAt,
+    const compactingMessages = await buildSummarizerMessages({
+      historyMessages,
+      compactingMessageId,
+      createdAt: compactingMessageCreatedAt,
+      model,
+      skill,
       timezone,
       logger,
-    );
+    });
 
-    const compactingModeContext = `${CONTEXT_LINE_PREFIX}ID:${shortId} | Posted:${timestamp} | Mode:auto-compacting]`;
-    const compactingInstructions = buildCompactingInstructions();
-
-    const metadataParts: string[] = [`ID:${shortId}`];
-    metadataParts.push(`Model:${model}`);
-    if (skill) {
-      metadataParts.push(`Skill:${skill}`);
-    }
-    metadataParts.push(`Mode:compacting`);
-    metadataParts.push(`Posted:${timestamp}`);
-    const finalContextMessage = `${CONTEXT_LINE_PREFIX}${metadataParts.join(" | ")}]`;
-
-    // The summarization ASK must be the LAST message. A trailing system/context
-    // message after it makes the model treat the request as "continue the
-    // conversation" — and because the history is full of structured tool turns,
-    // it imitates them and emits a (dead) tool call instead of prose, finishing
-    // with reasoning + a tool-call part and ZERO text (empty summary). Keeping
-    // the user instruction last is the same principle the toolless native-gen
-    // path relies on (see convert.ts appendTrailingSystemMessages): the ask
-    // stays LAST so the model answers it. Provenance context therefore precedes
-    // the instruction.
-    const compactingMessages: ModelMessage[] = [
-      ...historyMessages,
-      { role: "system" as const, content: compactingModeContext },
-      { role: "system" as const, content: finalContextMessage },
-      { role: "user" as const, content: compactingInstructions },
-    ];
-
-    // Check if any message being compacted has generated media or variants
-    const containsMediaReferences = messagesToCompact.some(
-      (m) =>
-        (m.metadata?.generatedMedia !== null &&
-          m.metadata?.generatedMedia !== undefined) ||
-        (m.metadata?.variants !== null &&
-          m.metadata?.variants !== undefined &&
-          m.metadata.variants.length > 0),
-    );
-
-    // Emit MESSAGE_CREATED SSE + insert to DB
-    await ctx.dbWriter.emitCompactingMessageCreated({
-      messageId: compactingMessageId,
+    await CompactingHandler.placeCompactingMessage({
+      compactingMessageId,
+      messagesToCompact,
+      currentUserMessage: params.currentUserMessage,
+      userMessageAuthor: params.userMessageAuthor,
       threadId,
       parentId,
       sequenceId,
-      model,
-      skill: skill ?? null,
+      ctx,
+      isIncognito: params.isIncognito,
       userId,
-      messagesToCompact,
+      model,
+      skill,
       createdAt: compactingMessageCreatedAt,
-      containsMediaReferences,
+      logger,
     });
-
-    // Re-parent user message: compacting inserted itself before the user message,
-    // so update the user message's parentId → compactingMessageId.
-    // This fixes both the DB record and the client SSE event so the chain is:
-    //   effectiveParentMessage → compacting → user → AI
-    const { currentUserMessage } = params;
-    if (currentUserMessage && !params.isIncognito) {
-      await MessagesRepository.reparentUserMessage({
-        messageId: currentUserMessage.id,
-        threadId,
-        newParentId: compactingMessageId,
-        logger,
-      });
-      // Mirror the compacting insert + user re-parent to peers when this is a
-      // REMOTE-folder owned thread. The live relay already delivered the
-      // PRE-reparent user message to the caller; without this push the caller's
-      // mirror keeps the stale parent and the compacting node orphans into a
-      // branch. pushThreadSync no-ops for non-mirrored threads.
-      if (userId) {
-        const { pushThreadSync } =
-          await import("../../../chat/threads/sync-provider");
-        await pushThreadSync(threadId, userId, logger);
-      }
-    }
-    if (currentUserMessage) {
-      ctx.dbWriter.emitUserMessageCreated({
-        messageId: currentUserMessage.id,
-        threadId,
-        content: currentUserMessage.content ?? "",
-        parentId: compactingMessageId,
-        model,
-        skill: skill,
-        author: params.userMessageAuthor,
-        metadata: currentUserMessage.metadata ?? undefined,
-      });
-    }
 
     const outcome = await runCompactingLLM({
       compactingMessages,
@@ -494,4 +425,207 @@ export class CompactingHandler {
       }
     }
   }
+
+  /**
+   * Insert the compacting message above the new user message and re-parent
+   * that message under it: effectiveParent -> compacting -> user -> AI. Shared
+   * by a live summary and a background summary the turn uses.
+   */
+  static async placeCompactingMessage(params: {
+    compactingMessageId: string;
+    messagesToCompact: ChatMessage[];
+    currentUserMessage: ChatMessage | null;
+    userMessageAuthor?: Pick<ChatMessage, "authorId" | "authorName">;
+    threadId: string;
+    parentId: string | null;
+    sequenceId: string;
+    ctx: ToolExecutionContextImpl;
+    isIncognito: boolean;
+    userId: string | undefined;
+    model: ChatModelId;
+    skill: string | null;
+    createdAt: Date;
+    logger: EndpointLogger;
+  }): Promise<void> {
+    const {
+      compactingMessageId,
+      messagesToCompact,
+      currentUserMessage,
+      threadId,
+      ctx,
+      userId,
+      model,
+      skill,
+      logger,
+    } = params;
+    // Check if any message being compacted has generated media or variants
+    const containsMediaReferences = messagesToCompact.some(
+      (m) =>
+        (m.metadata?.generatedMedia !== null &&
+          m.metadata?.generatedMedia !== undefined) ||
+        (m.metadata?.variants !== null &&
+          m.metadata?.variants !== undefined &&
+          m.metadata.variants.length > 0),
+    );
+
+    // Emit MESSAGE_CREATED SSE + insert to DB
+    await ctx.dbWriter.emitCompactingMessageCreated({
+      messageId: compactingMessageId,
+      threadId,
+      parentId: params.parentId,
+      sequenceId: params.sequenceId,
+      model,
+      skill: skill ?? null,
+      userId,
+      messagesToCompact,
+      createdAt: params.createdAt,
+      containsMediaReferences,
+    });
+
+    // Re-parent user message: compacting inserted itself before the user message,
+    // so update the user message's parentId → compactingMessageId.
+    // This fixes both the DB record and the client SSE event so the chain is:
+    //   effectiveParentMessage → compacting → user → AI
+    if (currentUserMessage && !params.isIncognito) {
+      await MessagesRepository.reparentUserMessage({
+        messageId: currentUserMessage.id,
+        threadId,
+        newParentId: compactingMessageId,
+        logger,
+      });
+      // Mirror the compacting insert + user re-parent to peers when this is a
+      // REMOTE-folder owned thread. The live relay already delivered the
+      // PRE-reparent user message to the caller; without this push the caller's
+      // mirror keeps the stale parent and the compacting node orphans into a
+      // branch. pushThreadSync no-ops for non-mirrored threads.
+      if (userId) {
+        const { pushThreadSync } =
+          await import("../../../chat/threads/sync-provider");
+        await pushThreadSync(threadId, userId, logger);
+      }
+    }
+    if (currentUserMessage) {
+      ctx.dbWriter.emitUserMessageCreated({
+        messageId: currentUserMessage.id,
+        threadId,
+        content: currentUserMessage.content ?? "",
+        parentId: compactingMessageId,
+        model,
+        skill: skill,
+        author: params.userMessageAuthor,
+        metadata: currentUserMessage.metadata ?? undefined,
+      });
+    }
+  }
+
+  /**
+   * Use a summary made in the background after the previous reply
+   * (background-summary.ts): the compacting message is written with the
+   * stored text and the summary is billed now, exactly as a live summary
+   * would have been. The first token no longer waits for the summarizer.
+   */
+  static async applyPreparedSummary(params: {
+    prepared: PreparedSummary;
+    currentUserMessage: ChatMessage | null;
+    userMessageAuthor?: Pick<ChatMessage, "authorId" | "authorName">;
+    threadId: string;
+    parentId: string | null;
+    sequenceId: string;
+    ctx: ToolExecutionContextImpl;
+    isIncognito: boolean;
+    userId: string | undefined;
+    user: JwtPayloadType;
+    model: ChatModelId;
+    skill: string | null;
+    compactingMessageCreatedAt: Date;
+    logger: EndpointLogger;
+  }): Promise<{
+    success: true;
+    compactedSummary: string;
+    compactingMessageId: string;
+  }> {
+    const { prepared, ctx, user } = params;
+    await CompactingHandler.placeCompactingMessage({
+      compactingMessageId: prepared.id,
+      messagesToCompact: prepared.messagesToCompact,
+      currentUserMessage: params.currentUserMessage,
+      userMessageAuthor: params.userMessageAuthor,
+      threadId: params.threadId,
+      parentId: params.parentId,
+      sequenceId: params.sequenceId,
+      ctx,
+      isIncognito: params.isIncognito,
+      userId: params.userId,
+      model: params.model,
+      skill: params.skill,
+      createdAt: params.compactingMessageCreatedAt,
+      logger: params.logger,
+    });
+    await ctx.dbWriter.emitCompactingDone({
+      ...prepared.done,
+      threadId: params.threadId,
+      user,
+      creditsAlreadyDeducted: true,
+      settlesHoldIds: undefined,
+    });
+    for (const charge of prepared.charges) {
+      await ctx.dbWriter.deductAndEmitCredits({ ...charge, user });
+    }
+    return {
+      success: true,
+      compactedSummary: prepared.done.content,
+      compactingMessageId: prepared.id,
+    };
+  }
+}
+
+/**
+ * The summarizer's input: the history, then provenance, then the ask.
+ *
+ * The summarization ASK must be the LAST message. A trailing system/context
+ * message after it makes the model treat the request as "continue the
+ * conversation" — and because the history is full of structured tool turns,
+ * it imitates them and emits a (dead) tool call instead of prose, finishing
+ * with reasoning + a tool-call part and ZERO text (empty summary). Keeping
+ * the user instruction last is the same principle the toolless native-gen
+ * path relies on (see convert.ts appendTrailingSystemMessages): the ask
+ * stays LAST so the model answers it. Provenance context therefore precedes
+ * the instruction.
+ */
+export async function buildSummarizerMessages(params: {
+  historyMessages: ModelMessage[];
+  compactingMessageId: string;
+  createdAt: Date;
+  model: ChatModelId;
+  skill: string | null;
+  timezone: string;
+  logger: EndpointLogger;
+}): Promise<ModelMessage[]> {
+  const { CONTEXT_LINE_PREFIX, formatAbsoluteTimestamp } =
+    await import("../../system-prompt/builder");
+  const shortId = params.compactingMessageId.slice(-8);
+  const timestamp = formatAbsoluteTimestamp(
+    params.createdAt,
+    params.timezone,
+    params.logger,
+  );
+
+  const compactingModeContext = `${CONTEXT_LINE_PREFIX}ID:${shortId} | Posted:${timestamp} | Mode:auto-compacting]`;
+  const compactingInstructions = buildCompactingInstructions();
+
+  const metadataParts: string[] = [`ID:${shortId}`];
+  metadataParts.push(`Model:${params.model}`);
+  if (params.skill) {
+    metadataParts.push(`Skill:${params.skill}`);
+  }
+  metadataParts.push(`Mode:compacting`);
+  metadataParts.push(`Posted:${timestamp}`);
+  const finalContextMessage = `${CONTEXT_LINE_PREFIX}${metadataParts.join(" | ")}]`;
+
+  return [
+    ...params.historyMessages,
+    { role: "system" as const, content: compactingModeContext },
+    { role: "system" as const, content: finalContextMessage },
+    { role: "user" as const, content: compactingInstructions },
+  ];
 }

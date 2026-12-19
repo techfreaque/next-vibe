@@ -15,6 +15,7 @@ import type { ToolExecutionContext } from "../../../../../core/execution-context
 import type { MessagesWsEmit } from "../../../../chat/threads/[threadId]/messages/emitter";
 import type { ParentWriteEvidence } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { AbortReason } from "../constants";
+import type { DeductAndEmitCreditsParams } from "./credits";
 
 /** Callback for emitting thread-title-updated to sidebar channels. */
 export type EmitThreadTitleFn = (threadId: string, title: string) => void;
@@ -131,6 +132,11 @@ export interface DbWriterState {
   assistantEmbedPromise: Promise<void> | null;
   /** Stream context (its threadId) — binds the write-time embed to the fixture chain. */
   readonly toolExecutionContext: ToolExecutionContext;
+  /**
+   * Set for a background summary run: every charge is collected here instead
+   * of debited, and the turn that uses the summary bills it (charge at use).
+   */
+  deferredCharges: DeductAndEmitCreditsParams[] | null;
 }
 
 /** One row this run wrote (see DbWriterState.runMessages). */

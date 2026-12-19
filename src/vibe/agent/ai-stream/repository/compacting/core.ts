@@ -51,6 +51,10 @@ import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
 import {
+  compactingDoneCharge,
+  type CompactingDoneParams,
+} from "../core/db-writer/compacting";
+import {
   type InlineThinkEvent,
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
@@ -392,6 +396,13 @@ export async function runCompactingLLM(params: {
    * its own meter key.
    */
   stage?: { index: number; count: number; maxOutputTokens: number };
+  /**
+   * A summary made after a reply, for the next turn (background-summary.ts):
+   * nothing streams and no message is written. The finished summary goes to
+   * onDone; its debit (and every stage's) lands in the writer's deferred
+   * charges and is billed only by the turn that uses it.
+   */
+  background?: { onDone: (done: CompactingDoneParams) => void };
 }): Promise<CompactingLLMOutcome> {
   const {
     compactingMessages: sourceMessages,
@@ -408,6 +419,7 @@ export async function runCompactingLLM(params: {
   } = params;
   const preparationStartedAt = performance.now();
   const stage = params.stage;
+  const background = params.background;
   const fileActions = stage
     ? ""
     : compactedFileActions(sourceMessages, messagesToCompact);
@@ -800,6 +812,14 @@ export async function runCompactingLLM(params: {
   const finishSummary = async (
     done: Parameters<typeof ctx.dbWriter.emitCompactingDone>[0],
   ): Promise<void> => {
+    if (background && !stage) {
+      // No message yet: the turn that uses the summary writes it.
+      background.onDone(done);
+      if (!done.creditsAlreadyDeducted) {
+        await ctx.dbWriter.deductAndEmitCredits(compactingDoneCharge(done));
+      }
+      return;
+    }
     if (!stage) {
       await ctx.dbWriter.emitCompactingDone(done);
       return;
@@ -1112,7 +1132,9 @@ export async function runCompactingLLM(params: {
         cutChars,
       };
       providerTiming.summaryLoopCut = summaryLoopCut;
-      ctx.dbWriter.emitContentReplaced(compactingMessageId, compactedSummary);
+      if (!background) {
+        ctx.dbWriter.emitContentReplaced(compactingMessageId, compactedSummary);
+      }
       logger.warn("[Compacting] Summary looped - repeated text cut", {
         model,
         apiProvider: servingConfig.apiProvider,
@@ -1202,7 +1224,7 @@ export async function runCompactingLLM(params: {
             continue;
           }
           compactedSummary += event.text;
-          if (!stage) {
+          if (!stage && !background) {
             ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
           }
           cutSummaryLoop();
@@ -1224,7 +1246,9 @@ export async function runCompactingLLM(params: {
           inlineThink = new InlineThinkSplitter();
           providerTiming.summaryRetries =
             (providerTiming.summaryRetries ?? 0) + 1;
-          ctx.dbWriter.emitContentReplaced(compactingMessageId, "");
+          if (!background) {
+            ctx.dbWriter.emitContentReplaced(compactingMessageId, "");
+          }
         }
         continue;
       }
