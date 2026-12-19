@@ -310,6 +310,24 @@ export function toolValidationCause(
     : "refused";
 }
 
+/**
+ * A step with rejected work must reach the model again: a housekeeping
+ * rename's endLoop in the same step no longer ends the turn. Called from the
+ * stream consumer (tool result) and from the SDK's stopWhen, which can run
+ * before the consumer reached the rejected result. Prod T3WgBpmNrUKzS7oA
+ * 12-19: generate_image refused next to a rename-thread endLoop, the turn
+ * ended without another request and no turn-end flag said why (now
+ * `sdkStopReason`).
+ */
+export function noteStepRejectedWork(ctx: StreamLoopState["p"]["ctx"]): void {
+  ctx.stepRejectedWork = true;
+  if (ctx.stepRenameRequestedEndLoop) {
+    ctx.shouldStopLoop = false;
+    ctx.endLoopAwaitingAnswer = false;
+    ctx.stepRenameRequestedEndLoop = false;
+  }
+}
+
 async function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
@@ -327,14 +345,8 @@ async function logValidationFailure(
 ): Promise<string> {
   const raw = call.rawArgs ?? call.args;
   const { wrappedToolName } = modelDispatchControls(call.toolName, raw);
-  const { ctx } = state.p;
   if (!isThreadRenameCall(call.toolName, wrappedToolName)) {
-    ctx.stepRejectedWork = true;
-    if (ctx.stepRenameRequestedEndLoop) {
-      ctx.shouldStopLoop = false;
-      ctx.endLoopAwaitingAnswer = false;
-      ctx.stepRenameRequestedEndLoop = false;
-    }
+    noteStepRejectedWork(state.p.ctx);
   }
   const wire = takeToolCallWireEvidence(
     call.toolCallId.split("::dup")[0] ?? "",
@@ -622,6 +634,7 @@ function reportOnDelivery(
         }),
       },
       endLoop: ctx.shouldStopLoop,
+      sdkStopReason: ctx.sdkStopReason,
       renameRepairsExhausted: ctx.renameRepairsExhausted,
       awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
     };

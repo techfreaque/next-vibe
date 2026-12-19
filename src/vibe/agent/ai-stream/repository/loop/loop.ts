@@ -205,6 +205,7 @@ import {
   findUnansweredToolCalls,
 } from "./tool-pairing";
 import {
+  noteStepRejectedWork,
   onToolCall,
   onToolError,
   onToolResult,
@@ -262,6 +263,29 @@ function validationRejectedToolCalls(step: StepResult<ToolSet>): Set<string> {
       )
       .map((result) => result.toolCallId),
   );
+}
+
+/**
+ * The step called a non-rename tool whose input was refused (validation
+ * error result, invalid input, or a discovered tool's rejected input).
+ */
+export function stepHasRejectedWork(
+  step: StepResult<ToolSet>,
+  fallbackRejected: (toolCallId: string) => boolean,
+): boolean {
+  const rejected = validationRejectedToolCalls(step);
+  return step.toolCalls.some((call) => {
+    const { wrappedToolName } = modelDispatchControls(
+      call.toolName,
+      WidgetDataSchema.safeParse(call.input).data,
+    );
+    return (
+      !isThreadRenameCall(call.toolName, wrappedToolName) &&
+      (rejected.has(call.toolCallId) ||
+        InvalidToolInputError.isInstance(call.error) ||
+        fallbackRejected(call.toolCallId))
+    );
+  });
 }
 
 function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
@@ -1759,6 +1783,18 @@ export class StreamLoop implements StreamLoopState {
                 fallbackCalls,
                 streamAbortController.signal,
               );
+              // The consumer may not have reached this step's refused
+              // result yet: decide from the step itself, so a rename's
+              // endLoop cannot end a turn whose work was refused.
+              const lastStep = steps.at(-1);
+              if (
+                lastStep &&
+                stepHasRejectedWork(lastStep, (id) =>
+                  this.fallbackToolOutputs.rejectedInput(id),
+                )
+              ) {
+                noteStepRejectedWork(ctx);
+              }
               if (
                 ctx.sdkEndLoopOnlyRename &&
                 fallbackCalls.some((id) =>
@@ -1784,6 +1820,15 @@ export class StreamLoop implements StreamLoopState {
                   true ||
                 toolExecutionContext.waitingForRemoteResult === true
               ) {
+                ctx.sdkStopReason = streamAbortController.signal.aborted
+                  ? "aborted"
+                  : ctx.shouldStopLoop
+                    ? "end-loop"
+                    : ctx.sdkEndLoopStop
+                      ? "sdk-end-loop"
+                      : toolExecutionContext.waitingForRemoteResult === true
+                        ? "remote-wait"
+                        : "awaiting-confirmation";
                 return true;
               }
               // One repair attempt is enough for a housekeeping rename. If
@@ -1801,6 +1846,7 @@ export class StreamLoop implements StreamLoopState {
                   ctx.forcedAnswerStepUsed
                 ) {
                   ctx.renameRepairsExhausted = true;
+                  ctx.sdkStopReason = "rename-repairs-exhausted";
                   return true;
                 }
                 ctx.forceAnswerNextStep = true;
@@ -1808,11 +1854,13 @@ export class StreamLoop implements StreamLoopState {
               // Tool arguments cut at the output limit: explain it to the
               // model, pause when the same tool is cut twice in a row.
               if (this.noteTruncatedToolCalls(steps)) {
+                ctx.sdkStopReason = "truncated-tool-calls";
                 return true;
               }
               // Same call, same outcome again: tell the model once, pause
               // the turn on the next repeat (tool-repetition.ts).
               if (this.noteRepeatedToolCalls(steps)) {
+                ctx.sdkStopReason = "repeated-tool-calls";
                 return true;
               }
               this.noteSearchProgress(steps);
@@ -1826,12 +1874,14 @@ export class StreamLoop implements StreamLoopState {
                   steps.length >= maxToolCalls &&
                   !(ctx.forceAnswerNextStep && !ctx.forcedAnswerStepUsed)
                 ) {
+                  ctx.sdkStopReason = "max-tool-calls";
                   return true;
                 }
               } else {
                 const limit = this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
                 if (steps.length - ctx.turnStepOffset >= limit) {
                   ctx.reachedTurnStepLimit = limit;
+                  ctx.sdkStopReason = "turn-step-limit";
                   return true;
                 }
                 // Per-turn credit limit: pause exactly like the step limit
@@ -1849,12 +1899,19 @@ export class StreamLoop implements StreamLoopState {
                       creditLimit,
                       creditsUsed: used,
                     });
+                    ctx.sdkStopReason = "turn-credit-limit";
                     return true;
                   }
                 }
               }
               nextStep = await this.prepareAffordableNextStep(steps);
-              return nextStep === null || streamAbortController.signal.aborted;
+              if (nextStep === null || streamAbortController.signal.aborted) {
+                ctx.sdkStopReason = streamAbortController.signal.aborted
+                  ? "aborted"
+                  : "next-step-not-prepared";
+                return true;
+              }
+              return false;
             },
             prepareStep: (): PreparedStep => {
               ctx.stepPricingStartedAt = Date.now();

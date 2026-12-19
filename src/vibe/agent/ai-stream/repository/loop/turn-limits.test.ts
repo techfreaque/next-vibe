@@ -587,6 +587,38 @@ function makeRenameReplay(
   return { ...replay, dispatch, stored, warnings };
 }
 
+it("delivers a refused generate_image call made next to a direct rename with endLoop", async () => {
+  // Prod T3WgBpmNrUKzS7oA 12-19: Uncensored LM answered, called
+  // generate_image through execute-tool with a relative inputMediaUrl and
+  // rename-thread with endLoop in the same step. The turn ended without
+  // another request, so the model never saw the refusal.
+  const realExecute = RouteExecuteRepository.execute.bind(RouteExecuteRepository);
+  const { loop, replay, dispatch, requestBodies } = makeRenameReplay([
+    {
+      answer: "Here is your image.",
+      toolName: "execute-tool",
+      args: {
+        toolName: "generate_image",
+        input: { prompt: "A goldfinch", inputMediaUrl: "/goldfinch.png" },
+      },
+      additionalCalls: [
+        {
+          toolName: rename.toolName,
+          args: { ...rename.input, callbackMode: rename.callbackMode },
+        },
+      ],
+    },
+  ]);
+  dispatch.mockImplementation(async (...args) =>
+    args[0].toolName === rename.toolName
+      ? success({ result: { updatedTitle: "Fixture" } })
+      : realExecute(...args),
+  );
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(requestBodies[1]).toContain("inputMediaUrl");
+});
+
 it("ends a visible answer plus a successful rename in one model step", async () => {
   const { loop, replay, dispatch } = makeRenameReplay([
     { answer: "Hello!", args: rename },
@@ -2759,7 +2791,11 @@ it("says why the last rejected rename never reached the model", async () => {
   expect(undelivered[0]?.[2]).toMatchObject({
     undeliveredValidation: {
       laterProviderRequests: 0,
-      turnEnd: { renameRepairsExhausted: true, endLoop: false },
+      turnEnd: {
+        renameRepairsExhausted: true,
+        endLoop: false,
+        sdkStopReason: "rename-repairs-exhausted",
+      },
     },
   });
 });

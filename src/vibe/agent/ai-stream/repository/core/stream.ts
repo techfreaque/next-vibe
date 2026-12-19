@@ -142,6 +142,9 @@ export class ToolExecutionContextImpl {
    *  stopWhen ends the loop. */
   sdkEndLoopStop = false;
   sdkEndLoopOnlyRename = false;
+  /** SDK side: which stopWhen check ended the tool loop (turn-end evidence
+   *  for a model mistake the model never read back). */
+  sdkStopReason: string | null = null;
   /** SDK callbacks run independently of the stream consumer. */
   sdkTurnHasAnswerText = false;
   /** SDK side: model steps finished this stream (onStepFinish). */
