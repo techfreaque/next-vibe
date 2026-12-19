@@ -456,7 +456,7 @@ const { GET } = createEndpoint({
     },
     "stream-finished": {
       responseFields: {
-        threads: ["id", "streamingState", "preview", "updatedAt"] as const,
+        threads: ["id", "streamingState", "updatedAt"] as const,
       },
       operation: "merge" as const,
       onEvent: async (ctx) => {

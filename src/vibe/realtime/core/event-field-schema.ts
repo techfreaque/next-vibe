@@ -21,15 +21,30 @@ function unwrapArrayElement(schema: z.ZodType): z.ZodType {
   return schema;
 }
 
+/**
+ * The declared fields of an object schema, each optional. Built from the shape,
+ * not with `.pick()`: zod refuses `.pick()` on an object with refinements
+ * (thread POST/PATCH request schemas), and the throw broke every relay and
+ * client event of those endpoints. An event carries a partial patch, so the
+ * object's cross-field refinements never applied to it anyway.
+ */
 function pickPartial(
   schema: z.ZodObject,
   fields: readonly string[],
 ): z.ZodType {
-  const mask: Record<string, true> = {};
+  const baseShape: z.ZodRawShape = schema.shape;
+  const shape: Record<string, z.ZodType> = {};
   for (const field of fields) {
-    mask[field] = true;
+    const fieldSchema = baseShape[field];
+    if (!(fieldSchema instanceof z.ZodType)) {
+      // The declaration types bind field names to the schema's keys; this is
+      // only reachable through a cast, and it must fail where it is declared.
+      // oxlint-disable-next-line restricted/no-throw -- definition-time programming error
+      throw new Error(`Event field "${field}" is not in the endpoint schema`);
+    }
+    shape[field] = fieldSchema.optional();
   }
-  return schema.pick(mask).partial();
+  return z.object(shape);
 }
 
 /** Project an endpoint schema onto the partial fields an event can carry. */
