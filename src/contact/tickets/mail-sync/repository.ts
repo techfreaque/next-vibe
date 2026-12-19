@@ -298,6 +298,11 @@ function ticketFor(
   const [referencedId] = referencedIds;
   if (referencedId !== undefined) {
     const contact = index.id(referencedId);
+    // A subject tag naming another ticket than the thread is conflicting
+    // evidence: file it nowhere rather than on the wrong ticket.
+    if (taggedNumber !== undefined && contact?.ticketNumber !== taggedNumber) {
+      return undefined;
+    }
     return contact && isCustomer(contact) ? contact : undefined;
   }
   if (taggedNumber !== undefined) {
@@ -451,10 +456,25 @@ export class SupportTicketMailSyncRepository {
               intake &&
               header.fromAddresses.length === 1 &&
               !ownAddresses.has(header.fromAddresses[0] ?? "");
-            if (
-              !filed.has(header.messageId) &&
-              (contact || newInbound || isForward(header))
-            ) {
+            if (filed.has(header.messageId)) {
+              continue;
+            }
+            if (reviewedMatches) {
+              // A backfill reads only the reviewed message and ticket pairs.
+              // A forward is the exception: the reviewed id is the original
+              // inside it, which only its body names.
+              if (
+                isForward(header) ||
+                (contact &&
+                  reviewedMatches.has(
+                    `${formatTicketRef(contact.ticketNumber)} ${header.messageId}`,
+                  ))
+              ) {
+                picked.set(header.uid, contact);
+              }
+              continue;
+            }
+            if (contact || newInbound || isForward(header)) {
               picked.set(header.uid, contact);
             }
           }
