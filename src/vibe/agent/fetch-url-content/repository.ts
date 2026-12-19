@@ -289,6 +289,10 @@ function firstLaneCarriedSiteAnswer(
   );
 }
 
+/** A scraper lane answered a bot challenge instead of the page. */
+const SCRAPER_BROWSER_CHALLENGE_ERROR =
+  "Render provider returned a browser challenge";
+
 /** One scraper call inside a fetch, kept for the log row of its outcome. */
 export interface ScrapeAttempt extends ScrapeResponseEvidence {
   mode: ScrapeMode;
@@ -1853,7 +1857,13 @@ class FetchUrlService {
           !(
             attempt.solutionVerified === true &&
             attempt.targetStatusCode !== undefined &&
-            attempt.targetStatusCode !== 407
+            attempt.targetStatusCode !== 407 &&
+            // A challenge page answers the scraper's exit IP, not the
+            // request: our own egress may still get the page (prod
+            // iyXlKILosKDb3MJC 2026-12-19: ncbi.nlm.nih.gov gave the request
+            // lane a reCAPTCHA with status 200 while the browser lane timed
+            // out, and no direct attempt ran).
+            attempt.error !== SCRAPER_BROWSER_CHALLENGE_ERROR
           ),
       ) &&
       this.recentHostRefusal(url) === undefined
@@ -2601,7 +2611,7 @@ class FetchUrlService {
         return {
           ...failure,
           ok: false,
-          error: "Render provider returned a browser challenge",
+          error: SCRAPER_BROWSER_CHALLENGE_ERROR,
           failureStage: "proxy-result",
         };
       }

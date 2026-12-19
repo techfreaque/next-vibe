@@ -2793,6 +2793,83 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
+  it("tries the direct lane when the request lane got a bot challenge", async () => {
+    // Prod iyXlKILosKDb3MJC 2026-12-19: a reCAPTCHA page with status 200 at
+    // the scraper's exit IP is not the site's answer to the request.
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://challenged-${crypto.randomUUID()}.test/books/page`;
+    const targets: string[] = [];
+    const fixture: typeof fetch = Object.assign(
+      async (
+        ...[input, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ) => {
+        const target = String(input);
+        targets.push(target);
+        if (target.endsWith("/robots.txt")) {
+          return new Response(null, { status: 404 });
+        }
+        if (!target.startsWith("https://publisher.scrappey.com/")) {
+          return new Response(
+            "<html><head><title>Article</title></head><body><p>Real article text for the reader.</p></body></html>",
+            { headers: { "content-type": "text/html" } },
+          );
+        }
+        return String(init?.body).includes('"requestType":"request"')
+          ? Response.json({
+              data: "success",
+              solution: {
+                verified: true,
+                statusCode: 200,
+                currentUrl: url,
+                response: "<html><title>Just a moment...</title></html>",
+              },
+            })
+          : Response.json(
+              { data: "error", error: "CODE-0031", solution: { verified: false } },
+              { status: 500 },
+            );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({ success: true });
+      expect(JSON.stringify(result)).toContain("Real article text");
+      expect(targets).toContain(url);
+      // Scraper failures stay errors, marked as recovered by the direct lane.
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          scraperMode: "request",
+          targetStatusCode: 200,
+          recovered: true,
+          recoveredBy: "direct",
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("skips the direct lane when a scraper lane verified the site's status", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
