@@ -33,3 +33,29 @@ log_name @browser_api_write unbottled_failures unbottled_api_write
 log_append @browser_api_write api_method {http.request.method}
 log_append @browser_api_write api_path {http.request.uri.path}
 log_append @browser_api_write api_http_protocol {http.request.proto}
+# A traced API read (GET/HEAD) the browser abandoned mid-body leaves no
+# public "aborting" line: Caddy stops the copy on the canceled request
+# context without logging an error, and only the inner hop logs its broken
+# writer (prod 1X1U 2026-12-19). This receipt names the originating edge
+# request, so host-evidence can match that inner break to the public hop
+# that ended without a proxy error of its own.
+log unbottled_api_read {
+	no_hostname
+	format filter {
+		wrap json
+		fields {
+			request delete
+			resp_headers delete
+			user_id delete
+			upstream delete
+		}
+	}
+}
+@browser_api_read {
+	path /api/*
+	method GET HEAD
+	header_regexp X-Request-Id ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+}
+log_name @browser_api_read unbottled_failures unbottled_api_read
+log_append @browser_api_read api_method {http.request.method}
+log_append @browser_api_read api_http_protocol {http.request.proto}

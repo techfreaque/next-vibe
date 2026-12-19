@@ -688,9 +688,11 @@ def response_read_canceled(logger, details, error):
 
 EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-receipts.ts
 API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
+API_READ_LOGGER = "http.log.access.unbottled_api_read"
+API_ACCESS_LOGGERS = (API_WRITE_LOGGER, API_READ_LOGGER)
 WS_ACCESS_LOGGER = "http.log.access.unbottled_websocket"
 WS_CLOSE_LOGGER = "http.handlers.reverse_proxy.ws_close"
-CLIENT_TRANSPORT_LOGGERS = (API_WRITE_LOGGER, WS_ACCESS_LOGGER, WS_CLOSE_LOGGER)
+CLIENT_TRANSPORT_LOGGERS = (*API_ACCESS_LOGGERS, WS_ACCESS_LOGGER, WS_CLOSE_LOGGER)
 HTTP_PROTOCOLS = ("HTTP/1.0", "HTTP/1.1", "HTTP/2.0", "HTTP/3.0")
 TRANSPORT_ROUTE_PHASES = (
     "ingress", "drained-peer-admission", "peer-relay", "readiness",
@@ -719,7 +721,7 @@ def client_transport_record(event, timestamp):
     logger = event.get("logger")
     if logger not in CLIENT_TRANSPORT_LOGGERS:
         return None
-    id_key = "api_request_id" if logger == API_WRITE_LOGGER else "ws_request_id"
+    id_key = "api_request_id" if logger in API_ACCESS_LOGGERS else "ws_request_id"
     request_id = request_uuid(event.get(id_key))
     if not request_id:
         return None
@@ -789,6 +791,21 @@ def client_transport_record(event, timestamp):
     return receipt
 
 
+def originating_edge_request_id(receipt):
+    """Edge request id when this receipt is from the hop the browser reached.
+
+    ingress.caddy stamps a direct request with the edge's own UUID and an
+    authenticated peer relay keeps the originating edge's id, so the relayed
+    hop logs the same edge_ingress_request_id under its own edge_request_id.
+    Only the originating hop saw the browser: a status 0 or an early end at a
+    relayed hop says the relaying edge left, not that the client did.
+    """
+    ingress = receipt.get("edge_ingress_request_id")
+    if not ingress or ingress != receipt.get("edge_request_id"):
+        return None
+    return ingress
+
+
 def public_write_abandoned(receipt):
     """Edge request id of a public API write the client left before any answer.
 
@@ -808,7 +825,32 @@ def public_write_abandoned(receipt):
         or receipt.get("bytes_read") != receipt.get("request_content_length")
     ):
         return None
-    return receipt.get("edge_ingress_request_id") or receipt.get("edge_request_id")
+    return originating_edge_request_id(receipt)
+
+
+def public_read_ended_cleanly(receipt):
+    """Edge request id of a public API read the originating edge ended without a proxy error.
+
+    Caddy writes no "aborting" line at the public hop when the browser resets
+    a GET while the hop is still copying the body: the copy stops on the
+    canceled request context, which Caddy does not log as an error. The inner
+    hop then logs its own writer or read cancel (prod 1X1U 2026-12-19
+    10:12:36 S1: GET /api/fr-FR/vibe/help-tool from an in-app browser, the
+    127.0.0.1 relay listener's write got "broken pipe" after 83 ms, while the
+    page's WebSocket closed in the same millisecond). This receipt is only
+    used to match such an inner-hop break by the exact edge request id: had
+    the public hop itself failed, it would carry an edge or upstream error
+    class (or log its own abort line, which is proof already).
+    """
+    if (
+        receipt.get("logger") != API_READ_LOGGER
+        or type(receipt.get("status")) is not int
+        or receipt["status"] >= 500
+        or "edge_error_class" in receipt
+        or "upstream_error_class" in receipt
+    ):
+        return None
+    return originating_edge_request_id(receipt)
 
 
 def edge_upload_receipt(event):
@@ -1420,7 +1462,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                         "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
                         (timestamp[:10], name, json.dumps(transport)),
                     )
-                    proof = public_write_abandoned(transport)
+                    proof = public_write_abandoned(transport) or public_read_ended_cleanly(
+                        transport
+                    )
                     if proof:
                         public_disconnects[proof] = timestamp[:10]
             receipt = (

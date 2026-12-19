@@ -965,6 +965,9 @@ https://:{h2_ingress} {{
             assert response.status == 503
             response, _ = request("/api/en-US/trace", "POST", headers={"X-Request-Id": "invalid-id"})
             assert response.status == 503
+            api_read_id = "00000000-0000-4000-8000-000000000005"
+            response, _ = request("/api/en-US/trace", headers={"X-Request-Id": api_read_id})
+            api_read_status = response.status
             assert not warm.calls and not own.calls and not peer.calls
             peer_drain = work / "s1"
             peer_drain.touch()
@@ -1113,7 +1116,8 @@ https://:{h2_ingress} {{
             api_access = [
                 (event["api_request_id"], event["status"], event["level"])
                 for event in access
-                if "api_request_id" in event and event["logger"] == "http.log.access.unbottled_failures"
+                if event.get("api_request_id") == api_request_id
+                and event["logger"] == "http.log.access.unbottled_failures"
             ]
             assert api_access == [(api_request_id, 503, "error")], api_access
             assert any(
@@ -1135,6 +1139,19 @@ https://:{h2_ingress} {{
             for event in api_writes:
                 assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert "bytes_read" in event and "duration" in event, event
+            # Traced API reads get their own redacted receipt, so an inner hop's
+            # broken writer can be matched to the public hop that ended cleanly.
+            api_reads = [
+                event for event in access
+                if event["logger"] == "http.log.access.unbottled_api_read"
+            ]
+            assert [
+                (event.get("api_request_id"), event["status"], event.get("api_method"))
+                for event in api_reads
+            ] == [(api_read_id, api_read_status, "GET")], api_reads
+            for event in api_reads:
+                assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
+                assert event.get("edge_ingress_request_id"), event
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
                  event.get("edge_first_failure_status"), event.get("edge_replayed"),
@@ -1229,7 +1246,7 @@ https://:{h2_ingress} {{
                 event for event in access if "edge_error_class" in event
             ]
             print("PASS: client cancellations keep their short-body receipt or abort class; upstream resets mid-upload remain 503 with their cause and elapsed time.")
-            print("PASS: traced API writes are kept in a redacted write log next to the 5xx failure log.")
+            print("PASS: traced API writes and reads are kept in redacted write and read logs next to the 5xx failure log.")
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")

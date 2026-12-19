@@ -728,6 +728,79 @@ class Evidence(unittest.TestCase):
                 else:
                     self.assertEqual(reports, 1)
 
+    def test_public_read_receipt_proves_the_inner_writer_break(self):
+        """Prod 1X1U 2026-12-19 10:12:36 S1: an in-app browser left a GET after
+        83 ms. The 127.0.0.1 relay listener's write got "broken pipe"; the public
+        hop logged no abort line (a canceled copy is not a Caddy error), so the
+        warning stayed unexplained without a public receipt for API reads."""
+        edge_id = "abababab-abab-4bab-8bab-abababababab"
+        browser_id = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
+        timestamp = "2026-12-19T10:12:36.8945024Z"
+        inner = f"{timestamp} " + json.dumps({
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "writing: write tcp 127.0.0.1:19382->127.0.0.1:39684: write: broken pipe",
+            "upstream": "198.51.100.20:443",
+            "request": {
+                "remote_ip": "127.0.0.1", "proto": "HTTP/1.1", "method": "GET",
+                "host": "example.test", "uri": "/api/fr-FR/vibe/help-tool",
+                "headers": {"X-Vibe-Edge-Request-Id": [edge_id], "X-Request-Id": [browser_id]},
+            },
+        }) + "\n"
+        def access(**fields):
+            return f"{timestamp} " + json.dumps({
+                "level": "info", "logger": "http.log.access.unbottled_api_read",
+                "msg": "handled request", "bytes_read": 0, "duration": 0.084,
+                "size": 4096, "status": 200, "edge_ingress_request_id": edge_id,
+                "edge_request_id": edge_id, "edge_phase": "peer-first-selection",
+                "upstream_error_class": "", "api_request_id": browser_id,
+                "api_http_protocol": "HTTP/2.0", **fields,
+            }) + "\n"
+        relayed_id = "efefefef-efef-4fef-8fef-efefefefefef"
+        for fields, proven in (
+            ({}, True),
+            ({"status": 0}, True),
+            # The relayed hop logs the originating id under its own uuid: it
+            # only saw the relaying edge, never the browser.
+            ({"edge_request_id": relayed_id}, False),
+            ({"upstream_error_class": "upstream-connection-break"}, False),
+            ({"edge_error_class": "upstream-timeout", "status": 503}, False),
+            ({"status": 502}, False),
+        ):
+            with self.subTest(fields=fields), closing(sqlite3.connect(":memory:")) as db:
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                for start, stdout in enumerate([access(**fields) + inner, ""], 1):
+                    proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
+                                     **{"wait.return_value": 0})
+                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                        host, "RELAY_PROOF_WAIT_SECONDS", 0,
+                    ):
+                        host.collect_logs(db, "caddy", start, start + 1, "caddy",
+                                          {"node": "s1", "domain": "example.test"})
+                rows = [json.loads(r[0]) for r in db.execute("SELECT line FROM lines")]
+                relay = [r for r in rows if r.get("message", "").startswith("Caddy incomplete response")]
+                reports = db.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+                if proven:
+                    self.assertEqual(relay[0]["level"], "info")
+                    self.assertEqual(relay[0]["hostRuntimeReceipt"]["disconnectProof"], "local-public-edge")
+                    self.assertEqual(reports, 0)
+                else:
+                    self.assertEqual(reports, 1)
+
+    def test_relayed_write_receipt_is_not_client_proof(self):
+        """A status 0 at the relayed hop means the relaying edge left, not the browser."""
+        receipt = {
+            "logger": host.API_WRITE_LOGGER, "status": 0, "bytes_read": 10,
+            "request_content_length": 10,
+            "edge_ingress_request_id": "abababab-abab-4bab-8bab-abababababab",
+            "edge_request_id": "efefefef-efef-4fef-8fef-efefefefefef",
+        }
+        self.assertIsNone(host.public_write_abandoned(receipt))
+        receipt["edge_request_id"] = receipt["edge_ingress_request_id"]
+        self.assertEqual(host.public_write_abandoned(receipt), receipt["edge_request_id"])
+
     def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
         known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         env = {"HA_PEER_WG": "192.0.2.1"}
