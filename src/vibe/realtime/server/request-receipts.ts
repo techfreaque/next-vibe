@@ -276,3 +276,63 @@ export async function readRequestReceipt(
 export function resetRequestReceiptsForTest(): void {
   localReceipts.clear();
 }
+
+/**
+ * The refusal a chat send was answered with, kept so a browser that lost the
+ * HTTP answer can still show it. Prod MC8EMYt1tqiS9GYk 12-19: the edge read
+ * a 276 KB send in full and the app answered 402 (no credits) after 7.1 s;
+ * the phone on 3G never received it, the resend was cut when the tab hid,
+ * and the user saw "connection dropped" instead of the credit refusal.
+ *
+ * Keyed by the sender and the send's client message id (the resend reuses
+ * it), so only the sender reads it back. The value is the answer's own error
+ * envelope as JSON; the reader validates it (this module stays free of route
+ * imports because the WebSocket proxy loads it too).
+ */
+const SEND_ANSWER_TTL_MS = 30 * 60 * 1000;
+const MAX_SEND_ANSWER_CHARS = 16_000;
+
+function sendAnswerKey(ownerKey: string, userMessageId: string): string {
+  return `send-answer:${ownerKey}:${userMessageId}`;
+}
+
+/** Remembers a send's refusal. Evidence only; never fails the request. */
+export async function recordSendAnswer(
+  ownerKey: string,
+  userMessageId: string,
+  answerJson: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (
+    !REQUEST_ID_PATTERN.test(userMessageId) ||
+    ownerKey.length === 0 ||
+    answerJson.length > MAX_SEND_ANSWER_CHARS
+  ) {
+    return;
+  }
+  try {
+    await store.put(
+      sendAnswerKey(ownerKey, userMessageId),
+      answerJson,
+      SEND_ANSWER_TTL_MS,
+    );
+  } catch {
+    // The answer stays unknown; the browser keeps its own failure message.
+  }
+}
+
+/** The refusal JSON recorded for this sender's send, or null. */
+export async function readSendAnswer(
+  ownerKey: string,
+  userMessageId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<string | null> {
+  if (!REQUEST_ID_PATTERN.test(userMessageId) || ownerKey.length === 0) {
+    return null;
+  }
+  try {
+    return await store.get(sendAnswerKey(ownerKey, userMessageId));
+  } catch {
+    return null;
+  }
+}

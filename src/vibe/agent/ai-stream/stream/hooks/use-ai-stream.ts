@@ -74,6 +74,7 @@ import {
   confirmSendAdmitted,
   followAdmittedSend,
   isResendableApproval,
+  type SendAttempt,
   sendWithOneResend,
 } from "./confirm-admitted-send";
 import { useAIStreamStore } from "./store";
@@ -790,11 +791,7 @@ export function useAIStream(): UseAIStreamReturn {
         messageHistoryLength: requestData.messageHistory?.length ?? 0,
       });
 
-      const attempt: {
-        requestId?: string;
-        transportFailureReportedId?: string;
-        lostResponseAdmitted?: boolean;
-      } = {};
+      const attempt: SendAttempt & { transportFailureReportedId?: string } = {};
       const requestStartedAt = performance.now();
       const requestVisibility = getVisibilityState();
       const abortController = new AbortController();
@@ -819,6 +816,9 @@ export function useAIStream(): UseAIStreamReturn {
               logger,
               user,
               locale,
+              onRefusal: (refusal) => {
+                attempt.serverRefusal = refusal;
+              },
             });
             return attempt.lostResponseAdmitted;
           },
@@ -846,11 +846,21 @@ export function useAIStream(): UseAIStreamReturn {
       if (threadId) {
         streamPostsInFlight.set(threadId, inFlight);
       }
-      const result = await post.finally(() => {
+      const received = await post.finally(() => {
         if (streamPostsInFlight.get(threadId) === inFlight) {
           streamPostsInFlight.delete(threadId);
         }
       });
+      // The browser lost the server's answer, but the server kept its refusal
+      // of this send (e.g. 402 out of credits): handle that answer below, not
+      // the lost connection (prod MC8EMYt1tqiS9GYk 12-19).
+      const result =
+        !received.success &&
+        !attempt.lostResponseAdmitted &&
+        !inFlight.cancelledByUser &&
+        attempt.serverRefusal
+          ? attempt.serverRefusal
+          : received;
       if (!result.success) {
         // The browser lost the response, but the server stored this send
         // (callApi counted it): the run goes on, and WS events or the refetch

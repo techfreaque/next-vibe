@@ -7,9 +7,37 @@ import { AiStreamRepository, type CreateAiStreamParams } from "../repository";
 import { checkStreamRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
 import type { AiStreamPostResponseOutput } from "./definition";
+import { rememberSendRefusal } from "./send-answer";
 
 export class ChatStreamRepository {
   static async start({
+    data,
+    t,
+    locale,
+    logger,
+    user,
+    request,
+    toolExecutionContext,
+  }: Pick<CreateAiStreamParams, "data" | "t" | "locale" | "logger" | "user"> & {
+    request?: CreateAiStreamParams["request"];
+    toolExecutionContext: ToolExecutionContext;
+  }): Promise<ResponseType<AiStreamPostResponseOutput>> {
+    const result = await ChatStreamRepository.startStream({
+      data,
+      t,
+      locale,
+      logger,
+      user,
+      request,
+      toolExecutionContext,
+    });
+    // A refusal the browser may never receive (mobile network lost the
+    // answer): kept so its lost-send check can show it (send-answer.ts).
+    await rememberSendRefusal(user, data, result);
+    return result;
+  }
+
+  private static async startStream({
     data,
     t,
     locale,

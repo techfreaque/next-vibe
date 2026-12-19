@@ -1,5 +1,9 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  failInline,
+} from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
@@ -24,6 +28,8 @@ import {
   canResendUnadmittedSend,
   confirmSendAdmitted,
   isResendableApproval,
+  type SendAttempt,
+  sendRefusalFromCheck,
   sendWithOneResend,
 } from "./confirm-admitted-send";
 
@@ -461,7 +467,7 @@ describe("sendWithOneResend", () => {
     expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(true);
   });
 
-  it("never reads a lost incognito send from the server", async () => {
+  it("never proves a lost incognito send by a server read", async () => {
     let reads = 0;
     expect(
       await confirmSendAdmitted({
@@ -739,5 +745,99 @@ describe("sendWithOneResend lost-send report", () => {
       holdLostWriteReport(new AbortController().signal, () => undefined),
     ).toBe(false);
     expect(holdLostWriteReport(undefined, () => undefined)).toBe(false);
+  });
+});
+
+describe("refusal of a send whose answer the browser lost (prod MC8EMYt1tqiS9GYk)", () => {
+  const refusal = failInline({
+    message: "Not enough credits",
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  const user = {
+    isPublic: true as const,
+    leadId: "00000000-0000-4000-8000-000000000002",
+    roles: [],
+  };
+  const logger: EndpointLogger = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    vibe: () => undefined,
+    isDebugEnabled: false,
+  };
+
+  it("takes any 4xx but not-found from the message check as the refusal", () => {
+    expect(sendRefusalFromCheck(refusal)).toBe(refusal);
+    expect(
+      sendRefusalFromCheck(
+        failInline({
+          message: "Message not found",
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      sendRefusalFromCheck({
+        ...failInline({
+          message: "Failed to fetch",
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+        noHttpResponse: true as const,
+      }),
+    ).toBeNull();
+    expect(sendRefusalFromCheck({ ...refusal, noHttpResponse: true as const })).toBe(
+      null,
+    );
+  });
+
+  it.each([DefaultFolderId.INCOGNITO, DefaultFolderId.PRIVATE])(
+    "passes the server's refusal of a lost %s send to the caller",
+    async (rootFolderId) => {
+      const refusals: string[] = [];
+      const admitted = await confirmSendAdmitted({
+        data: { ...send, rootFolderId },
+        user,
+        logger,
+        locale: defaultLocale,
+        isThreadPendingCreate: () => true,
+        readMessage: async ({ onRefusal }) => {
+          onRefusal?.(refusal);
+          return false;
+        },
+        onRefusal: (answer) => refusals.push(answer.errorType.errorKey),
+      });
+      expect(admitted).toBe(false);
+      expect(refusals).toEqual([ErrorResponseTypes.PAYMENT_REQUIRED.errorKey]);
+    },
+  );
+
+  it("does not resend a refused send and counts the loss as answered", async () => {
+    const attempt: SendAttempt = {};
+    const signal = new AbortController().signal;
+    const settlements: LostWriteSettlement[] = [];
+    let calls = 0;
+    const lost = { success: false, noHttpResponse: true } as const;
+    const result = await sendWithOneResend({
+      data: send,
+      attempt,
+      signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls += 1;
+        holdLostWriteReport(signal, (settled) => settlements.push(settled));
+        // callApi's lost-write check ran and the server returned its 402.
+        attempt.lostResponseAdmitted = false;
+        attempt.serverRefusal = refusal;
+        return lost;
+      },
+    });
+    expect(result).toBe(lost);
+    expect(calls).toBe(1);
+    expect(attempt.serverRefusal).toBe(refusal);
+    expect(settlements).toEqual([
+      { recovered: true, settledBy: "server-answered", lostAttempts: 1 },
+    ]);
   });
 });

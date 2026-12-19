@@ -11,6 +11,11 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
@@ -24,6 +29,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
+import type { MessageGetResponseOutput } from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
@@ -32,6 +38,14 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { readAttachmentsForResend } from "./attachment-full-read";
 import { isBackingFileGone } from "./attachment-readability";
+
+/** One chat send across its lost first try and its single resend. */
+export interface SendAttempt {
+  requestId?: string;
+  lostResponseAdmitted?: boolean;
+  /** The server's refusal of this send whose HTTP answer the browser lost. */
+  serverRefusal?: ErrorResponseType;
+}
 
 /** The just-sent user message sits on the latest page well inside this. */
 const ADMISSION_PROOF_PAGE_SIZE = 20;
@@ -175,7 +189,7 @@ export async function sendWithOneResend<
   locale,
 }: {
   data: AiStreamPostRequestOutput;
-  attempt: { requestId?: string; lostResponseAdmitted?: boolean };
+  attempt: SendAttempt;
   signal: AbortSignal;
   sendPost: () => Promise<R>;
   logger: EndpointLogger;
@@ -229,7 +243,7 @@ async function resendOnce<
   locale,
 }: {
   data: AiStreamPostRequestOutput;
-  attempt: { requestId?: string; lostResponseAdmitted?: boolean };
+  attempt: SendAttempt;
   signal: AbortSignal;
   sendPost: () => Promise<R>;
   logger: EndpointLogger;
@@ -250,6 +264,12 @@ async function resendOnce<
   if (hasCachedAdmission(data, logger)) {
     attempt.lostResponseAdmitted = true;
     settle({ recovered: true, settledBy: "send-admitted" });
+    return first;
+  }
+  if (attempt.serverRefusal) {
+    // The server answered (e.g. 402 out of credits); a copy gets the same
+    // answer. The caller shows the refusal instead of the lost connection.
+    settle({ recovered: true, settledBy: "server-answered" });
     return first;
   }
   if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
@@ -340,6 +360,12 @@ async function resendOnce<
       recovered: true,
       settledBy: second.success ? "resend-succeeded" : "send-admitted",
     });
+  } else if (
+    !signal.aborted &&
+    (second.noHttpResponse || second.interruptedWriteResponse) &&
+    attempt.serverRefusal
+  ) {
+    settle({ recovered: true, settledBy: "server-answered" });
   } else {
     settle({
       recovered: false,
@@ -356,9 +382,31 @@ async function resendOnce<
 }
 
 /**
+ * The server's answer to a send it refused, as the message check returns it
+ * (send-answer.ts): any 4xx but "not found". A 404 only means not stored; a
+ * lost check request (no HTTP response, 5xx) proves nothing.
+ */
+export function sendRefusalFromCheck(
+  response: ResponseType<MessageGetResponseOutput>,
+): ErrorResponseType | null {
+  if (
+    response.success ||
+    response.noHttpResponse ||
+    response.interruptedWriteResponse ||
+    response.errorType.errorCode < 400 ||
+    response.errorType.errorCode >= 500 ||
+    response.errorType.errorCode === ErrorResponseTypes.NOT_FOUND.errorCode
+  ) {
+    return null;
+  }
+  return response;
+}
+
+/**
  * Whether the server stores this exact user message. admissionCheck: a
  * missing thread or message is the answer to that question, not a refusal
- * the server logs as a warning.
+ * the server logs as a warning. A send the server refused (no credits) is
+ * answered with that refusal, passed to onRefusal.
  */
 async function readSentMessage({
   data,
@@ -367,6 +415,7 @@ async function readSentMessage({
   logger,
   user,
   locale,
+  onRefusal,
 }: {
   data: AiStreamPostRequestOutput;
   threadId: string;
@@ -374,6 +423,7 @@ async function readSentMessage({
   logger: EndpointLogger;
   user: JwtPayloadType;
   locale: CountryLanguage;
+  onRefusal?: (refusal: ErrorResponseType) => void;
 }): Promise<boolean> {
   const exact = await apiClient.fetch(
     messageDefinition.GET,
@@ -383,6 +433,10 @@ async function readSentMessage({
     { threadId, messageId },
     locale,
   );
+  const refusal = sendRefusalFromCheck(exact);
+  if (refusal) {
+    onRefusal?.(refusal);
+  }
   return exact.success;
 }
 
@@ -394,6 +448,7 @@ export async function confirmSendAdmitted({
   isThreadPendingCreate = (id): boolean =>
     useChatStore.getState().isThreadPendingCreate(id),
   readMessage = readSentMessage,
+  onRefusal,
 }: {
   data: AiStreamPostRequestOutput;
   logger: EndpointLogger;
@@ -401,18 +456,35 @@ export async function confirmSendAdmitted({
   locale: CountryLanguage;
   isThreadPendingCreate?: (threadId: string) => boolean;
   readMessage?: typeof readSentMessage;
+  /**
+   * The server refused this send and the browser lost that answer (prod
+   * MC8EMYt1tqiS9GYk 12-19: 402 out of credits, the user saw "connection
+   * dropped"). The caller shows this refusal instead of the transport error.
+   */
+  onRefusal?: (refusal: ErrorResponseType) => void;
 }): Promise<boolean> {
   const { threadId, userMessageId } = data;
   if (hasCachedAdmission(data, logger)) {
     return true;
   }
-  if (
-    data.operation !== "send" ||
-    !threadId ||
-    !userMessageId ||
-    data.rootFolderId === DefaultFolderId.INCOGNITO
-  ) {
+  if (data.operation !== "send" || !threadId || !userMessageId) {
     return false;
+  }
+  if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
+    // Incognito messages are never stored on the server, so its check can
+    // only return the refusal of this send; it never proves admission.
+    if (onRefusal) {
+      await readMessage({
+        data,
+        threadId,
+        messageId: userMessageId,
+        logger,
+        user,
+        locale,
+        onRefusal,
+      });
+    }
+    return hasCachedAdmission(data, logger);
   }
   // A new thread is created by its first send. iOS drops the response of a
   // send the server took while the tab was hidden (prod a_YdKZQAtIFQSIjI
@@ -441,11 +513,12 @@ export async function confirmSendAdmitted({
     ) {
       return true;
     }
-    if (!response.data.nextBefore) {
+    if (!response.data.nextBefore && !onRefusal) {
       return false;
     }
     // A suspended document can return after later turns have pushed this
-    // message off the latest page. Check its exact ID before a replay.
+    // message off the latest page. Check its exact ID before a replay; the
+    // exact check also returns the server's refusal of this send.
   }
   const stored = await readMessage({
     data,
@@ -454,6 +527,7 @@ export async function confirmSendAdmitted({
     logger,
     user,
     locale,
+    onRefusal,
   });
   return stored || hasCachedAdmission(data, logger);
 }

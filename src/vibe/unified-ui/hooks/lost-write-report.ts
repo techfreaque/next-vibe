@@ -11,8 +11,9 @@ import type { LoggerMetadata } from "../../logger/types";
  * the first loss as an error row before that resend ran, so a send the resend
  * delivered still left an error. Now the caller arms a hold on the send's
  * AbortSignal (shared by both attempts) and settles it once the resend ended:
- * - the resend succeeded or the server proved it stored the send: the loss is
- *   counted as a recovered write;
+ * - the resend succeeded, the server proved it stored the send, or the server
+ *   returned its refusal of the send (e.g. out of credits, shown to the user
+ *   instead of the lost connection): the loss is counted as a recovered write;
  * - no resend was possible, it failed too, or the page left first: the last
  *   held loss is reported as the error row, with how the hold ended.
  */
@@ -20,7 +21,7 @@ import type { LoggerMetadata } from "../../logger/types";
 export type LostWriteSettlement =
   | {
       recovered: true;
-      settledBy: "resend-succeeded" | "send-admitted";
+      settledBy: "resend-succeeded" | "send-admitted" | "server-answered";
       lostAttempts: number;
     }
   | {
@@ -101,7 +102,10 @@ export function holdLostWriteReport(
 export function settleLostWrite(
   signal: AbortSignal,
   outcome:
-    | { recovered: true; settledBy: "resend-succeeded" | "send-admitted" }
+    | {
+        recovered: true;
+        settledBy: "resend-succeeded" | "send-admitted" | "server-answered";
+      }
     | {
         recovered: false;
         settledBy: LostWriteFailure;
