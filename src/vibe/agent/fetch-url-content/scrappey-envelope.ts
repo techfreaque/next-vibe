@@ -278,6 +278,13 @@ export const scrappeyEnvelopeSchema = z.object({
    * supplier sentinel (0) from an edge code (e.g. Cloudflare's 1xxx).
    */
   invalidTargetStatusValue: z.number().optional(),
+  /**
+   * `solution.response` was an empty string while everything else parsed
+   * (prod QcokMklCh9bXmSHW 2026-12-19: ntfy.sh poll of an empty topic, 200
+   * with a 0-byte body, verified). The site's empty answer, not a supplier
+   * defect.
+   */
+  emptyTargetBody: z.literal(true).optional(),
 });
 
 export type ScrappeyEnvelope = z.infer<typeof scrappeyEnvelopeSchema>;
@@ -326,6 +333,11 @@ export function parseScrappeyBody(
       invalidTargetStatusShape === "missing" && parsed.error.issues.length === 1
         ? statuslessPageSchema.safeParse(body).data
         : undefined;
+    const responseIssue = parsed.error.issues.find(
+      ({ path }) => path.join(".") === "solution.response",
+    );
+    const emptyTargetBody =
+      parsed.error.issues.length === 1 && responseIssue?.input === "";
     return {
       outcome: "decoded",
       status,
@@ -337,6 +349,7 @@ export function parseScrappeyBody(
       ...(invalidTargetStatusValue !== undefined && {
         invalidTargetStatusValue,
       }),
+      ...(emptyTargetBody && { emptyTargetBody: true as const }),
     };
   } catch {
     return { outcome: "invalid-json" };

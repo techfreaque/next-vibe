@@ -1093,6 +1093,71 @@ describe("Scrappey proxy failures", () => {
     },
   );
 
+  it("answers a verified 200 with an empty body as the site's empty response (prod QcokMklCh9bXmSHW)", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://example.test/${crypto.randomUUID()}/json?poll=1`;
+    const fixture: typeof fetch = Object.assign(
+      async () =>
+        Response.json({
+          data: "success",
+          solution: {
+            currentUrl: url,
+            statusCode: 200,
+            verified: true,
+            response: "",
+          },
+        }),
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((input) =>
+      fetchUrl(input, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          statusCode: 200,
+          content: "",
+          message: t("get.errors.target.emptyBody"),
+        },
+      });
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_NO_CONTENT,
+        expect.objectContaining({
+          phases: expect.arrayContaining([
+            expect.objectContaining({ failureStage: "target-no-content" }),
+          ]),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("returns an unbilled 204 and reuses the request route that verified it", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";

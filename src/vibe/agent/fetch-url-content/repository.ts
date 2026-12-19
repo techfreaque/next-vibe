@@ -2630,6 +2630,28 @@ class FetchUrlService {
           failureStage: "target-no-content",
         };
       }
+      // A verified 2xx whose body is empty is the site's answer, as on our
+      // direct lane ("empty"). Prod QcokMklCh9bXmSHW 12-19: ntfy.sh poll of
+      // an empty topic, 200 with 0 bytes; request mode logged "no content
+      // received" as a supplier error while the browser wrapped the same
+      // nothing in an HTML shell 35 s later.
+      if (
+        !allowTargetErrorHtml &&
+        envelope?.emptyTargetBody === true &&
+        targetStatusCode !== undefined &&
+        targetStatusCode >= 200 &&
+        targetStatusCode < 300 &&
+        evidence.solutionVerified === true &&
+        evidence.proxyBodyStatus === "success"
+      ) {
+        return {
+          ...failure,
+          ok: false,
+          // eslint-disable-next-line i18next/no-literal-string
+          error: `Target HTTP ${targetStatusCode} with an empty body.`,
+          failureStage: "target-no-content",
+        };
+      }
 
       const targetRejected =
         targetStatusCode !== undefined && targetStatusCode >= 400;
@@ -3125,7 +3147,9 @@ export class FetchUrlContentRepository {
         targetStatusCode ?? blockedAfterRefusal?.statusCode;
       const targetMessage = networkFailure
         ? t(`get.errors.target.network.${networkFailure}`)
-        : this.targetRefusalMessage(presentedStatusCode, url, t);
+        : targetNoContent && presentedStatusCode !== 204
+          ? t("get.errors.target.emptyBody")
+          : this.targetRefusalMessage(presentedStatusCode, url, t);
       const failureStage = result.htmlConversionDetail
         ? "html-conversion"
         : result.failureStage;
