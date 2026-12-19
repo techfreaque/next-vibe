@@ -81,6 +81,7 @@ describe("image-to-video only models", () => {
     );
     const generate = (
       frameReferences?: { role: "first" | "last"; url: string }[],
+      platform: Platform = Platform.NEXT_API,
     ): ReturnType<typeof VideoGenerationRepository.generateVideo> =>
       VideoGenerationRepository.generateVideo(
         definition.POST.requestSchema.parse({
@@ -97,7 +98,7 @@ describe("image-to-video only models", () => {
         logger,
         t,
         rootlessToolExecutionContext(),
-        Platform.NEXT_API,
+        platform,
       );
 
     for (const frames of [undefined, [{ role: "last" as const, url: "https://example.test/end.png" }]]) {
@@ -140,6 +141,15 @@ describe("image-to-video only models", () => {
         },
       ],
     ]);
+
+    // A chat model's call gets the same refusal (the model reads it as its
+    // tool result) but no warning here: the loop's delivery report owns it.
+    expect(await generate(undefined, Platform.AI)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(balance).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(2);
 
     // With a start image the request reaches the balance check.
     await generate([{ role: "first", url: "https://example.test/start.png" }]);

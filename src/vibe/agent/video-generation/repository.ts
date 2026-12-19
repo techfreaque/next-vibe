@@ -542,22 +542,28 @@ export class VideoGenerationRepository {
     // Image-to-video only models (every route animates a first frame): reject
     // before any credit check or provider call, with the model named.
     if (!seedImageUrl && videoGenModelRequiresImage(videoModel.id)) {
-      logger.warn("[VideoGen] Model requires a start image", {
-        model: videoModel.id,
-        provider: videoModel.apiProvider,
-        // Which surface let an image-less request through: the Studio form
-        // blocks it and the AI schema says "start frame required", so the
-        // caller is what needs fixing (prod 12-19 syqTcTwvObzzclUg had none).
-        platform,
-        fromThread: Boolean(toolExecutionContext.threadId),
-        refusalDetail: {
-          reason: "missing-start-image",
-          stage: "before-provider-request",
-          frameRoles: data.frameReferences?.map(
-            (frame) => frame.role ?? "reference",
-          ),
-        },
-      });
+      // Which surface let an image-less request through: the Studio form
+      // blocks it, so from a form, API or MCP caller it is a gap to fix.
+      // A chat model that ignored "start frame required" in the tool schema
+      // made an argument mistake: the loop's delivery report owns that row
+      // (MODEL_TOOL_VALIDATION_DELIVERED once the model read this refusal,
+      // a warning naming why when it never did). Prod 12-19
+      // syqTcTwvObzzclUg 12:27: platform ai, in a thread.
+      if (platform !== Platform.AI) {
+        logger.warn("[VideoGen] Model requires a start image", {
+          model: videoModel.id,
+          provider: videoModel.apiProvider,
+          platform,
+          fromThread: Boolean(toolExecutionContext.threadId),
+          refusalDetail: {
+            reason: "missing-start-image",
+            stage: "before-provider-request",
+            frameRoles: data.frameReferences?.map(
+              (frame) => frame.role ?? "reference",
+            ),
+          },
+        });
+      }
       return fail({
         message: t("post.errors.imageRequiredForModel", {
           model: videoModel.name,
