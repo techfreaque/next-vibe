@@ -908,6 +908,7 @@ it("sends an anonymous attachment link navigation to sign-in with a safe return 
     expect.objectContaining({
       refusalDetail: expect.objectContaining({
         attachmentReferenceParsed: true,
+        attachmentExtension: ".webp",
         fetchUserHeaderPresent: false,
         userActivatedNavigation: false,
       }),

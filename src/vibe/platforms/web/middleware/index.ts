@@ -1847,6 +1847,14 @@ export async function middleware(
                 userActivatedNavigation: fetchUser === "?1",
                 fetchUserHeaderPresent: fetchUser !== null,
                 attachmentReferenceParsed: attachment !== null,
+                // Media kind only (fixed list, never free text): tells a
+                // native media player fetching an audio or video file (prod
+                // j0n461orP0hAqWSU 2026-12-19: Dalvik with our thread page as
+                // Referer, no cookies) from an image or document read.
+                attachmentExtension:
+                  /\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|ogg|m4a|pcm|pdf)$/i
+                    .exec(attachment?.filename ?? "")?.[0]
+                    ?.toLowerCase() ?? null,
                 // Stable across locale, download names and range values.
                 // Keep the storage namespace and filename out of the report.
                 attachmentTargetTag: createHash("sha256")
