@@ -47,6 +47,16 @@ import type { StyleType } from "../utils/style-type";
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
 const CODE_BLOCK_BG_COLOR = "rgb(30 41 59)"; // Slate-800 background
+/**
+ * Prism tokenizes synchronously (~7 ms per 1,000 chars on the server). Larger
+ * blocks render plain on the server and in the hydration pass, then highlight
+ * in the browser: a threads page holding ~250 KB of code froze the S2 server
+ * for 1.9 s per render (prod renderer pauses 12-19 06:42-06:43, hot frames
+ * react-syntax-highlighter).
+ */
+const SERVER_HIGHLIGHT_MAX_CHARS = 8_000;
+/** Above this a block stays plain everywhere: highlighting freezes the tab. */
+const HIGHLIGHT_MAX_CHARS = 32_000;
 const attachmentThreadIdSchema = z.uuid();
 
 export type MarkdownProps = {
@@ -603,6 +613,24 @@ export const CodeBlock = memo(function CodeBlock({
   const [copied, setCopied] = useState(false);
   // Nullable: markdown also renders outside LoggerProvider (CLI/MCP trees)
   const logger = useLogger();
+  // Server and hydration pass agree (both false); highlighting large blocks
+  // waits for the browser.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  const highlight =
+    code.length <= SERVER_HIGHLIGHT_MAX_CHARS ||
+    (mounted && code.length <= HIGHLIGHT_MAX_CHARS);
+  const codeStyle = {
+    margin: 0,
+    padding: "1.25rem",
+    fontSize: "0.875rem",
+    background: CODE_BLOCK_BG_COLOR,
+    lineHeight: "1.6",
+    border: "unset",
+    borderRadius: "",
+  };
 
   const handleCopy = async (): Promise<void> => {
     if (await copyToClipboard(code, logger, "CodeBlock")) {
@@ -651,23 +679,24 @@ export const CodeBlock = memo(function CodeBlock({
           </button>
         </div>
       )}
-      <SyntaxHighlighter
-        language={language}
-        style={atomDark}
-        customStyle={{
-          margin: 0,
-          padding: "1.25rem",
-          fontSize: "0.875rem",
-          background: CODE_BLOCK_BG_COLOR,
-          lineHeight: "1.6",
-          border: "unset",
-          borderRadius: "",
-        }}
-        showLineNumbers={!minimal}
-        wrapLongLines={false}
-      >
-        {code}
-      </SyntaxHighlighter>
+      {highlight ? (
+        <SyntaxHighlighter
+          language={language}
+          style={atomDark}
+          customStyle={codeStyle}
+          showLineNumbers={!minimal}
+          wrapLongLines={false}
+        >
+          {code}
+        </SyntaxHighlighter>
+      ) : (
+        <pre
+          className="overflow-x-auto font-mono text-slate-200"
+          style={codeStyle}
+        >
+          <code>{code}</code>
+        </pre>
+      )}
     </div>
   );
 });

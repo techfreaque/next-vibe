@@ -3,6 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { LoggerProvider } from "../hooks/logger-provider";
 import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
 import { Markdown } from "./markdown";
 
@@ -251,5 +252,32 @@ describe("Markdown media", () => {
       }
       dom.window.close();
     }
+  });
+});
+
+describe("Markdown code blocks on the server", () => {
+  const render = (content: string): string =>
+    renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <Markdown content={content} />
+      </LoggerProvider>,
+    );
+  const line =
+    "const value = items.map((item) => ({ id: item.id, total: item.price * 3 }));\n";
+
+  it("highlights a small block during server render", () => {
+    const html = render("```javascript\n" + line.repeat(5) + "```");
+    expect(html).toContain('class="token');
+  });
+
+  it("renders a large block plain on the server instead of tokenizing it", () => {
+    const code = line.repeat(1500);
+    const startedAt = performance.now();
+    const html = render("```javascript\n" + code + "```");
+    const elapsedMs = performance.now() - startedAt;
+    expect(html).not.toContain('class="token');
+    expect(html).toContain("items.map((item)");
+    // Prism needs ~800 ms for this block; the plain render is a fraction.
+    expect(elapsedMs).toBeLessThan(250);
   });
 });
