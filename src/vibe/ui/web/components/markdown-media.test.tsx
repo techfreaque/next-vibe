@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { LoggerProvider } from "../hooks/logger-provider";
 import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
-import { Markdown } from "./markdown";
+import { Markdown, ServerCodeHighlightBudget } from "./markdown";
 
 describe("Markdown media", () => {
   it("renders a URL written in inline code as a clickable link", () => {
@@ -279,5 +279,38 @@ describe("Markdown code blocks on the server", () => {
     expect(html).toContain("items.map((item)");
     // Prism needs ~800 ms for this block; the plain render is a fraction.
     expect(elapsedMs).toBeLessThan(250);
+  });
+
+  it("renders every block plain when the page holds too much code in total", () => {
+    // Each block is under the per-block limit; 40 of them are not (prod
+    // 12-19 06:42: one threads page, ~250 KB of code, 1.9 s per render).
+    const block = "```javascript\n" + line.repeat(80) + "```";
+    const contents = Array.from({ length: 40 }, () => block);
+    const startedAt = performance.now();
+    const html = renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <ServerCodeHighlightBudget contents={contents}>
+          {contents.map((content, index) => (
+            <Markdown key={index} content={content} />
+          ))}
+        </ServerCodeHighlightBudget>
+      </LoggerProvider>,
+    );
+    const elapsedMs = performance.now() - startedAt;
+    expect(html).not.toContain('class="token');
+    expect(html).toContain("items.map((item)");
+    expect(elapsedMs).toBeLessThan(500);
+  });
+
+  it("keeps highlighting a page whose code fits the budget", () => {
+    const contents = ["```javascript\n" + line.repeat(5) + "```", null, "plain text"];
+    const html = renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <ServerCodeHighlightBudget contents={contents}>
+          <Markdown content={contents[0] ?? ""} />
+        </ServerCodeHighlightBudget>
+      </LoggerProvider>,
+    );
+    expect(html).toContain('class="token');
   });
 });

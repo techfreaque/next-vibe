@@ -2,7 +2,7 @@
 // no copy buttons, no modals. Strip formatting and pass content through.
 
 import { Text } from "ink";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import type { MarkdownProps } from "../../web/components/markdown";
 
@@ -68,4 +68,14 @@ export function CodeSnippet({
   noCopy?: boolean;
 }): JSX.Element {
   return <Text>{code}</Text>;
+}
+
+/** No server render here: code is never highlighted on this platform. */
+export function ServerCodeHighlightBudget({
+  children,
+}: {
+  contents: readonly (string | null)[];
+  children: ReactNode;
+}): JSX.Element {
+  return <>{children}</>;
 }

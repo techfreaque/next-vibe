@@ -16,14 +16,16 @@ import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { ExternalLink as ExternalLinkComponent } from "next-vibe/ui/components/link";
 import { Video } from "next-vibe/ui/components/video";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import type { JSX } from "react";
+import type { Context, JSX, ReactNode } from "react";
 import React, {
+  createContext,
   memo,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -57,6 +59,82 @@ const CODE_BLOCK_BG_COLOR = "rgb(30 41 59)"; // Slate-800 background
 const SERVER_HIGHLIGHT_MAX_CHARS = 8_000;
 /** Above this a block stays plain everywhere: highlighting freezes the tab. */
 const HIGHLIGHT_MAX_CHARS = 32_000;
+/**
+ * The per-block limit alone does not bound a render: a page of many blocks
+ * just under it tokenizes them all in one synchronous pass. Message lists
+ * pass their contents to `ServerCodeHighlightBudget`; past this total of
+ * fenced code (~110 ms of Prism) every block on the page waits for the
+ * browser. The decision derives from the rendered data, so the server render
+ * and the hydration pass agree.
+ */
+const SERVER_HIGHLIGHT_PAGE_MAX_CHARS = 16_000;
+const FENCED_CODE = /```[^\n]*\n([\s\S]*?)(?:```|$)/g;
+
+/** Total characters inside fenced code blocks, stopping once over `limit`. */
+function fencedCodeChars(
+  contents: readonly (string | null)[],
+  limit: number,
+): number {
+  let total = 0;
+  for (const content of contents) {
+    if (!content?.includes("```")) {
+      continue;
+    }
+    for (const match of content.matchAll(FENCED_CODE)) {
+      total += match[1]?.length ?? 0;
+      if (total > limit) {
+        return total;
+      }
+    }
+  }
+  return total;
+}
+
+/** No subscription: whether this is the browser never changes after hydration. */
+function subscribeNever(): () => void {
+  return () => undefined;
+}
+function isBrowserSnapshot(): boolean {
+  return true;
+}
+function isServerSnapshot(): boolean {
+  return false;
+}
+
+declare global {
+  var __vibeServerCodeHighlightContext: Context<boolean> | undefined;
+}
+
+// HMR-stable: anchored on globalThis so a module re-evaluation keeps the
+// identity the mounted provider holds (see ui/web/hooks/logger-provider.tsx).
+const ServerCodeHighlightContext: Context<boolean> =
+  (globalThis.__vibeServerCodeHighlightContext ??= createContext(true));
+
+/**
+ * Bounds server-side code highlighting for a whole message list: when the
+ * listed contents hold more fenced code than one render can tokenize without
+ * stalling the server, every code block below renders plain on the server and
+ * highlights after mount.
+ */
+export function ServerCodeHighlightBudget({
+  contents,
+  children,
+}: {
+  contents: readonly (string | null)[];
+  children: ReactNode;
+}): JSX.Element {
+  const fits = useMemo(
+    () =>
+      fencedCodeChars(contents, SERVER_HIGHLIGHT_PAGE_MAX_CHARS) <=
+      SERVER_HIGHLIGHT_PAGE_MAX_CHARS,
+    [contents],
+  );
+  return (
+    <ServerCodeHighlightContext.Provider value={fits}>
+      {children}
+    </ServerCodeHighlightContext.Provider>
+  );
+}
 const attachmentThreadIdSchema = z.uuid();
 
 export type MarkdownProps = {
@@ -213,13 +291,17 @@ export const Markdown = memo(function Markdown({
   // Track if user has manually toggled any thinking section (legacy)
   const [userToggledThinking, setUserToggledThinking] = useState(false);
 
-  // Auto-collapse thinking sections when content arrives (only if user hasn't manually toggled)
-  useEffect(() => {
-    if (hasContent && !userToggledThinking && allThinkingSections.length > 0) {
-      // Content arrived - auto-collapse all thinking sections
-      setExpandedThinking(new Set());
-    }
-  }, [hasContent, userToggledThinking, allThinkingSections.length]);
+  // Auto-collapse thinking sections when content arrives (only if user hasn't
+  // manually toggled). Adjusted during render, not in an effect, so the
+  // collapsed state paints in the same pass the content first appears.
+  if (
+    hasContent &&
+    !userToggledThinking &&
+    allThinkingSections.length > 0 &&
+    expandedThinking.size > 0
+  ) {
+    setExpandedThinking(new Set());
+  }
 
   const toggleThinking = (index: number): void => {
     if (collapseState && messageId) {
@@ -615,12 +697,14 @@ export const CodeBlock = memo(function CodeBlock({
   const logger = useLogger();
   // Server and hydration pass agree (both false); highlighting large blocks
   // waits for the browser.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    subscribeNever,
+    isBrowserSnapshot,
+    isServerSnapshot,
+  );
+  const serverHighlightFits = useContext(ServerCodeHighlightContext);
   const highlight =
-    code.length <= SERVER_HIGHLIGHT_MAX_CHARS ||
+    (serverHighlightFits && code.length <= SERVER_HIGHLIGHT_MAX_CHARS) ||
     (mounted && code.length <= HIGHLIGHT_MAX_CHARS);
   const codeStyle = {
     margin: 0,

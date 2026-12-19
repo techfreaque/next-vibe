@@ -3,7 +3,7 @@
  * TODO: Implement markdown rendering using react-native-markdown-display or similar
  * Currently renders plain text
  */
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Text as RNText, View } from "react-native";
 
 import { cn } from "../../../unified-ui/_shared/cn";
@@ -91,3 +91,13 @@ export const Markdown = memo(function Markdown({
     </View>
   );
 });
+
+/** No server render here: code is never highlighted on this platform. */
+export function ServerCodeHighlightBudget({
+  children,
+}: {
+  contents: readonly (string | null)[];
+  children: ReactNode;
+}): React.JSX.Element {
+  return <>{children}</>;
+}
