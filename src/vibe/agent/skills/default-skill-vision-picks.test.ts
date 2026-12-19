@@ -10,6 +10,11 @@ import { describe, expect, it } from "bun:test";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import {
+  DEFAULT_AUDIO_VISION_MODEL_SELECTION,
+  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+  DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+} from "../ai-stream/constants";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import {
   type AgentEnvAvailability,
@@ -66,6 +71,35 @@ describe("default skill vision picks", () => {
         }
       }
     }
+    expect(unroutable).toEqual([]);
+  });
+
+  it("the system default image, video and audio vision models are routable in production", async () => {
+    const availability = await productionAvailability();
+    // The defaults as a stored pick: unservableVisionPick accepts the pick
+    // or its catalog successor, never another model.
+    const favorite = {
+      skillId: "default",
+      voiceModelSelection: null,
+      sttModelSelection: null,
+      imageVisionModelSelection: DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+      videoVisionModelSelection: DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+      audioVisionModelSelection: DEFAULT_AUDIO_VISION_MODEL_SELECTION,
+      imageGenModelSelection: null,
+      musicGenModelSelection: null,
+      videoGenModelSelection: null,
+    };
+    const unroutable = (["image", "video", "audio"] as const).flatMap(
+      (modality) => {
+        const pick = ModalityResolver.unservableVisionPick(
+          modality,
+          { skill: null, favorite },
+          user,
+          availability,
+        );
+        return pick ? [`${modality}: ${pick.id}`] : [];
+      },
+    );
     expect(unroutable).toEqual([]);
   });
 });

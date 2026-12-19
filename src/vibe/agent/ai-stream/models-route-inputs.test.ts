@@ -307,16 +307,17 @@ describe("Gemini 3.5 Flash Lite video route", () => {
   // available route for this model supports video input." and only the
   // fallback model produced the description. OpenRouter refuses Google
   // models for this account (403 provider ToS, account level), so the default
-  // video bridge is GLM 5.3 Flash and the OpenRouter route is gone. AI/ML API
+  // video bridge is Qwen 3.8 Flash (GLM 5.3 Flash's OpenRouter endpoint takes
+  // no video) and the OpenRouter route is gone. AI/ML API
   // takes video_url parts for this model (2026-12-15): without its key an
   // explicit pick falls back, with it the pick runs there.
-  it("the default video bridge starts on GLM 5.3 Flash and Gemini 3.5 Flash Lite video needs AI/ML API", () => {
+  it("the default video bridge starts on Qwen 3.8 Flash and Gemini 3.5 Flash Lite video needs AI/ML API", () => {
     const defaultVision = getBestVideoVisionModel(
       DEFAULT_VIDEO_VISION_MODEL_SELECTION,
       publicUser,
       directOnly,
     );
-    expect(String(defaultVision?.id)).toBe(ChatModelId.GLM_5_3_FLASH);
+    expect(String(defaultVision?.id)).toBe(ChatModelId.QWEN_3_8_FLASH);
 
     const geminiVision = getBestVideoVisionModel(
       {

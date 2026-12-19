@@ -693,10 +693,12 @@ const GAB_AI_ARYA_MODEL_ID: string = ChatModelId.GAB_AI_ARYA;
 const videoVisionManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
-    // Older skills and favorites can still contain the former Arya option.
+    // Older skills and favorites can still contain the former Arya option:
+    // it becomes the default video model (DEFAULT_VIDEO_VISION_MODEL_SELECTION
+    // in constants.ts, which imports this module).
     manualModelId: z.preprocess(
       (id: string) =>
-        id === GAB_AI_ARYA_MODEL_ID ? VideoVisionModelId.GLM_5_3_FLASH : id,
+        id === GAB_AI_ARYA_MODEL_ID ? VideoVisionModelId.QWEN_3_8_FLASH : id,
       z.enum(VideoVisionModelId),
     ),
   })

@@ -56,10 +56,12 @@ export const DEFAULT_IMAGE_VISION_MODEL_SELECTION: ImageVisionModelSelection = {
  */
 export const DEFAULT_VIDEO_VISION_MODEL_SELECTION: VideoVisionModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
-  // Gemini 3.5 Flash Lite has no video route on NanoGPT and OpenRouter answers
-  // its Google requests with 403 (provider ToS), so every video bridge failed
-  // once before falling back. GLM 5.3 Flash serves video directly on our routes.
-  manualModelId: VideoVisionModelId.GLM_5_3_FLASH,
+  // Must be routable on prod (default-skill-vision-picks.test.ts). Gemini
+  // 3.5 Flash Lite has no video route on NanoGPT and OpenRouter answers its
+  // Google requests with 403 (provider ToS). GLM 5.3 Flash's OpenRouter
+  // endpoint takes no video (prod 12-19: every default bridge already ran on
+  // Qwen 3.8 Flash via the servable-default order).
+  manualModelId: VideoVisionModelId.QWEN_3_8_FLASH,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
@@ -82,6 +84,35 @@ export const DEFAULT_AUDIO_VISION_MODEL_SELECTION: AudioVisionModelSelection = {
 };
 
 /**
+ * Manual ids the system default vision selections named before (git history
+ * of the DEFAULT_*_VISION_MODEL_SELECTION constants). The favorite editor
+ * could save the default it displayed as a manual pick (prod favorite
+ * 4aa1b74f: glm-5.3-flash, saved 12-17 while it was the video default). Such
+ * a stored copy that can no longer run counts as "no pick" and resolves to
+ * today's default instead of being refused as the user's choice.
+ */
+export const FORMER_DEFAULT_VISION_MODEL_IDS: Readonly<
+  Record<"image" | "video" | "audio", readonly string[]>
+> = {
+  image: [
+    ImageVisionModelId.GEMINI_2_5_FLASH,
+    ImageVisionModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
+    ImageVisionModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+  ],
+  video: [
+    VideoVisionModelId.GEMINI_2_5_FLASH,
+    VideoVisionModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
+    VideoVisionModelId.GEMINI_3_5_FLASH_LITE,
+    VideoVisionModelId.GLM_5_3_FLASH,
+  ],
+  audio: [
+    AudioVisionModelId.GEMINI_2_5_FLASH,
+    AudioVisionModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
+    AudioVisionModelId.GEMINI_3_5_FLASH_LITE,
+  ],
+};
+
+/**
  * The system's own vision model when the default selection is not servable
  * on this instance, in order. Only used when nobody picked a model: a picked
  * model that fails or refuses is never replaced by one of these (Max
@@ -101,7 +132,7 @@ export const IMAGE_VISION_SERVABLE_DEFAULT_IDS: readonly ImageVisionModelId[] =
 // multimodal routes.
 export const VIDEO_VISION_SERVABLE_DEFAULT_IDS: readonly VideoVisionModelId[] =
   [
-    VideoVisionModelId.GLM_5_3_FLASH,
     VideoVisionModelId.QWEN_3_8_FLASH,
+    VideoVisionModelId.GLM_5_3_FLASH,
     VideoVisionModelId.MIMO_V2_6_FLASH,
   ];
