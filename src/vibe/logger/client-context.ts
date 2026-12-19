@@ -378,15 +378,46 @@ export function hasVisibleExternalImageFallback(
  * whether the swap was never recorded, recorded for another URL, or recorded
  * with a wrapper that had no layout box).
  */
+function findExternalImageFallback(
+  failure: Event,
+  failedUrl: string | null,
+): ExternalImageFallback | undefined {
+  const target = failure.target;
+  const receipts = target ? externalImageFallbacksByElement.get(target) : null;
+  return (
+    externalImageFallbacks.get(failure) ??
+    (failedUrl === null ? undefined : receipts?.get(failedUrl))
+  );
+}
+
+/**
+ * Our recorded copy of a failed external image loaded and decoded, and only
+ * then the element left the DOM (the page or route changed). The copy is
+ * proven good, so the badge was handled; it was simply no longer on screen
+ * (prod 3A6zoOu_8NZ8t4sE 12-19: the badge host gave no answer for 5 s, the
+ * copy decoded, and the user had moved from /story to a chat by the recheck).
+ */
+export function externalImageFallbackDecodedAfterDetach(
+  failure: Event,
+  failedUrl: string | null,
+): boolean {
+  const receipt = findExternalImageFallback(failure, failedUrl);
+  const replacement = receipt?.replacementImage;
+  return (
+    receipt !== undefined &&
+    !receipt.element.isConnected &&
+    replacement !== undefined &&
+    replacementImageIsDecoded(replacement)
+  );
+}
+
 export function describeExternalImageFallback(
   failure: Event,
   failedUrl: string | null,
 ): string {
-  const byEvent = externalImageFallbacks.get(failure);
   const target = failure.target;
   const receipts = target ? externalImageFallbacksByElement.get(target) : null;
-  const receipt =
-    byEvent ?? (failedUrl === null ? undefined : receipts?.get(failedUrl));
+  const receipt = findExternalImageFallback(failure, failedUrl);
   if (!receipt) {
     return receipts
       ? `recorded-for-other-url:${receipts.size}`
@@ -394,8 +425,12 @@ export function describeExternalImageFallback(
   }
   const fallback = receipt.element;
   if (!fallback.isConnected) {
-    return receipt.seenVisible
-      ? "fallback-detached-after-visible"
+    if (receipt.seenVisible) {
+      return "fallback-detached-after-visible";
+    }
+    return receipt.replacementImage &&
+      replacementImageIsDecoded(receipt.replacementImage)
+      ? "fallback-detached-copy-decoded"
       : "fallback-detached";
   }
   const replacement = receipt.replacementImage;

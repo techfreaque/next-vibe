@@ -75,6 +75,7 @@ import {
   describeMarkdownImageFallback,
   externalFallbackCopyDecoded,
   externalFallbackCopyTransfer,
+  externalImageFallbackDecodedAfterDetach,
   failedExternalFallbackCopy,
   type FallbackCopyTransfer,
   hasVisibleExternalImageFallback,
@@ -3240,6 +3241,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           (completed &&
             image !== null &&
             replacementImageDecoded(image, src)) ||
+          (completed &&
+            image !== null &&
+            externalImageFallbackDecodedAfterDetach(event, src)) ||
           (completed &&
             recoveredLater &&
             isRecoveredSameOriginEdgeImage({

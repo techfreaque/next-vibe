@@ -9,6 +9,7 @@ import {
 } from "../unified-ui/hooks/call-api-report-policy";
 import {
   describeExternalImageFallback,
+  externalImageFallbackDecodedAfterDetach,
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
 } from "./client-context";
@@ -857,6 +858,63 @@ describe("external image preview fallback attribution", () => {
         OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
       ),
     ).toBe(true);
+  });
+
+  it("counts a decoded copy whose element left with the page as handled", () => {
+    // Prod 3A6zoOu_8NZ8t4sE 12-19: the badge host gave no answer for 5 s, the
+    // badge swapped to its copy, the copy decoded, and the user had moved from
+    // /story to a chat before the recheck.
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const originalImage = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "HTMLImageElement",
+    );
+    Object.defineProperty(globalThis, "HTMLImageElement", {
+      configurable: true,
+      writable: true,
+      value: dom.window.HTMLImageElement,
+    });
+    const external = "https://badges.example.com/badge.svg";
+    const copy = "https://unbottled.example/images/badges/badge.svg";
+    try {
+      const wrapper = dom.window.document.createElement("span");
+      const image = dom.window.document.createElement("img");
+      wrapper.append(image);
+      dom.window.document.body.append(wrapper);
+      image.src = external;
+      const failure = new dom.window.Event("error");
+      image.dispatchEvent(failure);
+      // The swap rendered before the fallback is recorded.
+      image.src = copy;
+      let decoded = false;
+      Object.defineProperty(image, "currentSrc", { get: () => copy });
+      Object.defineProperty(image, "complete", { get: () => decoded });
+      Object.defineProperty(image, "naturalWidth", {
+        get: () => (decoded ? 120 : 0),
+      });
+      recordExternalImageFallback(failure, wrapper, external);
+      wrapper.remove();
+      // Left before the copy loaded: nothing proves the badge would show.
+      expect(externalImageFallbackDecodedAfterDetach(failure, external)).toBe(
+        false,
+      );
+      expect(describeExternalImageFallback(failure, external)).toBe(
+        "fallback-detached",
+      );
+      decoded = true;
+      expect(externalImageFallbackDecodedAfterDetach(failure, external)).toBe(
+        true,
+      );
+      expect(describeExternalImageFallback(failure, external)).toBe(
+        "fallback-detached-copy-decoded",
+      );
+    } finally {
+      if (originalImage) {
+        Object.defineProperty(globalThis, "HTMLImageElement", originalImage);
+      } else {
+        Reflect.deleteProperty(globalThis, "HTMLImageElement");
+      }
+    }
   });
 
   it("recognizes only a connected visible fallback element linked to the same failure event", () => {
