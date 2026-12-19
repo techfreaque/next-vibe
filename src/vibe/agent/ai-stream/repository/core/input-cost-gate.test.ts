@@ -6,6 +6,13 @@
 import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
+import {
+  ApiProvider,
+  getProviderFundingFactor,
+  getProviderMarkupFactor,
+} from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import {
   checkInputCost,
@@ -53,7 +60,19 @@ describe("worst-case input price", () => {
   });
 
   it("charges the funded worst-case input price", () => {
-    expect(worstCaseInputCredits(kimi, 1_000_000)).toBe(818.3);
+    // $4.50 x the OpenRouter funding factor x the OpenRouter markup. Derived
+    // from the price constants so a markup or funding change keeps this
+    // test true (it went stale when OpenRouter got its own markup, 2352ee743a).
+    const expected =
+      Math.ceil(
+        (4.5 / CREDIT_VALUE_USD) *
+          getProviderFundingFactor(ApiProvider.OPENROUTER) *
+          getProviderMarkupFactor(ApiProvider.OPENROUTER) *
+          10 -
+          1e-9,
+      ) / 10;
+    expect(kimi.apiProvider).toBe(ApiProvider.OPENROUTER);
+    expect(worstCaseInputCredits(kimi, 1_000_000)).toBe(expected);
     expect(worstCaseInputCredits(kimi, 0)).toBe(0);
   });
 });
@@ -117,7 +136,8 @@ describe("checkInputCost", () => {
     });
     expect(result.allowed).toBe(false);
     expect(result.inputTokens).toBe(300_000);
-    expect(result.inputCredits).toBe(245.5);
+    expect(result.inputCredits).toBe(worstCaseInputCredits(kimi, 300_000));
+    expect(result.inputCredits).toBeGreaterThan(20);
   });
 
   it("lets a normal prompt through on the same wallet", () => {
@@ -136,6 +156,7 @@ describe("checkInputCost", () => {
 
   it("refuses when input alone exceeds the balance, even by a little", () => {
     // 10k tokens at $4.50/M = $0.045 before funding and markup
+    const needed = worstCaseInputCredits(kimi, 10_000);
     const base = {
       model: kimi,
       modelCost: 2.5,
@@ -144,8 +165,10 @@ describe("checkInputCost", () => {
       tools: undefined,
       compactTrigger: NO_COMPACT,
     };
-    expect(checkInputCost({ ...base, balance: 8.1 }).allowed).toBe(false);
-    expect(checkInputCost({ ...base, balance: 8.2 }).allowed).toBe(true);
+    expect(checkInputCost({ ...base, balance: needed - 0.1 }).allowed).toBe(
+      false,
+    );
+    expect(checkInputCost({ ...base, balance: needed }).allowed).toBe(true);
   });
 
   it("free models (flat cost 0) always pass", () => {

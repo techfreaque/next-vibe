@@ -93,8 +93,25 @@ export class DescribeAudioRepository {
       availability,
     );
     if (!visionModel) {
+      // A picked model that cannot run is refused by name, never replaced.
+      const pick = ModalityResolver.unservableVisionPick(
+        "audio",
+        { skill: null, favorite },
+        user,
+        availability,
+      );
       return fail({
-        message: t("post.errors.noVisionModel"),
+        message: pick
+          ? t("post.errors.pickedModelUnavailable", {
+              model: pick.name,
+              models: ModalityResolver.alternativeVisionModelNames(
+                "audio",
+                pick.id,
+                user,
+                availability,
+              ),
+            })
+          : t("post.errors.noVisionModel"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

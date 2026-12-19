@@ -2152,7 +2152,12 @@ export class BridgeCall {
         },
       );
       return bridgeFail(
-        "no vision model configured — add one in favorite settings",
+        ModalityResolver.noVisionModelReason(
+          "image",
+          bridgeContext,
+          user,
+          availability,
+        ),
       );
     }
 
@@ -2252,7 +2257,12 @@ export class BridgeCall {
         });
         return Promise.resolve(
           bridgeFail(
-            "no audio-vision model configured — add one in favorite settings",
+            ModalityResolver.noVisionModelReason(
+              "audio",
+              bridgeContext,
+              user,
+              availability,
+            ),
           ),
         );
       }
@@ -2410,7 +2420,12 @@ export class BridgeCall {
         },
       );
       return bridgeFail(
-        "no video vision model configured — add one in favorite settings",
+        ModalityResolver.noVisionModelReason(
+          "video",
+          bridgeContext,
+          user,
+          availability,
+        ),
       );
     }
 
@@ -2528,7 +2543,12 @@ export class BridgeCall {
         modality,
       });
       return bridgeFail(
-        "no vision model configured — add one in favorite settings",
+        ModalityResolver.noVisionModelReason(
+          modality,
+          bridgeContext,
+          user,
+          availability,
+        ),
       );
     }
 

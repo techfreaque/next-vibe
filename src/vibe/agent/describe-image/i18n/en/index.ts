@@ -70,6 +70,8 @@ export const translations = {
       descriptionFailed: "Failed to describe the image: {{error}}",
       contentRefused:
         "{{model}} refused to describe this image. Models that can describe it: {{models}}. Pick one as your image vision model and try again.",
+      pickedModelUnavailable:
+        "Your image model {{model}} can't run here right now. Models that can describe images: {{models}}. Pick one and try again.",
       insufficientCredits:
         "Insufficient credits. Balance: {{balance}}, required: {{minimum}}",
       balanceCheckFailed: "Failed to check your credit balance",

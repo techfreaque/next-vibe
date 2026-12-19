@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Obrázok sa nepodarilo opísať: {{error}}",
       contentRefused:
         "{{model}} odmietol opísať tento obrázok. Tieto modely ho dokážu opísať: {{models}}. Vyber si jeden z nich ako model pre obrázky a skús to znova.",
+      pickedModelUnavailable:
+        "Tvoj model pre obrázky {{model}} tu teraz nebeží. Obrázky opíšu tieto modely: {{models}}. Vyber si jeden a skús to znova.",
       insufficientCredits:
         "Nedostatok kreditov. Zostatok: {{balance}}. Potrebné množstvo: {{minimum}}.",
       balanceCheckFailed: "Zostatok kreditov sa nepodarilo overiť.",

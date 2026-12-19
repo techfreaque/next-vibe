@@ -620,32 +620,38 @@ describe("resolveVideoBridgeModel", () => {
     roles: [UserPermissionRole.CUSTOMER],
   };
 
-  test("a saved MiniMax video choice falls back to Qwen, then MiMo is eligible", async () => {
+  test("a saved MiniMax video pick that cannot run is refused by name, never replaced", async () => {
     const availability = { ...(await getEnvAvailability()), openRouter: true };
-    const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
-    expect(
-      resolveVideoBridgeModel(
-        {
-          skill: null,
-          favorite: {
-            skillId: "default",
-            voiceModelSelection: null,
-            sttModelSelection: null,
-            imageVisionModelSelection: null,
-            videoVisionModelSelection: {
-              selectionType: ModelSelectionType.MANUAL,
-              manualModelId: minimax.id,
-            },
-            audioVisionModelSelection: null,
-            imageGenModelSelection: null,
-            musicGenModelSelection: null,
-            videoGenModelSelection: null,
-          },
+    const ctx = {
+      skill: null,
+      favorite: {
+        skillId: "default",
+        voiceModelSelection: null,
+        sttModelSelection: null,
+        imageVisionModelSelection: null,
+        videoVisionModelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: minimax.id,
         },
-        user,
-        availability,
-      )?.id,
-    ).toBe(qwen);
+        audioVisionModelSelection: null,
+        imageGenModelSelection: null,
+        musicGenModelSelection: null,
+        videoGenModelSelection: null,
+      },
+    };
+    const pick = ModalityResolver.unservableVisionPick("video", ctx, user, availability);
+    // Only meaningful while MiniMax has no servable video route here.
+    if (pick === null) {
+      expect(resolveVideoBridgeModel(ctx, user, availability)?.id).toBe(minimax.id);
+      return;
+    }
+    expect(pick.id).toBe(minimax.id);
+    expect(resolveVideoBridgeModel(ctx, user, availability)).toBeNull();
+    const reason = ModalityResolver.noVisionModelReason("video", ctx, user, availability);
+    expect(reason).toContain(`${pick.name} is the picked video vision model`);
+    expect(reason).toContain("not replaced by another model");
+    expect(reason).toContain("Models that can describe video: ");
+    expect(reason).not.toContain(`video: ${pick.name}`);
   });
 
   test("video bridge skips the text-only GLM endpoint and keeps a ToS-stalled pick", async () => {

@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "इमेज का वर्णन नहीं हो पाया: {{error}}",
       contentRefused:
         "{{model}} ने इस इमेज का विवरण देने से मना कर दिया। ये मॉडल इसका विवरण दे सकते हैं: {{models}}। इनमें से एक को इमेज मॉडल चुनें और फिर से कोशिश करें।",
+      pickedModelUnavailable:
+        "आपका इमेज मॉडल {{model}} अभी यहाँ नहीं चल सकता। ये मॉडल इमेज का विवरण दे सकते हैं: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, ज़रूरी: {{minimum}}",
       balanceCheckFailed: "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका",
       creditsFailed: "क्रेडिट नहीं कट पाए",

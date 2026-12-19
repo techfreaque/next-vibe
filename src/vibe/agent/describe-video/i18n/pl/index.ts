@@ -61,6 +61,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Nie udało się opisać wideo: {{error}}",
       contentRefused:
         "{{model}} odmówił opisania tego wideo. Te modele mogą je opisać: {{models}}. Wybierz jeden z nich jako model wideo i spróbuj ponownie.",
+      pickedModelUnavailable:
+        "Twój model wideo {{model}} nie działa tu w tej chwili. Wideo opiszą te modele: {{models}}. Wybierz jeden i spróbuj ponownie.",
       insufficientCredits:
         "Niewystarczające kredyty. Saldo: {{balance}}, wymagane: {{minimum}}",
       balanceCheckFailed: "Nie udało się sprawdzić salda",

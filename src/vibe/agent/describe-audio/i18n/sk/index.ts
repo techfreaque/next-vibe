@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Zvuk sa nepodarilo popísať: {{error}}",
       contentRefused:
         "{{model}} odmietol opísať túto zvukovú nahrávku. Tieto modely ju dokážu opísať: {{models}}. Vyber si jeden z nich ako model pre zvuk a skús to znova.",
+      pickedModelUnavailable:
+        "Tvoj model pre zvuk {{model}} tu teraz nebeží. Zvuk opíšu tieto modely: {{models}}. Vyber si jeden a skús to znova.",
       insufficientCredits:
         "Nedostatok kreditov. Zostatok: {{balance}}, potrebné: {{minimum}}",
       balanceCheckFailed: "Zostatok kreditov sa nepodarilo overiť",

@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Das Audio ließ sich nicht beschreiben: {{error}}",
       contentRefused:
         "{{model}} hat die Beschreibung dieser Audiodatei verweigert. Diese Modelle können sie beschreiben: {{models}}. Wähle eines davon als Audiomodell und versuche es erneut.",
+      pickedModelUnavailable:
+        "Dein Audiomodell {{model}} läuft hier gerade nicht. Diese Modelle beschreiben Audio: {{models}}. Wähle eines davon und versuche es erneut.",
       insufficientCredits:
         "Nicht genug Credits. Guthaben: {{balance}}, benötigt: {{minimum}}",
       balanceCheckFailed: "Dein Credit-Guthaben ließ sich nicht prüfen",

@@ -69,6 +69,8 @@ export const translations = {
       descriptionFailed: "Failed to describe the video: {{error}}",
       contentRefused:
         "{{model}} refused to describe this video. Models that can describe it: {{models}}. Pick one as your video vision model and try again.",
+      pickedModelUnavailable:
+        "Your video model {{model}} can't run here right now. Models that can describe videos: {{models}}. Pick one and try again.",
       insufficientCredits:
         "Insufficient credits. Balance: {{balance}}, required: {{minimum}}",
       balanceCheckFailed: "Failed to check your credit balance",

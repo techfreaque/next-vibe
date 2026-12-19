@@ -71,6 +71,8 @@ export const translations = {
       descriptionFailed: "The audio could not be described: {{error}}",
       contentRefused:
         "{{model}} refused to describe this audio. Models that can describe it: {{models}}. Pick one as your audio model and try again.",
+      pickedModelUnavailable:
+        "Your audio model {{model}} can't run here right now. Models that can describe audio: {{models}}. Pick one and try again.",
       insufficientCredits:
         "Not enough credits. Balance: {{balance}}, needed: {{minimum}}",
       balanceCheckFailed: "Your credit balance could not be checked",

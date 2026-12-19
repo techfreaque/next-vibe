@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Videobeschreibung fehlgeschlagen: {{error}}",
       contentRefused:
         "{{model}} hat die Beschreibung dieses Videos verweigert. Diese Modelle können es beschreiben: {{models}}. Wähle eines davon als Videomodell und versuche es erneut.",
+      pickedModelUnavailable:
+        "Dein Videomodell {{model}} läuft hier gerade nicht. Diese Modelle beschreiben Videos: {{models}}. Wähle eines davon und versuche es erneut.",
       insufficientCredits:
         "Nicht genug Credits. Guthaben: {{balance}}, erforderlich: {{minimum}}",
       balanceCheckFailed: "Kontostand konnte nicht geprüft werden",

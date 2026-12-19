@@ -17,6 +17,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { isUuid, parseSkillId } from "../../../chat/slugify";
 import { type AgentEnvAvailability } from "../../../env-availability";
@@ -40,6 +41,7 @@ import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/con
 import type { MusicGenModelSelection } from "../../../music-generation/models";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID } from "../../../skills/constants";
+import { ModelSelectionType } from "../../../skills/enum";
 import type {
   ChatFavorite,
   FavoriteConfig,
@@ -72,7 +74,7 @@ import {
 } from "../../constants";
 import {
   chatModelDefinitions,
-  type ChatModelId,
+  ChatModelId,
   chatModelOptionsPool,
   getBestChatModel,
   isRetiredChatModel,
@@ -627,6 +629,29 @@ export class ModalityResolver {
   }
 
   /**
+   * Model-facing reason when no vision model resolves: names an unservable
+   * pick and the models that can take this modality, else says none is set.
+   */
+  static noVisionModelReason(
+    modality: Modality,
+    ctx: BridgeContext,
+    user: JwtPayloadType,
+    availability: AgentEnvAvailability,
+  ): string {
+    const pick = this.unservableVisionPick(modality, ctx, user, availability);
+    if (!pick) {
+      return `no ${modality} vision model configured — add one in favorite settings`;
+    }
+    const models = this.alternativeVisionModelNames(
+      modality,
+      pick.id,
+      user,
+      availability,
+    );
+    return `${pick.name} is the picked ${modality} vision model but cannot run on this instance, and it is not replaced by another model. Models that can describe ${modality}: ${models || "none available"}. The user can pick one of them in the favorite settings and send the ${modality} again`;
+  }
+
+  /**
    * Names of the other models that can describe this modality, least
    * filtered first, for the message after `failedId` refused or failed.
    */
@@ -655,12 +680,98 @@ export class ModalityResolver {
       .join(", ");
   }
 
+  /**
+   * A MANUAL vision pick (the favorite's, else the skill's, in cascade
+   * order) that cannot run on this instance. The resolvers then return null
+   * and the caller refuses by name with the models that can (Max
+   * 2026-12-18: never substitute); before, a MANUAL pick that could not run
+   * quietly became its selection's filter match or the system default.
+   * Null when the pick runs (itself or its catalog successor), when a
+   * filter selection resolves, or when nothing was picked.
+   */
+  static unservableVisionPick(
+    modality: Modality,
+    ctx: BridgeContext,
+    user: JwtPayloadType,
+    availability: AgentEnvAvailability,
+  ): { id: string; name: string } | null {
+    const levels =
+      modality === "video"
+        ? [
+            ctx.favorite?.videoVisionModelSelection,
+            ctx.skill?.videoVisionModelSelection,
+          ].map((selection) => ({
+            selection,
+            first: (): string | undefined =>
+              selection
+                ? filterVideoVisionModels(selection, user, availability).find(
+                    this.isVideoVisionRoute,
+                  )?.id
+                : undefined,
+          }))
+        : modality === "audio"
+          ? [
+              ctx.favorite?.audioVisionModelSelection,
+              ctx.skill?.audioVisionModelSelection,
+            ].map((selection) => ({
+              selection,
+              first: (): string | undefined =>
+                selection
+                  ? filterAudioVisionModels(selection, user, availability)[0]
+                      ?.id
+                  : undefined,
+            }))
+          : [
+              ctx.favorite?.imageVisionModelSelection,
+              ctx.skill?.imageVisionModelSelection,
+            ].map((selection) => ({
+              selection,
+              first: (): string | undefined =>
+                selection
+                  ? filterImageVisionModels(selection, user, availability).find(
+                      this.isVisionRoute,
+                    )?.id
+                  : undefined,
+            }));
+    for (const { selection, first } of levels) {
+      if (!selection) {
+        continue;
+      }
+      const resolvedId = first();
+      if (selection.selectionType !== ModelSelectionType.MANUAL) {
+        if (resolvedId) {
+          return null;
+        }
+        continue;
+      }
+      const pickedId: string = selection.manualModelId;
+      const chatId = z.enum(ChatModelId).safeParse(pickedId).data;
+      const successorId: string | undefined = chatId
+        ? resolveChatModelSuccessor(chatId)
+        : undefined;
+      if (
+        resolvedId !== undefined &&
+        (resolvedId === pickedId || resolvedId === successorId)
+      ) {
+        return null;
+      }
+      return {
+        id: pickedId,
+        name: (chatId && chatModelDefinitions[chatId]?.name) ?? pickedId,
+      };
+    }
+    return null;
+  }
+
   /** Resolve image vision model: favorite → skill variant → system default */
   static resolveImageVisionModel(
     ctx: BridgeContext,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): ImageVisionModelOption | null {
+    if (this.unservableVisionPick("image", ctx, user, availability)) {
+      return null;
+    }
     return (
       this.cascadeBridgeModel(
         ctx.favorite?.imageVisionModelSelection,
@@ -687,6 +798,9 @@ export class ModalityResolver {
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): VideoVisionModelOption | null {
+    if (this.unservableVisionPick("video", ctx, user, availability)) {
+      return null;
+    }
     return (
       this.cascadeBridgeModel(
         ctx.favorite?.videoVisionModelSelection,
@@ -734,6 +848,9 @@ export class ModalityResolver {
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): AudioVisionModelOption | null {
+    if (this.unservableVisionPick("audio", ctx, user, availability)) {
+      return null;
+    }
     return this.cascadeBridgeModel(
       ctx.favorite?.audioVisionModelSelection,
       ctx.skill?.audioVisionModelSelection,

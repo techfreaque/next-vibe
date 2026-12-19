@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Impossible de décrire la vidéo : {{error}}",
       contentRefused:
         "{{model}} a refusé de décrire cette vidéo. Ces modèles peuvent la décrire : {{models}}. Choisissez-en un comme modèle vidéo et réessayez.",
+      pickedModelUnavailable:
+        "Votre modèle vidéo {{model}} n'est pas disponible ici pour l'instant. Ces modèles décrivent les vidéos : {{models}}. Choisissez-en un et réessayez.",
       insufficientCredits:
         "Crédits insuffisants. Solde : {{balance}}, requis : {{minimum}}",
       balanceCheckFailed: "Impossible de vérifier votre solde de crédits",

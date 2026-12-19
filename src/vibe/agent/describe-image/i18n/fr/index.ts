@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Impossible de décrire l'image : {{error}}",
       contentRefused:
         "{{model}} a refusé de décrire cette image. Ces modèles peuvent la décrire : {{models}}. Choisissez-en un comme modèle d'image et réessayez.",
+      pickedModelUnavailable:
+        "Votre modèle d'image {{model}} n'est pas disponible ici pour l'instant. Ces modèles décrivent les images : {{models}}. Choisissez-en un et réessayez.",
       insufficientCredits:
         "Crédits insuffisants. Solde : {{balance}}, requis : {{minimum}}",
       balanceCheckFailed: "Impossible de vérifier votre solde de crédits",

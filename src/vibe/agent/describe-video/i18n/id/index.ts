@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "Gagal menjelaskan video: {{error}}",
       contentRefused:
         "{{model}} menolak mendeskripsikan video ini. Model berikut bisa mendeskripsikannya: {{models}}. Pilih salah satunya sebagai model video, lalu coba lagi.",
+      pickedModelUnavailable:
+        "Model video Anda, {{model}}, belum bisa dipakai di sini. Model ini bisa mendeskripsikan video: {{models}}. Pilih salah satunya lalu coba lagi.",
       insufficientCredits:
         "Kredit tidak cukup. Saldo: {{balance}}, diperlukan: {{minimum}}",
       balanceCheckFailed: "Gagal memeriksa saldo kredit",
