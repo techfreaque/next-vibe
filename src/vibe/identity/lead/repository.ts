@@ -1444,13 +1444,20 @@ export class LeadsRepository {
       return await withTransaction<ResponseType<LeadEngagementResponseOutput>>(
         logger,
         async (tx) => {
-          // Lock the lead through the insert and counter updates.
+          // Lock the lead through the insert and counter updates. NO KEY
+          // UPDATE serializes engagements on this lead like FOR UPDATE did,
+          // but leaves FK KEY SHARE checks free: FOR UPDATE here blocked every
+          // same-IP lead_lead_links insert that linked to this guest (the
+          // newest guests of an IP are both the link anchors and the ones
+          // sending consent/form engagements; prod 2026-12-19 16:30/16:40
+          // link inserts held 0.16-1.5 s behind it). The counter UPDATE
+          // changes no key column, so it needs nothing stronger.
           const [lead] = await tx
             .select({ id: leads.id })
             .from(leads)
             .where(eq(leads.id, data.leadId))
             .limit(1)
-            .for("update");
+            .for("no key update");
 
           if (!lead) {
             logger.warn(
