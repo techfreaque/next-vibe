@@ -2494,6 +2494,13 @@
       "when": 1797682159329,
       "tag": "20261219120919_studio_generation_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 356,
+      "version": "7",
+      "when": 1797688032843,
+      "tag": "20261219134712_error_log_resolution_note",
+      "breakpoints": true
     }
   ]
 }

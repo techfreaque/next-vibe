@@ -14,7 +14,7 @@ export const { GET, PATCH, tools } = endpointsHandler({
       ErrorLogsRepository.getLogs(data, t, logger),
   },
   [Methods.PATCH]: {
-    handler: ({ data, t, logger }) =>
-      ErrorLogsRepository.updateStatus(data, t, logger),
+    handler: ({ data, user, t, logger }) =>
+      ErrorLogsRepository.updateStatus(data, user.id, t, logger),
   },
 });

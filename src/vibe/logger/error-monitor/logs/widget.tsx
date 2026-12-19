@@ -64,6 +64,7 @@ import { sparkline } from "../../../unified-ui/analytics/format";
 import { useEndpoint } from "../../../unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "../../../unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "../../../unified-ui/widgets/form-fields/text-field/widget";
+import { TextareaFieldWidget } from "../../../unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
 import { matchingBulkReview } from "./bulk-review";
@@ -200,7 +201,10 @@ function logLine(
     period: log.windowOccurrences.toLocaleString(stableIntlLocale(locale)),
     total: log.occurrences.toLocaleString(stableIntlLocale(locale)),
   });
-  return `${log.fingerprint.padEnd(16)}  ${level} ${src}  ${hits}  ${log.affectedUsers}u/${log.affectedLeads}v  first ${log.firstSeen.slice(0, 10)} last ${log.createdAt.slice(0, 16).replace("T", " ")}${isNew}${state}\n    ${clip(log.message.replace(CLIENT_PREFIX, ""), 120)}${where}\n    ${similar.trim().replace(/^\(|\)$/g, "")}`;
+  const note = log.resolutionNote
+    ? `\n    ${t("widget.list.cliNote", { note: clip(log.resolutionNote.replace(/\s+/g, " "), 160) })}`
+    : "";
+  return `${log.fingerprint.padEnd(16)}  ${level} ${src}  ${hits}  ${log.affectedUsers}u/${log.affectedLeads}v  first ${log.firstSeen.slice(0, 10)} last ${log.createdAt.slice(0, 16).replace("T", " ")}${isNew}${state}\n    ${clip(log.message.replace(CLIENT_PREFIX, ""), 120)}${where}\n    ${similar.trim().replace(/^\(|\)$/g, "")}${note}`;
 }
 
 function ErrorLogRow({
@@ -523,6 +527,24 @@ function ErrorLogRow({
                   </Span>
                 )}
               </Div>
+            </Div>
+          )}
+          {(log.resolutionNote || log.resolvedAt) && (
+            <Div className="flex min-w-0 flex-col gap-1">
+              <Span className="text-xs font-medium">
+                {t("widget.detail.resolution")}
+                {log.resolvedAt && (
+                  <Span className="ml-2 font-normal text-muted-foreground">
+                    {t("widget.detail.resolutionMeta", {
+                      date: date(log.resolvedAt),
+                      by: log.resolvedBy ? log.resolvedBy.slice(0, 8) : "-",
+                    })}
+                  </Span>
+                )}
+              </Span>
+              <Pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-xs [overflow-wrap:anywhere]">
+                {log.resolutionNote ?? t("widget.detail.resolvedWithoutNote")}
+              </Pre>
             </Div>
           )}
           {log.stackTrace && (
@@ -1490,6 +1512,10 @@ export function UpdateErrorLogContainer({
           <BooleanFieldWidget
             fieldName="resolved"
             field={field.children.resolved}
+          />
+          <TextareaFieldWidget
+            fieldName="resolutionNote"
+            field={field.children.resolutionNote}
           />
           <SubmitButtonWidget field={field.children.submit} />
         </>

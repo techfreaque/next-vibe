@@ -194,6 +194,13 @@ export const translations: typeof enTranslations = {
       monitoring: "Überwachung",
     },
     fields: {
+      resolutionNote: {
+        label: "Lösungsnotiz",
+        description:
+          "Warum die Lösung stimmt: Ursache, Fix-Commit, Belege. Steht am Eintrag und bleibt erhalten, wenn der Fehler wiederkommt.",
+        placeholder:
+          "z. B. Ursache: Der Retry ignorierte Retry-After. Behoben in 1b0311f52e.",
+      },
       similarTo: {
         label: "Gleiche Meldung wie",
         description:
@@ -387,6 +394,7 @@ export const translations: typeof enTranslations = {
     list: {
       viewGroup: "{{count}} ansehen",
       noSession: "Ohne Sitzungskontext",
+      cliNote: "Notiz: {{note}}",
       cliAct:
         "Aktion: vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "Status: {{status}}",
@@ -481,6 +489,9 @@ export const translations: typeof enTranslations = {
       reopen: "Wieder öffnen",
     },
     detail: {
+      resolution: "Letzte Lösung",
+      resolutionMeta: "{{date}}, von {{by}}",
+      resolvedWithoutNote: "Ohne Notiz gelöst",
       context: "Fehlerdetails",
       stackTrace: "Stack-Trace",
       metadata: "Metadaten",

@@ -42,6 +42,9 @@ beforeAll(async () => {
       metadata jsonb,
       occurrences integer NOT NULL DEFAULT 1,
       resolved boolean NOT NULL DEFAULT false,
+      resolution_note text,
+      resolved_by text,
+      resolved_at timestamp,
       level text NOT NULL DEFAULT 'error',
       first_seen timestamp NOT NULL DEFAULT now(),
       created_at timestamp NOT NULL DEFAULT now()
@@ -254,6 +257,7 @@ it("resolves several fingerprints at once and reopens them", async () => {
       fingerprints: JSON.stringify(fingerprints),
       resolved: true,
     }),
+    undefined,
     t,
     logger,
   );
@@ -269,6 +273,7 @@ it("resolves several fingerprints at once and reopens them", async () => {
       fingerprints: fingerprints.join(", "),
       resolved: false,
     }),
+    undefined,
     t,
     logger,
   );
@@ -326,7 +331,7 @@ it.each([
   ) => {
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     try {
-      const result = await ErrorLogsRepository.updateStatus(selector, t, logger);
+      const result = await ErrorLogsRepository.updateStatus(selector, undefined, t, logger);
       expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
@@ -379,8 +384,82 @@ it("groups classes with the same message and resolves the whole group", async ()
 
   const resolved = await ErrorLogsRepository.updateStatus(
     { similarTo: "grp-b", resolved: true },
+    undefined,
     t,
     logger,
   );
   expect(resolved.success && resolved.data.affectedRows).toBe(2);
+});
+
+it("keeps the resolution note, who and when on the row through a reopen", async () => {
+  await db.insert(errorLogs).values({
+    message: "Noted failure",
+    fingerprint: "note-a",
+    occurrences: 1,
+    createdAt: lastSeen,
+  });
+  const resolver = "123e4567-e89b-12d3-a456-426614174000";
+  const resolved = await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({
+      fingerprint: "note-a",
+      resolved: true,
+      resolutionNote: "  Retry ignored Retry-After; fixed in 1b0311f52e.  ",
+    }),
+    resolver,
+    t,
+    logger,
+  );
+  expect(resolved.success && resolved.data.affectedRows).toBe(1);
+  const read = async (): Promise<
+    | {
+        resolved: boolean;
+        resolutionNote: string | null;
+        resolvedBy: string | null;
+        resolvedAt: string | null;
+      }
+    | undefined
+  > => {
+    const list = await ErrorLogsRepository.getLogs(
+      GET.requestSchema.parse({
+        range: AnalyticsRange.ALL_TIME,
+        search: "Noted failure",
+        status: ErrorLogStatusFilter.ALL,
+      }),
+      t,
+      logger,
+    );
+    return list.success ? list.data.logs[0] : undefined;
+  };
+  const afterResolve = await read();
+  expect(afterResolve).toMatchObject({
+    resolved: true,
+    resolutionNote: "Retry ignored Retry-After; fixed in 1b0311f52e.",
+    resolvedBy: resolver,
+  });
+  expect(afterResolve?.resolvedAt).toEqual(expect.any(String));
+
+  // Reopening keeps the last resolution for the next reader.
+  await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({ fingerprint: "note-a", resolved: false }),
+    resolver,
+    t,
+    logger,
+  );
+  expect(await read()).toMatchObject({
+    resolved: false,
+    resolutionNote: "Retry ignored Retry-After; fixed in 1b0311f52e.",
+  });
+
+  // A later resolve without a note replaces the stale explanation.
+  await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({ fingerprint: "note-a", resolved: true }),
+    undefined,
+    t,
+    logger,
+  );
+  expect(await read()).toMatchObject({
+    resolved: true,
+    resolutionNote: null,
+    resolvedBy: null,
+  });
 });

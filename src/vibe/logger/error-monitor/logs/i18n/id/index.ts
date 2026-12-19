@@ -191,6 +191,13 @@ export const translations: typeof enTranslations = {
       monitoring: "Pemantauan",
     },
     fields: {
+      resolutionNote: {
+        label: "Catatan penyelesaian",
+        description:
+          "Alasan penyelesaian ini benar: akar masalah, commit perbaikan, bukti. Tampil di baris dan tetap ada jika error muncul lagi.",
+        placeholder:
+          "mis. Penyebab: percobaan ulang mengabaikan Retry-After. Diperbaiki di 1b0311f52e.",
+      },
       similarTo: {
         label: "Pesan sama dengan",
         description:
@@ -384,6 +391,7 @@ export const translations: typeof enTranslations = {
     list: {
       viewGroup: "Lihat {{count}}",
       noSession: "Konteks sesi tidak tersedia",
+      cliNote: "catatan: {{note}}",
       cliAct:
         "Tindakan: vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "Status: {{status}}",
@@ -478,6 +486,9 @@ export const translations: typeof enTranslations = {
       reopen: "Buka kembali",
     },
     detail: {
+      resolution: "Penyelesaian terakhir",
+      resolutionMeta: "{{date}}, oleh {{by}}",
+      resolvedWithoutNote: "Diselesaikan tanpa catatan",
       context: "Konteks kesalahan",
       stackTrace: "Jejak panggilan (stack trace)",
       metadata: "Metadata",

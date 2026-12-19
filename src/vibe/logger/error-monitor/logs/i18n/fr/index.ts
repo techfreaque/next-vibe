@@ -194,6 +194,13 @@ export const translations: typeof enTranslations = {
       monitoring: "Surveillance",
     },
     fields: {
+      resolutionNote: {
+        label: "Note de résolution",
+        description:
+          "Pourquoi cette résolution est juste : cause, commit du correctif, preuves. Affichée sur la ligne et conservée si l'erreur revient.",
+        placeholder:
+          "ex. Cause : la relance ignorait Retry-After. Corrigé dans 1b0311f52e.",
+      },
       similarTo: {
         label: "Même message que",
         description:
@@ -387,6 +394,7 @@ export const translations: typeof enTranslations = {
     list: {
       viewGroup: "Voir {{count}}",
       noSession: "Sans contexte de session",
+      cliNote: "note : {{note}}",
       cliAct:
         "action : vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "Statut : {{status}}",
@@ -481,6 +489,9 @@ export const translations: typeof enTranslations = {
       reopen: "Rouvrir",
     },
     detail: {
+      resolution: "Dernière résolution",
+      resolutionMeta: "{{date}}, par {{by}}",
+      resolvedWithoutNote: "Résolu sans note",
       context: "Contexte de l’erreur",
       stackTrace: "Pile d'appels",
       metadata: "Métadonnées",

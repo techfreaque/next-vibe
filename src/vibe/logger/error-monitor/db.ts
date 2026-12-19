@@ -61,6 +61,19 @@ export const errorLogs = pgTable(
     /** Whether this error has been resolved/acknowledged */
     resolved: boolean("resolved").notNull().default(false),
 
+    /**
+     * Why the last resolve was right (root cause, fix commit, evidence). Kept
+     * when the class recurs or is reopened, so the next reader sees what was
+     * tried.
+     */
+    resolutionNote: text("resolution_note"),
+
+    /** User id of whoever resolved it last (an admin, or an agent's account) */
+    resolvedBy: text("resolved_by"),
+
+    /** When it was last resolved */
+    resolvedAt: timestamp("resolved_at"),
+
     /** When this error was first seen (set on INSERT, never updated) */
     firstSeen: timestamp("first_seen").defaultNow().notNull(),
 

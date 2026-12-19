@@ -188,6 +188,13 @@ export const translations: typeof enTranslations = {
       monitoring: "मॉनिटरिंग",
     },
     fields: {
+      resolutionNote: {
+        label: "समाधान नोट",
+        description:
+          "यह समाधान सही क्यों है: मूल कारण, फ़िक्स कमिट, सबूत। पंक्ति पर दिखता है और त्रुटि लौटने पर भी बना रहता है।",
+        placeholder:
+          "जैसे: कारण: रीट्राई ने Retry-After को अनदेखा किया। 1b0311f52e में ठीक किया।",
+      },
       similarTo: {
         label: "इसके जैसा ही मैसेज",
         description:
@@ -378,6 +385,7 @@ export const translations: typeof enTranslations = {
     list: {
       viewGroup: "{{count}} देखें",
       noSession: "कोई सेशन कॉन्टेक्स्ट नहीं",
+      cliNote: "नोट: {{note}}",
       cliAct:
         "कार्रवाई: vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "स्टेटस: {{status}}",
@@ -471,6 +479,9 @@ export const translations: typeof enTranslations = {
       reopen: "दोबारा खोलें",
     },
     detail: {
+      resolution: "अंतिम समाधान",
+      resolutionMeta: "{{date}}, {{by}} द्वारा",
+      resolvedWithoutNote: "बिना नोट के हल किया गया",
       context: "एरर कॉन्टेक्स्ट",
       stackTrace: "स्टैक ट्रेस",
       metadata: "मेटाडेटा",

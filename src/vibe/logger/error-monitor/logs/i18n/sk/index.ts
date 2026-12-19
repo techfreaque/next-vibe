@@ -192,6 +192,13 @@ export const translations: typeof enTranslations = {
       monitoring: "Monitorovanie",
     },
     fields: {
+      resolutionNote: {
+        label: "Poznámka k vyriešeniu",
+        description:
+          "Prečo je vyriešenie správne: príčina, commit s opravou, dôkazy. Zobrazí sa pri zázname a zostane, aj keď sa chyba vráti.",
+        placeholder:
+          "napr. Príčina: opakovanie ignorovalo Retry-After. Opravené v 1b0311f52e.",
+      },
       similarTo: {
         label: "Rovnaká správa ako",
         description:
@@ -385,6 +392,7 @@ export const translations: typeof enTranslations = {
     list: {
       viewGroup: "Zobraziť {{count}}",
       noSession: "Bez kontextu relácie",
+      cliNote: "poznámka: {{note}}",
       cliAct:
         "vykonať: vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "Stav: {{status}}",
@@ -480,6 +488,9 @@ export const translations: typeof enTranslations = {
       reopen: "Znovu otvoriť",
     },
     detail: {
+      resolution: "Posledné vyriešenie",
+      resolutionMeta: "{{date}}, {{by}}",
+      resolvedWithoutNote: "Vyriešené bez poznámky",
       context: "Kontext chyby",
       stackTrace: "Výpis zásobníka",
       metadata: "Metadáta",

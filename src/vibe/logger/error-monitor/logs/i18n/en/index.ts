@@ -187,6 +187,13 @@ export const translations = {
       monitoring: "Monitoring",
     },
     fields: {
+      resolutionNote: {
+        label: "Resolution note",
+        description:
+          "Why this resolve is right: root cause, fix commit, evidence. Shown on the row and kept if the error comes back.",
+        placeholder:
+          "e.g. Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+      },
       similarTo: {
         label: "Same message as",
         description:
@@ -378,6 +385,7 @@ export const translations = {
     list: {
       viewGroup: "View {{count}}",
       noSession: "No session context",
+      cliNote: "note: {{note}}",
       cliAct:
         "act: vibe update-error-log --fingerprint={{fingerprint}} --resolved={{resolved}}",
       cliStatus: "Status: {{status}}",
@@ -472,6 +480,9 @@ export const translations = {
       reopen: "Reopen",
     },
     detail: {
+      resolution: "Last resolution",
+      resolutionMeta: "{{date}} by {{by}}",
+      resolvedWithoutNote: "Resolved without a note",
       context: "Error context",
       stackTrace: "Stack Trace",
       metadata: "Metadata",

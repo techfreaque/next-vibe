@@ -275,6 +275,9 @@ export class ErrorLogsRepository {
             fingerprint: errorLogs.fingerprint,
             occurrences: errorLogs.occurrences,
             resolved: errorLogs.resolved,
+            resolutionNote: errorLogs.resolutionNote,
+            resolvedBy: errorLogs.resolvedBy,
+            resolvedAt: errorLogs.resolvedAt,
             level: errorLogs.level,
             firstSeen: errorLogs.firstSeen,
             createdAt: errorLogs.createdAt,
@@ -498,6 +501,9 @@ export class ErrorLogsRepository {
                 ? memberStats.reduce((sum, m) => sum + m.occurrences, 0)
                 : row.occurrences,
             resolved: row.resolved,
+            resolutionNote: row.resolutionNote,
+            resolvedBy: row.resolvedBy,
+            resolvedAt: row.resolvedAt?.toISOString() ?? null,
             level: row.level,
             source: row.isClient ? "client" : "server",
             endpoint: row.endpoint,
@@ -708,16 +714,44 @@ export class ErrorLogsRepository {
     });
   }
 
+  /**
+   * The columns a status change writes. A resolve records who, when and why
+   * (a resolve without a note clears the previous one, which described an
+   * earlier fix); a reopen keeps the last resolution for the next reader.
+   */
+  static statusChange(
+    data: Pick<ErrorLogsPatchRequestOutput, "resolved" | "resolutionNote">,
+    userId: string | undefined,
+    now: Date,
+  ): {
+    resolved: boolean;
+    resolutionNote?: string | null;
+    resolvedBy?: string | null;
+    resolvedAt?: Date;
+  } {
+    if (!data.resolved) {
+      return { resolved: false };
+    }
+    return {
+      resolved: true,
+      resolutionNote: data.resolutionNote ?? null,
+      resolvedBy: userId ?? null,
+      resolvedAt: now,
+    };
+  }
+
   static async updateStatus(
     data: ErrorLogsPatchRequestOutput,
+    userId: string | undefined,
     t: ErrorLogsT,
     logger: EndpointLogger,
   ): Promise<ResponseType<ErrorLogsPatchResponseOutput>> {
+    const change = ErrorLogsRepository.statusChange(data, userId, new Date());
     try {
       if (data.similarTo) {
         const updated = await db
           .update(errorLogs)
-          .set({ resolved: data.resolved })
+          .set(change)
           .where(
             and(
               sql`${errorLogs.message} = (SELECT e.message FROM ${errorLogs} e WHERE e.fingerprint = ${data.similarTo})`,
@@ -750,7 +784,7 @@ export class ErrorLogsRepository {
       if (data.fingerprints && data.fingerprints.length > 0) {
         const updated = await db
           .update(errorLogs)
-          .set({ resolved: data.resolved })
+          .set(change)
           .where(inArray(errorLogs.fingerprint, data.fingerprints))
           .returning({ fingerprint: errorLogs.fingerprint });
         if (updated.length === 0) {
@@ -806,7 +840,7 @@ export class ErrorLogsRepository {
 
       const result = await db
         .update(errorLogs)
-        .set({ resolved: data.resolved })
+        .set(change)
         .where(eq(errorLogs.fingerprint, fingerprint))
         .returning({ id: errorLogs.id });
 

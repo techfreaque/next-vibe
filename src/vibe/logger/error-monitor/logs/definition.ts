@@ -77,6 +77,10 @@ const logRowSchema = z.object({
   fingerprint: z.string(),
   occurrences: z.number(),
   resolved: z.boolean(),
+  /** Why the last resolve was right (kept when the class recurs) */
+  resolutionNote: z.string().nullable(),
+  resolvedBy: z.string().nullable(),
+  resolvedAt: z.string().nullable(),
   level: z.string(),
   source: z.enum(["client", "server"]),
   endpoint: z.string().nullable(),
@@ -420,6 +424,9 @@ export const { GET } = createEndpoint({
             fingerprint: "6f7c1b82d9e1",
             occurrences: 3,
             resolved: false,
+            resolutionNote: null,
+            resolvedBy: null,
+            resolvedAt: null,
             level: "error",
             source: "server",
             endpoint: "vibe/tasks/cron/stats",
@@ -534,6 +541,16 @@ export const { PATCH } = createEndpoint({
         description: "patch.fields.resolved.description",
         schema: z.boolean(),
       }),
+      resolutionNote: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "patch.fields.resolutionNote.label",
+        description: "patch.fields.resolutionNote.description",
+        placeholder: "patch.fields.resolutionNote.placeholder",
+        // Stored with a resolve (root cause, fix commit, evidence) and shown
+        // on the row; ignored when reopening.
+        schema: z.string().trim().min(1).max(2000).optional(),
+      }),
       submit: submitButton(scopedTranslation, {
         usage: { request: "data", response: true },
         inline: true,
@@ -621,6 +638,8 @@ export const { PATCH } = createEndpoint({
       resolve: {
         fingerprint: "abc123",
         resolved: true,
+        resolutionNote:
+          "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
       },
       bulk: {
         fingerprints: ["abc123", "def456"],
