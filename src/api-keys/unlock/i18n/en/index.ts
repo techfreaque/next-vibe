@@ -136,7 +136,7 @@ export const translations = {
       pending:
         "You sent your ID check on {{date}}. Our AI assistant Thea reviews it, and we’ll email you the result.",
       pendingPerson:
-        "You sent your ID check on {{date}}. A person on our team reviews it, and we’ll email you the result.",
+        "You sent your ID check on {{date}}. A person on our team reviews it, which can take up to {{hours}} hours. We’ll email you the result.",
       rejected: "Your ID check was rejected: {{reason}}.",
       verifyCta: "Unlock sooner with an optional ID check",
       waitingTitle: "Full API access opens on {{date}}",
@@ -262,7 +262,8 @@ export const translations = {
     },
     done: "Thanks for sending your photos. Our AI assistant Thea checks them against your card payment and code, and we’ll email you the result.",
     donePerson:
-      "Thanks for sending your photos. A person on our team checks them against your card payment and code, and we’ll email you the result.",
+      "Thanks for sending your photos. A person on our team checks them against your card payment and code. This can take up to {{hours}} hours, and we’ll email you the result.",
+    personTiming: "A person’s review can take up to {{hours}} hours.",
     errors: {
       alreadyUnlocked:
         "Your API access is already unlocked. No ID check needed.",

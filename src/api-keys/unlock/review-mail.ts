@@ -28,6 +28,7 @@ import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { getWhopPayment } from "@/payment/providers/whop/api";
 
 import {
+  API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
   API_UNLOCK_PERSON_REVIEW_RECIPIENT,
   API_UNLOCK_REVIEW_ALIAS,
   API_UNLOCK_REVIEW_RECIPIENT,
@@ -287,6 +288,9 @@ export function personReviewUrl(): string {
   return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${defaultLocale}/tools/${API_UNLOCK_REVIEW_ALIAS}`;
 }
 
+/** Lines after the account and payment details in the person notice. */
+export const PERSON_NOTICE_CLOSING_LINES = 3;
+
 /** Text of the person-review notice (pure, testable): no images, a link. */
 export function buildPersonReviewNoticeLines(
   params: ReviewMailParams,
@@ -302,6 +306,7 @@ export function buildPersonReviewNoticeLines(
   return [
     `ID check ${params.verificationId} to stop credit purchases with stolen cards. The user asked for a person instead of AI: compare the name on the document with the card holder names below, the face in the selfie with the document photo, and check the code. Thea and no other AI may review or decide it.`,
     ...details,
+    `Answer within ${API_UNLOCK_PERSON_REVIEW_MAX_HOURS} h of the submission: the user was told it can take up to ${API_UNLOCK_PERSON_REVIEW_MAX_HOURS} hours.`,
     `Open the photos and decide in the web admin: ${personReviewUrl()}`,
     "The photos are in our database, not attached to this mail. The decision deletes them.",
   ];

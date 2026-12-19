@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Deine Ausweisprüfung ist am {{date}} eingegangen. Unsere KI-Assistentin Thea prüft sie und du bekommst das Ergebnis per E-Mail.",
       pendingPerson:
-        "Deine Ausweisprüfung ist am {{date}} eingegangen. Ein Mensch aus unserem Team prüft sie und du bekommst das Ergebnis per E-Mail.",
+        "Deine Ausweisprüfung ist am {{date}} eingegangen. Ein Mensch aus unserem Team prüft sie, das kann bis zu {{hours}} Stunden dauern. Das Ergebnis bekommst du per E-Mail.",
       rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
       verifyCta: "Früher freischalten mit freiwilliger Ausweisprüfung",
       waitingTitle: "Voller API-Zugang ab {{date}}",
@@ -273,7 +273,8 @@ export const translations: typeof enTranslations = {
     },
     done: "Danke für deine Bilder. Unsere KI-Assistentin Thea prüft sie anhand deiner Kartenzahlung und des Codes, und das Ergebnis kommt per E-Mail.",
     donePerson:
-      "Danke für deine Bilder. Ein Mensch aus unserem Team prüft sie anhand deiner Kartenzahlung und des Codes, und das Ergebnis kommt per E-Mail.",
+      "Danke für deine Bilder. Ein Mensch aus unserem Team prüft sie anhand deiner Kartenzahlung und des Codes. Das kann bis zu {{hours}} Stunden dauern, das Ergebnis kommt per E-Mail.",
+    personTiming: "Prüft ein Mensch, kann das bis zu {{hours}} Stunden dauern.",
     errors: {
       alreadyUnlocked:
         "Dein API-Zugang ist schon freigeschaltet. Keine Ausweisprüfung nötig.",

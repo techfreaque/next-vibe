@@ -46,7 +46,10 @@ import { useMemo } from "react";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { API_ID_CHECK_PRIVACY_PATH } from "./consent";
-import { API_UNLOCK_CODE_EXAMPLE } from "./constants";
+import {
+  API_UNLOCK_CODE_EXAMPLE,
+  API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
+} from "./constants";
 import definition from "./definition";
 import {
   ApiUnlockHold,
@@ -270,6 +273,7 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
             : verification.reviewer === ApiVerificationReviewer.PERSON
               ? t("status.widget.pendingPerson", {
                   date: formatDate(verification.submittedAt, locale),
+                  hours: API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
                 })
               : t("status.widget.pending", {
                   date: formatDate(verification.submittedAt, locale),
@@ -416,7 +420,11 @@ export function ApiUnlockSubmitWidget({
         >
           <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-success" />
           <P className="m-0 text-sm">
-            {person ? t("submit.donePerson") : t("submit.done")}
+            {person
+              ? t("submit.donePerson", {
+                  hours: API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
+                })
+              : t("submit.done")}
           </P>
         </Div>
         <NavigateButtonWidget field={children.backButton} />
@@ -436,6 +444,14 @@ export function ApiUnlockSubmitWidget({
       <P className="m-0 text-sm">{t("submit.intro")}</P>
 
       <SelectFieldWidget fieldName="reviewer" field={children.reviewer} />
+      <P
+        data-testid="api-unlock-person-timing"
+        className="m-0 text-xs text-muted-foreground"
+      >
+        {t("submit.personTiming", {
+          hours: API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
+        })}
+      </P>
 
       <Div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-3">
         <Span className="text-sm font-medium">{t("submit.privacy.title")}</Span>

@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Hai inviato la verifica il {{date}}. La nostra assistente IA Thea se ne occupa e ti comunicheremo l’esito via e-mail.",
       pendingPerson:
-        "Hai inviato la verifica il {{date}}. Una persona del nostro team se ne occupa e ti comunicheremo l’esito via e-mail.",
+        "Hai inviato la verifica il {{date}}. Una persona del nostro team se ne occupa e possono servire fino a {{hours}} ore. Ti comunicheremo l’esito via e-mail.",
       rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
       verifyCta: "Sblocca prima con la verifica facoltativa",
       waitingTitle: "Accesso API completo dal {{date}}",
@@ -269,7 +269,9 @@ export const translations: typeof enTranslations = {
     },
     done: "Grazie per aver inviato le foto. La nostra assistente IA Thea le verifica usando il pagamento con carta e il codice, poi ti comunicheremo l’esito via e-mail.",
     donePerson:
-      "Grazie per aver inviato le foto. Una persona del nostro team le verifica usando il pagamento con carta e il codice, poi ti comunicheremo l’esito via e-mail.",
+      "Grazie per aver inviato le foto. Una persona del nostro team le verifica usando il pagamento con carta e il codice. Possono servire fino a {{hours}} ore, poi ti comunicheremo l’esito via e-mail.",
+    personTiming:
+      "Se controlla una persona, possono servire fino a {{hours}} ore.",
     errors: {
       alreadyUnlocked:
         "Il tuo accesso API è già sbloccato. Nessuna verifica necessaria.",

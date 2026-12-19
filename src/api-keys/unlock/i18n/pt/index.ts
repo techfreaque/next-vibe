@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Recebemos sua solicitação de verificação em {{date}}. Nossa assistente de IA Thea vai analisá-la, e vamos enviar o resultado por e-mail.",
       pendingPerson:
-        "Recebemos sua solicitação de verificação em {{date}}. Uma pessoa da nossa equipe vai analisá-la, e vamos enviar o resultado por e-mail.",
+        "Recebemos sua solicitação de verificação em {{date}}. Uma pessoa da nossa equipe vai analisá-la, o que pode levar até {{hours}} horas. Vamos enviar o resultado por e-mail.",
       rejected: "Sua verificação de documento foi recusada: {{reason}}.",
       verifyCta: "Liberar antes com verificação opcional",
       waitingTitle: "Acesso total à API a partir de {{date}}",
@@ -268,7 +268,9 @@ export const translations: typeof enTranslations = {
     },
     done: "Valeu por enviar as fotos. Nossa assistente de IA Thea vai conferi-las com os dados do pagamento e do código, e vamos enviar o resultado por e-mail.",
     donePerson:
-      "Valeu por enviar as fotos. Uma pessoa da nossa equipe vai conferi-las com os dados do pagamento e do código, e vamos enviar o resultado por e-mail.",
+      "Valeu por enviar as fotos. Uma pessoa da nossa equipe vai conferi-las com os dados do pagamento e do código. Isso pode levar até {{hours}} horas, e vamos enviar o resultado por e-mail.",
+    personTiming:
+      "Se uma pessoa fizer a análise, pode levar até {{hours}} horas.",
     errors: {
       alreadyUnlocked:
         "Seu acesso à API já está liberado. Não precisa verificar documento.",

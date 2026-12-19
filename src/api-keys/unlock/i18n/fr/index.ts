@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Vous avez envoyé votre demande de vérification le {{date}}. Notre assistante IA Thea l’examine et nous vous écrirons pour vous donner le résultat.",
       pendingPerson:
-        "Vous avez envoyé votre demande de vérification le {{date}}. Une personne de notre équipe l’examine et nous vous écrirons pour vous donner le résultat.",
+        "Vous avez envoyé votre demande de vérification le {{date}}. Une personne de notre équipe l’examine, ce qui peut prendre jusqu’à {{hours}} heures. Nous vous écrirons pour vous donner le résultat.",
       rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
       verifyCta: "Débloquer plus tôt (vérification facultative)",
       waitingTitle: "Accès complet à l’API le {{date}}",
@@ -272,7 +272,8 @@ export const translations: typeof enTranslations = {
     },
     done: "Merci pour vos photos. Notre assistante IA Thea les vérifie à partir du paiement et du code, puis nous vous enverrons le résultat par e-mail.",
     donePerson:
-      "Merci pour vos photos. Une personne de notre équipe les vérifie à partir du paiement et du code, puis nous vous enverrons le résultat par e-mail.",
+      "Merci pour vos photos. Une personne de notre équipe les vérifie à partir du paiement et du code. Comptez jusqu’à {{hours}} heures, puis nous vous enverrons le résultat par e-mail.",
+    personTiming: "Si une personne vérifie, comptez jusqu’à {{hours}} heures.",
     errors: {
       alreadyUnlocked:
         "Votre accès API est déjà débloqué. Aucune vérification nécessaire.",

@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Permintaan verifikasi Anda masuk pada {{date}}. Asisten AI kami, Thea, akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
       pendingPerson:
-        "Permintaan verifikasi Anda masuk pada {{date}}. Anggota tim kami akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
+        "Permintaan verifikasi Anda masuk pada {{date}}. Anggota tim kami akan memeriksanya, dan ini bisa memakan waktu hingga {{hours}} jam. Kami akan mengirim hasilnya lewat email.",
       rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
       verifyCta: "Buka lebih awal dengan verifikasi opsional",
       waitingTitle: "Akses API penuh mulai {{date}}",
@@ -266,7 +266,9 @@ export const translations: typeof enTranslations = {
     },
     done: "Terima kasih sudah mengirim foto. Asisten AI kami, Thea, akan memeriksanya dengan data pembayaran kartu dan kode, lalu kami akan mengirim hasilnya lewat email.",
     donePerson:
-      "Terima kasih sudah mengirim foto. Anggota tim kami akan memeriksanya dengan data pembayaran kartu dan kode, lalu kami akan mengirim hasilnya lewat email.",
+      "Terima kasih sudah mengirim foto. Anggota tim kami akan memeriksanya dengan data pembayaran kartu dan kode. Ini bisa memakan waktu hingga {{hours}} jam, lalu kami akan mengirim hasilnya lewat email.",
+    personTiming:
+      "Jika diperiksa oleh orang, prosesnya bisa memakan waktu hingga {{hours}} jam.",
     errors: {
       alreadyUnlocked:
         "Akses API Anda sudah terbuka. Verifikasi identitas tidak diperlukan.",

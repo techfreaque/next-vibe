@@ -49,6 +49,7 @@ import {
 import { API_UNLOCK_DEFAULT_CARD_WAIT_DAYS } from "../constants";
 import { missingIdCheckConsent } from "./consent";
 import {
+  API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
   API_UNLOCK_PERSON_REVIEW_RECIPIENT,
   API_UNLOCK_REVIEW_RECIPIENT,
 } from "./constants";
@@ -61,6 +62,16 @@ import {
   IdDocumentType,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { translations as deUnlock } from "./i18n/de";
+import { translations as enUnlock } from "./i18n/en";
+import { translations as esUnlock } from "./i18n/es";
+import { translations as frUnlock } from "./i18n/fr";
+import { translations as hiUnlock } from "./i18n/hi";
+import { translations as idUnlock } from "./i18n/id";
+import { translations as itUnlock } from "./i18n/it";
+import { translations as plUnlock } from "./i18n/pl";
+import { translations as ptUnlock } from "./i18n/pt";
+import { translations as skUnlock } from "./i18n/sk";
 import { ApiUnlockRepository } from "./repository";
 import { buildPersonReviewNoticeLines } from "./review-mail";
 import { decideApiUnlock, type ApiUnlockFacts } from "./rules";
@@ -170,6 +181,34 @@ describe("person review consents", () => {
     );
   });
 
+  it("every locale takes the person review time from the constant", () => {
+    const hours = String(API_UNLOCK_PERSON_REVIEW_MAX_HOURS);
+    for (const [locale, unlock] of Object.entries({
+      en: enUnlock,
+      de: deUnlock,
+      pl: plUnlock,
+      es: esUnlock,
+      fr: frUnlock,
+      it: itUnlock,
+      sk: skUnlock,
+      hi: hiUnlock,
+      id: idUnlock,
+      pt: ptUnlock,
+    })) {
+      for (const text of [
+        unlock.submit.personTiming,
+        unlock.submit.donePerson,
+        unlock.status.widget.pendingPerson,
+      ]) {
+        expect(text, locale).toContain("{{hours}}");
+        expect(text, locale).not.toContain(hours);
+      }
+    }
+    expect(
+      t("submit.personTiming", { hours: API_UNLOCK_PERSON_REVIEW_MAX_HOURS }),
+    ).toContain(hours);
+  });
+
   it("the notice goes to the human inbox with a link, without AI commands", () => {
     expect(API_UNLOCK_PERSON_REVIEW_RECIPIENT).not.toBe(
       API_UNLOCK_REVIEW_RECIPIENT,
@@ -195,6 +234,7 @@ describe("person review consents", () => {
     expect(text).toContain("UB-1234");
     expect(text).not.toContain("api-unlock-decide");
     expect(text).not.toContain("Thea compares");
+    expect(text).toContain(`within ${API_UNLOCK_PERSON_REVIEW_MAX_HOURS} h`);
   });
 });
 
@@ -337,6 +377,8 @@ describe("person review and wait override on the real DB", () => {
       expect(photos.data.document?.base64).toBe(PNG_BASE64);
       expect(photos.data.selfie?.mime).toBe("image/png");
       expect(photos.data.details.join("\n")).toContain(buyer.email);
+      expect(photos.data.details.join("\n")).not.toContain("web admin");
+      expect(photos.data.details.join("\n")).not.toContain("Answer within");
     }
 
     const decided = await ApiUnlockRepository.decide(

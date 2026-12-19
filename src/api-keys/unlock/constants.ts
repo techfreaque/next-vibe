@@ -32,6 +32,13 @@ export const API_UNLOCK_ALERT_RECIPIENTS = ["thea@unbottled.ai"] as const;
  */
 export const API_UNLOCK_PERSON_REVIEW_RECIPIENT = "hi@unbottled.ai" as const;
 
+/**
+ * Longest a person's ID review may take (Max 2026-12-19). Users see "up to"
+ * this many hours on the option, after sending and while it is pending; the
+ * ops notice asks for an answer within it. Copy takes it as {{hours}}.
+ */
+export const API_UNLOCK_PERSON_REVIEW_MAX_HOURS = 48;
+
 /** Alias of the admin per-account waiting-period override. */
 export const API_UNLOCK_WAIT_OVERRIDE_ALIAS =
   "api-unlock-wait-override" as const;

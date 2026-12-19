@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju naša asistentka AI Thea a výsledok ti pošleme e-mailom.",
       pendingPerson:
-        "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju človek z nášho tímu a výsledok ti pošleme e-mailom.",
+        "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju človek z nášho tímu, môže to trvať až {{hours}} hodín. Výsledok ti pošleme e-mailom.",
       rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
       verifyCta: "Odomknúť skôr dobrovoľným overením",
       waitingTitle: "Plný prístup k API od {{date}}",
@@ -265,7 +265,8 @@ export const translations: typeof enTranslations = {
     },
     done: "Ďakujeme za fotky. Naša asistentka AI Thea ich skontroluje podľa platby kartou a kódu a výsledok ti pošleme e-mailom.",
     donePerson:
-      "Ďakujeme za fotky. Človek z nášho tímu ich skontroluje podľa platby kartou a kódu a výsledok ti pošleme e-mailom.",
+      "Ďakujeme za fotky. Človek z nášho tímu ich skontroluje podľa platby kartou a kódu. Môže to trvať až {{hours}} hodín, výsledok ti pošleme e-mailom.",
+    personTiming: "Ak kontroluje človek, môže to trvať až {{hours}} hodín.",
     errors: {
       alreadyUnlocked: "Prístup k API už máš odomknutý. Overenie netreba.",
       alreadyPending:

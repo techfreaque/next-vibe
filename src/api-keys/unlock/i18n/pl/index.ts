@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
       pending:
         "Zgłoszenie wpłynęło {{date}}. Nasza asystentka AI Thea je sprawdzi, a wynik wyślemy Ci e-mailem.",
       pendingPerson:
-        "Zgłoszenie wpłynęło {{date}}. Sprawdzi je osoba z naszego zespołu, a wynik wyślemy Ci e-mailem.",
+        "Zgłoszenie wpłynęło {{date}}. Sprawdzi je osoba z naszego zespołu, co może potrwać do {{hours}} godzin. Wynik wyślemy Ci e-mailem.",
       rejected: "Twoja weryfikacja dokumentu została odrzucona: {{reason}}.",
       verifyCta: "Odblokuj wcześniej dobrowolną weryfikacją",
       waitingTitle: "Pełny dostęp do API od {{date}}",
@@ -267,7 +267,9 @@ export const translations: typeof enTranslations = {
     },
     done: "Dziękujemy za zdjęcia. Nasza asystentka AI Thea sprawdzi je na podstawie płatności kartą i kodu, a wynik wyślemy Ci e-mailem.",
     donePerson:
-      "Dziękujemy za zdjęcia. Osoba z naszego zespołu sprawdzi je na podstawie płatności kartą i kodu, a wynik wyślemy Ci e-mailem.",
+      "Dziękujemy za zdjęcia. Osoba z naszego zespołu sprawdzi je na podstawie płatności kartą i kodu. Może to potrwać do {{hours}} godzin, a wynik wyślemy Ci e-mailem.",
+    personTiming:
+      "Jeśli sprawdza człowiek, może to potrwać do {{hours}} godzin.",
     errors: {
       alreadyUnlocked:
         "Twój dostęp do API jest już odblokowany. Weryfikacja nie jest potrzebna.",

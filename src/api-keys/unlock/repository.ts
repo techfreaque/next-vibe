@@ -75,6 +75,7 @@ import type { ApiUnlockReviewFilesGetResponseOutput } from "./review/files/defin
 import {
   buildPersonReviewNoticeLines,
   loadCardPaymentDetails,
+  PERSON_NOTICE_CLOSING_LINES,
   sendDecisionMail,
   sendPersonReviewNotice,
   sendReviewMail,
@@ -1020,8 +1021,9 @@ export class ApiUnlockRepository {
       return success({
         document: encodeReviewImage(document),
         selfie: encodeReviewImage(selfie),
-        // The intro and the closing link/deletion lines are for the mail.
-        details: lines.slice(1, -2),
+        // The intro and the closing deadline/link/deletion lines are for
+        // the mail.
+        details: lines.slice(1, -PERSON_NOTICE_CLOSING_LINES),
       });
     } catch (error) {
       logger.error("API unlock person review photos failed", {
