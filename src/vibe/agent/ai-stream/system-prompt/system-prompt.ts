@@ -49,7 +49,7 @@ import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
-import type { SystemPromptFragment } from "./types";
+import type { MediaCapabilitiesParams, SystemPromptFragment } from "./types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -166,6 +166,22 @@ function buildPromptLimitDetail(
       ? ` (${String(maxEditChars)} when editing with \`inputMediaUrl\`)`
       : "";
   return `Keep the prompt within ${String(maxChars)} characters${edit}; condense longer descriptions while preserving essential details.`;
+}
+
+/**
+ * Prod 12-19: 25+ generate_image calls a day sent a reference image to a
+ * text-to-image model (chroma, z-image-base, lustify) and were refused. The
+ * model only learned which models take one from the refusal; say it first.
+ */
+function buildImageReferenceDetail(
+  modelName: string | null,
+  reference: MediaCapabilitiesParams["imageGenReference"],
+): string {
+  if (!reference || reference.accepted) {
+    return "";
+  }
+  const models = reference.referenceModels.join(", ");
+  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image: a call with \`inputMediaUrl\` is rejected before any charge, and the model is never swapped. To edit or restyle an existing image, tell the user and offer a model that takes one (${models}); set \`model\` to it only after the user agrees.`;
 }
 
 function buildVideoCapabilityDetail(
@@ -477,6 +493,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.imageGenPromptLimit?.maxEditChars,
               ),
               "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
+              buildImageReferenceDetail(
+                mc.imageGenModelName,
+                mc.imageGenReference,
+              ),
               "Image editing accepts one reference file. For a true edit that blends multiple images and requires an uncensored model, say that uncensored multi-image editing is unavailable. A layout of the originals is a different result. Offer it when helpful and get the user's agreement before substituting it.",
             ]
               .filter(Boolean)

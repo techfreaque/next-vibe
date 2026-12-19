@@ -109,6 +109,15 @@ export interface MediaCapabilitiesParams {
   videoGenModelName: string | null;
   /** Longest prompt the image gen model takes (without / with a reference image) */
   imageGenPromptLimit?: MediaPromptLimit | null;
+  /**
+   * Whether the configured image model takes a reference image, and the ids
+   * of the models that do, so the AI never sends one to a model that cannot
+   * use it (rejected before any charge, never swapped).
+   */
+  imageGenReference?: {
+    accepted: boolean;
+    referenceModels: readonly string[];
+  } | null;
   /** Longest prompt the music gen model takes */
   musicGenPromptLimit?: number | null;
   /** Longest prompt the video gen model takes */

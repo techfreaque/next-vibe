@@ -56,6 +56,7 @@ import { getEnvAvailability } from "../../../env-availability";
 import {
   getBestImageGenModel,
   type ImageGenModelSelection,
+  imageGenReferenceSupport,
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
@@ -1429,6 +1430,9 @@ async function prepareAiStream(
       videoGenModelName: effectiveVideoGenModel?.name ?? null,
       imageGenPromptLimit: effectiveImageGenModel
         ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
+        : null,
+      imageGenReference: effectiveImageGenModel
+        ? imageGenReferenceSupport(effectiveImageGenModel)
         : null,
       musicGenPromptLimit: effectiveMusicGenModel
         ? getMusicPromptLimit(effectiveMusicGenModel.id)

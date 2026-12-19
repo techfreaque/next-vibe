@@ -2236,6 +2236,19 @@ export function imageGenModelsAcceptingReference(): ImageGenModelOption[] {
   );
 }
 
+/** Reference-image support of one model, for prompts and pickers. */
+export function imageGenReferenceSupport(model: ImageGenModelOption): {
+  accepted: boolean;
+  referenceModels: string[];
+} {
+  return {
+    accepted: model.inputs.includes("image"),
+    referenceModels: imageGenModelsAcceptingReference().map(
+      (option) => option.id,
+    ),
+  };
+}
+
 export const ImageGenModelIdOptions = Object.keys(ImageGenModelId)
   .filter((key): key is keyof typeof ImageGenModelId =>
     Object.hasOwn(ImageGenModelId, key),

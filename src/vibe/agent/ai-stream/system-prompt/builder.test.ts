@@ -104,6 +104,45 @@ describe("system prompt tool availability", () => {
     expect(trailingSystemMessage).toContain("rename-thread");
   });
 
+  it("says up front that the configured image model takes no reference image", async () => {
+    // Prod 2026-12-19: 25+ generate_image calls a day sent a reference to
+    // chroma / z-image-base and were refused; the refusal was the first time
+    // the model heard which models take one.
+    const media = {
+      nativeOutputs: ["text"],
+      imageGenModelName: "Chroma",
+      musicGenModelName: null,
+      videoGenModelName: null,
+      imageGenIsSameAsChatModel: false,
+      musicGenIsSameAsChatModel: false,
+      videoGenIsSameAsChatModel: false,
+      videoGenCapabilities: null,
+    };
+    const { systemPrompt } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: {
+        ...media,
+        imageGenReference: {
+          accepted: false,
+          referenceModels: ["flux-2-pro", "qwen-edit"],
+        },
+      },
+    });
+    expect(systemPrompt).toContain(
+      "The configured image model (Chroma) takes no reference image",
+    );
+    expect(systemPrompt).toContain("(flux-2-pro, qwen-edit)");
+
+    const { systemPrompt: accepting } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: {
+        ...media,
+        imageGenReference: { accepted: true, referenceModels: ["flux-2-pro"] },
+      },
+    });
+    expect(accepting).not.toContain("takes no reference image");
+  });
+
   it("names only tools the skill whitelist lets the model call", async () => {
     // Prod 2026-12-11: skills without describe_image followed the media and
     // web sections and were refused by the execute-tool permission cascade.
