@@ -21,6 +21,7 @@ import {
 } from "./vibe/logger/document-lead-timing";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
+import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
 import { applySessionHint } from "./vibe/platforms/web/middleware/document-hints";
 import {
   issueGuestDocumentProof,
@@ -151,10 +152,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         );
       }
     }
-    return withPathname;
+    return privateWhenSettingCookies(withPathname);
   }
 
-  return response;
+  return privateWhenSettingCookies(response);
 }
 
 /**

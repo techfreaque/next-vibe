@@ -1647,6 +1647,9 @@ it("bootstraps the lead and CSRF cookies before the first document POST", async 
   expect(response.headers.get("Server-Timing")).toContain(
     'vibe-document-lead;desc="cookie-set"',
   );
+  // One visitor's cookies: no shared cache may store this document, even when
+  // Next.js serves it from the ISR cache with s-maxage (r1219e 2026-12-19).
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
 
   const telemetry = request(
     "/api/en-US/analytics/web-vitals",
