@@ -410,11 +410,16 @@ async function loadTopModel(
   >(sql`
     SELECT ct.model_id, sum(-ct.amount)::float8 AS credits
     FROM credit_transactions ct
-    JOIN credit_wallets w ON w.id = ct.wallet_id
     WHERE ct.amount < 0 AND ct.model_id IS NOT NULL
-      AND (w.user_id = ${userId}::uuid OR w.lead_id IN (
-        SELECT lead_id FROM user_lead_links WHERE user_id = ${userId}::uuid
-      ))
+      -- Wallet ids first, as two index lookups: an OR across user_id and
+      -- lead_id made PostgreSQL seq-scan credit_wallets and credit_transactions.
+      AND ct.wallet_id IN (
+        SELECT w.id FROM credit_wallets w WHERE w.user_id = ${userId}::uuid
+        UNION ALL
+        SELECT w.id FROM credit_wallets w
+        JOIN user_lead_links ull ON ull.lead_id = w.lead_id
+        WHERE ull.user_id = ${userId}::uuid
+      )
     GROUP BY ct.model_id
     ORDER BY credits DESC
     LIMIT 1
