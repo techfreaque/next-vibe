@@ -17,6 +17,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -33,6 +34,7 @@ import {
   CHAT_MESSAGE_COLUMNS,
   chatFolders,
   chatMessages,
+  type ChatThread,
   chatThreads,
   type MessageMetadata,
 } from "../../../../db";
@@ -94,6 +96,53 @@ export function messageDeletedAgoMs(
   return deletedAt !== undefined && now - deletedAt <= RECENT_DELETE_WINDOW_MS
     ? now - deletedAt
     : null;
+}
+
+/** The id a user-scoped channel is keyed by: the account, else the lead. */
+function channelIdentityKey(identity: JwtPayloadType): string {
+  return identity.isPublic ? identity.leadId : identity.id;
+}
+
+/**
+ * Who gets a thread's message-deleted event. Private threads ride their
+ * owner's user channel (the account, else the guest's lead), so a delete by
+ * someone else (an admin moderating) must reach the owner's views too; the
+ * caller also gets it when they are a different user who may view the
+ * thread. Public and shared threads use one channel for every viewer.
+ */
+export async function messageDeleteAudience(
+  thread: Pick<ChatThread, "rootFolderId" | "userId" | "leadId">,
+  caller: JwtPayloadType,
+  callerCanView: () => Promise<boolean>,
+): Promise<JwtPayloadType[]> {
+  if (
+    thread.rootFolderId === DefaultFolderId.PUBLIC ||
+    thread.rootFolderId === DefaultFolderId.SHARED
+  ) {
+    return [caller];
+  }
+  const owner: JwtPayloadType | null = thread.userId
+    ? {
+        isPublic: false,
+        id: thread.userId,
+        leadId: thread.leadId ?? thread.userId,
+        roles: [],
+      }
+    : thread.leadId
+      ? {
+          isPublic: true,
+          leadId: thread.leadId,
+          roles: [UserPermissionRole.PUBLIC],
+        }
+      : null;
+  if (owner && channelIdentityKey(owner) === channelIdentityKey(caller)) {
+    return [owner];
+  }
+  const audience = owner ? [owner] : [];
+  if (await callerCanView()) {
+    audience.push(caller);
+  }
+  return audience;
 }
 
 export class MessageRepository {
@@ -738,14 +787,24 @@ export class MessageRepository {
 
       // Every other open view of the thread drops the row too; without this
       // they kept showing it and their own deletes found nothing.
-      createMessagesGetEmitter(logger, user, {
+      const routing = {
         threadId: thread.id,
         rootFolderId: thread.rootFolderId,
-      })("message-deleted", {
+      };
+      const deletedPayload = {
         responseData: {
           messages: [{ id: deletedMessage.id, threadId: thread.id }],
         },
-      });
+      };
+      for (const identity of await messageDeleteAudience(thread, user, () =>
+        canReadMessage(user, thread, folder, logger, locale),
+      )) {
+        createMessagesGetEmitter(
+          logger,
+          identity,
+          routing,
+        )("message-deleted", deletedPayload);
+      }
 
       // Clean up materialized cortex index rows derived from this message so
       // search never surfaces orphaned embeddings. /searches and /gens paths
