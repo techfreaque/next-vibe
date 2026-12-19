@@ -1075,8 +1075,26 @@ export async function runCompactingLLM(params: {
   // yet), a reasoning loop (reasoning chars growing, no summary) and a
   // looping summary apart. Support report 2026-12-19: a DeepSeek summary of
   // three messages ran 20+ minutes on prod with nothing in the logs.
+  // Who waits on it and how fast it writes: prod sxB-sP4OL6Mb1Gh1
+  // 2026-12-19 showed 30,521 summary chars still streaming at 180 s with no
+  // way to tell a user-blocking turn summary from a background one, a slow
+  // route from a stall, or whether it ever finished.
+  const summaryKind = background ? "background" : stage ? "stage" : "turn";
+  let progressLogCount = 0;
+  const summaryCharsPerSecond = (): number | null => {
+    const first = providerTiming.firstSummaryMs;
+    const last = providerTiming.lastSummaryMs;
+    return first === undefined || last === undefined || last <= first
+      ? null
+      : Math.round((compactedSummary.length * 1000) / (last - first));
+  };
   const summarizerProgressLog = setInterval(() => {
+    progressLogCount += 1;
     logger.warn("[Compacting] Summarizer still running", {
+      summaryKind,
+      isIncognito: params.isIncognito,
+      stage: stage ? `${String(stage.index + 1)}/${String(stage.count)}` : null,
+      summaryCharsPerSecond: summaryCharsPerSecond(),
       model,
       apiProvider: servingConfig.apiProvider,
       providerModel: servingConfig.providerModel,
@@ -1469,6 +1487,25 @@ export async function runCompactingLLM(params: {
   } finally {
     clearInterval(summarizerProgressLog);
     providerTiming.elapsedMs = elapsedMs();
+    if (progressLogCount > 0) {
+      // Closes the "still running" row: it finished, how long it took and
+      // why it ended (a slow route vs a stall that never finished).
+      logger.info("[Compacting] Slow summary ended", {
+        summaryKind,
+        model,
+        apiProvider: servingConfig.apiProvider,
+        providerModel: servingConfig.providerModel,
+        threadId,
+        compactingMessageId,
+        elapsedMs: providerTiming.elapsedMs,
+        progressLogCount,
+        finishReason: providerTiming.finishReason ?? null,
+        outputTokens: providerTiming.outputTokens ?? null,
+        summaryChars: compactedSummary.length,
+        summaryCharsPerSecond: summaryCharsPerSecond(),
+        outputLimit: compactingOutputLimit ?? null,
+      });
+    }
     // A summary that never finished (deadline, abort, stream error) gets no
     // SDK step timing, so its whole provider request read as our own slow
     // step-compaction (prod 2xZyifKa 12-15: nano-gpt GLM streamed a 521k-char

@@ -867,6 +867,7 @@ it("logs a summarizer that is still running without stopping it", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   const warnSpy = spyOn(logger, "warn");
+  const infoSpy = spyOn(logger, "info");
   const ctx = new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: null,
@@ -945,6 +946,10 @@ it("logs a summarizer that is still running without stopping it", async () => {
     expect(warnSpy).toHaveBeenCalledWith(
       "[Compacting] Summarizer still running",
       expect.objectContaining({
+        summaryKind: "turn",
+        isIncognito: true,
+        stage: null,
+        summaryCharsPerSecond: null,
         sdkRequestCount: 1,
         reasoningChars: "Thinking about the thread.".length,
         summaryChars: 0,
@@ -956,8 +961,18 @@ it("logs a summarizer that is still running without stopping it", async () => {
     const result = await pending;
     expect(result.status).toBe("no-finish");
     expect(requestAborted).toBe(true);
+    // The slow row gets its ending: how long it ran and why it stopped.
+    expect(infoSpy).toHaveBeenCalledWith(
+      "[Compacting] Slow summary ended",
+      expect.objectContaining({
+        summaryKind: "turn",
+        finishReason: null,
+        summaryChars: 0,
+      }),
+    );
   } finally {
     warnSpy.mockRestore();
+    infoSpy.mockRestore();
   }
 });
 
