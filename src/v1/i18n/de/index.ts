@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Zu viele gleichzeitige Streams für diesen Schlüssel (Limit {{limit}}). Schließe einen laufenden Stream oder versuch es in {{seconds}} s erneut.",
     apiUnlockRequired:
-      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Sie endet {{days}} Tage nach deiner Kartenzahlung, am {{unlocksAt}} UTC. Mit einer Ausweisprüfung unter {{url}} bekommst du früher vollen Zugriff.",
+      "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Der volle Zugriff wird am {{unlocksAt}} UTC automatisch freigeschaltet, {{days}} Tage nach deiner Kartenzahlung, ganz ohne Ausweis. Willst du früher loslegen, ist eine freiwillige Ausweisprüfung möglich: {{url}}",
     apiUnlockRequiredNoId:
       "Diese Anfrage überschreitet das API-Kontingent von insgesamt {{cap}} Credits für die Wartezeit. Du erhältst {{days}} Tage nach deiner Kartenzahlung vollen Zugriff, am {{unlocksAt}} UTC. Details unter {{url}}.",
     apiUnlockRejected:

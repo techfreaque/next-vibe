@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     title: "API-Freischaltung",
     titleShort: "API-Freischaltung",
     description:
-      "Warum deine API-Nutzung begrenzt ist, wann sie freigeschaltet wird und wie du sie per Ausweisprüfung sofort freischaltest.",
+      "Warum deine API-Nutzung begrenzt ist, wann sie automatisch freigeschaltet wird und wie eine freiwillige Ausweisprüfung das beschleunigt.",
     response: {
       status: "Freischaltungsstatus",
     },
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Identitätsprüfung starten",
       paymentRiskSupport: "Hilfe bei der Identitätsprüfung anfragen",
       lockedTitle: "Deine API-Nutzung ist vorerst begrenzt",
-      why: "Mit gestohlenen Karten wurden Credits gekauft, deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar. Mit einer erfolgreichen Ausweisprüfung geht es früher.",
+      why: "Mit gestohlenen Karten wurden Credits gekauft, deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar. Du musst dafür nichts tun: Die Freischaltung kommt automatisch.",
       meanwhile:
         "Während der Wartezeit teilen sich die API und verbundene Instanzen ein Limit von {{cap}} Credits. Hier im Chat kannst du deine Credits weiter nutzen.",
       usedInWindow:
@@ -142,7 +142,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Deine Ausweisprüfung ist am {{date}} eingegangen. Unsere KI-Assistentin Thea prüft sie und du bekommst das Ergebnis per E-Mail.",
       rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
-      verifyCta: "Jetzt per Ausweis freischalten",
+      verifyCta: "Früher freischalten mit freiwilliger Ausweisprüfung",
+      waitingTitle: "Voller API-Zugang ab {{date}}",
+      idCheckOptional:
+        "Die Ausweisprüfung ist freiwillig. Ohne sie wird die API zum genannten Termin automatisch freigeschaltet.",
       unlockedTitle: "Voller API-Zugang",
       source: {
         noCardPayment:
@@ -158,6 +161,8 @@ export const translations: typeof enTranslations = {
         "Um Creditkäufe mit gestohlenen Karten zu verhindern, bittet dich der verbundene Anbieter um eine Ausweisprüfung unter {{url}}.",
       remoteAllowanceError:
         "Der verbundene Anbieter begrenzt den Verbrauch, um Käufe mit gestohlenen Karten zu verhindern, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus ({{url}}).",
+      remoteWaitingError:
+        "Der verbundene Anbieter begrenzt den Credit-Verbrauch in den ersten {{days}} Tagen nach einer Kartenzahlung, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus. Der volle Zugang kommt automatisch am {{date}} UTC. Eine Ausweisprüfung ist freiwillig und schaltet nur früher frei: {{url}}",
       remoteVerify: "Zur Ausweisprüfung",
       remoteReviewPrivacy:
         "Die KI-Assistentin Thea prüft deinen Ausweis und dein Selfie anhand deiner Kartenzahlung und deines Einmalcodes, und mit der Entscheidung startet die Löschung der Fotos aus dem Prüfpostfach.",

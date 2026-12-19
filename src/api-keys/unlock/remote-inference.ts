@@ -2,6 +2,7 @@ import "server-only";
 
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -16,9 +17,21 @@ import { API_KEYS_PAGE_PATH } from "../constants";
 import { ApiUnlockHold } from "./enum";
 import { scopedTranslation } from "./i18n";
 import type { ApiUnlockDecision } from "./rules";
-import { getApiUnlockDecision, isAdminUser } from "./status";
+import { apiUnlockConfig, getApiUnlockDecision, isAdminUser } from "./status";
 
 type LockedDecision = Extract<ApiUnlockDecision, { unlocked: false }>;
+
+/** The automatic unlock time as shown in API errors, always in UTC. */
+export function formatUnlockDateUtc(
+  date: Date,
+  locale: CountryLanguage,
+): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
 
 export function inferenceAccessRefusal(
   decision: LockedDecision,
@@ -67,12 +80,28 @@ export function remoteInferenceRefused(
     remainingCredits,
   );
   const { t } = scopedTranslation.scopedT(locale);
+  const remaining = formatCreditAmount(refusal.remainingCredits, locale);
+  // A plain waiting period unlocks on its own: name the date and keep the ID
+  // check optional, without the photo-handling note (T-152).
+  if (refusal.reason === "cap_reached" && decision.unlocksAt) {
+    return fail({
+      message: t("status.widget.remoteWaitingError", {
+        days: apiUnlockConfig().cardWaitDays,
+        remaining,
+        date: formatUnlockDateUtc(decision.unlocksAt, locale),
+        url: refusal.verificationUrl,
+      }),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      inferenceAccess: refusal,
+      expected: true,
+    });
+  }
   const reason =
     refusal.reason === "id_check_required"
       ? t("status.widget.remoteRiskError", { url: refusal.verificationUrl })
       : t("status.widget.remoteAllowanceError", {
           url: refusal.verificationUrl,
-          remaining: formatCreditAmount(refusal.remainingCredits, locale),
+          remaining,
         });
   return fail({
     message: t("status.widget.remoteErrorWithPrivacy", {

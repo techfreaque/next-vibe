@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     title: "Sblocco API",
     titleShort: "Sblocco API",
     description:
-      "Perché il tuo uso dell’API è limitato, quando si sblocca e come sbloccarlo subito con una verifica dell’identità.",
+      "Perché il tuo uso dell’API è limitato, quando si sblocca da solo e come anticiparlo con una verifica dell’identità facoltativa.",
     response: {
       status: "Stato dello sblocco",
     },
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Avvia la verifica dell’identità",
       paymentRiskSupport: "Contatta l’assistenza per la verifica",
       lockedTitle: "Per ora il tuo uso dell’API è limitato",
-      why: "Sono state usate carte rubate per acquistare crediti, quindi l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta. Puoi usarla prima se la verifica d’identità viene approvata.",
+      why: "Sono state usate carte rubate per acquistare crediti, quindi l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta. Non devi fare nulla: si sblocca da sola.",
       meanwhile:
         "Durante l’attesa, l’API e le istanze collegate condividono un limite di {{cap}} crediti. Qui puoi continuare a usare i tuoi crediti in chat.",
       usedInWindow:
@@ -138,7 +138,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Hai inviato la verifica il {{date}}. La nostra assistente IA Thea se ne occupa e ti comunicheremo l’esito via e-mail.",
       rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
-      verifyCta: "Sblocca ora con la verifica dell’identità",
+      verifyCta: "Sblocca prima con la verifica facoltativa",
+      waitingTitle: "Accesso API completo dal {{date}}",
+      idCheckOptional:
+        "La verifica dell’identità è facoltativa. Senza, l’API si sblocca da sola in quella data.",
       unlockedTitle: "Accesso API completo",
       source: {
         noCardPayment:
@@ -154,6 +157,8 @@ export const translations: typeof enTranslations = {
         "Per evitare acquisti di crediti con carte rubate, il fornitore collegato ti chiede di verificare la tua identità su {{url}}.",
       remoteAllowanceError:
         "Il fornitore collegato limita l’uso dei crediti per evitare acquisti con carte rubate e i {{remaining}} crediti che ti restano non bastano per questa richiesta ({{url}}).",
+      remoteWaitingError:
+        "Il fornitore collegato limita l’uso dei crediti per {{days}} giorni dopo un pagamento con carta e i {{remaining}} crediti che ti restano non bastano per questa richiesta. L’accesso completo si apre da solo il {{date}} UTC. La verifica dell’identità è facoltativa e serve solo ad anticiparlo: {{url}}",
       remoteVerify: "Apri la verifica d’identità",
       remoteReviewPrivacy:
         "L’assistente IA Thea verifica il documento e il selfie usando il pagamento con carta e il codice monouso, e la decisione avvia la cancellazione delle foto dalla casella di verifica.",

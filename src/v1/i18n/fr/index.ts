@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Trop de flux simultanés ouverts pour cette clé (limite {{limit}}). Fermez un flux actif ou réessayez dans {{seconds}} s.",
     apiUnlockRequired:
-      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. L’attente prend fin {{days}} jours après votre paiement par carte, le {{unlocksAt}} UTC. Pour obtenir un accès complet plus tôt, vérifiez votre identité sur {{url}}.",
+      "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. L’accès complet s’ouvre automatiquement le {{unlocksAt}} UTC, {{days}} jours après votre paiement par carte, sans aucune pièce d’identité. La vérification d’identité est facultative et sert seulement à l’obtenir plus tôt : {{url}}",
     apiUnlockRequiredNoId:
       "Cette requête dépasse le quota total de {{cap}} crédits API prévu pendant l’attente. Vous aurez un accès complet {{days}} jours après votre paiement par carte, le {{unlocksAt}} UTC. Détails sur {{url}}.",
     apiUnlockRejected:

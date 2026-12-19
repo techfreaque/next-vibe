@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Príliš veľa súbežných streamov pre tento kľúč (limit {{limit}}). Zatvor aktívny stream alebo skús znova o {{seconds}} s.",
     apiUnlockRequired:
-      "Táto požiadavka prekračuje celkový limit {{cap}} kreditov API počas čakania. Čakanie sa končí {{days}} dní po platbe kartou, {{unlocksAt}} UTC. Plný prístup môžeš získať skôr overením totožnosti na {{url}}.",
+      "Táto požiadavka prekračuje celkový limit {{cap}} kreditov API počas čakania. Plný prístup sa odomkne sám {{unlocksAt}} UTC, {{days}} dní po platbe kartou, bez akéhokoľvek dokladu. Overenie totožnosti je dobrovoľné a len ho urýchli: {{url}}",
     apiUnlockRequiredNoId:
       "Táto požiadavka prekračuje celkový limit {{cap}} kreditov API počas čakania. Plný prístup získaš {{days}} dní po platbe kartou, {{unlocksAt}} UTC. Podrobnosti na {{url}}.",
     apiUnlockRejected:

@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     title: "Odomknutie API",
     titleShort: "Odomknutie API",
     description:
-      "Prečo je používanie API obmedzené, kedy sa odomkne a ako ho odomknúť hneď overením dokladu.",
+      "Prečo je používanie API obmedzené, kedy sa odomkne samo a ako ho dobrovoľné overenie dokladu urýchli.",
     response: {
       status: "Stav odomknutia",
     },
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Spustiť overenie totožnosti",
       paymentRiskSupport: "Požiadať podporu o pomoc s overením",
       lockedTitle: "Používanie API máš zatiaľ obmedzené",
-      why: "Na nákup kreditov sa použili ukradnuté karty, preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou. Skôr ho odomkne úspešné overenie totožnosti.",
+      why: "Na nákup kreditov sa použili ukradnuté karty, preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou. Nemusíš nič robiť: odomkne sa samo.",
       meanwhile:
         "Počas čakania sa API a pripojené inštancie delia o limit {{cap}} kreditov. V tomto chate môžeš kredity používať ďalej.",
       usedInWindow:
@@ -134,7 +134,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju naša asistentka AI Thea a výsledok ti pošleme e-mailom.",
       rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
-      verifyCta: "Odomknúť hneď overením dokladu",
+      verifyCta: "Odomknúť skôr dobrovoľným overením",
+      waitingTitle: "Plný prístup k API od {{date}}",
+      idCheckOptional:
+        "Overenie dokladu je dobrovoľné. Bez neho sa API odomkne samo v uvedenom termíne.",
       unlockedTitle: "Plný prístup k API",
       source: {
         noCardPayment:
@@ -150,6 +153,8 @@ export const translations: typeof enTranslations = {
         "Aby pripojený poskytovateľ zabránil nákupom kreditov ukradnutými kartami, žiada ťa o overenie totožnosti na {{url}}.",
       remoteAllowanceError:
         "Pripojený poskytovateľ obmedzuje čerpanie kreditov, aby zabránil nákupom ukradnutými kartami, a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí ({{url}}).",
+      remoteWaitingError:
+        "Pripojený poskytovateľ obmedzuje čerpanie kreditov {{days}} dní po platbe kartou a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí. Plný prístup sa odomkne sám {{date}} UTC. Overenie totožnosti je dobrovoľné a len ho urýchli: {{url}}",
       remoteVerify: "Prejsť na overenie totožnosti",
       remoteReviewPrivacy:
         "Asistentka AI Thea overí doklad a selfie podľa platby kartou a jednorazového kódu a rozhodnutím sa spúšťa mazanie fotiek z poštovej schránky na overovanie.",

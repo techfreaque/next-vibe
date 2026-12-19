@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Zbyt wiele jednoczesnych streamów dla tego klucza (limit {{limit}}). Zamknij aktywny stream lub spróbuj za {{seconds}} s.",
     apiUnlockRequired:
-      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Okres oczekiwania kończy się {{days}} dni po płatności kartą, {{unlocksAt}} UTC. Pełny dostęp możesz uzyskać wcześniej, potwierdzając tożsamość na stronie {{url}}.",
+      "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Pełny dostęp odblokuje się sam {{unlocksAt}} UTC, {{days}} dni po płatności kartą, bez żadnego dokumentu. Weryfikacja tożsamości jest dobrowolna i tylko przyspiesza odblokowanie: {{url}}",
     apiUnlockRequiredNoId:
       "To żądanie przekracza łączny limit {{cap}} kredytów API na czas oczekiwania. Pełny dostęp uzyskasz {{days}} dni po płatności kartą, {{unlocksAt}} UTC. Szczegóły na stronie {{url}}.",
     apiUnlockRejected:

@@ -56,8 +56,14 @@ import type { ApiUnlockStatus } from "./schema";
 
 function formatDate(value: string | Date, locale: string): string {
   return new Date(value).toLocaleString(stableIntlLocale(locale), {
-    dateStyle: "medium",
-    timeStyle: "short",
+    // dateStyle/timeStyle cannot be combined with timeZoneName; the zone
+    // makes the automatic unlock time exact for every reader.
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   });
 }
 
@@ -141,6 +147,11 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
     rejected ||
     status.appealAllowed ||
     status.appealAvailableAt !== null;
+  // A plain waiting period: no elevated risk, no rejection. It unlocks on
+  // its own, so the ID check is offered as optional and its code and photo
+  // notes stay in the form (T-152: the card read as a required ID check).
+  const waitingPeriod =
+    !paymentRiskHold && !rejectedHold && status.unlocksAt !== null;
   const cap = formatCreditAmount(status.windowCreditLimit, locale);
   const spent = Math.min(status.windowCreditsUsed, status.windowCreditLimit);
   const usedInWindow = t("status.widget.usedInWindow", {
@@ -189,7 +200,11 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
         <Span className="text-sm font-semibold">
           {paymentRiskHold
             ? t("status.widget.paymentRiskTitle")
-            : t("status.widget.lockedTitle")}
+            : waitingPeriod && status.unlocksAt
+              ? t("status.widget.waitingTitle", {
+                  date: formatDate(status.unlocksAt, locale),
+                })
+              : t("status.widget.lockedTitle")}
         </Span>
       </Div>
       {paymentRiskHold ? (
@@ -229,8 +244,15 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
         </>
       )}
       {status.idCheckEnabled && !rejectedHold && !pending && (
-        <P className="m-0 text-sm text-muted-foreground">
-          {t("status.widget.reviewPrivacy")}
+        <P
+          data-testid={
+            waitingPeriod ? "api-unlock-id-optional" : "api-unlock-privacy"
+          }
+          className="m-0 text-sm text-muted-foreground"
+        >
+          {waitingPeriod
+            ? t("status.widget.idCheckOptional")
+            : t("status.widget.reviewPrivacy")}
         </P>
       )}
       {pending && verification && (
@@ -265,7 +287,7 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
               })}
         </P>
       )}
-      {status.selfieCode && (
+      {status.selfieCode && !waitingPeriod && (
         <SelfieCodeHint
           code={status.selfieCode}
           expiresAt={status.selfieCodeExpiresAt}

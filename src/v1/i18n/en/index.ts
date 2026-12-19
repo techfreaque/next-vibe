@@ -38,7 +38,7 @@ export const translations = {
     tooManyStreams:
       "Too many concurrent streams open for this key (limit {{limit}}). Close an active stream or retry in {{seconds}}s.",
     apiUnlockRequired:
-      "This request exceeds your total API allowance of {{cap}} credits for the waiting period. The period ends {{days}} days after your card payment, on {{unlocksAt}} UTC. You can get full access sooner with an ID check at {{url}}.",
+      "This request exceeds your total API allowance of {{cap}} credits for the waiting period. Full API access opens on its own on {{unlocksAt}} UTC, {{days}} days after your card payment. No ID is needed for that. An ID check is optional and only unlocks it sooner: {{url}}",
     apiUnlockRequiredNoId:
       "This request exceeds your total API allowance of {{cap}} credits for the waiting period. You get full API access {{days}} days after your card payment, on {{unlocksAt}} UTC. Details at {{url}}.",
     apiUnlockRejected:

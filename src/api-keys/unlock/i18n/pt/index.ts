@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     title: "Liberação da API",
     titleShort: "Liberar API",
     description:
-      "Por que seu uso da API está limitado, quando ele é liberado e como liberar na hora com a verificação de documento.",
+      "Por que seu uso da API está limitado, quando ele é liberado sozinho e como antecipar com uma verificação de documento opcional.",
     response: {
       status: "Status da liberação",
     },
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Iniciar verificação de identidade",
       paymentRiskSupport: "Pedir ajuda com a verificação",
       lockedTitle: "Seu uso da API está limitado por enquanto",
-      why: "Já usaram cartões roubados para comprar créditos, por isso o acesso completo à API fica disponível {{days}} dias após o primeiro pagamento com cartão. Uma verificação de identidade aprovada libera o acesso mais cedo.",
+      why: "Já usaram cartões roubados para comprar créditos, por isso o acesso completo à API fica disponível {{days}} dias após o primeiro pagamento com cartão. Você não precisa fazer nada: a liberação é automática.",
       meanwhile:
         "Enquanto você espera, a API e as instâncias conectadas compartilham um limite de {{cap}} créditos. Você pode continuar usando seus créditos no chat aqui.",
       usedInWindow:
@@ -137,7 +137,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Recebemos sua solicitação de verificação em {{date}}. Nossa assistente de IA Thea vai analisá-la, e vamos enviar o resultado por e-mail.",
       rejected: "Sua verificação de documento foi recusada: {{reason}}.",
-      verifyCta: "Liberar agora com verificação de documento",
+      verifyCta: "Liberar antes com verificação opcional",
+      waitingTitle: "Acesso total à API a partir de {{date}}",
+      idCheckOptional:
+        "A verificação de documento é opcional. Sem ela, a API é liberada automaticamente nessa data.",
       unlockedTitle: "Acesso total à API",
       source: {
         noCardPayment:
@@ -153,6 +156,8 @@ export const translations: typeof enTranslations = {
         "Para evitar compras de créditos com cartões roubados, o provedor conectado pede que você confirme sua identidade em {{url}}.",
       remoteAllowanceError:
         "O provedor conectado limita o uso de créditos para evitar compras com cartões roubados, e os {{remaining}} créditos que restam nesse limite não cobrem esta solicitação ({{url}}).",
+      remoteWaitingError:
+        "O provedor conectado limita o uso de créditos por {{days}} dias após um pagamento com cartão, e os {{remaining}} créditos que restam não cobrem esta solicitação. O acesso total é liberado automaticamente em {{date}} UTC. A verificação de identidade é opcional e só antecipa a liberação: {{url}}",
       remoteVerify: "Abrir verificação de identidade",
       remoteReviewPrivacy:
         "A assistente de IA Thea confere seu documento e sua selfie com os dados do pagamento e do código de uso único, e a decisão inicia a exclusão das fotos da caixa de e-mail de verificação.",

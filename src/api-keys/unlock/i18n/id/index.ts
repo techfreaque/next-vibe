@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     title: "Buka akses API",
     titleShort: "Buka API",
     description:
-      "Alasan pemakaian API Anda dibatasi, kapan batasnya dibuka, dan cara membukanya sekarang juga lewat verifikasi identitas.",
+      "Alasan pemakaian API Anda dibatasi, kapan batasnya terbuka otomatis, dan cara membukanya lebih awal lewat verifikasi identitas opsional.",
     response: {
       status: "Status akses",
     },
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Mulai verifikasi identitas",
       paymentRiskSupport: "Hubungi tim dukungan soal verifikasi",
       lockedTitle: "Pemakaian API Anda dibatasi untuk sementara",
-      why: "Kartu curian pernah digunakan untuk membeli kredit, jadi akses penuh ke API terbuka {{days}} hari setelah pembayaran kartu pertama. Anda bisa membuka akses lebih awal jika verifikasi identitas disetujui.",
+      why: "Kartu curian pernah digunakan untuk membeli kredit, jadi akses penuh ke API terbuka {{days}} hari setelah pembayaran kartu pertama. Anda tidak perlu melakukan apa pun: akses terbuka otomatis.",
       meanwhile:
         "Selama masa tunggu, API dan instans terhubung berbagi satu kuota sebesar {{cap}} kredit. Anda tetap bisa menggunakan kredit untuk chat di sini.",
       usedInWindow:
@@ -136,7 +136,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Permintaan verifikasi Anda masuk pada {{date}}. Asisten AI kami, Thea, akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
       rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
-      verifyCta: "Buka sekarang dengan verifikasi identitas",
+      verifyCta: "Buka lebih awal dengan verifikasi opsional",
+      waitingTitle: "Akses API penuh mulai {{date}}",
+      idCheckOptional:
+        "Verifikasi identitas bersifat opsional. Tanpanya, API tetap terbuka otomatis pada tanggal tersebut.",
       unlockedTitle: "Akses API penuh",
       source: {
         noCardPayment:
@@ -152,6 +155,8 @@ export const translations: typeof enTranslations = {
         "Untuk mencegah pembelian kredit dengan kartu curian, penyedia terhubung meminta Anda memverifikasi identitas di {{url}}.",
       remoteAllowanceError:
         "Penyedia terhubung membatasi pemakaian kredit untuk mencegah pembelian dengan kartu curian, dan sisa {{remaining}} kredit dalam batas tersebut belum cukup untuk permintaan ini ({{url}}).",
+      remoteWaitingError:
+        "Penyedia terhubung membatasi pemakaian kredit selama {{days}} hari setelah pembayaran kartu, dan sisa {{remaining}} kredit belum cukup untuk permintaan ini. Akses penuh terbuka otomatis pada {{date}} UTC. Verifikasi identitas bersifat opsional dan hanya mempercepatnya: {{url}}",
       remoteVerify: "Buka verifikasi identitas",
       remoteReviewPrivacy:
         "Asisten AI Thea memeriksa identitas dan swafoto Anda dengan data pembayaran kartu dan kode sekali pakai, lalu keputusan itu memicu penghapusan foto dari kotak masuk verifikasi.",

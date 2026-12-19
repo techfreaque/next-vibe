@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Demasiados streams simultáneos abiertos para esta clave (límite {{limit}}). Cierra un stream activo o reintenta en {{seconds}} s.",
     apiUnlockRequired:
-      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. La espera termina {{days}} días después de tu pago con tarjeta, el {{unlocksAt}} UTC. Puedes obtener acceso completo antes si verificas tu identidad en {{url}}.",
+      "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. El acceso completo se desbloquea solo el {{unlocksAt}} UTC, {{days}} días después de tu pago con tarjeta, sin enseñar ningún documento. Verificar tu identidad es opcional y solo lo adelanta: {{url}}",
     apiUnlockRequiredNoId:
       "Esta solicitud supera el cupo total de {{cap}} créditos de API durante la espera. Tendrás acceso completo {{days}} días después de tu pago con tarjeta, el {{unlocksAt}} UTC. Más información en {{url}}.",
     apiUnlockRejected:

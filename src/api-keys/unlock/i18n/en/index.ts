@@ -82,7 +82,7 @@ export const translations = {
     title: "API unlock",
     titleShort: "API unlock",
     description:
-      "Why your API use is limited, when it unlocks, and how to unlock it right away with an ID check.",
+      "Why your API use is limited, when it unlocks on its own, and the optional ID check that unlocks it sooner.",
     response: {
       status: "Unlock status",
     },
@@ -99,7 +99,7 @@ export const translations = {
       paymentRiskVerify: "Start an ID check",
       paymentRiskSupport: "Contact support about verification",
       lockedTitle: "Your API use is limited for now",
-      why: "Stolen cards have been used to buy credits, so full API access opens {{days}} days after your first card payment. You can unlock it sooner with an approved ID check.",
+      why: "Stolen cards have been used to buy credits, so full API access opens {{days}} days after your first card payment. You don’t need to do anything: it unlocks on its own.",
       meanwhile:
         "While you wait, the API and connected instances share one allowance of {{cap}} credits. You can still use your credits in chat here.",
       usedInWindow:
@@ -132,7 +132,10 @@ export const translations = {
       pending:
         "You sent your ID check on {{date}}. Our AI assistant Thea reviews it, and we’ll email you the result.",
       rejected: "Your ID check was rejected: {{reason}}.",
-      verifyCta: "Unlock now with an ID check",
+      verifyCta: "Unlock sooner with an optional ID check",
+      waitingTitle: "Full API access opens on {{date}}",
+      idCheckOptional:
+        "The ID check is optional. Skip it and the API unlocks on its own on that date.",
       unlockedTitle: "Full API access",
       source: {
         noCardPayment:
@@ -148,6 +151,8 @@ export const translations = {
         "To prevent credit purchases with stolen cards, the connected provider asks you to verify your identity at {{url}}.",
       remoteAllowanceError:
         "The connected provider limits credit use to prevent purchases with stolen cards, and the {{remaining}} credits left won’t cover this request ({{url}}).",
+      remoteWaitingError:
+        "The connected provider caps credit use for {{days}} days after a card payment, and the {{remaining}} credits left won’t cover this request. Full access opens on its own on {{date}} UTC. An ID check is optional and only unlocks it sooner: {{url}}",
       remoteVerify: "Open ID check",
       remoteReviewPrivacy:
         "Thea, the AI assistant, checks your ID and selfie against your card payment and one-time code, and the decision starts removal of your photos from the review mailbox.",

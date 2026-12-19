@@ -37,7 +37,10 @@ import {
 } from "@/api-keys/spend";
 import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import { scopedTranslation as unlockTranslation } from "@/api-keys/unlock/i18n";
-import { inferenceAccessRefusal } from "@/api-keys/unlock/remote-inference";
+import {
+  formatUnlockDateUtc,
+  inferenceAccessRefusal,
+} from "@/api-keys/unlock/remote-inference";
 import type { ApiUnlockDecision } from "@/api-keys/unlock/rules";
 import {
   apiUnlockConfig,
@@ -251,12 +254,6 @@ export function apiUnlockRequiredError(
     };
   }
   const config = apiUnlockConfig();
-  const formatDate = (date: Date): string =>
-    new Intl.DateTimeFormat(toIntlLocale(locale), {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    }).format(date);
   const params = {
     cap: formatCreditAmount(config.windowCredits, locale),
     url,
@@ -269,7 +266,7 @@ export function apiUnlockRequiredError(
         {
           ...params,
           days: config.cardWaitDays,
-          unlocksAt: formatDate(unlock.unlocksAt),
+          unlocksAt: formatUnlockDateUtc(unlock.unlocksAt, locale),
         },
       )
     : unlock.hold === ApiUnlockHold.REJECTED_CHECK
@@ -278,8 +275,11 @@ export function apiUnlockRequiredError(
           ...params,
           days: config.cardWaitDays,
         });
+  // The photo-handling note belongs only where an ID check is the way
+  // forward. During a plain waiting period the check is optional, and the
+  // note made it read as required (T-152).
   const copy =
-    config.idCheckEnabled || unlock.hold === ApiUnlockHold.REJECTED_CHECK
+    unlock.hold === ApiUnlockHold.REJECTED_CHECK
       ? accessT("status.widget.remoteErrorWithPrivacy", {
           reason: message,
           privacy,

@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     title: "Déblocage de l’API",
     titleShort: "Déblocage de l’API",
     description:
-      "Pourquoi votre usage de l’API est limité, quand il se débloque et comment le débloquer tout de suite grâce à une vérification d’identité.",
+      "Pourquoi votre usage de l’API est limité, quand il se débloque tout seul et comment une vérification d’identité facultative accélère les choses.",
     response: {
       status: "Statut du déblocage",
     },
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Lancer la vérification d’identité",
       paymentRiskSupport: "Contacter l’assistance au sujet de la vérification",
       lockedTitle: "Votre usage de l’API est limité pour l’instant",
-      why: "Des cartes volées ont servi à acheter des crédits, c’est pourquoi l’accès complet à l’API s’ouvre {{days}} jours après votre premier paiement par carte. Vous pouvez l’obtenir plus tôt en faisant valider votre identité.",
+      why: "Des cartes volées ont servi à acheter des crédits, c’est pourquoi l’accès complet à l’API s’ouvre {{days}} jours après votre premier paiement par carte. Vous n’avez rien à faire : le déblocage est automatique.",
       meanwhile:
         "Pendant l’attente, l’API et les instances connectées se partagent un quota de {{cap}} crédits. Vos crédits restent utilisables ici dans le chat.",
       usedInWindow:
@@ -140,7 +140,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Vous avez envoyé votre demande de vérification le {{date}}. Notre assistante IA Thea l’examine et nous vous écrirons pour vous donner le résultat.",
       rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
-      verifyCta: "Débloquer maintenant avec une pièce d’identité",
+      verifyCta: "Débloquer plus tôt (vérification facultative)",
+      waitingTitle: "Accès complet à l’API le {{date}}",
+      idCheckOptional:
+        "La vérification d’identité est facultative. Sans elle, l’API se débloque automatiquement à cette date.",
       unlockedTitle: "Accès API complet",
       source: {
         noCardPayment:
@@ -156,6 +159,8 @@ export const translations: typeof enTranslations = {
         "Pour éviter les achats de crédits avec des cartes volées, le fournisseur connecté vous demande de vérifier votre identité sur {{url}}.",
       remoteAllowanceError:
         "Le fournisseur connecté limite l’utilisation des crédits pour éviter les achats par carte volée, et il vous reste {{remaining}} crédits, ce qui ne suffit pas pour cette demande ({{url}}).",
+      remoteWaitingError:
+        "Le fournisseur connecté limite l’utilisation des crédits pendant {{days}} jours après un paiement par carte, et les {{remaining}} crédits restants ne suffisent pas pour cette demande. L’accès complet s’ouvre automatiquement le {{date}} UTC. La vérification d’identité est facultative et sert seulement à l’obtenir plus tôt : {{url}}",
       remoteVerify: "Ouvrir la vérification d’identité",
       remoteReviewPrivacy:
         "L’assistante IA Thea vérifie votre pièce d’identité et votre selfie à partir du paiement par carte et du code à usage unique, puis la décision lance la suppression des photos de la boîte de vérification.",

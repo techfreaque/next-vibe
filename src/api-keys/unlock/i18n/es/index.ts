@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     title: "Desbloqueo de la API",
     titleShort: "Desbloqueo de la API",
     description:
-      "Por qué tu uso de la API está limitado, cuándo se desbloquea y cómo desbloquearlo ya con una verificación de identidad.",
+      "Por qué tu uso de la API está limitado, cuándo se desbloquea solo y cómo adelantarlo con una verificación de identidad opcional.",
     response: {
       status: "Estado del desbloqueo",
     },
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Iniciar la verificación de identidad",
       paymentRiskSupport: "Pedir ayuda con la verificación",
       lockedTitle: "Por ahora tu uso de la API está limitado",
-      why: "Se han usado tarjetas robadas para comprar créditos, por eso el acceso completo a la API se habilita {{days}} días después de tu primer pago con tarjeta. Puedes habilitarlo antes si se aprueba tu verificación de identidad.",
+      why: "Se han usado tarjetas robadas para comprar créditos, por eso el acceso completo a la API se habilita {{days}} días después de tu primer pago con tarjeta. No tienes que hacer nada: se desbloquea solo.",
       meanwhile:
         "Mientras esperas, la API y las instancias conectadas comparten un límite de {{cap}} créditos. Aquí puedes seguir usando tus créditos en el chat.",
       usedInWindow:
@@ -136,7 +136,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Enviaste tu verificación el {{date}}. Nuestra asistente de IA Thea la revisará y te enviaremos el resultado por correo electrónico.",
       rejected: "Tu verificación de identidad fue rechazada: {{reason}}.",
-      verifyCta: "Desbloquear ya verificando tu identidad",
+      verifyCta: "Desbloquear antes con verificación opcional",
+      waitingTitle: "Acceso completo a la API desde el {{date}}",
+      idCheckOptional:
+        "La verificación de identidad es opcional. Sin ella, la API se desbloquea sola en esa fecha.",
       unlockedTitle: "Acceso completo a la API",
       source: {
         noCardPayment:
@@ -153,6 +156,8 @@ export const translations: typeof enTranslations = {
         "Para evitar compras de créditos con tarjetas robadas, el proveedor conectado te pide que verifiques tu identidad en {{url}}.",
       remoteAllowanceError:
         "El proveedor conectado limita el uso de créditos para evitar compras con tarjetas robadas, y los {{remaining}} créditos que te quedan no alcanzan para esta solicitud ({{url}}).",
+      remoteWaitingError:
+        "El proveedor conectado limita el uso de créditos durante {{days}} días tras un pago con tarjeta, y los {{remaining}} créditos que te quedan no alcanzan para esta solicitud. El acceso completo se abre solo el {{date}} UTC. La verificación de identidad es opcional y solo lo adelanta: {{url}}",
       remoteVerify: "Verificar mi identidad",
       remoteReviewPrivacy:
         "La asistente de IA Thea comprueba tu documento y tu selfi con los datos del pago y el código, y la decisión inicia el borrado de las fotos del buzón de revisión.",

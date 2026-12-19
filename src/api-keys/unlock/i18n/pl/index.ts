@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     title: "Odblokowanie API",
     titleShort: "Odblokowanie API",
     description:
-      "Dlaczego korzystanie z API jest ograniczone, kiedy się odblokuje i jak odblokować je od razu, weryfikując dokument tożsamości.",
+      "Dlaczego korzystanie z API jest ograniczone, kiedy odblokuje się samo i jak dobrowolna weryfikacja dokumentu przyspiesza odblokowanie.",
     response: {
       status: "Status odblokowania",
     },
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Rozpocznij weryfikację tożsamości",
       paymentRiskSupport: "Skontaktuj się z nami w sprawie weryfikacji",
       lockedTitle: "Na razie z API korzystasz w ograniczonym zakresie",
-      why: "Zdarzały się zakupy kredytów kradzionymi kartami, dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą. Możesz odblokować go wcześniej, potwierdzając tożsamość.",
+      why: "Zdarzały się zakupy kredytów kradzionymi kartami, dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą. Nic nie musisz robić: dostęp odblokuje się sam.",
       meanwhile:
         "W czasie oczekiwania API i połączone instancje korzystają ze wspólnej puli kredytów ({{cap}}). Tutaj na czacie nadal możesz korzystać ze swoich kredytów.",
       usedInWindow:
@@ -137,7 +137,10 @@ export const translations: typeof enTranslations = {
       pending:
         "Zgłoszenie wpłynęło {{date}}. Nasza asystentka AI Thea je sprawdzi, a wynik wyślemy Ci e-mailem.",
       rejected: "Twoja weryfikacja dokumentu została odrzucona: {{reason}}.",
-      verifyCta: "Odblokuj teraz weryfikacją dokumentu",
+      verifyCta: "Odblokuj wcześniej dobrowolną weryfikacją",
+      waitingTitle: "Pełny dostęp do API od {{date}}",
+      idCheckOptional:
+        "Weryfikacja dokumentu jest dobrowolna. Bez niej API odblokuje się samo w podanym terminie.",
       unlockedTitle: "Pełny dostęp do API",
       source: {
         noCardPayment:
@@ -153,6 +156,8 @@ export const translations: typeof enTranslations = {
         "Żeby zapobiegać zakupom kredytów kradzionymi kartami, połączony dostawca prosi Cię o potwierdzenie tożsamości na stronie {{url}}.",
       remoteAllowanceError:
         "Połączony dostawca ogranicza zużycie kredytów, żeby zapobiegać zakupom kradzionymi kartami, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie ({{url}}).",
+      remoteWaitingError:
+        "Połączony dostawca ogranicza zużycie kredytów przez {{days}} dni od płatności kartą, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie. Pełny dostęp odblokuje się sam {{date}} UTC. Weryfikacja tożsamości jest dobrowolna i tylko przyspiesza odblokowanie: {{url}}",
       remoteVerify: "Przejdź do weryfikacji",
       remoteReviewPrivacy:
         "Asystentka AI Thea sprawdza dokument i selfie na podstawie płatności kartą i kodu jednorazowego, a decyzja rozpoczyna usuwanie zdjęć ze skrzynki do weryfikacji.",

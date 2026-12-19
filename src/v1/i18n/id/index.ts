@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     tooManyStreams:
       "Terlalu banyak stream aktif pada kunci ini (batas {{limit}}). Tutup salah satunya atau coba lagi dalam {{seconds}} detik.",
     apiUnlockRequired:
-      "Permintaan ini melebihi jatah total {{cap}} kredit API selama masa tunggu. Masa tunggu berakhir {{days}} hari setelah pembayaran dengan kartu, pada {{unlocksAt}} UTC. Verifikasi identitas di {{url}} untuk mendapat akses penuh lebih cepat.",
+      "Permintaan ini melebihi jatah total {{cap}} kredit API selama masa tunggu. Akses penuh terbuka otomatis pada {{unlocksAt}} UTC, {{days}} hari setelah pembayaran dengan kartu, tanpa dokumen identitas apa pun. Verifikasi identitas bersifat opsional dan hanya mempercepatnya: {{url}}",
     apiUnlockRequiredNoId:
       "Permintaan ini melebihi jatah total {{cap}} kredit API selama masa tunggu. Akses API penuh tersedia {{days}} hari setelah pembayaran dengan kartu, pada {{unlocksAt}} UTC. Lihat {{url}} untuk detailnya.",
     apiUnlockRejected:
