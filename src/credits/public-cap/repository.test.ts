@@ -1604,6 +1604,16 @@ describe("PublicCapRepository", () => {
         [fpGlobal]: true,
         [fpLead]: false,
       });
+      // A system resolve stamps resolved_at like every other resolve.
+      const stamps = await db
+        .select({
+          fingerprint: errorLogs.fingerprint,
+          resolvedAt: errorLogs.resolvedAt,
+        })
+        .from(errorLogs)
+        .where(inArray(errorLogs.fingerprint, [fp80, fp100, fpGlobal]));
+      expect(stamps).toHaveLength(3);
+      expect(stamps.every((row) => row.resolvedAt instanceof Date)).toBe(true);
 
       // Midnight reset clears all pool threshold + global-cap alerts while leaving lead-cap open.
       await seedOpenAlerts();

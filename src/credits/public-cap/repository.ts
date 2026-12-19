@@ -29,6 +29,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
+import { errorLogResolution } from "next-vibe/logger/error-monitor/resolution";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -509,7 +510,9 @@ export class PublicCapRepository {
     try {
       await db
         .update(errorLogs)
-        .set({ resolved: true })
+        // System resolve: no resolver and no free-text note (a note would
+        // pin English text into an admin-visible field).
+        .set(errorLogResolution(null, null, new Date()))
         .where(
           and(
             eq(errorLogs.resolved, false),

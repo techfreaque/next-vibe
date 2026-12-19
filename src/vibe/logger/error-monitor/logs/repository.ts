@@ -47,6 +47,7 @@ import type { EndpointLogger } from "../../types";
 import type { LoggerMetadata } from "../../types";
 import { dailyHistoryWindow, ERROR_LOG_DAILY_SINCE } from "../daily";
 import { errorLogDaily, errorLogs } from "../db";
+import { errorLogResolution } from "../resolution";
 import {
   ERROR_LOGS_ENDPOINT_LIMIT,
   ERROR_LOGS_PAGE_SIZE,
@@ -732,12 +733,7 @@ export class ErrorLogsRepository {
     if (!data.resolved) {
       return { resolved: false };
     }
-    return {
-      resolved: true,
-      resolutionNote: data.resolutionNote ?? null,
-      resolvedBy: userId ?? null,
-      resolvedAt: now,
-    };
+    return errorLogResolution(data.resolutionNote, userId, now);
   }
 
   static async updateStatus(
