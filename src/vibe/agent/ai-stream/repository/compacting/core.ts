@@ -185,6 +185,44 @@ export function buildCompactingInstructions(): string {
 - Output ONLY the summary - no preamble, no meta-commentary, no section headers like "Summary:"`;
 }
 
+/**
+ * Words a summary may use within its output token limit: about 0.75 words per
+ * token, halved to leave room for reasoning, which shares the limit.
+ */
+export function summaryWordLimit(outputLimitTokens: number): number {
+  return Math.max(200, Math.floor(outputLimitTokens * 0.375));
+}
+
+/**
+ * Appends the summary's length limit to the closing instruction message (the
+ * last user message). Unchanged when the limit is unknown or the last message
+ * is not a plain-text user message.
+ */
+export function withSummaryLengthLimit(
+  messages: ModelMessage[],
+  outputLimitTokens: number | undefined,
+): ModelMessage[] {
+  const last = messages.at(-1);
+  if (
+    outputLimitTokens === undefined ||
+    !last ||
+    last.role !== "user" ||
+    typeof last.content !== "string"
+  ) {
+    return messages;
+  }
+  const words = summaryWordLimit(outputLimitTokens);
+  return [
+    ...messages.slice(0, -1),
+    {
+      ...last,
+      content: `${last.content}
+
+**Length:** at most ${String(words)} words. The output stops at ${String(outputLimitTokens)} tokens, reasoning included; a summary cut there loses the most recent part of the conversation, so stay inside the limit and spend the words on what the next turn needs.`,
+    },
+  ];
+}
+
 // "compacting-deadline" is no longer produced: the summarizer has no
 // wall-clock cap (see runCompactingLLM). Kept while pre-stream.ts still
 // matches it.
@@ -706,6 +744,14 @@ export async function runCompactingLLM(params: {
       );
     }
   }
+  // The summarizer learns its budget: without it a verbose model writes until
+  // the cap cuts it off, and the cut takes the newest history, the part the
+  // next turn needs most (prod bDB20jla 2026-12-19: DeepSeek V4.1 Flash wrote
+  // 112,482 chars into its 39,440-token budget for 500 s and was cut).
+  compactingMessages = withSummaryLengthLimit(
+    compactingMessages,
+    compactingOutputLimit,
+  );
   const summaryHolds: readonly string[] = summaryHoldId ? [summaryHoldId] : [];
   // A summary may stream longer than a hold's TTL; keep it alive meanwhile.
   const holdKeepAlive = summaryHoldId
