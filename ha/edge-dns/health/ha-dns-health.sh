@@ -42,6 +42,8 @@
 #                    Caddy upstream as reported in SERVED_BY_HEADER; empty
 #                    disables the check (old behaviour)
 #   SERVED_BY_HEADER response header carrying the upstream (default X-HA-Upstream)
+#   SHED_HEADER      probe response header by which a passing edge asks to
+#                    leave the A set while another node serves (default X-HA-Shed)
 #   DIRECT_URLS      space list "name=http://wg-ip:port" of each node's app
 #   DIRECT_SCOPE     off (default) | self | all
 #   SELF_NODE        this box's node name; empty = the node whose IP is SELF_IP
@@ -58,6 +60,7 @@ NODES="${NODES:?set NODES='s1=IP s2=IP'}"
 HEALTH_HOST="${HEALTH_HOST:-example.com}"
 HEALTH_PATH="${HEALTH_PATH:-/_ha/ready}"
 HEALTH_EXPECT="${HEALTH_EXPECT-ready}"
+SHED_HEADER="${SHED_HEADER:-X-HA-Shed}"
 ZONE_FILE="${ZONE_FILE:-/etc/powerdns/zones/$HEALTH_HOST.zone}"
 ZONE_TMPL="${ZONE_TMPL:-/zone.tmpl}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-2}"
@@ -163,6 +166,7 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
     -A "unbottled-ha-probe/1" --resolve "${HEALTH_HOST}:443:$ip"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
   curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$@" || return 1
+  note_shed "$pn" "$hdr"
   # Served-by: the response must come from THIS node's local upstream, not
   # from the peer via Caddy's fallback.
   want="$(kv_get "$SERVED_BY" "$pn")"
@@ -174,6 +178,16 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
   esac
   REASON="public served by '${got:-<no $SERVED_BY_HEADER header>}', not $pn's own app ($want)"
   return 1
+}
+
+# Shed: a passing node whose edge answers the probe with SHED_HEADER asks to
+# leave the A set while another node serves (S1's steal controller sets it
+# during sustained host CPU steal, ha/edge-lb/steal-shed.py). It stays in
+# the set when no other node is passing, so a shed never darkens the zone.
+note_shed(){ # note_shed <node> <header dump>
+  sl="$(printf '%s' "$SHED_HEADER" | tr 'A-Z' 'a-z')"
+  sv="$(tr -d '\r' < "$2" | awk -v h="$sl" '{ i = index($0, ":"); if (i && tolower(substr($0, 1, i - 1)) == h) { v = substr($0, i + 1); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v) } } END { print v }')"
+  if [ -n "$sv" ]; then printf '%s' "$sv" > "$STATE_DIR/$1.shed"; else rm -f "$STATE_DIR/$1.shed"; fi
 }
 
 getc(){ cat "$STATE_DIR/$1.$2" 2>/dev/null || echo 0; }
@@ -294,7 +308,31 @@ sweep(){ # one probe round over all nodes + render
         fi
       fi
     fi
-    member "$n" && healthy="$healthy $ip"
+  done
+  # Members that asked to be shed leave the set only while another member
+  # without a shed request stays in it.
+  serving=0
+  for n in $(node_names); do
+    member "$n" && [ ! -f "$STATE_DIR/$n.shed" ] && serving=1
+  done
+  for n in $(node_names); do
+    member "$n" || { rm -f "$STATE_DIR/$n.shedding"; continue; }
+    if [ -f "$STATE_DIR/$n.shed" ] && [ "$serving" = 1 ]; then
+      if [ ! -f "$STATE_DIR/$n.shedding" ]; then
+        : > "$STATE_DIR/$n.shedding"
+        log "node $n ($(node_ip "$n")) SHED from rotation at its edge's request ($(cat "$STATE_DIR/$n.shed")); other nodes serve"
+      fi
+      continue
+    fi
+    if [ -f "$STATE_DIR/$n.shedding" ]; then
+      rm -f "$STATE_DIR/$n.shedding"
+      if [ -f "$STATE_DIR/$n.shed" ]; then
+        log "node $n ($(node_ip "$n")) kept in rotation despite its shed request: no other node is serving"
+      else
+        log "node $n ($(node_ip "$n")) shed ended; back in rotation"
+      fi
+    fi
+    healthy="$healthy $(node_ip "$n")"
   done
   render $healthy
 }

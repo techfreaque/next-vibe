@@ -1,0 +1,14 @@
+[Unit]
+Description=Withdraw this node's edge from DNS during sustained host CPU steal
+After=network-online.target
+
+[Service]
+Type=simple
+UMask=0077
+Nice=-5
+ExecStart=/usr/bin/python3 -I @@HA_LIB_DIR@@/steal-shed.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

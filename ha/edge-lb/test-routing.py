@@ -703,6 +703,16 @@ https://:{h2_ingress} {{
             assert response.status == 503
             assert response.getheader("X-HA-Lead-Failure") == "lookup:checkout"
             assert own.calls[-1] == ("POST", lead_failure_path) and len(peer.calls) == 1
+            shed_marker = work / "shed.s2"  # the default ingress is the s2 edge
+            response, _ = request("/_ha/ready")
+            assert response.status == 200 and response.getheader("X-HA-Shed") is None, response.getheaders()
+            shed_marker.write_text("")
+            response, _ = request("/_ha/ready")
+            assert response.status == 200 and response.getheader("X-HA-Shed") == "host-cpu-steal", response.getheaders()
+            response, _ = request("/robots.txt")
+            assert response.getheader("X-HA-Shed") is None, response.getheaders()
+            shed_marker.unlink()
+            print("PASS: the steal-shed marker adds X-HA-Shed to readiness only, status unchanged.")
             own.ready = False
             response, _ = request("/_ha/ready")
             assert response.status == 503 and response.getheader("X-HA-Upstream") == local_app

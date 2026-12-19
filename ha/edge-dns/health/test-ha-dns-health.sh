@@ -28,7 +28,9 @@ curl_exit="$(sed -n 4p "$f")"; timings="$(sed -n 5p "$f")"
 [ "$code" = "000" ] && [ -z "$curl_exit" ] && curl_exit=28
 if [ -n "$hdr" ]; then
   { printf 'HTTP/2 %s\r\n' "$code"; printf 'content-type: application/json\r\n'
-    [ "$up" != "-" ] && printf 'X-Ha-Upstream: %s\r\n' "$up"; printf '\r\n'; } > "$hdr"
+    [ "$up" != "-" ] && printf 'X-Ha-Upstream: %s\r\n' "$up"
+    extra="$(sed -n 6p "$f")"; [ -n "$extra" ] && printf '%s\r\n' "$extra"
+    printf '\r\n'; } > "$hdr"
 fi
 printf '%s\n%s %s' "$body" "$code" "${timings:-0.000000 0.000000 0.000000}"
 exit "${curl_exit:-0}"
@@ -212,5 +214,26 @@ echo "   with the peer open, removal is still logged:"
 setup "$S1" DIRECT_SCOPE=off; sweeps 1
 resp "$S1" 503 next-vibe-app:3000 "unavailable"; sweeps 2
 grep -q "node s1 ($S1) REMOVED from rotation" "$W/run/log" && ok "removal logged with open peer" || bad "removal not logged with open peer"
+
+echo "== S: steal shed: a passing edge asks to leave while the peer serves"
+setup $S1; sweeps 2; expect "baseline" "$S2 $S1 "
+printf '200\nnext-vibe-app:3000\n%s\n\n\nX-HA-Shed: host-cpu-steal\n' "$good" > "$SCEN/$S1"
+sweeps 1; expect "shed s1" "$S2 "
+grep -q "node s1 (203.0.113.10) SHED from rotation at its edge's request (host-cpu-steal)" $W/run/log && ok "shed logged" || bad "shed not logged"
+sweeps 3; [ "$(grep -c 'SHED from rotation' $W/run/log)" = 1 ] && ok "shed logged once" || bad "shed logged repeatedly"
+echo "   peer fails while s1 is shed: s1 stays (never dark)"
+resp $S2 503 next-vibe-app-ha:3000 "oops"
+sweeps 2; expect "shed s1 kept when s2 is out" "$S1 "
+grep -q "kept in rotation despite its shed request" $W/run/log && ok "kept logged" || bad "kept not logged"
+resp $S2 200 next-vibe-app-ha:3000 "$good"
+sweeps 2; expect "s2 back, s1 shed again" "$S2 "
+echo "   shed ends:"
+resp $S1 200 next-vibe-app:3000 "$good"
+sweeps 1; expect "shed ended" "$S2 $S1 "
+grep -q "node s1 (203.0.113.10) shed ended; back in rotation" $W/run/log && ok "end logged" || bad "end not logged"
+echo "   a drained peer keeps the shed node:"
+printf '200\nnext-vibe-app:3000\n%s\n\n\nX-HA-Shed: host-cpu-steal\n' "$good" > "$SCEN/$S1"
+touch "$W/run/zones/drain.s2"; sweeps 1; expect "s2 drained, shed s1 serves" "$S1 "
+rm "$W/run/zones/drain.s2"
 
 echo; [ $fails = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }

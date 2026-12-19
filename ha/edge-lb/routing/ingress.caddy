@@ -220,6 +220,14 @@ route {
 	respond /_ha/replay-check 404
 	handle /_ha/ready {
 		vars edge_phase readiness
+		# Steal shed (edge-lb/steal-shed.py): under sustained host CPU steal
+		# this edge asks the DNS health daemons to drop its address while the
+		# peer serves. Readiness itself is unchanged.
+		@steal_shed file {
+			root /data/ha-drain
+			try_files /shed.{args[2]}
+		}
+		header @steal_shed >X-HA-Shed host-cpu-steal
 		reverse_proxy 127.0.0.1:19381
 	}
 	# A full browser navigation may read an explicitly staged public document

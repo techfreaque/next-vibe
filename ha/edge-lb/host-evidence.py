@@ -335,6 +335,8 @@ READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
 SMOKE_LINE = re.compile(r"\[ha-edge-smoke [^\]]+\]\s+rc=(\d+)\s+result=(\{.*\})")
 SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
 DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
+STEAL_SHED_SWITCH = re.compile(r"^steal shed (ON|OFF): ([a-z0-9-]{1,16}) (.*)vendor=([A-Za-z0-9 ._-]{1,40})$")
+STEAL_SHED_LAST = re.compile(r"\(last ([0-9]{1,3})%\)")
 DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
 HA_JOURNAL_UNITS = (
@@ -349,6 +351,7 @@ HA_JOURNAL_UNITS = (
     "ha-icmp-prune.service",
     "wg-quick@wg0.service",
     "docker.service",
+    "ha-steal-shed.service",
 )
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
@@ -1686,6 +1689,30 @@ def journal_diagnostic_receipt(entry, app_container):
                 "kernel",
             )
         return None
+
+    if unit == "ha-steal-shed.service" and ident != "systemd":
+        # steal-shed.py: one line per switch, vendor from the host's ha.env.
+        shed = STEAL_SHED_SWITCH.match(msg)
+        if not shed:
+            return None
+        state, node, vendor = shed.group(1), shed.group(2), shed.group(4)
+        steal = STEAL_SHED_LAST.search(msg)
+        details = {"haService": "steal-shed", "shedNode": node[:8]}
+        if steal:
+            details["lastStealPct"] = steal.group(1)
+        if state == "ON":
+            return (
+                "warn",
+                f"HA steal shed: edge withdrawn from DNS during {vendor[:40]} CPU steal",
+                details,
+                "ha-steal-shed.service",
+            )
+        return (
+            "warn",
+            f"HA steal shed: edge back in DNS after {vendor[:40]} CPU steal",
+            {**details, "shedEnd": "operator" if "removed by an operator" in msg else "quiet"},
+            "ha-steal-shed.service",
+        )
 
     if (unit == "ha-failover-watch.service" and ident != "systemd") or ident == "ha-failover":
         if ident == "ha-path-trace" or "[ha-path-trace " in msg:

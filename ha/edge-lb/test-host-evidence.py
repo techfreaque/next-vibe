@@ -1967,6 +1967,37 @@ class Evidence(unittest.TestCase):
         self.assertEqual(reports[1]["message"], "HA DNS health removed node from rotation")
         self.assertNotIn("203.0.113.10", json.dumps(reports))
 
+    def test_steal_shed_switches_are_vendor_warnings(self):
+        entries = [
+            {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
+             "__REALTIME_TIMESTAMP": str(101 * 1_000_000),
+             "MESSAGE": "steal shed started: node=s1 shedding=false vendor=ExampleHost"},
+            {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
+             "__REALTIME_TIMESTAMP": str(102 * 1_000_000),
+             "MESSAGE": "steal shed ON: s1 edge asks DNS to drop its address; host CPU steal >= 30% in 8 of 12 samples (last 66%); vendor=ExampleHost"},
+            {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
+             "__REALTIME_TIMESTAMP": str(110 * 1_000_000),
+             "MESSAGE": "steal shed OFF: s1 edge back in DNS; host CPU steal below 15% for 900s (last 3%); vendor=ExampleHost"},
+        ]
+        raw = "\n".join(json.dumps(e) for e in entries).encode()
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_journald(db, db, {"HA_APP_CONTAINER": "next-vibe-app"}, {"node": "s1"}, 100, 120)
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+        self.assertEqual(
+            [(r["level"], r["message"]) for r in reports],
+            [
+                ("warn", "HA steal shed: edge withdrawn from DNS during ExampleHost CPU steal"),
+                ("warn", "HA steal shed: edge back in DNS after ExampleHost CPU steal"),
+            ],
+        )
+        on = reports[0]["metadata"][0]["hostRuntimeReceipt"]
+        self.assertEqual(on, {"haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66"})
+        self.assertEqual(reports[1]["metadata"][0]["hostRuntimeReceipt"]["shedEnd"], "quiet")
+
     def test_docker_dns_row_says_whether_every_upstream_failed_the_query(self):
         def dns_line(ts, port, server, name):
             return {
