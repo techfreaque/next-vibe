@@ -64,6 +64,8 @@ import {
   isTlsCertificateFailure,
 } from "./direct-fetch";
 import {
+  type BotChallengeMarker,
+  botChallengeMarker,
   DIRECT_FIRST_DEADLINE_MS,
   DIRECT_FIRST_LEARNED_KEY_PREFIX,
   DIRECT_FIRST_LEARNED_MS,
@@ -71,7 +73,6 @@ import {
   type DirectFirstEvidence,
   isDirectBlock,
   isHostWideDirectBlock,
-  looksLikeBotChallenge,
 } from "./direct-first";
 import type { FetchWorkerEvidence } from "./fetch-worker";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
@@ -140,6 +141,11 @@ const TERMINAL_VERIFIED_TARGET_STATUSES: ReadonlySet<number> = new Set([
 const SCRAPPEY_REQUEST_COMMAND = "request.get";
 
 interface ScrapeResponseEvidence {
+  /** Which challenge marker a lane's "page" matched (verified or not), so a
+   * recovered row tells a real interstitial from a page our detector
+   * misread (prod iyXlKILosKDb3MJC 2026-12-19 12:35: browser lane verified
+   * 200, request lane read the same URL). */
+  challengeMarker?: BotChallengeMarker;
   headersMs?: number;
   bodyMs?: number;
   bodyChars?: number;
@@ -2055,6 +2061,12 @@ class FetchUrlService {
         const browser = await browserRun;
         if (browser.ok || browser.blockedByPolicy) {
           premiumCancel.abort();
+          // Same lane memory as the plain hedge below: without it every
+          // later page of this host paid the request and premium calls
+          // again (and logged both refusals) before the browser answered.
+          if (browser.ok) {
+            await this.rememberBrowserWin(url, urlKey, first.result);
+          }
           return { ...browser, scraperAttempts: ordered() };
         }
         const late = await premiumRun;
@@ -2114,26 +2126,7 @@ class FetchUrlService {
       return this.policyBlocked();
     }
     if (browser.ok) {
-      // Only a denial from this URL establishes a reason to prefer the
-      // browser. A scraper-side error can recover on the next request.
-      if (
-        !request.ok &&
-        request.solutionVerified === true &&
-        request.failureStage === "target-status" &&
-        request.targetUrlEvidence?.reportedRelation === "same-url" &&
-        (request.targetStatusCode === 401 || request.targetStatusCode === 403)
-      ) {
-        await this.rememberBrowserOnlyUrl(urlKey);
-      }
-      // The supplier says request mode cannot pass this site's anti-bot
-      // challenge: the host's other pages skip the request call.
-      if (
-        !request.ok &&
-        request.solutionVerified !== true &&
-        request.supplierError?.reportsUnsolvedChallenge === true
-      ) {
-        await this.rememberBrowserHost(url);
-      }
+      await this.rememberBrowserWin(url, urlKey, request);
       return { ...browser, scraperAttempts: ordered() };
     }
     if (request.ok) {
@@ -2147,6 +2140,36 @@ class FetchUrlService {
       scraperAttempts: ordered(),
       ...(directRun && { directStandIn: await directRun }),
     };
+  }
+
+  /** What a browser win over a failed request lane teaches for later
+   * fetches. Every hedge path that ends on the browser lane records it. */
+  private async rememberBrowserWin(
+    url: string,
+    urlKey: string,
+    request: FetchResult<ScrappeyResponse>,
+  ): Promise<void> {
+    if (request.ok) {
+      return;
+    }
+    // Only a denial from this URL establishes a reason to prefer the
+    // browser. A scraper-side error can recover on the next request.
+    if (
+      request.solutionVerified === true &&
+      request.failureStage === "target-status" &&
+      request.targetUrlEvidence?.reportedRelation === "same-url" &&
+      (request.targetStatusCode === 401 || request.targetStatusCode === 403)
+    ) {
+      await this.rememberBrowserOnlyUrl(urlKey);
+    }
+    // The supplier says request mode cannot pass this site's anti-bot
+    // challenge: the host's other pages skip the request call.
+    if (
+      request.solutionVerified !== true &&
+      request.supplierError?.reportsUnsolvedChallenge === true
+    ) {
+      await this.rememberBrowserHost(url);
+    }
   }
 
   /** The premium attempt got the page, a policy block, or the site's own
@@ -2369,6 +2392,8 @@ class FetchUrlService {
       proxyErrorCode: result.proxyErrorCode,
       proxyReportedElapsedMs: result.proxyReportedElapsedMs,
       supplierAntibotProvider: result.supplierAntibotProvider,
+      ...(!result.ok &&
+        result.challengeMarker && { challengeMarker: result.challengeMarker }),
       solutionVerified: result.solutionVerified,
       upstreamStatus: result.upstreamStatus,
       targetStatusCode: result.targetStatusCode,
@@ -2744,9 +2769,12 @@ class FetchUrlService {
         };
       }
 
-      if (looksLikeBotChallenge(page.solution.response)) {
+      const challengeMarker = botChallengeMarker(page.solution.response);
+      if (challengeMarker) {
         return {
           ...failure,
+          challengeMarker,
+          bodyChars: page.solution.response.length,
           ok: false,
           error: SCRAPER_BROWSER_CHALLENGE_ERROR,
           failureStage: "proxy-result",
@@ -3202,6 +3230,9 @@ export class FetchUrlContentRepository {
         htmlConversionDetail: result.htmlConversionDetail,
         proxyPageIssues: result.proxyPageIssues,
         invalidTargetStatusShape: result.invalidTargetStatusShape,
+        ...(result.challengeMarker && {
+          challengeMarker: result.challengeMarker,
+        }),
         targetStatusCode: result.targetStatusCode,
         solutionVerified: result.solutionVerified,
         deadlineFired: result.deadlineFired,
@@ -3378,22 +3409,32 @@ export class FetchUrlContentRepository {
         );
       }
 
-      if (
-        phases.length === 0 &&
-        failureStage === "direct-fetch" &&
+      const robotsSilent =
         result.directLane?.outcome === "deadline" &&
         result.directLane.phase === "robots-request" &&
         result.directLane.robotsHeadersReceived === 0 &&
-        result.directLane.robotsUrlChecks?.lastDnsOutcome === "resolved" &&
-        (result.directLane.peerDirectHeadersDuringRobots ?? 0) > 0
+        result.directLane.robotsUrlChecks?.lastDnsOutcome === "resolved";
+      if (
+        robotsSilent &&
+        ((phases.length === 0 &&
+          failureStage === "direct-fetch" &&
+          (result.directLane?.peerDirectHeadersDuringRobots ?? 0) > 0) ||
+          (phases.some((attempt) => attempt.cancelledByHedge !== true) &&
+            scraperFailuresExplainedBySiteOutage(phases)))
       ) {
         // The site's server sent nothing for robots.txt until the deadline,
         // while other sites answered this process in the same window: our
         // network worked, the site did not answer (prod SEaaXprUZFxMoU8p: a
         // host silent for 25 s, also from outside). RFC 9309 treats an
         // unreachable robots.txt as a full disallow, so no lane could have
-        // read the page. A silent robots.txt with no other traffic to compare
-        // keeps the error.
+        // read the page. The other comparison is Scrappey's network: every
+        // scraper lane also got no answer before its deadline (or a target
+        // network failure), so two separate networks reached nothing (prod
+        // yM6fG744NllD3z5M 2026-12-19 12:36: libgen.is, DNS resolved, robots
+        // silent 25 s, browser lane silent 50 s, request lane 25 s; a curl
+        // from outside timed out connecting too). A silent robots.txt with no
+        // other traffic to compare, or next to a supplier error, keeps the
+        // error.
         logger.info("[Fetch URL] Site returned a refusal", {
           ...evidence,
           failureStage: "target-network",
@@ -3570,6 +3611,9 @@ export class FetchUrlContentRepository {
         targetStatusCode: attempt.targetStatusCode,
         solutionVerified: attempt.solutionVerified,
         proxyErrorCode: attempt.proxyErrorCode,
+        ...(attempt.challengeMarker && {
+          challengeMarker: attempt.challengeMarker,
+        }),
         proxyBodyStatus: attempt.proxyBodyStatus,
         proxyBodyRead: attempt.proxyBodyRead,
         proxyReportedElapsedMs: attempt.proxyReportedElapsedMs,

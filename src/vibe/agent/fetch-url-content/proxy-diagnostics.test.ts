@@ -524,6 +524,99 @@ it.each([
 });
 
 it.each([
+  {
+    name: "both scraper lanes got no answer either",
+    request: { failureStage: "proxy-headers" as const, deadlineFired: true },
+    refusal: true,
+  },
+  {
+    name: "the request lane got a supplier error",
+    request: {
+      failureStage: "proxy-status" as const,
+      deadlineFired: false,
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0031",
+    },
+    refusal: false,
+  },
+])(
+  "a robots.txt silent to our lane after scraper lanes ran: site unreachable when $name (prod yM6fG744NllD3z5M libgen 12:36)",
+  async ({ request, refusal }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const attempt = {
+      ok: false,
+      startedAt: "2026-12-19T12:36:07.228Z",
+      elapsedMs: 50_000,
+      deadlineMs: 50_000,
+      error: "Scrappey request timed out",
+    };
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Scrappey request timed out",
+      failureStage: request.failureStage,
+      isTimeout: true,
+      scraperAttempts: [
+        {
+          ...attempt,
+          mode: "browser",
+          failureStage: "proxy-headers",
+          deadlineFired: true,
+        },
+        { ...attempt, mode: "request", elapsedMs: 25_002, ...request },
+      ],
+      directLane: {
+        outcome: "deadline",
+        phase: "robots-request",
+        elapsedMs: 25_001,
+        deadlineMs: 25_000,
+        robotsRequestsStarted: 1,
+        robotsHeadersReceived: 0,
+        robotsUrlChecks: { started: 1, completed: 1, lastDnsOutcome: "resolved" },
+        peerDirectHeadersDuringRobots: 0,
+      },
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        "https://unreachable.example/book",
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (refusal) {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { message: t("get.errors.target.network.timeout") },
+        });
+        expect(error).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          "[Fetch URL] Site returned a refusal",
+          expect.objectContaining({
+            failureStage: "target-network",
+            failureKind: "robots-no-response",
+          }),
+        );
+      } else {
+        // A supplier error is ours: the error row stays.
+        expect(error).toHaveBeenCalledWith("Fetch URL error", expect.anything());
+      }
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+    }
+  },
+);
+
+it.each([
   { peers: 3, refusal: true },
   { peers: 0, refusal: false },
 ])(
@@ -3016,6 +3109,8 @@ describe("Scrappey proxy failures", () => {
           targetStatusCode: 200,
           recovered: true,
           recoveredBy: "direct",
+          // Names the marker, so a misread real page shows in the row.
+          challengeMarker: "interstitial-title",
         }),
       );
     } finally {
@@ -4015,6 +4110,56 @@ describe("Quiet browser hedge", () => {
     } finally {
       info.mockRestore();
       scrape.mockRestore();
+      list.mockRestore();
+      restore();
+    }
+  });
+
+  it("remembers a challenge host when the browser answers before the premium retry (prod 01WZYSiY_a6BbeGc consolemods 13:19)", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const host = `premium-slow-${crypto.randomUUID()}.test`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    let requestCalls = 0;
+    const unsolved = async (): Promise<Response> => {
+      requestCalls += 1;
+      // The premium retry answers after the browser lane did.
+      if (requestCalls > 1) {
+        await Bun.sleep(150);
+      }
+      return Response.json(
+        {
+          data: "error",
+          error:
+            "Cloudflare was not solved on requestType request, cookies invalid, solve again: CODE-0004",
+          solution: { verified: false },
+        },
+        { status: 500 },
+      );
+    };
+    const solvedBrowser = async (): Promise<Response> => {
+      await Bun.sleep(40);
+      return Response.json({
+        data: "success",
+        solution: {
+          statusCode: 200,
+          verified: true,
+          response: "<main>Challenge-protected forum page</main>",
+        },
+      });
+    };
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fixture = laneFetch(unsolved, solvedBrowser, seen);
+    try {
+      const first = await service.fetchUrl(`https://${host}/first`, fixture);
+      expect(first).toMatchObject({ ok: true, laneMemory: "none" });
+      expect(seen).toEqual(["browser", "request", "request"]);
+
+      const second = await service.fetchUrl(`https://${host}/second`, fixture);
+      expect(second).toMatchObject({ ok: true, laneMemory: "browser-host" });
+      expect(seen).toEqual(["browser", "request", "request", "browser"]);
+    } finally {
       list.mockRestore();
       restore();
     }
