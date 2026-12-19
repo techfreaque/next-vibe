@@ -902,6 +902,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         recoveredByReload: null,
         recoveryEvidence: "not-observed",
         reloadObservationReason: observationReason,
+        reloadTimerOutcome: reloadTimerOutcome(previous),
         observedNavigationType: navigationType,
         sinceFailureMs: Date.now() - previous.at,
         reloadRequestedAt: previous.reloadRequestedAt,
@@ -1041,6 +1042,52 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   } else {
     addWindowListener("load", onLoaded, { once: true });
   }
+}
+
+/**
+ * The reload timer ran but the tab was offline or hidden. Stored so the next
+ * document can tell a deferred reload from a document that was frozen or
+ * replaced before its reload timer ever ran (prod mcX2W3v6NqI7ghpt 12-19:
+ * iOS Brave, visible and online at the failure, no reload request, no
+ * pagehide report, next document 19 s later on another path).
+ */
+function markReloadDeferred(
+  logger: EndpointLogger,
+  record: ChunkReloadRecord,
+  reason: "hidden" | "offline",
+): void {
+  const stored = readRecord(logger);
+  if (stored?.at !== record.at || stored.reported) {
+    return;
+  }
+  const report = parseStoredReport(stored);
+  if (typeof report["reloadDeferredAfterMs"] === "number") {
+    return;
+  }
+  const merged: ChunkReloadRecord = {
+    ...stored,
+    report: JSON.stringify({
+      ...report,
+      reloadDeferredReason: reason,
+      reloadDeferredAfterMs: Math.max(0, Date.now() - record.at),
+    }),
+  };
+  setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(merged), logger);
+  if (pendingReload?.at === record.at) {
+    Object.assign(pendingReload, merged);
+  }
+}
+
+/** What the failed document's reload timer did, as far as the record shows. */
+function reloadTimerOutcome(
+  record: ChunkReloadRecord,
+): "requested" | "deferred" | "never-ran" {
+  if (record.reloadRequestedAt !== null) {
+    return "requested";
+  }
+  return typeof parseStoredReport(record)["reloadDeferredAfterMs"] === "number"
+    ? "deferred"
+    : "never-ran";
 }
 
 /**
@@ -1682,6 +1729,11 @@ export function handleChunkLoadFailure(
       // or turns into a delayed non-reload navigation on mobile browsers (prod
       // i5c9gjjj6JmPi7rh, ViM8aiSxAFAeDp64). Wait for the browser to return
       // online and visible before reloading.
+      markReloadDeferred(
+        logger,
+        record,
+        getVisibilityState() === "hidden" ? "hidden" : "offline",
+      );
       return;
     }
     stopWatchingTriggers();

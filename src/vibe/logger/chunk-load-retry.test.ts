@@ -135,6 +135,36 @@ describe("chunk load retry", () => {
     }
   });
 
+  it("treats a WebKit chunk failure without any timing entry as never sent (prod mcX2W3v6NqI7ghpt)", async () => {
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "error",
+      responseStatus: null,
+      responseSource: null,
+      resourceOrigin: "same-origin",
+      resourceFailureKind: "no-resource-timing",
+      resourceTimingCandidateCount: 0,
+      otherResourceTimingsPresent: true,
+    });
+    try {
+      const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
+      const waitForTransport = mock(async () => undefined);
+      const waitForReachable = mock(async () => undefined);
+      const ensure = withChunkLoadRetry(flaky.ensureChunk, {
+        ...readyEnvironment(),
+        waitForTransport,
+        waitForReachable,
+      });
+      await expect(ensure(111787)).resolves.toBeUndefined();
+      // Backoff before the retry, then one more load once the network answers.
+      expect(waitForTransport).toHaveBeenCalledWith(expect.any(Number), true);
+      expect(waitForReachable).toHaveBeenCalledTimes(1);
+      expect(flaky.calls()).toBe(3);
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
   it("rejects with the second failure and records it when the retry also fails", async () => {
     const second = chunkError("error");
     const flaky = flakyEnsureChunk([chunkError("error"), second]);

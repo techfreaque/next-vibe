@@ -65,6 +65,27 @@ export function bustChunkUrl(url: string, at: number): string {
   return `${url}${url.includes("?") ? "&" : "?"}${CHUNK_RETRY_BUST_PARAM}=${at.toString(36)}`;
 }
 
+/**
+ * The failed script never left the browser. Chromium publishes a status-0
+ * entry without a request start ("never-sent"). WebKit publishes no entry at
+ * all for a load that got no response while it keeps entries for every other
+ * asset (prod mcX2W3v6NqI7ghpt 12-19: iOS Brave, chunk failed 155 ms in,
+ * retry started the same millisecond and failed 119 ms later, no entry for
+ * either load, other timings present).
+ */
+function neverLeftBrowser(
+  diagnostics: ReturnType<typeof chunkLoadDiagnostics>,
+): boolean {
+  return (
+    diagnostics.responseSource === "never-sent" ||
+    (diagnostics.chunkFailKind === "error" &&
+      diagnostics.resourceOrigin === "same-origin" &&
+      diagnostics.resourceFailureKind === "no-resource-timing" &&
+      diagnostics.resourceTimingCandidateCount === 0 &&
+      diagnostics.otherResourceTimingsPresent === true)
+  );
+}
+
 export interface ChunkRetryEnvironment {
   isReady: () => boolean;
   getVisibility?: () => DocumentVisibilityState;
@@ -348,7 +369,7 @@ export function withChunkLoadRetry(
         if (environment.waitForTransport) {
           await environment.waitForTransport(
             failedAt,
-            diagnostics.responseSource === "never-sent" || browserInterrupted,
+            neverLeftBrowser(diagnostics) || browserInterrupted,
           );
         }
         await waitUntilReady(environment);
@@ -384,8 +405,7 @@ export function withChunkLoadRetry(
             environment.waitForReachable &&
             retryError instanceof Error &&
             retryableChunkPath(retryError, false) === path &&
-            chunkLoadDiagnostics(retryError.message).responseSource ===
-              "never-sent"
+            neverLeftBrowser(chunkLoadDiagnostics(retryError.message))
           ) {
             await environment.waitForReachable(Date.now());
             await waitUntilReady(environment);

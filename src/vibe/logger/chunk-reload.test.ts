@@ -1191,6 +1191,7 @@ describe("handleChunkLoadFailure", () => {
             chunkId: "4521",
             recoveryEvidence: "not-observed",
             reloadObservationReason: "route-changed",
+            reloadTimerOutcome: "requested",
             documentEdgeRequestId: firstRequestId,
             outcomeDocumentEdgeRequestId: outcomeRequestId,
             outcomeDocumentReferrerMatchesFailurePath: false,
@@ -1212,6 +1213,70 @@ describe("handleChunkLoadFailure", () => {
         Reflect.deleteProperty(globalThis, "PerformanceNavigationTiming");
       }
       now.mockRestore();
+    }
+  });
+
+  it("tells a deferred reload from a document replaced before its reload timer ran (prod mcX2W3v6NqI7ghpt)", async () => {
+    const onlineDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    let online = true;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+    const now = spyOn(Date, "now").mockReturnValue(
+      Math.floor(performance.timeOrigin) - 1_000,
+    );
+    try {
+      for (const scenario of ["never-ran", "deferred"] as const) {
+        const calls: LoggedCall[] = [];
+        const logger = createCapturingLogger(calls);
+        pagePath = "/en-US/story";
+        online = scenario !== "deferred";
+        handleChunkLoadFailure(logger, {
+          source: "route-error",
+          error: chunkError(),
+        });
+        if (scenario === "deferred") {
+          // The timer runs while the tab is offline: no reload yet.
+          await waitForReload();
+          expect(reloads).toBe(0);
+        }
+        // The document ends without a pagehide; the next one opens another path.
+        resetChunkReloadForTests();
+        pagePath = "/en-US/threads/private/new";
+        observeChunkReloadOutcome(logger);
+        expect(calls).toMatchObject([
+          {
+            level: "error",
+            message: "[chunk] Load failed, reload outcome not observed",
+            context: {
+              reloadObservationReason: "route-changed",
+              reloadTimerOutcome: scenario,
+              reloadRequestedAt: null,
+              ...(scenario === "deferred"
+                ? { reloadDeferredReason: "offline" }
+                : {}),
+            },
+          },
+        ]);
+        session = new FakeSessionStorage();
+        Object.defineProperty(globalThis, "sessionStorage", {
+          value: session,
+          configurable: true,
+          writable: true,
+        });
+        resetChunkReloadForTests();
+      }
+    } finally {
+      now.mockRestore();
+      if (onlineDescriptor) {
+        Object.defineProperty(navigator, "onLine", onlineDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "onLine");
+      }
     }
   });
 
