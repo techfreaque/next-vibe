@@ -54,6 +54,22 @@ describe("parseMail", () => {
     expect(attachment?.content.toString("utf8")).toBe("%PDF-1.4 fixture");
   });
 
+  it("transfers a copy and leaves the caller's pooled Buffer intact", async () => {
+    // A pooled slice: other Buffers share its ArrayBuffer.
+    const pool = Buffer.alloc(raw.length + 32, 0x2a);
+    raw.copy(pool, 16);
+    const slice = pool.subarray(16, 16 + raw.length);
+    const mail = await parseMail(slice);
+    expect(mail.subject).toBe("Grüße");
+    expect(slice.byteLength).toBe(raw.length);
+    expect(slice.equals(raw)).toBe(true);
+    expect(pool[0]).toBe(0x2a);
+    expect(pool[pool.length - 1]).toBe(0x2a);
+    expect(mail.attachments[0]?.content.toString("utf8")).toBe(
+      "%PDF-1.4 fixture",
+    );
+  });
+
   it("serves concurrent parses by id and accepts strings", async () => {
     const results = await Promise.all(
       ["one", "two", "three"].map((subject) =>

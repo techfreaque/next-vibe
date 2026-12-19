@@ -27,6 +27,21 @@ function cloneableMail(mail: ParsedMail): ParsedMail {
   return { ...mail, attachments: mail.attachments.map(cloneableAttachment) };
 }
 
+/**
+ * Give each attachment's bytes an ArrayBuffer of their own (copied here, off
+ * the main thread) so the reply transfers them instead of the main thread
+ * deserializing a copy. A pooled Buffer's ArrayBuffer cannot be transferred.
+ */
+function transferableAttachments(mail: ParsedMail): ArrayBuffer[] {
+  return mail.attachments.map((attachment) => {
+    const content: Uint8Array = attachment.content;
+    const own = new ArrayBuffer(content.byteLength);
+    new Uint8Array(own).set(content);
+    attachment.content = Buffer.from(own);
+    return own;
+  });
+}
+
 async function handle(request: MailParseRequest): Promise<MailParseReply> {
   if (request.kind === "warm") {
     return { id: request.id, kind: "warm" };
@@ -50,8 +65,10 @@ async function handle(request: MailParseRequest): Promise<MailParseReply> {
 }
 
 function post(reply: MailParseReply): void {
+  const transfer =
+    reply.kind === "mail" ? transferableAttachments(reply.mail) : [];
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
-  parentPort?.postMessage(reply);
+  parentPort?.postMessage(reply, transfer);
 }
 
 parentPort?.on("message", (request: MailParseRequest) => {

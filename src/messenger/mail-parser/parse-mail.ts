@@ -88,7 +88,10 @@ function startWorker(): Worker {
   return worker;
 }
 
-function send(request: MailParseRequest): Promise<MailParseReply> {
+function send(
+  request: MailParseRequest,
+  transfer: ArrayBuffer[] = [],
+): Promise<MailParseReply> {
   let worker: Worker;
   try {
     worker = state.worker ??= startWorker();
@@ -104,7 +107,7 @@ function send(request: MailParseRequest): Promise<MailParseReply> {
     worker.ref();
     try {
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads Worker.
-      worker.postMessage(request);
+      worker.postMessage(request, transfer);
     } catch (error) {
       state.pending.delete(request.id);
       reject(
@@ -114,6 +117,13 @@ function send(request: MailParseRequest): Promise<MailParseReply> {
       );
     }
   });
+}
+
+/** A copy of the bytes in an ArrayBuffer of their own (transferable). */
+function ownBuffer(bytes: Uint8Array): ArrayBuffer {
+  const own = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(own).set(bytes);
+  return own;
 }
 
 /** Structured clone turns each attachment Buffer into a plain Uint8Array. */
@@ -140,13 +150,20 @@ export async function parseMail(
 ): Promise<ParsedMail> {
   const endPhase = RunningTaskRegistry.beginPhase("mail-parse:worker");
   try {
-    const reply = await send({
-      id: state.nextId++,
-      kind: "parse",
-      // Copy: the caller keeps its Buffer, which may be a pooled slice.
-      raw: typeof raw === "string" ? raw : new Uint8Array(raw),
-      options,
-    });
+    // Copy once into an ArrayBuffer of its own (the caller keeps its Buffer,
+    // which may be a pooled slice) and transfer it: a structured clone copied
+    // the whole mail again on this thread (prod [EventLoop] 5UNrcYvC 12-19
+    // 03:33: 102 ms stall in support-tickets-mail-sync on the raw copy).
+    const bytes = typeof raw === "string" ? undefined : ownBuffer(raw);
+    const reply = await send(
+      {
+        id: state.nextId++,
+        kind: "parse",
+        raw: bytes ? new Uint8Array(bytes) : raw,
+        options,
+      },
+      bytes ? [bytes] : [],
+    );
     if (reply.kind === "mail") {
       return rehydrate(reply.mail);
     }
