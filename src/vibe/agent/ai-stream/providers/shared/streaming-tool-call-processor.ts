@@ -1401,6 +1401,26 @@ export async function processStreamingResponseWithToolCalls(
               const canRetryEmpty =
                 retryAllowed &&
                 (!outputStreamed || retryEmptyStream?.replaceVisible === true);
+              // Why a cut stream was not re-sent, or why the re-send did not
+              // take over. Prod 2026-12-19 t7VBNRDnrryYMjiu: an UncensoredLM
+              // reply stopped after 1,081 chars with no retry and no reason
+              // on record.
+              const retryBlockedBy = canRetryEmpty
+                ? null
+                : retryEmptyStream === undefined
+                  ? "no-retry-transport"
+                  : retriedEmptyStream
+                    ? "attempt-already-retried"
+                    : retryEmptyStream.signal?.aborted
+                      ? "request-aborted"
+                      : recoveredTextOnly
+                        ? "text-recovered"
+                        : upstreamErrorReceived
+                          ? "error-event-received"
+                          : hasDetectedToolCalls
+                            ? "tool-markup-detected"
+                            : "cannot-replace-forwarded-output";
+              let retryFailure: Record<string, LoggerMetadata> | null = null;
               const closedAt = performance.now();
               const buildIncompleteEvidence = (
                 recovered: boolean,
@@ -1418,6 +1438,8 @@ export async function processStreamingResponseWithToolCalls(
                 upstreamReason,
                 recovered,
                 ...(retrying !== undefined ? { retrying } : {}),
+                retryBlockedBy,
+                ...(retryFailure ? { retryFailure } : {}),
                 accumulatedChars: accumulatedContent.length,
                 forwardedChars: forwardedUpTo,
                 toolMarkupDetected: hasDetectedToolCalls,
@@ -1462,9 +1484,17 @@ export async function processStreamingResponseWithToolCalls(
               });
               if (canRetryEmpty) {
                 retriedEmptyStream = true;
+                const retryStartedAt = performance.now();
                 const retryResponse = await retryEmptyStream
                   .resend()
-                  .catch(() => null);
+                  .catch((error: Error) => {
+                    retryFailure = {
+                      stage: "open",
+                      errorName: error.name,
+                      errorMessage: error.message.slice(0, 200),
+                    };
+                    return null;
+                  });
                 if (cancelled) {
                   void retryResponse?.body?.cancel().catch(() => undefined);
                   return;
@@ -1520,7 +1550,20 @@ export async function processStreamingResponseWithToolCalls(
                   continue;
                 }
                 if (retryResponse) {
+                  retryFailure = {
+                    stage: "response",
+                    status: retryResponse.status,
+                    contentType:
+                      retryResponse.headers.get("content-type")?.slice(0, 60) ??
+                      null,
+                    hasBody: retryResponse.body !== null,
+                  };
                   void retryResponse.body?.cancel().catch(() => undefined);
+                }
+                if (retryFailure) {
+                  retryFailure.retryOpenMs = Math.round(
+                    performance.now() - retryStartedAt,
+                  );
                 }
               }
               const signalIncomplete =

@@ -152,6 +152,64 @@ it("keeps an empty attempt unrecovered when its replacement sends partial text a
   );
 });
 
+it("records why a cut answer was not replaced: the re-send failed to open, or nothing may replace it", async () => {
+  // Prod 2026-12-19 t7VBNRDnrryYMjiu: an UncensoredLM reply stopped after
+  // 1,081 chars, unreplaced, and no row said why.
+  const cut = (): Response =>
+    new Response(
+      'data: {"choices":[{"index":0,"delta":{"content":"Partial answer"}}]}\n\n',
+      { headers: { "content-type": "text/event-stream" } },
+    );
+  const failedLogger = createEndpointLogger(false, defaultLocale);
+  const failedError = mock(() => undefined);
+  failedLogger.error = failedError;
+  const failed = await processStreamingResponseWithToolCalls(
+    cut(),
+    failedLogger,
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    {
+      replaceVisible: true,
+      resend: async () => new Response("busy", { status: 503 }),
+    },
+  );
+  expect(await failed.text()).toContain("upstream_incomplete_stream");
+  expect(failedError).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream ended before the completion event",
+    expect.objectContaining({
+      retrying: true,
+      retryBlockedBy: null,
+      retryFailure: expect.objectContaining({ stage: "response", status: 503 }),
+    }),
+  );
+
+  const blockedLogger = createEndpointLogger(false, defaultLocale);
+  const blockedError = mock(() => undefined);
+  blockedLogger.error = blockedError;
+  const blocked = await processStreamingResponseWithToolCalls(
+    cut(),
+    blockedLogger,
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    { resend: async () => cut() },
+  );
+  expect(await blocked.text()).toContain("upstream_incomplete_stream");
+  expect(blockedError).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream ended before the completion event",
+    expect.objectContaining({
+      retryBlockedBy: "cannot-replace-forwarded-output",
+    }),
+  );
+});
+
 /** Builds an upstream SSE body from content pieces + a finish reason. */
 function upstream(
   pieces: readonly string[],
