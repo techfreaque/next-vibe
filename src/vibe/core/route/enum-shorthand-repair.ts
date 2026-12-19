@@ -107,12 +107,18 @@ export function repairEnumShorthands(
   let current = data;
   const repaired: string[] = [];
   for (const issue of parsed.error.issues) {
-    if (issue.code !== "invalid_value") {
-      continue;
-    }
-    const allowed = issue.values.filter(
-      (v): v is string => typeof v === "string",
-    );
+    // A discriminated union's tag fails as invalid_union with its options
+    // (prod 2026-12-19 Rl1CSyif: qwen4 sent favorite-update modelSelection
+    // { selectionType: "manual" } for "enums.selectionType.manual").
+    const values =
+      issue.code === "invalid_value"
+        ? issue.values
+        : issue.code === "invalid_union" &&
+            "options" in issue &&
+            issue.discriminator !== undefined
+          ? (issue.options ?? [])
+          : [];
+    const allowed = values.filter((v): v is string => typeof v === "string");
     const sent = getAtPath(current, issue.path);
     if (typeof sent !== "string" || allowed.length === 0) {
       continue;

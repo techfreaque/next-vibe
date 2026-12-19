@@ -62,4 +62,24 @@ describe("repairEnumShorthands", () => {
       repaired: [],
     });
   });
+
+  it("rewrites a discriminated union's shorthand tag", () => {
+    // prod 2026-12-19 Rl1CSyif: favorite-update modelSelection
+    // { selectionType: "manual" }.
+    const selection = z.object({
+      modelSelection: z.discriminatedUnion("selectionType", [
+        z.object({
+          selectionType: z.literal("enums.selectionType.manual"),
+          manualModelId: z.string(),
+        }),
+        z.object({ selectionType: z.literal("enums.selectionType.filters") }),
+      ]),
+    });
+    const result = repairEnumShorthands(
+      { modelSelection: { selectionType: "manual", manualModelId: "m1" } },
+      selection,
+    );
+    expect(result.repaired).toEqual(["modelSelection.selectionType"]);
+    expect(selection.safeParse(result.data).success).toBe(true);
+  });
 });
