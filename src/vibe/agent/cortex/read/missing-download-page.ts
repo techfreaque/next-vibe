@@ -26,20 +26,48 @@ const MAX_LISTED_FILES = 200;
  * /documents file in a Cortex that holds no files, and the click showed raw
  * JSON). A same-origin navigation that carries a referer (a page of ours
  * that links without noreferrer) stays a warning: that link is ours.
+ *
+ * One referer is chat text too: a single chat thread page. "Save link as"
+ * and other download navigations from the chat keep the referer even on a
+ * noreferrer link and arrive with Sec-Fetch-Dest empty (prod 9dvMLuD3 again
+ * 2026-12-19 12:58, Chrome: an incognito answer by a user created 19 min
+ * earlier with an empty Cortex, referer the incognito thread).
  */
 export function isDirectDownloadNavigation(request: Request): boolean {
   if (request.method !== "GET") {
     return false;
   }
   const fetchSite = request.headers.get("sec-fetch-site");
+  if (request.headers.get("sec-fetch-mode") !== "navigate") {
+    return false;
+  }
+  const referer = request.headers.get("referer");
+  if (referer !== null) {
+    const dest = request.headers.get("sec-fetch-dest");
+    return (
+      fetchSite === "same-origin" &&
+      (dest === "document" || dest === "empty") &&
+      // Same-origin: the browser vouches that the referer page is ours.
+      isChatThreadPage(referer)
+    );
+  }
   return (
-    request.headers.get("sec-fetch-mode") === "navigate" &&
     request.headers.get("sec-fetch-dest") === "document" &&
     request.headers.get("sec-fetch-user") === "?1" &&
     (fetchSite === "none" ||
       fetchSite === "cross-site" ||
-      fetchSite === "same-origin") &&
-    request.headers.get("referer") === null
+      fetchSite === "same-origin")
+  );
+}
+
+/** One chat thread of ours: /<locale>/threads/<folder>/<threadId>. */
+function isChatThreadPage(referer: string): boolean {
+  const page = URL.parse(referer);
+  return (
+    page !== null &&
+    /^\/[a-z]{2}-[A-Z]{2,6}\/threads\/[^/]+\/[0-9a-f-]{36}\/?$/.test(
+      page.pathname,
+    )
   );
 }
 

@@ -132,6 +132,52 @@ describe("Cortex download link opened by hand for a missing file", () => {
         navigation({ referer: "https://unbottled.ai/en-GLOBAL/threads" }),
       ),
     ).toBe(false);
+    // "Save link as" on a link in one chat thread: referer kept, download
+    // destination (prod 9dvMLuD3ElzgPax2 2026-12-19).
+    const thread =
+      "https://unbottled.ai/en-GLOBAL/threads/incognito/950afcf2-9f7a-4f82-83b2-a22f5917f0f6";
+    expect(
+      isDirectDownloadNavigation(
+        navigation({
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-dest": "empty",
+          "sec-fetch-user": null,
+          referer: thread,
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isDirectDownloadNavigation(
+        navigation({ "sec-fetch-site": "same-origin", referer: thread }),
+      ),
+    ).toBe(true);
+    // Another site's page with a thread-like path, or our Cortex app page.
+    expect(
+      isDirectDownloadNavigation(
+        navigation({
+          "sec-fetch-site": "cross-site",
+          referer: thread.replace("unbottled.ai", "example.com"),
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isDirectDownloadNavigation(
+        navigation({
+          "sec-fetch-site": "same-origin",
+          referer: "https://unbottled.ai/en-GLOBAL/cortex",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isDirectDownloadNavigation(
+        navigation({
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-dest": "empty",
+          referer: thread,
+        }),
+      ),
+    ).toBe(false);
     expect(
       isDirectDownloadNavigation(navigation({ "sec-fetch-site": "same-site" })),
     ).toBe(false);
