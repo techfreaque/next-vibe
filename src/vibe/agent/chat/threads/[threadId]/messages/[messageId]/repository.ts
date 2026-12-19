@@ -653,7 +653,7 @@ export class MessageRepository {
           .select({ streamingRunId: chatThreads.streamingRunId })
           .from(chatThreads)
           .where(eq(chatThreads.id, thread.id))
-          .for("update");
+          .for("no key update");
         const [message] = await tx
           .select(CHAT_MESSAGE_COLUMNS)
           .from(chatMessages)
