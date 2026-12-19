@@ -258,8 +258,7 @@ export function resolveSttRoutes(
       ? selection.manualModelId
       : undefined;
   const pool = filterSttModels(selection, user, availability);
-  // filterRoleModels falls through to the filter ranges when the chosen model
-  // has no configured route; that is another model, never the chosen one.
+  // A MANUAL pick yields only its own routes: never another model.
   const candidates = manualId
     ? pool.filter((model) => model.id === manualId)
     : pool;

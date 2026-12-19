@@ -19,8 +19,11 @@ import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { ArrowUp } from "next-vibe/ui/components/icons/ArrowUp";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Ear } from "next-vibe/ui/components/icons/Ear";
 import { Filter } from "next-vibe/ui/components/icons/Filter";
+import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
 import { Search } from "next-vibe/ui/components/icons/Search";
+import { Video } from "next-vibe/ui/components/icons/Video";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import {
@@ -129,7 +132,13 @@ import type {
   FiltersModelSelection,
 } from "../selection";
 import { ModelCreditDisplay } from "./model-credit-display";
-import { lookupModelById, unavailableManualPickName } from "./model-lookup";
+import {
+  lookupModelById,
+  modelIdMatchesRole,
+  resolveManualPick,
+  unservableManualPick,
+  type UnservablePickReason,
+} from "./model-lookup";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import {
   CONTENT_GROUP_ORDER,
@@ -170,28 +179,7 @@ function modelMatchesRoleLocal(
   m: AnyModelOptionWithVision,
   role: ModelRole,
 ): boolean {
-  switch (role) {
-    case "image-gen":
-      return Object.values(ImageGenModelId).some((v) => v === m.id);
-    case "video-gen":
-      return Object.values(VideoGenModelId).some((v) => v === m.id);
-    case "audio-gen":
-      return Object.values(MusicGenModelId).some((v) => v === m.id);
-    case "tts":
-      return Object.values(TtsModelId).some((v) => v === m.id);
-    case "stt":
-      return Object.values(SttModelId).some((v) => v === m.id);
-    case "llm":
-      return Object.values(ChatModelId).some((v) => v === m.id);
-    case "image-vision":
-      return Object.values(ImageVisionModelId).some((v) => v === m.id);
-    case "video-vision":
-      return Object.values(VideoVisionModelId).some((v) => v === m.id);
-    case "audio-vision":
-      return Object.values(AudioVisionModelId).some((v) => v === m.id);
-    default:
-      return false;
-  }
+  return modelIdMatchesRole(m.id, role);
 }
 
 /**
@@ -293,26 +281,20 @@ function getBestModelByRoleDispatch(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): AnyModelOptionWithVision | null {
-  const isAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-
-  // MANUAL selections: resolve by model ID first, only fall through to filters
-  // if the specific model can't be found or is unavailable
+  // A MANUAL pick is that model on one of its own servable routes, or null
+  // when it cannot run in this slot. Never a filter match in its place (Max
+  // 2026-12-18): the trigger then shows the pick with the reason.
   if (
     selection.selectionType === ModelSelectionType.MANUAL &&
     "manualModelId" in selection &&
     selection.manualModelId
   ) {
-    const model = lookupModelById(selection.manualModelId, user, availability);
-    if (
-      model &&
-      (!model.adminOnly || isAdmin) &&
-      isModelProviderAvailable(model, availability) &&
-      roles.some((role) => modelMatchesRoleLocal(model, role))
-    ) {
-      return model;
-    }
-    // Manual model not resolvable - fall through to filter-based resolution below
+    return resolveManualPick(
+      selection.manualModelId,
+      roles,
+      user,
+      availability,
+    );
   }
 
   // Extract filter props as a FiltersModelSelection for role-specific getters
@@ -364,6 +346,41 @@ function getBestModelByRoleDispatch(
     }
   }
   return null;
+}
+
+const MODEL_INPUT_ICONS = [
+  { modality: "image", Glyph: ImageIcon, label: "selector.inputs.image" },
+  { modality: "video", Glyph: Video, label: "selector.inputs.video" },
+  { modality: "audio", Glyph: Ear, label: "selector.inputs.audio" },
+] as const satisfies ReadonlyArray<{
+  modality: Modality;
+  Glyph: typeof Ear;
+  label: string;
+}>;
+
+/** What a model takes besides text (images, video, audio), one icon each. */
+function ModelInputIcons({
+  inputs,
+  t,
+}: {
+  inputs: readonly Modality[];
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"];
+}): JSX.Element | null {
+  const shown = MODEL_INPUT_ICONS.filter((entry) =>
+    inputs.includes(entry.modality),
+  );
+  if (shown.length === 0) {
+    return null;
+  }
+  return (
+    <Span className="flex items-center gap-0.5 shrink-0 text-muted-foreground">
+      {shown.map(({ modality, Glyph, label }) => (
+        <Span key={modality} title={t(label)} ariaLabel={t(label)}>
+          <Glyph className="h-3 w-3" />
+        </Span>
+      ))}
+    </Span>
+  );
 }
 
 interface ModelCardProps {
@@ -435,6 +452,7 @@ export function ModelCard({
               </Badge>
             )}
             <CommercialUseBadge info={model.commercialUse} locale={locale} />
+            <ModelInputIcons inputs={model.inputs} t={t} />
           </>
         }
         subtitle={modelProviders[model.provider]?.name ?? model.provider}
@@ -2391,6 +2409,15 @@ export function ModelSelector({
   );
 }
 
+/** Card line for a saved pick that cannot run in its slot (no substitute). */
+const UNSERVABLE_PICK_MESSAGE_KEY = {
+  noRoute: "selector.pickCannotRun.noRoute",
+  lacksImage: "selector.pickCannotRun.lacksImage",
+  lacksVideo: "selector.pickCannotRun.lacksVideo",
+  lacksAudio: "selector.pickCannotRun.lacksAudio",
+  lacksRole: "selector.pickCannotRun.lacksRole",
+} as const satisfies Record<UnservablePickReason, string>;
+
 export interface ModelSelectorTriggerProps {
   /** Current model selection (the chosen value) */
   modelSelection: AnyRoleSelection | null | undefined;
@@ -2466,24 +2493,22 @@ export function ModelSelectorTrigger({
     availability,
   ]);
 
-  const unavailablePickName = useMemo(
-    (): string | null =>
-      unavailableManualPickName(
+  const unservablePick = useMemo(
+    () =>
+      unservableManualPick(
         modelSelection ??
           characterModelSelection ??
           defaultModelSelection ??
           null,
         resolvedModel,
-        user,
-        availability,
+        allowedRoles ?? ["llm"],
       ),
     [
       modelSelection,
       characterModelSelection,
       defaultModelSelection,
       resolvedModel,
-      user,
-      availability,
+      allowedRoles,
     ],
   );
 
@@ -2573,21 +2598,40 @@ export function ModelSelectorTrigger({
                 </>
               )}
             </Div>
-            {unavailablePickName !== null && (
-              <Span className="flex items-center gap-1 text-xs text-warning">
-                <AlertTriangle className="h-3 w-3 shrink-0" />
-                {t("selector.pickUnavailable", {
-                  model: unavailablePickName,
-                  fallback: resolvedModel.name,
-                })}
-              </Span>
-            )}
           </Div>
           <Div className="flex items-center gap-1.5 shrink-0">
             {isClickable && (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
           </Div>
+        </>
+      ) : unservablePick ? (
+        <>
+          <Div className="flex-1 min-w-0">
+            <Div className="flex items-center gap-1.5">
+              <Div className="w-4 h-4 rounded flex items-center justify-center shrink-0 bg-muted/30">
+                <Icon
+                  icon={unservablePick.model.icon}
+                  className="h-3 w-3 text-muted-foreground"
+                />
+              </Div>
+              <Span
+                className={cn(
+                  "text-sm font-medium truncate text-muted-foreground line-through decoration-warning/60",
+                  nameClassName,
+                )}
+              >
+                {unservablePick.model.name}
+              </Span>
+            </Div>
+            <Span className="flex items-start gap-1 text-xs text-warning">
+              <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
+              {t(UNSERVABLE_PICK_MESSAGE_KEY[unservablePick.reason])}
+            </Span>
+          </Div>
+          {isClickable && (
+            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+          )}
         </>
       ) : (
         <>

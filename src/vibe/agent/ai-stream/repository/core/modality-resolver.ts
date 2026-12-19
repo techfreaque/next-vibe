@@ -537,9 +537,15 @@ function isSameId(a: string, b: string): boolean {
 export class ModalityResolver {
   /**
    * Cascade: favorite → skill (selection) → system default
-   * Used by bridge models (STT, TTS, vision).
+   * Used by bridge models (STT, TTS, vision). A level with a MANUAL pick ends
+   * the cascade: the pick runs or nothing does (null, refused by name). It is
+   * never replaced by the next level's model or the system default (Max
+   * 2026-12-18: never substitute).
    */
-  private static cascadeBridgeModel<TSelection, TOption>(
+  private static cascadeBridgeModel<
+    TSelection extends { selectionType: string },
+    TOption,
+  >(
     favoriteSelection: TSelection | null | undefined,
     skillSelection: TSelection | null | undefined,
     defaultSelection: TSelection,
@@ -551,20 +557,15 @@ export class ModalityResolver {
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): TOption | null {
-    const fromFavorite = favoriteSelection
-      ? getBest(favoriteSelection, user, availability)
-      : null;
-    if (fromFavorite) {
-      return fromFavorite;
+    for (const selection of [favoriteSelection, skillSelection]) {
+      if (!selection) {
+        continue;
+      }
+      const resolved = getBest(selection, user, availability);
+      if (resolved || selection.selectionType === ModelSelectionType.MANUAL) {
+        return resolved;
+      }
     }
-
-    const fromSkill = skillSelection
-      ? getBest(skillSelection, user, availability)
-      : null;
-    if (fromSkill) {
-      return fromSkill;
-    }
-
     return getBest(defaultSelection, user, availability);
   }
 

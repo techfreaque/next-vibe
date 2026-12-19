@@ -1987,7 +1987,14 @@ export function modelMeetsFilterRanges(
 
 /**
  * Generic pool filter for any model role.
- * Handles: null → all available, MANUAL → lookup by id (fallback to FILTERS on unavailable), FILTERS → range constraints + sort.
+ * Handles: null → all available, MANUAL → the routes of that one model (empty
+ * when none can run for this user here), FILTERS → range constraints + sort.
+ *
+ * A MANUAL pick is never replaced by another model (Max 2026-12-18): before,
+ * a pick without a servable route fell through to the selection's filter
+ * ranges and ran whatever matched first. Callers get [] and refuse by name,
+ * the picker shows the pick with the reason. Same-model provider failover
+ * stays: every servable route of the pick is a candidate.
  */
 export function filterRoleModels<TOption extends ModelOptionBase>(
   pool: TOption[],
@@ -2031,16 +2038,15 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
         return [];
       }
       // Admins see all available providers for this model; non-admins pick cheapest.
-      // Both fall through to filter fallback when no provider is available.
       const availableCandidates = candidates.filter((m) =>
         isModelProviderAvailable(m, availability),
       );
-      if (availableCandidates.length > 0) {
-        return isAdmin ? availableCandidates : [availableCandidates[0]];
+      if (availableCandidates.length === 0) {
+        return [];
       }
-      // No provider available for this specific model - fall through to filter fallback.
+      return isAdmin ? availableCandidates : [availableCandidates[0]];
     }
-    // Fall through to filter fallback
+    // MANUAL without an id names no model: the filter ranges decide.
   }
   const filtered = pool.filter((m) => {
     if (m.adminOnly && !isAdmin) {

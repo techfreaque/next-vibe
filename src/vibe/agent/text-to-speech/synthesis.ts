@@ -261,8 +261,7 @@ export class TtsSynthesis {
           user,
           availability,
         ).find((option) => option.id === voiceId);
-      // filterRoleModels falls through to the filter ranges when the named
-      // voice has no configured route; that is another voice, never ours.
+      // Only the named voice's own routes: never another voice.
       const chosen = routeFor(selection.manualModelId);
       if (!chosen) {
         return noModel;

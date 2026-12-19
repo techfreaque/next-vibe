@@ -10,8 +10,20 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Terbaik untuk filter ini",
     setupRequired: "Perlu konfigurasi",
-    pickUnavailable:
-      "{{model}} sedang tidak tersedia. Kami pakai {{fallback}}.",
+    pickCannotRun: {
+      noRoute:
+        "Saat ini tidak ada penyedia yang bisa menjalankan model ini. Pilih model lain.",
+      lacksImage: "Model ini tidak bisa membaca gambar. Pilih model yang bisa.",
+      lacksVideo: "Model ini tidak bisa menonton video. Pilih model yang bisa.",
+      lacksAudio:
+        "Model ini tidak bisa mendengarkan audio. Pilih model yang bisa.",
+      lacksRole: "Model ini tidak cocok untuk tugas ini. Pilih model lain.",
+    },
+    inputs: {
+      image: "Membaca gambar",
+      video: "Menonton video",
+      audio: "Mendengarkan audio",
+    },
     providerSwitcher: "Penyedia",
     providerUnconfigured: "Kunci API penyedia belum dikonfigurasi",
     addEnvKey: "Tambahkan ke .env",

@@ -8,8 +8,18 @@ export const translations = {
   selector: {
     bestForFilter: "Best for this filter",
     setupRequired: "Setup required",
-    pickUnavailable:
-      "{{model}} is not available right now. Using {{fallback}}.",
+    pickCannotRun: {
+      noRoute: "No provider can run this model right now. Pick another one.",
+      lacksImage: "This model can't read images. Pick one that can.",
+      lacksVideo: "This model can't watch videos. Pick one that can.",
+      lacksAudio: "This model can't listen to audio. Pick one that can.",
+      lacksRole: "This model can't do this job. Pick another one.",
+    },
+    inputs: {
+      image: "Reads images",
+      video: "Watches videos",
+      audio: "Listens to audio",
+    },
     providerSwitcher: "Provider",
     providerUnconfigured: "Provider API key not configured",
     addEnvKey: "Add to .env",

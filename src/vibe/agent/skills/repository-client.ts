@@ -53,7 +53,11 @@ import {
   getModelPrice,
   getModelPriceLevel,
 } from "../models/models";
-import { isModelProviderAvailable, modelProviders } from "../models/models";
+import {
+  filterRoleModels,
+  isModelProviderAvailable,
+  modelProviders,
+} from "../models/models";
 import type { MusicGenModelSelection } from "../music-generation/models";
 import {
   type MusicGenModelOption,
@@ -486,72 +490,17 @@ export class SkillsRepositoryClient {
 
   /**
    * Shared filter logic for any role with its own strictly-typed model pool.
-   * Handles: null → all available, MANUAL → lookup by id, fall-through to FILTERS on unavailable,
-   * FILTERS → range constraints.
-   * Each role's public method is a one-liner wrapper that provides the pool and getById.
+   * Each role's public method is a one-liner wrapper that provides the pool.
    */
   private static filterRoleModels<TOption extends ModelOptionBase>(
     pool: TOption[],
-    selection:
-      | {
-          selectionType: string;
-          manualModelId?: string;
-          intelligenceRange?: { min?: string; max?: string };
-          contentRange?: { min?: string; max?: string };
-          priceRange?: { min?: string; max?: string };
-        }
-      | null
-      | undefined,
+    selection: Parameters<typeof filterRoleModels>[1],
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): TOption[] {
-    const isAdmin =
-      !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-    if (!selection) {
-      return pool.filter(
-        (m) =>
-          (!m.adminOnly || isAdmin) &&
-          isModelProviderAvailable(m, availability),
-      );
-    }
-    if (selection.selectionType === ModelSelectionType.MANUAL) {
-      const model = selection.manualModelId
-        ? pool.find((m) => m.id === selection.manualModelId)
-        : undefined;
-      if (model?.adminOnly && !isAdmin) {
-        return [];
-      }
-      if (model && isModelProviderAvailable(model, availability)) {
-        return [model];
-      }
-      // Fall through to filter fallback
-    }
-    return pool.filter((m) => {
-      if (m.adminOnly && !isAdmin) {
-        return false;
-      }
-      if (!isModelProviderAvailable(m, availability)) {
-        return false;
-      }
-      const modelPrice = getModelPriceLevel(getModelPrice(m));
-      return (
-        this.meetsRangeConstraint(
-          m.intelligence,
-          selection.intelligenceRange,
-          IntelligenceLevelDB,
-        ) &&
-        this.meetsRangeConstraint(
-          m.content,
-          selection.contentRange,
-          ContentLevelDB,
-        ) &&
-        this.meetsRangeConstraint(
-          modelPrice,
-          selection.priceRange,
-          PriceLevelDB,
-        )
-      );
-    });
+    // The shared role filter: a MANUAL pick yields only its own routes, never
+    // a filter match (this copy used to fall back to the filter ranges).
+    return filterRoleModels(pool, selection, user, availability);
   }
 
   private static filterVisionPool<T extends ModelOptionTokenBased>(

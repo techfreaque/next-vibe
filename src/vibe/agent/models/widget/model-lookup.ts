@@ -1,19 +1,49 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import {
+  ChatModelId,
   chatModelOptionsIndex,
   getBestChatModel,
   isRetiredChatModel,
   resolveChatModelSuccessor,
 } from "../../ai-stream/models";
+import {
+  AudioVisionModelId,
+  getBestAudioVisionModel,
+  getBestImageVisionModel,
+  getBestVideoVisionModel,
+  ImageVisionModelId,
+  VideoVisionModelId,
+} from "../../ai-stream/vision-models";
 import type { AgentEnvAvailability } from "../../env-availability";
-import { imageGenModelOptions } from "../../image-generation/models";
-import { musicGenModelOptions } from "../../music-generation/models";
+import {
+  getBestImageGenModel,
+  ImageGenModelId,
+  imageGenModelOptions,
+} from "../../image-generation/models";
+import {
+  getBestMusicGenModel,
+  MusicGenModelId,
+  musicGenModelOptions,
+} from "../../music-generation/models";
 import { ModelSelectionType } from "../../skills/enum";
-import { sttModelOptions } from "../../speech-to-text/models";
-import { ttsModelOptions } from "../../text-to-speech/models";
-import { videoGenModelOptions } from "../../video-generation/models";
+import {
+  getBestSttModel,
+  SttModelId,
+  sttModelOptions,
+} from "../../speech-to-text/models";
+import {
+  getBestTtsModel,
+  TtsModelId,
+  ttsModelOptions,
+} from "../../text-to-speech/models";
+import {
+  getBestVideoGenModel,
+  VideoGenModelId,
+  videoGenModelOptions,
+} from "../../video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
+import type { ModelRole } from "../enum";
 import type { AnyModelId, AnyModelOption } from "../models";
 import type { AnyRoleModelSelection } from "../selection";
 
@@ -46,32 +76,229 @@ export function lookupModelById(
   );
 }
 
+/** True when `id` is a model of `role` (catalog membership, no availability). */
+export function modelIdMatchesRole(id: string, role: ModelRole): boolean {
+  const isOf = (values: readonly string[]): boolean => values.includes(id);
+  switch (role) {
+    case "llm":
+      return isOf(Object.values(ChatModelId));
+    case "tts":
+      return isOf(Object.values(TtsModelId));
+    case "stt":
+      return isOf(Object.values(SttModelId));
+    case "image-gen":
+      return isOf(Object.values(ImageGenModelId));
+    case "video-gen":
+      return isOf(Object.values(VideoGenModelId));
+    case "audio-gen":
+      return isOf(Object.values(MusicGenModelId));
+    case "image-vision":
+      return isOf(Object.values(ImageVisionModelId));
+    case "video-vision":
+      return isOf(Object.values(VideoVisionModelId));
+    case "audio-vision":
+      return isOf(Object.values(AudioVisionModelId));
+    default:
+      return false;
+  }
+}
+
+function pickOf<TId extends string>(
+  values: readonly TId[],
+  id: string,
+): TId | undefined {
+  return values.find((value) => value === id);
+}
+
 /**
- * The name of a saved MANUAL pick whose model has no route right now, when
- * the selection resolved to another model instead (null otherwise). The
- * trigger card says which model runs instead of switching silently. Retired
- * models move to their successor on purpose and get no note.
+ * The route a MANUAL pick runs on for one role: the picked model itself (or a
+ * retired chat model's servable successor), or null when it cannot run for
+ * this user here. Never another model (Max 2026-12-18): the role filters
+ * return only the pick's own routes.
  */
-export function unavailableManualPickName(
-  selection: AnyRoleModelSelection | null,
-  resolvedModel: AnyModelOptionWithVision | null,
+function manualPickForRole(
+  id: string,
+  role: ModelRole,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-): string | null {
+): AnyModelOptionWithVision | null {
+  const manual = ModelSelectionType.MANUAL;
+  switch (role) {
+    case "llm": {
+      const pick = pickOf(Object.values(ChatModelId), id);
+      return pick
+        ? getBestChatModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "tts": {
+      const pick = pickOf(Object.values(TtsModelId), id);
+      return pick
+        ? getBestTtsModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "stt": {
+      const pick = pickOf(Object.values(SttModelId), id);
+      return pick
+        ? getBestSttModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "image-gen": {
+      const pick = pickOf(Object.values(ImageGenModelId), id);
+      return pick
+        ? getBestImageGenModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "video-gen": {
+      const pick = pickOf(Object.values(VideoGenModelId), id);
+      return pick
+        ? getBestVideoGenModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "audio-gen": {
+      const pick = pickOf(Object.values(MusicGenModelId), id);
+      return pick
+        ? getBestMusicGenModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "image-vision": {
+      const pick = pickOf(Object.values(ImageVisionModelId), id);
+      return pick
+        ? getBestImageVisionModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "video-vision": {
+      const pick = pickOf(Object.values(VideoVisionModelId), id);
+      return pick
+        ? getBestVideoVisionModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    case "audio-vision": {
+      const pick = pickOf(Object.values(AudioVisionModelId), id);
+      return pick
+        ? getBestAudioVisionModel(
+            { selectionType: manual, manualModelId: pick },
+            user,
+            availability,
+          )
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * What a MANUAL pick runs on for the first role that can serve it, or null.
+ * The picker shows exactly this model; a null means the pick cannot run here
+ * and the card says why ({@link unservableManualPick}).
+ */
+export function resolveManualPick(
+  id: string,
+  roles: readonly ModelRole[],
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): AnyModelOptionWithVision | null {
+  for (const role of roles) {
+    const model = manualPickForRole(id, role, user, availability);
+    if (model) {
+      return model;
+    }
+  }
+  return null;
+}
+
+/** Why a saved pick cannot run in this slot. */
+export type UnservablePickReason =
+  | "noRoute"
+  | "lacksImage"
+  | "lacksVideo"
+  | "lacksAudio"
+  | "lacksRole";
+
+export interface UnservableManualPick {
+  /** The saved model, for its name and icon on the card. */
+  model: AnyModelOption;
+  reason: UnservablePickReason;
+}
+
+/** Catalog entry of any role by id, availability ignored (display only). */
+function catalogModelById(id: AnyModelId): AnyModelOption | undefined {
+  return (
+    chatModelOptionsIndex[id] ??
+    imageGenModelOptions.find((m) => m.id === id) ??
+    musicGenModelOptions.find((m) => m.id === id) ??
+    videoGenModelOptions.find((m) => m.id === id) ??
+    ttsModelOptions.find((m) => m.id === id) ??
+    sttModelOptions.find((m) => m.id === id)
+  );
+}
+
+/**
+ * A saved MANUAL pick that cannot run in this slot (`resolvedModel` is null),
+ * with the reason: the model lacks the slot's capability (it cannot read
+ * images, for example) or no provider serves it right now. The card shows the
+ * saved model and asks for another pick; nothing runs in its place.
+ */
+export function unservableManualPick(
+  selection: AnyRoleModelSelection | null,
+  resolvedModel: AnyModelOptionWithVision | null,
+  roles: readonly ModelRole[],
+): UnservableManualPick | null {
   if (
-    !resolvedModel ||
+    resolvedModel ||
     !selection ||
     selection.selectionType !== ModelSelectionType.MANUAL ||
     !("manualModelId" in selection) ||
-    !selection.manualModelId ||
-    selection.manualModelId === resolvedModel.id
+    !selection.manualModelId
   ) {
     return null;
   }
   const pickedId = selection.manualModelId;
-  const chat = chatModelOptionsIndex[pickedId];
-  if (chat && isRetiredChatModel(chat.id)) {
+  const model = catalogModelById(pickedId);
+  if (!model) {
     return null;
   }
-  return (lookupModelById(pickedId, user, availability) ?? chat)?.name ?? null;
+  if (roles.some((role) => modelIdMatchesRole(pickedId, role))) {
+    return { model, reason: "noRoute" };
+  }
+  const reason: UnservablePickReason = roles.includes("image-vision")
+    ? "lacksImage"
+    : roles.includes("video-vision")
+      ? "lacksVideo"
+      : roles.includes("audio-vision")
+        ? "lacksAudio"
+        : "lacksRole";
+  return { model, reason };
 }

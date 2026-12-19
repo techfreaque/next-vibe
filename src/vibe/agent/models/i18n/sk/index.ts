@@ -10,8 +10,19 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Najlepšie zodpovedá filtru",
     setupRequired: "Vyžaduje nastavenie",
-    pickUnavailable:
-      "{{model}} momentálne nie je dostupný. Používame {{fallback}}.",
+    pickCannotRun: {
+      noRoute: "Tento model teraz nespustí žiadny poskytovateľ. Vyber iný.",
+      lacksImage:
+        "Tento model nevie čítať obrázky. Vyber taký, ktorý to zvládne.",
+      lacksVideo: "Tento model nerozumie videám. Vyber taký, ktorý to zvládne.",
+      lacksAudio: "Tento model nerozumie zvuku. Vyber taký, ktorý to zvládne.",
+      lacksRole: "Na túto úlohu sa tento model nehodí. Vyber iný.",
+    },
+    inputs: {
+      image: "Číta obrázky",
+      video: "Rozumie videám",
+      audio: "Rozumie zvuku",
+    },
     providerSwitcher: "Poskytovateľ",
     providerUnconfigured: "Chýba kľúč API poskytovateľa",
     addEnvKey: "Pridať do súboru .env",

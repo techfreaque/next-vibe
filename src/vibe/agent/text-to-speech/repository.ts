@@ -109,6 +109,12 @@ export class TextToSpeechRepository {
       return clonedDefault;
     }
 
+    // A MANUAL voice is the request's voice even when it cannot run here:
+    // synthesis then refuses it by name. Leaving voiceId out would let the
+    // schema default speak in another voice (Max 2026-12-18).
+    if (selection.selectionType === ModelSelectionType.MANUAL) {
+      return { ...clonedDefault, voiceId: selection.manualModelId };
+    }
     const model = getBestTtsModel(
       selection,
       ctx.user,

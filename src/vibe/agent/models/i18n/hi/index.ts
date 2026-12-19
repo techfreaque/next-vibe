@@ -9,8 +9,18 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "इस फ़िल्टर के लिए सबसे बढ़िया",
     setupRequired: "सेटअप ज़रूरी है",
-    pickUnavailable:
-      "{{model}} अभी उपलब्ध नहीं है। इसकी जगह {{fallback}} चल रहा है।",
+    pickCannotRun: {
+      noRoute: "अभी कोई प्रोवाइडर यह मॉडल नहीं चला सकता। कोई दूसरा मॉडल चुनें।",
+      lacksImage: "यह मॉडल तस्वीरें नहीं पढ़ सकता। ऐसा मॉडल चुनें जो पढ़ सके।",
+      lacksVideo: "यह मॉडल वीडियो नहीं समझ सकता। ऐसा मॉडल चुनें जो समझ सके।",
+      lacksAudio: "यह मॉडल ऑडियो नहीं सुन सकता। ऐसा मॉडल चुनें जो सुन सके।",
+      lacksRole: "यह मॉडल इस काम के लिए नहीं है। कोई दूसरा चुनें।",
+    },
+    inputs: {
+      image: "तस्वीरें पढ़ता है",
+      video: "वीडियो समझता है",
+      audio: "ऑडियो सुनता है",
+    },
     providerSwitcher: "प्रोवाइडर",
     providerUnconfigured: "प्रोवाइडर की API key सेट नहीं है",
     addEnvKey: ".env में जोड़ें",

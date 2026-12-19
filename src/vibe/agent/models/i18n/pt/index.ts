@@ -10,8 +10,19 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Melhor para este filtro",
     setupRequired: "Configuração necessária",
-    pickUnavailable:
-      "{{model}} não está disponível agora. Usamos {{fallback}}.",
+    pickCannotRun: {
+      noRoute:
+        "Nenhum provedor consegue rodar este modelo agora. Escolha outro.",
+      lacksImage: "Este modelo não lê imagens. Escolha um que leia.",
+      lacksVideo: "Este modelo não assiste a vídeos. Escolha um que assista.",
+      lacksAudio: "Este modelo não ouve áudio. Escolha um que ouça.",
+      lacksRole: "Este modelo não serve para esta tarefa. Escolha outro.",
+    },
+    inputs: {
+      image: "Lê imagens",
+      video: "Assiste a vídeos",
+      audio: "Ouve áudio",
+    },
     providerSwitcher: "Provedor",
     providerUnconfigured: "Chave de API do provedor não configurada",
     addEnvKey: "Adicionar ao .env",

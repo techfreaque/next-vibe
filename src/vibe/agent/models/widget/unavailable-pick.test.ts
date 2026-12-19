@@ -1,18 +1,35 @@
+/**
+ * A saved MANUAL pick is that model or nothing: the picker never resolves it
+ * to another model (Max 2026-12-18: never substitute). A pick that cannot run
+ * in its slot shows itself with the reason instead.
+ *
+ * 2026-12-19: the image-vision card read "DeepSeek V4.1 Flash 1214 Uncensored
+ * is not available right now. Using Venice Uncensored 1.2." on prod, because
+ * the picker checked only the model's cheapest catalog route (compute.cheap,
+ * no key on prod, text only) instead of its image-capable NanoGPT routes.
+ */
 import { describe, expect, test } from "bun:test";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { ChatModelId, chatModelOptionsIndex } from "../../ai-stream/models";
+import { ChatModelId } from "../../ai-stream/models";
+import {
+  filterImageVisionModels,
+  ImageVisionModelId,
+} from "../../ai-stream/vision-models";
 import type { AgentEnvAvailability } from "../../env-availability";
-import { ModelSelectionType } from "../../skills/enum";
-import { unavailableManualPickName } from "./model-lookup";
+import { ContentLevel, ModelSelectionType } from "../../skills/enum";
+import { filterSttModels, SttModelId } from "../../speech-to-text/models";
+import { resolveManualPick, unservableManualPick } from "./model-lookup";
 
 const user: JWTPublicPayloadType = {
   isPublic: true,
   leadId: "00000000-0000-4000-8000-000000000000",
   roles: [UserPermissionRole.PUBLIC],
 };
-const availability: AgentEnvAvailability = {
+
+/** Prod's provider set for these models: NanoGPT + Venice, no compute.cheap. */
+const prodLike: AgentEnvAvailability = {
   openRouter: true,
   claudeCode: false,
   voice: false,
@@ -24,8 +41,10 @@ const availability: AgentEnvAvailability = {
   uncensoredAI: false,
   freedomGPT: false,
   gabAI: false,
-  veniceAI: false,
+  veniceAI: true,
   nanoGPT: true,
+  openUncensored: false,
+  computeCheap: false,
   scrappey: false,
   openAiImages: false,
   openAiStt: false,
@@ -41,55 +60,139 @@ const availability: AgentEnvAvailability = {
   unbottledForce: false,
 };
 
-function option(
-  id: ChatModelId,
-): NonNullable<(typeof chatModelOptionsIndex)[string]> {
-  const found = chatModelOptionsIndex[id];
-  if (!found) {
-    throw new Error(`fixture model ${id} missing`);
-  }
-  return found;
-}
+/** No NanoGPT and no OpenUncensored: DeepSeek V4.1 Flash Uncensored has no image route. */
+const noDeepSeekImageRoute: AgentEnvAvailability = {
+  ...prodLike,
+  nanoGPT: false,
+};
 
-describe("saved pick without a route", () => {
-  test("names the picked model when the selection resolved to another one", () => {
-    const fallback = option(ChatModelId.CLAUDE_SONNET_5_5);
-    expect(
-      unavailableManualPickName(
-        {
-          selectionType: ModelSelectionType.MANUAL,
-          manualModelId: ChatModelId.GPT_5_5_PRO,
-        },
-        fallback,
-        user,
-        availability,
-      ),
-    ).toBe(option(ChatModelId.GPT_5_5_PRO).name);
+const uncensoredFilters = {
+  contentRange: { min: ContentLevel.UNCENSORED, max: ContentLevel.UNCENSORED },
+};
+
+describe("picker: saved manual pick", () => {
+  test("resolves an image-vision pick on its image route, not its cheapest text route", () => {
+    const model = resolveManualPick(
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      ["image-vision"],
+      user,
+      prodLike,
+    );
+    expect(model?.id).toBe(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED);
+    expect(model?.inputs).toContain("image");
   });
 
-  test("stays silent when the pick itself serves", () => {
-    const picked = option(ChatModelId.CLAUDE_SONNET_5_5);
+  test("an image-vision pick without an image route resolves to nothing, not Venice", () => {
     expect(
-      unavailableManualPickName(
+      resolveManualPick(
+        ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        ["image-vision"],
+        user,
+        noDeepSeekImageRoute,
+      ),
+    ).toBeNull();
+    const pick = unservableManualPick(
+      {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        ...uncensoredFilters,
+      },
+      null,
+      ["image-vision"],
+    );
+    expect(pick?.reason).toBe("noRoute");
+    expect(pick?.model.id).toBe(
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    );
+  });
+
+  test("a text-only model in the image-vision slot says it can't read images", () => {
+    expect(
+      resolveManualPick(
+        ChatModelId.UNCENSORED_LM_V1_2,
+        ["image-vision"],
+        user,
+        prodLike,
+      ),
+    ).toBeNull();
+    expect(
+      unservableManualPick(
         {
           selectionType: ModelSelectionType.MANUAL,
-          manualModelId: ChatModelId.CLAUDE_SONNET_5_5,
+          manualModelId: ChatModelId.UNCENSORED_LM_V1_2,
         },
-        picked,
+        null,
+        ["image-vision"],
+      )?.reason,
+    ).toBe("lacksImage");
+  });
+
+  test("a chat pick whose only provider has no key resolves to nothing", () => {
+    expect(
+      resolveManualPick(
+        ChatModelId.UNCENSORED_LM_V1_2,
+        ["llm"],
         user,
-        availability,
+        prodLike,
       ),
     ).toBeNull();
   });
 
-  test("stays silent for filter-based selections", () => {
+  test("stays silent when the pick runs, or for filter selections", () => {
+    const runs = resolveManualPick(
+      ChatModelId.VENICE_UNCENSORED,
+      ["image-vision"],
+      user,
+      prodLike,
+    );
+    expect(runs?.id).toBe(ChatModelId.VENICE_UNCENSORED);
     expect(
-      unavailableManualPickName(
+      unservableManualPick(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ChatModelId.VENICE_UNCENSORED,
+        },
+        runs,
+        ["image-vision"],
+      ),
+    ).toBeNull();
+    expect(
+      unservableManualPick(
         { selectionType: ModelSelectionType.FILTERS },
-        option(ChatModelId.CLAUDE_SONNET_5_5),
-        user,
-        availability,
+        null,
+        ["image-vision"],
       ),
     ).toBeNull();
+  });
+});
+
+describe("role filters: a manual pick never becomes a filter match", () => {
+  test("image vision", () => {
+    expect(
+      filterImageVisionModels(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+          ...uncensoredFilters,
+        },
+        user,
+        noDeepSeekImageRoute,
+      ),
+    ).toEqual([]);
+  });
+
+  test("speech to text", () => {
+    // Deepgram Nova 2 runs only on Deepgram (or a connected unbottled
+    // instance); neither is configured here, OpenRouter STT models are.
+    expect(
+      filterSttModels(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: SttModelId.DEEPGRAM_NOVA_2,
+        },
+        user,
+        prodLike,
+      ),
+    ).toEqual([]);
   });
 });

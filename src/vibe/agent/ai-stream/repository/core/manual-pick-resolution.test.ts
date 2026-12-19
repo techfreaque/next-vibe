@@ -12,8 +12,10 @@ import { describe, expect, it } from "vitest";
 
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { ContentLevel, ModelSelectionType } from "../../../skills/enum";
+import { SttModelId } from "../../../speech-to-text/models";
 import { ChatModelId } from "../../models";
-import { resolveChatModelId } from "./modality-resolver";
+import { ImageVisionModelId } from "../../vision-models";
+import { ModalityResolver, resolveChatModelId } from "./modality-resolver";
 
 const guest: JWTPublicPayloadType = {
   isPublic: true,
@@ -86,5 +88,73 @@ describe("resolveChatModelId: manual picks", () => {
         noUncensoredAi,
       ),
     ).not.toBeNull();
+  });
+});
+
+describe("bridge models: manual picks", () => {
+  const favorite = {
+    skillId: "",
+    voiceModelSelection: null,
+    sttModelSelection: null,
+    imageVisionModelSelection: null,
+    videoVisionModelSelection: null,
+    audioVisionModelSelection: null,
+    imageGenModelSelection: null,
+    musicGenModelSelection: null,
+    videoGenModelSelection: null,
+  };
+
+  it("never transcribes with the skill's or the default model when the favorite's STT pick cannot run", () => {
+    expect(
+      ModalityResolver.resolveSttModel(
+        {
+          favorite: {
+            ...favorite,
+            sttModelSelection: {
+              selectionType: ModelSelectionType.MANUAL,
+              manualModelId: SttModelId.DEEPGRAM_NOVA_2,
+            },
+          },
+          skill: null,
+        },
+        guest,
+        noUncensoredAi,
+      ),
+    ).toBeNull();
+  });
+
+  it("refuses an image-vision pick that cannot read images here instead of running another model", () => {
+    const ctx = {
+      favorite: {
+        ...favorite,
+        imageVisionModelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+          contentRange: {
+            min: ContentLevel.UNCENSORED,
+            max: ContentLevel.UNCENSORED,
+          },
+        },
+      },
+      skill: null,
+    };
+    const noImageRoute = {
+      ...noUncensoredAi,
+      nanoGPT: false,
+      openUncensored: false,
+    };
+    expect(
+      ModalityResolver.resolveImageVisionModel(ctx, guest, noImageRoute),
+    ).toBeNull();
+    expect(
+      ModalityResolver.noVisionModelReason("image", ctx, guest, noImageRoute),
+    ).toContain("not replaced by another model");
+    // With its NanoGPT image routes configured, the pick itself runs.
+    expect(
+      ModalityResolver.resolveImageVisionModel(ctx, guest, {
+        ...noUncensoredAi,
+        computeCheap: false,
+      })?.id,
+    ).toBe(ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED);
   });
 });

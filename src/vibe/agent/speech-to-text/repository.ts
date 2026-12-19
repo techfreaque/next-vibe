@@ -509,6 +509,12 @@ export class SpeechToTextRepository {
       return {};
     }
 
+    // A MANUAL pick is the request's model even when it cannot run here: the
+    // transcription then refuses it by name. Leaving modelId out would let
+    // the schema default transcribe with another model (Max 2026-12-18).
+    if (selection.selectionType === ModelSelectionType.MANUAL) {
+      return { modelId: selection.manualModelId };
+    }
     const model = getBestSttModel(
       selection,
       ctx.user,

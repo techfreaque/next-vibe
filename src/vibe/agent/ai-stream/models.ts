@@ -775,8 +775,8 @@ type RoleModelSelection = NonNullable<Parameters<typeof filterRoleModels>[1]>;
  * filterRoleModels with legacy → successor resolution for MANUAL picks.
  * Works for every pool whose ids are chat model ids (chat + vision bridges):
  * a MANUAL pick of a legacy model resolves to its successor when the successor
- * is in this pool and servable; otherwise the original pick resolves as before
- * (legacy model itself, then the filter fallback).
+ * is in this pool and servable; otherwise the legacy model itself when it
+ * still runs, else nothing (never another model).
  */
 export function filterRoleModelsWithSuccessor<TOption extends ModelOptionBase>(
   pool: TOption[],
@@ -810,7 +810,8 @@ export function filterRoleModelsWithSuccessor<TOption extends ModelOptionBase>(
 }
 
 /**
- * Get all chat models matching a selection (MANUAL falls back to FILTERS if unavailable).
+ * Get all chat models matching a selection. A MANUAL pick yields only its own
+ * routes (empty when it cannot run here), never a filter match.
  * MANUAL picks of a legacy model resolve to its successor first; when the
  * successor is not servable the legacy model itself is used if it still is.
  */
