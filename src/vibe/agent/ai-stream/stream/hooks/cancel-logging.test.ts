@@ -502,10 +502,10 @@ describe("executeCancelStream hidden tab", () => {
 });
 
 describe("executeCancelStream pre-request resend", () => {
-  it("asks callApi to resend a cancel that never left the browser, on the first send and on the resend", async () => {
+  it("asks callApi to resend a lost cancel (unsent or lost in flight), on the first send and on the resend", async () => {
     const { logger } = createTestLogger();
     const threadId = "6f1c2f0e-5b1a-4c8e-9d2a-3e4f5a6b7c8d";
-    const sent: boolean[] = [];
+    const sent: [boolean, boolean][] = [];
     await executeCancelStream({
       threadId,
       logger,
@@ -517,8 +517,8 @@ describe("executeCancelStream pre-request resend", () => {
         abortController: new AbortController(),
         cancelledByUser: false,
       },
-      sendCancel: ({ retryPreRequestTransport }) => {
-        sent.push(retryPreRequestTransport);
+      sendCancel: ({ retryPreRequestTransport, retryIdempotentTransport }) => {
+        sent.push([retryPreRequestTransport, retryIdempotentTransport]);
         return Promise.resolve(success({ cancelled: false }));
       },
       setAborting: () => undefined,
@@ -530,6 +530,9 @@ describe("executeCancelStream pre-request resend", () => {
       getOnline: () => true,
       getVisibility: () => "visible",
     });
-    expect(sent).toEqual([true, true]);
+    expect(sent).toEqual([
+      [true, true],
+      [true, true],
+    ]);
   });
 });
