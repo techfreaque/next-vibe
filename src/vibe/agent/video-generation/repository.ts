@@ -533,6 +533,11 @@ export class VideoGenerationRepository {
       logger.warn("[VideoGen] Model requires a start image", {
         model: videoModel.id,
         provider: videoModel.apiProvider,
+        // Which surface let an image-less request through: the Studio form
+        // blocks it and the AI schema says "start frame required", so the
+        // caller is what needs fixing (prod 12-19 syqTcTwvObzzclUg had none).
+        platform,
+        fromThread: Boolean(toolExecutionContext.threadId),
         refusalDetail: {
           reason: "missing-start-image",
           stage: "before-provider-request",
