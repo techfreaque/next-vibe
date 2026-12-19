@@ -304,6 +304,34 @@ describe("OpenRouterGenerationAttempts", () => {
     expect(attempts.latestGenerationIdSince(0)).toBeNull();
   });
 
+  it("records a body closed after its finish event as finished", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: null,
+    });
+    const fetchImpl = attempts.scope(replay([(): Response => toResponse(FIRST)]));
+    const response = await fetchImpl(URL_CHAT, post({ stream: true }));
+    const reader = response.body?.getReader();
+    let text = "";
+    while (reader && !text.includes("finish_reason\":\"tool_calls")) {
+      const chunk = await reader.read();
+      if (chunk.done) {
+        break;
+      }
+      text += new TextDecoder().decode(chunk.value);
+    }
+    // The AI SDK stops reading after the finish event.
+    await reader?.cancel();
+    await attempts.flush();
+
+    expect(rec.ended[0]).toMatchObject({
+      generationId: FIRST_ID,
+      endedBy: "body",
+      finishReason: "tool_calls",
+    });
+  });
+
   it("keeps the id of a request cancelled before its first chunk", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
@@ -792,34 +820,34 @@ describe("OpenRouterGenerationAttempts", () => {
 
 describe("OpenRouterGenerationAttempts for media and embeddings", () => {
   const IMAGE =
-    "e2e-vibe-agent-image-generation-generates-an-image-from-a-pr/0001-atlas-black-forest-labs-flux-2-klein-4b-res.json";
+    "e2e-vibe-agent-image-generation-generates-an-image-from-a-pr/0001-atlas-recraft-recraft-v4-1-flash-v2-res.json";
   const VIDEO = "v1-media-videos";
   const VIDEO_ID = "gen-vid-1794921311-YcqxGYRHWCZ2BRm6yg90";
   it("records an image call with its header id, provider and usage.cost", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
       recorder: rec.recorder,
-      modelId: "flux-2-klein-4b",
+      modelId: "recraft-v4.1-flash",
     });
     const fetchImpl = attempts.scope(replay([recordedJson(IMAGE)]));
     const response = await fetchImpl(
       "https://openrouter.ai/api/v1/images",
-      post({ model: "black-forest-labs/flux.2-klein-4b", prompt: "fixture" }),
+      post({ model: "recraft/recraft-v4.1-flash-v2", prompt: "fixture" }),
     );
     // The caller still reads the untouched body.
     expect(Object.keys(await response.json())).toContain("data");
     await attempts.flush();
     expect(rec.started[0]?.generationId).toBe(
-      "gen-img-1794388569-3sCzPnnpnKPzJj4qk3eC",
+      "gen-img-1797677949-uTmry0F71rrIG1SBtgs3",
     );
     expect(rec.ended).toHaveLength(1);
     expect(rec.ended[0]).toMatchObject({
-      modelId: "flux-2-klein-4b",
-      providerModel: "black-forest-labs/flux.2-klein-4b",
-      upstreamProvider: "Black Forest Labs",
+      modelId: "recraft-v4.1-flash",
+      providerModel: "recraft/recraft-v4.1-flash-v2",
+      upstreamProvider: "Recraft",
       attempt: 1,
       endedBy: "body",
-      reportedCostUsd: 0.014,
+      reportedCostUsd: 0.007,
     });
   });
 
@@ -827,7 +855,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
       recorder: rec.recorder,
-      modelId: "flux-2-klein-4b",
+      modelId: "recraft-v4.1-flash",
     });
     const fetchImpl = attempts.scope(
       replay([
@@ -847,7 +875,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
       rec.ended.map((r) => [r.attempt, r.endedBy, r.reportedCostUsd]),
     ).toEqual([
       [1, "http-error", null],
-      [2, "body", 0.014],
+      [2, "body", 0.007],
     ]);
   });
 

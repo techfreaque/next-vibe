@@ -4,9 +4,11 @@
 
 /** How an attempt's HTTP exchange ended. */
 export const PROVIDER_ATTEMPT_END_REASONS = [
-  /** The body was read to its end. */
+  /** The answer finished: read to its end, or closed after its finish event. */
   "body",
-  /** The consumer cancelled the body (stop, client gone, guard abort). */
+  /** The consumer closed the body before its finish event (stop, client gone,
+   *  superseded attempt, guard abort). A body closed after the finish event
+   *  is "body" (closedBodyEnd). */
   "cancelled",
   /** Reading the body failed (socket reset, upstream cut). */
   "body-error",

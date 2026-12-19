@@ -106,4 +106,20 @@ describe("observeChatBody", () => {
       { endedBy: "cancelled", finishReason: null, outputChars: 7 },
     ]);
   });
+
+  it("reports a stream closed after its finish event as finished", async () => {
+    const ends: End[] = [];
+    const stream = observeChatBody(
+      sse(
+        'data: {"choices":[{"delta":{"content":"done"},"finish_reason":"stop"}]}',
+      ),
+      { signal: null, onUnreported: (end) => ends.push(end) },
+    );
+    const reader = stream.getReader();
+    await reader.read();
+    await reader.cancel();
+    expect(ends).toEqual([
+      { endedBy: "body", finishReason: "stop", outputChars: 4 },
+    ]);
+  });
 });

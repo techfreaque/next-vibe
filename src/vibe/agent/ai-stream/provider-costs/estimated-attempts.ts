@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ApiProvider } from "../../models/models";
 import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
+import { closedBodyEnd } from "./body-end";
 import { recordAbsorbedProviderCharge } from "./recorder";
 
 /** Rough token size of English text; the estimate is marked, never billed. */
@@ -168,6 +169,12 @@ export function observeChatBody(
     }
     options.onUnreported({ endedBy, finishReason, outputChars });
   };
+  // A body we closed after its finish event is a finished answer.
+  const closedEnd = (): UnreportedChatAttempt["endedBy"] => {
+    scan(tail);
+    tail = "";
+    return closedBodyEnd(finishReason);
+  };
   return new ReadableStream<Uint8Array>({
     pull: async (controller): Promise<void> => {
       try {
@@ -192,13 +199,13 @@ export function observeChatBody(
         controller.enqueue(value);
       } catch (error) {
         if (!ended) {
-          end(options.signal?.aborted ? "cancelled" : "body-error");
+          end(options.signal?.aborted ? closedEnd() : "body-error");
           controller.error(error);
         }
       }
     },
     cancel: async (reason): Promise<void> => {
-      end("cancelled");
+      end(closedEnd());
       await reader.cancel(reason);
     },
   });

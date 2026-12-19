@@ -15,6 +15,7 @@ import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
 import { forwardWireObserver } from "../providers/shared/stream-transport";
 import { readNanoGptCostUsd } from "../providers/shared/upstream-cost";
+import { closedBodyEnd } from "./body-end";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_RETRY_DELAYS_MS,
@@ -211,13 +212,18 @@ export function observeNanoGptBodyEnd(
         controller.enqueue(value);
       } catch (error) {
         if (!ended) {
-          end(signal?.aborted ? "cancelled" : "body-error");
+          end(
+            signal?.aborted
+              ? closedBodyEnd(errorFrame ? "error" : finishReason)
+              : "body-error",
+          );
           controller.error(error);
         }
       }
     },
     cancel: async (reason): Promise<void> => {
-      end("cancelled");
+      observeEvents();
+      end(closedBodyEnd(errorFrame ? "error" : finishReason));
       await reader.cancel(reason);
     },
   });

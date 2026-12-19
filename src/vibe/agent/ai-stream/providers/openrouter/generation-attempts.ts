@@ -35,6 +35,7 @@ import "server-only";
 
 import type { JSONValue } from "ai";
 
+import { closedBodyEnd } from "../../provider-costs/body-end";
 import { isJsonRecord, parseJsonValue } from "./routing";
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
@@ -634,14 +635,23 @@ export class OpenRouterGenerationAttempts {
         } catch (error) {
           if (!cancelled) {
             // An aborted request signal (stop, guard resend) is a cancel.
-            this.finish(attempt, signal?.aborted ? "cancelled" : "body-error");
+            this.finish(
+              attempt,
+              signal?.aborted
+                ? closedBodyEnd(attempt.finishReason)
+                : "body-error",
+            );
             controller.error(error);
           }
         }
       },
       cancel: async (reason): Promise<void> => {
         cancelled = true;
-        this.finish(attempt, "cancelled");
+        // A finish line still in the buffer counts (no trailing newline yet).
+        if (attempt.isEventStream) {
+          readLines("\n");
+        }
+        this.finish(attempt, closedBodyEnd(attempt.finishReason));
         await reader.cancel(reason);
       },
     });

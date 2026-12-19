@@ -149,6 +149,25 @@ describe("NanoGPT request end", () => {
     expect(ends).toEqual([{ endedBy: "cancelled", finishReason: null }]);
   });
 
+  it("reports a body closed after its finish event as finished, not cancelled", async () => {
+    const ends: NanoGptRequestEnd[] = [];
+    const body = observeNanoGptBodyEnd(
+      chunked([
+        'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":null}]}\n\n',
+        'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\n',
+        "data: [DONE]\n\n",
+      ]),
+      undefined,
+      (end) => ends.push(end),
+    );
+    const reader = body.getReader();
+    await reader.read();
+    await reader.read();
+    // The AI SDK stops reading after the finish event (prod 12-19).
+    await reader.cancel();
+    expect(ends).toEqual([{ endedBy: "body", finishReason: "tool_calls" }]);
+  });
+
   it("preserves the finish of a non-streaming response", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const body = observeNanoGptBodyEnd(
