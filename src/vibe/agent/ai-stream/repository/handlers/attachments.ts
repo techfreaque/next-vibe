@@ -24,6 +24,7 @@ import {
   type StoredAttachment,
   toStoredAttachments,
 } from "../intake/attachment-upload";
+import { extractSpreadsheetSheets } from "./spreadsheet-text";
 
 // ============================================================================
 // FILE-ATTACHMENT-HANDLER
@@ -368,16 +369,12 @@ async function extractXlsxText(
   logger: EndpointLogger,
 ): Promise<DocumentText> {
   try {
-    const XLSX = await import("xlsx");
-    const workbook = XLSX.read(buffer, { type: "buffer" });
+    // Parsed in a worker thread: SheetJS is synchronous and a large upload
+    // held the event loop for 10 s (prod 12-19 06:06, node left DNS).
     const sheets: string[] = [];
-    for (const name of workbook.SheetNames) {
-      const sheet = workbook.Sheets[name];
-      if (sheet) {
-        const csv = XLSX.utils.sheet_to_csv(sheet);
-        if (csv.trim()) {
-          sheets.push(`[Sheet: ${name}]\n${csv}`);
-        }
+    for (const { name, csv } of await extractSpreadsheetSheets(buffer)) {
+      if (csv.trim()) {
+        sheets.push(`[Sheet: ${name}]\n${csv}`);
       }
     }
     return sheets.length > 0 ? { text: sheets.join("\n\n") } : EMPTY_DOCUMENT;
