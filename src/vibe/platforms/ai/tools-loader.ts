@@ -552,6 +552,25 @@ export function createToolFromEndpoint(
           });
         }
 
+        // A tool the credits layer already refused in this reply is not run
+        // again: the balance has not changed, and the model must stop and
+        // tell the user instead of retrying with other arguments.
+        const paidToolName = executeData.data.toolName;
+        if (
+          context.toolExecutionContext.paymentRefusedTools?.has(paidToolName)
+        ) {
+          context.logger.info(
+            "[ToolsLoader] Skipped a tool refused for credits earlier in this reply",
+            { toolName: paidToolName },
+          );
+          return fail({
+            message: execT("executor.errors.paymentRefusedSkip", {
+              toolName: paidToolName,
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+          });
+        }
+
         // Build a per-call context snapshot with the resolved IDs.
         // Reset waitingForRemoteResult to false in the copy so we can detect whether
         // RouteExecuteRepository.execute() actually created a WAIT task (sets it to true).
@@ -646,6 +665,23 @@ export function createToolFromEndpoint(
         }
 
         if (!result.success) {
+          if (
+            result.errorType.errorKey ===
+            ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+          ) {
+            const refused =
+              context.toolExecutionContext.paymentRefusedTools ??
+              new Set<string>();
+            refused.add(paidToolName);
+            context.toolExecutionContext.paymentRefusedTools = refused;
+            return {
+              ...result,
+              message: execT("executor.errors.paymentRefusedStop", {
+                refusal: result.message,
+                toolName: paidToolName,
+              }),
+            };
+          }
           return result;
         }
 

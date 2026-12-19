@@ -329,6 +329,10 @@ export const translations: typeof enTranslations = {
   executor: {
     errors: {
       toolNotFound: "Alat tidak ditemukan: {{toolName}}",
+      paymentRefusedStop:
+        "{{refusal}} Jangan panggil {{toolName}} lagi di balasan ini. Beri tahu pengguna bahwa ini butuh lebih banyak kredit, lalu selesaikan jawaban tanpa alat itu.",
+      paymentRefusedSkip:
+        "Tidak dijalankan: {{toolName}} sudah ditolak karena kredit kurang di balasan ini. Beri tahu pengguna bahwa ini butuh lebih banyak kredit, lalu selesaikan jawaban tanpa alat itu.",
       parameterValidationFailed: "Validasi parameter gagal: {{errors}}",
       executionFailed: "Eksekusi alat gagal",
     },

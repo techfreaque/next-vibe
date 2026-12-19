@@ -3,7 +3,7 @@ export const translations = {
     title: "Run Python",
     titleShort: "Python",
     description:
-      "Run Python 3 in a sandbox on the user's Cortex files. Use it to create or convert files (Excel .xlsx, Word .docx, PDF, CSV, JSON, charts as PNG) and to clean, filter, join, sort or summarize data. Ready to import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. No network and no pip: download data first with fetch-url (saveTo), then read it here. Files: the Cortex appears at its normal paths. Every text file under /documents and /memories is there. Stored files (xlsx, pdf...), /uploads/... and /gens/... paths load when your code names them as a string literal or you list them in files (a folder brings its files). Save results under /documents/ (e.g. /documents/exports/report.xlsx): new or changed files there are saved to the Cortex and returned with a download link. Anything written elsewhere (working directory /work, /tmp) is discarded. Create a new folder first: os.makedirs(\"/documents/exports\", exist_ok=True). In incognito chats the Cortex is off: pass your own file URLs in files (they appear under /inputs/) and write results to /outputs/. Each call is a fresh interpreter (no state between calls). Limits per run: 120 CPU seconds, 1.5 GB memory, 5 minutes, 50 output files of up to 50 MB. stdout and stderr come back (long output is cut in the middle), a Python error comes back as error with the traceback. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
+      "Run Python 3 in a sandbox on the user's Cortex files. Use it to create or convert files (Excel .xlsx, Word .docx, PDF, CSV, JSON, charts as PNG) and to clean, filter, join, sort or summarize data. Ready to import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. No network and no pip: download data first with fetch-url (saveTo), then read it here. Files: the Cortex appears at its normal paths. Every text file under /documents and /memories is there. Stored files (xlsx, pdf...), /uploads/... and /gens/... paths load when your code names them as a string literal or you list them in files (a folder brings its files). Save results under /documents/ (e.g. /documents/exports/report.xlsx): new or changed files there are saved to the Cortex and returned with a download link. Anything written elsewhere (working directory /work, /tmp) is discarded. Create a new folder first: os.makedirs(\"/documents/exports\", exist_ok=True). In incognito chats the Cortex is off: pass your own file URLs in files (they appear under /inputs/) and write results to /outputs/. Each call is a fresh interpreter (no state between calls). Limits per run: 120 CPU seconds, 1.5 GB memory, 5 minutes, 50 output files of up to 50 MB. Sleeping or waiting counts toward the 5 minutes. A stopped run returns no output: split work that may exceed a limit into several calls that each save an intermediate result under /documents/. stdout and stderr come back (long output is cut in the middle), a Python error comes back as error with the traceback. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     dynamicTitle: "Python: {{path}}",
     status: {
       loading: "Running...",
@@ -109,12 +109,14 @@ export const translations = {
         description: "A file changed while the code ran",
       },
       inputsFailed: "Your files could not be loaded. Try again.",
+      limitsLine:
+        "Limits per run: {{cpuSeconds}} CPU seconds, {{memoryMb}} MB memory, {{wallSeconds}} seconds in total (waiting and sleep count), no network. Each call starts a fresh interpreter: split longer work into several calls that each save their intermediate result under /documents/ and read the previous one.",
       cpuLimit:
-        "Stopped after {{seconds}} CPU seconds. Process less data per run or use vectorized pandas instead of Python loops.",
+        "Stopped after {{seconds}} CPU seconds. Process less data per run or use vectorized pandas instead of Python loops. {{limits}}",
       memoryLimit:
-        "Stopped at {{megabytes}} MB of memory. Read only the columns you need, or split the data into parts.",
+        "Stopped at {{megabytes}} MB of memory. Read only the columns you need, or split the data into parts. {{limits}}",
       wallLimit:
-        "Stopped after {{seconds}} seconds. The code waited or ran too long.",
+        "Stopped after {{seconds}} seconds. The code waited or ran too long. {{limits}}",
       outputLimit:
         "The run produced more output than the sandbox can return. Write fewer or smaller files.",
       crashed:

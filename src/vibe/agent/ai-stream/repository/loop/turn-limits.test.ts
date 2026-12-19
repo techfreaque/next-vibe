@@ -676,6 +676,46 @@ it("advertises remote dispatch only where the execute-tool folder permits it", a
   expect(privateSchema.properties).toHaveProperty("instanceId");
 });
 
+it("stops a paid tool after its credit refusal in the same reply", async () => {
+  // Prod 6fe8bf4a 12-19: after the first 402 the model sent 8 more run_code
+  // calls with new code within 77 s; none could run on the same balance.
+  const { loop, dispatch } = makeRenameReplay([]);
+  const run = loop.p.tools?.["execute-tool"]?.execute;
+  expect(run).toBeDefined();
+  if (!run) {
+    return;
+  }
+  dispatch.mockResolvedValueOnce(
+    fail({
+      message: creditsScopedTranslation
+        .scopedT(locale)
+        .t("errors.insufficientCredits", { cost: 3 }),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+  );
+  const call = (code: string, toolCallId: string): ReturnType<typeof run> =>
+    run(
+      { toolName: "run_code", input: { code } },
+      { toolCallId, messages: [], context: {} },
+    );
+
+  const first = await call("print(1)", "call-paid-1");
+  expect(first).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(JSON.stringify(first)).toContain("You need 3 credits");
+  expect(JSON.stringify(first)).toContain("Do not call run_code again");
+
+  const second = await call("print(2)", "call-paid-2");
+  expect(second).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(JSON.stringify(second)).toContain("Not run: run_code");
+  expect(dispatch).toHaveBeenCalledTimes(1);
+});
+
 it.each([
   { firstCall: "rename", rejectedCalls: ["execute-tool"] },
   { firstCall: "rename", rejectedCalls: ["generate_video"] },

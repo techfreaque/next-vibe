@@ -1,0 +1,19 @@
+import { expect, it } from "bun:test";
+
+import { scopedTranslation } from "./i18n";
+import { RunCodeRepository } from "./repository";
+
+it("names every run limit and how to split the work when a run is stopped", () => {
+  // Prod 12-19: a model resent loop-heavy code 4 times after the CPU stop.
+  const { t } = scopedTranslation.scopedT("en-US");
+  const message = String(RunCodeRepository["failureMessage"]("cpu-limit", t));
+  expect(message).toStartWith("Stopped after 120 CPU seconds.");
+  expect(message).toContain(
+    "Limits per run: 120 CPU seconds, 1536 MB memory, 300 seconds in total",
+  );
+  expect(message).toContain("no network");
+  expect(message).toContain("save their intermediate result under /documents/");
+  expect(
+    String(RunCodeRepository["failureMessage"]("wall-limit", t, 300)),
+  ).toContain("waiting and sleep count");
+});

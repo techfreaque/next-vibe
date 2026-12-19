@@ -314,6 +314,10 @@ export const translations = {
   executor: {
     errors: {
       toolNotFound: "Tool not found: {{toolName}}",
+      paymentRefusedStop:
+        "{{refusal}} Do not call {{toolName}} again in this reply. Tell the user it needs more credits and finish the answer without it.",
+      paymentRefusedSkip:
+        "Not run: {{toolName}} was already refused for missing credits in this reply. Tell the user it needs more credits and finish the answer without it.",
       parameterValidationFailed: "Parameter validation failed: {{errors}}",
       executionFailed: "Tool execution failed",
     },

@@ -296,6 +296,12 @@ export interface ToolExecutionContext {
    */
   turnCreditHoldIds?: readonly string[];
   /**
+   * Tools the credits layer refused (402) in this reply. The AI tool loader
+   * answers a repeat call to one of them without running it: prod 2026-12-19,
+   * a model sent 8 more run_code calls within 77 s after the first refusal.
+   */
+  paymentRefusedTools?: Set<string>;
+  /**
    * Set by tool-confirmation-handler before re-executing a confirmed tool.
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.
    * Without this, re-executing execute-tool(toolName='contact-form') would

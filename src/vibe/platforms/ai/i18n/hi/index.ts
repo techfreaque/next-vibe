@@ -314,6 +314,10 @@ export const translations: typeof enTranslations = {
   executor: {
     errors: {
       toolNotFound: "टूल नहीं मिला: {{toolName}}",
+      paymentRefusedStop:
+        "{{refusal}} इस जवाब में {{toolName}} को दोबारा कॉल न करें। उपयोगकर्ता को बताएँ कि इसके लिए और क्रेडिट चाहिए, और टूल के बिना जवाब पूरा करें।",
+      paymentRefusedSkip:
+        "नहीं चलाया गया: इस जवाब में {{toolName}} क्रेडिट की कमी के कारण पहले ही अस्वीकार हो चुका है। उपयोगकर्ता को बताएँ कि इसके लिए और क्रेडिट चाहिए, और टूल के बिना जवाब पूरा करें।",
       parameterValidationFailed: "पैरामीटर वैलिडेशन फ़ेल हुआ: {{errors}}",
       executionFailed: "टूल एक्ज़ीक्यूशन फ़ेल हुआ",
     },

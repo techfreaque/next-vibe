@@ -461,18 +461,28 @@ export class RunCodeRepository {
     t: RunCodeT,
     wallSeconds?: number,
   ): ReturnType<RunCodeT> {
+    // A limit stop names every limit and how to split the work: prod
+    // 2026-12-19, a model resent loop-heavy code 4 times after the CPU stop.
+    const limits = t("post.errors.limitsLine", {
+      cpuSeconds: RUN_CODE_LIMITS.cpuSeconds,
+      memoryMb: RUN_CODE_LIMITS.memoryMb,
+      wallSeconds: RUN_CODE_LIMITS.wallSeconds,
+    });
     switch (kind) {
       case "cpu-limit":
         return t("post.errors.cpuLimit", {
           seconds: RUN_CODE_LIMITS.cpuSeconds,
+          limits,
         });
       case "memory-limit":
         return t("post.errors.memoryLimit", {
           megabytes: RUN_CODE_LIMITS.memoryMb,
+          limits,
         });
       case "wall-limit":
         return t("post.errors.wallLimit", {
           seconds: wallSeconds ?? RUN_CODE_LIMITS.wallSeconds,
+          limits,
         });
       case "output-limit":
         return t("post.errors.outputLimit");

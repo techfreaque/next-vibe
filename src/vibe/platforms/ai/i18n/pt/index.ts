@@ -319,6 +319,10 @@ export const translations: typeof enTranslations = {
   executor: {
     errors: {
       toolNotFound: "Ferramenta não encontrada: {{toolName}}",
+      paymentRefusedStop:
+        "{{refusal}} Não chame {{toolName}} de novo nesta resposta. Diga ao usuário que são necessários mais créditos e termine a resposta sem a ferramenta.",
+      paymentRefusedSkip:
+        "Não executado: {{toolName}} já foi recusado por falta de créditos nesta resposta. Diga ao usuário que são necessários mais créditos e termine a resposta sem a ferramenta.",
       parameterValidationFailed: "Falha na validação de parâmetros: {{errors}}",
       executionFailed: "Falha ao executar a ferramenta",
     },

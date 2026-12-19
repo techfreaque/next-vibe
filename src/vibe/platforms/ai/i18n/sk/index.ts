@@ -326,6 +326,10 @@ export const translations: typeof enTranslations = {
   executor: {
     errors: {
       toolNotFound: "Nástroj sa nenašiel: {{toolName}}",
+      paymentRefusedStop:
+        "{{refusal}} V tejto odpovedi už {{toolName}} nevolaj. Povedz používateľovi, že na to treba viac kreditov, a dokonči odpoveď bez tohto nástroja.",
+      paymentRefusedSkip:
+        "Nespustené: {{toolName}} už bol v tejto odpovedi odmietnutý pre nedostatok kreditov. Povedz používateľovi, že na to treba viac kreditov, a dokonči odpoveď bez tohto nástroja.",
       parameterValidationFailed: "Overenie parametrov zlyhalo: {{errors}}",
       executionFailed: "Spustenie nástroja zlyhalo",
     },

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Spustiť Python",
     titleShort: "Python",
     description:
-      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     dynamicTitle: "Python: {{path}}",
     status: {
       loading: "Beží...",
@@ -115,12 +115,14 @@ export const translations: typeof enTranslations = {
         description: "Počas behu kódu sa zmenil súbor",
       },
       inputsFailed: "Tvoje súbory sa nepodarilo načítať. Skús to znova.",
+      limitsLine:
+        "Limity na jedno spustenie: {{cpuSeconds}} sekúnd CPU, {{memoryMb}} MB pamäte, spolu {{wallSeconds}} sekúnd (čakanie aj sleep sa rátajú), bez siete. Každé volanie spúšťa nový interpreter: rozdeľ dlhšiu prácu na viac volaní, ktoré uložia medzivýsledok do /documents/ a načítajú ten predchádzajúci.",
       cpuLimit:
-        "Zastavené po {{seconds}} sekundách CPU. Spracuj menej dát naraz alebo použi vektorizované pandas namiesto cyklov v Pythone.",
+        "Zastavené po {{seconds}} sekundách CPU. Spracuj menej dát naraz alebo použi vektorizované pandas namiesto cyklov v Pythone. {{limits}}",
       memoryLimit:
-        "Zastavené pri {{megabytes}} MB pamäte. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti.",
+        "Zastavené pri {{megabytes}} MB pamäte. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti. {{limits}}",
       wallLimit:
-        "Zastavené po {{seconds}} sekundách. Kód čakal alebo bežal príliš dlho.",
+        "Zastavené po {{seconds}} sekundách. Kód čakal alebo bežal príliš dlho. {{limits}}",
       outputLimit:
         "Beh vytvoril viac výstupu, než dokáže sandbox vrátiť. Zapisuj menej alebo menšie súbory.",
       crashed:
