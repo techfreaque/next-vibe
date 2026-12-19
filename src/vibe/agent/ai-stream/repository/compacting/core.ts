@@ -223,6 +223,16 @@ type CompactingFailureEvidence = {
   providerRequestId: string | null;
   upstreamConnectionCodes: string[];
   upstreamDisconnectCode: string | null;
+  /**
+   * How much summary the failed request had streamed and its shape. Prod
+   * LcN3GFJrMkHohPcD 2026-12-19 06:45: NanoGPT reset a DeepSeek summary
+   * twice (472 s, then 898 s into the retry) at 230,336 chars, where stored
+   * summaries reach 69k; the row could not tell copying from a loop the
+   * trailing guard misses.
+   */
+  summaryChars: number;
+  summaryRetries: number;
+  summaryShape: SummaryShape | null;
 };
 
 /**
@@ -851,6 +861,10 @@ export async function runCompactingLLM(params: {
       upstreamDisconnectCode: upstream
         ? upstreamDisconnectCode(upstream)
         : null,
+      summaryChars: compactedSummary.length,
+      summaryRetries: providerTiming.summaryRetries ?? 0,
+      summaryShape:
+        compactedSummary === "" ? null : describeSummaryShape(compactedSummary),
     };
   };
 

@@ -351,6 +351,15 @@ it.each([
       }
 
       if (outcome === "response-reset") {
+        // Shape only once text streamed, never the summary text itself.
+        if (result.status === "stream-error") {
+          expect(typeof result.evidence.summaryChars).toBe("number");
+          expect(result.evidence.summaryRetries).toBe(0);
+          expect(result.evidence.summaryShape === null).toBe(
+            result.evidence.summaryChars === 0,
+          );
+          expect(JSON.stringify(result.evidence)).not.toContain("Fixture");
+        }
         expect(result).toMatchObject({
           status: "stream-error",
           evidence: {
