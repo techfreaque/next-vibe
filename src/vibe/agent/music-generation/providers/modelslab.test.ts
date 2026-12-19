@@ -56,6 +56,31 @@ describe("generateMusicWithModelsLab", () => {
   });
 
   it.each([
+    [8, 10_000],
+    [30, 30_000],
+  ])("sets ElevenLabs Music's length in music_length_ms (%i s), never the ignored duration", async (durationSeconds, lengthMs) => {
+    // Prod 2026-12-18 job 5210967: `duration` was ignored, 180 s rendered.
+    const bodies: string[] = [];
+    const handler = async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      bodies.push(String(init?.body));
+      return Response.json({ status: "success", id: 5, output: [audioUrl] });
+    };
+    const result = await generateMusicWithModelsLab({
+      ...params,
+      providerModel: "music_v1",
+      durationSeconds,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    });
+    expect(result).toMatchObject({ success: true, data: { audioUrl } });
+    expect(JSON.parse(bodies[0] ?? "{}")).toEqual({
+      key: "test-modelslab-key",
+      model_id: "music_v1",
+      prompt: params.prompt,
+      music_length_ms: lengthMs,
+    });
+  });
+
+  it.each([
     [{ status: "error", code: "content_moderated", message: "Lyrics blocked" }, 200, "contentPolicy", "Lyrics blocked"],
     [{ status: "success", output: [], nsfw_content_detected: [true] }, 200, "contentPolicy", "flagged the content"],
     [{ status: "success", output: [], future_links: [audioUrl] }, 200, "unknown", "No audio URL"],

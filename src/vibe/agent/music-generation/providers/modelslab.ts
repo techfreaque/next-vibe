@@ -35,6 +35,35 @@ const modelsLabMusicResponseSchema = z.object({
 
 const POLL_INTERVAL_MS = 3000;
 
+/** ElevenLabs Music renders at least 10 s. */
+const ELEVENLABS_MIN_LENGTH_MS = 10_000;
+
+/**
+ * The request field that sets the track length. ElevenLabs Music
+ * (`music_v1`) ignores `duration` and takes `music_length_ms`: without it
+ * every track rendered 3 minutes, billed at $0.007 per second, against a
+ * 30 s clip price (prod 2026-12-18 20:05 job 5210967: 180 s, $1.26 for a
+ * $0.21 charge; a 2026-12-19 probe with music_length_ms 10000 rendered
+ * 10 s for $0.077). Sonauto's fixed-length song API takes no length.
+ */
+function lengthField(
+  providerModel: string,
+  durationSeconds: number,
+): { duration?: number; music_length_ms?: number } {
+  if (providerModel === "sonauto_song") {
+    return {};
+  }
+  if (providerModel === "music_v1") {
+    return {
+      music_length_ms: Math.max(
+        ELEVENLABS_MIN_LENGTH_MS,
+        Math.round(durationSeconds * 1000),
+      ),
+    };
+  }
+  return { duration: durationSeconds };
+}
+
 export async function generateMusicWithModelsLab(params: {
   providerModel: string;
   prompt: string;
@@ -92,10 +121,7 @@ export async function generateMusicWithModelsLab(params: {
           key,
           model_id: providerModel,
           prompt,
-          // Sonauto's fixed-length song API takes a prompt without a duration.
-          ...(providerModel === "sonauto_song"
-            ? {}
-            : { duration: durationSeconds }),
+          ...lengthField(providerModel, durationSeconds),
           ...(inputMediaUrl ? { init_audio: inputMediaUrl } : {}),
         }),
       },
