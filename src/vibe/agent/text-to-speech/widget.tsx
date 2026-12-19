@@ -49,6 +49,9 @@ import { RememberedSpeechLanguageField } from "../shared/speech-language-select"
 import {
   classifyPlayRejection,
   describeAudioElement,
+  isOwnTeardownAbort,
+  pausedForUserSince,
+  pauseForUser,
   playMedia,
 } from "./audio-diagnostics";
 import { DEFAULT_TTS_VOICE_ID } from "./constants";
@@ -240,17 +243,24 @@ export function TextToSpeechContainer({
     }
 
     if (isPlaying) {
-      audio.pause();
+      pauseForUser(audio);
       setIsPlaying(false);
     } else {
+      const playStartedAt = Date.now();
       void playMedia(audio)
         .then(() => {
           setIsPlaying(true);
           return undefined;
         })
         .catch((error: Error) => {
-          // User pressed play and nothing happened - always an error row
           setIsPlaying(false);
+          // Stop or pause pressed while it was still loading: not a failure.
+          if (
+            isOwnTeardownAbort(error, pausedForUserSince(audio, playStartedAt))
+          ) {
+            return;
+          }
+          // User pressed play and nothing happened - always an error row
           logger.error("TTS widget: play() rejected", {
             ...describeAudioElement(audio),
             failureKind: classifyPlayRejection(error),
@@ -271,7 +281,7 @@ export function TextToSpeechContainer({
     if (!audio) {
       return;
     }
-    audio.pause();
+    pauseForUser(audio);
     audio.currentTime = 0;
     setIsPlaying(false);
     setCurrentTime(0);

@@ -13,6 +13,8 @@
 
 import { create } from "zustand";
 
+import { pauseForUser } from "./audio-diagnostics";
+
 // ── Per-message reactive state ────────────────────────────────────────────────
 
 export interface TtsMessageState {
@@ -143,7 +145,7 @@ export function stopAllReadAloud(): void {
       clearTimeout(refs.prefetchTimer);
     }
     if (refs.player) {
-      refs.player.pause();
+      pauseForUser(refs.player);
       refs.player.currentTime = 0;
     }
     refsMap.delete(messageId);

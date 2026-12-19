@@ -4,6 +4,8 @@ import {
   classifyPlayRejection,
   describeAudioSource,
   isOwnTeardownAbort,
+  pausedForUserSince,
+  pauseForUser,
   playMedia,
 } from "./audio-diagnostics";
 
@@ -106,6 +108,25 @@ it("distinguishes a mislabeled response from an audio header without logging pay
   expect(report).toMatchObject({ inlinePayloadKind: "markup" });
   expect(JSON.stringify(report)).not.toContain(errorPage);
   expect(JSON.stringify(report)).not.toContain("fixture-private");
+});
+
+describe("pauseForUser", () => {
+  // Prod ph-cH8dw2PNUTpqk: Stop pressed while a chunk loaded rejected play()
+  // with "interrupted by a call to pause()" and was logged as a failure.
+  it("marks the element so a play() started before the pause is ours", () => {
+    let paused = 0;
+    const media = {
+      pause: (): void => {
+        paused++;
+      },
+    };
+    const playStartedAt = Date.now();
+    expect(pausedForUserSince(media, playStartedAt)).toBe(false);
+    pauseForUser(media);
+    expect(paused).toBe(1);
+    expect(pausedForUserSince(media, playStartedAt)).toBe(true);
+    expect(pausedForUserSince(media, Date.now() + 1_000)).toBe(false);
+  });
 });
 
 describe("isOwnTeardownAbort", () => {

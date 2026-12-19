@@ -27,6 +27,9 @@ import {
   classifyPlayRejection,
   describeAudioElement,
   describeAudioSource,
+  isOwnTeardownAbort,
+  pausedForUserSince,
+  pauseForUser,
   playMedia,
   SILENT_WAV_DATA_URI,
 } from "./audio-diagnostics";
@@ -161,7 +164,7 @@ export function useTTSAudio({
 
     // Stop playback
     if (refs.player) {
-      refs.player.pause();
+      pauseForUser(refs.player);
       refs.player.currentTime = 0;
     }
 
@@ -179,7 +182,7 @@ export function useTTSAudio({
     refs.retryChunkIndex = null;
     const currentAudio = refs.player;
     if (currentAudio) {
-      currentAudio.pause();
+      pauseForUser(currentAudio);
       currentAudio.currentTime = 0;
     }
 
@@ -551,6 +554,7 @@ export function useTTSAudio({
       audio.addEventListener("ended", onEnded);
       audio.addEventListener("error", onAudioError);
 
+      const playStartedAt = Date.now();
       void playMedia(audio)
         .then(() => {
           logger.debug(
@@ -591,6 +595,22 @@ export function useTTSAudio({
             voiceId: voicePreference,
             messageId,
           };
+          // The user pressed Stop while the chunk was still loading: the
+          // pause interrupted play(). Nothing failed and nothing to show.
+          if (
+            !playbackReplaced &&
+            isOwnTeardownAbort(err, pausedForUserSince(audio, playStartedAt))
+          ) {
+            logger.info("TTS: Stopped by the user before playback started", {
+              ...playFailureMeta,
+              stoppedByUser: true,
+            });
+            audio.removeEventListener("ended", onEnded);
+            audio.removeEventListener("error", onAudioError);
+            audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+            getTtsRefs(messageId).isProcessing = false;
+            return;
+          }
           // Autoplay policy rejects play() once the click's user activation
           // has expired during the TTS fetch or the click-time prime was
           // rejected. The fetched chunk is kept below so the next tap plays it.

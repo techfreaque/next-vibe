@@ -49,6 +49,33 @@ export function isOwnTeardownAbort(
   return stoppedByUs && error instanceof Error && error.name === "AbortError";
 }
 
+interface PausableMedia {
+  pause(): void;
+}
+
+const pausedForUserAt = new WeakMap<PausableMedia, number>();
+
+/**
+ * Pause for the user (a stop button, a pause toggle) and remember when. A
+ * play() still loading then rejects with "interrupted by a call to pause()":
+ * pausedForUserSince() tells that the user stopped it, not the browser (prod
+ * ph-cH8dw2PNUTpqk 12-19: Stop pressed while a 1.1 MB chunk loaded was logged
+ * as a failed chunk and showed "failed to play").
+ */
+export function pauseForUser(media: PausableMedia): void {
+  pausedForUserAt.set(media, Date.now());
+  media.pause();
+}
+
+/** True when pauseForUser() ran on this element at or after `since`. */
+export function pausedForUserSince(
+  media: PausableMedia,
+  since: number,
+): boolean {
+  const at = pausedForUserAt.get(media);
+  return at !== undefined && at >= since;
+}
+
 /**
  * `media.play()` as a promise on every browser. Older WebKit engines (UC
  * Browser for iOS on WebKit 601, prod 2026-12-17) return undefined instead
