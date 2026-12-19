@@ -2990,6 +2990,141 @@ describe("request id propagation", () => {
     }
   });
 
+  // Each case runs on its own clock offset, so one case's unload is never
+  // after the next case's request start (lastPagehide is module state).
+  it.each([
+    [12_000, 0],
+    [1_876, 20_000],
+  ])(
+    "counts a read body the browser aborted for a navigation that unloaded %i ms later (prod T5cqRuBWRGiv88t3)",
+    async (unloadAfterMs, clockOffsetMs) => {
+      const originalWindow = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "window",
+      );
+      const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      const page = new EventTarget();
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: page,
+      });
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: {
+          visibilityState: "visible",
+          addEventListener(): void {},
+          removeEventListener(): void {},
+        },
+      });
+      const { callApi } = await import("./call-api");
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
+      const dom = await import("next-vibe/ui/lib/dom");
+      const media = await import("next-vibe/ui/lib/media");
+      const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+        "visible",
+      );
+      const online = spyOn(media, "isOnline").mockReturnValue(true);
+      const retry = Promise.withResolvers<Response>();
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      // Firefox cancels the document's loads when the visitor navigates:
+      // the body read fails with an AbortError while our signal is unset.
+      queuedResponses.push(
+        new Response(
+          new ReadableStream({
+            start(controller): void {
+              controller.error(
+                new DOMException("The operation was aborted. ", "AbortError"),
+              );
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+        retry.promise,
+      );
+      const realNow = Date.now.bind(Date);
+      const clock = spyOn(Date, "now").mockImplementation(
+        () => realNow() + clockOffsetMs,
+      );
+      try {
+        const pending = callApi<CreateApiEndpointAny>(
+          creditsDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        );
+        for (let i = 0; i < 100 && sentHeaders.length - before < 2; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        expect(sentHeaders.length - before).toBe(2);
+        clock.mockImplementation(
+          () => realNow() + clockOffsetMs + unloadAfterMs,
+        );
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        clock.mockImplementation(() => realNow() + clockOffsetMs);
+        const errors = rows.filter(
+          (row) =>
+            row.level !== "info" &&
+            row.level !== "debug" &&
+            row.message.startsWith("Endpoint call"),
+        );
+        const counted = rows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        );
+        if (unloadAfterMs <= 10_000) {
+          expect(errors).toHaveLength(0);
+          expect(counted).toHaveLength(1);
+          expect(counted[0]?.metadata).toContainEqual(
+            expect.objectContaining({
+              failurePhase: "response-body",
+              retryOutcome: "pending",
+            }),
+          );
+        } else {
+          // Too long for the navigation that cancelled it: stays an error.
+          expect(counted).toHaveLength(0);
+          expect(errors).toHaveLength(1);
+        }
+        retry.resolve(
+          Response.json({
+            success: true,
+            data: creditsDefinition.GET.examples.responses?.default,
+          }),
+        );
+        expect((await pending).success).toBe(true);
+      } finally {
+        clock.mockRestore();
+        queuedResponses.length = 0;
+        visibility.mockRestore();
+        online.mockRestore();
+        Object.defineProperty(
+          globalThis,
+          "window",
+          originalWindow ?? { configurable: true, value: undefined },
+        );
+        if (originalDocument) {
+          Object.defineProperty(globalThis, "document", originalDocument);
+        } else {
+          Reflect.deleteProperty(globalThis, "document");
+        }
+      }
+    },
+  );
+
   it.each([true, false])(
     "preserves the original hidden failure when recovery succeeds=%s",
     async (recovers) => {

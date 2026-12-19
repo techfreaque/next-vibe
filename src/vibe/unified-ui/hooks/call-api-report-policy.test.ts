@@ -7,6 +7,7 @@ import {
   isContentBlockedTrackingResponse,
   isContentBlockedWebVitalsResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
+  isReadBodyCancelledByNavigation,
   serverLoggedPublicRefusal,
 } from "./call-api-report-policy";
 
@@ -270,6 +271,27 @@ describe("isContentBlockedTrackingResponse (prod rfFJ34gJCiF60BGP)", () => {
         ...blocked,
         endpointPath: "analytics/web-vitals",
       }),
+    ).toBe(false);
+  });
+
+  it("counts a browser-aborted read body only when a navigation unloaded the page soon after", () => {
+    const base = {
+      abortedReadBody: true,
+      pageUnloaded: true,
+      msSinceFailure: 1_876,
+    };
+    expect(isReadBodyCancelledByNavigation(base)).toBe(true);
+    expect(
+      isReadBodyCancelledByNavigation({ ...base, abortedReadBody: false }),
+    ).toBe(false);
+    expect(
+      isReadBodyCancelledByNavigation({ ...base, pageUnloaded: false }),
+    ).toBe(false);
+    expect(
+      isReadBodyCancelledByNavigation({ ...base, msSinceFailure: 12_000 }),
+    ).toBe(false);
+    expect(
+      isReadBodyCancelledByNavigation({ ...base, msSinceFailure: -1 }),
     ).toBe(false);
   });
 });

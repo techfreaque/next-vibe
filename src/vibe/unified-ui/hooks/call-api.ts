@@ -104,6 +104,7 @@ import {
   isForeignProxyRateLimitResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   isIdempotentReadUnloadedDuringTeardown,
+  isReadBodyCancelledByNavigation,
   isThirdPartyHtmlPortalResponse,
   isUnattributedEmptyJsonResponse,
 } from "./call-api-report-policy";
@@ -2123,6 +2124,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         failedAt: number;
         isIdempotentRead: boolean;
         interruptedResponse: boolean;
+        abortedReadBody: boolean;
         onlineAtFailure: boolean;
         waitedForVisibleMs?: number;
       }
@@ -2217,6 +2219,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             pageUnloaded: true,
             sawVisibleBeforeUnload: previous.waitedForVisibleMs !== undefined,
             waitedForVisibleMs: Math.max(0, Date.now() - previous.failedAt),
+          }) ||
+          isReadBodyCancelledByNavigation({
+            abortedReadBody: previous.abortedReadBody,
+            pageUnloaded: true,
+            msSinceFailure: Date.now() - previous.failedAt,
           })
         ) {
           previous.diag.unloadedReadTeardown = true;
@@ -2442,6 +2449,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             failedAt,
             isIdempotentRead,
             interruptedResponse,
+            abortedReadBody,
             onlineAtFailure,
             waitedForVisibleMs,
           };
@@ -2649,6 +2657,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           failedAt,
           isIdempotentRead,
           interruptedResponse,
+          abortedReadBody,
           onlineAtFailure,
         };
         if (retryableTrackingReceipt) {

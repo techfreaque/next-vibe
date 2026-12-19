@@ -178,6 +178,37 @@ export function isIdempotentReadUnloadedDuringTeardown(params: {
 }
 
 /**
+ * Max gap between a read body the browser itself cancelled and the
+ * non-persisted `pagehide` of the navigation that cancelled it. Firefox stops
+ * a document's loads with an AbortError when the visitor navigates away
+ * (reload, link, typed URL); `pagehide` only fires once the next document
+ * answers, so the gap is that document's response time (prod
+ * `T5cqRuBWRGiv88t3` 12-19: Firefox thread read cut at 128 KiB while visible
+ * and online, our signal not aborted, its retry already had headers, unload
+ * 1,876 ms later).
+ */
+export const READ_NAVIGATION_PAGEHIDE_MS = 10_000;
+
+/**
+ * A GET whose response body the browser aborted (AbortError, not our signal)
+ * and whose document then unloaded while the retry was still in flight: the
+ * visitor's navigation cancelled the read. Without that unload, or with a
+ * network-loss error instead of an abort, it stays a failure.
+ */
+export function isReadBodyCancelledByNavigation(params: {
+  abortedReadBody: boolean;
+  pageUnloaded: boolean;
+  msSinceFailure: number;
+}): boolean {
+  return (
+    params.abortedReadBody &&
+    params.pageUnloaded &&
+    params.msSinceFailure >= 0 &&
+    params.msSinceFailure <= READ_NAVIGATION_PAGEHIDE_MS
+  );
+}
+
+/**
  * Hidden keepalive telemetry beacons (`analytics/web-vitals/POST`,
  * `leads/tracking/POST`) are deferred until the tab returns visible + online
  * whenever the browser suspends background networking (`eXKyDMbZgcowkIs_`).
