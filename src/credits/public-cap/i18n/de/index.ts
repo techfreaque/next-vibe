@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Stunde ausgelastet: Hinweise aktiv",
     stageLimited: "Stunde ausgelastet: Tageslimits aktiv",
     stageSlotFull: "Stundenkontingent aufgebraucht",
+    slotStepFull: "Stundenanteil aufgebraucht",
+    slotReopenWait: "Wartet auf eigene Startminute",
     newcomerOnly: "Reserve für Erstnutzer",
     failClosed: "Blockiert, Limitprüfung fehlgeschlagen",
     poolReserved: "Credits reserviert",
@@ -68,6 +70,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Diese Stunde verbraucht" },
     slotPressurePercent: { content: "Auslastung der Stunde" },
     nextSlotAt: { content: "Nächste Stunde" },
+    slotReleased: { content: "Bisher freigegeben" },
+    slotReleaseStep: { content: "Freigabeschritt" },
+    nextReleaseAt: { content: "Nächste Freigabe" },
     stageSwitchedAt: { content: "Stufe seit" },
     stageThresholds: { content: "Schwellen der Stufen" },
     tierDailyLimits: { content: "Tageslimits je Nutzerstufe" },
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Stunde {{from}} bis {{to}}",
     slotUsed: "{{spend}} von {{available}} ({{percent}} %)",
     slotSplit: "Budget {{budget}} + Übertrag {{carry}}",
+    slotRelease:
+      "Anteil {{step}} von {{steps}}: {{released}} freigegeben, nächste Freigabe {{time}}",
     stageHint:
       "Hinweise ab {{prompt}} %, Tageslimits ab {{limited}} %, Pause ab {{full}} %",
     phaseSwitchedAt: "Stufe seit {{time}}",
@@ -264,6 +271,8 @@ export const translations: typeof enTranslations = {
       "Du hast deine {{limit}} Gratis-Credits für heute verbraucht. Zu Stoßzeiten ist die kostenlose Nutzung auf {{limit}} Credits pro Tag begrenzt. Um 00:00 UTC wird zurückgesetzt. Mit einem bezahlten Tarif geht es sofort weiter.",
     slotFull:
       "Die Gratis-Credits dieser Stunde sind für alle aufgebraucht. An deinem Guthaben liegt das nicht: Zur vollen Stunde gibt es neue. Mit einem bezahlten Tarif geht es sofort weiter.",
+    slotStepFull:
+      "Die Gratis-Credits werden über die Stunde verteilt freigegeben, und der aktuelle Anteil ist aufgebraucht. An deinem Guthaben liegt das nicht: In wenigen Minuten kommt der nächste. Mit einem bezahlten Tarif geht es sofort weiter.",
     reservedByRunningReply:
       "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
     heldByRunningReply:

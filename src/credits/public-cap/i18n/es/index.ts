@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Franja ocupada: avisos activos",
     stageLimited: "Franja ocupada: límites diarios activos",
     stageSlotFull: "Franja agotada",
+    slotStepFull: "Tramo de la hora agotado",
+    slotReopenWait: "Espera su minuto de reapertura",
     newcomerOnly: "Reservado para recién llegados",
     failClosed: "Bloqueado, falló la comprobación del límite",
     poolReserved: "Créditos reservados",
@@ -70,6 +72,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Gastado esta hora" },
     slotPressurePercent: { content: "Carga de la franja" },
     nextSlotAt: { content: "Próxima franja" },
+    slotReleased: { content: "Liberado hasta ahora" },
+    slotReleaseStep: { content: "Tramo de liberación" },
+    nextReleaseAt: { content: "Próximo tramo" },
     stageSwitchedAt: { content: "Etapa desde" },
     stageThresholds: { content: "Umbrales de etapa" },
     tierDailyLimits: { content: "Límites diarios por nivel" },
@@ -84,6 +89,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Franja de {{from}} a {{to}}",
     slotUsed: "{{spend}} de {{available}} ({{percent}} %)",
     slotSplit: "Presupuesto {{budget}} + arrastre {{carry}}",
+    slotRelease:
+      "Tramo {{step}} de {{steps}}: {{released}} liberados, el siguiente a las {{time}}",
     stageHint:
       "Avisos al {{prompt}} %, límites diarios al {{limited}} %, pausa al {{full}} %",
     phaseSwitchedAt: "Etapa desde {{time}}",
@@ -267,6 +274,8 @@ export const translations: typeof enTranslations = {
       "Ya has usado tus {{limit}} créditos gratuitos de hoy. En horas punta, el uso gratuito se limita a {{limit}} créditos al día. Se restablece a las 00:00 UTC. Los planes de pago funcionan al instante.",
     slotFull:
       "Los créditos gratuitos de esta hora se han agotado para todos. No es tu saldo: la siguiente hora empieza en punto. Los planes de pago funcionan al instante.",
+    slotStepFull:
+      "Los créditos gratuitos se reparten por tramos a lo largo de la hora y el tramo actual se ha agotado. No es tu saldo: el siguiente se abre en unos minutos. Los planes de pago funcionan al instante.",
     reservedByRunningReply:
       "Tus créditos gratuitos aún cubren una respuesta en curso. Espera a que termine y vuelve a enviar.",
     heldByRunningReply:

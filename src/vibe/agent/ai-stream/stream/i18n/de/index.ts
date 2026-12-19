@@ -872,6 +872,10 @@ export const translations: typeof enTranslations = {
       backTitle: "Das Gratis-Kontingent ist wieder da",
       backDescription:
         "Die neue Stunde hat begonnen. Sende deine Nachricht noch einmal.",
+      pacedDescription:
+        "Die Gratis-Credits werden über die Stunde verteilt freigegeben, und der aktuelle Anteil ist aufgebraucht. An deinem Guthaben liegt das nicht: Der nächste kommt {{relative}}.",
+      pacedBackDescription:
+        "Der nächste Anteil ist da. Sende deine Nachricht noch einmal.",
       notify: "Per E-Mail Bescheid geben",
       notifyBooked: "Erledigt. Wir schreiben dir um {{time}}.",
       planLine:

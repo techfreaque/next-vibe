@@ -25,6 +25,7 @@ import {
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
+import { SLOT_RELEASE_STEPS } from "../constants";
 import {
   publicCapEvents,
   publicCapSpenders,
@@ -197,19 +198,25 @@ export class PublicCapAlertRepository {
     digestHours: number,
     logger: EndpointLogger,
   ): Promise<"sent" | "skipped" | "failed"> {
+    // Per UTC hour: when the slot was full (crossing, else first refusal),
+    // real refusals after that, and the waits that are not refusals of a
+    // full slot: a used-up release step (it reopens minutes later) and
+    // callers held until their reopen minute after a full previous hour.
     const { rows } = await db.execute(sql`
       SELECT
         extract(hour FROM created_at) AS utc_hour,
         floor(extract(epoch FROM coalesce(
           min(created_at) FILTER (WHERE kind = 'stage-slot-full'),
-          min(created_at)
+          min(created_at) FILTER (WHERE kind = 'slot-full')
         ) - date_trunc('hour', min(created_at))) / 60) AS minute,
         bool_or(kind = 'stage-slot-full') AS recorded_crossing,
-        coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals
+        coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals,
+        coalesce(sum(hits) FILTER (WHERE kind = 'slot-step-full'), 0) AS step_waits,
+        coalesce(sum(hits) FILTER (WHERE kind = 'slot-reopen-wait'), 0) AS reopen_waits
       FROM ${publicCapEvents}
       WHERE created_at >= ${start.toISOString()}
         AND created_at <= ${now.toISOString()}
-        AND kind IN ('stage-slot-full', 'slot-full')
+        AND kind IN ('stage-slot-full', 'slot-full', 'slot-step-full', 'slot-reopen-wait')
       GROUP BY 1
       ORDER BY 1
     `);
@@ -217,12 +224,38 @@ export class PublicCapAlertRepository {
       .array(
         z.object({
           utc_hour: z.coerce.number(),
-          minute: z.coerce.number(),
+          minute: z.coerce.number().nullable(),
           refusals: z.coerce.number(),
+          step_waits: z.coerce.number(),
+          reopen_waits: z.coerce.number(),
           recorded_crossing: z.boolean(),
         }),
       )
       .parse(rows);
+    // Minute each release step first refused (the step was used up then).
+    const stepMinutes = 60 / Math.max(1, Math.floor(SLOT_RELEASE_STEPS));
+    const { rows: stepRows } = await db.execute(sql`
+      SELECT
+        extract(hour FROM created_at) AS utc_hour,
+        floor(min(extract(epoch FROM created_at - date_trunc('hour', created_at))) / 60) AS minute
+      FROM ${publicCapEvents}
+      WHERE created_at >= ${start.toISOString()}
+        AND created_at <= ${now.toISOString()}
+        AND kind = 'slot-step-full'
+      GROUP BY 1, floor(extract(minute FROM created_at) / ${sql.raw(String(stepMinutes))})
+      ORDER BY 1, 2
+    `);
+    const stepFullMinutes = new Map<number, number[]>();
+    for (const row of z
+      .array(
+        z.object({ utc_hour: z.coerce.number(), minute: z.coerce.number() }),
+      )
+      .parse(stepRows)) {
+      stepFullMinutes.set(row.utc_hour, [
+        ...(stepFullMinutes.get(row.utc_hour) ?? []),
+        row.minute,
+      ]);
+    }
     const latest = hours.at(-1);
     if (!latest) {
       return "skipped";
@@ -252,16 +285,30 @@ export class PublicCapAlertRepository {
       `UTC day: ${utcDay}`,
       `${format(cap.spend)} of ${format(cap.amount)} shared daily credits used.`,
       "",
-      "Full hours so far (UTC)",
+      `Slots so far (UTC). Each hour is released in ${SLOT_RELEASE_STEPS} steps; "full" means the whole hour was used up.`,
       ...hours.map(
         ({
           utc_hour: hour,
           minute,
           refusals,
+          step_waits: stepWaits,
+          reopen_waits: reopenWaits,
           recorded_crossing: recordedCrossing,
         }) => {
-          const timing = recordedCrossing ? "full" : "first refusal";
-          return `${String(hour).padStart(2, "0")}:00 — ${timing} after ${minute} min, ${format(refusals)} ${refusals === 1 ? "refusal" : "refusals"}`;
+          const timing =
+            minute === null
+              ? "not full"
+              : `${recordedCrossing ? "full" : "first refusal"} after ${minute} min, ${format(refusals)} ${refusals === 1 ? "refusal" : "refusals"}`;
+          const steps = stepFullMinutes.get(hour) ?? [];
+          const stepPart =
+            stepWaits > 0
+              ? `; steps used up at ${steps.map((m) => `:${String(m).padStart(2, "0")}`).join(" ")} (${format(stepWaits)} ${stepWaits === 1 ? "wait" : "waits"} for the next step)`
+              : "";
+          const reopenPart =
+            reopenWaits > 0
+              ? `; ${format(reopenWaits)} ${reopenWaits === 1 ? "wait" : "waits"} for a reopen minute`
+              : "";
+          return `${String(hour).padStart(2, "0")}:00 — ${timing}${stepPart}${reopenPart}`;
         },
       ),
     ].join("\n");

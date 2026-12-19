@@ -868,6 +868,10 @@ export const translations = {
       kept: "Your {{balance}} free credits are kept.",
       backTitle: "Free capacity is back",
       backDescription: "The next hour just opened. Send your message again.",
+      pacedDescription:
+        "Free credits for everyone are handed out in steps across the hour, and this step is used up. Not your balance: the next one opens {{relative}}.",
+      pacedBackDescription:
+        "The next step just opened. Send your message again.",
       notify: "Email me when it's back",
       notifyBooked: "Done. We'll email you at {{time}}.",
       planLine: "Can't wait? Paid credits never wait for free-tier limits.",

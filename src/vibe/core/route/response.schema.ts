@@ -409,6 +409,8 @@ export type ErrorResponseType<
  * - `highDemand`: the hourly free slot is busy, so free usage is limited to
  *   the caller's tier daily limit (`dailyLimit`) today.
  * - `slot`: this hour's free slot is used up; `resetsAt` is the next slot.
+ *   With `paced`, only the part of the hour released so far is used up and
+ *   `resetsAt` is the next release step, minutes away.
  * - `newcomers`: legacy scope kept for persisted chat messages.
  */
 export const allowanceRefusalSchema = z.object({
@@ -426,6 +428,8 @@ export const allowanceRefusalSchema = z.object({
   requestedCredits: z.number().optional(),
   /** True when the planned end-of-day taper refused a heavy request while lighter models fit. */
   taper: z.boolean().optional(),
+  /** `slot`: the hour still has free credits; the next release step opens at `resetsAt`. */
+  paced: z.boolean().optional(),
   /**
    * True when the platform-wide free pool is used up (or too small for this
    * request). Not about the caller's own balance: paid plans are unaffected.

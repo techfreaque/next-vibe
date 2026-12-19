@@ -888,6 +888,10 @@ export const translations: typeof enTranslations = {
       backTitle: "Ya hay créditos gratis otra vez",
       backDescription:
         "Acaba de empezar una nueva hora. Envía tu mensaje de nuevo.",
+      pacedDescription:
+        "Los créditos gratuitos se reparten por tramos a lo largo de la hora y el tramo actual se ha agotado. No es tu saldo: el siguiente se abre {{relative}}.",
+      pacedBackDescription:
+        "Acaba de abrirse el siguiente tramo. Envía tu mensaje de nuevo.",
       notify: "Avísame por email",
       notifyBooked: "Listo. Te escribimos a las {{time}}.",
       planLine:

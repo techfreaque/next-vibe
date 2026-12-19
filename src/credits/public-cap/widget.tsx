@@ -77,6 +77,8 @@ const KIND_KEYS = {
   "high-demand-cap": "get.highDemandCap",
   "tier-limit": "get.tierLimit",
   "slot-full": "get.slotFull",
+  "slot-step-full": "get.slotStepFull",
+  "slot-reopen-wait": "get.slotReopenWait",
   "stage-prompt": "get.stagePrompt",
   "stage-limited": "get.stageLimited",
   "stage-slot-full": "get.stageSlotFull",
@@ -267,6 +269,14 @@ export function PublicCapContainer(): JSX.Element {
             {t("get.slotSplit", {
               budget: credits.format(cap.slotBudget),
               carry: credits.format(cap.slotCarryOver),
+            })}
+          </Span>
+          <Span data-testid="public-cap-slot-release">
+            {t("get.slotRelease", {
+              step: cap.slotReleaseStep.step,
+              steps: cap.slotReleaseStep.steps,
+              released: credits.format(cap.slotReleased),
+              time: hhmm.format(new Date(cap.nextReleaseAt)),
             })}
           </Span>
           <Span>

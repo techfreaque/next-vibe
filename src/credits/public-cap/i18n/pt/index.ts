@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Faixa movimentada: avisos ligados",
     stageLimited: "Faixa movimentada: limites diários ligados",
     stageSlotFull: "Faixa esgotada",
+    slotStepFull: "Etapa da hora esgotada",
+    slotReopenWait: "Aguarda seu minuto de reabertura",
     newcomerOnly: "Reservado para novatos",
     failClosed: "Bloqueado, falha na checagem do limite",
     poolReserved: "Créditos reservados",
@@ -71,6 +73,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Gasto nesta hora" },
     slotPressurePercent: { content: "Pressão na faixa" },
     nextSlotAt: { content: "Próxima faixa" },
+    slotReleased: { content: "Liberado até agora" },
+    slotReleaseStep: { content: "Etapa de liberação" },
+    nextReleaseAt: { content: "Próxima etapa" },
     stageSwitchedAt: { content: "Etapa desde" },
     stageThresholds: { content: "Limiares das etapas" },
     tierDailyLimits: { content: "Limites diários por nível" },
@@ -85,6 +90,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Faixa das {{from}} às {{to}}",
     slotUsed: "{{spend}} de {{available}} ({{percent}}%)",
     slotSplit: "Orçamento {{budget}} + acumulado {{carry}}",
+    slotRelease:
+      "Etapa {{step}} de {{steps}}: {{released}} liberados, próxima às {{time}}",
     stageHint:
       "Avisos em {{prompt}}%, limites diários em {{limited}}%, pausa em {{full}}%",
     phaseSwitchedAt: "Etapa desde {{time}}",
@@ -267,6 +274,8 @@ export const translations: typeof enTranslations = {
       "Você usou seus {{limit}} créditos gratuitos de hoje. No horário de pico, o uso gratuito fica limitado a {{limit}} créditos por dia. Reinicia às 00:00 UTC. Os planos pagos funcionam na hora.",
     slotFull:
       "Os créditos gratuitos desta hora acabaram para todo mundo. Não é o seu saldo: novos créditos chegam na virada da hora. Os planos pagos funcionam na hora.",
+    slotStepFull:
+      "Os créditos gratuitos são liberados em etapas ao longo da hora, e a etapa atual acabou. Não é o seu saldo: a próxima abre em poucos minutos. Os planos pagos funcionam na hora.",
     reservedByRunningReply:
       "Seus créditos gratuitos ainda cobrem uma resposta em andamento. Espere ela terminar e envie de novo.",
     heldByRunningReply:

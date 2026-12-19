@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Slot ramai: ajakan aktif",
     stageLimited: "Slot ramai: batas harian aktif",
     stageSlotFull: "Slot habis",
+    slotStepFull: "Jatah tahap jam ini habis",
+    slotReopenWait: "Menunggu menit pembukaannya",
     newcomerOnly: "Khusus pengguna baru",
     failClosed: "Diblokir, pemeriksaan batas gagal",
     poolReserved: "Kredit dicadangkan",
@@ -68,6 +70,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Terpakai jam ini" },
     slotPressurePercent: { content: "Beban slot" },
     nextSlotAt: { content: "Slot berikutnya" },
+    slotReleased: { content: "Sudah dibuka" },
+    slotReleaseStep: { content: "Tahap pembukaan" },
+    nextReleaseAt: { content: "Tahap berikutnya" },
     stageSwitchedAt: { content: "Tahap sejak" },
     stageThresholds: { content: "Ambang tahap" },
     tierDailyLimits: { content: "Batas harian per tingkat" },
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Slot {{from}} sampai {{to}}",
     slotUsed: "{{spend}} dari {{available}} ({{percent}}%)",
     slotSplit: "Anggaran {{budget}} + sisa terbawa {{carry}}",
+    slotRelease:
+      "Tahap {{step}} dari {{steps}}: {{released}} dibuka, berikutnya pukul {{time}}",
     stageHint:
       "Ajakan di {{prompt}}%, batas harian di {{limited}}%, jeda di {{full}}%",
     phaseSwitchedAt: "Tahap sejak {{time}}",
@@ -264,6 +271,8 @@ export const translations: typeof enTranslations = {
       "Anda sudah memakai {{limit}} kredit gratis hari ini. Pada jam ramai, pemakaian gratis dibatasi {{limit}} kredit per hari. Diatur ulang pukul 00:00 UTC. Paket berbayar langsung bisa dipakai.",
     slotFull:
       "Kredit gratis jam ini sudah habis untuk semua pengguna. Ini bukan soal saldo Anda: jatah baru dibuka tepat di awal jam berikutnya. Paket berbayar langsung bisa dipakai.",
+    slotStepFull:
+      "Kredit gratis dibuka bertahap sepanjang jam, dan jatah tahap ini sudah habis. Ini bukan soal saldo Anda: tahap berikutnya dibuka beberapa menit lagi. Paket berbayar langsung bisa dipakai.",
     reservedByRunningReply:
       "Kredit gratis Anda masih dipakai untuk balasan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     heldByRunningReply:

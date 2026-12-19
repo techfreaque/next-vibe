@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Créneau chargé : invitations actives",
     stageLimited: "Créneau chargé : limites quotidiennes actives",
     stageSlotFull: "Créneau épuisé",
+    slotStepFull: "Palier de l'heure épuisé",
+    slotReopenWait: "Attend sa minute de réouverture",
     newcomerOnly: "Réservé aux nouveaux",
     failClosed: "Bloqué, contrôle du plafond en échec",
     poolReserved: "Crédits réservés",
@@ -70,6 +72,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Dépensé cette heure" },
     slotPressurePercent: { content: "Charge du créneau" },
     nextSlotAt: { content: "Prochain créneau" },
+    slotReleased: { content: "Libéré jusqu'ici" },
+    slotReleaseStep: { content: "Palier de libération" },
+    nextReleaseAt: { content: "Prochain palier" },
     stageSwitchedAt: { content: "Étape depuis" },
     stageThresholds: { content: "Seuils des étapes" },
     tierDailyLimits: { content: "Limites quotidiennes par palier" },
@@ -84,6 +89,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Créneau de {{from}} à {{to}}",
     slotUsed: "{{spend}} sur {{available}} ({{percent}} %)",
     slotSplit: "Budget {{budget}} + report {{carry}}",
+    slotRelease:
+      "Palier {{step}} sur {{steps}} : {{released}} libérés, prochain à {{time}}",
     stageHint:
       "Invitations à {{prompt}} %, limites quotidiennes à {{limited}} %, pause à {{full}} %",
     phaseSwitchedAt: "Étape depuis {{time}}",
@@ -266,6 +273,8 @@ export const translations: typeof enTranslations = {
       "Vous avez utilisé vos {{limit}} crédits gratuits du jour. Aux heures de pointe, l'usage gratuit est plafonné à {{limit}} crédits par jour. Réinitialisation à 00:00 UTC. Les forfaits payants fonctionnent tout de suite.",
     slotFull:
       "Les crédits gratuits de cette heure sont épuisés pour tout le monde. Votre solde n'y est pour rien : le compteur repart à l'heure pile. Les forfaits payants fonctionnent tout de suite.",
+    slotStepFull:
+      "Les crédits gratuits sont distribués par paliers au fil de l'heure, et le palier en cours est épuisé. Votre solde n'y est pour rien : le suivant s'ouvre dans quelques minutes. Les forfaits payants fonctionnent tout de suite.",
     reservedByRunningReply:
       "Vos crédits gratuits couvrent encore une réponse en cours. Attendez qu'elle se termine, puis renvoyez.",
     heldByRunningReply:

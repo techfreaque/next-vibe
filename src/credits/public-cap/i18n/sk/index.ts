@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Vyťažený slot: výzvy zapnuté",
     stageLimited: "Vyťažený slot: denné limity zapnuté",
     stageSlotFull: "Slot vyčerpaný",
+    slotStepFull: "Časť hodiny vyčerpaná",
+    slotReopenWait: "Čaká na svoju minútu otvorenia",
     newcomerOnly: "Vyhradené pre nováčikov",
     failClosed: "Zablokované, kontrola limitu zlyhala",
     poolReserved: "Kredity rezervované",
@@ -69,6 +71,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Minuté túto hodinu" },
     slotPressurePercent: { content: "Vyťaženie slotu" },
     nextSlotAt: { content: "Ďalší slot" },
+    slotReleased: { content: "Doteraz uvoľnené" },
+    slotReleaseStep: { content: "Časť uvoľnenia" },
+    nextReleaseAt: { content: "Ďalšia časť" },
     stageSwitchedAt: { content: "Fáza od" },
     stageThresholds: { content: "Prahy fáz" },
     tierDailyLimits: { content: "Denné limity podľa úrovne" },
@@ -83,6 +88,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Slot od {{from}} do {{to}}",
     slotUsed: "{{spend}} z {{available}} ({{percent}} %)",
     slotSplit: "Rozpočet {{budget}} + prenos {{carry}}",
+    slotRelease:
+      "Časť {{step}} z {{steps}}: uvoľnené {{released}}, ďalšia o {{time}}",
     stageHint:
       "Výzvy od {{prompt}} %, denné limity od {{limited}} %, pauza od {{full}} %",
     phaseSwitchedAt: "Fáza od {{time}}",
@@ -266,6 +273,8 @@ export const translations: typeof enTranslations = {
       "Dnešných {{limit}} bezplatných kreditov si už minul. V špičke je bezplatné používanie obmedzené na {{limit}} kreditov denne. Obnoví sa o 00:00 UTC. Platené plány fungujú hneď.",
     slotFull:
       "Bezplatné kredity na túto hodinu sa minuli všetkým. Tvoj zostatok to nie je: nové pribudnú o celej hodine. Platené plány fungujú hneď.",
+    slotStepFull:
+      "Bezplatné kredity sa počas hodiny uvoľňujú po častiach a aktuálna časť sa minula. Tvoj zostatok to nie je: ďalšia príde o pár minút. Platené plány fungujú hneď.",
     reservedByRunningReply:
       "Tvoje bezplatné kredity ešte pokrývajú rozpracovanú odpoveď. Počkaj, kým skončí, a potom pošli znova.",
     heldByRunningReply:

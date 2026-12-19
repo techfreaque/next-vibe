@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -15,7 +15,15 @@ import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { setSystemTime } from "bun:test";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { freePoolClaims } from "../anti-farming/db";
 import { creditTransactions, creditWallets } from "../db";
@@ -23,6 +31,7 @@ import { CreditTransactionType } from "../enum";
 import {
   HOURLY_SLOTS,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
+  SLOT_RELEASE_STEPS,
   TIER_DAILY_LIMIT,
 } from "./constants";
 import {
@@ -175,6 +184,15 @@ async function setSlotPressure(
   );
 }
 
+/**
+ * Pin the clock to this hour's last release step: the whole slot is released,
+ * so only the stage decides (constants.ts SLOT_RELEASE_STEPS). Reset after
+ * each test.
+ */
+function pinLastReleaseStep(): void {
+  setSystemTime(new Date(slotStartOf(new Date()).getTime() + 59.5 * 60_000));
+}
+
 async function spend(): Promise<number> {
   const [row] = await db.select().from(publicFreeTierDailyCap).limit(1);
   return row?.spendToday ?? -1;
@@ -236,6 +254,10 @@ afterAll(async () => {
 });
 
 describe("PublicCapRepository", () => {
+  afterEach(() => {
+    setSystemTime();
+  });
+
   it("sets a 25,000-credit cap and records charges beyond 10,000 credits", async () => {
     await setRow({ spendToday: 9_999.75 });
     const updated = await PublicCapRepository.updateCap(25_000, logger, t, {
@@ -1057,6 +1079,7 @@ describe("PublicCapRepository", () => {
   });
 
   it("prompts first, then limits each tier per day on the hourly slot, and reports the stage", async () => {
+    pinLastReleaseStep();
     const cap = 24_000;
     // Settled spend of the earlier users before this slot's pressure is set.
     const heavyUser = lead("heavy-before-limit");
@@ -1283,13 +1306,52 @@ describe("PublicCapRepository", () => {
     expect(event).toBeDefined();
   });
 
+  it("pauses free use until the next release step once the released part of the hour is used up", async () => {
+    const slotStart = slotStartOf(new Date());
+    const stepMs = (60 / SLOT_RELEASE_STEPS) * 60_000;
+    // The first step's share is used up; the hour itself has plenty left.
+    await setSlotPressure(24_000, 1 / SLOT_RELEASE_STEPS);
+    setSystemTime(new Date(slotStart.getTime() + 1000));
+    const id = lead("step-full");
+    const gate = (): ReturnType<typeof PublicCapRepository.gate> =>
+      PublicCapRepository.gate(
+        { leadId: id, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
+        logger,
+        defaultLocale,
+      );
+    const refused = await gate();
+    assert(!refused.success);
+    expect(refused.message).toBe(t("repository.slotStepFull"));
+    expect(refused.allowance).toEqual({
+      scope: "slot",
+      remaining: 0,
+      paced: true,
+      resetsAt: new Date(slotStart.getTime() + stepMs).toISOString(),
+    });
+    const [event] = await db
+      .select({ kind: publicCapEvents.kind })
+      .from(publicCapEvents)
+      .where(
+        and(
+          eq(publicCapEvents.leadId, id),
+          gte(publicCapEvents.createdAt, slotStart),
+        ),
+      );
+    expect(event?.kind).toBe("slot-step-full");
+
+    // The next step releases another share: the same caller is served.
+    setSystemTime(new Date(slotStart.getTime() + stepMs + 1000));
+    expect((await gate()).success).toBe(true);
+  });
+
   it("spreads the callers a full slot refused over the first minutes of the next slot", async () => {
     const slotStart = slotStartOf(new Date());
     if (slotStart.getUTCHours() === 0) {
       // The previous slot belongs to yesterday's pool.
       return;
     }
-    await setSlotPressure(24_000, 0.1);
+    // Half of the first release step: open for everyone not waiting.
+    await setSlotPressure(24_000, 0.5 / SLOT_RELEASE_STEPS);
     const refusedBefore = lead("reopen-refused");
     const fresh = lead("reopen-fresh");
     const inPreviousSlot = new Date(slotStart.getTime() - 10 * 60 * 1000);
@@ -1316,6 +1378,17 @@ describe("PublicCapRepository", () => {
         remaining: 0,
         resetsAt: opensAt.toISOString(),
       });
+      // A wait for the caller's minute, not a refusal of a full slot.
+      const waits = await db
+        .select({ kind: publicCapEvents.kind })
+        .from(publicCapEvents)
+        .where(
+          and(
+            eq(publicCapEvents.leadId, refusedBefore),
+            gte(publicCapEvents.createdAt, slotStart),
+          ),
+        );
+      expect(waits.map((row) => row.kind)).toEqual(["slot-reopen-wait"]);
       // Nobody else waits: the slot is open and not full.
       expect((await gate(fresh)).success).toBe(true);
 
@@ -1333,6 +1406,7 @@ describe("PublicCapRepository", () => {
   });
 
   it("enforces the guest daily limit across linked IP pools and related accounts", async () => {
+    pinLastReleaseStep();
     await setSlotPressure(24_000, 0.75);
 
     // Linked IP pool: lead A spends 6 on one IP, lead B on the same IP gets only 4 more.
@@ -1506,6 +1580,7 @@ describe("PublicCapRepository", () => {
   });
 
   it("counts a pool's live reservations against its daily tier limit", async () => {
+    pinLastReleaseStep();
     await setSlotPressure(24_000, 0.75, { perLeadCap: 5000 });
     const reservation = { poolKey: pool("tier-limit-parallel"), spendable: 20 };
     const request = {

@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Fascia affollata: avvisi attivi",
     stageLimited: "Fascia affollata: limiti giornalieri attivi",
     stageSlotFull: "Fascia esaurita",
+    slotStepFull: "Quota dell'ora esaurita",
+    slotReopenWait: "Attende il suo minuto di riapertura",
     newcomerOnly: "Riservato ai nuovi utenti",
     failClosed: "Bloccato, controllo del limite fallito",
     poolReserved: "Crediti riservati",
@@ -71,6 +73,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Speso in quest'ora" },
     slotPressurePercent: { content: "Carico della fascia" },
     nextSlotAt: { content: "Prossima fascia" },
+    slotReleased: { content: "Rilasciato finora" },
+    slotReleaseStep: { content: "Quota di rilascio" },
+    nextReleaseAt: { content: "Prossima quota" },
     stageSwitchedAt: { content: "Fase attiva da" },
     stageThresholds: { content: "Soglie delle fasi" },
     tierDailyLimits: { content: "Limiti giornalieri per livello" },
@@ -85,6 +90,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Fascia dalle {{from}} alle {{to}}",
     slotUsed: "{{spend}} su {{available}} ({{percent}}%)",
     slotSplit: "Budget {{budget}} + riporto {{carry}}",
+    slotRelease:
+      "Quota {{step}} di {{steps}}: {{released}} rilasciati, la prossima alle {{time}}",
     stageHint:
       "Avvisi al {{prompt}}%, limiti giornalieri al {{limited}}%, pausa al {{full}}%",
     phaseSwitchedAt: "Fase attiva da {{time}}",
@@ -267,6 +274,8 @@ export const translations: typeof enTranslations = {
       "Hai usato i tuoi {{limit}} crediti gratuiti di oggi. Nelle ore di punta l'uso gratuito è limitato a {{limit}} crediti al giorno. Si azzera alle 00:00 UTC. I piani a pagamento funzionano subito.",
     slotFull:
       "I crediti gratuiti di quest'ora sono finiti per tutti. Non dipende dal tuo saldo: si riparte allo scoccare dell'ora. I piani a pagamento funzionano subito.",
+    slotStepFull:
+      "I crediti gratuiti arrivano a scaglioni nel corso dell'ora e quello attuale è finito. Non dipende dal tuo saldo: il prossimo si apre tra pochi minuti. I piani a pagamento funzionano subito.",
     reservedByRunningReply:
       "I tuoi crediti gratuiti coprono ancora una risposta in corso. Aspetta che finisca, poi invia di nuovo.",
     heldByRunningReply:

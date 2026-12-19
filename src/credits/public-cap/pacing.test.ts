@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PACING,
   HOURLY_SLOTS,
+  SLOT_RELEASE_STEPS,
   STAGE_LIMIT_SHARE,
   STAGE_PROMPT_SHARE,
   TIER_DAILY_LIMIT,
@@ -211,5 +212,133 @@ describe("slot reopen spread", () => {
       start.getTime() + slotReopenOffsetMs("lead-a"),
     );
     expect(slotStartOf(new Date("2026-12-18T06:59:59.999Z"))).toEqual(start);
+  });
+});
+
+describe("stepwise slot release", () => {
+  const stepMs = (60 / SLOT_RELEASE_STEPS) * 60_000;
+
+  it("releases the slot in equal cumulative steps", () => {
+    const first = hourlySlot({
+      capAmount: CAP,
+      spendToday: 0,
+      slotSpend: 0,
+      now: at(3, 0),
+    });
+    expect(first.releaseStep).toBe(0);
+    expect(first.releaseSteps).toBe(SLOT_RELEASE_STEPS);
+    expect(first.released).toBeCloseTo(first.available / SLOT_RELEASE_STEPS);
+    expect(first.nextReleaseAt.getTime()).toBe(at(3, 0).getTime() + stepMs);
+
+    const last = hourlySlot({
+      capAmount: CAP,
+      spendToday: 0,
+      slotSpend: 0,
+      now: at(3, 59),
+    });
+    expect(last.releaseStep).toBe(SLOT_RELEASE_STEPS - 1);
+    expect(last.released).toBeCloseTo(last.available);
+    expect(last.nextReleaseAt).toEqual(last.nextSlotAt);
+  });
+
+  it("waits for the next step once the released part is used up, keeping stages on the hour", () => {
+    // 3,000 of 12,000 (hours 0-2) spent before 03:00: no carry-over, 1,000 this hour.
+    const early = hourlySlot({
+      capAmount: CAP,
+      spendToday: 3_000 + 1000 / SLOT_RELEASE_STEPS,
+      slotSpend: 1000 / SLOT_RELEASE_STEPS,
+      now: at(3, 1),
+    });
+    expect(early.releaseFull).toBe(true);
+    // The fairness stages still read the whole hour's pressure.
+    expect(early.pressure).toBeCloseTo(1 / SLOT_RELEASE_STEPS);
+    expect(early.stage).toBe("normal");
+
+    // Unused credits of earlier steps stay available in later ones.
+    const later = hourlySlot({
+      capAmount: CAP,
+      spendToday: 3_000 + 1000 / SLOT_RELEASE_STEPS,
+      slotSpend: 1000 / SLOT_RELEASE_STEPS,
+      now: new Date(at(3, 0).getTime() + 3 * stepMs),
+    });
+    expect(later.releaseFull).toBe(false);
+    expect(later.released).toBeCloseTo((4 * 1000) / SLOT_RELEASE_STEPS);
+
+    // The last step has nothing left to release: a used-up hour is slotFull.
+    const full = hourlySlot({
+      capAmount: CAP,
+      spendToday: 4_000,
+      slotSpend: 1000,
+      now: at(3, 59),
+    });
+    expect(full.releaseFull).toBe(false);
+    expect(full.stage).toBe("slotFull");
+  });
+
+  /**
+   * Prod 2026-12-19 00:00-12:59 UTC, mean per minute of the hour: credits
+   * served plus credits asked by refused requests (public_cap_events cost).
+   * With the whole hour released at :00 these hours were full after 29-57
+   * min (mean 44).
+   */
+  const DEMAND_PER_MINUTE = [
+    11.4, 19.2, 17.9, 17.7, 12.5, 18.4, 12.4, 5.8, 11.3, 14.1, 13.9, 9.4, 9.0,
+    12.8, 6.6, 8.3, 4.3, 11.6, 14.8, 14.2, 10.4, 8.9, 11.2, 11.5, 10.4, 7.6,
+    12.3, 5.6, 7.9, 11.5, 11.9, 13.1, 7.9, 10.2, 9.9, 10.4, 12.9, 18.3, 12.2,
+    12.2, 19.3, 19.8, 7.8, 18.6, 21.5, 15.7, 19.2, 21.4, 17.3, 15.6, 29.5,
+    20.9, 21.2, 26.5, 28.5, 28.5, 19.7, 13.2, 24.5, 25.2,
+  ];
+  const PROD_WEIGHTS = [
+    2.16, 2.51, 2.61, 2.96, 2.14, 2.56, 3.52, 3.35, 3.35, 3.57, 3.73, 3.43,
+    3.4, 4.29, 4.94, 7.61, 10.18, 11.27, 9.13, 7.92, 3.36, 0.97, 0.84, 0.2,
+  ];
+
+  /** Replays the demand through the gate's slot checks, one request at a time. */
+  function replay(hour: number, stepped: boolean): {
+    served: number;
+    fullMinute: number | null;
+  } {
+    const settings = { ...DEFAULT_PACING, hourlyWeights: PROD_WEIGHTS };
+    const cap = 15_000;
+    const before = PROD_WEIGHTS.slice(0, hour).reduce((a, b) => a + b, 0);
+    const spentBefore = (cap * before) / 100;
+    const perMinute = 20;
+    let served = 0;
+    let fullMinute: number | null = null;
+    for (const [minute, demand] of DEMAND_PER_MINUTE.entries()) {
+      for (let index = 0; index < perMinute; index += 1) {
+        const now = new Date(
+          at(hour, minute).getTime() + (index * 60_000) / perMinute,
+        );
+        const slot = computeHourlySlot({
+          capAmount: cap,
+          spendToday: spentBefore + served,
+          slotSpend: served,
+          now,
+          settings,
+        });
+        if (slot.stage === "slotFull") {
+          fullMinute ??= minute;
+          continue;
+        }
+        if (stepped && slot.releaseFull) {
+          continue;
+        }
+        served += demand / perMinute;
+      }
+    }
+    return { served, fullMinute };
+  }
+
+  it("makes the slot last the hour on the 2026-12-19 demand with the same credits served", () => {
+    for (const hour of [0, 4, 9, 12]) {
+      const once = replay(hour, false);
+      const stepped = replay(hour, true);
+      expect(once.fullMinute).not.toBeNull();
+      expect(once.fullMinute ?? 60).toBeLessThan(50);
+      expect(stepped.fullMinute ?? 60).toBeGreaterThanOrEqual(55);
+      // Same total: both serve the whole hour budget (within one request).
+      expect(Math.abs(stepped.served - once.served)).toBeLessThan(2);
+    }
   });
 });

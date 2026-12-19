@@ -460,6 +460,7 @@ function SlotFullBody({
 
   const reset = describeReset(allowance.resetsAt, locale, now);
   const isBack = now.getTime() >= new Date(allowance.resetsAt).getTime();
+  const paced = allowance.paced === true;
   const kept =
     balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE
       ? ` ${t("outOfCredits.slotFull.kept", {
@@ -489,13 +490,21 @@ function SlotFullBody({
         }
         description={
           isBack
-            ? t("outOfCredits.slotFull.backDescription")
-            : `${t("outOfCredits.slotFull.description", {
-                relative: reset.relative,
-              })}${kept}`
+            ? t(
+                paced
+                  ? "outOfCredits.slotFull.pacedBackDescription"
+                  : "outOfCredits.slotFull.backDescription",
+              )
+            : `${t(
+                paced
+                  ? "outOfCredits.slotFull.pacedDescription"
+                  : "outOfCredits.slotFull.description",
+                { relative: reset.relative },
+              )}${kept}`
         }
       />
-      {!isBack && notifyAvailable && (
+      {/* A paced step reopens within minutes; the mail goes out hourly. */}
+      {!isBack && !paced && notifyAvailable && (
         <Div
           data-testid="slot-full-notify"
           className="mt-3 flex flex-col gap-2 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11"

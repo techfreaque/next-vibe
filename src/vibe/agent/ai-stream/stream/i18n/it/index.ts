@@ -892,6 +892,10 @@ export const translations: typeof enTranslations = {
       backTitle: "I crediti gratuiti sono tornati",
       backDescription:
         "È appena iniziata una nuova ora. Invia di nuovo il messaggio.",
+      pacedDescription:
+        "I crediti gratuiti arrivano a scaglioni nel corso dell'ora e quello attuale è finito. Non dipende dal tuo saldo: il prossimo si apre {{relative}}.",
+      pacedBackDescription:
+        "Il nuovo scaglione è disponibile. Invia di nuovo il messaggio.",
       notify: "Avvisami via email",
       notifyBooked: "Fatto. Ti scriviamo alle {{time}}.",
       planLine:

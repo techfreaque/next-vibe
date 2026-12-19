@@ -18,6 +18,8 @@ export const translations = {
     stagePrompt: "Slot busy: prompts on",
     stageLimited: "Slot busy: daily limits on",
     stageSlotFull: "Slot used up",
+    slotStepFull: "Hour step used up",
+    slotReopenWait: "Waiting for its reopen minute",
     newcomerOnly: "Reserved for newcomers",
     failClosed: "Blocked, cap check failed",
     poolReserved: "Credits reserved",
@@ -66,6 +68,9 @@ export const translations = {
     slotSpend: { content: "Spent this hour" },
     slotPressurePercent: { content: "Slot pressure" },
     nextSlotAt: { content: "Next slot" },
+    slotReleased: { content: "Released so far" },
+    slotReleaseStep: { content: "Release step" },
+    nextReleaseAt: { content: "Next step" },
     stageSwitchedAt: { content: "Stage since" },
     stageThresholds: { content: "Stage thresholds" },
     tierDailyLimits: { content: "Daily limits by tier" },
@@ -80,6 +85,8 @@ export const translations = {
     slotTitle: "Slot {{from}} to {{to}}",
     slotUsed: "{{spend}} of {{available}} ({{percent}}%)",
     slotSplit: "Budget {{budget}} + carry-over {{carry}}",
+    slotRelease:
+      "Step {{step}} of {{steps}}: {{released}} released, next at {{time}}",
     stageHint:
       "Prompts at {{prompt}}%, daily limits at {{limited}}%, pause at {{full}}%",
     phaseSwitchedAt: "Stage since {{time}}",
@@ -260,6 +267,8 @@ export const translations = {
       "You have used your {{limit}} free credits for today. During busy hours free use is capped at {{limit}} credits a day. It resets at 00:00 UTC. Paid plans work right away.",
     slotFull:
       "This hour's free credits for everyone are used up. Not your balance: the next hour opens at the top of the hour. Paid plans work right away.",
+    slotStepFull:
+      "Free credits for everyone are handed out in steps across the hour, and this step is used up. Not your balance: the next step opens in a few minutes. Paid plans work right away.",
     reservedByRunningReply:
       "Your free credits are still covering a reply in progress. Let it finish, then send again.",
     heldByRunningReply:

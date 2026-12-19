@@ -874,6 +874,9 @@ export const translations: typeof enTranslations = {
       kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú.",
       backTitle: "Bezplatné kredity sú späť",
       backDescription: "Práve začala nová hodina. Pošli správu znova.",
+      pacedDescription:
+        "Bezplatné kredity sa počas hodiny uvoľňujú po častiach a aktuálna časť sa minula. Tvoj zostatok to nie je: ďalšia príde {{relative}}.",
+      pacedBackDescription: "Ďalšia časť je tu. Pošli správu znova.",
       notify: "Daj mi vedieť e-mailom",
       notifyBooked: "Hotovo. Napíšeme ti o {{time}}.",
       planLine: "Nechceš čakať? Platené kredity na bezplatné limity nečakajú.",

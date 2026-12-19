@@ -307,6 +307,31 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(past).toContain("Free capacity is back");
   });
 
+  it("used-up release step: names the next step minutes away and offers no hourly email", async () => {
+    const nextStep = new Date(Date.now() + 4 * 60_000).toISOString();
+    notifyAvailable = true;
+    const member = await render({
+      scope: "slot",
+      remaining: 0,
+      paced: true,
+      resetsAt: nextStep,
+    });
+    expect(member).toContain('data-testid="slot-full-card"');
+    expect(member).toContain("Free capacity back at");
+    expect(member).toContain("handed out in steps across the hour");
+    expect(member).toContain("in 4 minutes");
+    expect(member).not.toContain("next hour");
+    expect(member).not.toContain('data-testid="slot-full-notify"');
+
+    const back = await render({
+      scope: "slot",
+      remaining: 0,
+      paced: true,
+      resetsAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    expect(back).toContain("The next step just opened");
+  });
+
   it("daily limit for a guest points to an account, not plan tiles", async () => {
     const markup = await render(
       { scope: "caller", remaining: 0, resetsAt },

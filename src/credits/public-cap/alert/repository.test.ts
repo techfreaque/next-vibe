@@ -466,6 +466,27 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   expect(send.mock.calls[2]?.[0].text).not.toContain("18:00");
 });
 
+it("lists release-step waits and reopen waits apart from refusals of a full hour", async () => {
+  await spend(800);
+  await pg.exec(`
+    INSERT INTO public_cap_events (kind, hits, created_at) VALUES
+      ('slot-reopen-wait', 4, '2026-12-02 17:00:39'),
+      ('slot-step-full', 3, '2026-12-02 17:08:10'),
+      ('slot-step-full', 2, '2026-12-02 17:09:50'),
+      ('slot-step-full', 5, '2026-12-02 17:19:05'),
+      ('slot-reopen-wait', 14, '2026-12-02 18:01:00'),
+      ('stage-slot-full', 1, '2026-12-02 17:57:30'),
+      ('slot-full', 6, '2026-12-02 17:58:00')
+  `);
+  await PublicCapAlertRepository.check(logger, t, now);
+  const text = send.mock.calls[0]?.[0].text;
+  expect(text).toContain(
+    "17:00 — full after 57 min, 6 refusals; steps used up at :08 :19 (10 waits for the next step); 4 waits for a reopen minute",
+  );
+  // The hour never filled: its waits are not refusals (prod 2026-12-19 13:00).
+  expect(text).toContain("18:00 — not full; 14 waits for a reopen minute");
+});
+
 it("uses configured daily alerts independently of the hourly switch", async () => {
   const updated = await PublicCapRepository.updateCap(undefined, logger, capT, {
     dailyThresholds: [40],

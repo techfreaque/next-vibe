@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "स्लॉट व्यस्त: प्रॉम्प्ट चालू",
     stageLimited: "स्लॉट व्यस्त: दैनिक सीमाएँ चालू",
     stageSlotFull: "स्लॉट ख़त्म",
+    slotStepFull: "घंटे का यह हिस्सा ख़त्म",
+    slotReopenWait: "अपने खुलने के मिनट का इंतज़ार",
     newcomerOnly: "नए यूज़र्स के लिए रिज़र्व",
     failClosed: "ब्लॉक किया गया, सीमा की जाँच विफल रही",
     poolReserved: "क्रेडिट रिज़र्व किए गए",
@@ -68,6 +70,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "इस घंटे खर्च" },
     slotPressurePercent: { content: "स्लॉट पर दबाव" },
     nextSlotAt: { content: "अगला स्लॉट" },
+    slotReleased: { content: "अब तक जारी" },
+    slotReleaseStep: { content: "जारी होने का हिस्सा" },
+    nextReleaseAt: { content: "अगला हिस्सा" },
     stageSwitchedAt: { content: "चरण कब से" },
     stageThresholds: { content: "चरणों के थ्रेशोल्ड" },
     tierDailyLimits: { content: "टियर के हिसाब से दैनिक सीमाएँ" },
@@ -82,6 +87,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "स्लॉट {{from}} से {{to}}",
     slotUsed: "{{available}} में से {{spend}} ({{percent}}%)",
     slotSplit: "बजट {{budget}} + कैरी-ओवर {{carry}}",
+    slotRelease:
+      "हिस्सा {{step}} / {{steps}}: {{released}} जारी, अगला {{time}} पर",
     stageHint:
       "{{prompt}}% पर प्रॉम्प्ट, {{limited}}% पर दैनिक सीमाएँ, {{full}}% पर रोक",
     phaseSwitchedAt: "चरण {{time}} से",
@@ -262,6 +269,8 @@ export const translations: typeof enTranslations = {
       "आज के आपके {{limit}} फ़्री क्रेडिट इस्तेमाल हो चुके हैं। व्यस्त समय में फ़्री उपयोग रोज़ {{limit}} क्रेडिट तक सीमित है। यह 00:00 UTC पर रीसेट होगा। पेड प्लान तुरंत काम करते हैं।",
     slotFull:
       "इस घंटे के सबके फ़्री क्रेडिट ख़त्म हो गए हैं। यह आपका बैलेंस नहीं है: नए क्रेडिट अगले घंटे की शुरुआत में आएँगे। पेड प्लान तुरंत काम करते हैं।",
+    slotStepFull:
+      "सबके फ़्री क्रेडिट पूरे घंटे में हिस्सों में जारी होते हैं, और अभी का हिस्सा ख़त्म हो गया है। यह आपका बैलेंस नहीं है: अगला हिस्सा कुछ ही मिनट में खुलेगा। पेड प्लान तुरंत काम करते हैं।",
     reservedByRunningReply:
       "आपके फ़्री क्रेडिट अभी एक चल रहे जवाब में लगे हैं। उसे पूरा होने दें, फिर दोबारा भेजें।",
     heldByRunningReply:

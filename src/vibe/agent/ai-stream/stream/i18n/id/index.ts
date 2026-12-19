@@ -879,6 +879,10 @@ export const translations: typeof enTranslations = {
       kept: "{{balance}} kredit gratis Anda tetap aman.",
       backTitle: "Kredit gratis sudah kembali",
       backDescription: "Jam baru sudah dimulai. Kirim pesan Anda lagi.",
+      pacedDescription:
+        "Kredit gratis dibuka bertahap sepanjang jam, dan jatah tahap ini sudah habis. Ini bukan soal saldo Anda: tahap berikutnya dibuka {{relative}}.",
+      pacedBackDescription:
+        "Tahap berikutnya sudah dibuka. Kirim pesan Anda lagi.",
       notify: "Kabari saya lewat email",
       notifyBooked: "Beres. Kami akan mengirim email pukul {{time}}.",
       planLine:

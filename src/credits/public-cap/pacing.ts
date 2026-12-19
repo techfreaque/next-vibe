@@ -1,4 +1,8 @@
-import type { PublicCapPacing, TIER_DAILY_LIMIT } from "./constants";
+import {
+  type PublicCapPacing,
+  SLOT_RELEASE_STEPS,
+  type TIER_DAILY_LIMIT,
+} from "./constants";
 
 export const FREE_TIER_STAGES = [
   "normal",
@@ -42,6 +46,19 @@ export interface HourlySlot {
   slotSpend: number;
   /** slotSpend / available (1 when nothing is available). */
   pressure: number;
+  /** Release step of the slot `now` falls in (0 .. releaseSteps - 1). */
+  releaseStep: number;
+  releaseSteps: number;
+  /** Part of `available` released so far: steps up to and including this one. */
+  released: number;
+  /** When the next step opens (`nextSlotAt` in the last step). */
+  nextReleaseAt: Date;
+  /**
+   * The credits released so far are used up while the hour still has more
+   * to release: free use waits for `nextReleaseAt`. Never true in the last
+   * step (everything is released; a full slot is the `slotFull` stage).
+   */
+  releaseFull: boolean;
   stage: FreeTierStage;
   tierDailyLimits: ReturnType<typeof tierDailyLimits>;
 }
@@ -107,6 +124,11 @@ export function hourlySlot({
     Math.min(slotBudget + carryOver, cap - spentBefore),
   );
   const pressure = available > 0 ? spentInSlot / available : 1;
+  const release = releaseOf(now, nextSlotAt, available);
+  const releaseFull =
+    release.releaseStep < release.releaseSteps - 1 &&
+    (release.released > 0 ? spentInSlot / release.released : 1) >=
+      settings.slotFullPercent / 100;
   return {
     slotIndex,
     nextSlotAt,
@@ -115,8 +137,38 @@ export function hourlySlot({
     available,
     slotSpend: spentInSlot,
     pressure,
+    ...release,
+    releaseFull,
     stage: stageOf(capAmount, spendToday, pressure, settings),
     tierDailyLimits: tierDailyLimits(settings),
+  };
+}
+
+/**
+ * Stepwise release of the slot: step k (0-based) of n opens at
+ * k * (60 / n) minutes and adds 1/n of `available`. Released amounts are
+ * cumulative, so a step's unused credits stay in the next one.
+ */
+function releaseOf(
+  now: Date,
+  nextSlotAt: Date,
+  available: number,
+): Pick<
+  HourlySlot,
+  "releaseStep" | "releaseSteps" | "released" | "nextReleaseAt"
+> {
+  const releaseSteps = Math.max(1, Math.floor(SLOT_RELEASE_STEPS));
+  const stepMs = HOUR_MS / releaseSteps;
+  const slotStartMs = nextSlotAt.getTime() - HOUR_MS;
+  const releaseStep = Math.min(
+    releaseSteps - 1,
+    Math.max(0, Math.floor((now.getTime() - slotStartMs) / stepMs)),
+  );
+  return {
+    releaseStep,
+    releaseSteps,
+    released: (available * (releaseStep + 1)) / releaseSteps,
+    nextReleaseAt: new Date(slotStartMs + (releaseStep + 1) * stepMs),
   };
 }
 

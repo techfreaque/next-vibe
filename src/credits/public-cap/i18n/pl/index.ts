@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     stagePrompt: "Godzina obciążona: komunikaty włączone",
     stageLimited: "Godzina obciążona: limity dzienne włączone",
     stageSlotFull: "Pula godzinowa zużyta",
+    slotStepFull: "Etap godziny wyczerpany",
+    slotReopenWait: "Czeka na swoją minutę startu",
     newcomerOnly: "Zarezerwowane dla nowych",
     failClosed: "Zablokowane, sprawdzenie limitu nie powiodło się",
     poolReserved: "Kredyty zarezerwowane",
@@ -70,6 +72,9 @@ export const translations: typeof enTranslations = {
     slotSpend: { content: "Wydane w tej godzinie" },
     slotPressurePercent: { content: "Obciążenie puli" },
     nextSlotAt: { content: "Następna pula" },
+    slotReleased: { content: "Dotąd udostępniono" },
+    slotReleaseStep: { content: "Etap udostępniania" },
+    nextReleaseAt: { content: "Następny etap" },
     stageSwitchedAt: { content: "Etap od" },
     stageThresholds: { content: "Progi etapów" },
     tierDailyLimits: { content: "Dzienne limity wg poziomu" },
@@ -84,6 +89,8 @@ export const translations: typeof enTranslations = {
     slotTitle: "Pula od {{from}} do {{to}}",
     slotUsed: "{{spend}} z {{available}} ({{percent}}%)",
     slotSplit: "Budżet {{budget}} + przeniesienie {{carry}}",
+    slotRelease:
+      "Etap {{step}} z {{steps}}: udostępniono {{released}}, następny o {{time}}",
     stageHint:
       "Komunikaty od {{prompt}}%, limity dzienne od {{limited}}%, pauza od {{full}}%",
     phaseSwitchedAt: "Etap od {{time}}",
@@ -265,6 +272,8 @@ export const translations: typeof enTranslations = {
       "Wykorzystano Twoje {{limit}} darmowych kredytów na dziś. W godzinach szczytu darmowe korzystanie jest ograniczone do {{limit}} kredytów dziennie. Reset o 00:00 UTC. Płatne plany działają od razu.",
     slotFull:
       "Darmowe kredyty na tę godzinę skończyły się dla wszystkich. To nie Twoje saldo: nowa pula rusza o pełnej godzinie. Płatne plany działają od razu.",
+    slotStepFull:
+      "Darmowe kredyty trafiają do puli etapami przez całą godzinę i obecny etap już się skończył. To nie Twoje saldo: kolejny ruszy za kilka minut. Płatne plany działają od razu.",
     reservedByRunningReply:
       "Twoje darmowe kredyty pokrywają jeszcze trwającą odpowiedź. Poczekaj, aż się skończy, i wyślij ponownie.",
     heldByRunningReply:

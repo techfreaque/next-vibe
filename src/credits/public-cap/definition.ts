@@ -160,6 +160,24 @@ const { GET } = createEndpoint({
         label: "get.nextSlotAt.content" as const,
         schema: dateSchema,
       }),
+      slotReleased: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.slotReleased.content" as const,
+        schema: z.number(),
+      }),
+      slotReleaseStep: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.slotReleaseStep.content" as const,
+        schema: z.object({
+          step: z.number().int().min(1),
+          steps: z.number().int().min(1),
+        }),
+      }),
+      nextReleaseAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.nextReleaseAt.content" as const,
+        schema: dateSchema,
+      }),
       stageSwitchedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.stageSwitchedAt.content" as const,
@@ -298,6 +316,9 @@ const { GET } = createEndpoint({
         slotSpend: 60,
         slotPressurePercent: 56.4,
         nextSlotAt: "2026-03-07T11:00:00.000Z",
+        slotReleased: 70.89,
+        slotReleaseStep: { step: 4, steps: 6 },
+        nextReleaseAt: "2026-03-07T10:40:00.000Z",
         stageSwitchedAt: "2026-03-07T10:41:00.000Z",
         stageThresholds: {
           prompt: DEFAULT_PACING.promptPercent / 100,

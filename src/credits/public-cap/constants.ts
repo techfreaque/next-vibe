@@ -5,6 +5,16 @@ export const PUBLIC_CAP_CREDIT_UPPER_BOUND =
   10 ** (PUBLIC_CAP_CREDIT_PRECISION - PUBLIC_CAP_CREDIT_SCALE);
 
 export const HOURLY_SLOTS = 24;
+/**
+ * Each hourly slot is released in this many equal steps (12 = one step every
+ * 5 minutes). A step's unused credits stay available in the next step and,
+ * after the last one, carry over to the next hour as before. Prod
+ * 2026-12-19: with the whole hour released at :00, early demand drained the
+ * slot after 29-57 min (mean 44) and every refusal landed at the end of the
+ * hour. Replaying that demand curve, 12 steps fill the hour at minute 56-57
+ * (6 steps: 53-54) with the same credits served; the daily total is unchanged.
+ */
+export const SLOT_RELEASE_STEPS = 12;
 export const DEFAULT_CAP_AMOUNT = 500;
 export const DEFAULT_PER_LEAD_CAP = 70;
 export const DEFAULT_PER_IP_CAP = 130;

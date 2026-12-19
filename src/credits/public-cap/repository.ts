@@ -90,6 +90,8 @@ export type PublicCapEventKind =
   | "taper"
   | "tier-limit"
   | "slot-full"
+  | "slot-step-full"
+  | "slot-reopen-wait"
   | "fail-closed"
   | "pool-reserved"
   | "threshold-80"
@@ -111,6 +113,9 @@ function slotEvidence(slot: HourlySlot): {
   slotAvailable: number;
   slotSpend: number;
   slotPressure: number;
+  slotReleaseStep: number;
+  slotReleased: number;
+  slotNextReleaseAt: string;
   stage: FreeTierStage;
 } {
   return {
@@ -120,6 +125,10 @@ function slotEvidence(slot: HourlySlot): {
     slotAvailable: roundCredits(slot.available),
     slotSpend: roundCredits(slot.slotSpend),
     slotPressure: Math.round(slot.pressure * 1000) / 1000,
+    // 1-based for readers: "step 3 of 6".
+    slotReleaseStep: slot.releaseStep + 1,
+    slotReleased: roundCredits(slot.released),
+    slotNextReleaseAt: slot.nextReleaseAt.toISOString(),
     stage: slot.stage,
   };
 }
@@ -349,10 +358,17 @@ export class PublicCapRepository {
           : "guest";
     // Refused amount on top of the limit that refused it: > 0 proves the
     // refusal arithmetically (limit - used < cost).
-    const fullSlot = event.kind === "slot-full" ? event.slot : undefined;
+    const fullSlot =
+      event.kind === "slot-full" || event.kind === "slot-step-full"
+        ? event.slot
+        : undefined;
+    // A full step is measured against what the slot released so far.
     const slotLimit =
       fullSlot && event.slotFullPercent !== undefined
-        ? fullSlot.available * (event.slotFullPercent / 100)
+        ? (event.kind === "slot-step-full"
+            ? fullSlot.released
+            : fullSlot.available) *
+          (event.slotFullPercent / 100)
         : undefined;
     const limit = slotLimit ?? event.subCap ?? event.capAmount;
     const used =
@@ -686,6 +702,9 @@ export class PublicCapRepository {
       slotSpend: slot.slotSpend,
       slotPressurePercent: Math.round(slot.pressure * 1000) / 10,
       nextSlotAt: slot.nextSlotAt,
+      slotReleased: slot.released,
+      slotReleaseStep: { step: slot.releaseStep + 1, steps: slot.releaseSteps },
+      nextReleaseAt: slot.nextReleaseAt,
       stageSwitchedAt: switchEvent?.createdAt ?? null,
       stageThresholds: {
         prompt: row.pacing.promptPercent / 100,
@@ -1408,13 +1427,33 @@ export class PublicCapRepository {
             left: 0,
             resetsAt: opensForCaller,
             event: {
-              kind: "slot-full" as const,
+              // Its own kind: the slot is not full, this caller waits for its
+              // minute (the hourly digest once counted these as refusals).
+              kind: "slot-reopen-wait" as const,
               ...base,
               resetsAt: opensForCaller,
               evidence: {
                 ...base.evidence,
                 slotOpensForCallerAt: opensForCaller.toISOString(),
               },
+            },
+          };
+        }
+        // The slot is released in steps (constants.ts SLOT_RELEASE_STEPS):
+        // what is released so far is used up, the next step opens soon.
+        if (slot.releaseFull) {
+          return {
+            ok: false as const,
+            refusal: "slotStepFull" as const,
+            scope: "slot" as const,
+            paced: true as const,
+            left: 0,
+            resetsAt: slot.nextReleaseAt,
+            event: {
+              kind: "slot-step-full" as const,
+              ...base,
+              slotFullPercent: row.pacing.slotFullPercent,
+              resetsAt: slot.nextReleaseAt,
             },
           };
         }
@@ -1575,6 +1614,7 @@ export class PublicCapRepository {
                   ? { requestedCredits: expectedCost }
                   : {}),
                 ...(outcome.event?.kind === "taper" ? { taper: true } : {}),
+                ...("paced" in outcome && outcome.paced ? { paced: true } : {}),
                 ...(outcome.event?.kind === "global-cap" ||
                 outcome.event?.kind === "single-request"
                   ? { poolExhausted: true }
