@@ -98536,6 +98536,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "WEB": "enums.usageChannel.web",
+                                  "GUEST": "enums.usageChannel.guest",
                                   "INCOGNITO": "enums.usageChannel.incognito",
                                   "NATIVE": "enums.usageChannel.native",
                                   "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -98549,6 +98550,7 @@
                               "type": "enum",
                               "enum": {
                                 "WEB": "enums.usageChannel.web",
+                                "GUEST": "enums.usageChannel.guest",
                                 "INCOGNITO": "enums.usageChannel.incognito",
                                 "NATIVE": "enums.usageChannel.native",
                                 "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -98560,6 +98562,7 @@
                               },
                               "options": [
                                 "enums.usageChannel.web",
+                                "enums.usageChannel.guest",
                                 "enums.usageChannel.incognito",
                                 "enums.usageChannel.native",
                                 "enums.usageChannel.cliMcp",
@@ -98800,6 +98803,7 @@
                               "type": "enum",
                               "entries": {
                                 "WEB": "enums.usageChannel.web",
+                                "GUEST": "enums.usageChannel.guest",
                                 "INCOGNITO": "enums.usageChannel.incognito",
                                 "NATIVE": "enums.usageChannel.native",
                                 "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -98813,6 +98817,7 @@
                             "type": "enum",
                             "enum": {
                               "WEB": "enums.usageChannel.web",
+                              "GUEST": "enums.usageChannel.guest",
                               "INCOGNITO": "enums.usageChannel.incognito",
                               "NATIVE": "enums.usageChannel.native",
                               "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -98824,6 +98829,7 @@
                             },
                             "options": [
                               "enums.usageChannel.web",
+                              "enums.usageChannel.guest",
                               "enums.usageChannel.incognito",
                               "enums.usageChannel.native",
                               "enums.usageChannel.cliMcp",
@@ -100749,6 +100755,7 @@
                         "type": "enum",
                         "entries": {
                           "WEB": "enums.usageChannel.web",
+                          "GUEST": "enums.usageChannel.guest",
                           "INCOGNITO": "enums.usageChannel.incognito",
                           "NATIVE": "enums.usageChannel.native",
                           "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -100762,6 +100769,7 @@
                       "type": "enum",
                       "enum": {
                         "WEB": "enums.usageChannel.web",
+                        "GUEST": "enums.usageChannel.guest",
                         "INCOGNITO": "enums.usageChannel.incognito",
                         "NATIVE": "enums.usageChannel.native",
                         "CLI_MCP": "enums.usageChannel.cliMcp",
@@ -100773,6 +100781,7 @@
                       },
                       "options": [
                         "enums.usageChannel.web",
+                        "enums.usageChannel.guest",
                         "enums.usageChannel.incognito",
                         "enums.usageChannel.native",
                         "enums.usageChannel.cliMcp",
@@ -100812,6 +100821,38 @@
                                   },
                                   "type": "literal",
                                   "values": {}
+                                }
+                              }
+                            },
+                            "type": "object"
+                          },
+                          {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "channel": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": ["enums.usageChannel.guest"]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                },
+                                "actorLeadId": {
+                                  "def": {
+                                    "type": "optional",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "check": "string_format",
+                                        "abort": false,
+                                        "pattern": {}
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "optional"
                                 }
                               }
                             },
@@ -101061,6 +101102,38 @@
                                 },
                                 "type": "literal",
                                 "values": {}
+                              }
+                            }
+                          },
+                          "type": "object"
+                        },
+                        {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "channel": {
+                                "def": {
+                                  "type": "literal",
+                                  "values": ["enums.usageChannel.guest"]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              },
+                              "actorLeadId": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
                               }
                             }
                           },
