@@ -199,6 +199,31 @@ export function normalizeForFingerprint(input: string): string {
 }
 
 /**
+ * Metadata numbers that name a class: HTTP/upstream statuses, error and exit
+ * codes, errno, signals. Every other number in metadata is a measurement or
+ * a count of this occurrence.
+ */
+const CLASS_NUMBER_KEY = /(?:status|statuscode|code|errno|signal)$/i;
+
+/**
+ * JSON replacer for the fingerprint input: a metadata number is kept only
+ * under a class key. Measurements, counts and settings vary per occurrence;
+ * the 1-3 digit rule of normalizeForFingerprint kept them, so one class
+ * split into a row per value (prod 7 days to 2026-12-19: 28 messages, ~110
+ * extra groups, e.g. renderer stalls by CPU ms and steal %, lifecycle
+ * alerts by send cap and waiting count, NanoGPT errors by message count).
+ * Numbers inside strings keep the message rules.
+ */
+function fingerprintNumberReplacer(
+  key: string,
+  value: LoggerMetadata,
+): LoggerMetadata {
+  return typeof value === "number" && !CLASS_NUMBER_KEY.test(key)
+    ? "<num>"
+    : value;
+}
+
+/**
  * Serialize metadata to a stable string for fingerprinting.
  * Uses the metadata content (minus ignored keys, values normalized) so errors
  * with different context (endpoint, feature, schedule, ...) get separate rows.
@@ -233,7 +258,9 @@ function serializeMetaForFingerprint(
     return Object.keys(out).length > 0 ? [out] : [];
   });
   try {
-    return normalizeForFingerprint(JSON.stringify(stable));
+    return normalizeForFingerprint(
+      JSON.stringify(stable, fingerprintNumberReplacer),
+    );
   } catch {
     return String(allMeta.length);
   }

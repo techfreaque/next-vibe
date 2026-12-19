@@ -424,6 +424,34 @@ describe("persistErrorLog", () => {
     ).toBe(true);
   });
 
+  it("groups by class numbers only: measurements, counts and settings never split a row", async () => {
+    // Prod 2026-12-19: the lifecycle alert split when the send cap went from
+    // 25 to 80, renderer stalls split per CPU ms and steal %.
+    const message = "[Fixture] Backlog waiting past the alert window";
+    for (const [cap, waiting, status] of [
+      [25, 646, 503],
+      [80, 549, 503],
+      [80, 12, 502],
+    ]) {
+      persistErrorLog(
+        "error",
+        message,
+        {
+          maxSendsPerRun: cap,
+          upstreamStatus: status,
+          detail: { waiting, oldestWaitMinutes: waiting / 3 },
+        },
+        [],
+        "en-US",
+        { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
+      );
+    }
+    await settle(1300);
+    // 503 vs 502 is a class; cap, waiting and minutes are not.
+    expect(fingerprintsFor(message).size).toBe(2);
+    expect(occurrencesFor(message)).toBe(3);
+  });
+
   it("keeps critical startup lag grouped while persisting the startup phase sample", async () => {
     const message = "[EventLoop] CRITICAL lag - server may appear frozen";
     for (const phase of ["redis-import:connector", "realtime-listener-start"]) {
