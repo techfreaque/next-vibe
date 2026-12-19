@@ -98,11 +98,16 @@ export function toolFailureClass(errorKey: string): ToolFailureClass {
 const ISSUE_FIELD =
   /(?:•\s*|\binput\.)([A-Za-z_$][\w$]*)(?:\.[\w$]+|\[\d*\])*:\s/g;
 const UNKNOWN_KEY = /\bUnknown keys? '/;
+/** tools-loader emptyInputIssue: the target arrived without any field. */
+const EMPTY_INPUT = /\binput is empty\. /;
 const MAX_FIELDS = 3;
 
 export function toolFailureField(message: string): string | undefined {
   if (UNKNOWN_KEY.test(message)) {
     return "unknown-field";
+  }
+  if (EMPTY_INPUT.test(message)) {
+    return "empty-input";
   }
   const fields = new Set<string>();
   for (const match of message.matchAll(ISSUE_FIELD)) {

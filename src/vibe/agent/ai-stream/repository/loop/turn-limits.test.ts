@@ -1741,7 +1741,9 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
   if (!failed) {
     expect.unreachable("missing rejected Cortex tool result");
   }
-  expect(failed.error?.message).toContain("input.path: required");
+  expect(failed.error?.message).toContain(
+    'input is empty. cortex-read needs path. Send {"toolName":"cortex-read","input":{"path":...}}',
+  );
 
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
@@ -1764,7 +1766,7 @@ it.each([
   {
     toolName: "web-search",
     input: { query: "train schedules" },
-    hint: "input.query: required",
+    hint: "input is empty. web-search needs query.",
   },
   {
     toolName: "rename-thread",

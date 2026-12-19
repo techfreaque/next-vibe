@@ -769,6 +769,28 @@ export function generateInputSchema(
   }
 }
 
+/** The model named the target but sent none of its fields. */
+function emptyModelInput(
+  inputShape: string,
+  missingRequiredFields: readonly string[],
+  suppliedFields: Record<string, string>,
+): boolean {
+  return (
+    missingRequiredFields.length > 0 &&
+    (inputShape === "missing" ||
+      (inputShape === "object" && Object.keys(suppliedFields).length === 0))
+  );
+}
+
+/** The exact envelope the model must send for a call with an empty input. */
+function emptyInputIssue(
+  toolName: string,
+  missingRequiredFields: readonly string[],
+): string {
+  const name = loggedToolName(toolName);
+  return `input is empty. ${name} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${name}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`;
+}
+
 async function getAccessibleModelTarget(
   toolName: string,
   user: JwtPayloadType,
@@ -864,28 +886,27 @@ export async function modelTargetIssues(
     )
   ) {
     // These tools require their target in the model's own input. Name the
-    // missing field before dispatch so the next call can supply it.
-    const { missingRequiredFields } = toolFieldEvidence(
-      offeredSchema,
-      modelInput,
-    );
-    issues.push(
-      ...missingRequiredFields.map((field) => `input.${field}: required`),
-    );
+    // missing field before dispatch so the next call can supply it. An empty
+    // input gets the full envelope, as for every other tool (prod
+    // 2026-12-19: glm-5.3 sent { input: { toolName: "fetch-url" } } 8 times
+    // in one chat and read only "input.url: required" back).
+    const { inputShape, missingRequiredFields, suppliedFields } =
+      toolFieldEvidence(offeredSchema, modelInput);
+    if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
+      issues.push(emptyInputIssue(toolName, missingRequiredFields));
+    } else {
+      issues.push(
+        ...missingRequiredFields.map((field) => `input.${field}: required`),
+      );
+    }
   } else if (source === "model") {
     // glm-5.3 sent { input: { toolName: "generate_image" } } 68 times (prod
     // EIiTXHAd): the target arrived, its fields did not. Say so in the shape
     // the model must send, before dispatch, instead of a route error.
     const { inputShape, missingRequiredFields, suppliedFields } =
       toolFieldEvidence(offeredSchema, modelInput);
-    if (
-      missingRequiredFields.length > 0 &&
-      (inputShape === "missing" ||
-        (inputShape === "object" && Object.keys(suppliedFields).length === 0))
-    ) {
-      issues.push(
-        `input is empty. ${loggedToolName(toolName)} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${loggedToolName(toolName)}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`,
-      );
+    if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
+      issues.push(emptyInputIssue(toolName, missingRequiredFields));
     }
   }
   if (

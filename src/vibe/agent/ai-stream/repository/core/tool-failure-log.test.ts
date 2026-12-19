@@ -63,6 +63,11 @@ describe("toolFailureField", () => {
     expect(
       toolFailureField("Tool error: Unknown key 'oldContent' in arguments."),
     ).toBe("unknown-field");
+    expect(
+      toolFailureField(
+        'Tool error: input: input is empty. fetch-url needs url. Send {"toolName":"fetch-url","input":{"url":...}}',
+      ),
+    ).toBe("empty-input");
     expect(toolFailureField('Text not found: "my private note"')).toBe(
       undefined,
     );

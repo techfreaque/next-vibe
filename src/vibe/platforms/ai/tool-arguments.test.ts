@@ -155,8 +155,10 @@ describe("model tool arguments", () => {
         signed,
       ),
     ).toEqual(["input.path: required"]);
+    // An empty input gets the full envelope (prod 2026-12-19: glm-5.3 sent
+    // { input: { toolName: "fetch-url" } } 8 times in one chat).
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
-      "input.url: required",
+      `input is empty. ${FETCH_URL_ALIAS} needs url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":...}}`,
     ]);
     // prod EIiTXHAd: glm-5.3 named generate_image and sent none of its fields.
     expect(await modelTargetIssues("generate_image", {}, signed)).toEqual([
@@ -165,7 +167,7 @@ describe("model tool arguments", () => {
       ),
     ]);
     expect(await modelTargetIssues(WEB_SEARCH_ALIAS, {}, signed)).toEqual([
-      "input.query: required",
+      expect.stringContaining(`input is empty. ${WEB_SEARCH_ALIAS} needs query.`),
     ]);
     expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual([
       "Provide title or description to update the thread.",
