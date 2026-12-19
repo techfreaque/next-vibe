@@ -893,6 +893,23 @@ export async function waitForInterruptedWriteRetry(
   );
 }
 
+/**
+ * The device slept or froze the page after this request started and the
+ * failure came on its wake. The wake must postdate the start, so a resend
+ * that fails right after the same wake is a real failure, never a loop.
+ */
+function sleptOrFrozenDuring(
+  startedAt: number,
+  cause: LifecycleCause | null,
+): boolean {
+  const wokeAt = pageLifecycle().lastWakeAt();
+  return (
+    (cause?.reason === "device-sleep" || cause?.reason === "frozen") &&
+    wokeAt !== null &&
+    wokeAt > startedAt
+  );
+}
+
 /** What the page lifecycle says caused a failed read (null: nothing). */
 function readFailureLifecycle(failure: {
   diag: CallDiagnostics;
@@ -2555,7 +2572,19 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         retryableKeepaliveLoss &&
         (diag.visibilityAtStart === "hidden" ||
           currentVisibility() === "hidden" ||
-          !onlineAtFailure));
+          !onlineAtFailure)) ||
+      // The device slept (or froze the page) during the request and the loss
+      // surfaced on wake, already visible. That is the same visibility loss,
+      // not a visible transport failure, so it never spends the visible retry
+      // budget (prod a_YdKZQAtIFQSIjI 12-19 20:33: an iOS image generation
+      // locked 1.4 s in; the resend after wake was locked again 1.5 s in and
+      // reported after the second wake while the first run had reached us).
+      ((isIdempotentRead || retryablePreRequestLoss) &&
+        interruptedResponse &&
+        sleptOrFrozenDuring(
+          diag.startedAt,
+          readFailureLifecycle({ diag, failedAt, abortedReadBody }),
+        ));
     if (hiddenReadLoss) {
       hiddenRecoveryCount += 1;
       if (!previous) {

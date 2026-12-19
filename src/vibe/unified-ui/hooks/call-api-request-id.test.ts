@@ -1863,6 +1863,129 @@ describe("request id propagation", () => {
     expect(JSON.stringify(rows)).not.toContain("fixture-private");
   });
 
+  it("resends a keyed write lost across each device sleep with the same key", async () => {
+    // Prod a_YdKZQAtIFQSIjI 12-19 20:33: an iOS image generation was locked
+    // 1.4 s in; its resend after the wake was locked again 1.5 s in. Both
+    // losses surfaced on wake, already visible, and the second one was
+    // reported while the first run had reached the server.
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalWindow = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: new EventTarget(),
+    });
+    const events = new EventTarget();
+    const doc = {
+      visibilityState: "visible",
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    // The page's lifecycle record binds to this document, as at page load.
+    const { pageLifecycle } = await import("../../logger/page-lifecycle");
+    pageLifecycle();
+    // The page is frozen a while into each attempt and resumes later.
+    let now = 1_797_700_000_000;
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
+    const lostOnWake = Object.assign(
+      (): Promise<Response> => {
+        now += 1_400;
+        events.dispatchEvent(new Event("freeze"));
+        now += 230_000;
+        events.dispatchEvent(new Event("resume"));
+        now += 5;
+        return Promise.reject(new TypeError("Load failed"));
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+    const keys: (string | undefined)[] = [];
+    const transport = spyOn(globalThis, "fetch")
+      .mockImplementationOnce(
+        Object.assign(
+          (_input: string | URL | Request, init?: RequestInit) => {
+            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            return lostOnWake();
+          },
+          { preconnect: originalFetch.preconnect },
+        ),
+      )
+      .mockImplementationOnce(
+        Object.assign(
+          (_input: string | URL | Request, init?: RequestInit) => {
+            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            return lostOnWake();
+          },
+          { preconnect: originalFetch.preconnect },
+        ),
+      )
+      .mockImplementationOnce(
+        Object.assign(
+          (_input: string | URL | Request, init?: RequestInit) => {
+            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            return Promise.resolve(
+              Response.json({
+                success: true,
+                data: { recorded: true, notifyAt: null },
+              }),
+            );
+          },
+          { preconnect: originalFetch.preconnect },
+        ),
+      );
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const keyedFunnel: typeof funnelDefinition.POST = {
+        ...funnelDefinition.POST,
+        idempotencyKey: undefined,
+      };
+      const result = await callApi<CreateApiEndpointAny>(
+        keyedFunnel,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000003",
+          roles: [],
+        },
+        "en-DE",
+        {
+          metric: "shown",
+          stage: "prompt",
+          prompt: "signup",
+          clientEventId: "00000000-0000-4000-8000-000000000005",
+        },
+        undefined,
+      );
+      expect(result.success).toBe(true);
+      expect(keys).toHaveLength(3);
+      expect(typeof keys[0]).toBe("string");
+      expect(new Set(keys).size).toBe(1);
+      expect(rows.filter(({ level }) => level === "error")).toHaveLength(0);
+    } finally {
+      transport.mockRestore();
+      clock.mockRestore();
+      if (originalDocument) {
+        Object.defineProperty(globalThis, "document", originalDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      Object.defineProperty(
+        globalThis,
+        "window",
+        originalWindow ?? { configurable: true, value: undefined },
+      );
+    }
+  });
+
   it("skips the lead-bound onboarding write on a crawler document", async () => {
     const { trackOnboarding } =
       await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
