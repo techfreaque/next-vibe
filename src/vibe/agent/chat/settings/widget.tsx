@@ -285,6 +285,11 @@ export interface CompactTriggerEditProps {
    * Ensures the slider cap reflects the actual resolved model.
    */
   characterModelSelection?: ChatModelSelection | null;
+  /**
+   * Value used when nothing is stored: the skill's own compact trigger
+   * (coding skills keep far more history), else COMPACT_TRIGGER.
+   */
+  defaultValue?: number | null;
   /** Optional sub-label shown in the header (e.g. "Override for this slot") */
   label?: ReactNode;
   className?: string;
@@ -303,6 +308,7 @@ export function CompactTriggerEdit({
   onChange,
   modelSelection,
   characterModelSelection,
+  defaultValue,
   label,
   className,
   user,
@@ -321,11 +327,12 @@ export function CompactTriggerEdit({
     [modelSelection, characterModelSelection, user, availability],
   );
 
-  const effectiveValue = value ?? COMPACT_TRIGGER;
+  const fallbackValue = defaultValue ?? COMPACT_TRIGGER;
+  const effectiveValue = value ?? fallbackValue;
   // Always keep the stored value within the model's actual cap
   const cappedValue = Math.min(effectiveValue, modelCap);
   const isDefault =
-    value === null || value === undefined || value === COMPACT_TRIGGER;
+    value === null || value === undefined || value === fallbackValue;
 
   const handleChange = (values: number[]): void => {
     const v = values[0];
@@ -333,7 +340,7 @@ export function CompactTriggerEdit({
       return;
     }
     // If user drags back to the default, store null (saves nothing, falls through)
-    onChange(v === COMPACT_TRIGGER ? null : v);
+    onChange(v === fallbackValue ? null : v);
   };
 
   const handleReset = (): void => {
@@ -414,7 +421,7 @@ export function CompactTriggerEdit({
           <RotateCcw className="h-3 w-3" />
           {t("post.contextMemory.resetToDefault").replace(
             "{value}",
-            formatContextWindow(COMPACT_TRIGGER, locale),
+            formatContextWindow(Math.min(fallbackValue, modelCap), locale),
           )}
         </Button>
       )}

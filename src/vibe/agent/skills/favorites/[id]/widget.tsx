@@ -1282,6 +1282,7 @@ export function FavoriteEditContainer({
                     characterModelSelection ??
                     null
                   }
+                  defaultValue={characterData?.compactTrigger ?? null}
                   label={t("patch.slotOverride.label")}
                   user={user}
                   locale={locale}

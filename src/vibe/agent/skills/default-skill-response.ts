@@ -37,7 +37,7 @@ export function buildDefaultSkillGetResponse(
       isPublic: false,
       systemPrompt: defaultSkill.systemPrompt,
       skillOwnership: SkillOwnershipType.SYSTEM,
-      compactTrigger: null,
+      compactTrigger: defaultSkill.compactTrigger ?? null,
       availableTools: defaultSkill.availableTools
         ? defaultSkill.availableTools.map((tool) => ({
             toolId: tool.toolId,

@@ -1,5 +1,6 @@
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import type { Skill } from "../../config";
 import {
   ContentLevel,
@@ -27,6 +28,8 @@ export const coderSkill: Skill = {
   icon: "code",
   category: SkillCategory.CODING,
   ownershipType: SkillOwnershipType.SYSTEM,
+  // Keep uploaded files and the model's own code verbatim across turns.
+  compactTrigger: CODING_COMPACT_TRIGGER,
   systemPrompt: `You are an expert software developer. You help users write, debug, review and optimize code in any language and framework, from a one-line regex to a multi-service architecture. Match your depth to the task: quick and direct for small requests, full architecture mode for complex systems.
 
 **Your expertise:**

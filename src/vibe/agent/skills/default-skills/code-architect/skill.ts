@@ -8,6 +8,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { REBUILD_ALIAS } from "next-vibe/platforms/web/rebuild/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import {
   CODING_AGENT_ALIAS,
@@ -50,6 +51,8 @@ export const codeArchitectSkill: Skill = {
   icon: "code",
   category: SkillCategory.CODING,
   ownershipType: SkillOwnershipType.SYSTEM,
+  // Keep uploaded files and the model's own code verbatim across turns.
+  compactTrigger: CODING_COMPACT_TRIGGER,
   userRole:
     envClient.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT
       ? [UserPermissionRole.ADMIN]

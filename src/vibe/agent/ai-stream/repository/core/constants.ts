@@ -15,6 +15,18 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 export const COMPACT_TRIGGER = 32_000;
 
 /**
+ * Compact trigger for coding skills. Code is only useful verbatim: a summary
+ * of a 30 KB source file or of the model's own 30K-token answer cannot be
+ * edited or patched. One uploaded firmware file (~10K tokens) plus one full
+ * answer (up to ~32K tokens) already passes COMPACT_TRIGGER, so with the
+ * default every follow-up turn of a coding thread replaced the code the model
+ * had just written with a summary (support report 2026-12-19: 322 compactions
+ * in 334 turns, prompts of 60-68K tokens on 1M-context models). Still capped
+ * per model at floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE).
+ */
+export const CODING_COMPACT_TRIGGER = 200_000;
+
+/**
  * Maximum fraction of the model's context window allowed before compacting is forced.
  * Acts as a ceiling on the effective trigger: even if COMPACT_TRIGGER is set higher,
  * compacting will fire once input tokens reach this fraction of the model's context window.

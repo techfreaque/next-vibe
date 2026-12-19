@@ -65,7 +65,6 @@ import {
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
 import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import { DEFAULT_SKILLS } from "../../../skills/config";
 import {
   LEGACY_NO_SKILL_SLUG,
   NO_SKILL_ID,
@@ -96,8 +95,6 @@ import {
 import { buildMessageContext } from "../context/history";
 import {
   AbortReason,
-  COMPACT_TRIGGER,
-  getCompactTriggerCap,
   isStreamAbort,
   StreamAbortError,
 } from "../core/constants";
@@ -129,6 +126,7 @@ import {
   processOperation,
 } from "../intake/messages";
 import { emitStreamFinished } from "../revival/revival";
+import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
 import { dropFavoriteForOtherSkill } from "./favorite-skill-match";
 import { runModelCreditPhase } from "./model-credit-phase";
@@ -212,49 +210,6 @@ async function loadFavoriteOnce(
 
   // 3. No favorite available - downstream cascade resolves skill → system defaults
   return null;
-}
-
-/**
- * Resolve the effective compact trigger via cascade: favorite → skill (default
- * then custom) → global default. Always capped at
- * min(configured, floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE)).
- */
-function resolveEffectiveCompactTrigger(params: {
-  modelConfig: ChatModelOption;
-  favorite: { compactTrigger?: number | null } | null;
-  customSkill: { compactTrigger?: number | null } | null;
-  skill: string | undefined;
-}): number {
-  const { modelConfig, favorite, customSkill, skill } = params;
-  const cap = getCompactTriggerCap(modelConfig.contextWindow);
-
-  // 1. Favorite compactTrigger
-  if (
-    favorite?.compactTrigger !== null &&
-    favorite?.compactTrigger !== undefined
-  ) {
-    return Math.min(favorite.compactTrigger, cap);
-  }
-
-  // 2. Skill compactTrigger (default skills first, then the prefetched custom skill)
-  if (skill) {
-    const defaultSkill = DEFAULT_SKILLS.find((c) => c.id === skill);
-    if (
-      defaultSkill?.compactTrigger !== null &&
-      defaultSkill?.compactTrigger !== undefined
-    ) {
-      return Math.min(defaultSkill.compactTrigger, cap);
-    }
-    if (
-      customSkill?.compactTrigger !== null &&
-      customSkill?.compactTrigger !== undefined
-    ) {
-      return Math.min(customSkill.compactTrigger, cap);
-    }
-  }
-
-  // 3. Global constant (also capped)
-  return Math.min(COMPACT_TRIGGER, cap);
 }
 
 /**
