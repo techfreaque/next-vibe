@@ -148,6 +148,8 @@ export const OperationalOutcome = {
     "Attachment its thread does not hold opened by hand, answered with the 404 page",
   DELETED_THREAD_IMAGE_LOAD_REFUSED:
     "App image of a deleted thread's file answered not found",
+  CHAT_MESSAGE_DELETE_REPEATED:
+    "[Chat] Repeat delete of a message this node had just deleted answered not found",
   MESSAGE_DELETE_DURING_REPLY:
     "[Chat] Delete of a message the running reply has not written yet refused",
   PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED:

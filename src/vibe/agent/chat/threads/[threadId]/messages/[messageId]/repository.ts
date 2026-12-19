@@ -494,6 +494,28 @@ export class MessageRepository {
           markHttpRefusalReported(refusal);
           return refusal;
         }
+        if (
+          elsewhere === undefined &&
+          deleteEvidence.deletedOnThisNodeAgoMs !== null
+        ) {
+          // This node deleted this exact row moments ago (prod
+          // jtBPthbbvud1IgfV 2026-12-19: two more deletes 2.5 s and 17.5 s
+          // after the one that removed it, from a view that still showed
+          // it). The user's delete is done; the client drops its stale row
+          // on this 404.
+          logger.info(OperationalOutcome.CHAT_MESSAGE_DELETE_REPEATED, {
+            operation: "delete-message",
+            actor,
+            rootFolder: thread.rootFolderId,
+            deleteEvidence,
+          });
+          const refusal = fail({
+            message: t("delete.errors.messageNotFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+          markHttpRefusalReported(refusal);
+          return refusal;
+        }
         logger.warn("[Chat] Message missing from thread during delete", {
           operation: "delete-message",
           actor,

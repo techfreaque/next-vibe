@@ -185,3 +185,54 @@ it("remembers which messages this node deleted lately (prod D5xAQp8MUuccivAl)", 
   // Past the window the id is no longer evidence of a repeated delete.
   expect(messageDeletedAgoMs(id, now + 16 * 60_000)).toBeNull();
 });
+
+it("answers a repeat delete of a row this node just deleted as an outcome (prod jtBPthbbvud1IgfV)", async () => {
+  const { MessageRepository, rememberMessageDelete } = await import(
+    "./repository"
+  );
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const params = {
+    threadId: crypto.randomUUID(),
+    messageId: crypto.randomUUID(),
+  };
+  rememberMessageDelete(params.messageId, Date.now() - 2_500);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn, info };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  // Thread, message in the thread, the id across all threads.
+  limit
+    .mockResolvedValueOnce([idleThread])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
+
+  const repeated = await MessageRepository.deleteMessage(
+    params,
+    user,
+    t,
+    logger,
+    defaultLocale,
+  );
+
+  expect(repeated).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    message: t("delete.errors.messageNotFound.title"),
+  });
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CHAT_MESSAGE_DELETE_REPEATED,
+    expect.objectContaining({
+      operation: "delete-message",
+      deleteEvidence: expect.objectContaining({
+        messageInOtherThread: false,
+        deletedOnThisNodeAgoMs: expect.any(Number),
+      }),
+    }),
+  );
+});
