@@ -26246,7 +26246,7 @@
     "toolName": "concat_audio",
     "title": "Audioclips zusammenfügen",
     "titleShort": "Audio zusammenfügen",
-    "description": "Fügt 2 bis 50 MP3-Clips in der angegebenen Reihenfolge zu einer MP3-Datei zusammen. Ideal, um mehrere Text-zu-Sprache-Teile zu einem Hörbuch oder einer Geschichte zu verbinden. Übergib audioUrls: die exakten audioUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Alle Clips brauchen dieselbe Abtastrate und Kanalzahl; Clips derselben Stimme haben die immer. Kostenlos. Gibt audioUrl, durationSeconds und clipCount zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Fügt 2 bis 50 MP3-Clips in der angegebenen Reihenfolge zu einer MP3-Datei zusammen. Ideal, um mehrere Text-zu-Sprache-Teile zu einem Hörbuch oder einer Geschichte zu verbinden. Übergib audioUrls: die exakten audioUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Alle Clips brauchen dieselbe Abtastrate und Kanalzahl; Clips derselben Stimme haben die immer. Kostenlos. Gibt audioUrl, durationSeconds und clipCount zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -26257,7 +26257,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips in Abspielreihenfolge",
-          "description": "Ein MP3-Link pro Zeile, der erste Clip zuerst. Nur eigene Clips: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast.",
+          "description": "Ein MP3-Link pro Zeile, der erste Clip zuerst. Nur eigene Clips: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast. Ein öffentlicher https-Link geht auch.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42698,7 +42698,7 @@
     "toolName": "image_audio_to_video",
     "title": "Bild + Audio zu Video",
     "titleShort": "Bild + Audio",
-    "description": "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42709,7 +42709,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Bild",
-          "description": "Link des Bilds, das zu sehen sein soll. Nur eigene Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen.",
+          "description": "Link des Bilds, das zu sehen sein soll. Nur eigene Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen. Ein öffentlicher https-Link geht auch.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -42736,7 +42736,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Audio",
-          "description": "Link der Tonspur. Das Video dauert genau so lange wie dieses Audio.",
+          "description": "Link der Tonspur. Das Video dauert genau so lange wie dieses Audio. Ein öffentlicher https-Link geht auch.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42986,7 +42986,7 @@
     "toolName": "concat_image",
     "title": "Bilder kombinieren",
     "titleShort": "Bilder kombinieren",
-    "description": "Kombiniert 2 bis 12 Bilder in der angegebenen Reihenfolge zu einem Bild: nebeneinander (layout horizontal, Standard), untereinander (vertical) oder in Zeilen und Spalten (grid, optional columns). Alle Bilder werden auf die Höhe (horizontal, grid) bzw. Breite (vertical) des kleinsten gebracht; nichts wird beschnitten. Optional gap in Pixeln (0-400) und background als #rrggbb, #rrggbbaa oder transparent (Standard #000000). format webp (Standard) oder png. Übergib imageUrls: die exakten imageUrl-Werte von Bildern, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Ohne KI, kostenlos. Das Ergebnis taugt als einzelne inputMediaUrl für generate_image. Gibt imageUrl, width, height und imageCount zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Kombiniert 2 bis 12 Bilder in der angegebenen Reihenfolge zu einem Bild: nebeneinander (layout horizontal, Standard), untereinander (vertical) oder in Zeilen und Spalten (grid, optional columns). Alle Bilder werden auf die Höhe (horizontal, grid) bzw. Breite (vertical) des kleinsten gebracht; nichts wird beschnitten. Optional gap in Pixeln (0-400) und background als #rrggbb, #rrggbbaa oder transparent (Standard #000000). format webp (Standard) oder png. Übergib imageUrls: die exakten imageUrl-Werte von Bildern, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Ohne KI, kostenlos. Das Ergebnis taugt als einzelne inputMediaUrl für generate_image. Gibt imageUrl, width, height und imageCount zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42997,7 +42997,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Bilder in Reihenfolge",
-          "description": "Ein Bildlink pro Zeile, das erste Bild links bzw. oben. Nur eigene Bilder: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast.",
+          "description": "Ein Bildlink pro Zeile, das erste Bild links bzw. oben. Nur eigene Bilder: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast. Ein öffentlicher https-Link geht auch.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -43338,7 +43338,7 @@
     "toolName": "crop_image",
     "title": "Bild zuschneiden",
     "titleShort": "Bild zuschneiden",
-    "description": "Schneidet ein Bild zu und ändert die Größe, ohne KI. Kostenlos. Übergib inputMediaUrl: die exakte imageUrl eines Bildes, das hier erstellt oder von diesem Nutzer hochgeladen wurde (externe Links werden abgelehnt). Optionale Schritte in dieser Reihenfolge: 1) einen Ausschnitt mit x, y (obere linke Ecke, Standard 0), cropWidth und cropHeight in Pixeln des Originals. 2) aspectRatio als B:H (z. B. 9:16) und/oder targetWidth/targetHeight (bis 8192). fit bestimmt, wie die neue Form entsteht: crop (Standard) beschneidet die Ränder gleichmäßig und behält die Mitte, pad zeigt das ganze Bild und füllt den Rest mit background (#rrggbb, #rrggbbaa oder transparent), stretch skaliert Breite und Höhe getrennt. Eine Zielseite allein behält die Form. format webp (Standard) oder png. Gibt imageUrl, width, height, sourceWidth und sourceHeight zurück. Kopiere den Pfad Zeichen für Zeichen aus einer imageUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Schneidet ein Bild zu und ändert die Größe, ohne KI. Kostenlos. Übergib inputMediaUrl: die exakte imageUrl eines Bildes, das hier erstellt oder von diesem Nutzer hochgeladen wurde (oder ein öffentlicher https-Link). Optionale Schritte in dieser Reihenfolge: 1) einen Ausschnitt mit x, y (obere linke Ecke, Standard 0), cropWidth und cropHeight in Pixeln des Originals. 2) aspectRatio als B:H (z. B. 9:16) und/oder targetWidth/targetHeight (bis 8192). fit bestimmt, wie die neue Form entsteht: crop (Standard) beschneidet die Ränder gleichmäßig und behält die Mitte, pad zeigt das ganze Bild und füllt den Rest mit background (#rrggbb, #rrggbbaa oder transparent), stretch skaliert Breite und Höhe getrennt. Eine Zielseite allein behält die Form. format webp (Standard) oder png. Gibt imageUrl, width, height, sourceWidth und sourceHeight zurück. Kopiere den Pfad Zeichen für Zeichen aus einer imageUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43349,7 +43349,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Bild",
-          "description": "Link zu einem deiner Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen.",
+          "description": "Link zu einem deiner Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen. Ein öffentlicher https-Link geht auch.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {

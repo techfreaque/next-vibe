@@ -26246,7 +26246,7 @@
     "toolName": "concat_audio",
     "title": "Gabungkan klip audio",
     "titleShort": "Gabung audio",
-    "description": "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+    "description": "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -26257,7 +26257,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Klip sesuai urutan putar",
-          "description": "Satu tautan MP3 per baris, klip pertama di atas. Hanya klip milikmu: file yang dibuat atau diunggah di chat atau studio-mu.",
+          "description": "Satu tautan MP3 per baris, klip pertama di atas. Hanya klip milikmu: file yang dibuat atau diunggah di chat atau studio-mu. Tautan https publik juga bisa.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42698,7 +42698,7 @@
     "toolName": "image_audio_to_video",
     "title": "Gambar + Audio jadi Video",
     "titleShort": "Gambar + Audio",
-    "description": "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+    "description": "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42709,7 +42709,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Gambar",
-          "description": "Tautan gambar yang akan ditampilkan. Hanya gambarmu sendiri: dibuat atau diunggah di chat-mu atau di studio.",
+          "description": "Tautan gambar yang akan ditampilkan. Hanya gambarmu sendiri: dibuat atau diunggah di chat-mu atau di studio. Tautan https publik juga bisa.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -42736,7 +42736,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Audio",
-          "description": "Tautan trek suara. Durasi video persis sama dengan audio ini.",
+          "description": "Tautan trek suara. Durasi video persis sama dengan audio ini. Tautan https publik juga bisa.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42986,7 +42986,7 @@
     "toolName": "concat_image",
     "title": "Gabungkan gambar",
     "titleShort": "Gabungkan gambar",
-    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file orang lain ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42997,7 +42997,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Gambar sesuai urutan",
-          "description": "Satu tautan gambar per baris, gambar pertama di kiri atau atas. Hanya gambar milikmu: file yang dibuat atau diunggah di chat atau studio.",
+          "description": "Satu tautan gambar per baris, gambar pertama di kiri atau atas. Hanya gambar milikmu: file yang dibuat atau diunggah di chat atau studio. Tautan https publik juga bisa.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -43338,7 +43338,7 @@
     "toolName": "crop_image",
     "title": "Potong gambar",
     "titleShort": "Potong gambar",
-    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight. Salin path huruf demi huruf dari imageUrl atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight. Salin path huruf demi huruf dari imageUrl atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43349,7 +43349,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Gambar",
-          "description": "Tautan ke salah satu gambarmu: dibuat atau diunggah di chat atau studio.",
+          "description": "Tautan ke salah satu gambarmu: dibuat atau diunggah di chat atau studio. Tautan https publik juga bisa.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {

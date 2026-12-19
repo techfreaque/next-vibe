@@ -26246,7 +26246,7 @@
     "toolName": "concat_audio",
     "title": "Spojiť zvukové klipy",
     "titleShort": "Spojiť audio",
-    "description": "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný odkaz https; cudzie súbory sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -26257,7 +26257,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Klipy v poradí prehrávania",
-          "description": "Jeden odkaz MP3 na riadok, prvý klip hore. Iba tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu.",
+          "description": "Jeden odkaz MP3 na riadok, prvý klip hore. Iba tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu. Funguje aj verejný odkaz https.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42698,7 +42698,7 @@
     "toolName": "image_audio_to_video",
     "title": "Obrázok + zvuk na video",
     "titleShort": "Obrázok + zvuk",
-    "description": "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (alebo verejný odkaz https; cudzie súbory sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42709,7 +42709,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Obrázok",
-          "description": "Odkaz na obrázok, ktorý sa má zobraziť. Len tvoje obrázky: vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu.",
+          "description": "Odkaz na obrázok, ktorý sa má zobraziť. Len tvoje obrázky: vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu. Funguje aj verejný odkaz https.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -42736,7 +42736,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Zvuk",
-          "description": "Odkaz na zvukovú stopu. Video trvá presne tak dlho ako tento zvuk.",
+          "description": "Odkaz na zvukovú stopu. Video trvá presne tak dlho ako tento zvuk. Funguje aj verejný odkaz https.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42986,7 +42986,7 @@
     "toolName": "concat_image",
     "title": "Spojiť obrázky",
     "titleShort": "Spojiť obrázky",
-    "description": "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (alebo verejný odkaz https; cudzie súbory sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42997,7 +42997,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Obrázky v poradí",
-          "description": "Jeden odkaz na obrázok na riadok, prvý obrázok vľavo alebo hore. Len vlastné obrázky: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu.",
+          "description": "Jeden odkaz na obrázok na riadok, prvý obrázok vľavo alebo hore. Len vlastné obrázky: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu. Funguje aj verejný odkaz https.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -43338,7 +43338,7 @@
     "toolName": "crop_image",
     "title": "Orezať obrázok",
     "titleShort": "Orezať obrázok",
-    "description": "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (externé odkazy sa odmietnu). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format webp (predvolene) alebo png. Vracia imageUrl, width, height, sourceWidth a sourceHeight. Cestu skopíruj znak po znaku z imageUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (alebo verejný odkaz https). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format webp (predvolene) alebo png. Vracia imageUrl, width, height, sourceWidth a sourceHeight. Cestu skopíruj znak po znaku z imageUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43349,7 +43349,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Obrázok",
-          "description": "Odkaz na jeden z tvojich obrázkov: vytvorený alebo nahraný v chatoch či v štúdiu.",
+          "description": "Odkaz na jeden z tvojich obrázkov: vytvorený alebo nahraný v chatoch či v štúdiu. Funguje aj verejný odkaz https.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {

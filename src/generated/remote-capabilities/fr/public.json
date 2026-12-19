@@ -26254,7 +26254,7 @@
     "toolName": "concat_audio",
     "title": "Assembler des clips audio",
     "titleShort": "Assembler l'audio",
-    "description": "Assemble 2 à 50 clips MP3 en un seul fichier MP3, dans l'ordre donné. Pratique pour réunir plusieurs passages de synthèse vocale en un livre audio ou une histoire. Passe audioUrls : les valeurs audioUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Tous les clips doivent avoir la même fréquence d'échantillonnage et le même nombre de canaux, ce qui est toujours le cas avec une même voix. Gratuit. Renvoie audioUrl, durationSeconds et clipCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Assemble 2 à 50 clips MP3 en un seul fichier MP3, dans l'ordre donné. Pratique pour réunir plusieurs passages de synthèse vocale en un livre audio ou une histoire. Passe audioUrls : les valeurs audioUrl exactes de clips créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Tous les clips doivent avoir la même fréquence d'échantillonnage et le même nombre de canaux, ce qui est toujours le cas avec une même voix. Gratuit. Renvoie audioUrl, durationSeconds et clipCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",
@@ -26265,7 +26265,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips dans l'ordre de lecture",
-          "description": "Un lien MP3 par ligne, le premier clip en haut. Uniquement tes clips : fichiers créés ou importés dans tes chats ou le studio.",
+          "description": "Un lien MP3 par ligne, le premier clip en haut. Uniquement tes clips : fichiers créés ou importés dans tes chats ou le studio. Un lien https public fonctionne aussi.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42706,7 +42706,7 @@
     "toolName": "image_audio_to_video",
     "title": "Image + audio en vidéo",
     "titleShort": "Image + audio",
-    "description": "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42717,7 +42717,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Image",
-          "description": "Lien de l'image à afficher. Uniquement tes images : créées ou importées dans tes chats ou le studio.",
+          "description": "Lien de l'image à afficher. Uniquement tes images : créées ou importées dans tes chats ou le studio. Un lien https public fonctionne aussi.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -42744,7 +42744,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Audio",
-          "description": "Lien de la piste son. La vidéo dure exactement aussi longtemps que cet audio.",
+          "description": "Lien de la piste son. La vidéo dure exactement aussi longtemps que cet audio. Un lien https public fonctionne aussi.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42994,7 +42994,7 @@
     "toolName": "concat_image",
     "title": "Assembler des images",
     "titleShort": "Assembler des images",
-    "description": "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format webp (par défaut) ou png. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format webp (par défaut) ou png. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43005,7 +43005,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Images dans l'ordre",
-          "description": "Un lien d'image par ligne, la première à gauche ou en haut. Uniquement tes images : fichiers créés ou importés dans tes chats ou le studio.",
+          "description": "Un lien d'image par ligne, la première à gauche ou en haut. Uniquement tes images : fichiers créés ou importés dans tes chats ou le studio. Un lien https public fonctionne aussi.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -43346,7 +43346,7 @@
     "toolName": "crop_image",
     "title": "Recadrer une image",
     "titleShort": "Recadrer une image",
-    "description": "Recadre et redimensionne une image, sans IA. Gratuit. Passe inputMediaUrl : l'imageUrl exacte d'une image créée ici ou importée par cet utilisateur (les liens externes sont refusés). Étapes facultatives, dans cet ordre : 1) découper une zone avec x, y (coin supérieur gauche, 0 par défaut), cropWidth et cropHeight en pixels de l'original. 2) aspectRatio en L:H (par ex. 9:16) et/ou targetWidth/targetHeight (jusqu'à 8192). fit décide comment la nouvelle forme est obtenue : crop (par défaut) rogne les bords de façon égale et garde le centre, pad fait tenir toute l'image et remplit le reste avec background (#rrggbb, #rrggbbaa ou transparent), stretch étire largeur et hauteur séparément. Un seul côté cible garde la forme. format webp (par défaut) ou png. Renvoie imageUrl, width, height, sourceWidth et sourceHeight. Copiez le chemin caractère par caractère depuis un imageUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Recadre et redimensionne une image, sans IA. Gratuit. Passe inputMediaUrl : l'imageUrl exacte d'une image créée ici ou importée par cet utilisateur (ou un lien https public). Étapes facultatives, dans cet ordre : 1) découper une zone avec x, y (coin supérieur gauche, 0 par défaut), cropWidth et cropHeight en pixels de l'original. 2) aspectRatio en L:H (par ex. 9:16) et/ou targetWidth/targetHeight (jusqu'à 8192). fit décide comment la nouvelle forme est obtenue : crop (par défaut) rogne les bords de façon égale et garde le centre, pad fait tenir toute l'image et remplit le reste avec background (#rrggbb, #rrggbbaa ou transparent), stretch étire largeur et hauteur séparément. Un seul côté cible garde la forme. format webp (par défaut) ou png. Renvoie imageUrl, width, height, sourceWidth et sourceHeight. Copiez le chemin caractère par caractère depuis un imageUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43357,7 +43357,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Image",
-          "description": "Lien vers une de tes images : créée ou importée dans tes chats ou le studio.",
+          "description": "Lien vers une de tes images : créée ou importée dans tes chats ou le studio. Un lien https public fonctionne aussi.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {

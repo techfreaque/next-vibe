@@ -26246,7 +26246,7 @@
     "toolName": "concat_audio",
     "title": "Join Audio Clips",
     "titleShort": "Join Audio",
-    "description": "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -26257,7 +26257,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Clips in playing order",
-          "description": "One MP3 link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio.",
+          "description": "One MP3 link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio. A public https link works too.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42698,7 +42698,7 @@
     "toolName": "image_audio_to_video",
     "title": "Image + Audio to Video",
     "titleShort": "Image + Audio",
-    "description": "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (or a public https link; other people's files are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42709,7 +42709,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Image",
-          "description": "Link of the picture to show. Only your own images: made or uploaded in your chats or the studio.",
+          "description": "Link of the picture to show. Only your own images: made or uploaded in your chats or the studio. A public https link works too.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -42736,7 +42736,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Audio",
-          "description": "Link of the sound track. The video lasts exactly as long as this audio.",
+          "description": "Link of the sound track. The video lasts exactly as long as this audio. A public https link works too.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
           "columns": 12,
           "schema": {
@@ -42986,7 +42986,7 @@
     "toolName": "concat_image",
     "title": "Combine Images",
     "titleShort": "Combine Images",
-    "description": "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (or a public https link; other people's files are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42997,7 +42997,7 @@
           "type": "form_field",
           "fieldType": "text_array",
           "label": "Images in order",
-          "description": "One image link per line, first image left or on top. Only your own images: files made or uploaded in your chats or the studio.",
+          "description": "One image link per line, first image left or on top. Only your own images: files made or uploaded in your chats or the studio. A public https link works too.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
@@ -43338,7 +43338,7 @@
     "toolName": "crop_image",
     "title": "Crop Image",
     "titleShort": "Crop Image",
-    "description": "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format webp (default) or png. Returns imageUrl, width, height, sourceWidth and sourceHeight. Copy the path character for character from an imageUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (or a public https link). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format webp (default) or png. Returns imageUrl, width, height, sourceWidth and sourceHeight. Copy the path character for character from an imageUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -43349,7 +43349,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Image",
-          "description": "Link to one of your images: made or uploaded in your chats or the studio.",
+          "description": "Link to one of your images: made or uploaded in your chats or the studio. A public https link works too.",
           "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
           "columns": 12,
           "schema": {
