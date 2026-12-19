@@ -2615,7 +2615,17 @@ export class MessagesRemoteRepository {
                 model: raw.model ?? null,
                 skill: raw.skill ?? null,
                 sequenceId: raw.sequenceId ?? null,
-                content: sql`CASE WHEN excluded.content = '' THEN ${chatMessages.content} ELSE excluded.content END`,
+                // The creation now carries the first content (an opening
+                // <think>). Relays are unordered: later deltas may have built
+                // the row first, so the first content goes IN FRONT of them,
+                // and a re-delivered creation never shortens the row.
+                content: sql`CASE
+                  WHEN excluded.content = '' THEN ${chatMessages.content}
+                  WHEN ${chatMessages.content} = '' OR ${chatMessages.content} IS NULL THEN excluded.content
+                  WHEN starts_with(${chatMessages.content}, excluded.content) THEN ${chatMessages.content}
+                  WHEN starts_with(excluded.content, ${chatMessages.content}) THEN excluded.content
+                  ELSE excluded.content || ${chatMessages.content}
+                END`,
                 metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(excluded.metadata)`,
                 createdAt: healCreatedAt,
                 updatedAt,

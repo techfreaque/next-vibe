@@ -75,6 +75,11 @@ export const OperationalOutcome = {
     "[chat] Stream error the server logged rendered to the user",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
+  // A streamed delta named an item the cached list does not hold: appending
+  // it would drop the text for good (and a lost opening <think> once showed a
+  // model's reasoning as its answer), so the list is read again.
+  WS_DELTA_FOR_UNKNOWN_ITEM:
+    "[WS Client] Delta for an uncached item read again",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_SESSION_COOKIES_CLEARED:
     "[WS Client] Reconnect paused after session cookies were cleared",
@@ -603,6 +608,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,
+  OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,

@@ -17,6 +17,8 @@
  *   ISO8  — thread-updated / thread-deleted on B's thread
  *   ISO9  — sync payload naming B's thread + message
  *   ISO10 — A's own mirror: content-done, message-created and sync still apply
+ *   ISO11 — a creation carrying the opening <think> that arrives after the
+ *           step's later deltas goes in front of them, once (T-101)
  */
 
 import "server-only";
@@ -621,4 +623,45 @@ describe("remote applier isolation", () => {
       .where(eq(chatThreads.id, aMirrorThreadId));
     expect(renamed?.title).toBe("A renamed");
   });
+
+  it("ISO11: a late creation's opening <think> goes in front of earlier-arrived deltas, once", async () => {
+    const stepId = randomUUID();
+    // Relays are unordered: the step's reasoning delta lands first.
+    await relay({
+      path: MESSAGES_PATH,
+      method: "GET",
+      eventName: "content-delta",
+      urlPathParams: { threadId: aMirrorThreadId },
+      responseData: { messages: [{ id: stepId, content: "The user asks" }] },
+    });
+    const creation = {
+      path: MESSAGES_PATH,
+      method: "GET",
+      eventName: "message-created",
+      urlPathParams: { threadId: aMirrorThreadId },
+      responseData: {
+        streamingState: ThreadStreamingState.STREAMING,
+        messages: [
+          {
+            id: stepId,
+            threadId: aMirrorThreadId,
+            role: ChatMessageRole.ASSISTANT,
+            isAI: true,
+            content: "<think>",
+            parentId: null,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    };
+    await relay(creation);
+    // A re-delivered creation never repeats or shortens the row.
+    await relay(creation);
+    const [row] = await db
+      .select({ content: chatMessages.content })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, stepId));
+    expect(row?.content).toBe("<think>The user asks");
+  });
+
 });

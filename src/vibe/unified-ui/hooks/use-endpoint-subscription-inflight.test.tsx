@@ -1,10 +1,11 @@
 /// <reference path="./jsdom.d.ts" />
 
 import { QueryObserver } from "@tanstack/react-query";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ChannelResyncRequest } from "next-vibe/realtime/client/client";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
@@ -152,6 +153,20 @@ function deliver(eventName: string, responseData: WidgetData): void {
       payload: undefined,
     });
   }
+}
+
+/** One delivery, as the wire sends it: deliver() reaches every subscribed
+ *  channel, which repeats appended deltas. */
+function deliverOnce(eventName: string, responseData: WidgetData): void {
+  eventHandlers[0]?.({
+    endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
+    endpointMethod: "GET",
+    eventName,
+    responseData,
+    requestData: { rootFolderId: "private" },
+    urlPathParams: { threadId: THREAD_ID },
+    payload: undefined,
+  });
 }
 
 async function settle(): Promise<void> {
@@ -358,6 +373,111 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       }>([CACHE_KEY]);
       expect(cached?.data?.["streamingState"]).toBe("idle");
     } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+
+  it("keeps a reasoning step's opening <think> through a read that lands mid-step (T-101)", async () => {
+    const { queryClient } = await import("./store");
+    const unmount = await mountSubscription();
+    // The read started before the step's row was inserted: its snapshot
+    // lacks the step. The step's creation carries the opening tag.
+    const snapshot = response("streaming", [
+      row(PROMPT_ID, "user", "plan it", null),
+    ]);
+    let land: ((value: typeof snapshot) => void) | undefined;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn: () =>
+        new Promise<typeof snapshot>((resolve) => {
+          land = resolve;
+        }),
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], snapshot);
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      const read = observer.refetch();
+      deliverOnce("message-created", {
+        streamingState: "streaming",
+        messages: [row(STEP_ONE_ID, "assistant", "<think>", PROMPT_ID)],
+      });
+      deliverOnce("content-delta", {
+        messages: [{ id: STEP_ONE_ID, content: "The user asks" }],
+      });
+      await settle();
+      land?.(snapshot);
+      await read;
+      deliverOnce("content-delta", {
+        messages: [{ id: STEP_ONE_ID, content: " for links.</think>" }],
+      });
+      await settle();
+      const cached = queryClient.getQueryData<{
+        success: boolean;
+        data?: { [key: string]: WidgetData };
+      }>([CACHE_KEY]);
+      expect(cachedMessages(cached)).toEqual([
+        { id: PROMPT_ID, content: "plan it" },
+        { id: STEP_ONE_ID, content: "<think>The user asks for links.</think>" },
+      ]);
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+
+  it("reads the list again once when a delta names a message the cache lacks", async () => {
+    const { queryClient } = await import("./store");
+    const info = spyOn(logger, "info");
+    const unmount = await mountSubscription();
+    const queryFn = mock(() =>
+      Promise.resolve(
+        response("streaming", [
+          row(PROMPT_ID, "user", "plan it", null),
+          row(STEP_ONE_ID, "assistant", "<think>The user asks", PROMPT_ID),
+        ]),
+      ),
+    );
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn,
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData(
+      [CACHE_KEY],
+      response("streaming", [row(PROMPT_ID, "user", "plan it", null)]),
+    );
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      // The step's creation never reached this tab.
+      deliverOnce("content-delta", {
+        messages: [{ id: STEP_ONE_ID, content: "The user asks" }],
+      });
+      deliverOnce("content-delta", {
+        messages: [{ id: STEP_ONE_ID, content: " more" }],
+      });
+      await settle();
+      expect(queryFn).toHaveBeenCalledTimes(1);
+      expect(
+        info.mock.calls.filter(
+          ([message]) => message === OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
+        ),
+      ).toHaveLength(1);
+      const cached = queryClient.getQueryData<{
+        success: boolean;
+        data?: { [key: string]: WidgetData };
+      }>([CACHE_KEY]);
+      expect(cachedMessages(cached)).toContainEqual({
+        id: STEP_ONE_ID,
+        content: "<think>The user asks",
+      });
+    } finally {
+      info.mockRestore();
       stopObserving();
       await unmount();
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });

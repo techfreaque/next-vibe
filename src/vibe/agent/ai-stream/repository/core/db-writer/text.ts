@@ -57,8 +57,8 @@ export function emitContentReplaced(
 }
 
 /**
- * Create a new ASSISTANT message: emit MESSAGE_CREATED + CONTENT_DELTA SSE,
- * then insert into DB.
+ * Create a new ASSISTANT message: emit MESSAGE_CREATED carrying the first
+ * content, then insert into DB.
  */
 export async function emitMessageCreated(
   w: DbWriterState,
@@ -97,7 +97,11 @@ export async function emitMessageCreated(
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
           authorId: w.deps.isIncognito ? null : (params.userId ?? null),
-          content: "",
+          // The first content (a turn's opening <think>) travels WITH the
+          // creation. Sent as a separate delta it could miss the item and be
+          // dropped while every later reasoning delta landed: the client then
+          // showed the model's reasoning as its answer (T-101, 2026-12-12).
+          content,
           parentId,
           sequenceId: sequenceId ?? null,
           model: model ?? null,
@@ -107,10 +111,7 @@ export async function emitMessageCreated(
       ],
     },
   });
-
-  // Emit initial CONTENT_DELTA
   if (content) {
-    emitDelta(w, messageId, content);
     params.onEmitted?.();
   }
 

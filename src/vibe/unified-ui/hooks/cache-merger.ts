@@ -240,6 +240,41 @@ export function appendDeltaToCache(
 }
 
 /**
+ * The id a content delta targets when the cached `messages` list does not
+ * hold it, or null. appendDeltaToCache drops such a delta: the caller reads
+ * the list again instead of losing the text.
+ */
+export function unknownDeltaTarget(
+  existing: WidgetData,
+  partial: WidgetData,
+): string | null {
+  if (!isRecord(existing) || !isRecord(partial)) {
+    return null;
+  }
+  const partialMessages = partial["messages"];
+  const existingMessages = existing["messages"];
+  if (
+    !Array.isArray(partialMessages) ||
+    !Array.isArray(existingMessages) ||
+    partialMessages.length === 0
+  ) {
+    return null;
+  }
+  const deltaMsg = partialMessages[0];
+  if (!isRecord(deltaMsg)) {
+    return null;
+  }
+  const targetId = deltaMsg["id"];
+  const delta = deltaMsg["content"];
+  if (typeof targetId !== "string" || typeof delta !== "string" || !delta) {
+    return null;
+  }
+  return existingMessages.some((m) => isRecord(m) && m["id"] === targetId)
+    ? null
+    : targetId;
+}
+
+/**
  * Remove items from an array in the cache by id.
  *
  * Expects `partial` to contain `{ messages: [{ id }] }` (or whichever array field).

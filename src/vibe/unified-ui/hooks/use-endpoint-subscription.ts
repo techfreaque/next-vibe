@@ -50,6 +50,7 @@ import {
   filterUserPermissionRoles,
   UserPermissionRole,
 } from "../../identity/roles/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import {
   type ChannelResyncRequest,
@@ -74,6 +75,7 @@ import {
   applyPartialToCache,
   removeFromCache,
   snapshotHoldsEventItems,
+  unknownDeltaTarget,
 } from "./cache-merger";
 import {
   type CachedEndpointResponse,
@@ -478,6 +480,23 @@ export function useEndpointSubscription(
      * a single `__event__` envelope (the only wire shape the emitter produces),
      * which carries the emitter's own responseData/requestData/urlPathParams.
      */
+    // A delta for an item the cache lacks would vanish (appendDeltaToCache
+    // drops it): its creation was missed, so read the list again, once per
+    // item, and count it.
+    const unknownDeltaIds = new Set<string>();
+    function readAgainForUnknownDelta(id: string, eventName: string): void {
+      if (unknownDeltaIds.has(id)) {
+        return;
+      }
+      unknownDeltaIds.add(id);
+      logger.info(OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM, {
+        endpoint: endpoint?.path.join("/"),
+        eventName,
+        itemId: id,
+      });
+      queueMicrotask(() => resync({ freshReadRequired: true }));
+    }
+
     function handleEvent(envelope: RuntimeEventEnvelope): void {
       const eventName = envelope.eventName;
       const declaration = endpointEvents[eventName];
@@ -561,6 +580,12 @@ export function useEndpointSubscription(
             return existing;
           }
 
+          if (cacheOperation === "append") {
+            const missingId = unknownDeltaTarget(existing.data, appliedData);
+            if (missingId) {
+              readAgainForUnknownDelta(missingId, eventName);
+            }
+          }
           const newData =
             cacheOperation === "append"
               ? appendDeltaToCache(existing.data, appliedData)
