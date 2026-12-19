@@ -147,8 +147,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} एक्टिव, {{archived}} आर्काइव",
     userMessages: "भेजे गए मैसेज",
     aiMessages: "AI के जवाब",
-    incognitoNote:
-      "इनकॉग्निटो चैट कभी स्टोर नहीं होतीं। असली इस्तेमाल का संकेत क्रेडिट ख़र्च है।",
+  },
+  incognito: {
+    title: "इन्कॉग्निटो का इस्तेमाल (सिर्फ़ बिलिंग मेटाडेटा)",
+    threads: "दर्ज आईडी वाली बातचीत",
+    messages: "संदेश (शुल्क वाले आदान-प्रदान)",
+    average: "हर दर्ज बातचीत में औसत संदेश",
+    threadSizes: "बातचीत की संख्या × हर बातचीत के संदेश",
+    messagesWithoutThread: "बातचीत की आईडी के बिना पुराने संदेश",
+    models: "इस्तेमाल किए गए मॉडल (शुल्क वाले आदान-प्रदान)",
+    lastUsed: "इन्कॉग्निटो का पिछला इस्तेमाल",
+    unavailable: "कोई डेटा नहीं",
   },
   engagement: {
     favorites: "पसंदीदा",

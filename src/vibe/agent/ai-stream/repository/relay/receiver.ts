@@ -616,6 +616,7 @@ export async function runWsProviderStream(params: {
       awaitResult: true,
       // The receiver loop mirrors a live session — confirmation gates apply.
       relayReceiver: true,
+      creditUsageRootFolderId: data.rootFolderId,
       turnStepLimitOverride: ctx.turnStepLimit,
       turnCreditLimitOverride: ctx.turnCreditLimit,
       maxToolCalls: ctx.maxToolCalls,

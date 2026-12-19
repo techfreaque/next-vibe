@@ -142,6 +142,7 @@ import {
 import { UserDeleteDialog } from "../user/[id]/delete-dialog";
 import type definition from "./definition";
 import type { UserViewResponseOutput, UserViewTab } from "./definition";
+import { formatIncognitoUsage } from "./incognito-usage";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -331,6 +332,15 @@ function renderText(
       if (cardSignals.length > 0) {
         lines.push(`    ${cardSignals.join(" · ")}`);
       }
+    }
+  }
+  if (data.incognitoUsage) {
+    lines.push("", t("incognito.title"));
+    for (const { label, value } of formatIncognitoUsage(
+      data.incognitoUsage,
+      locale,
+    )) {
+      lines.push(`${label}: ${value}`);
     }
   }
   if (data.usageByChannel?.length) {
@@ -1817,10 +1827,19 @@ function ActivityTab({
             })}
           />
         </MetricGrid>
-        <P className="text-xs text-muted-foreground">
-          {t("chat.incognitoNote")}
-        </P>
       </SectionGroup>
+
+      {data.incognitoUsage && (
+        <SectionGroup title={t("incognito.title")}>
+          <DetailGrid columns={3}>
+            {formatIncognitoUsage(data.incognitoUsage, locale).map(
+              ({ label, value }) => (
+                <DetailField key={label} label={label} value={value} />
+              ),
+            )}
+          </DetailGrid>
+        </SectionGroup>
+      )}
 
       {data.usageByChannel && data.usageByChannel.length > 0 && (
         <SectionGroup title={tCredits("usageChannel.title")}>

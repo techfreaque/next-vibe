@@ -24,7 +24,8 @@ export const translations: typeof enTranslations = {
   enums: {
     usageChannel: {
       web: "वेब चैट",
-      incognito: "इन्कॉग्निटो वेब चैट",
+      incognito: "इन्कॉग्निटो चैट",
+      guest: "वेब पर अतिथि",
       native: "नेटिव ऐप",
       cliMcp: "CLI या MCP",
       api: "API कुंजी",

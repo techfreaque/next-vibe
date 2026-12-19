@@ -150,8 +150,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} attivo, {{archived}} archiviato",
     userMessages: "Messaggi inviati",
     aiMessages: "AI risponde",
-    incognitoNote:
-      "Incognito chat non sono mai memorizzati. La spesa di credito è il segnale di utilizzo reale.",
+  },
+  incognito: {
+    title: "Utilizzo in incognito (solo metadati di fatturazione)",
+    threads: "Conversazioni con ID registrato",
+    messages: "Messaggi (turni addebitati)",
+    average: "Media dei messaggi per conversazione registrata",
+    threadSizes: "Numero di conversazioni × messaggi per conversazione",
+    messagesWithoutThread: "Messaggi precedenti senza ID conversazione",
+    models: "Modelli utilizzati (turni addebitati)",
+    lastUsed: "Ultimo utilizzo in incognito",
+    unavailable: "Nessun dato",
   },
   engagement: {
     favorites: "Preferiti",

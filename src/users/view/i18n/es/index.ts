@@ -149,8 +149,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} activo, {{archived}} archivado",
     userMessages: "Mensajes enviados",
     aiMessages: "Respuestas de AI",
-    incognitoNote:
-      "Los chats Incognito nunca se almacenan. El gasto de crédito es la señal de uso real.",
+  },
+  incognito: {
+    title: "Uso del modo incógnito (solo metadatos de facturación)",
+    threads: "Conversaciones con ID registrado",
+    messages: "Mensajes (turnos cobrados)",
+    average: "Promedio de mensajes por conversación registrada",
+    threadSizes: "Cantidad de conversaciones × mensajes por conversación",
+    messagesWithoutThread: "Mensajes antiguos sin ID de conversación",
+    models: "Modelos usados (turnos cobrados)",
+    lastUsed: "Último uso del modo incógnito",
+    unavailable: "Sin datos",
   },
   engagement: {
     favorites: "Favoritos",

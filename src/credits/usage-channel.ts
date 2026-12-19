@@ -10,6 +10,7 @@ export const {
   Value: CreditUsageChannelValue,
 } = createEnumOptions(scopedTranslation, {
   WEB: "enums.usageChannel.web",
+  GUEST: "enums.usageChannel.guest",
   INCOGNITO: "enums.usageChannel.incognito",
   NATIVE: "enums.usageChannel.native",
   CLI_MCP: "enums.usageChannel.cliMcp",
@@ -22,6 +23,7 @@ export const {
 
 export const CreditUsageChannelDB = [
   CreditUsageChannel.WEB,
+  CreditUsageChannel.GUEST,
   CreditUsageChannel.INCOGNITO,
   CreditUsageChannel.NATIVE,
   CreditUsageChannel.CLI_MCP,
@@ -34,6 +36,10 @@ export const CreditUsageChannelDB = [
 
 export const creditUsageAttributionSchema = z.discriminatedUnion("channel", [
   z.object({ channel: z.literal(CreditUsageChannel.WEB) }),
+  z.object({
+    channel: z.literal(CreditUsageChannel.GUEST),
+    actorLeadId: z.uuid().optional(),
+  }),
   z.object({
     channel: z.literal(CreditUsageChannel.INCOGNITO),
     actorLeadId: z.uuid().optional(),

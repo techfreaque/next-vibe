@@ -43,6 +43,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
+import { readIncognitoUsage } from "@/credits/incognito-usage";
 import {
   CreditUsageChannel,
   CreditUsageChannelDB,
@@ -117,6 +118,7 @@ export class UserViewRepository {
 
       const [
         chatStats,
+        incognitoUsage,
         creditInfo,
         paymentStats,
         payments,
@@ -136,6 +138,7 @@ export class UserViewRepository {
         connections,
       ] = await Promise.all([
         UserViewRepository.getChatStats(userId),
+        readIncognitoUsage(userId),
         UserViewRepository.getCreditInfo(userId, walletIds),
         UserViewRepository.getPaymentStats(userId, user.stripeCustomerId),
         UserViewRepository.getPayments(userId, logger),
@@ -158,6 +161,7 @@ export class UserViewRepository {
       const churnExperience = await UserViewRepository.getChurnExperience(
         userId,
         logger,
+        locale,
       );
 
       logger.debug("User view data fetched successfully", { userId });
@@ -180,6 +184,7 @@ export class UserViewRepository {
           updatedAt: user.updatedAt,
         },
         chatStats,
+        incognitoUsage,
         creditInfo,
         paymentStats,
         payments,
@@ -231,10 +236,7 @@ export class UserViewRepository {
     return [...new Set([...own, ...leadWallets].map((w) => w.id))];
   }
 
-  /**
-   * Chat statistics. Incognito chats are never stored, so these undercount;
-   * credit spend is the real usage signal.
-   */
+  /** Stored chat statistics. Incognito usage is read from the ledger. */
   private static async getChatStats(userId: string): Promise<{
     totalThreads: number;
     activeThreads: number;
@@ -564,6 +566,7 @@ export class UserViewRepository {
   private static async getChurnExperience(
     userId: string,
     logger: EndpointLogger,
+    locale: CountryLanguage,
   ): Promise<string[] | undefined> {
     const [row] = await db
       .select()
@@ -584,7 +587,7 @@ export class UserViewRepository {
       return undefined;
     }
     const experience = await tryBuildChurnExperience(row, logger);
-    return experience ? renderChurnExperience(experience) : undefined;
+    return experience ? renderChurnExperience(experience, locale) : undefined;
   }
 
   private static async getSubscriptions(

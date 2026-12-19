@@ -148,8 +148,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} aktywnych, {{archived}} zarchiwizowanych",
     userMessages: "Wysłane wiadomości",
     aiMessages: "Odpowiedzi AI",
-    incognitoNote:
-      "Czaty incognito nigdy nie są zapisywane. Prawdziwy sygnał użycia to wydane kredyty.",
+  },
+  incognito: {
+    title: "Użycie trybu incognito (tylko metadane rozliczeń)",
+    threads: "Wątki z zapisanym identyfikatorem",
+    messages: "Wiadomości (rozliczone tury)",
+    average: "Średnia liczba wiadomości na zarejestrowany wątek",
+    threadSizes: "Liczba wątków × wiadomości na wątek",
+    messagesWithoutThread: "Starsze wiadomości bez identyfikatora wątku",
+    models: "Użyte modele (rozliczone tury)",
+    lastUsed: "Ostatnie użycie trybu incognito",
+    unavailable: "Brak danych",
   },
   engagement: {
     favorites: "Ulubione",

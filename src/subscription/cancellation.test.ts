@@ -16,6 +16,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -37,6 +38,7 @@ import { contacts } from "../contact/db";
 import { ContactStatus, ContactSubject } from "../contact/enum";
 import { creditTransactions, creditWallets } from "../credits/db";
 import { CreditTransactionType } from "../credits/enum";
+import { CreditUsageChannel } from "../credits/usage-channel";
 import { EmailSendingRepository } from "../messenger/providers/email/smtp-client/email-sending/repository";
 import { paymentRefunds, paymentTransactions } from "../payment/db";
 import {
@@ -1002,6 +1004,19 @@ describe("churn enrichment: what this user experienced", () => {
             type: CreditTransactionType.USAGE,
             feature: "generate_image",
           },
+          {
+            walletId,
+            amount: -1,
+            balanceAfter: 0,
+            type: CreditTransactionType.USAGE,
+            modelId: MODEL,
+            messageId: crypto.randomUUID(),
+            metadata: {
+              cost: 1,
+              channel: CreditUsageChannel.INCOGNITO,
+              threadId: crypto.randomUUID(),
+            },
+          },
         ]);
         const [thread] = await db
           .insert(chatThreads)
@@ -1110,6 +1125,9 @@ describe("churn enrichment: what this user experienced", () => {
             sent.subject.startsWith("[unbottled churn]"),
           )?.[0].text ?? "";
         expect(text).toContain("WHAT THIS USER EXPERIENCED");
+        expect(text).toContain("Incognito usage (billing metadata only)");
+        expect(text).toContain("Threads with a recorded ID: 1");
+        expect(text).toContain("Messages (charged turns): 1");
         expect(text).toContain("Likely pain points");
         expect(text).toContain("2 failed video generation(s) (0 succeeded)");
         expect(text).toContain("2 chat turns ended in TIMEOUT_ERROR");
@@ -1125,7 +1143,7 @@ describe("churn enrichment: what this user experienced", () => {
         expect(text).toContain(`${MODEL} 1`);
         expect(text).toContain("generate_image");
         expect(text).toContain("image 1 ok / 0 failed");
-        expect(text).toContain(`user-view --id=${userId}`);
+        expect(text).toContain(`users-view --userId=${userId}`);
         // Sections of the existing alert stay.
         expect(text).toContain("Net revenue:");
         // Metadata only: no prompt, title, answer or ticket text.
@@ -1179,7 +1197,7 @@ describe("churn enrichment: what this user experienced", () => {
       const text = alerts[0]?.[0].text ?? "";
       expect(text).toContain("Net revenue:");
       expect(text).toContain(
-        "Unavailable (query failed, see error log): credits, chat, errors",
+        "Unavailable (query failed, see error log): credits, chat, incognito, errors",
       );
       expect(text).not.toContain("Turn errors:");
       expect(errorSpy).toHaveBeenCalledWith(
@@ -1209,8 +1227,6 @@ it("derives and renders pain points purely from signals", () => {
     usage: {
       turnsSinceSignup: 4,
       turnsSinceSubscribing: 2,
-      signedInTurns: 4,
-      incognitoTurns: 0,
       threads: 1,
       lastActiveAt: null,
       topModelsByTurns: [],
@@ -1235,12 +1251,22 @@ it("derives and renders pain points purely from signals", () => {
     account: null,
     credits: null,
     usage: null,
+    incognito: {
+      threads: 2,
+      messages: 5,
+      messagesWithoutThread: 1,
+      messagesPerThread: 2,
+      threadSizes: [{ messages: 2, threads: 2 }],
+      models: [],
+      lastUsedAt: null,
+    },
     media: null,
     friction,
     painPoints: points,
     alreadyFixed: [],
     unavailable: [],
-  });
+  }, defaultLocale);
   expect(lines[0]).toBe("WHAT THIS USER EXPERIENCED");
   expect(lines.join("\n")).toContain("no chat content was read");
+  expect(lines.join("\n")).toContain("Messages (charged turns): 5");
 });

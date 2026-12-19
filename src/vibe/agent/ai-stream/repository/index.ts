@@ -41,7 +41,7 @@ import { z } from "zod";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import {
   currentCreditUsageChannel,
-  runWithCreditUsageChannel,
+  runWithChatCreditUsage,
 } from "@/credits/usage-channel-context";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
@@ -220,6 +220,8 @@ export interface CreateAiStreamParams {
    * originator — confirmation gates apply (see ToolExecutionContext).
    */
   relayReceiver?: boolean;
+  /** Original chat root when a relay runs without persisting its local copy. */
+  creditUsageRootFolderId?: DefaultFolderId;
   /** Authenticated inbound transport, including nested HTTP-dispatched runs. */
   inboundRemoteLoad?: boolean;
   /** FOREIGN copy: the owning instance (relay executor landing). */
@@ -1097,8 +1099,12 @@ export class AiStreamRepository {
         (params.cronTaskId
           ? { channel: CreditUsageChannel.TASK, taskId: params.cronTaskId }
           : undefined);
-      return await runWithCreditUsageChannel(usageChannel, () =>
-        AiStreamRepository.runAiStreamWithSetup(params, lease),
+      return await runWithChatCreditUsage(
+        params.creditUsageRootFolderId ?? params.data.rootFolderId,
+        params.data.threadId,
+        params.user.leadId,
+        usageChannel,
+        () => AiStreamRepository.runAiStreamWithSetup(params, lease),
       );
     } finally {
       if (lease.claim && !lease.handedOff) {

@@ -19,6 +19,7 @@ import "server-only";
 import { and, desc, eq, gte, ne, or, sql } from "drizzle-orm";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
@@ -30,12 +31,17 @@ import { contacts } from "../contact/db";
 import { creditPacks, creditWallets } from "../credits/db";
 import { CreditTransactionType } from "../credits/enum";
 import { normalizeCreditFeature } from "../credits/feature-label";
+import { readIncognitoUsage } from "../credits/incognito-usage";
+import type { IncognitoUsage } from "../credits/incognito-usage.schema";
 import { publicCapEvents } from "../credits/public-cap/db";
 import { growthJourneys } from "../leads/growth/db";
 import { paymentTransactions } from "../payment/db";
 import { PaymentStatus } from "../payment/enum";
 import { paymentRiskAssessments } from "../payment/risk/db";
 import { referralCodes, userReferrals } from "../referral/db";
+import { USERS_VIEW_ALIAS } from "../users/view/constants";
+import { scopedTranslation as userViewTranslation } from "../users/view/i18n";
+import { formatIncognitoUsage } from "../users/view/incognito-usage";
 import { type Subscription, subscriptions } from "./db";
 import { subscriptionProviderSwitches } from "./provider-switch/db";
 
@@ -107,8 +113,6 @@ export interface CreditsSection {
 export interface UsageSection {
   turnsSinceSignup: number;
   turnsSinceSubscribing: number;
-  signedInTurns: number;
-  incognitoTurns: number;
   threads: number;
   lastActiveAt: string | null;
   topModelsByTurns: CountRow[];
@@ -140,6 +144,7 @@ export interface ChurnExperience {
   account: AccountSection | null;
   credits: CreditsSection | null;
   usage: UsageSection | null;
+  incognito: IncognitoUsage | null;
   media: MediaSection | null;
   friction: FrictionSection | null;
   painPoints: string[];
@@ -401,7 +406,7 @@ async function buildChat(
   const { rows } = await db.execute<ChatAggRow>(sql`
     WITH m AS MATERIALIZED (
       SELECT m.role, m.model, m.tone AS skill, m.error_type, m.created_at,
-        t.root_folder_id, m.thread_id,
+        m.thread_id,
         trim(m.metadata->'toolCall'->>'toolName') AS tool_name,
         m.metadata->'toolCall'->>'status' AS tool_status,
         m.metadata->>'finishReason' AS finish_reason,
@@ -410,6 +415,7 @@ async function buildChat(
       FROM chat_messages m
       JOIN chat_threads t ON t.id = m.thread_id
       WHERE t.user_id = ${userId} AND m.created_at >= ${since}
+        AND t.root_folder_id <> ${DefaultFolderId.INCOGNITO}
     ), a AS (
       SELECT * FROM m WHERE role = 'assistant' AND model IS NOT NULL
     )
@@ -418,9 +424,6 @@ async function buildChat(
     UNION ALL
     SELECT 'turns', 'subscribing', count(*)::int, null, null
       FROM a WHERE created_at >= ${subStart}
-    UNION ALL
-    SELECT 'turns', 'incognito', count(*)::int, null, null
-      FROM a WHERE root_folder_id = ${DefaultFolderId.INCOGNITO}
     UNION ALL
     SELECT 'threads', null, count(DISTINCT thread_id)::int, null, null FROM m
     UNION ALL
@@ -457,7 +460,6 @@ async function buildChat(
       .filter((row) => row.kind === kind && row.key !== null)
       .map((row) => ({ key: row.key ?? "", count: row.n }))
       .toSorted((left, right) => right.count - left.count);
-  const incognito = pick("turns", "incognito")?.n ?? 0;
   const turns = pick("turns", "signup")?.n ?? 0;
   const lastAt = pick("turns", "signup")?.at ?? null;
   const ttft = pick("p95", "ttft");
@@ -465,8 +467,6 @@ async function buildChat(
     usage: {
       turnsSinceSignup: turns,
       turnsSinceSubscribing: pick("turns", "subscribing")?.n ?? 0,
-      signedInTurns: Math.max(0, turns - incognito),
-      incognitoTurns: incognito,
       threads: pick("threads")?.n ?? 0,
       lastActiveAt: lastAt ? lastAt.slice(0, 16) : null,
       topModelsByTurns: list("model"),
@@ -761,20 +761,24 @@ export async function buildChurnExperience(
     return null;
   }
   const since = new Date(now.getTime() - CHURN_LOOKBACK_DAYS * DAY_MS);
-  const [account, credits, chat, media, errors, support] = await Promise.all([
-    section("account", logger, userId, () =>
-      buildAccount(userId, subscription),
-    ),
-    section("credits", logger, userId, () =>
-      buildCredits(userId, since, subscription.createdAt),
-    ),
-    section("chat", logger, userId, () =>
-      buildChat(userId, since, subscription.createdAt),
-    ),
-    section("media", logger, userId, () => buildMedia(userId, since)),
-    section("errors", logger, userId, () => buildErrors(userId, since)),
-    section("support", logger, userId, () => buildSupport(userId, since)),
-  ]);
+  const [account, credits, chat, incognito, media, errors, support] =
+    await Promise.all([
+      section("account", logger, userId, () =>
+        buildAccount(userId, subscription),
+      ),
+      section("credits", logger, userId, () =>
+        buildCredits(userId, since, subscription.createdAt),
+      ),
+      section("chat", logger, userId, () =>
+        buildChat(userId, since, subscription.createdAt),
+      ),
+      section("incognito", logger, userId, () =>
+        readIncognitoUsage(userId, since),
+      ),
+      section("media", logger, userId, () => buildMedia(userId, since)),
+      section("errors", logger, userId, () => buildErrors(userId, since)),
+      section("support", logger, userId, () => buildSupport(userId, since)),
+    ]);
   const friction: FrictionSection | null =
     chat || errors || support
       ? {
@@ -801,6 +805,7 @@ export async function buildChurnExperience(
     account,
     credits,
     usage,
+    incognito,
     media,
     friction,
     painPoints: derivePainPoints({
@@ -815,6 +820,7 @@ export async function buildChurnExperience(
       ...(account ? [] : ["account"]),
       ...(credits ? [] : ["credits"]),
       ...(chat ? [] : ["chat"]),
+      ...(incognito ? [] : ["incognito"]),
       ...(media ? [] : ["media"]),
       ...(errors ? [] : ["errors"]),
       ...(support ? [] : ["support"]),
@@ -829,7 +835,10 @@ function counts(rows: CountRow[], empty = "-"): string {
 }
 
 /** Pure: the "What this user experienced" block as plain-text lines. */
-export function renderChurnExperience(experience: ChurnExperience): string[] {
+export function renderChurnExperience(
+  experience: ChurnExperience,
+  locale: CountryLanguage,
+): string[] {
   const lines: string[] = [
     "WHAT THIS USER EXPERIENCED",
     `(metadata only, last ${String(CHURN_LOOKBACK_DAYS)} days: no chat content was read)`,
@@ -883,7 +892,7 @@ export function renderChurnExperience(experience: ChurnExperience): string[] {
   }
   if (usage) {
     lines.push(
-      `  Turns:         ${String(usage.turnsSinceSignup)} since signup, ${String(usage.turnsSinceSubscribing)} since subscribing (${String(usage.signedInTurns)} signed in, ${String(usage.incognitoTurns)} incognito) in ${String(usage.threads)} thread(s)`,
+      `  Turns:         ${String(usage.turnsSinceSignup)} since signup, ${String(usage.turnsSinceSubscribing)} since subscribing, in ${String(usage.threads)} thread(s)`,
       `  Last active:   ${usage.lastActiveAt ?? "-"}`,
       `  Top models:    ${counts(usage.topModelsByTurns)}`,
       `  Skills:        ${counts(usage.skills, "none or default")}`,
@@ -901,6 +910,17 @@ export function renderChurnExperience(experience: ChurnExperience): string[] {
     lines.push(
       `  Media:         ${media.byKind.length ? media.byKind.map((row) => `${row.kind} ${String(row.completed)} ok / ${String(row.failed)} failed${row.other ? ` / ${String(row.other)} other` : ""}`).join(", ") : "none"}`,
     );
+  }
+
+  if (experience.incognito) {
+    const { t } = userViewTranslation.scopedT(locale);
+    lines.push("", t("incognito.title"));
+    for (const { label, value } of formatIncognitoUsage(
+      experience.incognito,
+      locale,
+    )) {
+      lines.push(`  ${label}: ${value}`);
+    }
   }
 
   if (friction) {
@@ -948,7 +968,7 @@ export function renderChurnExperience(experience: ChurnExperience): string[] {
   lines.push(
     "",
     "Admin (CLI on Hermes + Thea)",
-    `  vibe --hermes --thea user-view --id=${experience.userId}`,
+    `  vibe --hermes --thea ${USERS_VIEW_ALIAS} --userId=${experience.userId}`,
     "  vibe --hermes --thea error-logs  (filter the groups above by message)",
   );
   return lines;

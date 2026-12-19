@@ -110,7 +110,7 @@ it("records the platform, authenticated account, task and parent run at the pric
       });
       expect(result.success).toBe(true);
       await assertCharge(user.isPublic
-        ? { channel: CreditUsageChannel.INCOGNITO, actorLeadId: leadId }
+        ? { channel: CreditUsageChannel.GUEST, actorLeadId: leadId }
         : { channel: CreditUsageChannel.WEB });
     }
 

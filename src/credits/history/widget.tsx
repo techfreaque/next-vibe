@@ -88,6 +88,7 @@ function usageTrace(
         .filter(Boolean)
         .join(" · ");
     case CreditUsageChannel.INCOGNITO:
+    case CreditUsageChannel.GUEST:
       return attribution.actorLeadId;
     default:
       return undefined;

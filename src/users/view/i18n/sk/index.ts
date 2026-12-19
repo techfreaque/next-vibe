@@ -148,8 +148,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "Aktívne: {{active}}, archivované: {{archived}}",
     userMessages: "Odoslané správy",
     aiMessages: "Odpovede AI",
-    incognitoNote:
-      "Čety v režime inkognito sa neukladajú. Ich využívanie ukazuje spotreba kreditov.",
+  },
+  incognito: {
+    title: "Používanie režimu inkognito (iba fakturačné metadáta)",
+    threads: "Konverzácie so zaznamenaným ID",
+    messages: "Správy (spoplatnené kolá)",
+    average: "Priemer správ na zaznamenanú konverzáciu",
+    threadSizes: "Počet konverzácií × správy na konverzáciu",
+    messagesWithoutThread: "Staršie správy bez ID konverzácie",
+    models: "Použité modely (spoplatnené kolá)",
+    lastUsed: "Posledné použitie režimu inkognito",
+    unavailable: "Žiadne údaje",
   },
   engagement: {
     favorites: "Obľúbené",

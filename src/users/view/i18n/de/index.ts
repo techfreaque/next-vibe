@@ -148,8 +148,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} aktiv, {{archived}} archiviert",
     userMessages: "Gesendete Nachrichten",
     aiMessages: "KI-Antworten",
-    incognitoNote:
-      "Inkognito-Chats werden nie gespeichert. Der Credit-Verbrauch ist das echte Nutzungssignal.",
+  },
+  incognito: {
+    title: "Inkognito-Nutzung (nur Abrechnungsmetadaten)",
+    threads: "Unterhaltungen mit erfasster ID",
+    messages: "Nachrichten (abgerechnete Durchläufe)",
+    average: "Durchschnittliche Nachrichten pro erfasster Unterhaltung",
+    threadSizes: "Anzahl der Unterhaltungen × Nachrichten pro Unterhaltung",
+    messagesWithoutThread: "Ältere Nachrichten ohne Unterhaltungs-ID",
+    models: "Verwendete Modelle (abgerechnete Durchläufe)",
+    lastUsed: "Letzte Inkognito-Nutzung",
+    unavailable: "Keine Daten",
   },
   engagement: {
     favorites: "Favoriten",

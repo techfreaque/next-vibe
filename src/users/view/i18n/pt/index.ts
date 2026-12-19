@@ -149,8 +149,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} ativas, {{archived}} arquivadas",
     userMessages: "Mensagens enviadas",
     aiMessages: "Respostas da IA",
-    incognitoNote:
-      "O app nunca armazena conversas anônimas. Consulte o consumo de créditos para medir o uso real.",
+  },
+  incognito: {
+    title: "Uso do modo anônimo (apenas metadados de cobrança)",
+    threads: "Conversas com ID registrado",
+    messages: "Mensagens (turnos cobrados)",
+    average: "Média de mensagens por conversa registrada",
+    threadSizes: "Número de conversas × mensagens por conversa",
+    messagesWithoutThread: "Mensagens antigas sem ID de conversa",
+    models: "Modelos usados (turnos cobrados)",
+    lastUsed: "Último uso do modo anônimo",
+    unavailable: "Sem dados",
   },
   engagement: {
     favorites: "Favoritos",

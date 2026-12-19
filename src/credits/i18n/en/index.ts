@@ -22,7 +22,8 @@ export const translations = {
   enums: {
     usageChannel: {
       web: "Web chat",
-      incognito: "Incognito web chat",
+      incognito: "Incognito chat",
+      guest: "Guest web",
       native: "Native app",
       cliMcp: "CLI or MCP",
       api: "API key",

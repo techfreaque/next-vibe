@@ -252,6 +252,8 @@ interface UsageChargeMetadata
   estimatedUpstreamCostUsd?: number;
   apiProvider?: UsageAttribution["apiProvider"];
   messageId?: string;
+  /** Client thread UUID for usage incurred within an incognito chat. */
+  threadId?: string;
   freeCreditsUsed?: number;
   packCreditsUsed?: number;
   /**

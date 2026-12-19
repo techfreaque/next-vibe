@@ -98,7 +98,8 @@ export const translations: typeof enTranslations = {
   enums: {
     usageChannel: {
       web: "Webchat",
-      incognito: "Inkognito-Webchat",
+      incognito: "Inkognito-Chat",
+      guest: "Web als Gast",
       native: "Native App",
       cliMcp: "CLI oder MCP",
       api: "API-Schlüssel",

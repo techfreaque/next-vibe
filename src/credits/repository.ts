@@ -236,7 +236,10 @@ import {
   type CreditUsageChannelValue,
   readCreditUsageAttribution,
 } from "./usage-channel";
-import { currentCreditUsageChannel } from "./usage-channel-context";
+import {
+  currentCreditUsageChannel,
+  currentIncognitoThreadId,
+} from "./usage-channel-context";
 
 export interface CreditIdentifier {
   userId?: string;
@@ -4280,6 +4283,7 @@ export class CreditRepository {
           currentCreditUsageChannel() ?? {
             channel: CreditUsageChannel.UNKNOWN,
           };
+        const incognitoThreadId = currentIncognitoThreadId();
         const invoiceRows: string[] = [];
         let invoicedCredits = 0;
         const insertUsage = async (
@@ -4293,6 +4297,7 @@ export class CreditRepository {
             metadata: {
               ...row.metadata,
               ...usageChannel,
+              ...(incognitoThreadId ? { threadId: incognitoThreadId } : {}),
               ...ledgerCost,
               ...pendingTokens,
               // Keep each request's quota receipt once across split debits.

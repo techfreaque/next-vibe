@@ -21,6 +21,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { incognitoUsageSchema } from "@/credits/incognito-usage.schema";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import {
   cardRiskSchema,
@@ -132,6 +133,11 @@ export const { GET } = createEndpoint({
           aiMessages: z.coerce.number(),
           lastActivityAt: z.coerce.date().nullable(),
         }),
+      }),
+
+      incognitoUsage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: incognitoUsageSchema.optional(),
       }),
 
       // Credit Information

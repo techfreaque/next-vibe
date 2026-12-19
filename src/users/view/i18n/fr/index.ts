@@ -150,8 +150,18 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} actifs, {{archived}} archivés",
     userMessages: "Messages envoyés",
     aiMessages: "Réponses de l'IA",
-    incognitoNote:
-      "Les chats incognito ne sont jamais enregistrés. La dépense de crédits est le vrai indicateur d'usage.",
+  },
+  incognito: {
+    title:
+      "Utilisation en mode incognito (métadonnées de facturation uniquement)",
+    threads: "Conversations avec un identifiant enregistré",
+    messages: "Messages (échanges facturés)",
+    average: "Moyenne des messages par conversation enregistrée",
+    threadSizes: "Nombre de conversations × messages par conversation",
+    messagesWithoutThread: "Anciens messages sans identifiant de conversation",
+    models: "Modèles utilisés (échanges facturés)",
+    lastUsed: "Dernière utilisation en mode incognito",
+    unavailable: "Aucune donnée",
   },
   engagement: {
     favorites: "Favoris",

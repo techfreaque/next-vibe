@@ -24,7 +24,8 @@ export const translations: typeof enTranslations = {
   enums: {
     usageChannel: {
       web: "Chat web",
-      incognito: "Chat web de incógnito",
+      incognito: "Chat de incógnito",
+      guest: "Web como invitado",
       native: "Aplicación nativa",
       cliMcp: "CLI o MCP",
       api: "Clave de API",

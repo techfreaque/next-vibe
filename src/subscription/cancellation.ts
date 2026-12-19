@@ -495,7 +495,9 @@ export function composeCancellationAlert(
           `Refund:        ${issuerRefund.amount} ${issuerRefund.currency} (${issuerRefund.providerRefundId}) on ${issuerRefund.refundedAt.toISOString()}, card issuer dispute alert`,
         ]
       : []),
-    ...(experience ? ["", ...renderChurnExperience(experience)] : []),
+    ...(experience
+      ? ["", ...renderChurnExperience(experience, defaultLocale)]
+      : []),
     "",
     `User id:         ${subscription.userId}`,
     `Subscription id: ${subscription.id}`,

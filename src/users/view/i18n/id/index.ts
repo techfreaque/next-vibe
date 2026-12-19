@@ -148,8 +148,17 @@ export const translations: typeof enTranslations = {
     threadsHint: "{{active}} aktif, {{archived}} diarsipkan",
     userMessages: "Pesan terkirim",
     aiMessages: "Balasan AI",
-    incognitoNote:
-      "Obrolan incognito tidak disimpan. Gunakan pemakaian kredit untuk melihat aktivitas sebenarnya.",
+  },
+  incognito: {
+    title: "Penggunaan mode samaran (hanya metadata penagihan)",
+    threads: "Percakapan dengan ID tercatat",
+    messages: "Pesan (giliran berbayar)",
+    average: "Rata-rata pesan per percakapan tercatat",
+    threadSizes: "Jumlah percakapan × pesan per percakapan",
+    messagesWithoutThread: "Pesan lama tanpa ID percakapan",
+    models: "Model yang digunakan (giliran berbayar)",
+    lastUsed: "Penggunaan mode samaran terakhir",
+    unavailable: "Tidak ada data",
   },
   engagement: {
     favorites: "Favorit",

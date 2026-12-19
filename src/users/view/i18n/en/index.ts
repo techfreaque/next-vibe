@@ -146,8 +146,17 @@ export const translations = {
     threadsHint: "{{active}} active, {{archived}} archived",
     userMessages: "Messages sent",
     aiMessages: "AI replies",
-    incognitoNote:
-      "Incognito chats are never stored. Credit spend is the real usage signal.",
+  },
+  incognito: {
+    title: "Incognito usage (billing metadata only)",
+    threads: "Threads with a recorded ID",
+    messages: "Messages (charged turns)",
+    average: "Average messages per recorded thread",
+    threadSizes: "Thread counts × messages per thread",
+    messagesWithoutThread: "Older messages without a thread ID",
+    models: "Models used (charged turns)",
+    lastUsed: "Last incognito use",
+    unavailable: "No data",
   },
   engagement: {
     favorites: "Favorites",

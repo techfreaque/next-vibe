@@ -14,7 +14,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -34,7 +33,7 @@ import {
   CreditRepository,
 } from "@/credits/repository";
 import { CreditUsageChannel } from "@/credits/usage-channel";
-import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
+import { runWithChatCreditUsage } from "@/credits/usage-channel-context";
 
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
@@ -285,10 +284,11 @@ async function finishNativeChat(params: {
   const needsWalletReconciliation =
     reading.requestCount > 0 && !ownerMetered && !app.walletReceipts;
   if (!ownerMetered && app.walletReceipts) {
-    const debit = await runWithCreditUsageChannel(
-      thread.rootFolderId === DefaultFolderId.INCOGNITO
-        ? { channel: CreditUsageChannel.INCOGNITO }
-        : { channel: CreditUsageChannel.WEB },
+    const debit = await runWithChatCreditUsage(
+      thread.rootFolderId,
+      thread.id,
+      user.leadId,
+      { channel: CreditUsageChannel.WEB },
       () =>
         CreditRepository.deductCreditsForModelUsage(
           user,

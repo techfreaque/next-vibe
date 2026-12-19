@@ -8,7 +8,9 @@ import { z } from "zod";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { readIncognitoUsage } from "@/credits/incognito-usage";
 import { CreditRepository } from "@/credits/repository";
+import { CreditUsageChannel } from "@/credits/usage-channel";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
@@ -31,7 +33,10 @@ afterEach(async () => {
   }
 });
 
-async function runTurn(balance: number): Promise<{
+async function runTurn(
+  balance: number,
+  rootFolderId: DefaultFolderId = DefaultFolderId.PRIVATE,
+): Promise<{
   debits: number[];
   upstreamCosts: Array<{
     upstreamCostUsd: number | undefined;
@@ -86,7 +91,7 @@ async function runTurn(balance: number): Promise<{
     },
     data: {
       operation: "send",
-      rootFolderId: DefaultFolderId.PRIVATE,
+      rootFolderId,
       threadId,
       userMessageId: crypto.randomUUID(),
       parentMessageId: null,
@@ -124,6 +129,21 @@ async function runTurn(balance: number): Promise<{
     db.select().from(fixtures).where(eq(fixtures.threadId, threadId)),
     db.select().from(chatMessages).where(eq(chatMessages.threadId, threadId)),
   ]);
+
+  if (rootFolderId === DefaultFolderId.INCOGNITO) {
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]?.metadata).toMatchObject({
+      channel: CreditUsageChannel.INCOGNITO,
+      threadId,
+    });
+    expect(messages).toHaveLength(0);
+    expect(await readIncognitoUsage(buyer.user.id)).toMatchObject({
+      threads: 1,
+      messages: 1,
+      messagesPerThread: 1,
+      models: [{ modelId: model, messages: 1 }],
+    });
+  }
 
   return {
     debits: ledger.map(({ amount }) => amount),
@@ -173,4 +193,11 @@ it("stops before a second request when the wallet can only pay for one", async (
   ]);
   expect(turn.groupCost).toBe(8.2);
   expect(turn.stoppedForCredits).toBe(true);
+}, 30_000);
+
+
+it("records the signed-in incognito run in the ledger without a stored chat", async () => {
+  const turn = await runTurn(17, DefaultFolderId.INCOGNITO);
+  expect(turn.requests).toBe(2);
+  expect(turn.debits).toEqual([-16.4]);
 }, 30_000);

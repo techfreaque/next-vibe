@@ -2,7 +2,10 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import {
   CREDIT_USAGE_NATIVE_HEADER,
   Platform,
@@ -13,28 +16,72 @@ import {
   CreditUsageChannel,
 } from "./usage-channel";
 
+interface LedgerUsageContext {
+  attribution?: CreditUsageAttribution;
+  incognitoThreadId?: string;
+}
+
 declare global {
-  var __vibeCreditUsageChannel:
-    | AsyncLocalStorage<CreditUsageAttribution>
+  var __vibeLedgerUsageContext:
+    | AsyncLocalStorage<LedgerUsageContext>
     | undefined;
 }
 
-function storage(): AsyncLocalStorage<CreditUsageAttribution> {
-  globalThis.__vibeCreditUsageChannel ??= new AsyncLocalStorage();
-  return globalThis.__vibeCreditUsageChannel;
+function storage(): AsyncLocalStorage<LedgerUsageContext> {
+  globalThis.__vibeLedgerUsageContext ??= new AsyncLocalStorage();
+  return globalThis.__vibeLedgerUsageContext;
 }
 
 export function currentCreditUsageChannel():
   | CreditUsageAttribution
   | undefined {
-  return storage().getStore();
+  return storage().getStore()?.attribution;
+}
+
+export function currentIncognitoThreadId(): string | undefined {
+  return storage().getStore()?.incognitoThreadId;
 }
 
 export function runWithCreditUsageChannel<T>(
   attribution: CreditUsageAttribution | undefined,
   run: () => T,
 ): T {
-  return attribution ? storage().run(attribution, run) : run();
+  return attribution
+    ? storage().run(
+        { attribution, incognitoThreadId: currentIncognitoThreadId() },
+        run,
+      )
+    : run();
+}
+
+/** Chat placement determines incognito; the authenticated actor determines the payer. */
+export function runWithChatCreditUsage<T>(
+  rootFolderId: DefaultFolderId,
+  threadId: string,
+  leadId: string | undefined,
+  attribution: CreditUsageAttribution | undefined,
+  run: () => T,
+): T {
+  const incognito = rootFolderId === DefaultFolderId.INCOGNITO;
+  // API and connected-instance channels also drive billing policy. Keep their
+  // provenance while recording the incognito thread in the same usage context.
+  const keepChannel =
+    attribution?.channel === CreditUsageChannel.API ||
+    attribution?.channel === CreditUsageChannel.REMOTE ||
+    attribution?.channel === CreditUsageChannel.TASK ||
+    attribution?.channel === CreditUsageChannel.AI_TOOL;
+  return storage().run(
+    {
+      attribution:
+        incognito && !keepChannel
+          ? { channel: CreditUsageChannel.INCOGNITO, actorLeadId: leadId }
+          : attribution?.channel === CreditUsageChannel.INCOGNITO
+            ? undefined
+            : attribution,
+      incognitoThreadId: incognito ? threadId : undefined,
+    },
+    run,
+  );
 }
 
 export function runWithApiKeyUsageChannel<T>(
@@ -126,7 +173,7 @@ export function endpointCreditUsageChannel({
     platform === Platform.TRPC
   ) {
     return isPublic
-      ? { channel: CreditUsageChannel.INCOGNITO, actorLeadId: leadId }
+      ? { channel: CreditUsageChannel.GUEST, actorLeadId: leadId }
       : { channel: CreditUsageChannel.WEB };
   }
   return undefined;
