@@ -55,6 +55,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
+import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { collapseRepetitionLoops } from "../repetition-loop";
@@ -483,6 +484,11 @@ const AssistantContentMessage = memo(
     const mediaUrl = generatedMedia?.url;
     const [failedUrl, setFailedUrl] = useState<string>();
     const handleMediaError = (): void => setFailedUrl(mediaUrl);
+    const playbackUrl = useSignedChatFileUrl(
+      generatedMedia?.type === "audio" || generatedMedia?.type === "video"
+        ? mediaUrl
+        : null,
+    );
 
     if (
       !content.trim() &&
@@ -518,7 +524,7 @@ const AssistantContentMessage = memo(
           ) : generatedMedia.type === "audio" && generatedMedia.url ? (
             <Div className="mt-2 w-full">
               <Audio
-                src={generatedMedia.url}
+                src={playbackUrl ?? undefined}
                 controls
                 className="w-full"
                 onError={handleMediaError}
@@ -533,7 +539,7 @@ const AssistantContentMessage = memo(
           ) : generatedMedia.type === "video" && generatedMedia.url ? (
             <Div className="mt-2 max-w-lg">
               <Video
-                src={generatedMedia.url}
+                src={playbackUrl ?? undefined}
                 controls
                 onError={handleMediaError}
                 className="rounded-lg w-full h-auto"

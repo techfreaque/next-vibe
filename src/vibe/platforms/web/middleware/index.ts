@@ -24,6 +24,7 @@ import {
   DOWNLOAD_NAME_PARAM,
   sanitizeDownloadName,
 } from "../../../agent/chat/storage/download-name";
+import { hasWellFormedSignedFileParams } from "../../../agent/chat/storage/signed-file-url-params";
 import {
   parseStorageFileRef,
   repairMangledStorageUrl,
@@ -679,6 +680,21 @@ export async function middleware(
         const oneClickResp = NextResponseClass.next();
         addCorsHeaders(request, oneClickResp, path);
         return oneClickResp;
+      }
+
+      // Signed chat file link (threads/files/signed-urls): the signature in
+      // the query is the credential for that one file, so fetchers without
+      // our cookies (Android media player and download manager, proxy
+      // browsers; prod j0n461orP0hAqWSU) reach the file route, which checks
+      // it and answers 403 for expired, foreign or altered links.
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        parseStorageFileRef(path) !== null &&
+        hasWellFormedSignedFileParams(request.nextUrl.searchParams)
+      ) {
+        const signedFileResp = NextResponseClass.next();
+        addCorsHeaders(request, signedFileResp, path);
+        return signedFileResp;
       }
 
       // OpenAI-compatible API (/api/<locale>/v1/*): server-to-server callers

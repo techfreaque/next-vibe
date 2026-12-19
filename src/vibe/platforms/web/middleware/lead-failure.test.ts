@@ -1270,6 +1270,42 @@ it("counts cookie-less Android Dalvik attachment fetches instead of warning", as
   ).toEqual([]);
 });
 
+it("lets a cookie-less player through to the file route with a signed link", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const path = `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.mp4`;
+  const signed = request(
+    `${path}?fileExpires=1766150000&fileSig=${"a".repeat(64)}`,
+  );
+  signed.headers.delete("cookie");
+  signed.headers.set(
+    "user-agent",
+    "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8 Build/UQ1A.240105.004)",
+  );
+  signed.headers.set("range", "bytes=0-");
+  const passed = await middleware(signed, options);
+  expect(passed.status).toBe(200);
+  expect(passed.headers.get("x-middleware-next")).toBe("1");
+  expect(info.mock.calls).toEqual([]);
+  expect(warn.mock.calls).toEqual([]);
+
+  // A half or malformed signature is no credential: the usual refusal runs.
+  const malformed = request(`${path}?fileExpires=soon&fileSig=abc`);
+  malformed.headers.delete("cookie");
+  malformed.headers.set(
+    "user-agent",
+    "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8 Build/UQ1A.240105.004)",
+  );
+  malformed.headers.set("x-forwarded-for", "192.0.2.63");
+  expect((await middleware(malformed, options)).status).toBe(401);
+});
+
 it("counts cookie-less browser-internal attachment revalidations instead of warning", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

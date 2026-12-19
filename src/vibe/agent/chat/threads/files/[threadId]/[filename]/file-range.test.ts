@@ -957,3 +957,98 @@ test("a signed generated-media URL serves ranges and keeps its cache policy", as
   expect(denied?.status).toBe(404);
   expect(denied?.headers.get("Content-Range")).toBeNull();
 });
+
+function signedQuery(nowSeconds?: number, fileUrl: string = storedFileUrl): string {
+  // oxlint-disable-next-line typescript/no-require-imports -- loaded after the env mocks
+  const { signChatFileUrl } = require("../../../../storage/signed-file-url") as typeof import("../../../../storage/signed-file-url");
+  const signed = signChatFileUrl(fileUrl, nowSeconds);
+  return signed ? signed.url.slice(signed.url.indexOf("?")) : "";
+}
+
+test("a signed link serves Range reads without any identity", async () => {
+  const query = signedQuery();
+  const partial = await requestFile("GET", { Range: "bytes=2-4" }, false, query);
+  expect(partial?.status).toBe(206);
+  expect(partial?.headers.get("Content-Range")).toBe(`bytes 2-4/${bytes.length}`);
+  expect(await partial?.bytes()).toEqual(new Uint8Array(bytes.subarray(2, 5)));
+  const head = await requestFile("HEAD", {}, false, query);
+  expect(head?.status).toBe(200);
+  expect(head?.headers.get("Content-Length")).toBe(String(bytes.length));
+});
+
+test("a signed link keeps the download name and PCM preview parameters", async () => {
+  const response = await requestFile("GET", {}, false, `${signedQuery()}&download=holiday.mp4`);
+  expect(response?.status).toBe(200);
+  expect(response?.headers.get("Content-Disposition")).toContain("holiday.mp4");
+});
+
+test.each([
+  {
+    name: "expired",
+    query: (): string => signedQuery(Math.floor(Date.now() / 1000) - 2 * 60 * 60),
+    denial: "attachment-signed-link-expired",
+  },
+  {
+    name: "altered",
+    query: (): string => signedQuery().replace(/fileSig=([0-9a-f])/, (_m, c: string) => `fileSig=${c === "0" ? "1" : "0"}`),
+    denial: "attachment-signed-link-signature",
+  },
+  {
+    name: "issued for another file",
+    query: (): string => signedQuery(undefined, storedFileUrl.replace(storedFilename, `00000000-0000-4000-8000-000000000000.mp4`)),
+    denial: "attachment-signed-link-signature",
+  },
+  {
+    name: "malformed",
+    query: (): string => "?fileExpires=soon&fileSig=abc",
+    denial: "attachment-signed-link-malformed",
+  },
+])("a signed link that is $name answers 403 with the reason and no signature", async ({ query, denial }) => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const request = new NextRequest(`http://localhost${storedFileUrl}${query()}`, { headers: { Range: "bytes=0-1" } });
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const result = await ChatFileRepository.getFileResponse(
+    { threadId, filename: storedFilename },
+    undefined,
+    logger,
+    scopedTranslation.scopedT(defaultLocale).t,
+    defaultLocale,
+    request,
+  );
+  expect(result).toMatchObject({ success: false });
+  if ("success" in result && !result.success) {
+    expect(result.errorType.errorCode).toBe(403);
+    const source = httpFailureSource(result);
+    expect(source?.denialCode).toBe(denial);
+    expect(JSON.stringify(source?.evidence ?? {})).not.toMatch(/[0-9a-f]{64}/);
+  }
+  const response = await requestFile("GET", { Range: "bytes=0-1" }, false, query());
+  expect(response?.status).toBe(403);
+});
+
+test("signed links are issued only for files the caller may read", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { SignedChatFileUrlsRepository } = await import("../../signed-urls/repository");
+  const owner = await SignedChatFileUrlsRepository.sign(
+    { paths: [storedFileUrl, storedFileUrl, "https://example.com/a.png"] },
+    { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+    logger,
+    defaultLocale,
+    undefined,
+  );
+  expect(owner.success && owner.data.urls.map((entry) => entry.path)).toEqual([storedFileUrl]);
+  const link = owner.success ? owner.data.urls[0]?.url ?? "" : "";
+  const viaLink = await requestFile("GET", { Range: "bytes=0-0" }, false, link.slice(link.indexOf("?")));
+  expect(viaLink?.status).toBe(206);
+
+  const stranger = await SignedChatFileUrlsRepository.sign(
+    { paths: [storedFileUrl] },
+    { isPublic: true, leadId: "c6d0f1f4-3c55-4f43-9f51-3f7a4cbc0d55", roles: [UserPermissionRole.PUBLIC] },
+    logger,
+    defaultLocale,
+    undefined,
+  );
+  expect(stranger).toEqual({ success: true, data: { urls: [] } });
+});

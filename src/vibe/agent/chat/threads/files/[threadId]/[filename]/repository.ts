@@ -58,6 +58,8 @@ import {
   logChatFilesystemReadFailure,
   logChatStorageReadFailure,
 } from "../../../../storage/read-error";
+import { verifyChatFileSignature } from "../../../../storage/signed-file-url";
+import { hasSignedFileParams } from "../../../../storage/signed-file-url-params";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import { buildStorageFilePath } from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
@@ -958,12 +960,36 @@ export class ChatFileRepository {
       return { source: null, denialCode: "attachment-thread-check-failed" };
     }
 
-    fileMetadata ??= await ChatFileRepository.resolveFileMetadata(
-      data.threadId,
-      data.filename,
-      logger,
+    return ChatFileRepository.sourceAfterAccess(
+      data,
+      fileMetadata,
       authorizedThread,
+      logger,
     );
+  }
+
+  /**
+   * The stored file for a caller whose access is settled: resolve its
+   * metadata (unless the access check already read it) and name the bytes to
+   * serve. `authorizedThread` lets thread-scoped fallbacks (inline images,
+   * sidecar-less files) answer.
+   */
+  private static async sourceAfterAccess(
+    data: ChatFileUrlVariablesOutput,
+    knownMetadata: FileMetadata | null | undefined,
+    authorizedThread: boolean,
+    logger: EndpointLogger,
+  ): Promise<
+    { source: StoredFileSource } | { source: null; denialCode: string }
+  > {
+    const fileMetadata =
+      knownMetadata ??
+      (await ChatFileRepository.resolveFileMetadata(
+        data.threadId,
+        data.filename,
+        logger,
+        authorizedThread,
+      ));
     if (!fileMetadata && authorizedThread) {
       const inline = await readInlineThreadImage(data.threadId, data.filename);
       if (inline) {
@@ -996,6 +1022,47 @@ export class ChatFileRepository {
         contentType: fileMetadata.mimeType || "application/octet-stream",
       },
     };
+  }
+
+  /**
+   * A signed link (threads/files/signed-urls) opens exactly the file it was
+   * issued for, without cookies, until it expires. The viewer passed the
+   * normal access check when the link was made. Expired, foreign or altered
+   * links answer 403; the evidence names why, never the signature.
+   */
+  private static async lookupSignedFileSource(
+    data: ChatFileUrlVariablesOutput,
+    query: URLSearchParams,
+    requestUrl: string,
+    logger: EndpointLogger,
+    t: ChatFileT,
+  ): Promise<
+    | { source: StoredFileSource }
+    | { source: null; denialCode: string; refusal?: ErrorResponseType }
+  > {
+    const check = verifyChatFileSignature(data.threadId, data.filename, query);
+    if (!check.ok) {
+      const denialCode = `attachment-signed-link-${check.reason}`;
+      const refusal = withHttpFailureSource(
+        logger,
+        fail({
+          message: t("get.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        denialCode,
+        {
+          signedLinkFailure: check.reason,
+          signedLinkOffsetSeconds: check.offsetSeconds,
+          attachmentTargetTag: await attachmentTargetTag(
+            buildStorageFilePath(data.threadId, data.filename),
+            requestUrl,
+          ),
+        },
+      );
+      return { source: null, denialCode, refusal };
+    }
+    return ChatFileRepository.sourceAfterAccess(data, null, true, logger);
   }
 
   static async getFile(
@@ -1079,13 +1146,22 @@ export class ChatFileRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     if (request) {
-      const lookup = await ChatFileRepository.lookupFileSource(
-        urlPathParams,
-        user,
-        logger,
-        locale,
-        request,
-      );
+      const requestQuery = new URL(request.url).searchParams;
+      const lookup = hasSignedFileParams(requestQuery)
+        ? await ChatFileRepository.lookupSignedFileSource(
+            urlPathParams,
+            requestQuery,
+            request.url,
+            logger,
+            t,
+          )
+        : await ChatFileRepository.lookupFileSource(
+            urlPathParams,
+            user,
+            logger,
+            locale,
+            request,
+          );
       if (lookup.source === null) {
         if (lookup.refusal) {
           return lookup.refusal;

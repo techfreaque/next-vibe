@@ -36,6 +36,7 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
 } from "../../../../attachment-safety";
+import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import { scopedTranslation } from "../i18n";
 import {
   canRetryAttachmentImageUrl,
@@ -329,6 +330,7 @@ function VideoAttachment({
   // A codec the browser cannot decode (e.g. QuickTime/HEVC in Chrome) leaves
   // a black, dead player. Show the file row instead; the file itself is fine.
   const [unplayableUrl, setUnplayableUrl] = useState<string | null>(null);
+  const playbackUrl = useSignedChatFileUrl(displayUrl);
   if (displayUrl !== null && unplayableUrl === displayUrl) {
     return (
       <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
@@ -337,7 +339,7 @@ function VideoAttachment({
   return (
     <Div className="rounded-xl overflow-hidden bg-black/80 border border-border/50">
       <Video
-        src={displayUrl ?? ""}
+        src={playbackUrl ?? undefined}
         controls
         preload="metadata"
         className="w-full max-h-72 object-contain"
@@ -364,6 +366,7 @@ function AudioAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
+  const playbackUrl = useSignedChatFileUrl(displayUrl);
   return (
     <Div className="rounded-xl bg-muted/30 border border-border/50 px-3 py-2.5">
       <Div className="flex items-center gap-2 mb-2">
@@ -376,7 +379,7 @@ function AudioAttachment({
         </Span>
         {displayUrl && (
           <ExternalLink
-            href={displayUrl}
+            href={playbackUrl ?? displayUrl}
             download={attachment.filename}
             target="_blank"
             rel="noopener noreferrer"
@@ -387,7 +390,7 @@ function AudioAttachment({
         )}
       </Div>
       <Audio
-        src={displayUrl ?? ""}
+        src={playbackUrl ?? undefined}
         controls
         preload="metadata"
         className="w-full h-9"
@@ -445,6 +448,7 @@ function FileFooter({
   displayUrl: string | null;
   showIcon?: boolean;
 }): JSX.Element {
+  const downloadUrl = useSignedChatFileUrl(displayUrl);
   return (
     <Div className="flex items-center gap-2 px-3 py-2">
       {showIcon && (
@@ -463,7 +467,7 @@ function FileFooter({
       </Div>
       {displayUrl && (
         <ExternalLink
-          href={displayUrl}
+          href={downloadUrl ?? displayUrl}
           download={attachment.filename}
           target="_blank"
           rel="noopener noreferrer"
