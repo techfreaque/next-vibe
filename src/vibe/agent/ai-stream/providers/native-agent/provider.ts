@@ -299,8 +299,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               0,
             );
           if (!inferenceOnly) {
-            logProviderRequest(
-              "native-agent",
+            logProviderRequest("native-agent", () =>
               JSON.stringify(
                 {
                   cli: parsed.cli,

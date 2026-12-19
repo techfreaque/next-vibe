@@ -357,8 +357,7 @@ export class ProviderFactory {
                 applyClientCache(parsed, clientCache);
               }
               applyPriceRouting(parsed);
-              logProviderRequest(
-                "openrouter",
+              logProviderRequest("openrouter", () =>
                 JSON.stringify(sortObjectKeysPreservingStrings(parsed)),
               );
               // The chat loop opts in to the replace marker per call via a

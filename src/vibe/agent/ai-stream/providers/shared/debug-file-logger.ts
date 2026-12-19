@@ -44,19 +44,27 @@ function ensureDir(): void {
 }
 
 /**
- * Log a provider request payload to disk.
+ * Log a provider request payload to disk. Pass a function when the payload
+ * still has to be built: it runs only when debug logging is on. Prod
+ * 2026-12-19 S2: an eager `JSON.stringify` of a large chat body here, never
+ * written in production, held the renderer's event loop past the edge's
+ * 850 ms readiness probe.
  */
-export function logProviderRequest(provider: string, payload: string): void {
+export function logProviderRequest(
+  provider: string,
+  payload: string | (() => string),
+): void {
   if (isProduction || !enableDebugLogger) {
     return;
   }
   try {
+    const text = typeof payload === "string" ? payload : payload();
     ensureDir();
     const seq = ++requestSeq;
     const ts = new Date().toISOString().replaceAll(/[:.]/g, "-");
     const id = `${ts}_${provider}_${seq}`;
     const filePath = join(DEBUG_DIR, `${id}_request.json`);
-    writeFileSync(filePath, payload, "utf-8");
+    writeFileSync(filePath, text, "utf-8");
   } catch {
     // Silently ignore
   }
