@@ -24,7 +24,8 @@ export const translations = {
       },
       maxLines: {
         label: "Max Lines",
-        description: "Only show this many lines",
+        description:
+          "Most lines to show. Short pages are widened so a small file comes whole in one call; page only through long files.",
       },
       endLine: {
         label: "End line",

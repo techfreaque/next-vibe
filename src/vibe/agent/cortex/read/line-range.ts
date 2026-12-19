@@ -7,6 +7,16 @@
  */
 export const CORTEX_READ_MAX_CHARS = 128_000;
 
+/**
+ * Smallest page an explicit maxLines reads. Every page is a model step that
+ * re-sends the whole prompt: GLM 5.3 paged four 1-2 KB memory notes with
+ * maxLines 1, 4, 6 and 10 plus startLine follow-ups, eight steps of a
+ * 90-108k-token prompt for about 5 KB of text (prod 2026-12-19 T-159).
+ * A short file now comes whole in the first call; long files still page.
+ * An explicit startLine..endLine range (cortex-edit's shape) stays exact.
+ */
+export const MIN_READ_PAGE_LINES = 200;
+
 /** A read starts at a one-based line number and optionally limits the count. */
 export interface ReadLineRange {
   startLine?: number;

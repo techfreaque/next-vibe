@@ -26,7 +26,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Máx. de líneas",
-        description: "Muestra como mucho este número de líneas.",
+        description:
+          "Máximo de líneas que se muestran. Los tramos demasiado cortos se amplían para que un archivo pequeño llegue entero en una sola llamada. Pagina solo los archivos largos.",
       },
       endLine: {
         label: "Línea final",

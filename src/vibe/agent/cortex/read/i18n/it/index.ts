@@ -27,7 +27,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Righe max",
-        description: "Mostra al massimo questo numero di righe",
+        description:
+          "Numero massimo di righe mostrate. Gli estratti troppo brevi vengono allargati, così un file piccolo arriva intero in una sola chiamata. Leggi a pagine solo i file lunghi.",
       },
       endLine: {
         label: "Riga finale",

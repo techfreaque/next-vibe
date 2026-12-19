@@ -26,7 +26,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Max linii",
-        description: "Pokaż tylko tyle linii",
+        description:
+          "Maksymalna liczba wierszy. Zbyt krótkie fragmenty są poszerzane, więc mały plik przychodzi w całości w jednym wywołaniu. Dziel na strony tylko długie pliki.",
       },
       endLine: {
         label: "Ostatnia linia",

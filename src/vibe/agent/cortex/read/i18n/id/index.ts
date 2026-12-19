@@ -26,7 +26,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Maksimum baris",
-        description: "Hanya tampilkan sebanyak jumlah baris ini",
+        description:
+          "Jumlah baris maksimal yang ditampilkan. Potongan yang terlalu pendek diperluas, jadi file kecil datang utuh dalam satu panggilan. Baca per halaman hanya untuk file panjang.",
       },
       endLine: {
         label: "Baris akhir",

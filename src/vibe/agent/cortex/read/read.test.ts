@@ -23,7 +23,11 @@ import { cortexNodes } from "../db";
 import listEndpoint from "../list/definition";
 import writeEndpoint from "../write/definition";
 import readEndpoint from "./definition";
-import { CORTEX_READ_MAX_CHARS, readLineRange } from "./line-range";
+import {
+  CORTEX_READ_MAX_CHARS,
+  MIN_READ_PAGE_LINES,
+  readLineRange,
+} from "./line-range";
 
 const TEST_PREFIX = "/documents/read-test";
 const CLEANUP_PATTERN = `${TEST_PREFIX}%`;
@@ -148,9 +152,10 @@ describe("Cortex Read E2E", () => {
     expect(Number.isNaN(new Date(res.data.updatedAt).getTime())).toBe(false);
   });
 
-  it("truncates output when maxLines is below the line count", async () => {
+  it("pages a long file by maxLines, never below MIN_READ_PAGE_LINES", async () => {
     const path = `${TEST_PREFIX}/long.md`;
-    const lines = [...Array(50).keys()].map((i) => `line ${i + 1}`);
+    const total = MIN_READ_PAGE_LINES + 50;
+    const lines = [...Array(total).keys()].map((i) => `line ${i + 1}`);
     const full = lines.join("\n");
     await writeFile(path, full);
 
@@ -169,8 +174,10 @@ describe("Cortex Read E2E", () => {
       return;
     }
     expect(fullRes.data.truncated).toBe(false);
-    expect(fullRes.data.content.split("\n")).toHaveLength(50);
+    expect(fullRes.data.content.split("\n")).toHaveLength(total);
 
+    // A tiny page is widened: prod 2026-12-19 GLM 5.3 paged 1-2 KB notes
+    // with maxLines 1..10, one full-prompt model step per page.
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: readEndpoint.GET,
@@ -184,12 +191,42 @@ describe("Cortex Read E2E", () => {
     if (!res.success) {
       return;
     }
-
     expect(res.data.truncated).toBe(true);
-    // First maxLines lines are kept; rest dropped.
-    expect(res.data.content.split("\n")).toHaveLength(5);
-    expect(res.data.content).toBe(lines.slice(0, 5).join("\n"));
-    expect(res.data.content.length).toBeLessThan(full.length);
+    expect(res.data.content).toBe(
+      lines.slice(0, MIN_READ_PAGE_LINES).join("\n"),
+    );
+
+    const large = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, startLine: 11, maxLines: MIN_READ_PAGE_LINES + 10 },
+      user,
+    });
+    expect(large.success).toBe(true);
+    if (!large.success) {
+      return;
+    }
+    expect(large.data.content).toBe(
+      lines.slice(10, MIN_READ_PAGE_LINES + 20).join("\n"),
+    );
+  });
+
+  it("returns a short file whole when the caller asks for a tiny page", async () => {
+    const path = `${TEST_PREFIX}/short-note.md`;
+    const lines = [...Array(30).keys()].map((i) => `rule ${i + 1}`);
+    await writeFile(path, lines.join("\n"));
+    const res = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, maxLines: 1 },
+      user,
+    });
+    expect(res.success).toBe(true);
+    if (!res.success) {
+      return;
+    }
+    expect(res.data.truncated).toBe(false);
+    expect(res.data.content).toBe(lines.join("\n"));
   });
 
   it("reads an inclusive startLine..endLine range, as cortex-edit takes it", async () => {

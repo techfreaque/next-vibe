@@ -25,7 +25,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Max. Zeilen",
-        description: "Nur so viele Zeilen anzeigen",
+        description:
+          "Höchstzahl der angezeigten Zeilen. Zu kurze Ausschnitte werden erweitert, damit eine kleine Datei in einem Aufruf vollständig kommt. Nur lange Dateien seitenweise lesen.",
       },
       endLine: {
         label: "Endzeile",

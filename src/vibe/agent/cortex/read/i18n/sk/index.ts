@@ -27,7 +27,8 @@ export const translations: typeof enTranslations = {
       },
       maxLines: {
         label: "Maximálny počet riadkov",
-        description: "Zobrazí najviac tento počet riadkov.",
+        description:
+          "Najvyšší počet zobrazených riadkov. Príliš krátke úseky sa rozšíria, takže malý súbor príde celý v jednom volaní. Po stranách čítaj len dlhé súbory.",
       },
       endLine: {
         label: "Posledný riadok",

@@ -60,7 +60,11 @@ import {
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
-import { type ReadLineRange, readLineRange } from "./line-range";
+import {
+  MIN_READ_PAGE_LINES,
+  type ReadLineRange,
+  readLineRange,
+} from "./line-range";
 import {
   buildMissingDownloadPage,
   isDirectDownloadNavigation,
@@ -157,8 +161,11 @@ export class CortexReadRepository {
       });
     }
     const maxLines =
-      maxLinesInput ??
-      (endLine === undefined ? undefined : endLine - firstLine + 1);
+      maxLinesInput === undefined
+        ? endLine === undefined
+          ? undefined
+          : endLine - firstLine + 1
+        : Math.max(maxLinesInput, MIN_READ_PAGE_LINES);
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
