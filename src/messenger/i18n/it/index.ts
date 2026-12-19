@@ -503,26 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "Client SMTP",
     category: "Servizi e-mail",
     components: {
-      email: {
-        tagline: "Piattaforma di discorso libero AI",
-        footer: {
-          needHelp: "Ti serve aiuto?",
-          helpText: "Ti serve aiuto? Contattaci a",
-          unsubscribeText: "Preferisci non ricevere queste email?",
-          unsubscribeLink: "Disiscriviti",
-          copyright:
-            "© {{currentYear}} {{appName}}. Tutti i diritti riservati.",
-          visitWebsite: "Visita il sito web",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Tutti i diritti riservati.",
-          feedbackHook:
-            "Hai qualcosa da dire? Rispondete. L'abbiamo letto davvero.",
-          feedbackBody:
-            "Segnala un bug, richiedi una funzione o dicci cosa manca. Il feedback utile guadagna crediti {{credits}}. un mese intero su di noi.",
-          feedbackLink: "Rispondi con feedback →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componenti",
         description: "Componenti endpoint",
@@ -2098,26 +2078,6 @@ export const translations: typeof enTranslations = {
     tag: "Client SMTP",
     category: "Servizi e-mail",
     components: {
-      email: {
-        tagline: "Piattaforma di discorso libero AI",
-        footer: {
-          needHelp: "Ti serve aiuto?",
-          helpText: "Ti serve aiuto? Contattaci a",
-          unsubscribeText: "Preferisci non ricevere queste email?",
-          unsubscribeLink: "Disiscriviti",
-          copyright:
-            "© {{currentYear}} {{appName}}. Tutti i diritti riservati.",
-          visitWebsite: "Visita il sito web",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Tutti i diritti riservati.",
-          feedbackHook:
-            "Hai qualcosa da dire? Rispondete. L'abbiamo letto davvero.",
-          feedbackBody:
-            "Segnala un bug, richiedi una funzione o dicci cosa manca. Il feedback utile guadagna crediti {{credits}}. un mese intero su di noi.",
-          feedbackLink: "Rispondi con feedback →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componenti",
         description: "Componenti endpoint",

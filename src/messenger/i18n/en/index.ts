@@ -501,24 +501,6 @@ export const translations = {
     tag: "SMTP Client",
     category: "Email Services",
     components: {
-      email: {
-        tagline: "Free speech AI platform",
-        footer: {
-          needHelp: "Need help?",
-          helpText: "Need help? Contact us at",
-          unsubscribeText: "Don't want to receive these emails?",
-          unsubscribeLink: "Unsubscribe",
-          copyright: "© {{currentYear}} {{appName}}. All rights reserved.",
-          visitWebsite: "Visit Website",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. All rights reserved.",
-          feedbackHook: "Got something to say? Hit reply. We actually read it.",
-          feedbackBody:
-            "Report a bug, request a feature, or tell us what's missing. Useful feedback earns you {{credits}} credits — a full month on us.",
-          feedbackLink: "Reply with feedback →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Components",
         description: "Components endpoint",
@@ -2077,24 +2059,6 @@ export const translations = {
     tag: "SMTP Client",
     category: "Email Services",
     components: {
-      email: {
-        tagline: "Free speech AI platform",
-        footer: {
-          needHelp: "Need help?",
-          helpText: "Need help? Contact us at",
-          unsubscribeText: "Don't want to receive these emails?",
-          unsubscribeLink: "Unsubscribe",
-          copyright: "© {{currentYear}} {{appName}}. All rights reserved.",
-          visitWebsite: "Visit Website",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. All rights reserved.",
-          feedbackHook: "Got something to say? Hit reply. We actually read it.",
-          feedbackBody:
-            "Report a bug, request a feature, or tell us what's missing. Useful feedback earns you {{credits}} credits — a full month on us.",
-          feedbackLink: "Reply with feedback →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Components",
         description: "Components endpoint",

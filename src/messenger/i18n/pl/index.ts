@@ -503,26 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "Klient SMTP",
     category: "Usługi Email",
     components: {
-      email: {
-        tagline: "Platforma AI wolnego słowa",
-        footer: {
-          needHelp: "Potrzebujesz pomocy?",
-          helpText: "Potrzebujesz pomocy? Skontaktuj się z nami pod adresem",
-          unsubscribeText: "Nie chcesz otrzymywać tych wiadomości?",
-          unsubscribeLink: "Wypisz się",
-          copyright:
-            "© {{currentYear}} {{appName}}. Wszelkie prawa zastrzeżone.",
-          visitWebsite: "Odwiedź stronę",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Wszelkie prawa zastrzeżone.",
-          feedbackHook:
-            "Masz coś do powiedzenia? Po prostu odpowiedz. Naprawdę to czytamy.",
-          feedbackBody:
-            "Zglos blad, popros o funkcje albo napisz, czego brakuje. Za przydatna opinie dostajesz {{credits}} kredytow — pelny miesiac za darmo.",
-          feedbackLink: "Wyślij opinię →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Tytuł",
         description: "Opis endpointu",
@@ -2087,26 +2067,6 @@ export const translations: typeof enTranslations = {
     tag: "Klient SMTP",
     category: "Usługi Email",
     components: {
-      email: {
-        tagline: "Platforma AI wolnego słowa",
-        footer: {
-          needHelp: "Potrzebujesz pomocy?",
-          helpText: "Potrzebujesz pomocy? Skontaktuj się z nami pod adresem",
-          unsubscribeText: "Nie chcesz otrzymywać tych wiadomości?",
-          unsubscribeLink: "Wypisz się",
-          copyright:
-            "© {{currentYear}} {{appName}}. Wszelkie prawa zastrzeżone.",
-          visitWebsite: "Odwiedź stronę",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Wszelkie prawa zastrzeżone.",
-          feedbackHook:
-            "Masz coś do powiedzenia? Po prostu odpowiedz. Naprawdę to czytamy.",
-          feedbackBody:
-            "Zglos blad, popros o funkcje albo napisz, czego brakuje. Za przydatna opinie dostajesz {{credits}} kredytow — pelny miesiac za darmo.",
-          feedbackLink: "Wyślij opinię →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Tytuł",
         description: "Opis endpointu",

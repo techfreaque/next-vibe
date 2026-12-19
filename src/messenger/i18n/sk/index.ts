@@ -505,25 +505,6 @@ export const translations: typeof enTranslations = {
     tag: "Klient SMTP",
     category: "E-mailové služby",
     components: {
-      email: {
-        tagline: "Platforma AI pre slobodu prejavu",
-        footer: {
-          needHelp: "Potrebuješ pomoc?",
-          helpText: "Potrebuješ pomoc? Napíš nám na",
-          unsubscribeText: "Nechceš dostávať tieto e-maily?",
-          unsubscribeLink: "Zrušiť odber",
-          copyright: "© {{currentYear}} {{appName}}. Všetky práva vyhradené.",
-          visitWebsite: "Otvoriť web",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Všetky práva vyhradené.",
-          feedbackHook:
-            "Chceš nám niečo povedať? Odpíš na tento e-mail. Čítame každú odpoveď.",
-          feedbackBody:
-            "Nahlás chybu, navrhni funkciu alebo nám povedz, čo chýba. Za užitočnú spätnú väzbu získaš kredity na celý mesiac predplatného. Počet kreditov: {{credits}}.",
-          feedbackLink: "Poslať spätnú väzbu →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Komponenty",
         description: "Koncový bod komponentov",
@@ -2083,25 +2064,6 @@ export const translations: typeof enTranslations = {
     tag: "Klient SMTP",
     category: "E-mailové služby",
     components: {
-      email: {
-        tagline: "Platforma AI pre slobodu prejavu",
-        footer: {
-          needHelp: "Potrebuješ pomoc?",
-          helpText: "Potrebuješ pomoc? Napíš nám na",
-          unsubscribeText: "Nechceš dostávať tieto e-maily?",
-          unsubscribeLink: "Zrušiť odber",
-          copyright: "© {{currentYear}} {{appName}}. Všetky práva vyhradené.",
-          visitWebsite: "Otvoriť web",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Všetky práva vyhradené.",
-          feedbackHook:
-            "Chceš nám niečo povedať? Odpíš na tento e-mail. Čítame každú odpoveď.",
-          feedbackBody:
-            "Nahlás chybu, navrhni funkciu alebo nám povedz, čo chýba. Za užitočnú spätnú väzbu získaš kredity na celý mesiac predplatného. Počet kreditov: {{credits}}.",
-          feedbackLink: "Poslať spätnú väzbu →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Komponenty",
         description: "Koncový bod komponentov",

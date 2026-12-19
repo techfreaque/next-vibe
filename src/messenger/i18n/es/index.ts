@@ -503,26 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "Cliente SMTP",
     category: "Servicios de correo electrónico",
     components: {
-      email: {
-        tagline: "Libre discurso AI plataforma",
-        footer: {
-          needHelp: "¿Necesitas ayuda?",
-          helpText: "¿Necesitas ayuda? Contacta con nosotros",
-          unsubscribeText: "¿Prefieres dejar de recibir estos correos?",
-          unsubscribeLink: "Cancelar suscripción",
-          copyright:
-            "© {{currentYear}} {{appName}}. Todos los derechos reservados.",
-          visitWebsite: "Sitio web de visita",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Todos los derechos reservados.",
-          feedbackHook:
-            "¿Tienes algo que decir? Responder. En realidad lo leímos.",
-          feedbackBody:
-            "Informe un fallo, solicite una característica o díganos qué falta. Reacción útil te gana créditos {{credits}} – un mes completo en nosotros.",
-          feedbackLink: "Responder con retroalimentación →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componentes",
         description: "Componentes endpoint",
@@ -2108,26 +2088,6 @@ export const translations: typeof enTranslations = {
     tag: "Cliente SMTP",
     category: "Servicios de correo electrónico",
     components: {
-      email: {
-        tagline: "Libre discurso AI plataforma",
-        footer: {
-          needHelp: "¿Necesitas ayuda?",
-          helpText: "¿Necesitas ayuda? Contacta con nosotros",
-          unsubscribeText: "¿Prefieres dejar de recibir estos correos?",
-          unsubscribeLink: "Cancelar suscripción",
-          copyright:
-            "© {{currentYear}} {{appName}}. Todos los derechos reservados.",
-          visitWebsite: "Sitio web de visita",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Todos los derechos reservados.",
-          feedbackHook:
-            "¿Tienes algo que decir? Responder. En realidad lo leímos.",
-          feedbackBody:
-            "Informe un fallo, solicite una característica o díganos qué falta. Reacción útil te gana créditos {{credits}} – un mes completo en nosotros.",
-          feedbackLink: "Responder con retroalimentación →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componentes",
         description: "Componentes endpoint",

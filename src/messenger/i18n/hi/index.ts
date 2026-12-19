@@ -503,23 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "SMTP क्लाइंट",
     category: "ईमेल सर्विस",
     components: {
-      email: {
-        tagline: "अभिव्यक्ति की आज़ादी वाला AI प्लेटफ़ॉर्म",
-        footer: {
-          needHelp: "मदद चाहिए?",
-          helpText: "मदद चाहिए? हमें यहाँ संपर्क करें:",
-          unsubscribeText: "ये ईमेल नहीं चाहिए?",
-          unsubscribeLink: "अनसब्सक्राइब करें",
-          copyright: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
-          visitWebsite: "वेबसाइट पर जाएँ",
-          allRightsReserved: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
-          feedbackHook: "कुछ कहना है? जवाब दें। हम सच में पढ़ते हैं।",
-          feedbackBody:
-            "बग बताएँ, फ़ीचर माँगें, या बताएँ कि क्या कमी है। काम का फ़ीडबैक देने पर {{credits}} क्रेडिट मिलते हैं, यानी पूरा एक महीना हमारी तरफ़ से।",
-          feedbackLink: "फ़ीडबैक के साथ जवाब दें →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "कंपोनेंट",
         description: "कंपोनेंट एंडपॉइंट",
@@ -2071,23 +2054,6 @@ export const translations: typeof enTranslations = {
     tag: "SMTP क्लाइंट",
     category: "ईमेल सर्विस",
     components: {
-      email: {
-        tagline: "अभिव्यक्ति की आज़ादी वाला AI प्लेटफ़ॉर्म",
-        footer: {
-          needHelp: "मदद चाहिए?",
-          helpText: "मदद चाहिए? हमें यहाँ संपर्क करें:",
-          unsubscribeText: "ये ईमेल नहीं चाहिए?",
-          unsubscribeLink: "अनसब्सक्राइब करें",
-          copyright: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
-          visitWebsite: "वेबसाइट पर जाएँ",
-          allRightsReserved: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
-          feedbackHook: "कुछ कहना है? जवाब दें। हम सच में पढ़ते हैं।",
-          feedbackBody:
-            "बग बताएँ, फ़ीचर माँगें, या बताएँ कि क्या कमी है। काम का फ़ीडबैक देने पर {{credits}} क्रेडिट मिलते हैं, यानी पूरा एक महीना हमारी तरफ़ से।",
-          feedbackLink: "फ़ीडबैक के साथ जवाब दें →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "कंपोनेंट",
         description: "कंपोनेंट एंडपॉइंट",

@@ -505,26 +505,6 @@ export const translations: typeof enTranslations = {
     tag: "Cliente SMTP",
     category: "Serviços de e-mail",
     components: {
-      email: {
-        tagline: "Plataforma de IA com liberdade de expressão",
-        footer: {
-          needHelp: "Precisa de ajuda?",
-          helpText: "Precisa de ajuda? Escreva para",
-          unsubscribeText: "Quer parar de receber estes e-mails?",
-          unsubscribeLink: "Cancelar inscrição",
-          copyright:
-            "© {{currentYear}} {{appName}}. Todos os direitos reservados.",
-          visitWebsite: "Visitar o site",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Todos os direitos reservados.",
-          feedbackHook:
-            "Tem algo a dizer? Responda a este e-mail. A gente lê de verdade.",
-          feedbackBody:
-            "Encontrou um bug, tem uma sugestão ou sentiu falta de algo? Se a sua resposta ajudar, você ganha {{credits}} créditos. É um mês inteiro por nossa conta.",
-          feedbackLink: "Responda e conte o que achou →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componentes",
         description: "Endpoint de componentes",
@@ -2092,26 +2072,6 @@ export const translations: typeof enTranslations = {
     tag: "Cliente SMTP",
     category: "Serviços de e-mail",
     components: {
-      email: {
-        tagline: "Plataforma de IA com liberdade de expressão",
-        footer: {
-          needHelp: "Precisa de ajuda?",
-          helpText: "Precisa de ajuda? Escreva para",
-          unsubscribeText: "Quer parar de receber estes e-mails?",
-          unsubscribeLink: "Cancelar inscrição",
-          copyright:
-            "© {{currentYear}} {{appName}}. Todos os direitos reservados.",
-          visitWebsite: "Visitar o site",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Todos os direitos reservados.",
-          feedbackHook:
-            "Tem algo a dizer? Responda a este e-mail. A gente lê de verdade.",
-          feedbackBody:
-            "Encontrou um bug, tem uma sugestão ou sentiu falta de algo? Se a sua resposta ajudar, você ganha {{credits}} créditos. É um mês inteiro por nossa conta.",
-          feedbackLink: "Responda e conte o que achou →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Componentes",
         description: "Endpoint de componentes",

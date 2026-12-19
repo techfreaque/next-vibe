@@ -503,25 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "SMTP-Client",
     category: "E-Mail-Dienste",
     components: {
-      email: {
-        tagline: "KI-Plattform für freie Meinungsäußerung",
-        footer: {
-          needHelp: "Brauchen Sie Hilfe?",
-          helpText: "Brauchen Sie Hilfe? Kontaktieren Sie uns unter",
-          unsubscribeText: "Möchten Sie diese E-Mails nicht mehr erhalten?",
-          unsubscribeLink: "Abmelden",
-          copyright: "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",
-          visitWebsite: "Website besuchen",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",
-          feedbackHook:
-            "Etwas zu sagen? Einfach antworten. Wir lesen es wirklich.",
-          feedbackBody:
-            "Fehler melden, Funktion anfragen oder sagen, was fehlt. Nuetzliches Feedback bringt dir {{credits}} Credits — ein ganzer Monat gratis.",
-          feedbackLink: "Feedback senden →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Titel",
         description: "Endpunkt-Beschreibung",
@@ -2099,25 +2080,6 @@ export const translations: typeof enTranslations = {
     tag: "SMTP-Client",
     category: "E-Mail-Dienste",
     components: {
-      email: {
-        tagline: "KI-Plattform für freie Meinungsäußerung",
-        footer: {
-          needHelp: "Brauchen Sie Hilfe?",
-          helpText: "Brauchen Sie Hilfe? Kontaktieren Sie uns unter",
-          unsubscribeText: "Möchten Sie diese E-Mails nicht mehr erhalten?",
-          unsubscribeLink: "Abmelden",
-          copyright: "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",
-          visitWebsite: "Website besuchen",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",
-          feedbackHook:
-            "Etwas zu sagen? Einfach antworten. Wir lesen es wirklich.",
-          feedbackBody:
-            "Fehler melden, Funktion anfragen oder sagen, was fehlt. Nuetzliches Feedback bringt dir {{credits}} Credits — ein ganzer Monat gratis.",
-          feedbackLink: "Feedback senden →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Titel",
         description: "Endpunkt-Beschreibung",

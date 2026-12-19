@@ -503,26 +503,6 @@ export const translations: typeof enTranslations = {
     tag: "Klien SMTP",
     category: "Layanan email",
     components: {
-      email: {
-        tagline: "AI untuk kebebasan berbicara",
-        footer: {
-          needHelp: "Butuh bantuan?",
-          helpText: "Butuh bantuan? Hubungi kami di",
-          unsubscribeText: "Ingin berhenti menerima email ini?",
-          unsubscribeLink: "Berhenti berlangganan",
-          copyright:
-            "© {{currentYear}} {{appName}}. Hak cipta dilindungi undang-undang.",
-          visitWebsite: "Kunjungi situs",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Hak cipta dilindungi undang-undang.",
-          feedbackHook:
-            "Ada yang ingin disampaikan? Balas email ini. Kami baca balasan Anda.",
-          feedbackBody:
-            "Laporkan bug, usulkan fitur, atau beri tahu kami apa yang masih kurang. Masukan yang berguna mendapat {{credits}} kredit, cukup untuk sebulan gratis.",
-          feedbackLink: "Balas dengan masukan →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Komponen",
         description: "Endpoint komponen",
@@ -2081,26 +2061,6 @@ export const translations: typeof enTranslations = {
     tag: "Klien SMTP",
     category: "Layanan email",
     components: {
-      email: {
-        tagline: "AI untuk kebebasan berbicara",
-        footer: {
-          needHelp: "Butuh bantuan?",
-          helpText: "Butuh bantuan? Hubungi kami di",
-          unsubscribeText: "Ingin berhenti menerima email ini?",
-          unsubscribeLink: "Berhenti berlangganan",
-          copyright:
-            "© {{currentYear}} {{appName}}. Hak cipta dilindungi undang-undang.",
-          visitWebsite: "Kunjungi situs",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Hak cipta dilindungi undang-undang.",
-          feedbackHook:
-            "Ada yang ingin disampaikan? Balas email ini. Kami baca balasan Anda.",
-          feedbackBody:
-            "Laporkan bug, usulkan fitur, atau beri tahu kami apa yang masih kurang. Masukan yang berguna mendapat {{credits}} kredit, cukup untuk sebulan gratis.",
-          feedbackLink: "Balas dengan masukan →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Komponen",
         description: "Endpoint komponen",

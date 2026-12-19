@@ -505,25 +505,6 @@ export const translations: typeof enTranslations = {
     tag: "Client SMTP",
     category: "Services e-mail",
     components: {
-      email: {
-        tagline: "La plateforme d'IA pour la liberté d'expression",
-        footer: {
-          needHelp: "Besoin d'aide ?",
-          helpText: "Besoin d'aide ? Écrivez-nous à",
-          unsubscribeText: "Vous ne souhaitez plus recevoir ces e-mails ?",
-          unsubscribeLink: "Se désabonner",
-          copyright: "© {{currentYear}} {{appName}}. Tous droits réservés.",
-          visitWebsite: "Visiter le site",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Tous droits réservés.",
-          feedbackHook:
-            "Quelque chose à nous dire ? Répondez à cet e-mail. On lit vraiment.",
-          feedbackBody:
-            "Signalez un bug, demandez une fonctionnalité ou dites-nous ce qui manque. Un retour utile vous rapporte {{credits}} crédits : un mois entier offert.",
-          feedbackLink: "Répondre avec un retour →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Composants",
         description: "Endpoint des composants",
@@ -2096,25 +2077,6 @@ export const translations: typeof enTranslations = {
     tag: "Client SMTP",
     category: "Services e-mail",
     components: {
-      email: {
-        tagline: "La plateforme d'IA pour la liberté d'expression",
-        footer: {
-          needHelp: "Besoin d'aide ?",
-          helpText: "Besoin d'aide ? Écrivez-nous à",
-          unsubscribeText: "Vous ne souhaitez plus recevoir ces e-mails ?",
-          unsubscribeLink: "Se désabonner",
-          copyright: "© {{currentYear}} {{appName}}. Tous droits réservés.",
-          visitWebsite: "Visiter le site",
-          allRightsReserved:
-            "© {{currentYear}} {{appName}}. Tous droits réservés.",
-          feedbackHook:
-            "Quelque chose à nous dire ? Répondez à cet e-mail. On lit vraiment.",
-          feedbackBody:
-            "Signalez un bug, demandez une fonctionnalité ou dites-nous ce qui manque. Un retour utile vous rapporte {{credits}} crédits : un mois entier offert.",
-          feedbackLink: "Répondre avec un retour →",
-          footerSeparator: " · ",
-        },
-      },
       post: {
         title: "Composants",
         description: "Endpoint des composants",
