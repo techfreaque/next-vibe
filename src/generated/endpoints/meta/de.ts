@@ -1540,7 +1540,7 @@ const chunk0: EndpointMeta[] = [
     title: "API-Freischaltung",
     titleShort: "API-Freischaltung",
     description:
-      "Warum deine API-Nutzung begrenzt ist, wann sie freigeschaltet wird und wie du sie per Ausweisprüfung sofort freischaltest.",
+      "Warum deine API-Nutzung begrenzt ist, wann sie automatisch freigeschaltet wird und wie eine freiwillige Ausweisprüfung das beschleunigt.",
     icon: "shield",
     category: "account",
     subCategory: "",

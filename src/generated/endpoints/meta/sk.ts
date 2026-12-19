@@ -1537,7 +1537,7 @@ const chunk0: EndpointMeta[] = [
     title: "Odomknutie API",
     titleShort: "Odomknutie API",
     description:
-      "Prečo je používanie API obmedzené, kedy sa odomkne a ako ho odomknúť hneď overením dokladu.",
+      "Prečo je používanie API obmedzené, kedy sa odomkne samo a ako ho dobrovoľné overenie dokladu urýchli.",
     icon: "shield",
     category: "account",
     subCategory: "",

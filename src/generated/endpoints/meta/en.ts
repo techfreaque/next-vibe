@@ -1530,7 +1530,7 @@ const chunk0: EndpointMeta[] = [
     title: "API unlock",
     titleShort: "API unlock",
     description:
-      "Why your API use is limited, when it unlocks, and how to unlock it right away with an ID check.",
+      "Why your API use is limited, when it unlocks on its own, and the optional ID check that unlocks it sooner.",
     icon: "shield",
     category: "account",
     subCategory: "",

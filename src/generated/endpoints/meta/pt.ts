@@ -1538,7 +1538,7 @@ const chunk0: EndpointMeta[] = [
     title: "Liberação da API",
     titleShort: "Liberar API",
     description:
-      "Por que seu uso da API está limitado, quando ele é liberado e como liberar na hora com a verificação de documento.",
+      "Por que seu uso da API está limitado, quando ele é liberado sozinho e como antecipar com uma verificação de documento opcional.",
     icon: "shield",
     category: "account",
     subCategory: "",
