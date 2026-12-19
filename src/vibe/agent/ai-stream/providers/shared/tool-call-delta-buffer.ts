@@ -1349,7 +1349,14 @@ async function* transformEvents(
                 : Math.round(failedAt - readProgress.lastEventAt),
           });
         }
-        const canFailOver = upstreamFailure && failoverBlockedBy() === null;
+        // The re-send's socket closed too: the next route takes the request
+        // and its answer replaces the retry's, as for busy on both attempts.
+        // Prod 2026-12-19 (oMan7v4V, XcM528ik): a NanoGPT DeepSeek summary
+        // lost its connection at 472 s and again at 898 s on the re-send;
+        // the compaction failed and stopped the turn while the model had an
+        // OpenUncensored route.
+        const canFailOver =
+          upstreamFailure && failoverBlockedBy(retried) === null;
         // Only a failure nobody on our side caused counts as an upstream
         // event; the snapshot says who else failed on this node meanwhile.
         const concurrentFailures =

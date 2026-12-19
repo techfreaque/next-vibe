@@ -2300,3 +2300,53 @@ it("fails over an explicit malformed call after retrying an interrupted stream",
     expect.objectContaining({ recovered: true }),
   );
 });
+
+describe("socket closed on the first request and its re-send", () => {
+  const brokenAfter = (content: string): Response => {
+    let sent = false;
+    return new Response(
+      new ReadableStream<Uint8Array>({
+        pull(controller): void {
+          if (sent) {
+            controller.error(new TypeError("ECONNRESET"));
+            return;
+          }
+          sent = true;
+          controller.enqueue(new TextEncoder().encode(text(content)));
+        },
+      }),
+      { status: 200, headers: { "content-type": "text/event-stream" } },
+    );
+  };
+
+  it("moves a replaceable answer to the next route", async () => {
+    // Prod 2026-12-19 oMan7v4V / XcM528ik: a NanoGPT summary lost its
+    // socket at 472 s and on the re-send at 898 s; compaction failed.
+    const resend = mock(async () => brokenAfter("Second half"));
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const body = await withBufferedToolCalls(brokenAfter("First half"), {
+      provider: "NanoGPT",
+      providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+      logger,
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:deepseek-v4.1-flash-1214-uncensored", start },
+    }).text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Replacement.");
+  });
+
+  it("keeps a visible chat answer on its route without the replace opt-in", async () => {
+    const resend = mock(async () => brokenAfter("Second half"));
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const read = withBufferedToolCalls(brokenAfter("First half"), {
+      provider: "NanoGPT",
+      providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+      logger,
+      retry: { resend, replaceVisible: false },
+      failover: { route: "openuncensored:deepseek-v4.1-flash-1214-uncensored", start },
+    }).text();
+    expect(await read.then(() => "read", () => "failed")).toBe("failed");
+    expect(start).not.toHaveBeenCalled();
+  });
+});
