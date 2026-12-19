@@ -45,6 +45,20 @@ export interface FetchUrlTurnTiming {
     outcome: "failed" | "cancelled";
     proxyErrorCode?: string;
     unsolvedChallenge?: boolean;
+    /**
+     * Why a failed lane failed, when it carried no supplier error code (prod
+     * 12-19 08:56 WRymB-Jor8P6Wzxp: the request lane "failed" with nothing
+     * else, the browser lane sat to its 50 s deadline, and the same URL
+     * answered in request mode 3.2 s later).
+     */
+    elapsedMs?: number;
+    failureStage?: ScrapeAttempt["failureStage"];
+    upstreamStatus?: number;
+    targetStatusCode?: number;
+    proxyPageIssues?: string[];
+    transportCode?: string;
+    solutionVerified?: boolean;
+    antibotProvider?: string;
   };
 }
 
@@ -188,6 +202,16 @@ export function recordFetchLaneTiming(params: {
       proxyErrorCode: loser.proxyErrorCode,
       unsolvedChallenge:
         loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
+      ...(!loser.cancelledByHedge && {
+        elapsedMs: loser.elapsedMs,
+        failureStage: loser.failureStage,
+        upstreamStatus: loser.upstreamStatus,
+        targetStatusCode: loser.targetStatusCode,
+        proxyPageIssues: loser.proxyPageIssues,
+        transportCode: loser.transportCode,
+        solutionVerified: loser.solutionVerified,
+        antibotProvider: loser.supplierAntibotProvider,
+      }),
     },
   });
 }

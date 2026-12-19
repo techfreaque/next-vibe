@@ -5166,7 +5166,12 @@ describe("Quiet browser hedge", () => {
       expect(lanes).toMatchObject({
         winningLane: "request",
         siteRefusalStatus: 422,
-        otherLane: { mode: "browser", outcome: "failed" },
+        // A failed losing lane says how it failed (prod 12-19 WRymB-Jor8P6Wzxp).
+        otherLane: {
+          mode: "browser",
+          outcome: "failed",
+          elapsedMs: expect.any(Number),
+        },
       });
       // Browser sat for ~120 ms while request verified 422 at ~15 ms.
       // ownMs must not absorb the ~105 ms of concurrent Scrappey browser wait.
