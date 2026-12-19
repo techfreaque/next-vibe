@@ -401,6 +401,22 @@ test("Whop falls back to GET /payments/{id} when GET /refunds is empty or errors
           headers: { "x-request-id": "req_504_fixture" },
         });
       }
+      if (
+        url.pathname === "/api/v1/payments/pay_balance_fixture/refund" &&
+        init?.method === "POST"
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              type: "bad_request",
+              message:
+                "You don't have enough funds available in your account to refund this amount",
+              code: "not_enough_balance",
+            },
+          }),
+          { status: 400, headers: { "x-request-id": "req_400_fixture" } },
+        );
+      }
       return new Response(null, { status: 404 });
     },
     { preconnect: fetch.preconnect },
@@ -474,6 +490,20 @@ test("Whop falls back to GET /payments/{id} when GET /refunds is empty or errors
         remoteRequestId: "req_504_fixture",
       }),
     );
+
+    // not_enough_balance: the engine logs it once with the case; no second
+    // provider-level warning per retry.
+    warnSpy.mockClear();
+    const balanceOutcome = await protectiveRefundProvider.refund(
+      {
+        provider: PaymentProvider.WHOP,
+        providerPaymentId: "pay_balance_fixture",
+      },
+      "protective-balance-key",
+      logger,
+    );
+    expect(balanceOutcome).toBe("insufficient_balance");
+    expect(warnSpy).not.toHaveBeenCalled();
   } finally {
     warnSpy.mockRestore();
     request.mockRestore();

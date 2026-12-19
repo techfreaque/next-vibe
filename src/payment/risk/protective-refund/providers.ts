@@ -687,6 +687,13 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
           : definitiveRejection(result.status)
             ? "failed"
             : "ambiguous";
+        if (outcome === "insufficient_balance") {
+          // The engine reports this one with the case, the retry and the
+          // first-vs-repeat level. A second warning here split every hourly
+          // retry into two groups per payment (prod 12-18/19: 8 groups for
+          // the 4 payments of one case, 15 hits each).
+          return outcome;
+        }
         logger?.warn("Protective refund Whop mutation non-ok", {
           providerPaymentId: payment.providerPaymentId,
           status: result.status,
