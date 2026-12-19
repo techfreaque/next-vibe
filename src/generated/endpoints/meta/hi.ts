@@ -1532,7 +1532,7 @@ const chunk0: EndpointMeta[] = [
     title: "API अनलॉक",
     titleShort: "API अनलॉक",
     description:
-      "आपका API इस्तेमाल सीमित क्यों है, यह कब खुलेगा, और ID जाँच से इसे तुरंत कैसे खोलें।",
+      "आपका API इस्तेमाल सीमित क्यों है, यह अपने आप कब खुलेगा, और वैकल्पिक ID जाँच से इसे जल्दी कैसे खोलें।",
     icon: "shield",
     category: "account",
     subCategory: "",

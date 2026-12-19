@@ -1538,7 +1538,7 @@ const chunk0: EndpointMeta[] = [
     title: "Desbloqueo de la API",
     titleShort: "Desbloqueo de la API",
     description:
-      "Por qué tu uso de la API está limitado, cuándo se desbloquea y cómo desbloquearlo ya con una verificación de identidad.",
+      "Por qué tu uso de la API está limitado, cuándo se desbloquea solo y cómo adelantarlo con una verificación de identidad opcional.",
     icon: "shield",
     category: "account",
     subCategory: "",

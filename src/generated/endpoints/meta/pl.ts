@@ -1536,7 +1536,7 @@ const chunk0: EndpointMeta[] = [
     title: "Odblokowanie API",
     titleShort: "Odblokowanie API",
     description:
-      "Dlaczego korzystanie z API jest ograniczone, kiedy się odblokuje i jak odblokować je od razu, weryfikując dokument tożsamości.",
+      "Dlaczego korzystanie z API jest ograniczone, kiedy odblokuje się samo i jak dobrowolna weryfikacja dokumentu przyspiesza odblokowanie.",
     icon: "shield",
     category: "account",
     subCategory: "",

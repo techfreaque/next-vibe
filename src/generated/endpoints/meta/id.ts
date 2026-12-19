@@ -1539,7 +1539,7 @@ const chunk0: EndpointMeta[] = [
     title: "Buka akses API",
     titleShort: "Buka API",
     description:
-      "Alasan pemakaian API Anda dibatasi, kapan batasnya dibuka, dan cara membukanya sekarang juga lewat verifikasi identitas.",
+      "Alasan pemakaian API Anda dibatasi, kapan batasnya terbuka otomatis, dan cara membukanya lebih awal lewat verifikasi identitas opsional.",
     icon: "shield",
     category: "account",
     subCategory: "",
