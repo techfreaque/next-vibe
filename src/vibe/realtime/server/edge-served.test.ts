@@ -46,40 +46,42 @@ function note(
 afterEach(() => resetEdgeServedForTest());
 
 describe("edge-served counts", () => {
-  it("counts only first-lane requests our edge forwarded, per node and minute", async () => {
+  it("counts every edge-forwarded request under the edge the visitor reached", async () => {
     const store = memoryStore();
-    // Every proxied request carries the last-lane header, empty unless it
-    // is the last lane (prod r1219m: has() counted nothing).
-    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "" }, store);
-    note({ "x-vibe-edge-request-id": EDGE_ID }, store, "s2", T0 + 61_000);
-    // Relayed by the peer edge: says nothing about this node's edge.
+    // This app is s1. A first lane and a last lane both prove s1's edge
+    // answered; the last-lane header is empty unless it is the last lane.
+    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "" }, store, "s1");
+    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "1" }, store, "s1");
+    note({ "x-vibe-edge-request-id": EDGE_ID }, store, "s1", T0 + 61_000);
+    // Relayed by the peer edge (s2 under prefer-peer): s2's edge served it.
     note(
-      { "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "1" },
+      {
+        "x-vibe-edge-request-id": EDGE_ID,
+        "x-ha-relayed-data": "1",
+        [EDGE_LAST_LANE_HEADER]: "1",
+      },
       store,
-    );
-    note(
-      { "x-vibe-edge-request-id": EDGE_ID, "x-ha-relayed-data": "1" },
-      store,
+      "s1",
     );
     // Not through an edge, or HA_NODE unset.
-    note({}, store);
+    note({}, store, "s1");
     note({ "x-vibe-edge-request-id": EDGE_ID }, store, null);
-    await flushEdgeServed("s2", store);
+    await flushEdgeServed(store);
 
-    expect(
-      await readEdgeServedWindow("s2", T0, T0 + 61_000, store),
-    ).toEqual({
-      node: "s2",
+    expect(await readEdgeServedWindow("s1", T0, T0 + 61_000, store)).toEqual({
+      node: "s1",
       minutes: {
-        "2026-12-19T14:35:00.000Z": 1,
+        "2026-12-19T14:35:00.000Z": 2,
         "2026-12-19T14:36:00.000Z": 1,
       },
     });
-    expect(
-      Object.values(
-        (await readEdgeServedWindow("s1", T0, T0, store))?.minutes ?? {},
-      ),
-    ).toEqual([0]);
+    expect(await readEdgeServedWindow("s2", T0, T0 + 61_000, store)).toEqual({
+      node: "s2",
+      minutes: {
+        "2026-12-19T14:35:00.000Z": 1,
+        "2026-12-19T14:36:00.000Z": 0,
+      },
+    });
   });
 
   it("answers null (no proof) for an unknown node, a bad or too long window, or no store", async () => {

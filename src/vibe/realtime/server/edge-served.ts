@@ -4,14 +4,15 @@
  * visitor's own network (our edge served other people the whole time) from
  * an outage of our edge (a gap minute), which look the same from the browser.
  *
- * Counted: requests the edge forwarded (a valid `x-vibe-edge-request-id`) on a
- * first lane. A request the peer edge relayed here carries
- * `x-vibe-edge-last-lane: 1` (and `x-ha-relayed-data: 1`), so it is never
- * counted: it says nothing about this node's edge. The edge sends the
- * last-lane header on EVERY proxied request, empty unless it is the last
- * lane (attempt.caddy `header_up ... {http.vars.edge_last_lane}`), so only
- * the value "1" marks it, as in the lead middleware. Some local last-lane
- * requests are left out too; an undercount only ever turns into "no proof".
+ * Counted: every request an edge forwarded (a valid `x-vibe-edge-request-id`),
+ * under the edge the visitor reached. A request the peer edge relayed here
+ * carries `x-ha-relayed-data: 1` (set by the receiving edge's ingress after it
+ * strips any client copy), so it counts for the PEER: that edge served the
+ * visitor. Lanes do not matter: a last-lane request still proves its edge
+ * answered. Keying by the app instead missed every request of an edge that
+ * prefers its peer (prod r1219o: S1 under `prefer-peer.s1` sent its traffic
+ * to S2's app as relays, S1's app saw only last-lane fallbacks, and s1 read
+ * as all gap minutes).
  *
  * Needs HA_NODE (which edge this is) and the shared Redis; without either
  * nothing is counted and every read answers null (no proof). Evidence only:
@@ -20,7 +21,7 @@
 
 import type { Redis } from "ioredis";
 
-import { EDGE_LAST_LANE_HEADER, readEdgeRequestId } from "../core/proxy-timing";
+import { readEdgeRequestId } from "../core/proxy-timing";
 import { realtimeEnv } from "./env";
 import { requestReceiptRedisConnection } from "./request-receipts";
 
@@ -78,34 +79,36 @@ function redisStore(
 
 const defaultStore = redisStore(requestReceiptRedisConnection);
 
-const pending = new Map<number, number>();
+const pending = new Map<EdgeNode, Map<number, number>>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
-function scheduleFlush(node: EdgeNode, store: EdgeServedStore): void {
+function scheduleFlush(store: EdgeServedStore): void {
   if (flushTimer !== null) {
     return;
   }
   flushTimer = setTimeout(() => {
     flushTimer = null;
-    void flushEdgeServed(node, store);
+    void flushEdgeServed(store);
   }, FLUSH_MS);
 }
 
 /** Sends the counts gathered since the last flush. */
 export async function flushEdgeServed(
-  node: EdgeNode,
   store: EdgeServedStore = defaultStore,
 ): Promise<void> {
-  if (pending.size === 0) {
-    return;
-  }
-  const counts = new Map(pending);
+  const batches = [...pending];
   pending.clear();
-  try {
-    await store.add(node, counts);
-  } catch {
-    // Lost counts read as gap minutes: no proof, never a false one.
+  for (const [node, counts] of batches) {
+    try {
+      await store.add(node, counts);
+    } catch {
+      // Lost counts read as gap minutes: no proof, never a false one.
+    }
   }
+}
+
+function peerOf(node: EdgeNode): EdgeNode {
+  return node === "s1" ? "s2" : "s1";
 }
 
 /** Count one request the proxy accepted. Cheap; call for every request. */
@@ -118,15 +121,17 @@ export function noteEdgeServedRequest(
   if (
     node === undefined ||
     readEdgeRequestId(headers.get("x-vibe-edge-request-id") ?? undefined) ===
-      null ||
-    headers.get(EDGE_LAST_LANE_HEADER) === "1" ||
-    headers.get(RELAYED_DATA_HEADER) === "1"
+      null
   ) {
     return;
   }
+  const servedBy =
+    headers.get(RELAYED_DATA_HEADER) === "1" ? peerOf(node) : node;
   const minute = Math.floor(now / MINUTE_MS);
-  pending.set(minute, (pending.get(minute) ?? 0) + 1);
-  scheduleFlush(node, store);
+  const counts = pending.get(servedBy) ?? new Map<number, number>();
+  counts.set(minute, (counts.get(minute) ?? 0) + 1);
+  pending.set(servedBy, counts);
+  scheduleFlush(store);
 }
 
 /**
