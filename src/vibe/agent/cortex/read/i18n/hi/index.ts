@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
       content: { content: "कंटेंट" },
       size: { text: "साइज़" },
       truncated: { text: "छोटा किया गया" },
+      totalLines: { text: "पंक्तियाँ" },
       readonly: { text: "सिर्फ़ पढ़ने लायक" },
       nodeType: { text: "टाइप" },
       updatedAt: { content: "अपडेट हुआ" },

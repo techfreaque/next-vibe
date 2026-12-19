@@ -157,6 +157,12 @@ const { GET } = createEndpoint({
         text: "get.response.truncated.text" as const,
         schema: z.boolean(),
       }),
+      // Lines in the whole file, so a caller paging it knows where it ends.
+      totalLines: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.totalLines.text" as const,
+        schema: z.number().int().optional(),
+      }),
       readonly: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "get.response.readonly.text" as const,
@@ -248,6 +254,7 @@ const { GET } = createEndpoint({
         content: "# Team Meeting\n\nDiscussed Cortex architecture.",
         size: 45,
         truncated: false,
+        totalLines: 3,
         readonly: false,
         nodeType: "file",
         downloadUrl:

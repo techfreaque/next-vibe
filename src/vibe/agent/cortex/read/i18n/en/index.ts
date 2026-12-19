@@ -59,6 +59,7 @@ export const translations = {
       content: { content: "Content" },
       size: { text: "Size" },
       truncated: { text: "Cut Short" },
+      totalLines: { text: "Lines" },
       readonly: { text: "Read-Only" },
       nodeType: { text: "Type" },
       updatedAt: { content: "Updated" },

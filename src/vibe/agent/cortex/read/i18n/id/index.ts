@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Isi" },
       size: { text: "Ukuran" },
       truncated: { text: "Terpotong" },
+      totalLines: { text: "Baris" },
       readonly: { text: "Hanya baca" },
       nodeType: { text: "Jenis" },
       updatedAt: { content: "Diperbarui" },

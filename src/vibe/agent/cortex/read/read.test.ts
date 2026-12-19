@@ -209,6 +209,22 @@ describe("Cortex Read E2E", () => {
     expect(large.data.content).toBe(
       lines.slice(10, MIN_READ_PAGE_LINES + 20).join("\n"),
     );
+    expect(large.data.totalLines).toBe(lines.length);
+
+    // Past the end the answer is empty but names the line count, so the
+    // caller stops probing (prod 2026-12-19 T-160: startLine 30000..140000).
+    const pastEnd = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, startLine: 30_000, maxLines: 8 },
+      user,
+    });
+    expect(pastEnd.success).toBe(true);
+    if (!pastEnd.success) {
+      return;
+    }
+    expect(pastEnd.data.content).toBe("");
+    expect(pastEnd.data.totalLines).toBe(lines.length);
   });
 
   it("returns a short file whole when the caller asks for a tiny page", async () => {
@@ -227,6 +243,7 @@ describe("Cortex Read E2E", () => {
     }
     expect(res.data.truncated).toBe(false);
     expect(res.data.content).toBe(lines.join("\n"));
+    expect(res.data.totalLines).toBe(30);
   });
 
   it("reads an inclusive startLine..endLine range, as cortex-edit takes it", async () => {

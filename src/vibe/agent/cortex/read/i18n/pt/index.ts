@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Conteúdo" },
       size: { text: "Tamanho" },
       truncated: { text: "Truncado" },
+      totalLines: { text: "Linhas" },
       readonly: { text: "Somente leitura" },
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Atualizado" },

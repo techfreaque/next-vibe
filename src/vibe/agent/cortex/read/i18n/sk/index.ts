@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Obsah" },
       size: { text: "Veľkosť" },
       truncated: { text: "Skrátené" },
+      totalLines: { text: "Riadky" },
       readonly: { text: "Iba na čítanie" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualizované" },

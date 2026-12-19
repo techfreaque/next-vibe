@@ -616,6 +616,7 @@ export class CortexReadRepository {
             content,
             size: Buffer.byteLength(content, "utf8"),
             truncated: false,
+            totalLines: lines.length,
             readonly: true,
             nodeType: "dir",
             updatedAt: new Date(),
