@@ -427,9 +427,10 @@ export async function sendMessage(
       },
       {
         logger,
-        startStream: (data) =>
+        startStream: (data, onFailure) =>
           startStream(data, (reason) => {
             failure = reason;
+            onFailure?.(reason);
           }),
         onStopped: (reason) => {
           failure = reason;

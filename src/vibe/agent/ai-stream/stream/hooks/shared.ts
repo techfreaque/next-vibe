@@ -31,6 +31,7 @@ import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { isBackingFileGone } from "./attachment-readability";
+import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
 
@@ -490,42 +491,56 @@ export async function createAndSendUserMessage(
     }
 
     phase = "submit-stream";
-    const streamStarted = await startStream({
-      operation,
-      rootFolderId: currentRootFolderId,
-      subFolderId: currentSubFolderId ?? null,
-      threadId: threadId ?? null,
-      userMessageId: newMessageId,
-      parentMessageId: effectiveParentId ?? null,
-      content,
-      role: ChatMessageRole.USER,
-      model: settings.selectedModel,
-      skill: settings.selectedSkill ?? null,
-      favoriteConfig,
-      toolConfirmations: params.toolConfirmations ?? null,
-      messageHistory: messageHistory ?? [],
-      incognitoThreadTitle,
-      incognitoThreadDescription,
-      attachments: inlineAttachments.length > 0 ? inlineAttachments : null,
-      storedAttachments:
-        storedAttachments.length > 0 ? storedAttachments : null,
-      voiceMode: effectiveVoiceMode,
-      audioInput: audioInput
-        ? { ...audioInput, language: languageSettings?.sttLanguage }
-        : { file: null },
-      timezone,
-      imageSize: params.imageSize,
-      imageQuality: params.imageQuality,
-      musicDuration: params.musicDuration,
-      executionContext: { mode: "local" as const },
-    });
+    let refusal: StreamFailure | undefined;
+    const streamStarted = await startStream(
+      {
+        operation,
+        rootFolderId: currentRootFolderId,
+        subFolderId: currentSubFolderId ?? null,
+        threadId: threadId ?? null,
+        userMessageId: newMessageId,
+        parentMessageId: effectiveParentId ?? null,
+        content,
+        role: ChatMessageRole.USER,
+        model: settings.selectedModel,
+        skill: settings.selectedSkill ?? null,
+        favoriteConfig,
+        toolConfirmations: params.toolConfirmations ?? null,
+        messageHistory: messageHistory ?? [],
+        incognitoThreadTitle,
+        incognitoThreadDescription,
+        attachments: inlineAttachments.length > 0 ? inlineAttachments : null,
+        storedAttachments:
+          storedAttachments.length > 0 ? storedAttachments : null,
+        voiceMode: effectiveVoiceMode,
+        audioInput: audioInput
+          ? { ...audioInput, language: languageSettings?.sttLanguage }
+          : { file: null },
+        timezone,
+        imageSize: params.imageSize,
+        imageQuality: params.imageQuality,
+        musicDuration: params.musicDuration,
+        executionContext: { mode: "local" as const },
+      },
+      (failure) => {
+        refusal = failure;
+      },
+    );
 
     settleOwnSend(streamStarted);
 
     if (!streamStarted) {
       // addErrorMessageToChat (called inside startStream on failure) already
       // reverts the optimistic user message and adds an error message in its place.
-      // Nothing to clean up here.
+      // Incognito saved that user message before the request: a send the
+      // server refused leaves local storage too (incognito-refused-send.ts).
+      if (
+        currentRootFolderId === DefaultFolderId.INCOGNITO &&
+        newMessageId &&
+        refusal?.stage === "server-rejection"
+      ) {
+        await forgetRefusedIncognitoSend(threadId, newMessageId, logger);
+      }
       return false;
     }
 
