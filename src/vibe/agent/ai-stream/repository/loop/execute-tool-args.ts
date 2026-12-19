@@ -44,6 +44,7 @@
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
+import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
@@ -791,6 +792,16 @@ export function unwrapSelfToolEnvelope(
  * fields, so every value still has exactly one place (prod f36bb09d: glm-5.3
  * sent cortex-edit {path, find, new}, rejected as an unknown key).
  */
+/**
+ * Every tool with an aspectRatio field takes the same short names for it:
+ * deepseek-1214 sent generate_video { ratio } (prod 2026-12-19 yD3TDtGR,
+ * after durationSeconds); image generation and crop share the field.
+ */
+const ASPECT_RATIO_ALIASES: Readonly<Record<string, string>> = {
+  ratio: "aspectRatio",
+  aspect_ratio: "aspectRatio",
+};
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -807,7 +818,10 @@ const TOOL_FIELD_ALIASES: Readonly<
   // 2026-12-19 yD3TDtGR); the tool's field is duration, in seconds.
   [VIDEO_GEN_ALIAS]: {
     durationSeconds: "duration",
+    ...ASPECT_RATIO_ALIASES,
   },
+  [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
+  [IMAGE_CROP_ALIAS]: ASPECT_RATIO_ALIASES,
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {

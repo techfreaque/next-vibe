@@ -291,6 +291,17 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(both)).toBe(both);
   });
 
+  it("renames ratio to aspectRatio for every tool with that field", () => {
+    for (const toolName of ["generate_video", "generate_image", "crop_image"]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName,
+          input: { prompt: "p", ratio: "16:9" },
+        }),
+      ).toEqual({ toolName, input: { prompt: "p", aspectRatio: "16:9" } });
+    }
+  });
+
   it("renames favorite-update's favoriteId to its id", () => {
     expect(
       normalizeExecuteToolArgs({
