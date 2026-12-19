@@ -1119,6 +1119,10 @@ function dropEvidence(
         ? null
         : reportedAt - lastVisibilityChangeAt,
     retryScheduled: reconnectTimer !== null,
+    reconnectDueInMs:
+      reconnectTimer === null || reconnectTimerDueAt === null
+        ? null
+        : reconnectTimerDueAt - reportedAt,
     visibleAtReport: isTabVisible(),
     onlineAtReport: isOnline(),
   };
@@ -1303,6 +1307,40 @@ function reportDrop(
   ) {
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;
+  }
+  if (
+    dropReportTrigger === "pagehide" &&
+    pendingDrop !== null &&
+    (pendingDrop.sawOfflineDuringDrop || !pendingDrop.online) &&
+    dropDeadlineElapsedMs(disconnectedAt, reportedAt) < DROP_REPORT_AFTER_MS
+  ) {
+    const httpPath = browserHttpPathSince(pendingDrop.closedAtMs);
+    const firstEdgeAnswerBeforeLeaveMs =
+      httpPath.firstEdgeAnswerAfterMs === null
+        ? null
+        : reportedAt -
+          (pendingDrop.closedAtMs + httpPath.firstEdgeAnswerAfterMs);
+    if (
+      httpPath.lastFailure !== null &&
+      (firstEdgeAnswerBeforeLeaveMs === null ||
+        firstEdgeAnswerBeforeLeaveMs < FIRST_WAKE_HANDSHAKE_MS)
+    ) {
+      // The browser reported itself offline during this outage, an HTTP
+      // request failed outright since the close, and the page left with the
+      // outage clock (visible + online time only) still inside its budget,
+      // before our edge had answered this page for even one wake upgrade's
+      // budget (prod `iT-2azRJU5o_pPou` 12-19 03:24: Android offline for
+      // 65.7 s of a 68.7 s outage, back on cellular instead of wifi, two
+      // upgrades failed locally in 65 and 766 ms with no edge receipt, an
+      // HTTP request failed, and the first edge answer came 452 ms before
+      // the page left). An edge that answered earlier keeps it the error.
+      logger.info(OperationalOutcome.WS_OUTAGE_VISITOR_NETWORK_DOWN, {
+        ...evidence,
+        httpFailureSinceClose: httpPath.lastFailure,
+        firstEdgeAnswerBeforeLeaveMs,
+      });
+      return;
+    }
   }
   if (dropReportTrigger === "deadline" && pendingDrop !== null) {
     const httpPath = browserHttpPathSince(pendingDrop.closedAtMs);
@@ -3045,7 +3083,6 @@ if (typeof document !== "undefined") {
     clearWsProbe();
     clearResumeProbe();
     clearSubscriptionRecovery();
-    clearReconnectTimer();
     clearParkTimer();
     clearVisibilityResumeTimer();
     backgroundParkedAt = null;
@@ -3097,8 +3134,11 @@ if (typeof document !== "undefined") {
     // Hidden tabs throttle timers on purpose; only a gap while visible is a
     // device suspend.
     if (lastLivenessTickAt !== null) {
+      // Report before the pending retry is cleared, so `retryScheduled` and
+      // `reconnectDueInMs` show whether a retry was still due.
       lastLivenessTickAt = lastVisibilityChangeAt;
     }
+    clearReconnectTimer();
     updateDropVisibility();
     updateSubscriptionRecoveryVisibility();
     refreshHandshakeDeadline();

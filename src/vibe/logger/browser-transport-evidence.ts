@@ -232,6 +232,8 @@ export function recordBrowserTransportFailure(
  */
 export function browserHttpPathSince(since: number): {
   edgeAnswered: boolean;
+  /** When the first answer from our edge arrived, after `since` (null: none). */
+  firstEdgeAnswerAfterMs: number | null;
   lastFailure: { requestId: string; afterMs: number } | null;
 } {
   let lastFailure: Failure | null = null;
@@ -240,8 +242,16 @@ export function browserHttpPathSince(since: number): {
       lastFailure = failure;
     }
   }
+  let firstEdgeAnswerAt: number | null = null;
+  for (const { at } of edgeResponses) {
+    if (at >= since && (firstEdgeAnswerAt === null || at < firstEdgeAnswerAt)) {
+      firstEdgeAnswerAt = at;
+    }
+  }
   return {
-    edgeAnswered: edgeResponses.some(({ at }) => at >= since),
+    edgeAnswered: firstEdgeAnswerAt !== null,
+    firstEdgeAnswerAfterMs:
+      firstEdgeAnswerAt === null ? null : firstEdgeAnswerAt - since,
     lastFailure: lastFailure
       ? { requestId: lastFailure.requestId, afterMs: lastFailure.at - since }
       : null,
