@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 // oxlint-disable-next-line vibe-boundary/vibe-internal-boundary -- Verify the actual Next.js script CORS policy.
 import nextConfig from "../../../next.config";
 import {
+  cspViolationOutcome,
   describeCspViolation,
   foreignPageEvidence,
   inferOpaqueCrossOriginHint,
@@ -290,6 +291,7 @@ describe("foreignPageEvidence", () => {
     extensionOrigin: null,
     extensionScheme: null,
     extensionName: null,
+    extensionUrlEvidence: null,
     topFrameUrl: null,
   };
 
@@ -370,5 +372,17 @@ describe("foreignPageEvidence", () => {
       samePath: false,
     });
     expect(JSON.stringify({ samePath, differentPath })).not.toContain("fixture-");
+  });
+});
+
+describe("cspViolationOutcome (prod dQWuD8RYO6UYw7xX)", () => {
+  it("counts a report-only violation, which blocked nothing", () => {
+    expect(cspViolationOutcome("report")).toBe(
+      "CSP report-only violation, nothing blocked",
+    );
+  });
+
+  it("keeps an enforced violation as a warning", () => {
+    expect(cspViolationOutcome("enforce")).toBeNull();
   });
 });

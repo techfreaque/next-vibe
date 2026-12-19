@@ -5066,12 +5066,36 @@ function handleCspViolation(
       }
     }
   }
-  logger.warn(`CSP blocked ${event.effectiveDirective}`, {
+  const details = {
     source: "securitypolicyviolation",
     directive: event.effectiveDirective,
     ...describeCspViolation(event),
     browserTransportDetail: navigationTimingEvidence(),
-  });
+  };
+  const outcome = cspViolationOutcome(details.policyDisposition);
+  if (outcome !== null) {
+    logger.info(outcome, details);
+    return;
+  }
+  logger.warn(`CSP blocked ${event.effectiveDirective}`, details);
+}
+
+/**
+ * A report-only policy blocks nothing: the browser loaded and ran the
+ * resource and only reported what an enforced policy would have stopped.
+ * Prod 2026-12-19 05:37Z (dQWuD8RYO6UYw7xX and 6 sibling groups, 63
+ * reports): one Windows Chrome tab on /story reported `script-src 'none'`
+ * report-only violations for every app chunk while the page ran. We send no
+ * Content-Security-Policy, so the policy came from the visitor's side (an
+ * extension, proxy or tooling). Enforced violations stay warnings: those
+ * did block a resource.
+ */
+export function cspViolationOutcome(
+  disposition: SecurityPolicyViolationEvent["disposition"],
+): typeof OperationalOutcome.CSP_REPORT_ONLY_VIOLATION | null {
+  return disposition === "report"
+    ? OperationalOutcome.CSP_REPORT_ONLY_VIOLATION
+    : null;
 }
 
 /**

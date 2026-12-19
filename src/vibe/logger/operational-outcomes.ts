@@ -400,6 +400,9 @@ export const OperationalOutcome = {
     "Endpoint write not sent while the device was offline, user asked to retry",
   // A response from a server on another build than the page failed the page's
   // response schema; the user was asked to reload (call-api.ts).
+  // A report-only Content-Security-Policy violation: nothing was blocked
+  // (global-error-listeners.ts cspViolationOutcome).
+  CSP_REPORT_ONLY_VIOLATION: "CSP report-only violation, nothing blocked",
   HTTP_RESPONSE_BUILD_SKEW:
     "Endpoint response shaped by another build than the page, reload asked",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
@@ -608,6 +611,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_WRITE_LOST_OFFLINE,
   OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW,
+  OperationalOutcome.CSP_REPORT_ONLY_VIOLATION,
   OperationalOutcome.HTTP_CREDIT_REFUSAL_BODY_LOST,
   OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
