@@ -106,6 +106,10 @@ export const translations: typeof enTranslations = {
         "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
       privateStorageFile:
         "Na otvorenie tohto odkazu treba účet s prístupom k súboru. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Ak chceš spracovať prílohu, pridaj odkaz do zoznamu súborov v {{processor}}.",
+      privateStorageFileNoProcessor:
+        "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Pri prílohe pracuj s tým, čo používateľ zdieľal v tomto chate.",
+      privateStorageFileNoTools:
+        "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Pracuj s tým, čo používateľ zdieľal v tomto chate.",
       privateThread:
         "Tento odkaz otvára súkromný chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
       validation: {

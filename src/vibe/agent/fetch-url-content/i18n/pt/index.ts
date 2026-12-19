@@ -107,6 +107,10 @@ export const translations: typeof enTranslations = {
         "Este link abre um arquivo privado do Cortex. Para ler o arquivo, use {{tool}} com o caminho {{path}}.",
       privateStorageFile:
         "Este link exige uma conta com acesso ao arquivo. Para ler um documento do Cortex, informe o caminho dele em {{reader}}. Para processar um anexo, adicione o link à lista de arquivos de {{processor}}.",
+      privateStorageFileNoProcessor:
+        "Este link exige uma conta com acesso ao arquivo e não pode ser baixado. Para ler um documento do Cortex, informe o caminho dele em {{reader}}. Para um anexo, trabalhe com o que o usuário compartilhou neste chat.",
+      privateStorageFileNoTools:
+        "Este link exige uma conta com acesso ao arquivo e não pode ser baixado. Trabalhe com o que o usuário compartilhou neste chat.",
       privateThread:
         "Este link abre um chat privado. Use {{tool}} com o ID da conversa para ler as mensagens que sua conta pode acessar.",
       validation: {

@@ -105,6 +105,10 @@ export const translations = {
         "This link opens a private Cortex file. Use {{tool}} with path {{path}} to read it.",
       privateStorageFile:
         "This file link requires account access. For a Cortex document, give {{reader}} its Cortex path. To process an attachment, pass the link in the files list for {{processor}}.",
+      privateStorageFileNoProcessor:
+        "This file link requires account access and cannot be fetched. For a Cortex document, give {{reader}} its Cortex path. For an attachment, work with what the user shared in this chat.",
+      privateStorageFileNoTools:
+        "This file link requires account access and cannot be fetched. Work with what the user shared in this chat.",
       privateThread:
         "This link opens a private chat. Use {{tool}} with its thread ID to read the messages your account can access.",
       validation: {

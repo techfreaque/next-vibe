@@ -107,6 +107,10 @@ export const translations: typeof enTranslations = {
         "Tautan ini membuka berkas pribadi di Cortex. Untuk membacanya, gunakan {{tool}} dengan jalur {{path}}.",
       privateStorageFile:
         "Tautan berkas ini memerlukan akses akun. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk memproses lampiran, masukkan tautannya ke daftar berkas di {{processor}}.",
+      privateStorageFileNoProcessor:
+        "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk lampiran, kerjakan dengan apa yang dibagikan pengguna di chat ini.",
+      privateStorageFileNoTools:
+        "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Kerjakan dengan apa yang dibagikan pengguna di chat ini.",
       privateThread:
         "Tautan ini membuka chat pribadi. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
       validation: {

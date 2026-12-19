@@ -198,7 +198,10 @@ export class ExecuteToolGuards {
    * cascade the execute-tool preflight applies. Error texts and hints check
    * it before naming a tool, so they never send the model to a tool the run
    * cannot call (prod 4lqjeENzXa8CyxNb: cortex-read said "list it with
-   * cortex-list" to a cron whose list leaves cortex-list out).
+   * cortex-list" to a cron whose list leaves cortex-list out). The tool's
+   * own roles count too: the route refuses them after the cascade allowed
+   * the call (prod 2026-12-19 sBcS8kYM: guests were sent to run_code, a
+   * customer tool, and got 403).
    */
   static async isToolCallable(params: {
     toolName: string;
@@ -206,6 +209,21 @@ export class ExecuteToolGuards {
     user: JwtPayloadType;
     logger: EndpointLogger;
   }): Promise<boolean> {
+    const [{ getEndpoint }, { permissionsRegistry }] = await Promise.all([
+      import("@/generated/endpoints/endpoint"),
+      import("../../core/permissions/registry"),
+    ]);
+    const endpoint = await getEndpoint(params.toolName);
+    if (
+      endpoint &&
+      !permissionsRegistry.validateEndpointAccess(
+        endpoint,
+        params.user,
+        Platform.AI,
+      ).allowed
+    ) {
+      return false;
+    }
     const tec = params.toolExecutionContext;
     const permissions = await ExecuteToolGuards.resolveToolPermissions({
       favoriteId: tec.favoriteId,

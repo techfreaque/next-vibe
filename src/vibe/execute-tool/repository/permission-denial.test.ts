@@ -204,3 +204,37 @@ it("resolves the list source: run override, then skill", async () => {
   const skill = await ExecuteToolGuards.resolveToolPermissions(base);
   expect(skill.availableToolsSource).toBe("skill");
 });
+
+it("never calls a tool callable for a role the tool does not allow", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const permissions = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({ availableTools: null, deniedToolIds: new Set() });
+  const toolExecutionContext = makeHeadlessContext(undefined, undefined, "UTC");
+  try {
+    // run_code allows customers and admins only (prod 2026-12-19 sBcS8kYM).
+    expect(
+      await ExecuteToolGuards.isToolCallable({
+        toolName: "run_code",
+        toolExecutionContext,
+        user,
+        logger,
+      }),
+    ).toBe(true);
+    expect(
+      await ExecuteToolGuards.isToolCallable({
+        toolName: "run_code",
+        toolExecutionContext,
+        user: {
+          isPublic: true,
+          leadId: "44444444-4444-4444-8444-444444444444",
+          roles: [],
+        },
+        logger,
+      }),
+    ).toBe(false);
+  } finally {
+    permissions.mockRestore();
+  }
+});

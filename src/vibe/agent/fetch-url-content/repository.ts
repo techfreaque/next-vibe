@@ -2922,7 +2922,11 @@ export class FetchUrlContentRepository {
   static async saveToFile(
     params: FetchUrlSaveParams,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
-    const refusal = this.refusePrivateFileUrl(params.url, params.t);
+    const refusal = await this.refusePrivateFileUrl(params.url, params.t, {
+      user: params.user,
+      toolExecutionContext: params.toolExecutionContext,
+      logger: params.logger,
+    });
     if (refusal) {
       return refusal;
     }
@@ -2930,10 +2934,15 @@ export class FetchUrlContentRepository {
     return FetchUrlSaveRepository.saveToFile(params);
   }
 
-  private static refusePrivateFileUrl(
+  private static async refusePrivateFileUrl(
     url: string,
     t: FetchUrlContentT,
-  ): ErrorResponseType | null {
+    caller?: {
+      user: JwtPayloadType;
+      toolExecutionContext: ToolExecutionContext;
+      logger: EndpointLogger;
+    },
+  ): Promise<ErrorResponseType | null> {
     const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
     if (path) {
       return fail({
@@ -2945,11 +2954,32 @@ export class FetchUrlContentRepository {
       });
     }
     if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+      // Name only tools this caller can run: guests were sent to run_code, a
+      // customer tool, and got 403 (prod 2026-12-19 sBcS8kYM).
+      const callable = async (toolName: string): Promise<boolean> => {
+        if (!caller) {
+          return true;
+        }
+        const { ExecuteToolGuards } =
+          await import("next-vibe/execute-tool/repository/guards");
+        return ExecuteToolGuards.isToolCallable({ toolName, ...caller });
+      };
+      const [canRead, canProcess] = await Promise.all([
+        callable(CORTEX_READ_ALIAS),
+        callable(RUN_CODE_ALIAS),
+      ]);
       return fail({
-        message: t("get.errors.privateStorageFile", {
-          reader: CORTEX_READ_ALIAS,
-          processor: RUN_CODE_ALIAS,
-        }),
+        message:
+          canRead && canProcess
+            ? t("get.errors.privateStorageFile", {
+                reader: CORTEX_READ_ALIAS,
+                processor: RUN_CODE_ALIAS,
+              })
+            : canRead
+              ? t("get.errors.privateStorageFileNoProcessor", {
+                  reader: CORTEX_READ_ALIAS,
+                })
+              : t("get.errors.privateStorageFileNoTools"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
@@ -3006,7 +3036,11 @@ export class FetchUrlContentRepository {
     if (ownFile) {
       return ownFile;
     }
-    const refusal = this.refusePrivateFileUrl(url, t);
+    const refusal = await this.refusePrivateFileUrl(
+      url,
+      t,
+      user ? { user, toolExecutionContext, logger } : undefined,
+    );
     if (refusal) {
       return refusal;
     }
