@@ -319,6 +319,16 @@ export async function recordSignupDeliveryReport(
     };
     const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
     const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
+    // A sender block (Microsoft S3150, a listed sending IP) rejected our
+    // server, not the address. A bounced challenge never rotates, so it
+    // locked the account out of every new code once the block was gone
+    // (prod 2026-12-19: a hotmail.com.tr account, challenge bounced on
+    // 12-17 by S3150). The challenge records a failed delivery instead,
+    // which a resend can replace.
+    const challengeSoft = soft || failure.policy?.block !== undefined;
+    const challengeStatus = challengeSoft
+      ? { deliveryFailed: true }
+      : { bounced: true };
     const accountAddress = eq(
       caseFoldedEmailSql(accountEmailChallenges.email),
       recipient,
@@ -352,12 +362,14 @@ export async function recordSignupDeliveryReport(
           );
       const bounced = await db
         .update(accountEmailChallenges)
-        .set(deliveryStatus)
+        .set(challengeStatus)
         .where(
           and(
             accountAddress,
             eq(accountEmailChallenges.bounced, false),
-            soft ? eq(accountEmailChallenges.deliveryFailed, false) : undefined,
+            challengeSoft
+              ? eq(accountEmailChallenges.deliveryFailed, false)
+              : undefined,
             or(
               inArray(accountEmailChallenges.messageId, ids),
               previousDispatch,
@@ -404,12 +416,14 @@ export async function recordSignupDeliveryReport(
     if (accountSubjects.some((translated) => translated === subject)) {
       const bounced = await db
         .update(accountEmailChallenges)
-        .set(deliveryStatus)
+        .set(challengeStatus)
         .where(
           and(
             accountAddress,
             eq(accountEmailChallenges.bounced, false),
-            soft ? eq(accountEmailChallenges.deliveryFailed, false) : undefined,
+            challengeSoft
+              ? eq(accountEmailChallenges.deliveryFailed, false)
+              : undefined,
             isNotNull(accountEmailChallenges.messageId),
             gte(
               accountEmailChallenges.sentAt,

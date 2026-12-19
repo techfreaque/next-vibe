@@ -2508,6 +2508,13 @@
       "when": 1797688428380,
       "tag": "20261219135348_unsuppress_sender_policy_bounces",
       "breakpoints": true
+    },
+    {
+      "idx": 358,
+      "version": "7",
+      "when": 1797688537603,
+      "tag": "20261219135537_sender_block_challenges_resendable",
+      "breakpoints": true
     }
   ]
 }

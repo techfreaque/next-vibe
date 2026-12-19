@@ -324,6 +324,42 @@ describe("confirmation for existing accounts", () => {
     expect(inbox).toHaveLength(0);
   }, 60_000);
 
+  it("lets a resend replace a code our sending IP was blocked for (S3150)", async () => {
+    const { user, inbox, messageId, login, email } = await legacyAccount();
+    await login();
+    expect(inbox).toHaveLength(1);
+    expect(
+      await recordSignupDeliveryReport(
+        {
+          messageId,
+          failures: [
+            {
+              recipient: email,
+              reason: SignupBounceReason.POLICY,
+              policy: { status: "5.7.1", block: "S3150" },
+            },
+          ],
+        },
+        new Date(),
+        "fixture@example.invalid",
+      ),
+    ).toBe(1);
+    const [challenge] = await db
+      .select({
+        bounced: accountEmailChallenges.bounced,
+        deliveryFailed: accountEmailChallenges.deliveryFailed,
+      })
+      .from(accountEmailChallenges)
+      .where(eq(accountEmailChallenges.userId, user.id));
+    expect(challenge).toEqual({ bounced: false, deliveryFailed: true });
+    await db
+      .update(accountEmailChallenges)
+      .set({ sentAt: new Date(0) })
+      .where(eq(accountEmailChallenges.userId, user.id));
+    await login({ resendPending: true });
+    expect(inbox).toHaveLength(2);
+  }, 60_000);
+
   it("suppresses repeated delivery to invalid and bounced addresses and retries SMTP failures only on request", async () => {
     const { user, email, inbox, notice, deliver, messageId, login } =
       await legacyAccount();
