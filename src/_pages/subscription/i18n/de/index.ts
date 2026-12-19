@@ -246,6 +246,22 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Dein Plan ist aktiv",
+      packHeadline: "Deine Credits sind da",
+      plan: "Plan",
+      credits: "Credits",
+      creditsMonthly: "{{credits}} Credits pro Monat",
+      creditsAdded: "Auf deinem Konto",
+      creditsPending: "Kommen in wenigen Sekunden",
+      renewsOn: "Verlängert sich am",
+      activeUntil: "Aktiv bis",
+      balance: "Dein Guthaben",
+      reminder:
+        "Wir schreiben dir {{days}} Tage vor jeder Verlängerung eine E-Mail.",
+      startChatting: "Jetzt chatten",
+      manage: "Abo verwalten",
+    },
     payment: {
       success: {
         title: "Zahlung erfolgreich",

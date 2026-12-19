@@ -246,6 +246,21 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Paketmu sudah aktif",
+      packHeadline: "Kreditmu sudah masuk",
+      plan: "Paket",
+      credits: "Kredit",
+      creditsMonthly: "{{credits}} kredit setiap bulan",
+      creditsAdded: "Sudah di saldomu",
+      creditsPending: "Masuk dalam beberapa detik",
+      renewsOn: "Diperpanjang pada",
+      activeUntil: "Aktif sampai",
+      balance: "Saldomu",
+      reminder: "Kami kirim email {{days}} hari sebelum setiap perpanjangan.",
+      startChatting: "Mulai chat",
+      manage: "Kelola langganan",
+    },
     payment: {
       success: {
         title: "Pembayaran berhasil",

@@ -243,6 +243,21 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "आपका प्लान चालू है",
+      packHeadline: "आपके क्रेडिट आ गए",
+      plan: "प्लान",
+      credits: "क्रेडिट",
+      creditsMonthly: "हर महीने {{credits}} क्रेडिट",
+      creditsAdded: "आपके बैलेंस में",
+      creditsPending: "कुछ सेकंड में आ रहे हैं",
+      renewsOn: "रिन्यू होगा",
+      activeUntil: "चालू रहेगा",
+      balance: "आपका बैलेंस",
+      reminder: "हर रिन्यूअल से {{days}} दिन पहले हम आपको ईमेल करेंगे।",
+      startChatting: "चैट शुरू करें",
+      manage: "सब्सक्रिप्शन मैनेज करें",
+    },
     payment: {
       success: {
         title: "पेमेंट सफल रहा",

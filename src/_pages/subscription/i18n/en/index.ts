@@ -242,6 +242,21 @@ export const translations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Your plan is active",
+      packHeadline: "Your credits are here",
+      plan: "Plan",
+      credits: "Credits",
+      creditsMonthly: "{{credits}} credits every month",
+      creditsAdded: "In your balance",
+      creditsPending: "Arriving in a few seconds",
+      renewsOn: "Renews on",
+      activeUntil: "Active until",
+      balance: "Your balance",
+      reminder: "We email you {{days}} days before each renewal.",
+      startChatting: "Start chatting",
+      manage: "Manage subscription",
+    },
     payment: {
       success: {
         title: "Payment Successful",

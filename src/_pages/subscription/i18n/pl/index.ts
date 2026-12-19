@@ -248,6 +248,21 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Twój plan działa",
+      packHeadline: "Kredyty są już na koncie",
+      plan: "Plan",
+      credits: "Kredyty",
+      creditsMonthly: "{{credits}} kredytów co miesiąc",
+      creditsAdded: "Na Twoim koncie",
+      creditsPending: "Dotrą za kilka sekund",
+      renewsOn: "Odnowienie",
+      activeUntil: "Aktywny do",
+      balance: "Twoje saldo",
+      reminder: "Napiszemy do Ciebie {{days}} dni przed każdym odnowieniem.",
+      startChatting: "Zacznij czatować",
+      manage: "Zarządzaj subskrypcją",
+    },
     payment: {
       success: {
         title: "Płatność zakończona sukcesem",

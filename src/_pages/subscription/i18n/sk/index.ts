@@ -245,6 +245,21 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Tvoj plán je aktívny",
+      packHeadline: "Kredity sú na účte",
+      plan: "Plán",
+      credits: "Kredity",
+      creditsMonthly: "{{credits}} kreditov každý mesiac",
+      creditsAdded: "Už na tvojom účte",
+      creditsPending: "Prídu o pár sekúnd",
+      renewsOn: "Obnoví sa",
+      activeUntil: "Aktívny do",
+      balance: "Tvoj zostatok",
+      reminder: "{{days}} dni pred každým obnovením ti pošleme e-mail.",
+      startChatting: "Začni chatovať",
+      manage: "Spravovať predplatné",
+    },
     payment: {
       success: {
         title: "Platba prebehla úspešne",

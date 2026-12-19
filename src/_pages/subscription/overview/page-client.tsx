@@ -27,6 +27,7 @@ import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
 
 import { scopedTranslation as storyScopedTranslation } from "../../story/_components/i18n";
 import { scopedTranslation } from "../i18n";
+import { PurchaseSuccessView } from "./purchase-success";
 
 interface Props {
   locale: CountryLanguage;
@@ -35,17 +36,18 @@ interface Props {
   packNudge: LowCreditPackNudgeData | null;
 }
 
-function PaymentResultBanner({
-  locale,
-  user,
-}: {
-  locale: CountryLanguage;
-  user: JwtPayloadType;
-}): JSX.Element | null {
-  const searchParams = useSearchParams();
-  const { t } = scopedTranslation.scopedT(locale);
-  const { t: storyT } = storyScopedTranslation.scopedT(locale);
+interface PaymentReturn {
+  paymentStatus: string | null;
+  paymentType: "subscription" | "credits";
+  checkoutProvider: "whop" | null;
+  providerReturnStatus: "failed" | "canceled" | null;
+  providerPaymentId: string | null;
+  whopSubscription: boolean;
+}
 
+/** What the payment provider's return URL says about this checkout. */
+function usePaymentReturn(): PaymentReturn {
+  const searchParams = useSearchParams();
   // Whop returns a payment reference and checkout status. The checkout can
   // complete while the payment itself still needs to clear.
   const whopStatus = searchParams.get("status");
@@ -71,6 +73,38 @@ function PaymentResultBanner({
         : paymentParam;
   const paymentType =
     searchParams.get("type") === "credits" ? "credits" : "subscription";
+  return {
+    paymentStatus,
+    paymentType,
+    checkoutProvider,
+    providerReturnStatus,
+    providerPaymentId,
+    whopSubscription:
+      paymentType === "subscription" &&
+      (checkoutProvider === "whop" || searchParams.get("provider") === "whop"),
+  };
+}
+
+function PaymentResultBanner({
+  locale,
+  user,
+  paymentReturn,
+}: {
+  locale: CountryLanguage;
+  user: JwtPayloadType;
+  paymentReturn: PaymentReturn;
+}): JSX.Element | null {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: storyT } = storyScopedTranslation.scopedT(locale);
+  const {
+    paymentStatus,
+    paymentType,
+    checkoutProvider,
+    providerReturnStatus,
+    providerPaymentId,
+    whopSubscription,
+  } = paymentReturn;
+  const hasProviderPaymentReference = providerPaymentId !== null;
   const logger = useLogger();
 
   // A canceled checkout is a user-visible dead end in the purchase funnel -
@@ -127,10 +161,7 @@ function PaymentResultBanner({
       user={user}
       logger={logger}
       paymentId={providerPaymentId}
-      whopSubscription={
-        paymentType === "subscription" &&
-        (checkoutProvider === "whop" || searchParams.get("provider") === "whop")
-      }
+      whopSubscription={whopSubscription}
       success={
         <Alert variant="success" icon={CheckCircle} className="mx-4 mb-4">
           <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -164,11 +195,42 @@ export function OverviewPageClient({
   const logger = useLogger();
   const router = useRouter();
   const { t } = scopedTranslation.scopedT(locale);
+  const paymentReturn = usePaymentReturn();
+
+  // A buyer back from a successful checkout gets the purchase view, not
+  // the billing-management page (no renewal or cancel control right after
+  // paying). Held, voided or unconfirmed payments still show their states.
+  if (paymentReturn.paymentStatus === "success" && !user.isPublic) {
+    return (
+      <Container className="max-w-2xl px-0 py-4 sm:px-2 sm:py-8">
+        <CheckoutReturnSuccess
+          locale={locale}
+          user={user}
+          logger={logger}
+          paymentId={paymentReturn.providerPaymentId}
+          whopSubscription={paymentReturn.whopSubscription}
+          success={
+            <PurchaseSuccessView
+              locale={locale}
+              user={user}
+              logger={logger}
+              paymentType={paymentReturn.paymentType}
+              initialCredits={initialCredits}
+            />
+          }
+        />
+      </Container>
+    );
+  }
 
   return (
     <Container className="max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
       <H1 className="mx-4 mb-4 text-2xl font-semibold">{t("meta.category")}</H1>
-      <PaymentResultBanner locale={locale} user={user} />
+      <PaymentResultBanner
+        locale={locale}
+        user={user}
+        paymentReturn={paymentReturn}
+      />
       <CreditsOverview
         user={user}
         locale={locale}

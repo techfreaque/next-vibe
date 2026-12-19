@@ -247,6 +247,22 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Votre formule est active",
+      packHeadline: "Vos crédits sont arrivés",
+      plan: "Formule",
+      credits: "Crédits",
+      creditsMonthly: "{{credits}} crédits par mois",
+      creditsAdded: "Sur votre solde",
+      creditsPending: "Arrivent dans quelques secondes",
+      renewsOn: "Renouvellement le",
+      activeUntil: "Active jusqu'au",
+      balance: "Votre solde",
+      reminder:
+        "Nous vous prévenons par e-mail {{days}} jours avant chaque renouvellement.",
+      startChatting: "Commencer à discuter",
+      manage: "Gérer l'abonnement",
+    },
     payment: {
       success: {
         title: "Paiement réussi",

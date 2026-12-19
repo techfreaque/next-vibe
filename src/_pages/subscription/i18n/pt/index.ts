@@ -245,6 +245,21 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    purchaseSuccess: {
+      planHeadline: "Seu plano está ativo",
+      packHeadline: "Seus créditos chegaram",
+      plan: "Plano",
+      credits: "Créditos",
+      creditsMonthly: "{{credits}} créditos todo mês",
+      creditsAdded: "Já no seu saldo",
+      creditsPending: "Chegam em poucos segundos",
+      renewsOn: "Renova em",
+      activeUntil: "Ativo até",
+      balance: "Seu saldo",
+      reminder: "Avisamos por e-mail {{days}} dias antes de cada renovação.",
+      startChatting: "Começar a conversar",
+      manage: "Gerenciar assinatura",
+    },
     payment: {
       success: {
         title: "Pagamento aprovado",
