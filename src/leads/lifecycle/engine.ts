@@ -667,8 +667,7 @@ export async function advanceDue(opts: {
         [REFUSAL_DETAIL_LOG_KEY]: {
           waiting: overdue.waiting,
           oldestWaitMinutes: Math.round(
-            (opts.now.getTime() - new Date(overdue.oldest).getTime()) /
-              60_000,
+            (opts.now.getTime() - new Date(overdue.oldest).getTime()) / 60_000,
           ),
           ...result,
         },
