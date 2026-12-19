@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "इमेज के लिए कोई विज़न मॉडल कॉन्फ़िगर नहीं है",
       descriptionFailed: "इमेज का वर्णन नहीं हो पाया: {{error}}",
+      contentRefused:
+        "{{model}} ने इस इमेज का विवरण देने से मना कर दिया। ये मॉडल इसका विवरण दे सकते हैं: {{models}}। इनमें से एक को इमेज मॉडल चुनें और फिर से कोशिश करें।",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, ज़रूरी: {{minimum}}",
       balanceCheckFailed: "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका",
       creditsFailed: "क्रेडिट नहीं कट पाए",

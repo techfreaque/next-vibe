@@ -41,10 +41,12 @@ import {
 import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   audioVisionModelOptions,
+  ImageVisionModelId,
   imageVisionModelOptions,
   VideoVisionModelId,
   videoVisionModelOptions,
 } from "../../vision-models";
+import * as visionModels from "../../vision-models";
 import { attachmentPartOptions } from "../context/bridged-attachment";
 import { ProviderFactory } from "../core/infra";
 import { MessageDbWriter } from "../core/message-db-writer";
@@ -644,12 +646,9 @@ describe("resolveVideoBridgeModel", () => {
         availability,
       )?.id,
     ).toBe(qwen);
-    expect(
-      ModalityResolver.resolveVideoVisionFallback(qwen, user, availability)?.id,
-    ).toBe(mimo.id);
   });
 
-  test("video bridge skips the text-only GLM endpoint and ToS-stalled legacy favorites", async () => {
+  test("video bridge skips the text-only GLM endpoint and keeps a ToS-stalled pick", async () => {
     clearRouteStalls();
     const availability = {
       ...(await getEnvAvailability()),
@@ -665,27 +664,6 @@ describe("resolveVideoBridgeModel", () => {
     expect(resolveVideoBridgeModel(noChoice, user, availability)?.id).toBe(
       qwen,
     );
-    expect(
-      resolveVideoBridgeModel(
-        { ...noChoice, chatModelContent: ContentLevel.MAINSTREAM },
-        user,
-        availability,
-      )?.id,
-    ).toBe(qwen);
-    expect(
-      resolveVideoBridgeModel(
-        { ...noChoice, chatModelContent: ContentLevel.OPEN },
-        user,
-        availability,
-      )?.id,
-    ).toBe(qwen);
-    expect(
-      resolveVideoBridgeModel(
-        { ...noChoice, chatModelContent: ContentLevel.UNCENSORED },
-        user,
-        availability,
-      )?.id,
-    ).toBe(qwen);
 
     recordRouteStall(gemini.apiProvider, gemini.providerModel, {
       kind: "provider-terms-refused",
@@ -713,7 +691,10 @@ describe("resolveVideoBridgeModel", () => {
           user,
           availability,
         )?.id,
-      ).toBe(qwen);
+        // A held route of the picked model is never swapped for another
+        // model (Max 2026-12-18): it stays the pick, the chain then says it
+        // failed and which models can take the video.
+      ).toBe(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
     } finally {
       clearRouteStalls();
     }
@@ -1023,7 +1004,7 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     }
   });
 
-  test("a video the video models refuse is described from still frames by an image model", async () => {
+  async function bridgeClip(videoAnswer: "refuse" | "fail") {
     const { spawnSync } = await import("node:child_process");
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
@@ -1039,23 +1020,28 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     const mp4 = readFileSync(clip);
     spawnSync("find", [dir, "-delete"]);
 
-    const videoModel = videoVisionModelOptions[0];
-    const imageModel = imageVisionModelOptions[0];
+    const videoModel = videoVisionModelOptions.find((m) => m.id === VideoVisionModelId.QWEN_3_8_FLASH);
+    const imageModel = imageVisionModelOptions.find((m) => m.id === ImageVisionModelId.QWEN_3_8_FLASH);
     if (!videoModel || !imageModel) {
       throw new Error("vision model options missing");
     }
-    const videoIds = new Set<string>(videoVisionModelOptions.map((m) => m.id));
-    const calls: { modelId: string; options: LanguageModelV4CallOptions }[] = [];
+    const calls: { modelId: string; video: boolean; options: LanguageModelV4CallOptions }[] = [];
     const provider = spyOn(ProviderFactory, "getProviderForModel").mockImplementation(
       (model) => ({
         chat: () =>
           new MockLanguageModelV4({
             doGenerate: async (options) => {
-              calls.push({ modelId: model.id, options });
+              const video = options.prompt
+                .flatMap((message) => (message.role === "user" ? message.content : []))
+                .some((part) => part.type === "file" && part.mediaType.startsWith("video/"));
+              calls.push({ modelId: model.id, video, options });
+              if (video && videoAnswer === "fail") {
+                throw new Error("video decode failed");
+              }
               return {
                 content: [{
                   type: "text" as const,
-                  text: videoIds.has(model.id)
+                  text: video
                     ? "I'm sorry, but I can't help with that."
                     : "A colour test pattern with a counter.",
                 }],
@@ -1070,8 +1056,13 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
           }),
       }),
     );
-    const resolveVideo = spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(videoModel);
-    const resolveImage = spyOn(ModalityResolver, "resolveImageVisionFallback").mockReturnValue(imageModel);
+    const spies = [
+      provider,
+      spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(videoModel),
+      // No second host of the model.
+      spyOn(ModalityResolver, "nextSameModelRoute").mockReturnValue(null),
+      spyOn(visionModels, "filterImageVisionModels").mockReturnValue([imageModel]),
+    ];
     const { logger, info, warn, error } = loggerSpies();
     const user: JwtPayloadType = {
       isPublic: true,
@@ -1104,29 +1095,52 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
         availability: await getEnvAvailability(),
         part: { type: "file", data: mp4, mediaType: "video/mp4" },
       });
-
-      expect(output).toStartWith("[Described from 6 still frames (");
-      expect(output).toContain("A colour test pattern with a counter.");
-      const frameCall = calls.find((call) => call.modelId === imageModel.id);
-      const frameParts = frameCall?.options.prompt
-        .flatMap((message) => (message.role === "user" ? message.content : []))
-        .filter((part) => part.type === "file");
-      expect(frameParts?.map((part) => part.mediaType)).toEqual(Array(6).fill("image/jpeg"));
-      expect(calls.some((call) => videoIds.has(call.modelId))).toBe(true);
-      expect(error).not.toHaveBeenCalled();
-      expect(info).toHaveBeenCalledWith(
-        OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
-        expect.objectContaining({ source: "chat-bridge", frameCount: 6 }),
-      );
-      expect(warn).not.toHaveBeenCalledWith(
-        expect.stringContaining("bridge failed"),
-        expect.anything(),
-      );
+      return { output, calls, info, warn, error, videoModel };
     } finally {
-      provider.mockRestore();
-      resolveVideo.mockRestore();
-      resolveImage.mockRestore();
+      for (const spy of spies) {
+        spy.mockRestore();
+      }
     }
+  }
+
+  test("a refused video names the model and is never sent to another model (prod 7aY2RLu4oXcmCSZ9)", async () => {
+    const { output, calls, videoModel } = await bridgeClip("refuse");
+    expect(output !== null && isBridgeFail(output)).toBe(true);
+    const reason = output === null ? "" : getBridgeFailReason(output);
+    expect(reason).toContain(`${videoModel.name} refused this video`);
+    expect(reason).toContain("not replaced by another model");
+    // Only the picked model, only the video: no frames, no other model.
+    expect(calls.every((call) => call.modelId === videoModel.id && call.video)).toBe(true);
+  });
+
+  test("a video the video model fails on is described from still frames by the same model", async () => {
+    const { output, calls, info, warn, error } = await bridgeClip("fail");
+    expect(output).toStartWith("[Described from 6 still frames (");
+    expect(output).toContain("A colour test pattern with a counter.");
+    expect(calls.every((call) => call.modelId === VideoVisionModelId.QWEN_3_8_FLASH)).toBe(true);
+    const frameCall = calls.find((call) => !call.video);
+    const frameParts = frameCall?.options.prompt
+      .flatMap((message) => (message.role === "user" ? message.content : []))
+      .filter((part) => part.type === "file");
+    expect(frameParts?.map((part) => part.mediaType)).toEqual(Array(6).fill("image/jpeg"));
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
+      expect.objectContaining({ source: "chat-bridge", frameCount: 6 }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("bridge failed"),
+      expect.anything(),
+    );
+    // The provider failure keeps its error row (12-11 rule); the frames
+    // chain itself ran clean.
+    expect(error).toHaveBeenCalledWith(
+      "[GapFill] Video vision bridge failed",
+      expect.anything(),
+    );
+    expect(error).not.toHaveBeenCalledWith(
+      "[GapFill] Video frames vision bridge failed",
+      expect.anything(),
+    );
   });
 
   test("sends the route's output budget, waits without an attempt deadline and records why an answer was empty", async () => {

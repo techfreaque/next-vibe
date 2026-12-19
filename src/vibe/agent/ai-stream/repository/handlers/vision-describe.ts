@@ -91,6 +91,12 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       reason: string;
       creditRefusal?: ErrorResponseType;
       cancelledByUser?: true;
+      /**
+       * Every attempt was refused under a provider's content policy (no
+       * provider error): the caller names the model and the models that can
+       * take the media instead of trying another way.
+       */
+      contentRefused?: true;
     };
 
 /**
@@ -134,8 +140,12 @@ export async function describeWithVisionFallback<
   readMediaDownload?: () =>
     | (FixtureDownloadEvidence & { requestedMimeType: string })
     | undefined;
-  /** Second-chance model after `failedId` refused/failed; null = none. */
-  resolveFallback: (failedId: string) => TOption | null;
+  /**
+   * Another route of the SAME model after the routes in `tried` refused or
+   * failed (same-model provider failover); null = none. Never another
+   * model (Max 2026-12-18, vision-fallback.ts).
+   */
+  resolveFallback: (tried: readonly TOption[]) => TOption | null;
   checkCredits?: (model: TOption) => Promise<ResponseType<number>>;
   /** The tool call's signal: the user's stop or a drain ends the attempt. */
   callerSignal?: AbortSignal;
@@ -163,6 +173,7 @@ export async function describeWithVisionFallback<
   } = params;
   const reasons: string[] = [];
   const attemptedModels: string[] = [];
+  const triedRoutes: TOption[] = [];
   const failedAttempts: VisionFailureAttempt[] = [];
   let current: TOption | null = model;
   let isFallback = false;
@@ -226,7 +237,7 @@ export async function describeWithVisionFallback<
       ? undefined
       : activeProviderAccountHold(current.apiProvider);
     const holdFallback: TOption | null = hold
-      ? resolveFallback(current.id)
+      ? resolveFallback([...triedRoutes, current])
       : null;
     if (hold && holdFallback) {
       logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
@@ -240,6 +251,7 @@ export async function describeWithVisionFallback<
       });
       reasons.push(`${current.id}: provider account held (${hold.reason})`);
       attemptedModels.push(current.id);
+      triedRoutes.push(current);
       isFallback = true;
       current = holdFallback;
       continue;
@@ -250,7 +262,7 @@ export async function describeWithVisionFallback<
     // the route was held until 16:35:26, DescribeImage still called it).
     const stalledFallback: TOption | null =
       !isFallback && !hold && isRouteStalled(current)
-        ? resolveFallback(current.id)
+        ? resolveFallback([...triedRoutes, current])
         : null;
     if (stalledFallback) {
       logger.info(`${logTag} Skipping stalled vision route`, {
@@ -261,6 +273,7 @@ export async function describeWithVisionFallback<
       });
       reasons.push(`${current.id}: route stalled`);
       attemptedModels.push(current.id);
+      triedRoutes.push(current);
       isFallback = true;
       current = stalledFallback;
       continue;
@@ -273,6 +286,7 @@ export async function describeWithVisionFallback<
     let reason: string;
     const startedAt = Date.now();
     attemptedModels.push(current.id);
+    triedRoutes.push(current);
     const attemptRoute = {
       apiProvider: current.apiProvider,
       providerModel: current.providerModel,
@@ -422,7 +436,7 @@ export async function describeWithVisionFallback<
       break;
     }
     isFallback = true;
-    current = resolveFallback(model.id);
+    current = resolveFallback(triedRoutes);
     if (!current) {
       flushPrimary(null);
     }
@@ -443,5 +457,8 @@ export async function describeWithVisionFallback<
   } else {
     logger.error(`${logTag} No vision model produced a description`, exhausted);
   }
-  return { ok: false, reason };
+  const contentRefused =
+    failedAttempts.length > 0 &&
+    failedAttempts.every((attempt) => attempt.outcome !== "provider-error");
+  return { ok: false, reason, ...(contentRefused && { contentRefused }) };
 }

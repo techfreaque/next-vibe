@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "Für dieses Konto ist kein Audiomodell eingerichtet",
       descriptionFailed: "Das Audio ließ sich nicht beschreiben: {{error}}",
+      contentRefused:
+        "{{model}} hat die Beschreibung dieser Audiodatei verweigert. Diese Modelle können sie beschreiben: {{models}}. Wähle eines davon als Audiomodell und versuche es erneut.",
       insufficientCredits:
         "Nicht genug Credits. Guthaben: {{balance}}, benötigt: {{minimum}}",
       balanceCheckFailed: "Dein Credit-Guthaben ließ sich nicht prüfen",

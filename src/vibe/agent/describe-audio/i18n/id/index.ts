@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "Belum ada model audio yang disiapkan untuk akun ini",
       descriptionFailed: "Audio tidak bisa dideskripsikan: {{error}}",
+      contentRefused:
+        "{{model}} menolak mendeskripsikan audio ini. Model berikut bisa mendeskripsikannya: {{models}}. Pilih salah satunya sebagai model audio, lalu coba lagi.",
       insufficientCredits:
         "Kredit tidak cukup. Saldo: {{balance}}, dibutuhkan: {{minimum}}",
       balanceCheckFailed: "Saldo kreditmu tidak bisa dicek",

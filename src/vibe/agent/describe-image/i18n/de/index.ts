@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "Kein Bild-Vision-Modell konfiguriert",
       descriptionFailed: "Bildbeschreibung fehlgeschlagen: {{error}}",
+      contentRefused:
+        "{{model}} hat die Beschreibung dieses Bildes verweigert. Diese Modelle können es beschreiben: {{models}}. Wähle eines davon als Bildmodell und versuche es erneut.",
       insufficientCredits:
         "Nicht genug Credits. Guthaben: {{balance}}, erforderlich: {{minimum}}",
       balanceCheckFailed: "Kontostand konnte nicht geprüft werden",

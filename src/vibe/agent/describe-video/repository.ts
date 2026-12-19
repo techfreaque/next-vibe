@@ -38,9 +38,10 @@ import {
 } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
-import type {
-  ImageVisionModelOption,
-  VideoVisionModelOption,
+import {
+  filterImageVisionModels,
+  type ImageVisionModelOption,
+  type VideoVisionModelOption,
 } from "../ai-stream/vision-models";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
@@ -345,11 +346,13 @@ export class DescribeVideoRepository {
                 tCredits,
                 locale,
               ),
-        resolveFallback: (failedId) =>
-          ModalityResolver.resolveVideoVisionFallback(
-            failedId,
+        resolveFallback: (tried) =>
+          ModalityResolver.nextSameModelRoute(
+            visionModel,
+            tried,
             user,
             availability,
+            ModalityResolver.isVideoVisionRoute,
           ),
         logger,
         logTag: "[DescribeVideo]",
@@ -374,12 +377,16 @@ export class DescribeVideoRepository {
         videoOutcome.ok ||
         videoOutcome.creditRefusal ||
         videoOutcome.cancelledByUser ||
+        // A refusal is answered with the models that can take the video,
+        // never with another model's frames (Max 2026-12-18).
+        videoOutcome.contentRefused ||
         // A stop or drain ended the video attempt: no frames either.
         toolExecutionContext.abortSignal?.aborted
           ? videoOutcome
           : await DescribeVideoRepository.describeFromFrames({
               videoBytes: rawBytes,
               videoReason: videoOutcome.reason,
+              videoModelId: visionModel.id,
               mediaSource,
               context: data.context,
               user,
@@ -409,6 +416,20 @@ export class DescribeVideoRepository {
           return fail({
             message: aiStreamT("errors.userDeclinedTool"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (outcome.contentRefused) {
+          return fail({
+            message: t("post.errors.contentRefused", {
+              model: visionModel.name,
+              models: ModalityResolver.alternativeVisionModelNames(
+                "video",
+                visionModel.id,
+                user,
+                availability,
+              ),
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
         return fail({
@@ -500,16 +521,16 @@ export class DescribeVideoRepository {
   }
 
   /**
-   * Last resort after every video model refused or failed: evenly spaced
-   * still frames go to the image vision models, which have uncensored
-   * routes (the video routes are all mainstream models behind provider
-   * moderation, prod 2026-12-18 Gq0FSzaO2QXSvLfs). The description says it
-   * came from frames, so the caller never mistakes it for watched motion
-   * or heard audio.
+   * After the video model failed on the clip (not a content refusal):
+   * evenly spaced still frames go to the SAME model, never to another one
+   * (Max 2026-12-18); a model that takes no images gets no frames. The
+   * description says it came from frames, so the caller never mistakes it
+   * for watched motion or heard audio.
    */
   private static async describeFromFrames(params: {
     videoBytes: Buffer;
     videoReason: string;
+    videoModelId: string;
     mediaSource: "inline-upload" | "storage-file" | "remote-url";
     context: string | undefined;
     user: JwtPayloadType;
@@ -524,17 +545,17 @@ export class DescribeVideoRepository {
     ) => Promise<Awaited<ReturnType<typeof aiGenerateText>>>;
   }): Promise<VisionDescribeOutcome<DescribeVisionModel>> {
     const { logger, user, availability } = params;
-    const imageModel = ModalityResolver.resolveImageVisionFallback(
-      null,
-      user,
-      availability,
-    );
+    const imageModel =
+      filterImageVisionModels(null, user, availability)
+        .filter(ModalityResolver.isVisionRoute)
+        .find((candidate) => sameModelId(candidate.id, params.videoModelId)) ??
+      null;
     const frames = imageModel
       ? await extractVideoFrames(params.videoBytes, logger)
       : null;
     if (!imageModel || !frames?.ok) {
       const framesReason = !imageModel
-        ? "no image vision model available"
+        ? `${params.videoModelId} takes no still images`
         : `frames unavailable (${frames && !frames.ok ? frames.reason : "unknown"})`;
       const reason = `${params.videoReason}; ${framesReason}`;
       logger.error("[DescribeVideo] No vision model produced a description", {
@@ -547,11 +568,13 @@ export class DescribeVideoRepository {
       model: imageModel,
       mediaSource: params.mediaSource,
       mediaContext: { mimeType: "image/jpeg" },
-      resolveFallback: (failedId) =>
-        ModalityResolver.resolveImageVisionFallback(
-          failedId,
+      resolveFallback: (tried) =>
+        ModalityResolver.nextSameModelRoute(
+          imageModel,
+          tried,
           user,
           availability,
+          ModalityResolver.isVisionRoute,
         ),
       checkCredits: params.checkCredits,
       logger,
@@ -590,6 +613,11 @@ export class DescribeVideoRepository {
   }
 }
 
+/** Compares an image-pool id with the video model's id (different enums). */
+function sameModelId(a: string, b: string): boolean {
+  return a === b;
+}
+
 function frameTimeLabel(frame: VideoFrame): string {
   return `${frame.atSeconds.toFixed(1)}s`;
 }
@@ -604,5 +632,5 @@ function framesPrompt(
 }
 
 function framesNote(frames: VideoFrame[]): string {
-  return `[Described from ${frames.length} still frames (${frames.map(frameTimeLabel).join(", ")}) because the video models refused this clip. Motion between frames and audio were not observed.]`;
+  return `[Described from ${frames.length} still frames (${frames.map(frameTimeLabel).join(", ")}) because the video model could not take this clip. Motion between frames and audio were not observed.]`;
 }

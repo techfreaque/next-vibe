@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       noVisionModel:
         "Nie je nastavený žiadny model na rozpoznávanie obsahu obrázkov.",
       descriptionFailed: "Obrázok sa nepodarilo opísať: {{error}}",
+      contentRefused:
+        "{{model}} odmietol opísať tento obrázok. Tieto modely ho dokážu opísať: {{models}}. Vyber si jeden z nich ako model pre obrázky a skús to znova.",
       insufficientCredits:
         "Nedostatok kreditov. Zostatok: {{balance}}. Potrebné množstvo: {{minimum}}.",
       balanceCheckFailed: "Zostatok kreditov sa nepodarilo overiť.",

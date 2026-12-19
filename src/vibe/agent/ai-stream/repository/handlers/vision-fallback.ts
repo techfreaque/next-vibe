@@ -1,78 +1,34 @@
 /**
- * Fallback order for the modality bridges (vision / video / audio).
+ * Second attempts for the modality bridges and describe tools (vision /
+ * video / audio).
  *
- * Two failure classes need different next models:
- * - provider error (connect timeout, 5xx, attempt deadline): the content is
- *   fine, the route is not. Take the next model of the base priority list,
- *   preferring one served by a different API provider (prod 2026-11-26: a
- *   NanoGPT connect-timeout outage failed every NanoGPT-routed model alike).
- * - content refusal (provider moderation, content filter, refusal reply): the
- *   same payload to a model with the same or stricter filter is refused again.
- *   Prod 2026-11-27: Gemini 3.5 Flash Lite refused a video ("sexually
- *   explicit"), the fallback Qwen 3.8 Flash was rejected by Alibaba's input
- *   inspection (data_inspection_failed) and the user got no description.
- *   Take the least filtered model (content level) first, skip the model
- *   family that refused unless the candidate is a less filtered variant of
- *   it, and put families with a known upstream input moderation layer last.
+ * Max 2026-12-18: a model is never swapped for another one. A bridge or
+ * describe tool runs the model that was picked (favorite, skill or system
+ * default); after a failure or a refusal it may only try ANOTHER ROUTE of
+ * that same model (another provider hosting it). When no other route is left
+ * the caller says plainly which model refused and which models can take the
+ * media, so the user picks one. Prod 12-19 7aY2RLu4oXcmCSZ9: OpenRouter's
+ * moderation refused a video on the user's Qwen 3.8 Flash and the chain
+ * silently described it with MiMo V2.6 Flash instead.
  */
 
 import { ContentLevelDB, type ContentLevelValue } from "../../../skills/enum";
-import {
-  AudioVisionModelId,
-  ImageVisionModelId,
-  VideoVisionModelId,
-} from "../../vision-models";
 
 export type BridgeFailureClass = "content-refusal" | "provider-error";
 
-/** The fields of a bridge model option this module reads. */
-export interface BridgeFallbackCandidate {
+/** The route fields this module reads. */
+export interface BridgeRouteCandidate {
   id: string;
   apiProvider: string;
-  content: typeof ContentLevelValue;
+  providerModel: string;
 }
 
-/**
- * Model families whose upstream inspects the INPUT before the model runs, so
- * a less strict model of another family is always tried before them on a
- * content refusal. qwen: Alibaba data_inspection_failed (prod 2026-11-27).
- * gemini: Google safety blocks and refusal replies (prod 2026-11-25..27).
- */
-const STRICT_INPUT_MODERATION_FAMILIES: ReadonlySet<string> = new Set([
-  "qwen",
-  "gemini",
-]);
-
-/**
- * Extra candidates for a content refusal, ahead of the base fallback list.
- * Video and audio have no uncensored model our transports can send those
- * modalities to, so these are "open" content-level models outside the strict
- * families. Image's base list is already uncensored-first.
- * GLM first: prod 2026-12-07 (kz4O5L) MiMo V2.6 Flash refused an explicit
- * video after 12.6 s ("falls outside of the safety guidelines") and GLM 5.3
- * Flash described it.
- */
-export const VIDEO_CONTENT_REFUSAL_FALLBACK_IDS: readonly VideoVisionModelId[] =
-  [VideoVisionModelId.GLM_5_3_FLASH, VideoVisionModelId.MIMO_V2_6_FLASH];
-
-export const IMAGE_CONTENT_REFUSAL_FALLBACK_IDS: readonly ImageVisionModelId[] =
-  [
-    ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
-    ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    ImageVisionModelId.GEMMA_4_UNCENSORED,
-  ];
-
-export const AUDIO_CONTENT_REFUSAL_FALLBACK_IDS: readonly AudioVisionModelId[] =
-  [AudioVisionModelId.MIMO_V2_6_FLASH];
-
-/** Bridges run at most this many models for one attachment. */
+/** Bridges run at most this many routes of the one model per attachment. */
 export function maxBridgeModels(
   failureClasses: readonly BridgeFailureClass[],
 ): number {
-  // A refusal is decided by the filter, not by luck: try the full 3-model
-  // content-refusal fallback list (primary + 3 distinct fallback families)
-  // when every attempt so far was a content refusal; keep mixed chains at 3
-  // and provider outages at 2.
+  // A refusal is decided by each host's filter: a chain of refusals may try
+  // every host of the model, mixed chains 3 and provider outages 2.
   if (
     failureClasses.length > 0 &&
     failureClasses.every((c) => c === "content-refusal")
@@ -87,71 +43,62 @@ export function modelFamily(id: string): string {
   return id.split("-")[0]?.toLowerCase() ?? id;
 }
 
-function contentRank(candidate: BridgeFallbackCandidate): number {
-  const rank = ContentLevelDB.indexOf(candidate.content);
+function sameRoute(a: BridgeRouteCandidate, b: BridgeRouteCandidate): boolean {
+  return a.apiProvider === b.apiProvider && a.providerModel === b.providerModel;
+}
+
+/**
+ * Next route of the SAME model after the routes in `tried` failed, or null.
+ * `routes` are the servable routes of that model in preference order; a
+ * route of another model is never returned. A provider not tried yet comes
+ * first: a host that failed or refused once fails the same way again.
+ */
+export function pickSameModelRoute<T extends BridgeRouteCandidate>(params: {
+  modelId: string;
+  routes: readonly T[];
+  tried: readonly BridgeRouteCandidate[];
+}): T | null {
+  const candidates = params.routes.filter(
+    (route) =>
+      route.id === params.modelId &&
+      !params.tried.some((tried) => sameRoute(tried, route)),
+  );
+  const triedProviders = new Set(params.tried.map((m) => m.apiProvider));
+  return (
+    candidates.find((route) => !triedProviders.has(route.apiProvider)) ??
+    candidates[0] ??
+    null
+  );
+}
+
+function contentRank(content: typeof ContentLevelValue): number {
+  const rank = ContentLevelDB.indexOf(content);
   return rank === -1 ? 0 : rank;
 }
 
 /**
- * Next bridge model after the models in `tried` failed, or null when no
- * candidate is left. `refused` holds the tried models that refused on
- * content (a subset of `tried`).
+ * The models a user can pick instead of `failedId`, for the message that
+ * says which models can take this media. Less filtered models first (a
+ * refusal comes from a filter), one entry per model.
  */
-export function pickBridgeFallback<T extends BridgeFallbackCandidate>(params: {
-  pool: readonly T[];
-  priority: readonly string[];
-  contentRefusalPriority: readonly string[];
-  tried: readonly BridgeFallbackCandidate[];
-  refused: readonly BridgeFallbackCandidate[];
-  failureClass: BridgeFailureClass;
-}): T | null {
-  const { pool, priority, contentRefusalPriority, tried, refused } = params;
-  const triedIds = new Set(tried.map((m) => m.id));
-  const isRefusal = params.failureClass === "content-refusal";
-  const order = isRefusal
-    ? [...new Set([...contentRefusalPriority, ...priority])]
-    : [...priority];
-
-  const candidates: T[] = [];
-  for (const id of order) {
-    if (triedIds.has(id)) {
-      continue;
-    }
-    const option = pool.find((m) => m.id === id);
-    if (option) {
-      candidates.push(option);
+export function alternativeModels<
+  T extends { id: string; content: typeof ContentLevelValue },
+>(pool: readonly T[], failedId: string, limit = 5): T[] {
+  const seen = new Set<string>([failedId]);
+  const unique: T[] = [];
+  for (const model of pool) {
+    if (!seen.has(model.id)) {
+      seen.add(model.id);
+      unique.push(model);
     }
   }
-
-  if (!isRefusal) {
-    const failedProviders = new Set(tried.map((m) => m.apiProvider));
-    const otherRoute = candidates.find(
-      (m) => !failedProviders.has(m.apiProvider),
-    );
-    return otherRoute ?? candidates[0] ?? null;
-  }
-
-  const refusedRankByFamily = new Map<string, number>();
-  for (const model of refused) {
-    const family = modelFamily(model.id);
-    refusedRankByFamily.set(
-      family,
-      Math.max(refusedRankByFamily.get(family) ?? 0, contentRank(model)),
-    );
-  }
-  const eligible = candidates.filter((m) => {
-    const refusedRank = refusedRankByFamily.get(modelFamily(m.id));
-    return refusedRank === undefined || contentRank(m) > refusedRank;
-  });
-  const strict = (m: T): number =>
-    STRICT_INPUT_MODERATION_FAMILIES.has(modelFamily(m.id)) ? 1 : 0;
-  const ranked = eligible
-    .map((m, index) => ({ m, index }))
+  return unique
+    .map((model, index) => ({ model, index }))
     .toSorted(
       (a, b) =>
-        contentRank(b.m) - contentRank(a.m) ||
-        strict(a.m) - strict(b.m) ||
+        contentRank(b.model.content) - contentRank(a.model.content) ||
         a.index - b.index,
-    );
-  return ranked[0]?.m ?? null;
+    )
+    .slice(0, limit)
+    .map(({ model }) => model);
 }

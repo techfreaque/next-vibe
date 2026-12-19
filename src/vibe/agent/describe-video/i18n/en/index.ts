@@ -67,6 +67,8 @@ export const translations = {
       },
       noVisionModel: "No video vision model is configured",
       descriptionFailed: "Failed to describe the video: {{error}}",
+      contentRefused:
+        "{{model}} refused to describe this video. Models that can describe it: {{models}}. Pick one as your video vision model and try again.",
       insufficientCredits:
         "Insufficient credits. Balance: {{balance}}, required: {{minimum}}",
       balanceCheckFailed: "Failed to check your credit balance",

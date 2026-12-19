@@ -82,35 +82,26 @@ export const DEFAULT_AUDIO_VISION_MODEL_SELECTION: AudioVisionModelSelection = {
 };
 
 /**
- * Second-chance vision models, in priority order. When the resolved vision
- * model refuses (provider moderation, content filter, a refusal reply) or
- * fails, the bridge retries ONCE with the first entry that is available and
- * differs from the model that just failed. Image prefers uncensored models
- * (a different base model than the default, so a refusal is not repeated),
- * then a mainstream one as the last resort. Video/audio have no uncensored
- * model our transports can send those modalities to, so they fall back to
- * other mainstream multimodal models.
+ * The system's own vision model when the default selection is not servable
+ * on this instance, in order. Only used when nobody picked a model: a picked
+ * model that fails or refuses is never replaced by one of these (Max
+ * 2026-12-18; same-model provider failover only, vision-fallback.ts). Image
+ * prefers uncensored models, then a mainstream one.
  */
-export const IMAGE_VISION_FALLBACK_MODEL_IDS: readonly ImageVisionModelId[] = [
-  ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
-  ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-  ImageVisionModelId.GEMMA_4_UNCENSORED,
-  ImageVisionModelId.GEMINI_3_5_FLASH_LITE,
-];
+export const IMAGE_VISION_SERVABLE_DEFAULT_IDS: readonly ImageVisionModelId[] =
+  [
+    ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
+    ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ImageVisionModelId.GEMMA_4_UNCENSORED,
+    ImageVisionModelId.GEMINI_3_5_FLASH_LITE,
+  ];
 
 // OpenRouter answers Gemini video requests with 403 (provider ToS) for our
-// account (3.5 Flash Lite and 3.8 Flash), so keep the video fallback list on
-// working multimodal routes.
-export const VIDEO_VISION_FALLBACK_MODEL_IDS: readonly VideoVisionModelId[] = [
-  VideoVisionModelId.GLM_5_3_FLASH,
-  VideoVisionModelId.QWEN_3_8_FLASH,
-  VideoVisionModelId.MIMO_V2_6_FLASH,
-];
-
-// OpenRouter answers Gemini audio requests with 403 (provider ToS) for our
-// account (3.5 Flash Lite and 3.8 Flash, 2026-12-09), so the audio fallback
-// stays on the MiMo family until that is resolved.
-export const AUDIO_VISION_FALLBACK_MODEL_IDS: readonly AudioVisionModelId[] = [
-  AudioVisionModelId.MIMO_V2_6_PRO,
-  AudioVisionModelId.MIMO_V2_6_FLASH,
-];
+// account (3.5 Flash Lite and 3.8 Flash), so keep this list on working
+// multimodal routes.
+export const VIDEO_VISION_SERVABLE_DEFAULT_IDS: readonly VideoVisionModelId[] =
+  [
+    VideoVisionModelId.GLM_5_3_FLASH,
+    VideoVisionModelId.QWEN_3_8_FLASH,
+    VideoVisionModelId.MIMO_V2_6_FLASH,
+  ];

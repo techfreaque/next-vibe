@@ -263,9 +263,10 @@ export class DescribeAudioRepository {
                 tCredits,
                 locale,
               ),
-        resolveFallback: (failedId) =>
-          ModalityResolver.resolveAudioVisionFallback(
-            failedId,
+        resolveFallback: (tried) =>
+          ModalityResolver.nextSameModelRoute(
+            visionModel,
+            tried,
             user,
             availability,
           ),
@@ -360,6 +361,20 @@ export class DescribeAudioRepository {
           return fail({
             message: aiStreamT("errors.userDeclinedTool"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (outcome.contentRefused) {
+          return fail({
+            message: t("post.errors.contentRefused", {
+              model: visionModel.name,
+              models: ModalityResolver.alternativeVisionModelNames(
+                "audio",
+                visionModel.id,
+                user,
+                availability,
+              ),
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
         return fail({

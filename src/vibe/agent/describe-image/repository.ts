@@ -451,11 +451,13 @@ export class DescribeImageRepository {
                 tCredits,
                 locale,
               ),
-        resolveFallback: (failedId) =>
-          ModalityResolver.resolveImageVisionFallback(
-            failedId,
+        resolveFallback: (tried) =>
+          ModalityResolver.nextSameModelRoute(
+            visionModel,
+            tried,
             user,
             availability,
+            ModalityResolver.isVisionRoute,
           ),
         logger,
         logTag: "[DescribeImage]",
@@ -585,6 +587,20 @@ export class DescribeImageRepository {
           return fail({
             message: aiStreamT("errors.userDeclinedTool"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (outcome.contentRefused) {
+          return fail({
+            message: t("post.errors.contentRefused", {
+              model: visionModel.name,
+              models: ModalityResolver.alternativeVisionModelNames(
+                "image",
+                visionModel.id,
+                user,
+                availability,
+              ),
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
         return fail({

@@ -14,6 +14,7 @@ import {
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
@@ -29,12 +30,16 @@ import {
   studioVideoModelSelection,
 } from "../../../media-studio/defaults/apply";
 import type { Modality } from "../../../models/enum";
-import { ApiProvider } from "../../../models/models";
+import {
+  ApiProvider,
+  isModelOptionTokenBased,
+  isModelProviderAvailable,
+  type ModelOptionTokenBased,
+} from "../../../models/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
 import type { MusicGenModelSelection } from "../../../music-generation/models";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import type { ContentLevelValue } from "../../../skills/enum";
 import type {
   ChatFavorite,
   FavoriteConfig,
@@ -59,16 +64,16 @@ import {
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../video-generation/constants";
 import type { VideoGenModelSelection } from "../../../video-generation/models";
 import {
-  AUDIO_VISION_FALLBACK_MODEL_IDS,
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-  IMAGE_VISION_FALLBACK_MODEL_IDS,
-  VIDEO_VISION_FALLBACK_MODEL_IDS,
+  IMAGE_VISION_SERVABLE_DEFAULT_IDS,
+  VIDEO_VISION_SERVABLE_DEFAULT_IDS,
 } from "../../constants";
 import {
   chatModelDefinitions,
   type ChatModelId,
+  chatModelOptionsPool,
   getBestChatModel,
   isRetiredChatModel,
   pickedChatModelId,
@@ -92,6 +97,10 @@ import {
   type VideoVisionModelId,
   type VideoVisionModelOption,
 } from "../../vision-models";
+import {
+  alternativeModels,
+  pickSameModelRoute,
+} from "../handlers/vision-fallback";
 
 /**
  * Fields read from an active skill variant for bridge model resolution.
@@ -129,12 +138,6 @@ export type BridgeFavorite = Pick<
 export interface BridgeContext {
   skill: BridgeSkill | null;
   favorite: BridgeFavorite | null;
-  /**
-   * Content level of the chat model the bridge describes attachments for.
-   * Set by gap-fill; an uncensored chat starts its video bridge on a model
-   * that does not refuse adult content (bridge-call.ts).
-   */
-  chatModelContent?: typeof ContentLevelValue;
   /**
    * The account's saved Studio default models. They rank after the user's own
    * favorite and before the skill author's pick (media-studio/defaults).
@@ -523,6 +526,11 @@ function retiredModelError(
   });
 }
 
+/** Compares a catalog id with a role-pool id (different enums, same values). */
+function isSameId(a: string, b: string): boolean {
+  return a === b;
+}
+
 export class ModalityResolver {
   /**
    * Cascade: favorite → skill (selection) → system default
@@ -574,17 +582,15 @@ export class ModalityResolver {
   }
 
   /**
-   * First servable model by priority, excluding the previous model if given.
+   * The system's own pick when no selection resolves (the default model is
+   * not servable on this instance): the first servable model of `priority`.
+   * Only for a turn where nobody picked a model; never after a failure.
    */
-  private static pickFallback<TId extends string, TOption extends { id: TId }>(
-    priority: readonly TId[],
-    available: TOption[],
-    failedId: string | null,
-  ): TOption | null {
+  private static servableDefault<
+    TId extends string,
+    TOption extends { id: TId },
+  >(priority: readonly TId[], available: TOption[]): TOption | null {
     for (const id of priority) {
-      if (id === failedId) {
-        continue;
-      }
       const option = available.find((m) => m.id === id);
       if (option) {
         return option;
@@ -593,47 +599,60 @@ export class ModalityResolver {
     return null;
   }
 
-  /** Second-chance image vision model after `failedId` refused or failed. */
-  static resolveImageVisionFallback(
-    failedId: string | null,
+  /**
+   * Another servable route of the SAME model after the routes in `tried`
+   * failed or refused (same-model provider failover). Never another model
+   * (Max 2026-12-18); null when no route of this model is left.
+   */
+  static nextSameModelRoute<TOption extends ModelOptionTokenBased>(
+    model: TOption,
+    tried: readonly ModelOptionTokenBased[],
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
-  ): ImageVisionModelOption | null {
-    return this.pickFallback(
-      IMAGE_VISION_FALLBACK_MODEL_IDS,
-      filterImageVisionModels(null, user, availability).filter(
-        this.isVisionRoute,
-      ),
-      failedId,
+    routeOk: (route: ModelOptionTokenBased) => boolean = () => true,
+  ): TOption | null {
+    const isAdmin =
+      !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+    const modelId: string = model.id;
+    const routes = chatModelOptionsPool.filter(
+      (option): option is Extract<typeof option, ModelOptionTokenBased> =>
+        isSameId(option.id, modelId) &&
+        isModelOptionTokenBased(option) &&
+        (option.adminOnly !== true || isAdmin) &&
+        isModelProviderAvailable(option, availability) &&
+        routeOk(option),
     );
+    const next = pickSameModelRoute({ modelId, routes, tried });
+    return next ? { ...model, ...next, id: model.id } : null;
   }
 
-  /** Second-chance video vision model after `failedId` refused or failed. */
-  static resolveVideoVisionFallback(
-    failedId: string | null,
-    user: JwtPayloadType,
-    availability: AgentEnvAvailability,
-  ): VideoVisionModelOption | null {
-    return this.pickFallback(
-      VIDEO_VISION_FALLBACK_MODEL_IDS,
-      filterVideoVisionModels(null, user, availability).filter(
-        this.isVideoVisionRoute,
-      ),
-      failedId,
-    );
-  }
-
-  /** Second-chance audio vision model after `failedId` refused or failed. */
-  static resolveAudioVisionFallback(
+  /**
+   * Names of the other models that can describe this modality, least
+   * filtered first, for the message after `failedId` refused or failed.
+   */
+  static alternativeVisionModelNames(
+    modality: Modality,
     failedId: string,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
-  ): AudioVisionModelOption | null {
-    return this.pickFallback(
-      AUDIO_VISION_FALLBACK_MODEL_IDS,
-      filterAudioVisionModels(null, user, availability),
-      failedId,
-    );
+  ): string {
+    const pool: readonly (
+      | ImageVisionModelOption
+      | VideoVisionModelOption
+      | AudioVisionModelOption
+    )[] =
+      modality === "video"
+        ? filterVideoVisionModels(null, user, availability).filter(
+            this.isVideoVisionRoute,
+          )
+        : modality === "audio"
+          ? filterAudioVisionModels(null, user, availability)
+          : filterImageVisionModels(null, user, availability).filter(
+              this.isVisionRoute,
+            );
+    return alternativeModels(pool, failedId)
+      .map((model) => model.name)
+      .join(", ");
   }
 
   /** Resolve image vision model: favorite → skill variant → system default */
@@ -652,7 +671,13 @@ export class ModalityResolver {
           null,
         user,
         availability,
-      ) ?? this.resolveImageVisionFallback(null, user, availability)
+      ) ??
+      this.servableDefault(
+        IMAGE_VISION_SERVABLE_DEFAULT_IDS,
+        filterImageVisionModels(null, user, availability).filter(
+          this.isVisionRoute,
+        ),
+      )
     );
   }
 
@@ -673,7 +698,13 @@ export class ModalityResolver {
           ) ?? null,
         user,
         availability,
-      ) ?? this.resolveVideoVisionFallback(null, user, availability)
+      ) ??
+      this.servableDefault(
+        VIDEO_VISION_SERVABLE_DEFAULT_IDS,
+        filterVideoVisionModels(null, user, availability).filter(
+          this.isVideoVisionRoute,
+        ),
+      )
     );
   }
 

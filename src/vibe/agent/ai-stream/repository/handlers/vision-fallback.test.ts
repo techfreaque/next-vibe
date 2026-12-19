@@ -1,132 +1,79 @@
 import { describe, expect, test } from "bun:test";
 
+import { ContentLevel } from "../../../skills/enum";
 import {
-  IMAGE_VISION_FALLBACK_MODEL_IDS,
-  VIDEO_VISION_FALLBACK_MODEL_IDS,
-} from "../../constants";
-import {
-  ImageVisionModelId,
-  imageVisionModelOptions,
-  VideoVisionModelId,
-  videoVisionModelOptions,
-} from "../../vision-models";
-import {
-  IMAGE_CONTENT_REFUSAL_FALLBACK_IDS,
+  alternativeModels,
   maxBridgeModels,
-  modelFamily,
-  pickBridgeFallback,
-  VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
+  pickSameModelRoute,
 } from "./vision-fallback";
 
-function videoModel(id: VideoVisionModelId): (typeof videoVisionModelOptions)[number] {
-  const model = videoVisionModelOptions.find((m) => m.id === id);
-  if (!model) {
-    throw new Error(`fixture model ${id} missing`);
-  }
-  return model;
-}
+const qwenOpenRouter = {
+  id: "qwen-3.8-flash",
+  apiProvider: "openrouter",
+  providerModel: "qwen/qwen3.8-flash",
+};
+const qwenOther = {
+  id: "qwen-3.8-flash",
+  apiProvider: "unbottled",
+  providerModel: "qwen-3.8-flash",
+};
+const mimo = {
+  id: "mimo-v2.6-flash",
+  apiProvider: "nano-gpt",
+  providerModel: "xiaomi/mimo-v2.6-flash",
+};
 
-describe("pickBridgeFallback", () => {
-  test("a Gemini video refusal skips Gemini and the Alibaba-inspected Qwen", () => {
-    const refusedModel = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const next = pickBridgeFallback({
-      pool: videoVisionModelOptions,
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [refusedModel],
-      refused: [refusedModel],
-      failureClass: "content-refusal",
-    });
-    expect(next).not.toBeNull();
-    expect(modelFamily(next?.id ?? "")).not.toBe("gemini");
-    expect(modelFamily(next?.id ?? "")).not.toBe("qwen");
-    // Prod 2026-12-07 (kz4O5L): MiMo refused an explicit video, GLM described it.
-    expect(next?.id).toBe(VideoVisionModelId.GLM_5_3_FLASH);
-  });
-
-  test("the third model after two refusals is still outside both refusing families", () => {
-    const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const glm = videoModel(VideoVisionModelId.GLM_5_3_FLASH);
-    const next = pickBridgeFallback({
-      pool: videoVisionModelOptions,
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [gemini, glm],
-      refused: [gemini, glm],
-      failureClass: "content-refusal",
-    });
-    expect(next?.id).toBe(VideoVisionModelId.MIMO_V2_6_FLASH);
-  });
-
-  test("the fourth model after three refusals reaches Qwen", () => {
-    const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const glm = videoModel(VideoVisionModelId.GLM_5_3_FLASH);
-    const mimo = videoModel(VideoVisionModelId.MIMO_V2_6_FLASH);
-    const next = pickBridgeFallback({
-      pool: videoVisionModelOptions,
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [gemini, glm, mimo],
-      refused: [gemini, glm, mimo],
-      failureClass: "content-refusal",
-    });
-    expect(next?.id).toBe(VideoVisionModelId.QWEN_3_8_FLASH);
-  });
-
-  test("a provider error keeps the base priority order", () => {
-    const failed = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const next = pickBridgeFallback({
-      pool: videoVisionModelOptions,
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [failed],
-      refused: [],
-      failureClass: "provider-error",
-    });
-    expect(next?.id).toBe(VIDEO_VISION_FALLBACK_MODEL_IDS[0]);
-  });
-
-  test("an image refusal goes to an uncensored model of another family", () => {
-    const refusedModel = imageVisionModelOptions.find(
-      (m) => m.id === ImageVisionModelId.GEMINI_3_5_FLASH_LITE,
-    );
-    expect(refusedModel).toBeDefined();
-    if (!refusedModel) {
-      return;
-    }
-    const next = pickBridgeFallback({
-      pool: imageVisionModelOptions,
-      priority: IMAGE_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: IMAGE_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [refusedModel],
-      refused: [refusedModel],
-      failureClass: "content-refusal",
-    });
-    expect(next?.content).toBe(
-      imageVisionModelOptions.find(
-        (m) => m.id === ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
-      )?.content,
-    );
-    expect(modelFamily(next?.id ?? "")).not.toBe("gemini");
-  });
-
-  test("returns null when every candidate was tried", () => {
-    const pool = [videoModel(VideoVisionModelId.QWEN_3_8_FLASH)];
+describe("pickSameModelRoute", () => {
+  test("a refused model with no other host gets no second model (prod 7aY2RLu4oXcmCSZ9)", () => {
     expect(
-      pickBridgeFallback({
-        pool,
-        priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-        contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-        tried: pool,
-        refused: [],
-        failureClass: "provider-error",
+      pickSameModelRoute({
+        modelId: qwenOpenRouter.id,
+        routes: [qwenOpenRouter, mimo],
+        tried: [qwenOpenRouter],
+      }),
+    ).toBeNull();
+  });
+
+  test("another host of the same model is the only second attempt", () => {
+    expect(
+      pickSameModelRoute({
+        modelId: qwenOpenRouter.id,
+        routes: [mimo, qwenOpenRouter, qwenOther],
+        tried: [qwenOpenRouter],
+      }),
+    ).toBe(qwenOther);
+  });
+
+  test("returns null when every route of the model was tried", () => {
+    expect(
+      pickSameModelRoute({
+        modelId: qwenOpenRouter.id,
+        routes: [qwenOpenRouter, qwenOther],
+        tried: [qwenOpenRouter, qwenOther],
       }),
     ).toBeNull();
   });
 });
 
+describe("alternativeModels", () => {
+  test("lists other models once, least filtered first, without the failed one", () => {
+    const pool = [
+      { id: "gemini", content: ContentLevel.MAINSTREAM },
+      { id: "qwen", content: ContentLevel.OPEN },
+      { id: "glm-unc", content: ContentLevel.UNCENSORED },
+      { id: "glm-unc", content: ContentLevel.UNCENSORED },
+      { id: "mimo", content: ContentLevel.OPEN },
+    ];
+    expect(alternativeModels(pool, "qwen").map((m) => m.id)).toEqual([
+      "glm-unc",
+      "mimo",
+      "gemini",
+    ]);
+  });
+});
+
 describe("maxBridgeModels", () => {
-  test("content-refusal chains try the primary plus all three fallback models", () => {
+  test("content-refusal chains may try more hosts than provider outages", () => {
     expect(maxBridgeModels(["provider-error"])).toBe(2);
     expect(maxBridgeModels(["provider-error", "content-refusal"])).toBe(3);
     expect(maxBridgeModels(["content-refusal"])).toBe(4);

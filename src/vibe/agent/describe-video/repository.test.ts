@@ -23,8 +23,10 @@ import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver
 import {
   ImageVisionModelId,
   imageVisionModelOptions,
+  VideoVisionModelId,
   videoVisionModelOptions,
 } from "../ai-stream/vision-models";
+import * as visionModels from "../ai-stream/vision-models";
 import * as fixtureDownload from "../shared/fixture-download";
 import { scopedTranslation } from "./i18n";
 import { DescribeVideoRepository } from "./repository";
@@ -188,21 +190,25 @@ it("samples frames in the middle of evenly spaced segments", () => {
   expect(frameTimestamps(4, 2)).toEqual([1, 3]);
 });
 
-it("describes a clip from still frames with an uncensored image model when the video models refuse (prod Gq0FSzaO2QXSvLfs)", async () => {
+/**
+ * describe_video against a mocked NanoGPT transport: the first call answers
+ * `firstResponse`, later calls describe the clip.
+ */
+async function describeClip(firstResponse: () => Response) {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(locale);
-  const videoModel = videoVisionModelOptions[0];
+  const videoModel = videoVisionModelOptions.find(
+    (option) => option.id === VideoVisionModelId.QWEN_3_8_FLASH,
+  );
   const imageModel = imageVisionModelOptions.find(
-    (option) => option.id === ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
+    (option) => option.id === ImageVisionModelId.QWEN_3_8_FLASH,
   );
   if (!videoModel || !imageModel) {
-    expect(videoModel).toBeDefined();
-    expect(imageModel).toBeDefined();
-    return;
+    throw new Error("fixture models missing");
   }
   spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
     hasSystem: false,
@@ -211,10 +217,11 @@ it("describes a clip from still frames with an uncensored image model when the v
   spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
     videoModel,
   );
-  spyOn(ModalityResolver, "resolveVideoVisionFallback").mockReturnValue(null);
-  spyOn(ModalityResolver, "resolveImageVisionFallback").mockImplementation(
-    (failedId) => (failedId === null ? imageModel : null),
-  );
+  // No second host of the model: the chain ends on the picked model.
+  spyOn(ModalityResolver, "nextSameModelRoute").mockReturnValue(null);
+  spyOn(visionModels, "filterImageVisionModels").mockReturnValue([
+    imageModel,
+  ]);
   spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
   const deduct = spyOn(
     CreditRepository,
@@ -234,12 +241,16 @@ it("describes a clip from still frames with an uncensored image model when the v
   const bodies: string[] = [];
   const send = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
     bodies.push(String(init?.body));
-    const content =
-      bodies.length === 1
-        ? "I'm sorry, but I can't help with that."
-        : "A colour test pattern with a moving counter.";
+    if (bodies.length === 1) {
+      return firstResponse();
+    }
     return Response.json({
-      choices: [{ message: { content }, finish_reason: "stop" }],
+      choices: [
+        {
+          message: { content: "A colour test pattern with a moving counter." },
+          finish_reason: "stop",
+        },
+      ],
       usage: {
         prompt_tokens: 10,
         completion_tokens: 8,
@@ -280,9 +291,42 @@ it("describes a clip from still frames with an uncensored image model when the v
     undefined,
     rootlessToolExecutionContext(),
   );
+  return { result, send, bodies, deduct, info, warn, error, videoModel };
+}
+
+it("a refused clip names the refusing model and never goes to another model (prod 7aY2RLu4oXcmCSZ9)", async () => {
+  const { result, send, deduct, videoModel } = await describeClip(() =>
+    Response.json({
+      choices: [
+        {
+          message: { content: "I'm sorry, but I can't help with that." },
+          finish_reason: "stop",
+        },
+      ],
+      usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+    }),
+  );
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toContain(videoModel.name);
+    expect(result.message).toContain("refused to describe this video");
+  }
+  // One call to the picked model: no frames, no other model.
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(deduct).not.toHaveBeenCalled();
+});
+
+it("a clip the video model fails on is described from still frames by the same model", async () => {
+  const { result, send, bodies, deduct, info, warn, error } =
+    await describeClip(() =>
+      Response.json(
+        { error: { message: "video decode failed", type: "invalid_request" } },
+        { status: 400 },
+      ),
+    );
   expect(result).toMatchObject({
     success: true,
-    data: { model: imageModel.id },
+    data: { model: VideoVisionModelId.QWEN_3_8_FLASH },
   });
   if (result.success) {
     expect(result.data.text).toContain(
@@ -297,8 +341,11 @@ it("describes a clip from still frames with an uncensored image model when the v
     VIDEO_FRAME_COUNT,
   );
   expect(bodies[1]).toContain("still frames from one 4.0-second video");
-  // The user got a description: no terminal error row.
-  expect(error).not.toHaveBeenCalled();
+  // The provider's 400 keeps its own error row; the user got a description,
+  // so there is no terminal describe row.
+  expect(error.mock.calls.map(([message]) => message)).toEqual([
+    "[NanoGPT] API Error",
+  ]);
   expect(warn).toHaveBeenCalledWith(
     "[DescribeVideo] Vision models gave no description, trying still frames",
     expect.objectContaining({ reason: expect.any(String) }),
@@ -306,11 +353,11 @@ it("describes a clip from still frames with an uncensored image model when the v
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
     expect.objectContaining({
-      imageModelId: imageModel.id,
+      imageModelId: ImageVisionModelId.QWEN_3_8_FLASH,
       frameCount: VIDEO_FRAME_COUNT,
     }),
   );
   // Only the call that produced the description is billed.
   expect(deduct).toHaveBeenCalledTimes(1);
-  expect(deduct.mock.calls[0]?.[2]).toBe(imageModel.id);
+  expect(deduct.mock.calls[0]?.[2]).toBe(ImageVisionModelId.QWEN_3_8_FLASH);
 });

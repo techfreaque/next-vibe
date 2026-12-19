@@ -69,6 +69,8 @@ export const translations = {
       },
       noVisionModel: "No audio model is set up for this account",
       descriptionFailed: "The audio could not be described: {{error}}",
+      contentRefused:
+        "{{model}} refused to describe this audio. Models that can describe it: {{models}}. Pick one as your audio model and try again.",
       insufficientCredits:
         "Not enough credits. Balance: {{balance}}, needed: {{minimum}}",
       balanceCheckFailed: "Your credit balance could not be checked",

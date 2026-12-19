@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
       conflict: { title: "Konflikt", description: "Wystąpił konflikt" },
       noVisionModel: "Brak skonfigurowanego modelu wizji wideo",
       descriptionFailed: "Nie udało się opisać wideo: {{error}}",
+      contentRefused:
+        "{{model}} odmówił opisania tego wideo. Te modele mogą je opisać: {{models}}. Wybierz jeden z nich jako model wideo i spróbuj ponownie.",
       insufficientCredits:
         "Niewystarczające kredyty. Saldo: {{balance}}, wymagane: {{minimum}}",
       balanceCheckFailed: "Nie udało się sprawdzić salda",

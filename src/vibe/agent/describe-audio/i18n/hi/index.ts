@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "इस अकाउंट के लिए कोई ऑडियो मॉडल सेट नहीं है",
       descriptionFailed: "ऑडियो का ब्योरा नहीं बन पाया: {{error}}",
+      contentRefused:
+        "{{model}} ने इस ऑडियो का विवरण देने से मना कर दिया। ये मॉडल इसका विवरण दे सकते हैं: {{models}}। इनमें से एक को ऑडियो मॉडल चुनें और फिर से कोशिश करें।",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, चाहिए: {{minimum}}",
       balanceCheckFailed: "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका",
       creditsFailed: "क्रेडिट काटे नहीं जा सके",

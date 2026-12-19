@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Nenhum modelo de visão para imagens está configurado",
       descriptionFailed:
         "Não foi possível descrever a imagem. Detalhes: {{error}}",
+      contentRefused:
+        "{{model}} se recusou a descrever esta imagem. Estes modelos conseguem descrevê-la: {{models}}. Escolha um como modelo de imagem e tente de novo.",
       insufficientCredits:
         "Créditos insuficientes. Saldo: {{balance}}. Mínimo necessário: {{minimum}}.",
       balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",

@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "Belum ada model AI visi untuk video yang dikonfigurasi",
       descriptionFailed: "Gagal menjelaskan video: {{error}}",
+      contentRefused:
+        "{{model}} menolak mendeskripsikan video ini. Model berikut bisa mendeskripsikannya: {{models}}. Pilih salah satunya sebagai model video, lalu coba lagi.",
       insufficientCredits:
         "Kredit tidak cukup. Saldo: {{balance}}, diperlukan: {{minimum}}",
       balanceCheckFailed: "Gagal memeriksa saldo kredit",

@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Nenhum modelo de visão para vídeos está configurado",
       descriptionFailed:
         "Não foi possível descrever o vídeo. Detalhes: {{error}}",
+      contentRefused:
+        "{{model}} se recusou a descrever este vídeo. Estes modelos conseguem descrevê-lo: {{models}}. Escolha um como modelo de vídeo e tente de novo.",
       insufficientCredits:
         "Créditos insuficientes. Saldo: {{balance}}. Mínimo necessário: {{minimum}}.",
       balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",

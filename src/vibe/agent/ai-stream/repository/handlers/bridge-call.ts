@@ -57,18 +57,11 @@ import {
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../../shared/retry-after";
-import { ContentLevel } from "../../../skills/enum";
 import {
   SpeechToTextRepository,
   type SttTranscription,
 } from "../../../speech-to-text/repository";
 import { isOwnerMetered } from "../../../usage-meter/policy";
-import {
-  AUDIO_VISION_FALLBACK_MODEL_IDS,
-  DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-  IMAGE_VISION_FALLBACK_MODEL_IDS,
-  VIDEO_VISION_FALLBACK_MODEL_IDS,
-} from "../../constants";
 import type { ChatModelId } from "../../models";
 import {
   type OpenUncensoredCharge,
@@ -83,13 +76,9 @@ import {
 import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   type AudioVisionModelId,
-  filterAudioVisionModels,
   filterImageVisionModels,
-  filterVideoVisionModels,
-  getBestVideoVisionModel,
   type ImageVisionModelId,
   VideoVisionModelId,
-  type VideoVisionModelOption,
 } from "../../vision-models";
 import {
   attachmentIdOfPart,
@@ -120,14 +109,7 @@ import {
   type BridgeTextSource,
   recordBridgeTextSource,
 } from "./bridge-provider-time";
-import {
-  AUDIO_CONTENT_REFUSAL_FALLBACK_IDS,
-  type BridgeFailureClass,
-  IMAGE_CONTENT_REFUSAL_FALLBACK_IDS,
-  maxBridgeModels,
-  pickBridgeFallback,
-  VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-} from "./vision-fallback";
+import { type BridgeFailureClass, maxBridgeModels } from "./vision-fallback";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
 const BRIDGE_PROMPTS = {
@@ -1088,34 +1070,12 @@ type BridgeFallbackResolver = (
   state: BridgeFallbackState,
 ) => BridgeModelOption | null;
 
-/** Refusal-aware fallback resolver for one modality's vision pool. */
 /**
- * Video bridge model for one turn. A chat on an uncensored model whose video
- * bridge is the mainstream system default starts on the least filtered video
- * model instead: prod 2026-12-07 (kz4O5L) Gemini 3.5 Flash Lite refused an
- * explicit video, MiMo refused it after 12.6 s, and the user waited 33 s
- * before GLM 5.3 Flash described it. A favorite or skill that picked another
- * model keeps it. The default is often stored as a favorite/skill value, so
- * the system default counts as "not chosen" wherever it comes from.
+ * Video bridge model for one turn: the picked (or default) video vision
+ * model. A route held after a stall goes to another route of the SAME model
+ * when one is servable; it is never swapped for another model (Max
+ * 2026-12-18).
  */
-function preferUnstalledPool<T extends BridgeModelOption>(
-  pool: readonly T[],
-): readonly T[] {
-  const unstalled = pool.filter((candidate) => !isRouteStalled(candidate));
-  return unstalled.length > 0 ? unstalled : pool;
-}
-
-function videoBridgePool(
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): readonly VideoVisionModelOption[] {
-  return preferUnstalledPool(
-    filterVideoVisionModels(null, user, availability).filter(
-      ModalityResolver.isVideoVisionRoute,
-    ),
-  );
-}
-
 export function resolveVideoBridgeModel(
   bridgeContext: BridgeContext,
   user: JwtPayloadType,
@@ -1126,79 +1086,59 @@ export function resolveVideoBridgeModel(
     user,
     availability,
   );
-  if (!resolved) {
-    return resolved;
-  }
-  if (isRouteStalled(resolved)) {
-    return (
-      pickBridgeFallback({
-        pool: videoBridgePool(user, availability),
-        priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-        contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-        tried: [resolved],
-        refused: [],
-        failureClass: "provider-error",
-      }) ?? resolved
-    );
-  }
-  if (
-    bridgeContext.chatModelContent !== ContentLevel.UNCENSORED ||
-    resolved.content !== ContentLevel.MAINSTREAM ||
-    resolved.id !==
-      getBestVideoVisionModel(
-        DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-        user,
-        availability,
-      )?.id
-  ) {
+  if (!resolved || !isRouteStalled(resolved)) {
     return resolved;
   }
   return (
-    pickBridgeFallback({
-      pool: videoBridgePool(user, availability),
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [],
-      refused: [resolved],
-      failureClass: "content-refusal",
-    }) ?? resolved
+    ModalityResolver.nextSameModelRoute(
+      resolved,
+      [resolved],
+      user,
+      availability,
+      (route) =>
+        ModalityResolver.isVideoVisionRoute(route) && !isRouteStalled(route),
+    ) ?? resolved
   );
 }
 
-function bridgeFallbackResolver(
+/** Same-model routes and the refusal message inputs for one bridge. */
+interface BridgeRoutes {
+  /** Another route of the model in `tried[0]`; never another model. */
+  next: BridgeFallbackResolver;
+  /** Names of the other models that can describe this modality. */
+  alternatives: (failedId: string) => string;
+}
+
+function bridgeRoutes(
   modality: Modality,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-): BridgeFallbackResolver {
-  return (state) => {
-    if (modality === "video") {
-      return pickBridgeFallback({
-        pool: videoBridgePool(user, availability),
-        priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-        contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-        ...state,
-      });
-    }
-    if (modality === "audio") {
-      return pickBridgeFallback({
-        pool: preferUnstalledPool(
-          filterAudioVisionModels(null, user, availability),
-        ),
-        priority: AUDIO_VISION_FALLBACK_MODEL_IDS,
-        contentRefusalPriority: AUDIO_CONTENT_REFUSAL_FALLBACK_IDS,
-        ...state,
-      });
-    }
-    return pickBridgeFallback({
-      pool: preferUnstalledPool(
-        filterImageVisionModels(null, user, availability).filter(
-          ModalityResolver.isVisionRoute,
-        ),
+): BridgeRoutes {
+  const routeOk = (route: ModelOptionTokenBased): boolean =>
+    !isRouteStalled(route) &&
+    (modality === "video"
+      ? ModalityResolver.isVideoVisionRoute(route)
+      : modality === "audio" || ModalityResolver.isVisionRoute(route));
+  return {
+    next: ({ tried }) => {
+      const [requested] = tried;
+      return requested
+        ? ModalityResolver.nextSameModelRoute(
+            requested,
+            tried,
+            user,
+            availability,
+            routeOk,
+          )
+        : null;
+    },
+    alternatives: (failedId) =>
+      ModalityResolver.alternativeVisionModelNames(
+        modality,
+        failedId,
+        user,
+        availability,
       ),
-      priority: IMAGE_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: IMAGE_CONTENT_REFUSAL_FALLBACK_IDS,
-      ...state,
-    });
   };
 }
 
@@ -1216,9 +1156,9 @@ function attemptStages(attempts: readonly BridgeAttemptRecord[]): string[] {
 }
 
 /**
- * Run the bridge model chain: the resolved model first, then refusal-aware
- * fallbacks (see vision-fallback.ts) until one describes the media or the
- * chain is exhausted. Exactly ONE warn/error row per bridge that did not
+ * Run the bridge model chain: the resolved model first, then other routes
+ * of that SAME model (never another model, vision-fallback.ts) until one
+ * describes the media or no route is left. Exactly ONE warn/error row per bridge that did not
  * succeed on its first call (recovered, failed or aborted), carrying every
  * attempt. Returns the winning outcome and model, or a failure reason.
  */
@@ -1248,7 +1188,13 @@ export async function runBridgeChain(params: {
       model: BridgeModelOption;
       outcome: Extract<BridgeAttemptOutcome, { kind: "ok" }>;
     }
-  | { kind: "fail"; reason: string; walletRefused?: true }
+  | {
+      kind: "fail";
+      reason: string;
+      walletRefused?: true;
+      /** Every attempt was an explicit content-policy refusal. */
+      contentRefused?: true;
+    }
   | { kind: "aborted" }
 > {
   const { model, resolveFallback, bridgeType, modality, logger, errorLabel } =
@@ -1493,6 +1439,9 @@ export async function runBridgeChain(params: {
     kind: "fail",
     reason: reasons.join("; "),
     ...(walletRefused ? { walletRefused: true as const } : {}),
+    ...(allExplicitContentRefusals && !walletRefused
+      ? { contentRefused: true as const }
+      : {}),
   };
 }
 
@@ -1503,7 +1452,8 @@ export async function runBridgeChain(params: {
  */
 async function runBridgeCall(params: {
   model: BridgeModelOption;
-  resolveFallback: BridgeFallbackResolver;
+  /** Same-model routes only: the picked model is never swapped. */
+  routes: BridgeRoutes;
   toolExecutionContext: ToolExecutionContext;
   contentPart: ImagePart | FilePart;
   promptText: string;
@@ -1586,7 +1536,7 @@ async function runBridgeCall(params: {
   try {
     const chain = await runBridgeChain({
       model,
-      resolveFallback: params.resolveFallback,
+      resolveFallback: params.routes.next,
       attempt: (candidate, attempts, overloadFallback) =>
         attemptBridgeModel({
           ...params,
@@ -1629,6 +1579,13 @@ async function runBridgeCall(params: {
       return null;
     }
     if (chain.kind === "fail") {
+      if (chain.contentRefused) {
+        // No other model is tried (Max 2026-12-18): the chat model tells the
+        // user which model refused and which ones can take this media.
+        return bridgeFail(
+          `${model.name} refused this ${modality} under its provider's content policy (${chain.reason}). It is not replaced by another model. Models that can describe ${modality}: ${params.routes.alternatives(model.id) || "none available"}. The user can pick one of them as the ${modality} vision model in the favorite settings and send the ${modality} again`,
+        );
+      }
       if (
         params.onChainFailed &&
         !chain.walletRefused &&
@@ -1732,19 +1689,23 @@ type RunBridgeCallParams = Parameters<typeof runBridgeCall>[0];
 
 const VIDEO_FRAMES_LABEL = "still frames";
 
+/** Compares a role-pool id with another pool's id (different enums). */
+function sameModelId(a: string, b: string): boolean {
+  return a === b;
+}
+
 /**
- * A video the video bridge models gave no description for, described from
- * evenly spaced still frames by the image vision chain (uncensored routes
- * first). Every video route is a mainstream model behind provider moderation
- * (prod 2026-12-18 Gq0FSzaO2QXSvLfs, same chain as the describe_video tool).
- * The text says it came from frames, so the chat model never claims to have
- * seen motion or heard audio.
+ * A video the video model failed on (not a content refusal), described from
+ * evenly spaced still frames by the SAME model (same chain as the
+ * describe_video tool). Frames never go to another model (Max 2026-12-18);
+ * a model that takes no images gets no frames. The text says it came from
+ * frames, so the chat model never claims to have seen motion or heard audio.
  */
 async function bridgeVideoFromFrames(
   params: Omit<
     RunBridgeCallParams,
     | "model"
-    | "resolveFallback"
+    | "routes"
     | "contentPart"
     | "contentParts"
     | "promptText"
@@ -1754,23 +1715,31 @@ async function bridgeVideoFromFrames(
   > & {
     videoData: FilePart["data"];
     videoReason: string;
+    /** The video model: frames go to this same model, never another one. */
+    videoModelId: string;
     availability: AgentEnvAvailability;
   },
 ): Promise<BridgeCallResult> {
-  const { videoData, videoReason, availability, logger, user, ...call } =
-    params;
-  const imageModel = ModalityResolver.resolveImageVisionFallback(
-    null,
-    user,
+  const {
+    videoData,
+    videoReason,
+    videoModelId,
     availability,
-  );
+    logger,
+    user,
+    ...call
+  } = params;
+  const imageModel =
+    filterImageVisionModels(null, user, availability)
+      .filter(ModalityResolver.isVisionRoute)
+      .find((candidate) => sameModelId(candidate.id, videoModelId)) ?? null;
   const videoBytes = imageModel ? await mediaAttachmentBytes(videoData) : null;
   const frames = videoBytes
     ? await extractVideoFrames(videoBytes, logger)
     : null;
   if (!imageModel || !frames?.ok) {
     const framesReason = !imageModel
-      ? "no image vision model available"
+      ? `${videoModelId} takes no still images`
       : !videoBytes
         ? "video bytes unavailable"
         : `frames unavailable (${frames && !frames.ok ? frames.reason : "unknown"})`;
@@ -1796,7 +1765,10 @@ async function bridgeVideoFromFrames(
     logger,
     user,
     model: imageModel,
-    resolveFallback: bridgeFallbackResolver("image", user, availability),
+    routes: {
+      next: bridgeRoutes("image", user, availability).next,
+      alternatives: bridgeRoutes("video", user, availability).alternatives,
+    },
     contentPart: firstFrame,
     contentParts: frameParts,
     promptText: videoFramesBridgePrompt(frames.frames, frames.durationSeconds),
@@ -2208,7 +2180,7 @@ export class BridgeCall {
 
     return runBridgeCall({
       model: visionModel,
-      resolveFallback: bridgeFallbackResolver("image", user, availability),
+      routes: bridgeRoutes("image", user, availability),
       toolExecutionContext: params.toolExecutionContext,
       contentPart: {
         type: "file",
@@ -2287,7 +2259,7 @@ export class BridgeCall {
 
       return runBridgeCall({
         model: audioVisionModel,
-        resolveFallback: bridgeFallbackResolver("audio", user, availability),
+        routes: bridgeRoutes("audio", user, availability),
         toolExecutionContext: params.toolExecutionContext,
         contentPart: fileData,
         promptText: BRIDGE_PROMPTS.audio,
@@ -2469,7 +2441,7 @@ export class BridgeCall {
     const videoData = fileData.data;
     return runBridgeCall({
       model: videoVisionModel,
-      resolveFallback: bridgeFallbackResolver("video", user, availability),
+      routes: bridgeRoutes("video", user, availability),
       toolExecutionContext: params.toolExecutionContext,
       contentPart: fileData,
       promptText: BRIDGE_PROMPTS.video,
@@ -2489,6 +2461,7 @@ export class BridgeCall {
           bridgeVideoFromFrames({
             videoData,
             videoReason,
+            videoModelId: videoVisionModel.id,
             availability,
             toolExecutionContext: params.toolExecutionContext,
             abortSignal: params.abortSignal,
@@ -2627,15 +2600,9 @@ export class BridgeCall {
       });
     }
 
-    const resolveFallback = bridgeFallbackResolver(
-      modality,
-      user,
-      availability,
-    );
-
     return runBridgeCall({
       model: visionModel,
-      resolveFallback,
+      routes: bridgeRoutes(modality, user, availability),
       toolExecutionContext: params.toolExecutionContext,
       contentPart: contentParts,
       promptText,
@@ -2658,6 +2625,7 @@ export class BridgeCall {
                 bridgeVideoFromFrames({
                   videoData: mediaData,
                   videoReason,
+                  videoModelId: visionModel.id,
                   availability,
                   toolExecutionContext: params.toolExecutionContext,
                   abortSignal,

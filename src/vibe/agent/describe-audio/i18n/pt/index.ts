@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel: "Nenhum modelo de áudio está configurado para esta conta",
       descriptionFailed: "Não foi possível descrever o áudio: {{error}}",
+      contentRefused:
+        "{{model}} se recusou a descrever este áudio. Estes modelos conseguem descrevê-lo: {{models}}. Escolha um como modelo de áudio e tente de novo.",
       insufficientCredits:
         "Créditos insuficientes. Saldo: {{balance}}, necessário: {{minimum}}",
       balanceCheckFailed: "Não foi possível verificar seu saldo de créditos",
