@@ -1419,8 +1419,10 @@ it("validates a discovered tool before showing its confirmation", async () => {
   expect(rejected?.error?.errorType.errorKey).toBe(
     "errorTypes.validation_error",
   );
+  // A model's subject text is mapped by contact-form's requestDefaults
+  // (aa83ac0fe5); the guest's missing name still stops the call.
   expect(rejected?.error?.message).toContain("name");
-  expect(rejected?.error?.message).toContain("subject");
+  expect(rejected?.error?.message).not.toContain("subject");
   expect(stored.mock.calls[1]?.[0].toolCall.waitingForConfirmation).toBe(true);
 });
 
@@ -1498,6 +1500,36 @@ it.each([
     });
   },
 );
+
+it("unwraps a discovered tool's fields sent inside input", async () => {
+  // Prod 2026-12-19 5qqvW1nQ: qwen4 sent cortex-list { input: { path } }
+  // to a tool it was not offered and read "Unknown key 'input'".
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    success({ result: { items: [] } }),
+  );
+  const part = {
+    type: "tool-error" as const,
+    toolName: "cortex-list",
+    toolCallId: "fixture-list",
+  };
+  await onToolError(loop, part, {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: {
+        toolCallId: part.toolCallId,
+        toolName: part.toolName,
+        args: { input: { path: "/documents" } },
+      },
+    },
+  });
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
+    toolName: "cortex-list",
+    input: { path: "/documents" },
+  });
+});
 
 it("gives a discovered tool call its own call identity", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });

@@ -1649,6 +1649,26 @@ function normalizeDiscoveredImageInput(
   return { ...input, ...direct };
 }
 
+/**
+ * A discovered (not offered) tool's arguments get the repairs an execute-tool
+ * envelope gets: qwen4 sent cortex-list { input: { path } } (prod 2026-12-19
+ * 5qqvW1nQ) and read "Unknown key 'input'", because this path skipped the
+ * normalization the offered and wrapped paths share.
+ */
+function normalizeDiscoveredInput(
+  toolName: string,
+  args: Record<string, WidgetData>,
+): Record<string, WidgetData> {
+  const enveloped = normalizeExecuteToolArgs({ toolName, input: args });
+  const input = enveloped["input"];
+  return enveloped["toolName"] === toolName &&
+    enveloped["instanceId"] === undefined &&
+    enveloped["callbackMode"] === undefined &&
+    isPlainRecord(input)
+    ? input
+    : args;
+}
+
 async function discoveredToolInputError(
   state: StreamLoopState,
   toolName: string,
@@ -1724,7 +1744,10 @@ async function executeFallbackTool(
     const wrapper = toolName === EXECUTE_TOOL_ALIAS;
     const inputArgs = wrapper
       ? normalizeExecuteToolArgs(rawArgs)
-      : normalizeDiscoveredImageInput(toolName, targetArgs);
+      : normalizeDiscoveredInput(
+          toolName,
+          normalizeDiscoveredImageInput(toolName, targetArgs),
+        );
     const inputError = await discoveredToolInputError(
       state,
       toolName,
