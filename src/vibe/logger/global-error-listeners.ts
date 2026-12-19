@@ -128,6 +128,7 @@ import {
   transferredResourceAfter,
   urlExtension,
 } from "./resource-diagnostics";
+import { installPageMediaObservers } from "./stale-build";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 declare global {
@@ -5207,6 +5208,9 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   }
   observeRecentResourceTimings();
   installReactReentryEvidence();
+  // Every audio/video player and microphone from the first moment, so a
+  // stale tab never reloads under one (stale-build.ts / page-busy.ts).
+  installPageMediaObservers();
   const current = (): EndpointLogger =>
     globalThis.__vibeGlobalErrorListeners ?? logger;
   addWindowListener(

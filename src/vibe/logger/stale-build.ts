@@ -59,8 +59,12 @@ let checkTimer: ReturnType<typeof setInterval> | null = null;
 let listening = false;
 let mediaProbes = false;
 
-/** Media players and microphones are observed from the first server answer. */
-function observePageMedia(): void {
+/**
+ * Starts watching media players and microphones for page-busy.ts. Called at
+ * client boot (installGlobalErrorListeners), so a player started before any
+ * server answer is seen too; idempotent.
+ */
+export function installPageMediaObservers(): void {
   if (mediaProbes || typeof document === "undefined") {
     return;
   }
@@ -110,7 +114,7 @@ export function noteServerBuild(
   if (showPrompt) {
     prompt = showPrompt;
   }
-  observePageMedia();
+  installPageMediaObservers();
   const serverBuild = readPageBuildId(serverBuildId ?? null);
   const pageBuild = readPageBuildId(currentBuildId());
   if (serverBuild === null || pageBuild === null) {
