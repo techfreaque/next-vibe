@@ -149,6 +149,15 @@ const queuedSettingsSchema = z.object({
     .custom<FavoriteConfig>((v) => typeof v === "object" && v !== null)
     .nullable(),
   timezone: z.string(),
+  recording: tolerant(
+    z.object({
+      id: z.string(),
+      filename: z.string(),
+      mimeType: z.string(),
+      size: z.number(),
+      language: z.string().optional(),
+    }),
+  ),
 });
 
 export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({

@@ -396,7 +396,24 @@ export type MessageMetadata = {
     voiceMode: { enabled: boolean; language?: string };
     favoriteConfig: FavoriteConfig | null;
     timezone: string;
+    /**
+     * A voice recording sent while a reply was running: kept in the thread's
+     * storage and transcribed by the dequeued run's own setup, with the real
+     * favorite and billing context. Never part of the message's attachments.
+     */
+    recording?: QueuedRecording;
   };
+};
+
+/** Voice recording of a queued send, stored until the queue processor runs it. */
+// A type alias, not an interface: message metadata must stay assignable to
+// the JSON-shaped WidgetData records (interfaces carry no index signature).
+export type QueuedRecording = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  language?: string;
 };
 
 /**

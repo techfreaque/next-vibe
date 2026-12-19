@@ -26,12 +26,14 @@ import {
   chatMessages,
   chatThreads,
   type MessageMetadata,
+  type QueuedRecording,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { canGuestPostInThread } from "../../../chat/permissions/permissions";
 import { parseSkillId } from "../../../chat/slugify";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { sttLanguageSchema } from "../../../shared/speech-language";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { persistBackgroundQueuedMessage } from "../../run/scheduling/queue";
@@ -47,8 +49,169 @@ import {
   steerNativeChat,
 } from "../core/native-chat-lifecycle/steer";
 import { QueueRegistry } from "../core/stream";
+import { FileAttachmentHandler } from "../handlers/attachments";
+import type { StoredAttachment } from "./attachment-upload";
 import { getQueueAction } from "./queue-action";
 import { releaseQueuedRows } from "./queue-release";
+import { resolveStoredAttachments } from "./stored-attachments";
+
+/**
+ * Store the files of a send that waits in the queue, so the queued row carries
+ * the whole send: attachments go to the thread's storage and onto the row,
+ * a voice recording goes to storage for the dequeued run's own setup to
+ * transcribe (with the favorite's STT model and the run's billing). Before,
+ * the queue stored the text only: an image sent mid-reply was lost without an
+ * error and a recording was refused (prod 2026-12-19).
+ */
+async function storeQueuedSendFiles(params: {
+  data: AiStreamPostRequestOutput;
+  userId: string | undefined;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  t: AiStreamT;
+}): Promise<
+  ResponseType<{
+    attachments: StoredAttachment[];
+    recording: QueuedRecording | undefined;
+  }>
+> {
+  const { data, userId, user, logger, t } = params;
+  const threadId = data.threadId;
+  const userMessageId = data.userMessageId;
+  if (!threadId || !userMessageId) {
+    return success({ attachments: [], recording: undefined });
+  }
+  const attachments: StoredAttachment[] = [];
+  const files = data.attachments ?? [];
+  if (files.length > 0) {
+    const uploaded = await FileAttachmentHandler.processFileAttachments({
+      attachments: files,
+      threadId,
+      userMessageId,
+      userId,
+      logger,
+      t,
+    });
+    if (!uploaded.success) {
+      return uploaded;
+    }
+    uploaded.data.forEach((stored, index) => {
+      const audioMode = stored.mimeType.startsWith("audio/")
+        ? data.attachmentAudioModes?.[index]
+        : undefined;
+      attachments.push({ ...stored, ...(audioMode && { audioMode }) });
+    });
+  }
+  if (data.storedAttachments && data.storedAttachments.length > 0) {
+    const resolved = await resolveStoredAttachments({
+      storedAttachments: data.storedAttachments,
+      threadId,
+      user,
+      logger,
+      t,
+    });
+    if (!resolved.success) {
+      return resolved;
+    }
+    attachments.push(...resolved.data);
+  }
+  let recording: QueuedRecording | undefined;
+  const recordingFile = data.audioInput?.file;
+  if (recordingFile) {
+    const uploaded = await FileAttachmentHandler.processFileAttachments({
+      attachments: [recordingFile],
+      threadId,
+      userMessageId,
+      userId,
+      logger,
+      t,
+    });
+    if (!uploaded.success) {
+      return uploaded;
+    }
+    const stored = uploaded.data[0];
+    if (stored) {
+      recording = {
+        id: stored.id,
+        filename: stored.filename,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        ...(data.audioInput?.language && {
+          language: data.audioInput.language,
+        }),
+      };
+    }
+  }
+  return success({ attachments, recording });
+}
+
+/** Whether another queued message of the thread carries files. */
+async function hasQueuedFiles(
+  threadId: string,
+  exceptMessageId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        sql`${chatMessages.id} <> ${exceptMessageId}`,
+        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+        sql`(jsonb_array_length(coalesce(${chatMessages.metadata}->'attachments', '[]'::jsonb)) > 0 or ${chatMessages.metadata}->'queuedSettings' ? 'recording')`,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * The audio input of a queued recording, read back from the thread's storage.
+ * Null (logged as an error) when the stored file is gone.
+ */
+export async function readQueuedRecording(params: {
+  recording: QueuedRecording;
+  threadId: string;
+  messageId: string;
+  logger: EndpointLogger;
+}): Promise<{
+  file: File;
+  language?: NonNullable<AiStreamPostRequestOutput["audioInput"]>["language"];
+} | null> {
+  const { recording, threadId, messageId, logger } = params;
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const bytes = await getStorageAdapter().readFileAsBase64(
+    recording.id,
+    threadId,
+  );
+  if (!bytes) {
+    logger.error("[Queue] Queued recording missing from storage", {
+      messageId,
+      threadId,
+      mimeType: recording.mimeType,
+      size: recording.size,
+    });
+    return null;
+  }
+  const file = new File([Buffer.from(bytes, "base64")], recording.filename, {
+    type: recording.mimeType,
+  });
+  const language = sttLanguageSchema.safeParse(recording.language).data;
+  return language ? { file, language } : { file };
+}
+
+/**
+ * Whether a queued row carries more than text. Such a send never joins the
+ * running turn mid-stream (that injection is text only); the queue processor
+ * starts its own run once the current one ends, so its files reach the model
+ * and its recording is transcribed.
+ */
+function carriesFiles(metadata: MessageMetadata | null | undefined): boolean {
+  return (
+    (metadata?.attachments?.length ?? 0) > 0 ||
+    metadata?.queuedSettings?.recording !== undefined
+  );
+}
 
 /**
  * Auto-queue branch: if the thread is already streaming, persist the user
@@ -144,10 +307,7 @@ export async function runAutoQueueBranch(params: {
     .from(chatThreads)
     .where(eq(chatThreads.id, data.threadId))
     .limit(1);
-  const action = getQueueAction(
-    threadRow?.streamingState,
-    !!data.audioInput?.file,
-  );
+  const action = getQueueAction(threadRow?.streamingState);
   const nativeText = data.content ?? "";
   let expectedNativeClaim: { ownerKey: string; runId: string } | undefined;
   if (
@@ -244,11 +404,15 @@ export async function runAutoQueueBranch(params: {
     });
   }
 
-  if (action === "busy" || (params.backgroundMain && data.audioInput?.file)) {
-    return fail({
-      message: t("outOfCredits.inFlight.title"),
-      errorType: ErrorResponseTypes.CONFLICT,
-    });
+  const queuedFiles = await storeQueuedSendFiles({
+    data,
+    userId,
+    user,
+    logger,
+    t,
+  });
+  if (!queuedFiles.success) {
+    return queuedFiles;
   }
 
   const authorName = userId
@@ -287,7 +451,13 @@ export async function runAutoQueueBranch(params: {
           })
         : null,
       timezone: data.timezone,
+      ...(queuedFiles.data.recording && {
+        recording: queuedFiles.data.recording,
+      }),
     },
+    ...(queuedFiles.data.attachments.length > 0 && {
+      attachments: queuedFiles.data.attachments,
+    }),
   };
   const response = success({
     success: true,
@@ -385,7 +555,15 @@ export async function runAutoQueueBranch(params: {
           role: ChatMessageRole.USER,
           content: data.content,
           parentId,
-          metadata: { isQueued: true },
+          metadata: {
+            isQueued: true,
+            // The files are stored: replaces the blob previews and ends
+            // the bubble's upload state (false overrides the cached true).
+            ...(extraMetadata.attachments && {
+              attachments: extraMetadata.attachments,
+              isUploadingAttachments: false,
+            }),
+          },
           authorName,
           authorId: userId ?? null,
         }),
@@ -395,7 +573,14 @@ export async function runAutoQueueBranch(params: {
 
   // Register in-memory so the running stream's prepareStep can inject this
   // message as the next user turn without ending and restarting the stream.
-  if (!params.backgroundMain && !expectedNativeClaim) {
+  // That injection is text only: a send with files waits for its own run,
+  // and a text send queued behind one waits too, so replies keep send order.
+  if (
+    !params.backgroundMain &&
+    !expectedNativeClaim &&
+    !carriesFiles(extraMetadata) &&
+    !(await hasQueuedFiles(data.threadId, data.userMessageId))
+  ) {
     QueueRegistry.push(data.threadId, {
       id: data.userMessageId,
       content: data.content,
@@ -582,6 +767,21 @@ export async function processNextQueuedMessage(
     // and updated DB — but we still proceed since DB showed isQueued=true.
   }
 
+  // A queued recording reaches the run as its audio input: setup transcribes
+  // it with the favorite's STT model, bills it and fills the row's text.
+  const recording = queuedSettings?.recording;
+  const recordingInput = recording
+    ? await readQueuedRecording({
+        recording,
+        threadId,
+        messageId: queuedMessage.id,
+        logger,
+      })
+    : null;
+  if (recording && !recordingInput) {
+    return false;
+  }
+
   // Start the AI stream for this dequeued message using its saved settings
   const { AiStreamRepository } = await import("../index");
   type AiStreamParams = Parameters<typeof AiStreamRepository.createAiStream>[0];
@@ -604,7 +804,7 @@ export async function processNextQueuedMessage(
       messageHistory: [],
       attachments: null,
       voiceMode: queuedSettings?.voiceMode ?? { enabled: false },
-      audioInput: { file: null },
+      audioInput: recordingInput ?? { file: null },
       timezone: queuedSettings?.timezone ?? "UTC",
       executionContext: { mode: "local" as const },
     } satisfies AiStreamParams["data"],

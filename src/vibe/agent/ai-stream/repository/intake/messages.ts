@@ -7,6 +7,7 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import {
   ErrorResponseTypes,
   fail,
@@ -27,6 +28,7 @@ import type { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
+import { messageMetadataSchema } from "../../../chat/message-schema";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { isEchoOfReply } from "../../../speech-to-text/echo";
 import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
@@ -291,6 +293,71 @@ export async function processOperation(params: {
   };
 }
 /**
+ * The row of a message stored before its run started: a queued send, written
+ * with its files when it was queued. Its attachments are the current turn's
+ * attachments (read back from storage, small files with their bytes), and an
+ * empty text is still to be filled by the recording's transcript.
+ */
+async function readStoredUserRow(params: {
+  userMessageId: string;
+  threadId: string;
+  logger: EndpointLogger;
+}): Promise<{
+  content: string | null;
+  attachments: InlineAttachment[];
+} | null> {
+  const { userMessageId, threadId, logger } = params;
+  const [row] = await db
+    .select({ content: chatMessages.content, metadata: chatMessages.metadata })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, userMessageId),
+        eq(chatMessages.threadId, threadId),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    return null;
+  }
+  const stored =
+    messageMetadataSchema.safeParse(row.metadata ?? {}).data?.attachments ?? [];
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const storage = getStorageAdapter();
+  const attachments = await Promise.all(
+    stored.map(async (attachment): Promise<InlineAttachment> => {
+      const inline: InlineAttachment = {
+        id: attachment.id,
+        url: attachment.url,
+        filename: attachment.filename,
+        mimeType: attachment.mimeType,
+        size: attachment.size,
+        ...(attachment.audioMode && { audioMode: attachment.audioMode }),
+      };
+      // Large uploads stay in storage: the model gets their link.
+      if (attachment.size > MAX_UPLOAD_BYTES) {
+        return inline;
+      }
+      const data = await storage.readFileAsBase64(attachment.id, threadId);
+      if (!data) {
+        logger.error(
+          "[File Processing] Stored attachment of a queued send unreadable",
+          {
+            messageId: userMessageId,
+            threadId,
+            mimeType: attachment.mimeType,
+            size: attachment.size,
+          },
+        );
+        return inline;
+      }
+      return { ...inline, data };
+    }),
+  );
+  return { content: row.content, attachments };
+}
+
+/**
  * Create user message with optional file attachments.
  */
 export async function createUserMessageWithAttachments(params: {
@@ -506,6 +573,15 @@ export async function createUserMessageWithAttachments(params: {
     );
   }
 
+  // A queued send's row exists already, with its files in storage.
+  const storedRow =
+    !isIncognito && attachmentMetadata.length === 0
+      ? await readStoredUserRow({ userMessageId, threadId, logger })
+      : null;
+  if (storedRow && storedRow.attachments.length > 0) {
+    attachmentMetadata = storedRow.attachments;
+  }
+
   // Create user message in DB (server mode only - incognito stores in localStorage)
   let resolvedParentMessageId: string | null = effectiveParentMessageId || null;
   // Fired user-message embed — awaited later by the cortex search, not here.
@@ -568,6 +644,20 @@ export async function createUserMessageWithAttachments(params: {
     }
     const { resolvedParentId, landed, embedPromise, author } =
       await insertPromise;
+    // A queued recording's row was stored without text: it gets the
+    // transcript now (the insert above left the existing row untouched).
+    if (storedRow?.content === "" && effectiveContent.trim()) {
+      await db
+        .update(chatMessages)
+        .set({ content: effectiveContent, updatedAt: new Date() })
+        .where(
+          and(
+            eq(chatMessages.id, userMessageId),
+            eq(chatMessages.threadId, threadId),
+            eq(chatMessages.content, ""),
+          ),
+        );
+    }
     userMessageAuthor = author;
     resolvedParentMessageId = resolvedParentId;
     userMessageLanded = landed;

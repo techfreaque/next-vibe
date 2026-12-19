@@ -190,9 +190,7 @@ export async function createAndSendUserMessage(
     // which will update (replace) this optimistic entry in the store.
     if (!hasToolConfirmations) {
       let messageMetadata: ChatMessage["metadata"] = {};
-      if (audioInput) {
-        messageMetadata = { isTranscribing: true };
-      } else if (attachments && attachments.length > 0) {
+      if (attachments && attachments.length > 0) {
         if (currentRootFolderId === DefaultFolderId.INCOGNITO) {
           // In incognito mode files are never uploaded to server - convert to base64
           // immediately so the attachment data survives localStorage persistence.
@@ -232,6 +230,11 @@ export async function createAndSendUserMessage(
             attachments: optimisticAttachments,
           };
         }
+      }
+      // A recording sent with files shows both: the files and the
+      // transcribing state until its transcript arrives.
+      if (audioInput) {
+        messageMetadata = { ...messageMetadata, isTranscribing: true };
       }
 
       const { user } = deps;
