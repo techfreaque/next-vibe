@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tautan siap",
-      description: "Setiap tautan berlaku satu jam.",
+      description: "Setiap tautan berlaku 6 jam.",
     },
     errors: {
       validation: {

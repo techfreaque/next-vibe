@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "लिंक तैयार",
-      description: "हर लिंक 1 घंटे तक चलती है।",
+      description: "हर लिंक 6 घंटे तक चलती है।",
     },
     errors: {
       validation: {

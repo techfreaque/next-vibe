@@ -985,7 +985,7 @@ test("a signed link keeps the download name and PCM preview parameters", async (
 test.each([
   {
     name: "expired",
-    query: (): string => signedQuery(Math.floor(Date.now() / 1000) - 2 * 60 * 60),
+    query: (): string => signedQuery(Math.floor(Date.now() / 1000) - 7 * 60 * 60),
     denial: "attachment-signed-link-expired",
   },
   {

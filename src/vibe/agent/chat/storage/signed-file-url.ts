@@ -4,7 +4,7 @@
  * Issued only to a viewer who passed the normal file access check
  * (threads/files/signed-urls). The link opens exactly one file
  * (`{threadId}/{filename}`, the filename carries the file id) for GET/HEAD and
- * Range reads until it expires. Cookie access stays as it is; the link is for
+ * Range reads until it expires (6 h). Cookie access stays as it is; the link is for
  * fetchers that cannot send our cookies (Android media player and download
  * manager, proxy browsers).
  *
@@ -25,8 +25,13 @@ import {
 } from "./signed-file-url-params";
 import { buildStorageFilePath, parseStorageFileRef } from "./storage-url";
 
-/** How long a signed chat file link stays valid. */
-export const CHAT_FILE_URL_TTL_SECONDS = 60 * 60;
+/**
+ * How long a signed chat file link stays valid. Long enough that a video or
+ * audio file started on the link finishes on it: a player keeps sending Range
+ * requests to the same src, and swapping the src for a renewed link restarts
+ * playback. Still scoped to one file and issued only after the access check.
+ */
+export const CHAT_FILE_URL_TTL_SECONDS = 6 * 60 * 60;
 
 /** Clock skew between nodes tolerated on a link's expiry horizon. */
 const MAX_FUTURE_SKEW_SECONDS = 5 * 60;

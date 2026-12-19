@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Links prontos",
-      description: "Cada link vale por uma hora.",
+      description: "Cada link vale por 6 horas.",
     },
     errors: {
       validation: {

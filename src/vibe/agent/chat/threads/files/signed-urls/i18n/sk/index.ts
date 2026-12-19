@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Odkazy pripravené",
-      description: "Každý odkaz platí hodinu.",
+      description: "Každý odkaz platí 6 hodín.",
     },
     errors: {
       validation: {

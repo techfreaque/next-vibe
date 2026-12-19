@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Liens prêts",
-      description: "Chaque lien reste valable une heure.",
+      description: "Chaque lien reste valable 6 heures.",
     },
     errors: {
       validation: {

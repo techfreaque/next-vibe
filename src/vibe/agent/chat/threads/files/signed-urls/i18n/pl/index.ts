@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Linki gotowe",
-      description: "Każdy link działa przez godzinę.",
+      description: "Każdy link działa przez 6 godzin.",
     },
     errors: {
       validation: {

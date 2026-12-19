@@ -21,7 +21,7 @@ export const translations = {
     },
     success: {
       title: "Links ready",
-      description: "Each link works for one hour.",
+      description: "Each link works for 6 hours.",
     },
     errors: {
       validation: {

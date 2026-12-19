@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Enlaces listos",
-      description: "Cada enlace funciona durante una hora.",
+      description: "Cada enlace funciona durante 6 horas.",
     },
     errors: {
       validation: {
