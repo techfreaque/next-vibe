@@ -221,6 +221,18 @@ export function routeMaxOutputTokens(
   );
 }
 
+/** Context window of one route: its own catalog value when smaller, else the model's. */
+export function routeContextWindow(
+  def: ModelDefinition,
+  provider: ChatProviderConfig,
+): number {
+  const routeLimit =
+    "maxContextTokens" in provider ? provider.maxContextTokens : undefined;
+  return routeLimit !== undefined && routeLimit > 0
+    ? Math.min(def.contextWindow, routeLimit)
+    : def.contextWindow;
+}
+
 /**
  * True when this route allows less output than the model's declared full
  * length (ModelDefinition.maxOutputTokens), so a long generation can be cut
@@ -279,7 +291,7 @@ function buildChatOption(
     apiProvider: provider.apiProvider,
     description: def.description,
     parameterCount: def.parameterCount,
-    contextWindow: def.contextWindow,
+    contextWindow: routeContextWindow(def, provider),
     maxOutputTokens: routeMaxOutputTokens(def, provider),
     icon: def.icon,
     providerModel: provider.providerModel,

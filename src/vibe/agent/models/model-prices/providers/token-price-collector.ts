@@ -107,6 +107,21 @@ export function collectTokenPriceUpdates(params: {
           value: entry.maxOutputTokens,
         });
       }
+      // A host serving a smaller context than the model lists: its requests
+      // must clamp their output budget to it (models.ts maxContextTokens).
+      if (
+        entry.contextWindow !== undefined &&
+        entry.contextWindow > 0 &&
+        (entry.contextWindow < def.contextWindow ||
+          ("maxContextTokens" in providerConfig &&
+            providerConfig.maxContextTokens !== undefined))
+      ) {
+        updates.push({
+          ...base,
+          field: "maxContextTokens",
+          value: entry.contextWindow,
+        });
+      }
 
       const enumKey = Object.entries(ChatModelId).find(
         // oxlint-disable-next-line no-unused-vars

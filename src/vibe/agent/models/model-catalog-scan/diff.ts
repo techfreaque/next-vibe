@@ -299,6 +299,7 @@ function readPriceField(
       return config.creditCostPerCharacter;
     case "contextWindow":
     case "maxOutputTokens":
+    case "maxContextTokens":
       return undefined;
     default: {
       const exhaustive: never = field;

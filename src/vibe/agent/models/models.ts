@@ -412,6 +412,15 @@ export interface ModelProviderConfigTokenBased {
    */
   maxOutputTokens?: number;
   /**
+   * Context window THIS route accepts (input plus output budget), when the
+   * provider's catalog lists less than the model's contextWindow (NanoGPT
+   * context_length). The route's request clamps its output budget to it.
+   * Prod 12-19 mYJvnoKM: dealignai DeepSeek V4.1 Flash on NanoGPT takes
+   * 262,144 tokens while the model lists 1,000,000; a 148k compaction
+   * prompt with a 128k output budget was refused as context_length_exceeded.
+   */
+  maxContextTokens?: number;
+  /**
    * A decided route (latency or reliability evidence) that serves this model
    * before cheaper routes whenever it is configured; the cheaper ones stay
    * its failover. It is also the listed price, so the price a user sees is

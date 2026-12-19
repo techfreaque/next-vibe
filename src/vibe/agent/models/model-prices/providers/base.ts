@@ -42,7 +42,9 @@ export interface PriceUpdate {
     | "imageOutputTokenCost"
     | "contextWindow"
     /** Longest output one request of THIS route may write (not a price). */
-    | "maxOutputTokens";
+    | "maxOutputTokens"
+    /** Context window of THIS route when below the model's (not a price). */
+    | "maxContextTokens";
   value: number;
   source: string;
   /** providerModel string for locating the block in models.ts (undefined for contextWindow) */

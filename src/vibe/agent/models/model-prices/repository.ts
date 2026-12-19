@@ -1115,7 +1115,10 @@ export class ModelPricesRepository {
         }
 
         // Per-route output limit: insert or update, on this provider's row only.
-        if (update.field === "maxOutputTokens") {
+        if (
+          update.field === "maxOutputTokens" ||
+          update.field === "maxContextTokens"
+        ) {
           const providerKey = Object.entries(ApiProvider).find(
             ([, value]) => value === update.provider,
           )?.[0];
@@ -1373,6 +1376,7 @@ export class ModelPricesRepository {
             (u) =>
               u.field !== "contextWindow" &&
               u.field !== "maxOutputTokens" &&
+              u.field !== "maxContextTokens" &&
               u.field !== "cacheReadTokenCost" &&
               u.field !== "cacheWriteTokenCost" &&
               u.field !== "cacheWrite1hTokenCost" &&

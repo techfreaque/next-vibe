@@ -8050,6 +8050,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 0, // updated: 2026-12-16 from nano-gpt-api
         inputs: ["text", "image"],
         maxOutputTokens: 65536, // updated: 2026-12-16 from nano-gpt-api
+        maxContextTokens: 983040, // updated: 2026-12-19 from nano-gpt-api
       },
     ],
     utilities: [
@@ -9139,6 +9140,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from nano-gpt-api
+        maxContextTokens: 1000000, // updated: 2026-12-19 from nano-gpt-api
       },
       {
         id: ChatModelId.AMAZON_ERGO_1,
@@ -10000,6 +10002,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.6, // updated: 2026-12-18 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-18 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-18 from nano-gpt-api
+        maxContextTokens: 262144, // updated: 2026-12-19 from nano-gpt-api
       },
     ],
     utilities: [

@@ -4,6 +4,7 @@ import { ApiProvider } from "../../../models/models";
 import {
   chatModelDefinitions,
   ChatModelId,
+  routeContextWindow,
   routeMaxOutputTokens,
 } from "../../models";
 import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
@@ -70,5 +71,32 @@ describe("stepOutputTokenLimit", () => {
         18_236,
       ),
     ).toBe(65_536);
+  });
+
+  it("keeps prompt plus budget inside a host's smaller context window", () => {
+    // Prod 2026-12-19 mYJvnoKM: dealignai DeepSeek V4.1 Flash on NanoGPT
+    // serves 262,144 tokens while the model lists 1,000,000. A 148,214-token
+    // compaction prompt with a 128,000 output budget was refused.
+    const def = chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED];
+    const dealign = def.providers.find(
+      (provider) =>
+        provider.providerModel ===
+        "dealignai/deepseek-v4.1-flash-1214-uncensored",
+    );
+    const openUncensored = def.providers.find(
+      (provider) => provider.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    if (!dealign || !openUncensored) {
+      return expect.unreachable("Expected both DeepSeek routes");
+    }
+    const contextWindow = routeContextWindow(def, dealign);
+    expect(contextWindow).toBe(262_144);
+    expect(routeContextWindow(def, openUncensored)).toBe(def.contextWindow);
+    const budget = stepOutputTokenLimit(
+      { maxOutputTokens: routeMaxOutputTokens(def, dealign), contextWindow },
+      148_214,
+    );
+    expect(budget).toBeDefined();
+    expect(148_214 + (budget ?? 0)).toBeLessThanOrEqual(262_144);
   });
 });
