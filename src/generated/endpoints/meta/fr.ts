@@ -52752,6 +52752,7 @@ const chunk5: EndpointMeta[] = [
           content: "# Team Meeting\n\nDiscussed Cortex architecture.",
           size: 45,
           truncated: false,
+          totalLines: 3,
           readonly: false,
           nodeType: "file",
           downloadUrl:
