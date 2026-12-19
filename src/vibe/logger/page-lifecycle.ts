@@ -29,6 +29,14 @@ import { isOnline } from "next-vibe/ui/lib/media";
 
 import type { LoggerMetadata } from "./types";
 
+declare global {
+  /** Page Lifecycle API (Chromium): fired when a page is frozen / runs again. */
+  interface DocumentEventMap {
+    freeze: Event;
+    resume: Event;
+  }
+}
+
 /** How often the page checks that its own timers still run. */
 export const LIFECYCLE_TICK_MS = 5_000;
 /**
