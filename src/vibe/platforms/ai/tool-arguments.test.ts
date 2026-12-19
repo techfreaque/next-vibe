@@ -147,14 +147,18 @@ describe("model tool arguments", () => {
 
     expect(
       await modelTargetIssues("cortex-write", { content: "" }, signed),
-    ).toEqual(["input.path: required"]);
+    ).toEqual([
+      'input.path: required. Send every field in one call: {"toolName":"cortex-write","input":{"content":...,"path":...}}',
+    ]);
     expect(
       await modelTargetIssues(
         "cortex-edit",
         { find: "old", replace: "new" },
         signed,
       ),
-    ).toEqual(["input.path: required"]);
+    ).toEqual([
+      'input.path: required. Send every field in one call: {"toolName":"cortex-edit","input":{"find":...,"replace":...,"path":...}}',
+    ]);
     // An empty input gets the full envelope (prod 2026-12-19: glm-5.3 sent
     // { input: { toolName: "fetch-url" } } 8 times in one chat).
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([

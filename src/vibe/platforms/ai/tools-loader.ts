@@ -827,6 +827,23 @@ function emptyInputIssue(
   return `input is empty. ${name} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${name}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`;
 }
 
+/**
+ * A call that sent some fields but not every required one: name each missing
+ * field and the whole envelope to send (prod 2026-12-19 0sd41vxC: qwen4 sent
+ * cortex-write with only path and read back just "input.content: required").
+ */
+function partialInputIssue(
+  toolName: string,
+  suppliedFields: readonly string[],
+  missingRequiredFields: readonly string[],
+): string {
+  const name = loggedToolName(toolName);
+  const fields = [...suppliedFields, ...missingRequiredFields]
+    .map((field) => `"${field}":...`)
+    .join(",");
+  return `${missingRequiredFields.map((field) => `input.${field}: required`).join("; ")}. Send every field in one call: {"toolName":"${name}","input":{${fields}}}`;
+}
+
 async function getAccessibleModelTarget(
   toolName: string,
   user: JwtPayloadType,
@@ -930,9 +947,13 @@ export async function modelTargetIssues(
       toolFieldEvidence(offeredSchema, modelInput);
     if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
-    } else {
+    } else if (missingRequiredFields.length > 0) {
       issues.push(
-        ...missingRequiredFields.map((field) => `input.${field}: required`),
+        partialInputIssue(
+          toolName,
+          Object.keys(suppliedFields),
+          missingRequiredFields,
+        ),
       );
     }
   } else if (source === "model") {
