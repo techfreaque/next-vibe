@@ -17,6 +17,7 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import { getUserActivation } from "next-vibe/ui/lib/media";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -42,6 +43,8 @@ import { parseStorageFileRef } from "../chat/storage/storage-url";
 import type { AgentEnvAvailability } from "../env-availability";
 import { useProviderAvailability } from "../env-availability-store";
 import { isModelProviderAvailable } from "../models/models";
+import { VoiceSampleButton } from "../models/widget/voice-sample-button";
+import { SPEECH_LOCALE_LANGUAGE } from "../shared/speech-language";
 import { RememberedSpeechLanguageField } from "../shared/speech-language-select";
 import {
   classifyPlayRejection,
@@ -133,7 +136,6 @@ export function TextToSpeechContainer({
   const { voices: myVoices } = useMyVoices(user, logger);
 
   const language = form?.watch("language");
-  const currentText = form?.watch("text") ?? "";
   const currentVoiceId = form?.watch("voiceId") ?? DEFAULT_TTS_VOICE_ID;
   const currentCustomVoiceId = form?.watch("customVoiceId");
 
@@ -308,12 +310,8 @@ export function TextToSpeechContainer({
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
         {/* Text input */}
-        <Div className="flex flex-col gap-1.5">
-          <TextareaFieldWidget fieldName="text" field={field.children.text} />
-          <Span className="text-xs text-muted-foreground text-right">
-            {`${currentText.length} / 5000`}
-          </Span>
-        </Div>
+        {/* The textarea widget shows its own character counter. */}
+        <TextareaFieldWidget fieldName="text" field={field.children.text} />
 
         <RememberedSpeechLanguageField
           kind="tts"
@@ -334,7 +332,7 @@ export function TextToSpeechContainer({
                 <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {t("post.customVoice.group")}
                 </Span>
-                <Div className="grid grid-cols-3 gap-1.5">
+                <Div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {myVoices.map((voice) => {
                     const isSelected = currentCustomVoiceId === voice.id;
                     return (
@@ -374,39 +372,56 @@ export function TextToSpeechContainer({
                     {tierName(group.tier, locale)}
                   </Span>
                 </Div>
-                <Div className="grid grid-cols-3 gap-1.5">
+                <Div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {group.voices.map((voice) => {
                     const voiceId = voice.id;
                     const isSelected =
                       !currentCustomVoiceId && currentVoiceId === voiceId;
                     const meta = voice.voiceMeta;
+                    // The preview sits in the tile's corner beside the select
+                    // button, never inside it (no button in a button).
                     return (
-                      <Button
-                        key={voiceId}
-                        type="button"
-                        variant={isSelected ? "default" : "outline"}
-                        size="sm"
-                        className="h-auto py-2 px-2 flex flex-col gap-0.5 items-center"
-                        disabled={isDisabled}
-                        onClick={() => {
-                          form?.setValue("voiceId", voiceId, {
-                            shouldDirty: true,
-                          });
-                          form?.setValue("customVoiceId", undefined, {
-                            shouldDirty: true,
-                          });
-                        }}
-                      >
-                        <Span className="text-xs font-semibold">
-                          {voice.name}
-                        </Span>
-                        <Span
-                          className={`text-[9px] ${isSelected ? "text-primary-foreground/60" : "text-muted-foreground"}`}
+                      <Div key={voiceId} className="relative">
+                        <Button
+                          type="button"
+                          variant={isSelected ? "default" : "outline"}
+                          size="sm"
+                          className="h-auto w-full py-2 pl-2 pr-8 flex flex-col gap-0.5 items-center"
+                          disabled={isDisabled}
+                          onClick={() => {
+                            form?.setValue("voiceId", voiceId, {
+                              shouldDirty: true,
+                            });
+                            form?.setValue("customVoiceId", undefined, {
+                              shouldDirty: true,
+                            });
+                          }}
                         >
-                          {genderIcon(meta?.gender)}{" "}
-                          {meta?.style ?? meta?.gender ?? "neutral"}
-                        </Span>
-                      </Button>
+                          <Span className="text-xs font-semibold truncate max-w-full">
+                            {voice.name}
+                          </Span>
+                          <Span
+                            className={`text-[9px] ${isSelected ? "text-primary-foreground/60" : "text-muted-foreground"}`}
+                          >
+                            {genderIcon(meta?.gender)}{" "}
+                            {meta?.style ?? meta?.gender ?? "neutral"}
+                          </Span>
+                        </Button>
+                        <VoiceSampleButton
+                          voiceId={voiceId}
+                          language={
+                            language === SPEECH_LOCALE_LANGUAGE
+                              ? undefined
+                              : language
+                          }
+                          locale={locale}
+                          className={cn(
+                            "absolute right-0.5 top-1/2 h-7 w-7 -translate-y-1/2",
+                            isSelected &&
+                              "text-primary-foreground hover:text-foreground",
+                          )}
+                        />
+                      </Div>
                     );
                   })}
                 </Div>

@@ -24,6 +24,7 @@ export function ModelRowContent({
   trailing,
   selected = false,
   nameClassName,
+  trailingClassName,
 }: {
   icon: IconKey;
   name: string;
@@ -34,6 +35,8 @@ export function ModelRowContent({
   trailing?: ReactNode;
   selected?: boolean;
   nameClassName?: string;
+  /** Layout override for the trailing slot, e.g. stacking it on phones */
+  trailingClassName?: string;
 }): JSX.Element {
   return (
     <>
@@ -72,7 +75,14 @@ export function ModelRowContent({
       </Span>
 
       {trailing ? (
-        <Span className="flex shrink-0 items-center gap-1.5">{trailing}</Span>
+        <Span
+          className={cn(
+            "flex shrink-0 items-center gap-1.5",
+            trailingClassName,
+          )}
+        >
+          {trailing}
+        </Span>
       ) : null}
     </>
   );

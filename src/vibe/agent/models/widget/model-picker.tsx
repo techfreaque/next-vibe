@@ -603,334 +603,354 @@ export function ModelPicker({
       >
         {label}
       </Span>
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (next) {
-            setNow(Date.now());
-          } else {
-            setQuery("");
-          }
-        }}
-      >
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={open}
-            aria-label={selected ? `${label}: ${selected.name}` : label}
-            data-testid="model-picker-trigger"
-            disabled={disabled}
-            className="h-auto min-h-14 w-full justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left font-normal whitespace-normal"
-          >
-            {selected ? (
-              <ModelRowContent
-                icon={selected.icon}
-                name={selected.name}
-                badges={badges(selected, false)}
-                subtitle={subtitle(selected, null)}
-                trailing={
-                  <>
-                    <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
-                      {selected.priceLabel}
-                    </Span>
-                    <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
-                  </>
-                }
-              />
-            ) : (
-              <>
-                <Span className="flex-1 text-sm text-muted-foreground">
-                  {t("picker.choose")}
-                </Span>
-                <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
-              </>
-            )}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          side="bottom"
-          sideOffset={6}
-          avoidCollisions
-          collisionPadding={12}
-          onCloseAutoFocus={(event) => {
-            if (leaving.current) {
-              event.preventDefault();
-              leaving.current = false;
+      {/* The current voice's preview sits beside the trigger, never inside
+          it (a button cannot hold another button). */}
+      <Div className="flex items-center gap-1">
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) {
+              setNow(Date.now());
+            } else {
+              setQuery("");
             }
           }}
-          className="flex w-[max(var(--radix-popover-trigger-width),24rem)] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden p-0 max-h-[min(36rem,var(--radix-popper-available-height))]"
         >
-          {/* Search */}
-          <Div className="relative border-b p-2">
-            <Search className="pointer-events-none absolute left-4.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("picker.searchPlaceholder")}
-              aria-label={t("picker.searchPlaceholder")}
-              className="h-9 border-0 bg-muted/50 pl-8 pr-8 text-sm shadow-none focus-visible:ring-1"
-            />
-            {query && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={t("picker.clearSearch")}
-                className="absolute right-3.5 top-1/2 h-6 w-6 -translate-y-1/2 p-0"
-                onClick={() => setQuery("")}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
-          </Div>
-
-          {/* Sort + group */}
-          <Div className="flex flex-col gap-2 border-b px-3 py-2.5">
-            <ChipRow label={t("picker.sortBy")}>
-              {sortOptions.map((option) => {
-                const active = option.value === sort;
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    size="sm"
-                    variant={active ? "default" : "outline"}
-                    aria-pressed={active}
-                    data-testid={`model-picker-sort-${option.value}`}
-                    className="h-7 gap-1 rounded-full px-2.5 text-xs"
-                    onClick={() => pickSort(option.value)}
-                  >
-                    {t(option.label)}
-                    {active &&
-                      (direction === ModelSortDirection.ASC ? (
-                        <ArrowUp className="h-3 w-3" />
-                      ) : (
-                        <ArrowDown className="h-3 w-3" />
-                      ))}
-                  </Button>
-                );
-              })}
-            </ChipRow>
-            {voiceLanguages.length > 0 && (
-              <Div className="flex items-center gap-2">
-                <Span className="min-w-12 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:w-[5.5rem]">
-                  {t("picker.voice.language")}
-                </Span>
-                <Select
-                  value={language}
-                  onValueChange={(next) => setLanguage(next)}
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={open}
+              aria-label={selected ? `${label}: ${selected.name}` : label}
+              data-testid="model-picker-trigger"
+              disabled={disabled}
+              className="h-auto min-h-14 w-full min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left font-normal whitespace-normal"
+            >
+              {selected ? (
+                <ModelRowContent
+                  icon={selected.icon}
+                  name={selected.name}
+                  badges={badges(selected, false)}
+                  subtitle={subtitle(selected, null)}
+                  trailing={
+                    <>
+                      <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
+                        {selected.priceLabel}
+                      </Span>
+                      <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                    </>
+                  }
+                />
+              ) : (
+                <>
+                  <Span className="flex-1 text-sm text-muted-foreground">
+                    {t("picker.choose")}
+                  </Span>
+                  <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                </>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            side="bottom"
+            sideOffset={6}
+            avoidCollisions
+            collisionPadding={12}
+            onCloseAutoFocus={(event) => {
+              if (leaving.current) {
+                event.preventDefault();
+                leaving.current = false;
+              }
+            }}
+            className="flex w-[max(var(--radix-popover-trigger-width),24rem)] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden p-0 max-h-[min(36rem,var(--radix-popper-available-height))]"
+          >
+            {/* Search */}
+            <Div className="relative border-b p-2">
+              <Search className="pointer-events-none absolute left-4.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("picker.searchPlaceholder")}
+                aria-label={t("picker.searchPlaceholder")}
+                className="h-9 border-0 bg-muted/50 pl-8 pr-8 text-sm shadow-none focus-visible:ring-1"
+              />
+              {query && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t("picker.clearSearch")}
+                  className="absolute right-3.5 top-1/2 h-6 w-6 -translate-y-1/2 p-0"
+                  onClick={() => setQuery("")}
                 >
-                  <SelectTrigger
-                    data-testid="model-picker-language"
-                    className="h-7 w-auto min-w-36 gap-2 rounded-full px-3 text-xs"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper" className="z-[510] max-h-72">
-                    <SelectItem value={ALL}>
-                      {t("picker.voice.allLanguages")}
-                    </SelectItem>
-                    {voiceLanguages.map((entry) => (
-                      <SelectItem key={entry.code} value={entry.code}>
-                        {`${entry.label} (${entry.count})`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Div>
-            )}
-            {genderChoices.length > 2 && (
-              <ChipRow label={t("picker.voice.gender")}>
-                {genderChoices.map((option) => {
-                  const active = option === gender;
-                  return (
-                    <Button
-                      key={option}
-                      type="button"
-                      size="sm"
-                      variant={active ? "secondary" : "ghost"}
-                      aria-pressed={active}
-                      data-testid={`model-picker-gender-${option}`}
-                      className={cn(
-                        "h-7 rounded-full px-2.5 text-xs",
-                        active
-                          ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                          : "border border-transparent text-muted-foreground",
-                      )}
-                      onClick={() => setGender(option)}
-                    >
-                      {t(`picker.voice.${option}`)}
-                    </Button>
-                  );
-                })}
-              </ChipRow>
-            )}
-            {groupOptions.length > 1 && (
-              <ChipRow label={t("picker.groupBy")}>
-                {groupOptions.map((option) => {
-                  const active = option.value === activeGroup;
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </Div>
+
+            {/* Sort + group */}
+            <Div className="flex flex-col gap-2 border-b px-3 py-2.5">
+              <ChipRow label={t("picker.sortBy")}>
+                {sortOptions.map((option) => {
+                  const active = option.value === sort;
                   return (
                     <Button
                       key={option.value}
                       type="button"
                       size="sm"
-                      variant={active ? "secondary" : "ghost"}
+                      variant={active ? "default" : "outline"}
                       aria-pressed={active}
-                      data-testid={`model-picker-group-${option.value}`}
-                      className={cn(
-                        "h-7 rounded-full px-2.5 text-xs",
-                        active
-                          ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                          : "border border-transparent text-muted-foreground",
-                      )}
-                      onClick={() => setGroup(option.value)}
+                      data-testid={`model-picker-sort-${option.value}`}
+                      className="h-7 gap-1 rounded-full px-2.5 text-xs"
+                      onClick={() => pickSort(option.value)}
                     >
                       {t(option.label)}
+                      {active &&
+                        (direction === ModelSortDirection.ASC ? (
+                          <ArrowUp className="h-3 w-3" />
+                        ) : (
+                          <ArrowDown className="h-3 w-3" />
+                        ))}
                     </Button>
                   );
                 })}
               </ChipRow>
-            )}
-          </Div>
+              {voiceLanguages.length > 0 && (
+                <Div className="flex items-center gap-2">
+                  <Span className="min-w-12 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:w-[5.5rem]">
+                    {t("picker.voice.language")}
+                  </Span>
+                  <Select
+                    value={language}
+                    onValueChange={(next) => setLanguage(next)}
+                  >
+                    <SelectTrigger
+                      data-testid="model-picker-language"
+                      className="h-7 w-auto min-w-36 gap-2 rounded-full px-3 text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="z-[510] max-h-72"
+                    >
+                      <SelectItem value={ALL}>
+                        {t("picker.voice.allLanguages")}
+                      </SelectItem>
+                      {voiceLanguages.map((entry) => (
+                        <SelectItem key={entry.code} value={entry.code}>
+                          {`${entry.label} (${entry.count})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Div>
+              )}
+              {genderChoices.length > 2 && (
+                <ChipRow label={t("picker.voice.gender")}>
+                  {genderChoices.map((option) => {
+                    const active = option === gender;
+                    return (
+                      <Button
+                        key={option}
+                        type="button"
+                        size="sm"
+                        variant={active ? "secondary" : "ghost"}
+                        aria-pressed={active}
+                        data-testid={`model-picker-gender-${option}`}
+                        className={cn(
+                          "h-7 rounded-full px-2.5 text-xs",
+                          active
+                            ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                            : "border border-transparent text-muted-foreground",
+                        )}
+                        onClick={() => setGender(option)}
+                      >
+                        {t(`picker.voice.${option}`)}
+                      </Button>
+                    );
+                  })}
+                </ChipRow>
+              )}
+              {groupOptions.length > 1 && (
+                <ChipRow label={t("picker.groupBy")}>
+                  {groupOptions.map((option) => {
+                    const active = option.value === activeGroup;
+                    return (
+                      <Button
+                        key={option.value}
+                        type="button"
+                        size="sm"
+                        variant={active ? "secondary" : "ghost"}
+                        aria-pressed={active}
+                        data-testid={`model-picker-group-${option.value}`}
+                        className={cn(
+                          "h-7 rounded-full px-2.5 text-xs",
+                          active
+                            ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                            : "border border-transparent text-muted-foreground",
+                        )}
+                        onClick={() => setGroup(option.value)}
+                      >
+                        {t(option.label)}
+                      </Button>
+                    );
+                  })}
+                </ChipRow>
+              )}
+            </Div>
 
-          {/* List */}
-          <Div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
-            <Div className="px-3 pt-2 text-xs tabular-nums text-muted-foreground">
-              {shown === items.length
-                ? t(
-                    voiceLanguages.length > 0
-                      ? "picker.voice.count"
-                      : "picker.count",
-                    {
-                      count: items.length,
-                    },
-                  )
-                : t(
-                    voiceLanguages.length > 0
-                      ? "picker.voice.matching"
-                      : "picker.matching",
-                    { count: shown, total: items.length },
-                  )}
-            </Div>
-            {shown === 0 ? (
-              <Div className="px-3 py-8 text-center text-sm text-muted-foreground">
-                {t("picker.noResults", { query: query.trim() })}
-              </Div>
-            ) : (
-              <Div className="flex flex-col pb-2">
-                {groups.map((g) => (
-                  <Div key={g.key} className="flex flex-col">
-                    {showHeaders && (
-                      <Div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border/60 bg-popover/95 px-3 py-1.5 backdrop-blur">
-                        {g.dot ? (
-                          <Span
-                            aria-hidden={true}
-                            className={cn("size-2 rounded-full", g.dot)}
-                          />
-                        ) : g.icon ? (
-                          <Icon
-                            icon={g.icon}
-                            className="h-3.5 w-3.5 text-muted-foreground"
-                          />
-                        ) : null}
-                        <Span className="text-xs font-semibold">{g.label}</Span>
-                        <Span className="text-xs tabular-nums text-muted-foreground">
-                          {g.items.length}
-                        </Span>
-                      </Div>
+            {/* List */}
+            <Div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+              <Div className="px-3 pt-2 text-xs tabular-nums text-muted-foreground">
+                {shown === items.length
+                  ? t(
+                      voiceLanguages.length > 0
+                        ? "picker.voice.count"
+                        : "picker.count",
+                      {
+                        count: items.length,
+                      },
+                    )
+                  : t(
+                      voiceLanguages.length > 0
+                        ? "picker.voice.matching"
+                        : "picker.matching",
+                      { count: shown, total: items.length },
                     )}
-                    <Div className="flex flex-col gap-0.5 px-1.5 pt-1">
-                      {g.items.map((item) => {
-                        const isSelected = item.id === value;
-                        const option = (
-                          <Button
-                            key={item.id}
-                            type="button"
-                            variant="ghost"
-                            aria-pressed={isSelected}
-                            data-testid={`model-picker-option-${item.id}`}
-                            className={cn(
-                              "h-auto w-full min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-2 text-left font-normal whitespace-normal",
-                              isSelected && "bg-primary/10 hover:bg-primary/15",
-                            )}
-                            onClick={() => {
-                              onChange(item.id);
-                              setOpen(false);
-                              setQuery("");
-                            }}
-                          >
-                            <ModelRowContent
-                              icon={item.icon}
-                              name={item.name}
-                              selected={isSelected}
-                              badges={badges(item, true)}
-                              subtitle={
-                                <>
-                                  {subtitle(item, detail(item))}
-                                  <MediaRefusalWarning
-                                    quote={item.refusalQuote}
-                                    locale={locale}
-                                  />
-                                </>
-                              }
-                              trailing={
-                                <>
-                                  <Span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
-                                    {item.priceLabel}
-                                  </Span>
-                                  <Check
-                                    className={cn(
-                                      "h-4 w-4 text-primary",
-                                      !isSelected && "invisible",
-                                    )}
-                                  />
-                                </>
-                              }
+              </Div>
+              {shown === 0 ? (
+                <Div className="px-3 py-8 text-center text-sm text-muted-foreground">
+                  {t("picker.noResults", { query: query.trim() })}
+                </Div>
+              ) : (
+                <Div className="flex flex-col pb-2">
+                  {groups.map((g) => (
+                    <Div key={g.key} className="flex flex-col">
+                      {showHeaders && (
+                        <Div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border/60 bg-popover/95 px-3 py-1.5 backdrop-blur">
+                          {g.dot ? (
+                            <Span
+                              aria-hidden={true}
+                              className={cn("size-2 rounded-full", g.dot)}
                             />
-                          </Button>
-                        );
-                        // A preview button beside the row, never inside it
-                        // (a button cannot hold another button).
-                        return item.voice ? (
-                          <Div
-                            key={item.id}
-                            className="flex items-center gap-0.5"
-                          >
-                            {option}
-                            <VoiceSampleButton
-                              voiceId={item.id}
-                              language={language === ALL ? undefined : language}
-                              locale={locale}
+                          ) : g.icon ? (
+                            <Icon
+                              icon={g.icon}
+                              className="h-3.5 w-3.5 text-muted-foreground"
                             />
-                          </Div>
-                        ) : (
-                          option
-                        );
-                      })}
+                          ) : null}
+                          <Span className="text-xs font-semibold">
+                            {g.label}
+                          </Span>
+                          <Span className="text-xs tabular-nums text-muted-foreground">
+                            {g.items.length}
+                          </Span>
+                        </Div>
+                      )}
+                      <Div className="flex flex-col gap-0.5 px-1.5 pt-1">
+                        {g.items.map((item) => {
+                          const isSelected = item.id === value;
+                          const option = (
+                            <Button
+                              key={item.id}
+                              type="button"
+                              variant="ghost"
+                              aria-pressed={isSelected}
+                              data-testid={`model-picker-option-${item.id}`}
+                              className={cn(
+                                "h-auto w-full min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-2 text-left font-normal whitespace-normal",
+                                isSelected &&
+                                  "bg-primary/10 hover:bg-primary/15",
+                              )}
+                              onClick={() => {
+                                onChange(item.id);
+                                setOpen(false);
+                                setQuery("");
+                              }}
+                            >
+                              <ModelRowContent
+                                icon={item.icon}
+                                name={item.name}
+                                selected={isSelected}
+                                badges={badges(item, true)}
+                                subtitle={
+                                  <>
+                                    {subtitle(item, detail(item))}
+                                    <MediaRefusalWarning
+                                      quote={item.refusalQuote}
+                                      locale={locale}
+                                    />
+                                  </>
+                                }
+                                trailing={
+                                  <>
+                                    <Span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
+                                      {item.priceLabel}
+                                    </Span>
+                                    <Check
+                                      className={cn(
+                                        "h-4 w-4 text-primary",
+                                        !isSelected && "invisible",
+                                      )}
+                                    />
+                                  </>
+                                }
+                              />
+                            </Button>
+                          );
+                          // A preview button beside the row, never inside it
+                          // (a button cannot hold another button).
+                          return item.voice ? (
+                            <Div
+                              key={item.id}
+                              className="flex items-center gap-0.5"
+                            >
+                              {option}
+                              <VoiceSampleButton
+                                voiceId={item.id}
+                                language={
+                                  language === ALL ? undefined : language
+                                }
+                                locale={locale}
+                              />
+                            </Div>
+                          ) : (
+                            option
+                          );
+                        })}
+                      </Div>
                     </Div>
-                  </Div>
-                ))}
+                  ))}
+                </Div>
+              )}
+              {activeGroup === ModelPickerGroup.CONTENT && (
+                <ContentTierHelp t={t} className="mx-3 mb-3" />
+              )}
+            </Div>
+            {footer && (
+              <Div
+                className="border-t px-3 py-2 text-xs"
+                onClick={() => {
+                  leaving.current = true;
+                }}
+              >
+                <PopoverClose asChild>{footer}</PopoverClose>
               </Div>
             )}
-            {activeGroup === ModelPickerGroup.CONTENT && (
-              <ContentTierHelp t={t} className="mx-3 mb-3" />
-            )}
-          </Div>
-          {footer && (
-            <Div
-              className="border-t px-3 py-2 text-xs"
-              onClick={() => {
-                leaving.current = true;
-              }}
-            >
-              <PopoverClose asChild>{footer}</PopoverClose>
-            </Div>
-          )}
-        </PopoverContent>
-      </Popover>
+          </PopoverContent>
+        </Popover>
+        {selected?.voice && (
+          <VoiceSampleButton
+            voiceId={selected.id}
+            language={language === ALL ? undefined : language}
+            locale={locale}
+            className="h-10 w-10"
+          />
+        )}
+      </Div>
     </Div>
   );
 }
