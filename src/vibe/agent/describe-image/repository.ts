@@ -151,15 +151,16 @@ export class DescribeImageRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+      // Name the caller's stored files in that chat whenever the lookup
+      // found any, so the next call copies a real path instead of guessing.
       return fail({
-        message:
+        message: withStoredFilesHint(
           referenceEvidence.failure === "attachment-no-thread-or-metadata"
-            ? withStoredFilesHint(
-                tAgent("media.remoteImageMissing"),
-                referenceEvidence.ownFilePaths,
-                locale,
-              )
+            ? tAgent("media.remoteImageMissing")
             : t("post.errors.not_found.description"),
+          referenceEvidence.ownFilePaths,
+          locale,
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

@@ -67,9 +67,20 @@ describe("resolveMediaReference (own Cortex download links)", () => {
       ),
     ).toBeNull();
     expect(onFailure).toHaveBeenCalledWith("cortex-file-missing");
+    // The bare Cortex path run_code reports is the same file (prod
+    // 2026-12-19: describe_image refused "/documents/exports/<chart>.png").
+    expect(
+      await resolveMediaReference(
+        "/documents/exports/chart.png",
+        user,
+        logger,
+        "en-GLOBAL",
+      ),
+    ).toBe(`data:image/png;base64,${PNG.toString("base64")}`);
     expect(lookedUp).toEqual([
       "/documents/exports/chart.png",
       "/documents/exports/missing.png",
+      "/documents/exports/chart.png",
     ]);
 
     const publicFailure = mock();

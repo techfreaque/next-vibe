@@ -1110,6 +1110,22 @@ export class ChatFileRepository {
           contentType: source.contentType,
         };
       }
+      // A file id never stored in a thread the caller may read: hand an
+      // in-process tool (the AI) the caller's real files there, as the
+      // thread-less branch does. Prod 2026-12-19: describe_image was called
+      // with 12 invented file ids in one chat; each answer only said "not
+      // found", so the model guessed again.
+      if (inProcessCaller !== undefined && user) {
+        const namespaceFiles = await getStorageAdapter()
+          .listFilesByThread(source.threadId)
+          .catch(() => null);
+        return {
+          buffer: Buffer.alloc(0),
+          contentType: "text/plain",
+          failure,
+          ownFilePaths: ownStoredFilePaths(namespaceFiles, user),
+        };
+      }
     } catch (error) {
       failure = "attachment-content-read-failed";
       logger.error("File not found", {

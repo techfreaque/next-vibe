@@ -3016,7 +3016,7 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
     fail({
       message: t("errors.toolExecutionErrorDetail", {
         error:
-          "inputMediaUrl: Expected an absolute URL, a storage file path or a Cortex upload path",
+          "inputMediaUrl: Expected an absolute URL, a storage file path or a Cortex file path",
       }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     }),

@@ -46,7 +46,10 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { parseStorageFileRef } from "../chat/storage/storage-url";
+import {
+  isCortexDocumentPath,
+  parseStorageFileRef,
+} from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { cortexReadUrlPath } from "../cortex/_shared/document-download";
@@ -172,10 +175,11 @@ export async function resolveMediaReference(
   // answers 401 (prod ZUOq2cDVYISLOD_j 2026-12-19: describe_image got the
   // download link of a stored image). Read the file with the caller's
   // permissions, like the download route does.
-  const cortexLinkPath = cortexReadUrlPath(
-    trimmed,
-    coreEnv.NEXT_PUBLIC_APP_URL,
-  );
+  // A bare Cortex file path ("/documents/exports/chart.png", what run_code
+  // reports) is the same file as its download link.
+  const cortexLinkPath =
+    cortexReadUrlPath(trimmed, coreEnv.NEXT_PUBLIC_APP_URL) ??
+    (isCortexDocumentPath(trimmed) ? trimmed : null);
   if (cortexLinkPath) {
     const { normalizePath, normalizeToCanonicalPath, getNode } =
       await import("../cortex/repository");

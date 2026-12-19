@@ -23,6 +23,7 @@ import {
   STORAGE_FILES_ROUTE,
   toPortableStorageUrl,
   withMediaMarkdownLink,
+  isCortexDocumentPath,
 } from "./storage-url";
 
 const THREAD = "b992b758-ab44-4a39-9ae1-f81d4f6a69fb";
@@ -299,5 +300,15 @@ describe("repairGarbledStorageThreadIdsInText", () => {
     expect(repairGarbledStorageThreadIdsInText(garbled, "incognito")).toBe(
       garbled,
     );
+  });
+});
+
+describe("mediaUrlSchema (Cortex file paths)", () => {
+  it("accepts a Cortex file path and refuses traversal or a bare name", () => {
+    expect(mediaUrlSchema.safeParse("/documents/exports/chart.png").success).toBe(true);
+    expect(isCortexDocumentPath("/documents/source/scan 1.png")).toBe(true);
+    expect(isCortexDocumentPath("/documents/../memories/x.png")).toBe(false);
+    expect(isCortexDocumentPath("/documents/a%2F..%2Fb.png")).toBe(false);
+    expect(mediaUrlSchema.safeParse("chart.png").success).toBe(false);
   });
 });

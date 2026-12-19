@@ -177,6 +177,22 @@ function isCortexUploadLink(value: string): boolean {
 }
 
 /**
+ * A Cortex workspace file path ("/documents/exports/chart.png"): where
+ * run_code and fetch-url (saveTo) store files. Media tools read it with the
+ * caller's permissions (resolveMediaReference). Prod 2026-12-19: describe_image
+ * was refused 9 times for a chart run_code had just saved there.
+ */
+export function isCortexDocumentPath(value: string): boolean {
+  return (
+    /^\/documents\/(?:[^/\\\n\r\t]+\/)*[^/\\\n\r\t]+\.[A-Za-z0-9]+$/.test(
+      value,
+    ) &&
+    !value.split("/").some((segment) => segment === "." || segment === "..") &&
+    !/%(?:2f|5c|2e)/i.test(value)
+  );
+}
+
+/**
  * Request-field schema for media URLs an AI or user passes back in: an
  * absolute URL OR a portable storage path (what tool results now return).
  * Replaces `z.string().url()`, which rejects root-relative storage paths.
@@ -187,14 +203,15 @@ export const mediaUrlSchema = z
     (value) =>
       isStorageUrl(value) ||
       parseUrl(value) !== null ||
-      isCortexUploadLink(value),
+      isCortexUploadLink(value) ||
+      isCortexDocumentPath(value),
     {
       // A bare file name ("reference.png") is the usual model mistake (prod
       // 2026-12-08 6rxeCp, 2026-12-18 T3WgBpmNrUKzS7oA: UncensoredLM sent
       // generate_image the same non-link four times): say so, and how to
       // fix it, so the next call can be right.
       message:
-        "Expected an absolute URL, a storage file path or a Cortex upload path. A file name alone is not a link: copy the exact fileUrl or imageUrl shown in the chat",
+        "Expected an absolute URL, a storage file path or a Cortex file path. A file name alone is not a link: copy the exact fileUrl or imageUrl shown in the chat",
     },
   );
 
