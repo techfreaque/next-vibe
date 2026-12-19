@@ -1907,38 +1907,56 @@ function reportApiFailure(
       noHttpResponse &&
       endpoint.method !== Methods.GET &&
       lostWrite !== undefined &&
-      holdLostWriteReport(writeSignal, (settlement) => {
-        const settled = {
-          ...context,
-          lostWriteAttempts: settlement.lostAttempts,
-          lostWriteSettledBy: settlement.settledBy,
-          // Firefox rejects in-flight fetches with "NetworkError" when the
-          // document starts to unload, before pagehide fires (prod
-          // a_YdKZQAtIFQSIjI 12-18: 742-byte send failed 1.3 s in, resend
-          // never started on a visible, online page).
-          lostWritePageUnloadedAfterStartMs: pageUnloadedSince(diag.startedAt),
-          ...(!settlement.recovered && settlement.evidence),
-        };
-        if (settlement.recovered) {
-          logger.info(
-            OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+      holdLostWriteReport(
+        writeSignal,
+        (settlement) => {
+          const settled = {
+            ...context,
+            lostWriteAttempts: settlement.lostAttempts,
+            lostWriteSettledBy: settlement.settledBy,
+            // Firefox rejects in-flight fetches with "NetworkError" when the
+            // document starts to unload, before pagehide fires (prod
+            // a_YdKZQAtIFQSIjI 12-18: 742-byte send failed 1.3 s in, resend
+            // never started on a visible, online page).
+            lostWritePageUnloadedAfterStartMs: pageUnloadedSince(
+              diag.startedAt,
+            ),
+            ...(!settlement.recovered && settlement.evidence),
+          };
+          if (settlement.recovered) {
+            logger.info(
+              OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+              settled,
+            );
+            return;
+          }
+          if (settlement.settledBy === "attachment-file-gone") {
+            // The browser could not read the user's picked file, so it could
+            // not send it: the caller told the user to select it again.
+            logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, settled);
+            return;
+          }
+          if (
+            settlement.settledBy === "resend-failed" &&
+            settlement.everyAttemptOfflineUnsent
+          ) {
+            // The send and its resend both stayed in the browser on a device
+            // the browser proved offline: nothing was stored, and the user got
+            // apiUtils.errors.connectionLost (prod kFmo4rJKgq-5Ab6F 12-19:
+            // cellular, offline and online events during the resend).
+            logger.info(OperationalOutcome.HTTP_WRITE_LOST_OFFLINE, settled);
+            onTransportFailureReported?.(diag.requestId);
+            return;
+          }
+          logger.error(
+            `Endpoint transport failed: ${endpoint.method} request`,
+            lostWrite,
             settled,
           );
-          return;
-        }
-        if (settlement.settledBy === "attachment-file-gone") {
-          // The browser could not read the user's picked file, so it could
-          // not send it: the caller told the user to select it again.
-          logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, settled);
-          return;
-        }
-        logger.error(
-          `Endpoint transport failed: ${endpoint.method} request`,
-          lostWrite,
-          settled,
-        );
-        onTransportFailureReported?.(diag.requestId);
-      })
+          onTransportFailureReported?.(diag.requestId);
+        },
+        isOfflineUnsentWrite(failureEvidence, undefined),
+      )
     ) {
       return;
     }

@@ -71,6 +71,11 @@ export interface ChunkRetryEnvironment {
   getLastVisibilityChangeAt?: () => number | null;
   getConnectivityEpoch?: () => number;
   waitForTransport?: (failedAt: number, didNotStart: boolean) => Promise<void>;
+  /**
+   * Resolves once any request got an HTTP answer after `lostAt`: proof the
+   * network is back for a retry that never left the browser either.
+   */
+  waitForReachable?: (lostAt: number) => Promise<void>;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
 }
@@ -125,6 +130,10 @@ const browserEnvironment: ChunkRetryEnvironment = {
   getLastVisibilityChangeAt: () => lastVisibilityChangeAt,
   getConnectivityEpoch: () => connectivityEpoch,
   waitForTransport: waitForChunkTransport,
+  waitForReachable: (lostAt) =>
+    new Promise((resolve) => {
+      onNextNetworkReachable(resolve, lostAt);
+    }),
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
     const stopOnline = addWindowListener("online", onChange);
@@ -365,6 +374,23 @@ export function withChunkLoadRetry(
           const browserInterruptedRetry =
             environment.getLastVisibilityChangeAt?.() !== visibilityAtRetry ||
             environment.getConnectivityEpoch?.() !== connectivityAtRetry;
+          // The retry left the browser no more than the first load did: the
+          // network was still down when the 1 s backoff ran out (prod
+          // UKPfGQ4O2Dx4ztjM 12-19: cellular, both loads without a request
+          // start, the same tab's chat send lost to offline/online flaps
+          // minutes later). Load once more when a request gets an HTTP answer
+          // again; the report waits for that load (or the page leaving).
+          if (
+            environment.waitForReachable &&
+            retryError instanceof Error &&
+            retryableChunkPath(retryError, false) === path &&
+            chunkLoadDiagnostics(retryError.message).responseSource ===
+              "never-sent"
+          ) {
+            await environment.waitForReachable(Date.now());
+            await waitUntilReady(environment);
+            return ensureChunk(chunkId);
+          }
           if (
             (environment.isReady() && !browserInterruptedRetry) ||
             !(retryError instanceof Error) ||

@@ -145,6 +145,52 @@ describe("chunk load retry", () => {
     expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
   });
 
+  it("loads once more after the network answers when the retry never left the browser either (prod UKPfGQ4O2Dx4ztjM)", async () => {
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "error",
+      responseStatus: 0,
+      responseSource: "never-sent",
+    });
+    try {
+      const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
+      const gate: { open: (() => void) | null } = { open: null };
+      const ensure = withChunkLoadRetry(flaky.ensureChunk, {
+        ...readyEnvironment(),
+        waitForTransport: async () => undefined,
+        waitForReachable: () =>
+          new Promise<void>((resolve) => {
+            gate.open = resolve;
+          }),
+      });
+      const load = ensure(111787);
+      for (let i = 0; i < 10 && gate.open === null; i++) {
+        await Promise.resolve();
+      }
+      expect(flaky.calls()).toBe(2);
+      expect(gate.open).not.toBeNull();
+      gate.open?.();
+      await expect(load).resolves.toBeUndefined();
+      expect(flaky.calls()).toBe(3);
+      expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
+  it("keeps rejecting a retry that reached the network", async () => {
+    const second = chunkError("error");
+    const flaky = flakyEnsureChunk([chunkError("error"), second]);
+    const waitForReachable = mock(async () => undefined);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, {
+      ...readyEnvironment(),
+      waitForReachable,
+    });
+    await expect(ensure(111787)).rejects.toBe(second);
+    expect(waitForReachable).not.toHaveBeenCalled();
+    expect(flaky.calls()).toBe(2);
+  });
+
   it("waits for a visible, online tab before the second download", async () => {
     const environment = hiddenEnvironment();
     const flaky = flakyEnsureChunk([chunkError("error")]);

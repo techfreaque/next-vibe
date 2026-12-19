@@ -641,7 +641,12 @@ describe("sendWithOneResend lost-send report", () => {
   it("reports one loss when the resend is lost too", async () => {
     const { settlements } = await run(send, false, lost);
     expect(settlements).toEqual([
-      { recovered: false, settledBy: "resend-failed", lostAttempts: 2 },
+      {
+        recovered: false,
+        settledBy: "resend-failed",
+        lostAttempts: 2,
+        everyAttemptOfflineUnsent: false,
+      },
     ]);
   });
 
@@ -649,7 +654,12 @@ describe("sendWithOneResend lost-send report", () => {
     const { calls, settlements } = await run(send, undefined, ok);
     expect(calls).toBe(1);
     expect(settlements).toEqual([
-      { recovered: false, settledBy: "not-resendable", lostAttempts: 1 },
+      {
+        recovered: false,
+        settledBy: "not-resendable",
+        lostAttempts: 1,
+        everyAttemptOfflineUnsent: false,
+      },
     ]);
   });
 
@@ -677,6 +687,7 @@ describe("sendWithOneResend lost-send report", () => {
         recovered: false,
         settledBy: "attachment-file-gone",
         lostAttempts: 1,
+        everyAttemptOfflineUnsent: false,
         evidence: {
           unreadableAttachmentIndex: 1,
           unreadableAttachmentBytes: 10,
@@ -717,6 +728,7 @@ describe("sendWithOneResend lost-send report", () => {
         recovered: false,
         settledBy: "resend-failed",
         lostAttempts: 2,
+        everyAttemptOfflineUnsent: false,
         evidence: { resendAttachmentsInMemory: 1, attachmentCount: 1 },
       },
     ]);

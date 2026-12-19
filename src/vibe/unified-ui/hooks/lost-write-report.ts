@@ -29,6 +29,11 @@ export type LostWriteSettlement =
       lostAttempts: number;
       /** Why the caller did not resend (e.g. the attachment it found unreadable). */
       evidence?: Record<string, LoggerMetadata>;
+      /**
+       * Every held attempt never left the browser on a device the browser
+       * proved offline (call-api.ts isOfflineUnsentWrite): nothing was stored.
+       */
+      everyAttemptOfflineUnsent: boolean;
     };
 
 /**
@@ -48,6 +53,7 @@ type HeldFlush = (settlement: LostWriteSettlement) => void;
 
 interface WriteHold {
   flushes: HeldFlush[];
+  offlineUnsent: boolean[];
 }
 
 declare global {
@@ -62,7 +68,7 @@ function holds(): WeakMap<AbortSignal, WriteHold> {
 /** The caller of a write with this signal resends it once after a loss. */
 export function armLostWriteHold(signal: AbortSignal): void {
   if (!holds().has(signal)) {
-    holds().set(signal, { flushes: [] });
+    holds().set(signal, { flushes: [], offlineUnsent: [] });
   }
 }
 
@@ -73,6 +79,7 @@ export function armLostWriteHold(signal: AbortSignal): void {
 export function holdLostWriteReport(
   signal: AbortSignal | undefined,
   flush: HeldFlush,
+  offlineUnsent = false,
 ): boolean {
   if (!signal) {
     return false;
@@ -82,6 +89,7 @@ export function holdLostWriteReport(
     return false;
   }
   hold.flushes.push(flush);
+  hold.offlineUnsent.push(offlineUnsent);
   return true;
 }
 
@@ -109,5 +117,14 @@ export function settleLostWrite(
   if (lostAttempts === 0) {
     return;
   }
-  hold.flushes[lostAttempts - 1]?.({ ...outcome, lostAttempts });
+  const flush = hold.flushes[lostAttempts - 1];
+  if (outcome.recovered) {
+    flush?.({ ...outcome, lostAttempts });
+    return;
+  }
+  flush?.({
+    ...outcome,
+    lostAttempts,
+    everyAttemptOfflineUnsent: hold.offlineUnsent.every(Boolean),
+  });
 }
