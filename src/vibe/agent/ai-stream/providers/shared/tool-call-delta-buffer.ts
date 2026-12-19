@@ -122,6 +122,21 @@ export interface ToolCallWireEvidence {
   readonly jsonFailure?: ToolArgsJsonFailure;
   /** Receipt of the upstream response that supplied these arguments. */
   readonly providerRequestId?: string | null;
+  /**
+   * Shape of each streamed delta for this call (first 12): argument chars,
+   * whether it named the function or carried an id, its index and the key
+   * names on the delta and its function object. Never argument text.
+   */
+  readonly deltaShapes?: ToolCallDeltaShape[];
+  /** Top-level and nested key paths of the final arguments (no values). */
+  readonly argumentKeyPaths?: string[];
+  /**
+   * Native tool-call markup seen in this attempt's text or reasoning (GLM's
+   * <tool_call>/<arg_key>/<arg_value>, generic function tags) and which
+   * argument key names appear there. Tells a host that left the arguments in
+   * the text from a buffer that lost them (prod 2026-12-19 lx3yVHS6).
+   */
+  readonly textArgMarkers?: TextArgMarkers;
   /** Unparsable calls: how far the upstream stream got. */
   readonly streamFailureEvidence?: {
     readonly attempt: number;
@@ -131,6 +146,119 @@ export interface ToolCallWireEvidence {
     readonly usageEvents: number;
     readonly visibleForwarded: boolean;
   };
+}
+
+/** One streamed tool-call delta, without its argument text. */
+export type ToolCallDeltaShape = {
+  chars: number;
+  named: boolean;
+  withId: boolean;
+  index: number | null;
+  keys: string[];
+  functionKeys: string[];
+};
+
+/** Counts of native tool-call markup in streamed text (never the text). */
+export type TextArgMarkers = {
+  toolCallTag: number;
+  argKeyTag: number;
+  argValueTag: number;
+  functionTag: number;
+  /** Argument key names quoted in the text ("url", "toolName", ...). */
+  keyNames: string[];
+};
+
+const MAX_DELTA_SHAPES = 12;
+const TEXT_MARKERS: ReadonlyArray<
+  readonly [Exclude<keyof TextArgMarkers, "keyNames">, string]
+> = [
+  ["toolCallTag", "<tool_call>"],
+  ["argKeyTag", "<arg_key>"],
+  ["argValueTag", "<arg_value>"],
+  ["functionTag", "<function"],
+];
+/** Key names worth spotting in text: the dispatcher's and common targets'. */
+const TEXT_KEY_NAMES = [
+  "toolName",
+  "input",
+  "url",
+  "query",
+  "path",
+  "prompt",
+  "title",
+] as const;
+/** Longer than the longest pattern ("<arg_key>toolName</arg_key>"). */
+const TEXT_MARKER_TAIL = 40;
+
+function newTextArgMarkers(): TextArgMarkers {
+  return {
+    toolCallTag: 0,
+    argKeyTag: 0,
+    argValueTag: 0,
+    functionTag: 0,
+    keyNames: [],
+  };
+}
+
+/**
+ * Count markers in `text`, using the previous chunk's tail so a tag split
+ * across chunks is seen once. Returns the new tail.
+ */
+export function scanTextArgMarkers(
+  markers: TextArgMarkers,
+  tail: string,
+  text: string,
+): string {
+  const combined = tail + text;
+  for (const [field, marker] of TEXT_MARKERS) {
+    let from = 0;
+    for (;;) {
+      const at = combined.indexOf(marker, from);
+      if (at < 0) {
+        break;
+      }
+      if (at + marker.length > tail.length) {
+        markers[field] += 1;
+      }
+      from = at + 1;
+    }
+  }
+  for (const key of TEXT_KEY_NAMES) {
+    if (
+      !markers.keyNames.includes(key) &&
+      (combined.includes(`"${key}"`) ||
+        combined.includes(`<arg_key>${key}</arg_key>`))
+    ) {
+      markers.keyNames.push(key);
+    }
+  }
+  return combined.slice(-TEXT_MARKER_TAIL);
+}
+
+/** Key paths of parsed arguments, two levels deep, no values. */
+export function argumentKeyPaths(text: string): string[] {
+  try {
+    const parsed = z.record(z.string(), z.json()).safeParse(JSON.parse(text));
+    if (!parsed.success) {
+      return [];
+    }
+    const paths: string[] = [];
+    for (const [key, value] of Object.entries(parsed.data)) {
+      paths.push(key);
+      if (
+        value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value)
+      ) {
+        for (const inner of Object.keys(value).slice(0, 10)) {
+          paths.push(`${key}.${inner}`);
+        }
+      }
+    }
+    return paths.slice(0, 20);
+  } catch {
+    return [];
+  }
 }
 
 const MAX_EVIDENCE_ENTRIES = 500;
@@ -285,6 +413,7 @@ interface PendingCall {
   name: string | null;
   arguments: string;
   deltaCount: number;
+  deltaShapes: ToolCallDeltaShape[];
   firstParsableChars: number | null;
   repetitionCheckedAt: number;
   /** Provider extras on the first delta (e.g. Gemini thought signatures). */
@@ -760,6 +889,9 @@ async function* transformEvents(
   ) => void)[] = [];
   let openedAt = performance.now();
   let readProgress = newReadProgress();
+  // Native tool-call markup in this attempt's text/reasoning (evidence only).
+  let textMarkers = newTextArgMarkers();
+  let textMarkerTail = "";
   const countBytes = (bytes: number): void => {
     readProgress.bodyBytes += bytes;
   };
@@ -1065,6 +1197,8 @@ async function* transformEvents(
     source = readSseEvents(activeBody, signal, countBytes);
     openedAt = performance.now();
     readProgress = newReadProgress();
+    textMarkers = newTextArgMarkers();
+    textMarkerTail = "";
     if (visibleForwarded && opts.retry?.replaceVisible) {
       yield sseData({
         choices: [],
@@ -1097,10 +1231,23 @@ async function* transformEvents(
       name: null,
       arguments: "",
       deltaCount: 0,
+      deltaShapes: [],
       firstParsableChars: null,
       repetitionCheckedAt: 0,
       extra: {},
     };
+    if (current.deltaShapes.length < MAX_DELTA_SHAPES) {
+      current.deltaShapes.push({
+        chars: delta.function?.arguments?.length ?? 0,
+        named: nonEmpty(delta.function?.name),
+        withId: nonEmpty(delta.id),
+        index: typeof delta.index === "number" ? delta.index : null,
+        keys: Object.keys(delta).slice(0, 10),
+        functionKeys: delta.function
+          ? Object.keys(delta.function).slice(0, 10)
+          : [],
+      });
+    }
     if (current.deltaCount === 0) {
       for (const [key, value] of Object.entries(delta)) {
         if (!["index", "id", "type", "function"].includes(key)) {
@@ -1168,6 +1315,12 @@ async function* transformEvents(
         finalChars: call.arguments.length,
         repair,
         providerRequestId,
+        deltaShapes: call.deltaShapes,
+        argumentKeyPaths: argumentKeyPaths(text),
+        textArgMarkers: {
+          ...textMarkers,
+          keyNames: [...textMarkers.keyNames],
+        },
         ...(repair === "unparsable" && {
           streamBoundary,
           jsonFailure: describeJsonFailure(text, call.firstParsableChars),
@@ -1508,6 +1661,8 @@ async function* transformEvents(
         source = readSseEvents(activeBody, signal, countBytes);
         openedAt = performance.now();
         readProgress = newReadProgress();
+        textMarkers = newTextArgMarkers();
+        textMarkerTail = "";
         if (visibleForwarded) {
           yield sseData({
             choices: [],
@@ -2065,6 +2220,8 @@ async function* transformEvents(
             source = readSseEvents(activeBody, signal, countBytes);
             openedAt = performance.now();
             readProgress = newReadProgress();
+            textMarkers = newTextArgMarkers();
+            textMarkerTail = "";
             if (visibleForwarded) {
               yield sseData({
                 choices: [],
@@ -2199,6 +2356,14 @@ async function* transformEvents(
       }
       readProgress.answerChars += choice?.delta?.content?.length ?? 0;
       readProgress.reasoningChars += reasoningText.length;
+      const markerText = (choice?.delta?.content ?? "") + reasoningText;
+      if (markerText !== "") {
+        textMarkerTail = scanTextArgMarkers(
+          textMarkers,
+          textMarkerTail,
+          markerText,
+        );
+      }
       if (nonEmpty(choice?.finish_reason)) {
         readProgress.finishBoundary = finishBoundary(choice?.finish_reason);
       }

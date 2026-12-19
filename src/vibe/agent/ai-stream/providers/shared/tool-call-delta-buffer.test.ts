@@ -348,6 +348,24 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
       // The chat loop's report carries the upstream facts the provider
       // log used to hold alone.
       providerRequestId: undefined,
+      deltaShapes: [
+        {
+          chars: 21,
+          named: true,
+          withId: true,
+          index: 0,
+          keys: expect.any(Array),
+          functionKeys: ["name", "arguments"],
+        },
+      ],
+      argumentKeyPaths: [],
+      textArgMarkers: {
+        toolCallTag: 0,
+        argKeyTag: 0,
+        argValueTag: 0,
+        functionTag: 0,
+        keyNames: [],
+      },
       streamFailureEvidence: {
         attempt: 1,
         selectedToolIndex: 0,
@@ -357,6 +375,33 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
         visibleForwarded: false,
       },
     });
+  });
+
+  it("counts GLM tool-call markup and key names in text, never the text", async () => {
+    // Prod 2026-12-19 lx3yVHS6: glm-5.3 on OpenUncensored sent
+    // {"input":{"toolName":...}} without url. If the host leaves the real
+    // arguments in the text, the evidence must show it.
+    await openRouterToolInputs(
+      sse([
+        text("<tool_call>execute-tool<arg_key>url</arg_"),
+        text("key><arg_value>https://private.example/</arg_value>"),
+        toolDelta(0, '{"input":{"toolName":"fetch-url-content"}}', {
+          id: "call-glm-markup",
+          name: "execute-tool",
+        }),
+        finish("tool_calls"),
+      ]),
+    );
+    const evidence = takeToolCallWireEvidence("call-glm-markup");
+    expect(evidence?.textArgMarkers).toEqual({
+      toolCallTag: 1,
+      argKeyTag: 1,
+      argValueTag: 1,
+      functionTag: 0,
+      keyNames: ["url"],
+    });
+    expect(evidence?.argumentKeyPaths).toEqual(["input", "input.toolName"]);
+    expect(JSON.stringify(evidence)).not.toContain("private.example");
   });
 
   it("never executes a tool with an empty-object fallback for malformed JSON", async () => {

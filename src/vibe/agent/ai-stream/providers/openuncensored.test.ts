@@ -558,6 +558,35 @@ describe("OpenUncensored chat model", () => {
       firstParsableChars: first.length,
       finalChars: first.length + last.length,
       repair: "premature-close",
+      providerRequestId: undefined,
+      // Per-delta shape and key paths, never values (prod 2026-12-19
+      // lx3yVHS6: tells a host that dropped fields from a buffer that did).
+      deltaShapes: [
+        {
+          chars: first.length,
+          named: true,
+          withId: true,
+          index: 0,
+          keys: ["index", "id", "type", "function"],
+          functionKeys: ["name", "arguments"],
+        },
+        {
+          chars: last.length,
+          named: false,
+          withId: false,
+          index: 0,
+          keys: ["index", "function"],
+          functionKeys: ["arguments"],
+        },
+      ],
+      argumentKeyPaths: ["toolName", "input", "input.key"],
+      textArgMarkers: {
+        toolCallTag: 0,
+        argKeyTag: 0,
+        argValueTag: 0,
+        functionTag: 0,
+        keyNames: [],
+      },
     });
     expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
       0.000021,
