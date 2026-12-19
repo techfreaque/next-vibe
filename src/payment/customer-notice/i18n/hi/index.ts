@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "लंबित भुगतान पूरा नहीं हुआ",
         paymentFailed: "रिन्यूअल भुगतान फ़ेल",
         cancelScheduled: "प्लान कैंसल, अवधि के अंत तक चालू",
+        renewalReminder: "रिन्यूअल रिमाइंडर",
         planEnded: "प्लान ख़त्म",
       },
       privateName: {
@@ -84,6 +85,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} रिन्यू नहीं होगा और आगे कोई चार्ज नहीं लगेगा। आपका प्लान और क्रेडिट {{date}} तक चालू रहेंगे।",
       next: "आप इसी अकाउंट से कभी भी दोबारा प्लान चुन सकते हैं।",
       cta: "अपना अकाउंट खोलें",
+    },
+    renewalReminder: {
+      subject: "आपका {{appName}} प्लान {{date}} को रिन्यू होगा",
+      previewText:
+        "{{itemName}} {{date}} को रिन्यू होगा। इसे जारी रखना है तो कुछ करने की ज़रूरत नहीं।",
+      headline: "आपका प्लान जल्द रिन्यू होगा",
+      body: "{{itemName}} {{date}} को रिन्यू होगा। उसी दिन आपके कार्ड से फिर से पेमेंट कटेगा और आपके मंथली क्रेडिट फिर से भर जाएंगे।",
+      next: "प्लान जारी रखना है? कुछ नहीं करना है। रिन्यूअल रोकना हो तो {{date}} से पहले अपना सब्सक्रिप्शन पेज खोलें।",
+      cta: "सब्सक्रिप्शन खोलें",
     },
     planEnded: {
       subject: "आपका {{appName}} प्लान ख़त्म हो गया है",

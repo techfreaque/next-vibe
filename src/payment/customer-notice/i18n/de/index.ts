@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Ausstehende Zahlung fehlgeschlagen",
         paymentFailed: "Verlängerung fehlgeschlagen",
         cancelScheduled: "Abo gekündigt, aktiv bis Periodenende",
+        renewalReminder: "Erinnerung vor der Verlängerung",
         planEnded: "Abo beendet",
       },
       privateName: {
@@ -86,6 +87,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} verlängert sich nicht mehr, wir buchen nichts mehr ab. Abo und Credits bleiben bis zum {{date}} aktiv.",
       next: "Du kannst jederzeit mit demselben Konto wieder ein Abo abschließen.",
       cta: "Zum Konto",
+    },
+    renewalReminder: {
+      subject: "Dein {{appName}}-Abo verlängert sich am {{date}}",
+      previewText:
+        "{{itemName}} verlängert sich am {{date}}. Willst du es behalten, musst du nichts tun.",
+      headline: "Dein Abo verlängert sich bald",
+      body: "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir erneut von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
+      next: "Du willst weitermachen? Dann musst du nichts tun. Willst du die Verlängerung stoppen, öffne vor dem {{date}} deine Abo-Seite.",
+      cta: "Zur Abo-Seite",
     },
     planEnded: {
       subject: "Dein {{appName}}-Abo ist beendet",

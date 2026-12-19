@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Pagamento in attesa non riuscito",
         paymentFailed: "Pagamento del rinnovo non riuscito",
         cancelScheduled: "Piano disdetto, attivo fino a fine periodo",
+        renewalReminder: "Promemoria di rinnovo",
         planEnded: "Piano terminato",
       },
       privateName: {
@@ -85,6 +86,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} non si rinnoverà e non ti addebiteremo più nulla. Piano e crediti restano attivi fino al {{date}}.",
       next: "Puoi scegliere di nuovo un piano quando vuoi con lo stesso account.",
       cta: "Apri il tuo account",
+    },
+    renewalReminder: {
+      subject: "Il tuo piano {{appName}} si rinnova il {{date}}",
+      previewText:
+        "{{itemName}} si rinnova il {{date}}. Se vuoi tenerlo, non devi fare nulla.",
+      headline: "Il tuo piano si rinnova a breve",
+      body: "{{itemName}} si rinnova il {{date}}. Quel giorno addebitiamo di nuovo la tua carta e i crediti mensili si ricaricano.",
+      next: "Resti con noi? Non devi fare nulla. Per fermare il rinnovo, apri la pagina dell'abbonamento prima del {{date}}.",
+      cta: "Apri l'abbonamento",
     },
     planEnded: {
       subject: "Il tuo piano {{appName}} è terminato",

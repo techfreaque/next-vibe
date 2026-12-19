@@ -13,6 +13,8 @@
  * - paymentFailed: first failed renewal charge of a plan (grace end date).
  * - cancelScheduled / planEnded: once per cancellation, from the churn alert
  *   claim; not for disputed payments (the dispute notice covers those).
+ * - renewalReminder: RENEWAL_REMINDER_DAYS before each renewal, replacing
+ *   Whop's own reminder (cron in renewal-reminder/, claimed once per period).
  *
  * Never throws; failures are logged.
  */
@@ -390,6 +392,35 @@ export class CustomerNoticeRepository {
     );
   }
 
+  /**
+   * The plan renews on its period end. The caller claims the period first
+   * (renewal-reminder/repository.ts), so this only sends.
+   */
+  static async sendRenewalReminder(
+    subscription: Pick<Subscription, "userId" | "provider" | "planId">,
+    renewsAt: Date,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const processorName = NOTICE_PROVIDERS[subscription.provider];
+    if (processorName === undefined || !subscription.userId) {
+      return false;
+    }
+    return await CustomerNoticeRepository.send(
+      subscription.userId,
+      processorName,
+      (locale) => ({
+        kind: CustomerNoticeKind.RENEWAL_REMINDER,
+        itemName: subscriptionScopedTranslation
+          .scopedT(locale)
+          .t(subscription.planId),
+        amount: "",
+        date: formatDate(renewsAt, locale),
+        documentUrl: "",
+      }),
+      logger,
+    );
+  }
+
   /** Props for one notice in the recipient's locale. */
   static buildProps(
     content: NoticeContent,
@@ -448,7 +479,7 @@ export class CustomerNoticeRepository {
             recipientEmail: user.email,
             tracking: createTrackingContext(locale, undefined, userId),
           }),
-          subject: customerNoticeSubject(props.kind, t, appName),
+          subject: customerNoticeSubject(props.kind, t, appName, props.date),
           toEmail: user.email,
           toName: user.privateName,
           locale,

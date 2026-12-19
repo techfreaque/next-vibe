@@ -13,6 +13,7 @@ export const translations = {
         delayedPaymentFailed: "Delayed payment failed",
         paymentFailed: "Renewal payment failed",
         cancelScheduled: "Plan canceled, active until period end",
+        renewalReminder: "Renewal reminder",
         planEnded: "Plan ended",
       },
       privateName: {
@@ -83,6 +84,15 @@ export const translations = {
       body: "{{itemName}} will not renew and nothing more will be charged. Your plan and credits stay active until {{date}}.",
       next: "You can pick a plan again at any time with the same account.",
       cta: "Open your account",
+    },
+    renewalReminder: {
+      subject: "Your {{appName}} plan renews on {{date}}",
+      previewText:
+        "{{itemName}} renews on {{date}}. Nothing to do if you want to keep it.",
+      headline: "Your plan renews soon",
+      body: "{{itemName}} renews on {{date}}. Your card is charged again that day and your monthly credits refill.",
+      next: "Keeping it? Nothing to do. To stop the renewal, open your subscription page before {{date}}.",
+      cta: "Open your subscription",
     },
     planEnded: {
       subject: "Your {{appName}} plan has ended",

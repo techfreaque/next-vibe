@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
         paymentFailed: "Échec du paiement de renouvellement",
         cancelScheduled:
           "Abonnement résilié, actif jusqu'à la fin de la période",
+        renewalReminder: "Rappel avant renouvellement",
         planEnded: "Abonnement terminé",
       },
       privateName: {
@@ -87,6 +88,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} ne sera pas renouvelé et plus rien ne sera prélevé. Votre abonnement et vos crédits restent actifs jusqu'au {{date}}.",
       next: "Vous pouvez reprendre un abonnement à tout moment avec le même compte.",
       cta: "Ouvrir mon compte",
+    },
+    renewalReminder: {
+      subject: "Votre formule {{appName}} se renouvelle le {{date}}",
+      previewText:
+        "{{itemName}} se renouvelle le {{date}}. Pour la garder, vous n'avez rien à faire.",
+      headline: "Votre formule se renouvelle bientôt",
+      body: "{{itemName}} se renouvelle le {{date}}. Ce jour-là, votre carte est débitée à nouveau et vos crédits mensuels sont rechargés.",
+      next: "Vous restez ? Rien à faire. Pour arrêter le renouvellement, ouvrez votre page d'abonnement avant le {{date}}.",
+      cta: "Ouvrir mon abonnement",
     },
     planEnded: {
       subject: "Votre abonnement {{appName}} est terminé",

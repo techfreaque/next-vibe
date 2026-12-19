@@ -2,12 +2,13 @@
  * Billing notice email: the payment mails we send ourselves instead of the
  * payment provider (Whop's own customer mails are switched off).
  *
- * One template, five kinds:
+ * One template, seven kinds:
  * - receipt: payment received, link to our invoice
  * - refund: refund issued, link to our credit note
  * - paymentFailed: a renewal charge failed, plan active until the grace end
  * - cancelScheduled: plan canceled, active until the period end
  * - planEnded: plan ended now
+ * - renewalReminder: the plan renews in a few days (RENEWAL_REMINDER_DAYS)
  *
  * Sent only by CustomerNoticeRepository (payment webhooks / accounting).
  */
@@ -38,6 +39,7 @@ export const CustomerNoticeKind = {
   DELAYED_PAYMENT_FAILED: "delayedPaymentFailed",
   CANCEL_SCHEDULED: "cancelScheduled",
   PLAN_ENDED: "planEnded",
+  RENEWAL_REMINDER: "renewalReminder",
 } as const;
 
 const customerNoticePropsSchema = z.object({
@@ -48,13 +50,14 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
     CustomerNoticeKind.CANCEL_SCHEDULED,
     CustomerNoticeKind.PLAN_ENDED,
+    CustomerNoticeKind.RENEWAL_REMINDER,
   ]),
   privateName: z.string(),
   /** Plan or pack name in the recipient's locale */
   itemName: z.string(),
   /** Formatted amount (receipt / refund), empty otherwise */
   amount: z.string(),
-  /** Formatted day: payment, refund, grace end or access end */
+  /** Formatted day: payment, refund, grace end, access end or renewal */
   date: z.string(),
   /** Invoice / credit note view link, empty when there is none */
   documentUrl: z.string(),
@@ -95,8 +98,9 @@ export function customerNoticeSubject(
   kind: CustomerNoticeKindValue,
   t: CustomerNoticeT,
   appName: string,
+  date = "",
 ): string {
-  return t(`email.${kind}.subject`, { appName });
+  return t(`email.${kind}.subject`, { appName, date });
 }
 
 function CustomerNoticeEmail({
@@ -213,6 +217,10 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
           {
             value: CustomerNoticeKind.PLAN_ENDED,
             label: "emailTemplate.preview.kind.planEnded",
+          },
+          {
+            value: CustomerNoticeKind.RENEWAL_REMINDER,
+            label: "emailTemplate.preview.kind.renewalReminder",
           },
         ],
       },

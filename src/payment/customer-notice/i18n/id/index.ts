@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Pembayaran tertunda tidak berhasil",
         paymentFailed: "Pembayaran perpanjangan gagal",
         cancelScheduled: "Paket dibatalkan, aktif sampai akhir periode",
+        renewalReminder: "Pengingat perpanjangan",
         planEnded: "Paket berakhir",
       },
       privateName: {
@@ -85,6 +86,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} tidak akan diperpanjang dan tidak ada tagihan lagi. Paket dan kreditmu tetap aktif sampai {{date}}.",
       next: "Kamu bisa memilih paket lagi kapan saja dengan akun yang sama.",
       cta: "Buka akunmu",
+    },
+    renewalReminder: {
+      subject: "Paket {{appName}} kamu diperpanjang pada {{date}}",
+      previewText:
+        "{{itemName}} diperpanjang pada {{date}}. Kalau mau lanjut, kamu tidak perlu melakukan apa pun.",
+      headline: "Paketmu segera diperpanjang",
+      body: "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih lagi dan kredit bulananmu diisi ulang.",
+      next: "Mau lanjut? Tidak perlu melakukan apa pun. Untuk menghentikan perpanjangan, buka halaman langgananmu sebelum {{date}}.",
+      cta: "Buka langganan",
     },
     planEnded: {
       subject: "Paket {{appName}} kamu sudah berakhir",

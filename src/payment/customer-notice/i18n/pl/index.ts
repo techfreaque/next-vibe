@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Płatność oczekująca nie powiodła się",
         paymentFailed: "Nieudana płatność za odnowienie",
         cancelScheduled: "Plan anulowany, aktywny do końca okresu",
+        renewalReminder: "Przypomnienie o odnowieniu",
         planEnded: "Plan wygasł",
       },
       privateName: {
@@ -85,6 +86,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} nie zostanie odnowiony i nie pobierzemy już żadnych opłat. Plan i kredyty pozostają aktywne do {{date}}.",
       next: "W każdej chwili możesz ponownie wybrać plan na tym samym koncie.",
       cta: "Przejdź do konta",
+    },
+    renewalReminder: {
+      subject: "Twój plan {{appName}} odnowi się {{date}}",
+      previewText:
+        "{{itemName}} odnowi się {{date}}. Jeśli chcesz go zachować, nic nie musisz robić.",
+      headline: "Twój plan wkrótce się odnowi",
+      body: "{{itemName}} odnowi się {{date}}. Tego dnia ponownie obciążymy Twoją kartę, a miesięczne kredyty zostaną uzupełnione.",
+      next: "Zostajesz? Nic nie musisz robić. Jeśli chcesz zatrzymać odnowienie, otwórz stronę subskrypcji przed {{date}}.",
+      cta: "Otwórz subskrypcję",
     },
     planEnded: {
       subject: "Twój plan {{appName}} wygasł",
