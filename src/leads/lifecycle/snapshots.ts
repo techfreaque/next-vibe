@@ -39,6 +39,53 @@ export function normalizeEmail(email: string): string {
 
 const CHUNK = 400;
 
+function addIndex(
+  map: Map<string, number[]>,
+  key: string,
+  index: number,
+): void {
+  const list = map.get(key);
+  if (list) {
+    list.push(index);
+  } else {
+    map.set(key, [index]);
+  }
+}
+
+/**
+ * Index lead rows once by normalised email and converted user. Returns, for a
+ * normalised email and an optional user id, the same rows in the same order
+ * as filtering the whole list. Filtering every row for each of a batch's 400
+ * emails normalised addresses batch x rows times on the main thread (prod
+ * 2026-12-19 00:39 S1: 100 ms event-loop lag in the lifecycle cron).
+ */
+export function indexLeadsByContact<
+  T extends { email: string | null; convertedUserId: string | null },
+>(rows: readonly T[]): (email: string, userId: string | null) => T[] {
+  const byEmail = new Map<string, number[]>();
+  const byUser = new Map<string, number[]>();
+  rows.forEach((row, index) => {
+    if (row.email !== null) {
+      addIndex(byEmail, normalizeEmail(row.email), index);
+    }
+    if (row.convertedUserId !== null) {
+      addIndex(byUser, row.convertedUserId, index);
+    }
+  });
+  return (email, userId) => {
+    const indexes = new Set([
+      ...(byEmail.get(email) ?? []),
+      ...(userId !== null ? (byUser.get(userId) ?? []) : []),
+    ]);
+    return [...indexes]
+      .toSorted((a, b) => a - b)
+      .flatMap((index) => {
+        const row = rows[index];
+        return row ? [row] : [];
+      });
+  };
+}
+
 function chunk<T>(items: readonly T[]): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += CHUNK) {
@@ -301,15 +348,12 @@ export async function loadSnapshots(
       newsletterRows.map((n) => [normalizeEmail(n.email), n]),
     );
     const sendByEmail = new Map(sendRows.map((s) => [s.email, s.last]));
+    const relatedLeadsOf = indexLeadsByContact(leadRows);
 
     for (const email of batch) {
       const user = userByEmail.get(email) ?? null;
       const newsletter = newsletterByEmail.get(email) ?? null;
-      const relatedLeads = leadRows.filter(
-        (l) =>
-          (l.email !== null && normalizeEmail(l.email) === email) ||
-          (user !== null && l.convertedUserId === user.id),
-      );
+      const relatedLeads = relatedLeadsOf(email, user?.id ?? null);
       const blockedLead = relatedLeads.find((l) =>
         BLOCKED_LEAD_STATUSES.includes(l.status),
       );
