@@ -375,6 +375,94 @@ it.each([
 });
 
 it.each([
+  {
+    name: "both lanes ran out of time",
+    browser: { failureStage: "proxy-headers" as const, deadlineFired: true },
+    request: { failureStage: "proxy-headers" as const, deadlineFired: true },
+    refusal: true,
+  },
+  {
+    name: "the request lane got a supplier error",
+    browser: { failureStage: "proxy-headers" as const, deadlineFired: true },
+    request: {
+      failureStage: "proxy-status" as const,
+      deadlineFired: false,
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0031",
+    },
+    refusal: false,
+  },
+])(
+  "a robots.txt 5xx after scraper lanes ran: site outage when $name (prod yM6fG744NllD3z5M)",
+  async ({ browser, request, refusal }) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const attempt = {
+      ok: false,
+      startedAt: "2026-12-19T10:07:21.679Z",
+      elapsedMs: 50_001,
+      deadlineMs: 50_000,
+      error: "Scrappey request timed out",
+    };
+    const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Scrappey request timed out",
+      failureStage: request.failureStage,
+      isTimeout: true,
+      scraperAttempts: [
+        { ...attempt, mode: "browser", ...browser },
+        { ...attempt, mode: "request", ...request },
+      ],
+      directLane: {
+        outcome: "robots-unavailable",
+        phase: "robots-body",
+        robotsStatus: 522,
+        robotsUnavailableReason: "server-error",
+        elapsedMs: 19_399,
+        deadlineMs: 25_000,
+      },
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        "https://origin-down.example/page",
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (refusal) {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { message: t("get.errors.robotsUnavailable") },
+        });
+        expect(error).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          "[Fetch URL] Site returned a refusal",
+          expect.objectContaining({ failureKind: "robots-server-error" }),
+        );
+      } else {
+        // A supplier error is ours: the error row stays.
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.anything(),
+        );
+      }
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+    }
+  },
+);
+
+it.each([
   { mode: VibeMode.AGENT, directOnlyReason: "instance-mode" as const },
   // Hosted: the DNS check before any paid lane (prod mW-EEw416SCSk-3U).
   { mode: VibeMode.CLOUD, directOnlyReason: undefined },
@@ -4248,6 +4336,56 @@ describe("Quiet browser hedge", () => {
         ],
       });
       expect(seen).toEqual(["browser", "request"]);
+      expect(directPaths).toEqual(["/robots.txt"]);
+      await browserAborted.promise;
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
+  it("stops waiting for the quiet browser when robots.txt answers our stand-in fetch with a 5xx (prod yM6fG744 12-19)", async () => {
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const directPaths: string[] = [];
+    const browserAborted = Promise.withResolvers<void>();
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://stand-in-522-${crypto.randomUUID()}.test/page`,
+        laneFetch(
+          () =>
+            Promise.resolve(
+              Response.json(
+                { error: "Scrappey failure", code: "CODE-0004" },
+                { status: 500 },
+              ),
+            ),
+          (signal) => {
+            signal?.addEventListener("abort", () => browserAborted.resolve(), {
+              once: true,
+            });
+            return hanging(signal);
+          },
+          seen,
+          (target) => {
+            directPaths.push(target.pathname);
+            return Promise.resolve(new Response("origin down", { status: 522 }));
+          },
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        directLane: {
+          outcome: "robots-unavailable",
+          robotsUnavailableReason: "server-error",
+          robotsStatus: 522,
+        },
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+          { mode: "request", ok: false },
+        ],
+      });
       expect(directPaths).toEqual(["/robots.txt"]);
       await browserAborted.promise;
     } finally {

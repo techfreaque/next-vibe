@@ -214,6 +214,42 @@ function isRetrievedRobotsDisallow(
   );
 }
 
+/**
+ * The site's robots.txt forbids every lane from reading the page: a
+ * retrieved disallow, or a 5xx from the site's own server for robots.txt
+ * (RFC 9309: a server error makes robots.txt a full disallow). Either one is
+ * the site's final answer, so a scraper lane still running cannot change the
+ * outcome and the caller is answered at once. Used by the stand-in racing
+ * the browser lane and by the secondary-provider gate, like the direct-first
+ * lane's robots check (prod yM6fG744NllD3z5M 2026-12-19 10:07: robots.txt
+ * 522, origin down, read by our lane while the browser lane still ran).
+ */
+function robotsForbidsRead(evidence: DirectLaneEvidence | undefined): boolean {
+  return (
+    isRetrievedRobotsDisallow(evidence) ||
+    (evidence?.outcome === "robots-unavailable" &&
+      evidence.robotsUnavailableReason === "server-error")
+  );
+}
+
+/**
+ * Every scraper attempt failed the way a down site makes it fail: no
+ * response before its deadline, cancelled by the other lane, or a network
+ * failure reaching the target. A supplier error, a proxy status or any
+ * target answer is not explained by an outage. True for no attempts.
+ */
+function scraperFailuresExplainedBySiteOutage(
+  attempts: readonly ScrapeAttempt[],
+): boolean {
+  return attempts.every(
+    (attempt) =>
+      !attempt.ok &&
+      (attempt.cancelledByHedge === true ||
+        attempt.failureStage === "target-network" ||
+        (attempt.deadlineFired && attempt.failureStage === "proxy-headers")),
+  );
+}
+
 function scraperFailureKind(
   evidence: ScrapeResponseEvidence,
   timedOut: boolean,
@@ -1444,7 +1480,7 @@ class FetchUrlService {
         if (
           useScrapingBee &&
           scrappeyResult.directStandIn?.ok !== true &&
-          !isRetrievedRobotsDisallow(scrappeyResult.directStandIn?.evidence) &&
+          !robotsForbidsRead(scrappeyResult.directStandIn?.evidence) &&
           this.secondaryProviderEligible(scrappeyResult)
         ) {
           const alternate = await this.fetchAlternatePage(
@@ -1475,7 +1511,7 @@ class FetchUrlService {
           standIn !== undefined &&
           (standIn.ok ||
             standIn.evidence.outcome === "unsupported-content-type" ||
-            isRetrievedRobotsDisallow(standIn.evidence));
+            robotsForbidsRead(standIn.evidence));
         if (
           scraped.blockedByPolicy ||
           (tryScrappey &&
@@ -2061,7 +2097,7 @@ class FetchUrlService {
           standIn.ok ||
           standIn.evidence.outcome === "policy-blocked" ||
           standIn.evidence.outcome === "unsupported-content-type" ||
-          isRetrievedRobotsDisallow(standIn.evidence)
+          robotsForbidsRead(standIn.evidence)
         ) {
           browserCancel.abort();
           return {
@@ -3288,16 +3324,21 @@ export class FetchUrlContentRepository {
       }
 
       if (
-        phases.length === 0 &&
-        failureStage === "direct-fetch" &&
         result.directLane?.outcome === "robots-unavailable" &&
-        result.directLane.robotsUnavailableReason === "server-error"
+        result.directLane.robotsUnavailableReason === "server-error" &&
+        scraperFailuresExplainedBySiteOutage(phases)
       ) {
         // The site's own server answered robots.txt with a 5xx and no cached
         // policy grants stale-if-error. RFC 9309 makes that a full disallow
         // for every crawler and every provider, so no lane of ours could
         // have read the page; the caller gets "robots.txt unavailable"
         // (prod 2026-12-17 -2psmz: crt.sh robots.txt 502, 5 error rows).
+        // Scraper lanes that ran first count as the same outage only when
+        // they never got an answer either (deadline without a response,
+        // cancelled, or a target network failure): prod yM6fG744NllD3z5M
+        // 12-19, robots.txt 522 (origin down) while both scraper lanes ran
+        // to their deadlines. A supplier error (CODE-xxxx, auth, proxy
+        // status) is ours and keeps the error row.
         // Oversized, challenge and timed-out robots reads keep the error.
         logger.info("[Fetch URL] Site returned a refusal", {
           ...evidence,
