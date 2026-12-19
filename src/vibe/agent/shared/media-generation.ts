@@ -49,6 +49,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import { cortexReadUrlPath } from "../cortex/_shared/document-download";
 import type { UploadLookupFailure } from "../cortex/mounts/uploads";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../models/media-refusal";
@@ -165,6 +166,46 @@ export async function resolveMediaReference(
     }
     onFailure?.("invalid-data-uri");
     return null;
+  }
+  // An own Cortex download link (".../cortex/read?download=true&path=...")
+  // names a Cortex file, not a public URL: fetched without a session it
+  // answers 401 (prod ZUOq2cDVYISLOD_j 2026-12-19: describe_image got the
+  // download link of a stored image). Read the file with the caller's
+  // permissions, like the download route does.
+  const cortexLinkPath = cortexReadUrlPath(
+    trimmed,
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
+  if (cortexLinkPath) {
+    const { normalizePath, normalizeToCanonicalPath, getNode } =
+      await import("../cortex/repository");
+    const path = normalizeToCanonicalPath(
+      normalizePath(cortexLinkPath),
+      locale,
+    );
+    if (path.startsWith("/uploads/")) {
+      return resolveMediaReference(path, user, logger, locale, options);
+    }
+    if (user.isPublic) {
+      onFailure?.("cortex-file-public-session");
+      return null;
+    }
+    const { loadWorkspaceFileBytes } =
+      await import("../cortex/_shared/workspace-files");
+    const node = await getNode(user.id, path);
+    const file = node
+      ? await loadWorkspaceFileBytes({ user, locale, node, logger })
+      : null;
+    if (!file || file.bytes.length === 0) {
+      onFailure?.(node ? "cortex-file-content-missing" : "cortex-file-missing");
+      return null;
+    }
+    logger.info("[Media] Read own Cortex download link as the caller", {
+      stored: file.stored,
+      mimeType: file.mimeType,
+    });
+    const mimeType = file.mimeType.split(";", 1)[0]?.trim() || "text/plain";
+    return `data:${mimeType};base64,${file.bytes.toString("base64")}`;
   }
   // A Cortex upload path ("/uploads/images/<thread>/<file>.md", sometimes
   // prefixed with our origin by the model) names a stored attachment, not a
