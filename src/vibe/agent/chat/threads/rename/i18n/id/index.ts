@@ -53,6 +53,9 @@ export const translations: typeof enTranslations = {
           "Pastikan threadId adalah UUID yang valid dan setidaknya satu kolom terisi",
         noActiveThread: "Tidak ada percakapan aktif dalam konteks stream",
         folderUnresolved: "Folder percakapan tidak dapat ditentukan",
+        nothingToChange:
+          "Kirim judul baru, teks pratinjau baru, atau keduanya.",
+        titleRequired: "Percakapan ini belum punya judul. Kirim judul.",
       },
       unauthorized: {
         title: "Belum masuk",

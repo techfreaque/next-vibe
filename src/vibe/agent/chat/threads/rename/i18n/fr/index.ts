@@ -53,6 +53,10 @@ export const translations: typeof enTranslations = {
           "Vérifiez que threadId est un UUID valide et qu'au moins un champ est renseigné",
         noActiveThread: "Aucun fil actif dans le contexte du flux",
         folderUnresolved: "Impossible de déterminer le dossier du fil",
+        nothingToChange:
+          "Indique un nouveau titre, un nouveau texte d'aperçu, ou les deux.",
+        titleRequired:
+          "Cette conversation n'a pas encore de titre. Indique un titre.",
       },
       unauthorized: {
         title: "Non connecté",

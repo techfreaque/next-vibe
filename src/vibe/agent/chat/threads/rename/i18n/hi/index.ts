@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
         description: "जाँचें कि threadId सही UUID है और कम से कम एक फ़ील्ड दी गई है",
         noActiveThread: "स्ट्रीम कॉन्टेक्स्ट में कोई एक्टिव थ्रेड नहीं है",
         folderUnresolved: "थ्रेड का फ़ोल्डर पता नहीं चल पाया",
+        nothingToChange: "नया शीर्षक, नया प्रीव्यू टेक्स्ट या दोनों भेजें।",
+        titleRequired: "इस बातचीत का अभी कोई शीर्षक नहीं है। एक शीर्षक भेजें।",
       },
       unauthorized: {
         title: "साइन इन नहीं है",

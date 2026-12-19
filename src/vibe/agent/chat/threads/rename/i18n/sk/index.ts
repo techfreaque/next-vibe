@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
         noActiveThread:
           "V kontexte priebežnej odpovede nie je aktívna konverzácia",
         folderUnresolved: "Nepodarilo sa určiť priečinok konverzácie",
+        nothingToChange: "Zadaj nový názov, nový text náhľadu alebo oboje.",
+        titleRequired: "Táto konverzácia ešte nemá názov. Zadaj názov.",
       },
       unauthorized: {
         title: "Neprihlásený používateľ",

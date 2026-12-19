@@ -53,6 +53,9 @@ export const translations: typeof enTranslations = {
           "Sprawdź, czy ID wątku jest poprawnym UUID i czy podano co najmniej jedno pole",
         noActiveThread: "Brak aktywnego wątku w kontekście strumienia",
         folderUnresolved: "Nie udało się ustalić folderu wątku",
+        nothingToChange:
+          "Podaj nowy tytuł, nowy tekst podglądu albo jedno i drugie.",
+        titleRequired: "Ta rozmowa nie ma jeszcze tytułu. Podaj tytuł.",
       },
       unauthorized: {
         title: "Nie zalogowano",

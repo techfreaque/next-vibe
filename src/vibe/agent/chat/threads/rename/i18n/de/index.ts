@@ -53,6 +53,10 @@ export const translations: typeof enTranslations = {
           "Prüfen Sie, ob die Thread-ID eine gültige UUID ist und mindestens ein Feld angegeben wurde",
         noActiveThread: "Kein aktiver Thread im Stream-Kontext",
         folderUnresolved: "Ordner des Threads konnte nicht ermittelt werden",
+        nothingToChange:
+          "Gib einen neuen Titel, einen neuen Vorschautext oder beides an.",
+        titleRequired:
+          "Diese Unterhaltung hat noch keinen Titel. Gib einen Titel an.",
       },
       unauthorized: {
         title: "Nicht angemeldet",

@@ -48,7 +48,7 @@ export class ThreadRenameRepository {
       const { title, description, userRequested } = data;
       if (title === undefined && description === undefined) {
         return fail({
-          message: t("patch.errors.validation.description"),
+          message: t("patch.errors.validation.nothingToChange"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
@@ -86,8 +86,12 @@ export class ThreadRenameRepository {
             ? toolExecutionContext.incognitoThreadTitle
             : undefined);
         if (updatedTitle === undefined) {
+          // The browser keeps an incognito title; without one sent with
+          // the turn (a new conversation) only a title can be set. The
+          // model reads exactly what to send (prod 12-19 5VYJha7Y: it got
+          // the field's label "New title for the thread").
           return fail({
-            message: t("patch.threadTitle.description"),
+            message: t("patch.errors.validation.titleRequired"),
             errorType: ErrorResponseTypes.BAD_REQUEST,
           });
         }

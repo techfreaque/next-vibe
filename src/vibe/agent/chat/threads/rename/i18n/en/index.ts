@@ -51,6 +51,8 @@ export const translations = {
           "Check that threadId is a valid UUID and at least one field is provided",
         noActiveThread: "No active thread in the stream context",
         folderUnresolved: "Could not resolve the thread's folder",
+        nothingToChange: "Send a new title, a new preview text, or both.",
+        titleRequired: "This conversation has no title yet. Send a title.",
       },
       unauthorized: {
         title: "Not signed in",

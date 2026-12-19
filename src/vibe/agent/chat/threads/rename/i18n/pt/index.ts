@@ -53,6 +53,9 @@ export const translations: typeof enTranslations = {
           "Confira se threadId é um UUID válido e se você preencheu pelo menos um campo",
         noActiveThread: "Nenhuma conversa ativa no contexto da transmissão",
         folderUnresolved: "Não foi possível identificar a pasta da conversa",
+        nothingToChange:
+          "Envie um novo título, um novo texto de pré-visualização ou os dois.",
+        titleRequired: "Esta conversa ainda não tem título. Envie um título.",
       },
       unauthorized: {
         title: "Entre na sua conta",

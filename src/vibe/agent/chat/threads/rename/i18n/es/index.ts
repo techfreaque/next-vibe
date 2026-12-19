@@ -53,6 +53,10 @@ export const translations: typeof enTranslations = {
           "Compruebe que threadId es un UUID válido y al menos un campo se proporciona",
         noActiveThread: "No hay hilo activo en el contexto de flujo",
         folderUnresolved: "No podría resolver la carpeta del hilo",
+        nothingToChange:
+          "Envía un título nuevo, un texto de vista previa nuevo o ambos.",
+        titleRequired:
+          "Esta conversación todavía no tiene título. Envía un título.",
       },
       unauthorized: {
         title: "No está firmado",
