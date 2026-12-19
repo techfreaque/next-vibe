@@ -9,7 +9,7 @@ import type { DivRefObject } from "next-vibe/ui/components/div";
 import { Div } from "next-vibe/ui/components/div";
 import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { ServerCodeHighlightBudget } from "next-vibe/ui/components/markdown";
+import { ServerRenderBudget } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
@@ -805,8 +805,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   }
 
   // Code highlighting budget for the whole list (server render + hydration).
-  const messageContents = useMemo(
-    () => realMessages.map((message) => message.content),
+  const budgetMessages = useMemo(
+    () =>
+      realMessages.map((message) => ({
+        id: message.id,
+        content: message.content,
+      })),
     [realMessages],
   );
 
@@ -1098,7 +1102,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   return (
     <ErrorRetryContext.Provider value={errorActions}>
-      <ServerCodeHighlightBudget contents={messageContents}>
+      <ServerRenderBudget messages={budgetMessages}>
         <Div className="flex flex-col flex-1 min-h-0 relative">
           <Div
             ref={messagesContainerRef}
@@ -1406,7 +1410,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             </Div>
           )}
         </Div>
-      </ServerCodeHighlightBudget>
+      </ServerRenderBudget>
     </ErrorRetryContext.Provider>
   );
 }

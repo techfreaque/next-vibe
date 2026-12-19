@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { LoggerProvider } from "../hooks/logger-provider";
 import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
-import { Markdown, ServerCodeHighlightBudget } from "./markdown";
+import { Markdown, ServerRenderBudget } from "./markdown";
 
 describe("Markdown media", () => {
   it("renders a URL written in inline code as a clickable link", () => {
@@ -289,11 +289,16 @@ describe("Markdown code blocks on the server", () => {
     const startedAt = performance.now();
     const html = renderToStaticMarkup(
       <LoggerProvider locale="en-US">
-        <ServerCodeHighlightBudget contents={contents}>
+        <ServerRenderBudget
+          messages={contents.map((content, index) => ({
+            id: String(index),
+            content,
+          }))}
+        >
           {contents.map((content, index) => (
             <Markdown key={index} content={content} />
           ))}
-        </ServerCodeHighlightBudget>
+        </ServerRenderBudget>
       </LoggerProvider>,
     );
     const elapsedMs = performance.now() - startedAt;
@@ -306,11 +311,56 @@ describe("Markdown code blocks on the server", () => {
     const contents = ["```javascript\n" + line.repeat(5) + "```", null, "plain text"];
     const html = renderToStaticMarkup(
       <LoggerProvider locale="en-US">
-        <ServerCodeHighlightBudget contents={contents}>
+        <ServerRenderBudget
+          messages={contents.map((content, index) => ({
+            id: String(index),
+            content,
+          }))}
+        >
           <Markdown content={contents[0] ?? ""} />
-        </ServerCodeHighlightBudget>
+        </ServerRenderBudget>
       </LoggerProvider>,
     );
     expect(html).toContain('class="token');
+  });
+
+  it("parses only the newest messages of a long thread on the server", () => {
+    // Prod 12-19 17:22 (S2): a threads render held the renderer 707 ms in
+    // micromark/unist list parsing and missed the 850 ms readiness probe.
+    const item =
+      "- **Point** with *emphasis*, a [link](https://example.com) and `code`\n";
+    const content = item.repeat(80);
+    const messages = Array.from({ length: 60 }, (_, index) => ({
+      id: `m${index}`,
+      content,
+    }));
+    const startedAt = performance.now();
+    const html = renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <ServerRenderBudget messages={messages}>
+          {messages.map((message) => (
+            <Markdown
+              key={message.id}
+              content={message.content}
+              messageId={message.id}
+            />
+          ))}
+        </ServerRenderBudget>
+      </LoggerProvider>,
+    );
+    const elapsedMs = performance.now() - startedAt;
+    const parsed = html.split(">Point</strong>").length - 1;
+    // ~5.4k chars per message: the newest 5 fit the 30k budget.
+    expect(parsed).toBe(5 * 80);
+    // The older ones still carry their full text, unparsed.
+    expect(html.split("- **Point**").length - 1).toBe(55 * 80);
+    expect(elapsedMs).toBeLessThan(600);
+  });
+
+  it("keeps one oversized markdown outside a list plain on the server", () => {
+    const content = "- **x** item\n".repeat(4_000);
+    const html = renderToStaticMarkup(<Markdown content={content} />);
+    expect(html).not.toContain(">x</strong>");
+    expect(html).toContain("- **x** item");
   });
 });

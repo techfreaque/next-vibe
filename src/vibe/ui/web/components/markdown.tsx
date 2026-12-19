@@ -68,6 +68,18 @@ const HIGHLIGHT_MAX_CHARS = 32_000;
  * and the hydration pass agree.
  */
 const SERVER_HIGHLIGHT_PAGE_MAX_CHARS = 16_000;
+/**
+ * Markdown parsing itself is the next bound: remark + react-markdown cost
+ * ~4-5 ms per 1k characters on the server (list-heavy text), so a long thread
+ * rendered in one pass held the S2 renderer for 707 ms (prod 12-19 17:22,
+ * hot frames micromark `write` and unist `node (paragraph|listItem|list)`
+ * during a threads render) and missed the edge's 850 ms readiness probe.
+ * Message lists parse the newest messages on the server up to this many
+ * characters; older ones render as plain text on the server and in the
+ * hydration pass, then as markdown after mount. A single markdown outside a
+ * list falls back to the same limit on its own.
+ */
+const SERVER_MARKDOWN_PAGE_MAX_CHARS = 30_000;
 const FENCED_CODE = /```[^\n]*\n([\s\S]*?)(?:```|$)/g;
 
 /** Total characters inside fenced code blocks, stopping once over `limit`. */
@@ -103,6 +115,9 @@ function isServerSnapshot(): boolean {
 
 declare global {
   var __vibeServerCodeHighlightContext: Context<boolean> | undefined;
+  var __vibeServerMarkdownDeferredContext:
+    | Context<ReadonlySet<string> | null>
+    | undefined;
 }
 
 // HMR-stable: anchored on globalThis so a module re-evaluation keeps the
@@ -110,28 +125,82 @@ declare global {
 const ServerCodeHighlightContext: Context<boolean> =
   (globalThis.__vibeServerCodeHighlightContext ??= createContext(true));
 
+/** Message ids whose markdown waits for the browser (null: no list budget). */
+const ServerMarkdownDeferredContext: Context<ReadonlySet<string> | null> =
+  (globalThis.__vibeServerMarkdownDeferredContext ??=
+    createContext<ReadonlySet<string> | null>(null));
+
+export interface ServerRenderBudgetMessage {
+  id: string;
+  content: string | null;
+}
+
 /**
- * Bounds server-side code highlighting for a whole message list: when the
- * listed contents hold more fenced code than one render can tokenize without
- * stalling the server, every code block below renders plain on the server and
- * highlights after mount.
+ * Walks the list from its newest (last) message back and returns the ids
+ * that no longer fit the server markdown budget. The newest message is
+ * always parsed (the single-message limit still bounds it).
  */
-export function ServerCodeHighlightBudget({
-  contents,
+function serverMarkdownDeferredIds(
+  messages: readonly ServerRenderBudgetMessage[],
+): ReadonlySet<string> {
+  const deferred = new Set<string>();
+  let total = 0;
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const message = messages[index];
+    if (!message) {
+      continue;
+    }
+    total += message.content?.length ?? 0;
+    if (total > SERVER_MARKDOWN_PAGE_MAX_CHARS) {
+      deferred.add(message.id);
+    }
+  }
+  return deferred;
+}
+
+/** Whether this is the browser after hydration (false on the server and in the hydration pass). */
+function useMounted(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    isBrowserSnapshot,
+    isServerSnapshot,
+  );
+}
+
+/**
+ * Bounds the server render of a whole message list (oldest first):
+ * - code: when the listed contents hold more fenced code than one render can
+ *   tokenize without stalling the server, every code block below renders
+ *   plain on the server and highlights after mount;
+ * - markdown: messages older than the newest SERVER_MARKDOWN_PAGE_MAX_CHARS
+ *   render as plain text on the server and parse after mount.
+ * Both decisions derive from the data, so the server render and the
+ * hydration pass agree.
+ */
+export function ServerRenderBudget({
+  messages,
   children,
 }: {
-  contents: readonly (string | null)[];
+  messages: readonly ServerRenderBudgetMessage[];
   children: ReactNode;
 }): JSX.Element {
   const fits = useMemo(
     () =>
-      fencedCodeChars(contents, SERVER_HIGHLIGHT_PAGE_MAX_CHARS) <=
-      SERVER_HIGHLIGHT_PAGE_MAX_CHARS,
-    [contents],
+      fencedCodeChars(
+        messages.map((message) => message.content),
+        SERVER_HIGHLIGHT_PAGE_MAX_CHARS,
+      ) <= SERVER_HIGHLIGHT_PAGE_MAX_CHARS,
+    [messages],
+  );
+  const deferred = useMemo(
+    () => serverMarkdownDeferredIds(messages),
+    [messages],
   );
   return (
     <ServerCodeHighlightContext.Provider value={fits}>
-      {children}
+      <ServerMarkdownDeferredContext.Provider value={deferred}>
+        {children}
+      </ServerMarkdownDeferredContext.Provider>
     </ServerCodeHighlightContext.Provider>
   );
 }
@@ -274,6 +343,14 @@ export const Markdown = memo(function Markdown({
 
   // Check if there's content in this message
   const hasContent = contentWithoutThinking.length > 0;
+
+  // Server render budget (ServerRenderBudget): plain text until mounted.
+  const mounted = useMounted();
+  const deferredIds = useContext(ServerMarkdownDeferredContext);
+  const parseNow =
+    mounted ||
+    (contentWithChatProcessed.length <= SERVER_MARKDOWN_PAGE_MAX_CHARS &&
+      !(messageId !== undefined && deferredIds?.has(messageId)));
 
   // Determine if thinking is still streaming (incomplete tag present)
   const isStreaming = Boolean(incompleteThinking);
@@ -652,12 +729,18 @@ export const Markdown = memo(function Markdown({
                   <div className="px-3 pb-2">
                     <div className="px-3 py-2 rounded-md bg-card border border-border text-sm">
                       <div className="text-foreground prose prose-sm dark:prose-invert max-w-none">
-                        <ReactMarkdown
-                          remarkPlugins={[remarkGfm, remarkBreaks]}
-                          components={thinkingComponents}
-                        >
-                          {thinking}
-                        </ReactMarkdown>
+                        {parseNow ? (
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm, remarkBreaks]}
+                            components={thinkingComponents}
+                          >
+                            {thinking}
+                          </ReactMarkdown>
+                        ) : (
+                          <div className="whitespace-pre-wrap wrap-break-word">
+                            {thinking}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -669,12 +752,18 @@ export const Markdown = memo(function Markdown({
       )}
 
       {/* Render main content */}
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
-        components={mainComponents}
-      >
-        {contentWithoutThinking}
-      </ReactMarkdown>
+      {parseNow ? (
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkBreaks]}
+          components={mainComponents}
+        >
+          {contentWithoutThinking}
+        </ReactMarkdown>
+      ) : (
+        <div className="whitespace-pre-wrap wrap-break-word">
+          {contentWithoutThinking}
+        </div>
+      )}
     </div>
   );
 });
@@ -697,11 +786,7 @@ export const CodeBlock = memo(function CodeBlock({
   const logger = useLogger();
   // Server and hydration pass agree (both false); highlighting large blocks
   // waits for the browser.
-  const mounted = useSyncExternalStore(
-    subscribeNever,
-    isBrowserSnapshot,
-    isServerSnapshot,
-  );
+  const mounted = useMounted();
   const serverHighlightFits = useContext(ServerCodeHighlightContext);
   const highlight =
     (serverHighlightFits && code.length <= SERVER_HIGHLIGHT_MAX_CHARS) ||

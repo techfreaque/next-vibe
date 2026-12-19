@@ -11,7 +11,7 @@
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { Div } from "next-vibe/ui/components/div";
-import { ServerCodeHighlightBudget } from "next-vibe/ui/components/markdown";
+import { ServerRenderBudget } from "next-vibe/ui/components/markdown";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -227,8 +227,9 @@ function ReadOnlyMessages(): React.JSX.Element {
   );
 
   const emptyAttachments = useMemo<File[]>(() => [], []);
-  const messageContents = useMemo(
-    () => messages.map((message) => message.content),
+  const budgetMessages = useMemo(
+    () =>
+      messages.map((message) => ({ id: message.id, content: message.content })),
     [messages],
   );
 
@@ -237,7 +238,7 @@ function ReadOnlyMessages(): React.JSX.Element {
   }
 
   return (
-    <ServerCodeHighlightBudget contents={messageContents}>
+    <ServerRenderBudget messages={budgetMessages}>
       <Div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
         <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5 pt-15 w-full">
           <Div
@@ -284,6 +285,6 @@ function ReadOnlyMessages(): React.JSX.Element {
           </Div>
         </Div>
       </Div>
-    </ServerCodeHighlightBudget>
+    </ServerRenderBudget>
   );
 }
