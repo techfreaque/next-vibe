@@ -747,7 +747,7 @@ it.each([
     const invalid = {
       prompt: "Offline video fixture",
       durationSeconds: 4,
-      ratio: "9:16",
+      orientation: "portrait",
     };
     const wrappedCall = {
       toolName: "execute-tool",
@@ -787,8 +787,9 @@ it.each([
     );
     await loop.run();
     expect(replay).toHaveBeenCalledTimes(2);
-    // durationSeconds is renamed to duration on both paths; ratio stays wrong.
-    expect(requestBodies[1]?.match(/Use aspectRatio/g)).toHaveLength(
+    // durationSeconds is renamed to duration on both paths (ratio would be
+    // aspectRatio too); orientation has no alias and stays wrong.
+    expect(requestBodies[1]?.match(/Unknown key 'orientation'/g)).toHaveLength(
       rejectedCalls.length,
     );
     expect(
