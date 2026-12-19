@@ -1250,6 +1250,8 @@ function dropEvidence(
  * expiration can never be mistaken for an active mid-session cookie wipe.
  */
 const MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS = 12 * 60 * 60 * 1000;
+/** When a socket of this page last opened while the session cookies were readable. */
+let sessionCookieSocketOpenedAt: number | null = null;
 
 /**
  * Browser cookie/site-data wipe mid-session: the dropped socket opened with a
@@ -1260,8 +1262,15 @@ const MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS = 12 * 60 * 60 * 1000;
  * null).
  */
 function isMidSessionCookieLossDrop(): boolean {
-  return (
-    pendingDrop !== null &&
+  if (
+    pendingDrop === null ||
+    readHandshakeContext().csrfCookieReadable !== false
+  ) {
+    return false;
+  }
+  // The socket that dropped was open with the cookies; a retry handshake then
+  // failed without them.
+  const lostAfterOpenSocket =
     pendingDrop.handshakeContext.csrfCookieReadable === true &&
     pendingDrop.connectedForMs !== null &&
     pendingDrop.connectedForMs < MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS &&
@@ -1272,9 +1281,23 @@ function isMidSessionCookieLossDrop(): boolean {
     !lastFailedHandshakeContext.timedOut &&
     (lastFailedHandshakeContext.socketErrorPhase === "handshake" ||
       lastFailedHandshakeContext.socketErrorPhase === null) &&
-    lastFailedHandshakeContext.onlineAtClose &&
-    readHandshakeContext().csrfCookieReadable === false
-  );
+    lastFailedHandshakeContext.onlineAtClose;
+  // The cookies went while no socket was open (a hidden tab's parked socket,
+  // prod iT-2azRJU5o_pPou 12-19: cleared while parked, the resume upgrade
+  // answered 401 "after the browser cleared its cookies"). This page held a
+  // session socket before; the drop's own handshake failed without cookies.
+  const lostWhileClosed =
+    sessionCookieSocketOpenedAt !== null &&
+    pendingDrop.closedAtMs - sessionCookieSocketOpenedAt <
+      MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS &&
+    pendingDrop.handshakeContext.csrfCookieReadable === false &&
+    pendingDrop.connectedForMs === null &&
+    pendingDrop.code === WS_ABNORMAL_CLOSE_CODE &&
+    !pendingDrop.handshakeTimedOut &&
+    (pendingDrop.socketErrorPhase === "handshake" ||
+      pendingDrop.socketErrorPhase === null) &&
+    pendingDrop.online;
+  return lostAfterOpenSocket || lostWhileClosed;
 }
 
 /**
@@ -1956,6 +1979,9 @@ function handleOpen(
 ): void {
   pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
+  if (readHandshakeContext().csrfCookieReadable === true) {
+    sessionCookieSocketOpenedAt = openedAt;
+  }
   consecutiveFastRefusals = 0;
   lastFrameAt = null;
   lastApplicationEventAt = null;
