@@ -189,10 +189,12 @@ describe("Account access keys in Atlas admin", () => {
           review: submittedReview,
           name: reviewedName,
           monthlySpendLimit,
+          acceptProviderPolicies,
         } = submitted.data;
         const data = {
           name: reviewedName,
           monthlySpendLimit: monthlySpendLimit ?? null,
+          acceptProviderPolicies,
           review: submittedReview,
         };
         // The browser and its trace receive only the fixed placeholder.
@@ -247,6 +249,15 @@ describe("Account access keys in Atlas admin", () => {
       await capField.fill("2.5");
       expect(await review.isDisabled()).toBe(true);
       await capField.fill("00137");
+      // Creating a key requires accepting the providers' usage policies
+      // (204f0789bd); review stays disabled until the box is ticked.
+      expect(await review.isDisabled()).toBe(true);
+      await page
+        .getByRole("checkbox", {
+          name: t("create.form.acceptProviderPolicies"),
+          exact: true,
+        })
+        .check();
       await nameField.press("Enter");
       const create = page.getByRole("button", {
         name: actionT("keyCreateCapped", { name, amount: "137" }),
