@@ -136,16 +136,57 @@ export async function copyToClipboard(
   return false;
 }
 
+/**
+ * The async Clipboard API accepts only PNG images (Chrome, Edge, Safari,
+ * Firefox). Generated images are WebP or JPEG, so writing the fetched blob
+ * as-is always failed with "Type image/webp not supported on write" and the
+ * user got the URL instead (prod XVbXmDFexyeaSnlo 12-19, Edge on Windows).
+ * Re-encode anything else to PNG through a canvas.
+ */
+async function toPngBlob(blob: Blob): Promise<Blob> {
+  if (blob.type === "image/png") {
+    return blob;
+  }
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return Promise.reject(new Error("Canvas 2D context unavailable"));
+    }
+    context.drawImage(bitmap, 0, 0);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((png) => {
+        if (png) {
+          resolve(png);
+        } else {
+          reject(new Error("PNG encoding returned no data"));
+        }
+      }, "image/png");
+    });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export async function copyImageToClipboard(
   url: string,
   logger: EndpointLogger,
 ): Promise<boolean> {
+  let sourceType: string | null = null;
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch
-    const res = await fetch(url);
-    const blob = await res.blob();
-    const mimeType = blob.type || "image/png";
-    await navigator.clipboard.write([new ClipboardItem({ [mimeType]: blob })]);
+    // The item gets the PNG as a promise so Safari keeps the click's user
+    // activation while the image is fetched and re-encoded.
+    const png = (async (): Promise<Blob> => {
+      // oxlint-disable-next-line restricted/no-raw-fetch -- image bytes from our storage URL
+      const res = await fetch(url);
+      const blob = await res.blob();
+      sourceType = blob.type || null;
+      return toPngBlob(blob);
+    })();
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return true;
   } catch (error) {
     // Recovered: falls back to copying the URL as text
@@ -153,6 +194,7 @@ export async function copyImageToClipboard(
       operation: "copyImageToClipboard",
       error: error instanceof Error ? error.message : String(error),
       errorName: error instanceof Error ? error.name : undefined,
+      sourceType,
     });
     return copyToClipboard(url, logger);
   }

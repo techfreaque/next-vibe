@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, mock } from "bun:test";
 
 import type { EndpointLogger } from "../../../logger/types";
-import { copyToClipboard } from "./clipboard";
+import { copyImageToClipboard, copyToClipboard } from "./clipboard";
 
 const browserGlobals = [
   { target: globalThis, name: "document" },
@@ -9,6 +9,9 @@ const browserGlobals = [
   { target: globalThis, name: "window" },
   { target: navigator, name: "clipboard" },
   { target: navigator, name: "userActivation" },
+  { target: globalThis, name: "ClipboardItem" },
+  { target: globalThis, name: "createImageBitmap" },
+  { target: globalThis, name: "fetch" },
 ].map(({ target, name }) => ({
   target,
   name,
@@ -208,4 +211,74 @@ it("says the focus retry failed when the second write is refused too", async () 
       refusalDetail: expect.objectContaining({ focusRetry: "failed" }),
     }),
   );
+});
+
+it("copies a WebP image as PNG, the only image type the clipboard accepts", async () => {
+  // Prod XVbXmDFexyeaSnlo: writing the WebP blob as-is always failed with
+  // "Type image/webp not supported on write" and the user got the URL.
+  const written: Record<string, Blob>[] = [];
+  const png = new Blob(["png"], { type: "image/png" });
+  const drawImage = mock(() => undefined);
+  const close = mock(() => undefined);
+  Object.defineProperties(globalThis, {
+    document: {
+      configurable: true,
+      value: {
+        hasFocus,
+        visibilityState: "visible",
+        createElement: () => ({
+          width: 0,
+          height: 0,
+          getContext: () => ({ drawImage }),
+          toBlob: (done: (blob: Blob | null) => void, type: string) => {
+            expect(type).toBe("image/png");
+            done(png);
+          },
+        }),
+      },
+    },
+    fetch: {
+      configurable: true,
+      value: () =>
+        Promise.resolve(
+          new Response(new Blob(["webp"], { type: "image/webp" })),
+        ),
+    },
+    createImageBitmap: {
+      configurable: true,
+      value: () => Promise.resolve({ width: 4, height: 3, close }),
+    },
+    ClipboardItem: {
+      configurable: true,
+      value: class {
+        constructor(readonly items: Record<string, Promise<Blob>>) {}
+      },
+    },
+  });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText,
+      write: async (
+        items: { items: Record<string, Promise<Blob>> }[],
+      ): Promise<void> => {
+        for (const item of items) {
+          const entry: Record<string, Blob> = {};
+          for (const [type, blob] of Object.entries(item.items)) {
+            entry[type] = await blob;
+          }
+          written.push(entry);
+        }
+      },
+    },
+  });
+
+  expect(
+    await copyImageToClipboard("https://example.com/image.webp", logger),
+  ).toBe(true);
+  expect(written).toEqual([{ "image/png": png }]);
+  expect(drawImage).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(writeText).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
 });
