@@ -1070765,6 +1070765,42 @@
                       },
                       "type": "boolean"
                     },
+                    "resolutionNote": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "resolvedBy": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "resolvedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1070989,6 +1071025,42 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  },
+                  "resolutionNote": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "resolvedBy": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "resolvedAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
                   },
                   "level": {
                     "def": {
@@ -1071631,6 +1071703,30 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolutionNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Notatka o rozwiązaniu",
+          "description": "Dlaczego to rozwiązanie jest właściwe: przyczyna, commit z poprawką, dowody. Widoczna przy wpisie i zostaje, gdy błąd wróci.",
+          "placeholder": "np. Przyczyna: ponowienie ignorowało Retry-After. Naprawione w 1b0311f52e.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

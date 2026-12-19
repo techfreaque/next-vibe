@@ -1070742,6 +1070742,42 @@
                       },
                       "type": "boolean"
                     },
+                    "resolutionNote": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "resolvedBy": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "resolvedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1070966,6 +1071002,42 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  },
+                  "resolutionNote": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "resolvedBy": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "resolvedAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
                   },
                   "level": {
                     "def": {
@@ -1071608,6 +1071680,30 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolutionNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Catatan penyelesaian",
+          "description": "Alasan penyelesaian ini benar: akar masalah, commit perbaikan, bukti. Tampil di baris dan tetap ada jika error muncul lagi.",
+          "placeholder": "mis. Penyebab: percobaan ulang mengabaikan Retry-After. Diperbaiki di 1b0311f52e.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

@@ -58928,6 +58928,9 @@ const chunk6: EndpointMeta[] = [
               fingerprint: "6f7c1b82d9e1",
               occurrences: 3,
               resolved: false,
+              resolutionNote: null,
+              resolvedBy: null,
+              resolvedAt: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -58965,7 +58968,12 @@ const chunk6: EndpointMeta[] = [
     tags: ["Monitorowanie"],
     examples: {
       inputs: {
-        resolve: { fingerprint: "abc123", resolved: true },
+        resolve: {
+          fingerprint: "abc123",
+          resolved: true,
+          resolutionNote:
+            "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },
       responses: {
