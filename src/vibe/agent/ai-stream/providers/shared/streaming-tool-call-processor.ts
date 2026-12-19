@@ -155,24 +155,34 @@ export function unfinishedToolCall(markup: string): ParsedToolCall | null {
   if (rawArguments === "") {
     return null;
   }
-  // Complete arguments (followed by the call's own `}` / `]`) are not this
-  // case: only a value the model left open is.
+  // Complete arguments followed only by closing brackets: the call itself is
+  // whole and runs, even when the block around it does not parse (prod
+  // 2026-12-19 09:01 WbATvnQOaMecl-Su / oez7sc_yO_MxP8Sg: Uncensored LM wrote
+  // `<tool_calls>[{"name": ..., "arguments": {...}}]}` with one `}` too many
+  // and no closing tag; the turn ended with no answer and no call).
   for (
     let candidate = rawArguments;
     candidate !== "";
     candidate = candidate.slice(0, -1).trimEnd()
   ) {
+    let parsed: z.infer<typeof argumentsObjectSchema> | undefined;
     try {
-      JSON.parse(candidate);
-      return null;
+      parsed = argumentsObjectSchema.safeParse(JSON.parse(candidate)).data;
     } catch {
       if (!/[}\]]$/.test(candidate)) {
         break;
       }
+      continue;
     }
+    const rest = rawArguments.slice(candidate.length);
+    return parsed && /^[\s}\]]*$/.test(rest)
+      ? { name: name[1], arguments: parsed }
+      : null;
   }
   return { name: name[1], arguments: {}, rawArguments };
 }
+
+const argumentsObjectSchema = z.record(z.string(), z.json());
 
 /**
  * A closed `<tool_calls>` block whose JSON did not parse but that names a

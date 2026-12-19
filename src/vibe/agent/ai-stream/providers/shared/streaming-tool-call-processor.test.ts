@@ -1069,10 +1069,25 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
   });
 
-  it("keeps complete or nameless unfinished markup out of the call list", () => {
+  it("runs a whole call whose block has stray closing brackets (prod 12-19 WbATvnQOaMecl-Su)", () => {
     expect(
       unfinishedToolCall('<tool_calls>[{"name": "lookup", "arguments": {}}'),
-    ).toBeNull();
+    ).toEqual({ name: "lookup", arguments: {} });
+    expect(
+      unfinishedToolCall(
+        '<tool_calls>[{"name": "execute-tool", "arguments": {"toolName": "web_search", "input": {"query": "a b"}}}]}',
+      ),
+    ).toEqual({
+      name: "execute-tool",
+      arguments: { toolName: "web_search", input: { query: "a b" } },
+    });
+    // More than brackets after the arguments: back to the model as invalid input.
+    expect(
+      unfinishedToolCall('<tool_calls>[{"name": "lookup", "arguments": {"q": 1}, "x": {}}'),
+    ).toMatchObject({ name: "lookup", arguments: {}, rawArguments: '{"q": 1}, "x": {}}' });
+  });
+
+  it("keeps nameless unfinished markup out of the call list", () => {
     expect(
       unfinishedToolCall('<tool_calls>[{"arguments": {"q": "fixture'),
     ).toBeNull();
