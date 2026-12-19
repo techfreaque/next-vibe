@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { noteErrorLogged, runWithErrorLogListener } from "next-vibe/logger/error-scope";
@@ -98,6 +99,33 @@ describe("logToolCallFailure", () => {
       toolName: "describe_image",
       errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
       failureClass: "model-input",
+    });
+  });
+
+  it("keeps an in-process refusal's denial code and evidence (prod rrsUaiaP)", () => {
+    const { logger, error } = recordingLogger();
+    // No HTTP request behind this logger: the AI loop runs tools in-process.
+    const refusal = withHttpFailureSource(
+      logger,
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      }),
+      "handler-result",
+      "image-reference-unavailable",
+      { referenceFailure: "not-owned", storedFilesShown: 0 },
+    );
+    logToolCallFailure({
+      ...base,
+      targetToolName: "generate_image",
+      toolName: "execute-tool",
+      logger,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: refusal,
+    });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      denialCode: "image-reference-unavailable",
+      denialEvidence: { referenceFailure: "not-owned", storedFilesShown: 0 },
     });
   });
 

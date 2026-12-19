@@ -107,9 +107,10 @@ export function withHttpFailureSource(
   denialCode?: string,
   evidence?: LoggerMetadata,
 ): ErrorResponseType {
-  if (!httpRejectionContext.get(logger)?.request) {
-    return error;
-  }
+  // Kept for in-process calls too: an AI tool call runs the endpoint without
+  // an HTTP request, and its failure row and loop read the denial code from
+  // here (prod 2026-12-19: every AI tool failure row had denialCode null).
+  logger; // kept in the signature: 85 call sites pass it
   return withRouteFailureSource(error, stage, denialCode, evidence);
 }
 

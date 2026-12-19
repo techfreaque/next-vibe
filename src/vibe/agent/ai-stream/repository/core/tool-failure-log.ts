@@ -166,10 +166,9 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const failureClass = toolFailureClass(errorKey);
+  const source = httpFailureSource(error);
   const denialCode =
-    httpFailureSource(error)?.denialCode ??
-    error.cause?.errorType.errorKey ??
-    null;
+    source?.denialCode ?? error.cause?.errorType.errorKey ?? null;
   logger.error(TOOL_CALL_FAILED, {
     // Catalog names only: a name the model invented is "[unrecognized]".
     toolName: loggedToolName(params.toolName),
@@ -184,6 +183,9 @@ export function logToolCallFailure(params: {
         ? (toolFailureField(error.message) ?? null)
         : null,
     denialCode,
+    // The deciding layer's own evidence (e.g. why a reference file was not
+    // readable), so the row explains itself. Not part of the fingerprint.
+    denialEvidence: source?.evidence ?? null,
     // Which refusal text the model read, without the text (it can carry
     // user values): a handler with several refusals under one error key is
     // told apart by hashing its candidate texts in the row's locale (prod
