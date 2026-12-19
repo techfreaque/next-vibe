@@ -42,6 +42,7 @@ import {
   canRetryAttachmentImageUrl,
   isTrimmedIncognitoAttachment,
 } from "./file-attachment-state";
+import { useInlineBlobUrl } from "./inline-blob-url";
 
 interface FileAttachment {
   id: string;
@@ -160,8 +161,6 @@ function FileAttachmentItem({
 }): JSX.Element {
   const logger = useWidgetLogger();
   const safeUrl = safeAttachmentUrl(attachment.url, { allowBlob: true });
-  const [blobDisplayUrl, setBlobDisplayUrl] = useState<string | null>(null);
-  const displayUrl = safeUrl ?? blobDisplayUrl;
   // Inline bytes become a blob: URL on our own origin. Their declared type is
   // message metadata anyone posting in a shared thread can write, so it only
   // survives when the browser renders it without running script.
@@ -170,33 +169,14 @@ function FileAttachmentItem({
       ? inlineAttachmentMimeType(attachment.mimeType)
       : attachment.mimeType;
 
-  // Generate blob URL from base64 for incognito mode
-  useEffect(() => {
-    const data = attachment.data;
-    if (!data || safeUrl) {
-      return undefined;
-    }
-    let cancelled = false;
-    let blobUrl: string | null = null;
-    // Decode off the effect body (microtask) - the blob URL is an external
-    // resource whose lifecycle this effect owns.
-    void Promise.resolve().then(() => {
-      if (cancelled) {
-        return;
-      }
-      blobUrl = createBlobUrlFromBase64(data, mimeType, logger, attachment.id);
-      if (blobUrl) {
-        setBlobDisplayUrl(blobUrl);
-      }
-      return;
-    });
-    return (): void => {
-      cancelled = true;
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl);
-      }
-    };
-  }, [attachment.data, safeUrl, mimeType, attachment.id, logger]);
+  // Inline bytes (incognito) become a blob: URL; see useInlineBlobUrl.
+  const blobDisplayUrl = useInlineBlobUrl({
+    data: attachment.data && !safeUrl ? attachment.data : null,
+    mimeType,
+    decode: (data, type) =>
+      createBlobUrlFromBase64(data, type, logger, attachment.id),
+  });
+  const displayUrl = safeUrl ?? blobDisplayUrl;
 
   if (isTrimmedIncognitoAttachment(attachment)) {
     return <TrimmedAttachment attachment={attachment} />;
