@@ -3049,6 +3049,17 @@ function refreshHandshakeDeadline(expireOverdueBackground = false): void {
       lastFailedHandshakeContext?.visibleAtStart !== true);
   const firstDropRetry =
     pendingDrop !== null && failedHandshakesDuringDrop === 0;
+  // A later upgrade of the same outage still unanswered while our edge
+  // answers this page's HTTPS: the path to us works, only the upgrade does
+  // not. Cut it at the first-retry budget so the event stream takes over
+  // inside the outage deadline instead of after a full 15 s upgrade (prod
+  // uFAUD0NKlji0i3rS 12-19 18:47: resume from freeze, a 5 s upgrade and a
+  // 15 s one reached neither edge, s2 answered HTTPS meanwhile, the event
+  // stream started 2.3 s before the deadline).
+  const edgeAnsweredDuringUpgrade =
+    pendingDrop !== null &&
+    transportMode === "websocket" &&
+    browserHttpPathSince(handshake.startedAt).edgeAnswered;
   const timeout =
     (pendingDrop?.plannedRestart ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
@@ -3056,7 +3067,7 @@ function refreshHandshakeDeadline(expireOverdueBackground = false): void {
       ? FIRST_RESTART_HANDSHAKE_MS
       : firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
-        : firstDropRetry
+        : firstDropRetry || edgeAnsweredDuringUpgrade
           ? FIRST_DROP_RETRY_HANDSHAKE_MS
           : HANDSHAKE_TIMEOUT_MS;
   // An active stream still needs replay while hidden. Bound its upgrade by
@@ -3279,7 +3290,13 @@ if (typeof document !== "undefined") {
       absorbDeviceSleep(event.sleep);
     }
   });
-  onBrowserEdgeResponse(({ requestId }) => retryAfterEdgeResponse(requestId));
+  onBrowserEdgeResponse(({ requestId }) => {
+    retryAfterEdgeResponse(requestId);
+    // An edge answer can shorten a pending upgrade's deadline.
+    if (pendingHandshake !== null) {
+      refreshHandshakeDeadline();
+    }
+  });
   addWindowListener("pagehide", () => {
     pageUnloading = true;
     clearWsProbe();
