@@ -1885,6 +1885,50 @@ export function isForeignProxyRateLimitedResource(details: {
  * React-rendered, application-bundle, or HTTP(S) `<link>` failure at warning
  * (only Google Translate's own stylesheet is counted, by its exact URL).
  */
+/**
+ * What names the code that injected a foreign `<link>` (prod
+ * 1rX3uRnia1rh14_t 12-19: a fonts.googleapis.com stylesheet nobody on our
+ * side renders failed on Edge with no resource timing, and the row could not
+ * say which extension or translator added it). Only markup, never the page
+ * text: id, class names, attribute names, query parameter names and, for
+ * Google Fonts, the requested families.
+ */
+export function foreignLinkMarkers(link: {
+  id: string;
+  className: string;
+  href: string;
+  getAttributeNames: () => string[];
+}): Record<string, string | null> {
+  let queryKeys: string | null = null;
+  let fontFamilies: string | null = null;
+  try {
+    const url = new URL(link.href);
+    queryKeys = [...new Set(url.searchParams.keys())].join(",") || null;
+    if (url.hostname === "fonts.googleapis.com") {
+      fontFamilies =
+        url.searchParams
+          .getAll("family")
+          .map((family) => family.split(":")[0])
+          .join("|")
+          .slice(0, 200) || null;
+    }
+  } catch {
+    // No parsable href: the markup names are still evidence.
+  }
+  return {
+    id: link.id.slice(0, 80) || null,
+    className: link.className.slice(0, 120) || null,
+    attributes:
+      link
+        .getAttributeNames()
+        .filter((name) => name !== "href" && name !== "rel")
+        .join(",")
+        .slice(0, 200) || null,
+    queryKeys,
+    fontFamilies,
+  };
+}
+
 export function isForeignCrossOriginScriptResource(details: {
   tag: string;
   applicationBundle: boolean;
@@ -2535,6 +2579,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                     link.as === "style"
                       ? link.as
                       : null,
+                  ...(foreignElement
+                    ? { foreignLinkMarkers: foreignLinkMarkers(link) }
+                    : {}),
                 }
               : {}),
             documentReadyStateAtFailure: getReadyState(),
