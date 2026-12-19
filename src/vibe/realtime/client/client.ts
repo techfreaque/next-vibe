@@ -1188,6 +1188,7 @@ function dropEvidence(
       : undefined,
     lastFailedRetryTransport: lastFailedRetryTransport(),
     httpAcrossClose: httpAcrossCloseEvidence(reportedAt),
+    httpAfterClose: httpAfterCloseEvidence(),
     offlineMs: reportedAt - droppedAt,
     // Compare the page clock with server receive time to align reconnect logs.
     reportedAtMs: reportedAt,
@@ -1765,6 +1766,28 @@ function httpAcrossCloseEvidence(
       httpAcrossCloseHold?.closedAtMs === drop.closedAtMs
         ? reportedAt - httpAcrossCloseHold.since
         : 0,
+  };
+}
+
+/**
+ * HTTP requests started after the close: the latest one that got no answer
+ * at all and whether any request got an answer from our edge since. A
+ * request that failed with no answer while nothing reached our edge says
+ * HTTP was down too, like one in flight across the close (prod
+ * uFAUD0NKlji0i3rS 12-19 17:54: a weak phone resumed from freeze, nothing
+ * was in flight at the close, its HTTP event-stream fallback failed with no
+ * answer). The client-log intake still needs the server's edge counts.
+ */
+function httpAfterCloseEvidence(): Record<string, LoggerMetadata> | null {
+  const drop = pendingDrop;
+  if (drop === null) {
+    return null;
+  }
+  const path = browserHttpPathSince(drop.closedAtMs);
+  return {
+    lastFailureRequestId: path.lastFailure?.requestId ?? null,
+    lastFailureAfterCloseMs: path.lastFailure?.afterMs ?? null,
+    edgeAnsweredSinceClose: path.edgeAnswered,
   };
 }
 

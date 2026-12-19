@@ -132,6 +132,60 @@ describe("visitor network outage check", () => {
     }
   });
 
+  describe("a failed HTTP request after the close (prod uFAUD 12-19 17:54)", () => {
+    const afterClose = {
+      httpAcrossClose: null,
+      httpAfterClose: {
+        lastFailureRequestId: "7c2c608d-bdb0-4085-a98c-b3e53ab84c85",
+        lastFailureAfterCloseMs: 38_855,
+        edgeAnsweredSinceClose: false,
+      },
+    };
+
+    it("is client proof, reclassified only with the edge counts too", async () => {
+      expect(
+        (await checkVisitorNetworkOutage(report(afterClose), store(null)))
+          .verdict,
+      ).toBe("visitor-network");
+    });
+
+    it("stays the error without the server's proof", async () => {
+      expect(
+        await checkVisitorNetworkOutage(report(afterClose), NO_COUNTS),
+      ).toMatchObject({
+        verdict: "kept-error",
+        evidence: { reason: "edge-served-unavailable" },
+      });
+      expect(
+        await checkVisitorNetworkOutage(report(afterClose), store(0)),
+      ).toMatchObject({
+        verdict: "kept-error",
+        evidence: { reason: "edge-gap-minute" },
+      });
+    });
+
+    it("is no proof once any request reached our edge, or none failed", async () => {
+      for (const httpAfterClose of [
+        { ...afterClose.httpAfterClose, edgeAnsweredSinceClose: true },
+        {
+          lastFailureRequestId: null,
+          lastFailureAfterCloseMs: null,
+          edgeAnsweredSinceClose: false,
+        },
+      ]) {
+        expect(
+          await checkVisitorNetworkOutage(
+            report({ httpAcrossClose: null, httpAfterClose }),
+            store(null),
+          ),
+        ).toMatchObject({
+          verdict: "kept-error",
+          evidence: { reason: "no-http-failure-across-close" },
+        });
+      }
+    });
+  });
+
   it("accepts a browser that reports no link details (Safari)", async () => {
     const check = await checkVisitorNetworkOutage(
       report({ handshakeContext: { documentEdgeTimingNode: "s1" } }),

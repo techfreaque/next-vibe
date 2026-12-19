@@ -7,8 +7,11 @@
  * no answer).
  *
  * Client proof (all of it):
- * - an HTTP request in flight across the close ended with no response, and no
- *   request got an answer from our edge since the close (`httpAcrossClose`);
+ * - an HTTP request in flight across the close ended with no response
+ *   (`httpAcrossClose`), or one started after the close did
+ *   (`httpAfterClose`, prod uFAUD0NKlji0i3rS 12-19 17:54: the event-stream
+ *   fallback of a phone resumed from freeze), and no request got an answer
+ *   from our edge since the close;
  * - when the browser reports its link, the link is weak (rtt, downlink or
  *   effective type).
  * Server proof: every edge node the page used served other visitors in every
@@ -92,12 +95,17 @@ export async function checkVisitorNetworkOutage(
   }
 
   const http = asRecord(drop["httpAcrossClose"]);
-  if (
-    !http ||
-    http["responded"] !== false ||
-    num(http["settledAfterCloseMs"]) === null ||
-    http["edgeAnsweredSinceClose"] !== false
-  ) {
+  const failedAcrossClose =
+    http !== null &&
+    http["responded"] === false &&
+    num(http["settledAfterCloseMs"]) !== null &&
+    http["edgeAnsweredSinceClose"] === false;
+  const after = asRecord(drop["httpAfterClose"]);
+  const failedAfterClose =
+    after !== null &&
+    str(after["lastFailureRequestId"]) !== null &&
+    after["edgeAnsweredSinceClose"] === false;
+  if (!failedAcrossClose && !failedAfterClose) {
     return kept("no-http-failure-across-close");
   }
 
