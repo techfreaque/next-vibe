@@ -6163,6 +6163,25 @@ describe("request id propagation", () => {
       );
       queuedResponses.length = 0;
 
+      // A keyed resend that is lost too names why it ended and the page
+      // state then (prod pVeMEQnNCDuLoj3E: an iOS resend dropped 5 s in).
+      const lostRows: LogRow[] = [];
+      fetchFailures = 2;
+      const lostTwice = await callApi<CreateApiEndpointAny>(
+        defaultFunnel,
+        recordingLogger(lostRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+      );
+      expect(lostTwice.success).toBe(false);
+      expect(JSON.stringify(lostRows)).toMatch(
+        /"retryFailureProgress":\{[^}]*"failureName":"TypeError"[^}]*"visibilityAtFailure":"visible"/,
+      );
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+
       // An endpoint with its own guard (`idempotencyKey: false`) sends no key.
       const beforeOwnGuard = sentHeaders.length;
       queuedResponses.push(

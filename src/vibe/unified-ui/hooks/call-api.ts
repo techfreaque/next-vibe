@@ -2292,6 +2292,23 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             phase: diag.phase ?? null,
             visibilityAtStart: diag.visibilityAtStart ?? null,
             callerAborted: diag.callerAborted === true,
+            // Why the resend itself ended and what the page was doing then
+            // (prod pVeMEQnNCDuLoj3E 12-19: an iOS resend's connection closed
+            // 5 s into the server's wait with no client row saying why).
+            failureName: diag.thrown?.name ?? null,
+            failureMessage: diag.thrown?.message.slice(0, 200) ?? null,
+            callerAbortReason:
+              signal?.reason instanceof Error
+                ? signal.reason.name
+                : signal?.aborted
+                  ? "aborted"
+                  : null,
+            visibilityAtFailure: currentVisibility(),
+            onlineAtFailure: browserOnline(),
+            ...pageLifecycle().lifecycleEvidence({
+              startedAt: diag.startedAt,
+              failedAt: diag.failedAt ?? Date.now(),
+            }),
           },
         }),
         transportAttempt: diag.transportAttempt,
