@@ -141,7 +141,11 @@ export interface ErrorSourceInput {
   chromeIosGoogleTranslateFrame?: "present" | "seen-on-document";
 }
 
-type ChromeIosTranslationFailure = "startup" | "rejection" | "recursion";
+type ChromeIosTranslationFailure =
+  | "startup"
+  | "rejection"
+  | "recursion"
+  | "translate-html-request";
 
 export interface ErrorSourceResult {
   errorSource: ErrorSource;
@@ -458,6 +462,15 @@ export function classifyErrorSource(
         errorSource: "third-party-script",
         chromeIosTranslateHtmlRejected: true,
         chromeIosGoogleTranslateFrame: input.chromeIosGoogleTranslateFrame,
+        // The translator's own request promise: exactly its three inline
+        // frames in this document (no frame of ours can follow, the pattern
+        // is anchored) and its frame still in the page (prod
+        // R6noDM31BKm-104y 12-19 19:10: Chrome iOS 156, visible, online,
+        // zero application frames). Without the frame marker it stays the
+        // error it was.
+        ...(input.chromeIosGoogleTranslateFrame === "present"
+          ? { chromeIosTranslationFailure: "translate-html-request" as const }
+          : {}),
       };
     }
   }

@@ -65,6 +65,36 @@ function classify(
 }
 
 describe("classifyErrorSource", () => {
+  it("classifies the translator's own HTML request rejection when its frame is present (prod R6noDM31BKm-104y)", () => {
+    const stack = `@${pageUrl}:513:352\nEi@${pageUrl}:203:221\n@${pageUrl}:204:338`;
+    const props = {
+      stack,
+      iosChrome: true,
+      chromeIosGoogleTranslateFrame: "present" as const,
+    };
+    const report = classify("Error: Ma", props);
+    expect(report.errorSource).toBe("third-party-script");
+    expect(report.chromeIosTranslationFailure).toBe("translate-html-request");
+    // Without the frame marker: attributed, but still the error it was.
+    expect(
+      classify("Error: Ma", { stack, iosChrome: true })
+        .chromeIosTranslationFailure,
+    ).toBeUndefined();
+    expect(
+      classify("Error: Ma", {
+        ...props,
+        chromeIosGoogleTranslateFrame: "seen-on-document",
+      }).chromeIosTranslationFailure,
+    ).toBeUndefined();
+    // A frame of ours in the stack: never the translator's own promise.
+    const withApp = classify("Error: Ma", {
+      ...props,
+      stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:19`,
+    });
+    expect(withApp.chromeIosTranslationFailure).toBeUndefined();
+    expect(withApp.chromeIosTranslateHtmlRejected).toBeUndefined();
+  });
+
   it("attributes a Chrome iOS HTML translation rejection without a DOM marker", () => {
     const stack = `@${pageUrl}:520:352\nEi@${pageUrl}:203:221\n@${pageUrl}:204:338`;
     const props = { stack, iosChrome: true };
