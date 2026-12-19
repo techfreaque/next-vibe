@@ -509,7 +509,7 @@ const { PATCH } = createEndpoint({
                         customIcon: requestData.icon ?? null,
                         voiceModelSelection:
                           requestData.voiceModelSelection ?? null,
-                        modelSelection: requestData.modelSelection,
+                        modelSelection: requestData.modelSelection ?? null,
                         position: fav.position,
                       },
                       cachedCharacterModelSelection,
@@ -553,7 +553,10 @@ const { PATCH } = createEndpoint({
                 voiceModelSelection:
                   requestData.voiceModelSelection ??
                   prevData.data.voiceModelSelection,
-                modelSelection: requestData.modelSelection,
+                modelSelection:
+                  requestData.modelSelection === undefined
+                    ? prevData.data.modelSelection
+                    : requestData.modelSelection,
               },
             };
           },
@@ -704,7 +707,9 @@ const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "patch.modelSelection.label" as const,
         description: "patch.modelSelection.description" as const,
-        schema: chatModelSelectionSchema.nullable(),
+        // Optional like every other selection: an AI call that changes only
+        // the video vision model omits it (prod 2026-12-19 HbLZVbgL).
+        schema: chatModelSelectionSchema.nullable().optional(),
       }),
 
       // Auto-compacting token threshold (null = fall through to character/settings default)

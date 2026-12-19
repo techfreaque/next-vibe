@@ -291,6 +291,18 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(both)).toBe(both);
   });
 
+  it("renames favorite-update's favoriteId to its id", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "favorite-update",
+        input: { favoriteId: "f1", videoVisionModelSelection: null },
+      }),
+    ).toEqual({
+      toolName: "favorite-update",
+      input: { id: "f1", videoVisionModelSelection: null },
+    });
+  });
+
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
       normalizeExecuteToolArgs({

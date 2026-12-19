@@ -29,6 +29,12 @@ describe("resolveEditReplacement", () => {
     ).toStrictEqual({ replace: undefined, newContent: "b" });
   });
 
+  it("treats a startLine without endLine as a locator, not a range", () => {
+    expect(
+      resolveEditReplacement({ find: "a", startLine: 428, newContent: "b" }),
+    ).toStrictEqual({ replace: "b", newContent: undefined });
+  });
+
   it("keeps an empty replacement text valid", () => {
     expect(
       resolveEditReplacement({ find: "a", newContent: "" }),

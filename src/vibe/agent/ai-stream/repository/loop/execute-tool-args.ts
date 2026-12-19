@@ -53,6 +53,7 @@ import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
+import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
@@ -782,11 +783,19 @@ const TOOL_FIELD_ALIASES: Readonly<
     new_string: "replace",
     old: "find",
     old_string: "find",
+    // glm-5.3 named the find text after newContent (prod 2026-12-19
+    // MLbTaGiC: { path, startLine, oldContent, newContent }).
+    oldContent: "find",
   },
   // uncensored-lm sent generate_video { prompt, durationSeconds: 8 } (prod
   // 2026-12-19 yD3TDtGR); the tool's field is duration, in seconds.
   [VIDEO_GEN_ALIAS]: {
     durationSeconds: "duration",
+  },
+  // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
+  // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
+  [FAVORITE_UPDATE_ALIAS]: {
+    favoriteId: "id",
   },
 };
 

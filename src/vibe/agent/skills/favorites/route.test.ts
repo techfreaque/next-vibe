@@ -445,6 +445,42 @@ describe("Favorites CRUD Integration", () => {
     expectSlugSkillId(updatedFav.skillId, "updated favorite.skillId");
   });
 
+  // ── F8b: partial PATCH keeps every omitted field ────────────────────────
+  // An AI call that changes one selection omits the rest (prod 2026-12-19
+  // HbLZVbgL): modelSelection must be optional and promptAppend must stay.
+  fit("F8b: partial update keeps omitted fields", async () => {
+    const first = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: favoriteSingleEndpoint.PATCH,
+      urlPathParams: { id: createdFavSlug1 },
+      data: { promptAppend: "keep me" },
+      user: adminUser,
+    });
+    expect(first.success, `F8b first: ${first.message}`).toBe(true);
+    const second = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: favoriteSingleEndpoint.PATCH,
+      urlPathParams: { id: createdFavSlug1 },
+      data: { voiceModelSelection: null },
+      user: adminUser,
+    });
+    expect(second.success, `F8b second: ${second.message}`).toBe(true);
+    const response = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: favoriteSingleEndpoint.GET,
+      urlPathParams: { id: createdFavSlug1 },
+      user: adminUser,
+    });
+    expect(response.success, `F8b get: ${response.message}`).toBe(true);
+    if (!response.success) {
+      return;
+    }
+    expect(response.data.promptAppend).toBe("keep me");
+    expect(response.data.modelSelection?.selectionType).toBe(
+      ModelSelectionType.FILTERS,
+    );
+  });
+
   // ── F9: Delete first favorite ──────────────────────────────────────────
   fit("F9: delete favorite succeeds", async () => {
     const response = await sendTestRequest({

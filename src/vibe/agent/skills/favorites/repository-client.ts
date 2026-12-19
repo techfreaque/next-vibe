@@ -512,7 +512,10 @@ export class ChatFavoritesRepositoryClient {
           data.videoGenModelSelection === undefined
             ? existing.videoGenModelSelection
             : data.videoGenModelSelection,
-        modelSelection: data.modelSelection,
+        modelSelection:
+          data.modelSelection === undefined
+            ? existing.modelSelection
+            : data.modelSelection,
       };
 
       await this.updateLocalFavorite(id, updated, logger);

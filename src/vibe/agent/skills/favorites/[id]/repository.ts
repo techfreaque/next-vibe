@@ -361,7 +361,8 @@ export class SingleFavoriteRepository {
           musicGenModelSelection: data.musicGenModelSelection,
           videoGenModelSelection: data.videoGenModelSelection,
           modelSelection: data.modelSelection,
-          compactTrigger: data.compactTrigger ?? null,
+          // Omitted fields stay as stored (PATCH); null clears them.
+          compactTrigger: data.compactTrigger,
           ...(data.availableTools !== undefined
             ? { availableTools: data.availableTools }
             : {}),
@@ -371,8 +372,8 @@ export class SingleFavoriteRepository {
           ...(data.deniedTools !== undefined
             ? { deniedTools: data.deniedTools }
             : {}),
-          promptAppend: data.promptAppend ?? null,
-          memoryLimit: data.memoryLimit !== undefined ? data.memoryLimit : null,
+          promptAppend: data.promptAppend,
+          memoryLimit: data.memoryLimit,
           updatedAt: new Date(),
         })
         .where(

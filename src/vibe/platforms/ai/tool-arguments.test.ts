@@ -653,6 +653,32 @@ describe("model tool arguments", () => {
     ).toContain("Set the frame shape with aspectRatio instead of pixel sizes");
   });
 
+  it("tells a model that tool-help never runs the tool it names", () => {
+    const schema = z.object({
+      query: z.string().optional(),
+      toolName: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    expect(
+      validator.safeParse({
+        toolName: "describe_video",
+        input: { fileUrl: "https://a.b/v.mp4" },
+      }).error?.message,
+    ).toContain("This tool only describes tools. To run describe_video");
+  });
+
+  it("tells a model to omit a model field the tool does not take", () => {
+    const schema = z.object({
+      fileUrl: z.string(),
+      context: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    expect(
+      validator.safeParse({ fileUrl: "https://a.b/v.mp4", model: "x" }).error
+        ?.message,
+    ).toContain("Omit model. This tool uses the model set in the user's settings");
+  });
+
   it("points malformed video reference fields to the supported duration and frame roles", () => {
     const schema = z.object({
       prompt: z.string(),
