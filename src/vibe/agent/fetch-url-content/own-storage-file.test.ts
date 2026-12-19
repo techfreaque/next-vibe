@@ -16,6 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 
 import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
+import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository } from "./repository";
 
@@ -158,6 +159,37 @@ describe("fetch-url on own chat storage files", () => {
     expect(result.data.savedBytes).toBe(12);
     const saved = await getStorageAdapter().listFilesByThread(saveThread);
     uploaded.push(...saved);
+  });
+
+  it("names run_code after a save only to a caller who may run it (prod sBcS8kYM)", async () => {
+    const save = async (
+      roles: ReturnType<typeof createCliBypassUser>["roles"],
+    ): Promise<string> => {
+      const url = await upload(Buffer.from("a,b\n1,2\n"), "data.csv", "text/csv");
+      const saveThread = `thread-${crypto.randomUUID()}`;
+      const result = await FetchUrlContentRepository.saveToFile({
+        url,
+        saveTo: "/documents/",
+        user: { ...createCliBypassUser(), leadId: owner.leadId, roles },
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: {
+          ...rootlessToolExecutionContext(),
+          threadId: saveThread,
+          rootFolderId: DefaultFolderId.INCOGNITO,
+        },
+        fetchImpl: Object.assign(
+          (): Promise<Response> => Promise.reject(new Error("network used")),
+          { preconnect: globalThis.fetch.preconnect },
+        ),
+      });
+      uploaded.push(...(await getStorageAdapter().listFilesByThread(saveThread)));
+      expect(result.success, result.success ? "" : result.message).toBe(true);
+      return result.success ? result.data.message : "";
+    };
+    expect(await save(createCliBypassUser().roles)).toContain(RUN_CODE_ALIAS);
+    expect(await save([UserPermissionRole.PUBLIC])).not.toContain(RUN_CODE_ALIAS);
   });
 
   it("refuses another user's file", async () => {

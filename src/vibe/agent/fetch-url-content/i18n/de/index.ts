@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "URL-Inhalt Abrufen",
     titleShort: "URL abrufen",
     description:
-      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert und ist direkt bereit für run_code. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
+      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     form: {
       title: "URL-Abruf-Parameter",
       description:
@@ -27,15 +27,16 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Als Datei speichern (optional)",
         description:
-          "Cortex-Pfad, unter dem die Rohdatei gespeichert wird, statt sie als Text zu lesen, z. B. /documents/data/ oder /documents/data/shops.csv. Bis 50 MB. Weiterverarbeiten mit run_code.",
+          "Cortex-Pfad, unter dem die Rohdatei gespeichert wird, statt sie als Text zu lesen, z. B. /documents/data/ oder /documents/data/shops.csv. Bis 50 MB.",
         placeholder: "/documents/data/",
       },
     },
     saveTo: {
-      saved:
-        "{{path}} gespeichert ({{size}} Bytes, {{mimeType}}). Weiterverarbeiten mit run_code.",
+      saved: "{{path}} gespeichert ({{size}} Bytes, {{mimeType}}).",
       savedIncognito:
-        "Datei gespeichert ({{size}} Bytes, {{mimeType}}): {{url}}. Übergib diese URL an run_code in files.",
+        "Datei gespeichert ({{size}} Bytes, {{mimeType}}): {{url}}.",
+      processHint: "Weiterverarbeiten mit {{processor}}.",
+      processUrlHint: "Übergib diese URL an {{processor}} in files.",
     },
     response: {
       message: {

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Récupérer le contenu d'une URL",
     titleShort: "Récupérer une URL",
     description:
-      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     form: {
       title: "Paramètres de récupération",
       description: "Configurer l'URL dont récupérer le contenu",
@@ -27,15 +27,16 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Enregistrer comme fichier (facultatif)",
         description:
-          "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo. Traitez-le ensuite avec run_code.",
+          "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo.",
         placeholder: "/documents/data/",
       },
     },
     saveTo: {
-      saved:
-        "{{path}} enregistré ({{size}} octets, {{mimeType}}). Traitez-le avec run_code.",
+      saved: "{{path}} enregistré ({{size}} octets, {{mimeType}}).",
       savedIncognito:
-        "Fichier enregistré ({{size}} octets, {{mimeType}}) : {{url}}. Passez cette URL à run_code dans files.",
+        "Fichier enregistré ({{size}} octets, {{mimeType}}) : {{url}}.",
+      processHint: "Traitez-le avec {{processor}}.",
+      processUrlHint: "Passez cette URL à {{processor}} dans files.",
     },
     response: {
       message: {

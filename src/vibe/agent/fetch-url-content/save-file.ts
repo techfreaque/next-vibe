@@ -42,6 +42,7 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../cortex/repository";
+import { RUN_CODE_ALIAS } from "../run-code/constants";
 import {
   decodeUtf8,
   extensionForMimeType,
@@ -610,20 +611,39 @@ export class FetchUrlSaveRepository {
       incognito,
       elapsedMs: Date.now() - startedAt,
     });
+    // Name run_code only to a caller who may run it: a guest was told to
+    // process the saved file with run_code, a customer tool, and got 403
+    // (prod 2026-12-19 sBcS8kYM, after 93344f5e07 fixed the refusal text).
+    const { ExecuteToolGuards } =
+      await import("next-vibe/execute-tool/repository/guards");
+    const canProcess = await ExecuteToolGuards.isToolCallable({
+      toolName: RUN_CODE_ALIAS,
+      toolExecutionContext,
+      user,
+      logger,
+    });
+    const withHint = (summary: string, hint: string): string =>
+      canProcess ? `${summary} ${hint}` : summary;
     // `content` renders as Markdown: code-format the path so underscores in
     // file names stay literal.
     const summarize = (shownPath: string): string =>
-      t("get.saveTo.saved", {
-        path: shownPath,
+      withHint(
+        t("get.saveTo.saved", {
+          path: shownPath,
+          size: bytes.byteLength,
+          mimeType: finalMime,
+        }),
+        t("get.saveTo.processHint", { processor: RUN_CODE_ALIAS }),
+      );
+    recordLanes();
+    const incognitoSummary = withHint(
+      t("get.saveTo.savedIncognito", {
+        url: downloadUrl,
         size: bytes.byteLength,
         mimeType: finalMime,
-      });
-    recordLanes();
-    const incognitoSummary = t("get.saveTo.savedIncognito", {
-      url: downloadUrl,
-      size: bytes.byteLength,
-      mimeType: finalMime,
-    });
+      }),
+      t("get.saveTo.processUrlHint", { processor: RUN_CODE_ALIAS }),
+    );
     return success({
       message: savedPath ? summarize(savedPath) : incognitoSummary,
       fetchedUrl: url,

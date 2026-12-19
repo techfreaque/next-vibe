@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "URL का कंटेंट लाएँ",
     titleShort: "URL लाएँ",
     description:
-      "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें। अगर पेज की जगह कोई डेटा फ़ाइल डाउनलोड करनी है (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, 50 MB तक), तो saveTo में Cortex पाथ दें, जैसे /documents/data/ (फ़ाइल का नाम वही रहता है) या /documents/data/shops.csv: मूल फ़ाइल बिना बदलाव के सेव होती है और run_code के लिए तैयार रहती है। डाउनलोड लिंक: हर लिंक हमेशा markdown लिंक [फ़ाइल नाम](url) के रूप में दिखाओ, कभी backticks या कोड ब्लॉक में नहीं। लिंक उपयोगकर्ता के साइन-इन ब्राउज़र (cookie लॉगिन) में क्लिक करने या नए टैब में खोलने पर काम करता है; यह fetch टूल या दूसरे सत्रों के लिए नहीं है।",
+      "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें। अगर पेज की जगह कोई डेटा फ़ाइल डाउनलोड करनी है (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, 50 MB तक), तो saveTo में Cortex पाथ दें, जैसे /documents/data/ (फ़ाइल का नाम वही रहता है) या /documents/data/shops.csv: मूल फ़ाइल बिना बदलाव के सेव होती है। डाउनलोड लिंक: हर लिंक हमेशा markdown लिंक [फ़ाइल नाम](url) के रूप में दिखाओ, कभी backticks या कोड ब्लॉक में नहीं। लिंक उपयोगकर्ता के साइन-इन ब्राउज़र (cookie लॉगिन) में क्लिक करने या नए टैब में खोलने पर काम करता है; यह fetch टूल या दूसरे सत्रों के लिए नहीं है।",
     form: {
       title: "URL फ़ेच के पैरामीटर",
       description: "वह URL सेट करें जिससे कंटेंट लाना है",
@@ -26,15 +26,15 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "फ़ाइल के रूप में सेव करें (वैकल्पिक)",
         description:
-          "वह Cortex पाथ जहाँ मूल फ़ाइल सेव करनी है, टेक्स्ट के रूप में पढ़ने की जगह, जैसे /documents/data/ या /documents/data/shops.csv। 50 MB तक। इसे run_code से प्रोसेस करें।",
+          "वह Cortex पाथ जहाँ मूल फ़ाइल सेव करनी है, टेक्स्ट के रूप में पढ़ने की जगह, जैसे /documents/data/ या /documents/data/shops.csv। 50 MB तक।",
         placeholder: "/documents/data/",
       },
     },
     saveTo: {
-      saved:
-        "{{path}} सेव हुई ({{size}} bytes, {{mimeType}})। इसे run_code से प्रोसेस करें।",
-      savedIncognito:
-        "फ़ाइल सेव हुई ({{size}} bytes, {{mimeType}}): {{url}}। यह URL run_code में files के अंदर दें।",
+      saved: "{{path}} सेव हुई ({{size}} bytes, {{mimeType}})।",
+      savedIncognito: "फ़ाइल सेव हुई ({{size}} bytes, {{mimeType}}): {{url}}।",
+      processHint: "इसे {{processor}} से प्रोसेस करें।",
+      processUrlHint: "यह URL {{processor}} में files के अंदर दें।",
     },
     response: {
       message: {

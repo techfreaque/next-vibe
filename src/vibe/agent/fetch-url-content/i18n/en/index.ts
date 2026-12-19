@@ -4,7 +4,7 @@ export const translations = {
     title: "Fetch URL Content",
     titleShort: "Fetch URL",
     description:
-      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
+      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     form: {
       title: "URL Fetch Parameters",
       description: "Configure the URL to fetch content from",
@@ -25,15 +25,15 @@ export const translations = {
       saveTo: {
         title: "Save as file (optional)",
         description:
-          "Cortex path to save the raw file to instead of reading it as text, e.g. /documents/data/ or /documents/data/shops.csv. Up to 50 MB. Use run_code to process it.",
+          "Cortex path to save the raw file to instead of reading it as text, e.g. /documents/data/ or /documents/data/shops.csv. Up to 50 MB.",
         placeholder: "/documents/data/",
       },
     },
     saveTo: {
-      saved:
-        "Saved {{path}} ({{size}} bytes, {{mimeType}}). Process it with run_code.",
-      savedIncognito:
-        "Saved the file ({{size}} bytes, {{mimeType}}): {{url}}. Pass this URL to run_code in files.",
+      saved: "Saved {{path}} ({{size}} bytes, {{mimeType}}).",
+      savedIncognito: "Saved the file ({{size}} bytes, {{mimeType}}): {{url}}.",
+      processHint: "Process it with {{processor}}.",
+      processUrlHint: "Pass this URL to {{processor}} in files.",
     },
     response: {
       message: {

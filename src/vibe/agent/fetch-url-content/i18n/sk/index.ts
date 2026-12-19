@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien a je pripravený pre run_code. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
+      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     form: {
       title: "Parametre načítania adresy URL",
       description: "Zadaj adresu URL, z ktorej sa má načítať obsah",
@@ -26,15 +26,15 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Uložiť ako súbor (voliteľné)",
         description:
-          "Cesta v Cortexe, kam sa uloží pôvodný súbor namiesto čítania ako text, napr. /documents/data/ alebo /documents/data/shops.csv. Do 50 MB. Spracuj ho cez run_code.",
+          "Cesta v Cortexe, kam sa uloží pôvodný súbor namiesto čítania ako text, napr. /documents/data/ alebo /documents/data/shops.csv. Do 50 MB.",
         placeholder: "/documents/data/",
       },
     },
     saveTo: {
-      saved:
-        "Uložené {{path}} ({{size}} bajtov, {{mimeType}}). Spracuj ho cez run_code.",
-      savedIncognito:
-        "Súbor uložený ({{size}} bajtov, {{mimeType}}): {{url}}. Odovzdaj túto URL do run_code vo files.",
+      saved: "Uložené {{path}} ({{size}} bajtov, {{mimeType}}).",
+      savedIncognito: "Súbor uložený ({{size}} bajtov, {{mimeType}}): {{url}}.",
+      processHint: "Spracuj ho cez {{processor}}.",
+      processUrlHint: "Odovzdaj túto URL do {{processor}} vo files.",
     },
     response: {
       message: {
