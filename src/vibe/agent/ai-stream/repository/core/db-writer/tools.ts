@@ -14,6 +14,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -25,6 +26,7 @@ import {
   sanitizeToolCallForJsonb,
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
+import { normalizeExecuteToolArgs } from "../../loop/execute-tool-args";
 import type { ToolExecutionContextImpl } from "../stream";
 import { logToolCallFailure } from "../tool-failure-log";
 import {
@@ -379,12 +381,18 @@ export async function emitToolResult(
   const failure = params.error ?? toolCall.error;
   if (failure && !isToolCancellation(failure, w.deps.locale)) {
     const args = toolCall.args;
+    // The target the call actually ran: the normalizer unwraps a redundant
+    // execute-tool envelope (prod 12-19 mz0WenjvU5: run_code was logged as
+    // target "execute-tool").
     const target =
       typeof args === "object" &&
       args !== null &&
       !Array.isArray(args) &&
       !(args instanceof Date)
-        ? args["toolName"]
+        ? (toolName === EXECUTE_TOOL_ALIAS
+            ? normalizeExecuteToolArgs(args)
+            : args
+          )["toolName"]
         : undefined;
     logToolCallFailure({
       logger: w.deps.logger,
