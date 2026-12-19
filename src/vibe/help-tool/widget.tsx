@@ -1327,6 +1327,19 @@ export function HelpToolsWidget(): JSX.Element {
   const searchQuery = form.watch("query") ?? "";
   const statsFilter =
     form.watch("statsFilter") ?? (isAdminLayout ? "webPinned" : "pinned");
+  // The list the catalog shows: filter, category, search and page. A refetch
+  // for the same view (after a toggle) keeps the current rows on screen; a
+  // new view shows the loading state.
+  const catalogViewKey = [
+    statsFilter,
+    form.watch("category") ?? "",
+    form.watch("subCategory") ?? "",
+    searchQuery,
+    form.watch("page") ?? 1,
+  ].join("|");
+  const [inPlaceRefreshKey, setInPlaceRefreshKey] = useState<string | null>(
+    null,
+  );
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(),
   );
@@ -1528,6 +1541,10 @@ export function HelpToolsWidget(): JSX.Element {
   // The server applies statsFilter for every user (public visitors resolve to
   // role defaults) before paginating, so the page is already the visible set.
   const visibleTools = availableTools;
+  const refreshingInPlace =
+    isFetching &&
+    inPlaceRefreshKey === catalogViewKey &&
+    visibleTools.length > 0;
 
   const toolsByCategory = useMemo(() => {
     const grouped: Record<
@@ -1571,6 +1588,12 @@ export function HelpToolsWidget(): JSX.Element {
   // Remember the last settled response (adjust-state-during-render pattern);
   // while settled, the live values are used directly.
   const isSettled = !isFetching && !!response;
+  // Toggling a tool refetches the catalog for its new state. Replacing the
+  // rows with the loading block emptied the scroll container, so the list
+  // jumped back to the top after every toggle (prod 2026-12-19 T-156).
+  const markCatalogRefreshInPlace = (): void => {
+    setInPlaceRefreshKey(catalogViewKey);
+  };
   const [lastSettledResponse, setLastSettledResponse] = useState<
     typeof response | null
   >(null);
@@ -1678,6 +1701,7 @@ export function HelpToolsWidget(): JSX.Element {
         ]);
       }
     }
+    markCatalogRefreshInPlace();
     setTimeout(triggerRefetchRef.current, 300);
   };
 
@@ -1708,6 +1732,7 @@ export function HelpToolsWidget(): JSX.Element {
         ? currentPinned.filter((entry) => entry.toolId !== toolName)
         : [...currentPinned, { toolId: toolName, requiresConfirmation: false }];
     savePinnedTools(next);
+    markCatalogRefreshInPlace();
     setTimeout(triggerRefetchRef.current, 300);
   };
 
@@ -1763,6 +1788,7 @@ export function HelpToolsWidget(): JSX.Element {
       saveAvailableTools(base);
     }
 
+    markCatalogRefreshInPlace();
     setTimeout(triggerRefetchRef.current, 300);
   };
 
@@ -2555,6 +2581,7 @@ export function HelpToolsWidget(): JSX.Element {
     } else {
       setWebPinnedTools([...current, toolId]);
     }
+    markCatalogRefreshInPlace();
     setTimeout(triggerRefetchRef.current, 300);
   };
 
@@ -2591,6 +2618,7 @@ export function HelpToolsWidget(): JSX.Element {
       );
       if (result.success) {
         await settingsState.read?.refetch?.();
+        markCatalogRefreshInPlace();
         triggerRefetch();
       } else {
         setToolPreferenceError(true);
@@ -2659,7 +2687,11 @@ export function HelpToolsWidget(): JSX.Element {
     if (!supportsPreferences && !supportsAi) {
       return null;
     }
-    return (
+    // The AI-enabled state is visible on the row and toggles in place: with
+    // the state only inside the menu, users re-enabled tools that were
+    // already on (prod 2026-12-19 T-156).
+    const aiEnabled = aiPreference ?? canUseAi;
+    const toolMenu = (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -2736,6 +2768,31 @@ export function HelpToolsWidget(): JSX.Element {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+    );
+    return (
+      <>
+        {supportsAi && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={savingToolPreference}
+            aria-pressed={aiEnabled}
+            aria-label={t("catalog.enableAi")}
+            title={t(aiEnabled ? "catalog.disableAi" : "catalog.enableAi")}
+            className={cn(
+              "shrink-0 rounded-full border",
+              aiEnabled
+                ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                : "border-border text-transparent hover:text-muted-foreground",
+            )}
+            onClick={() => preferenceAction("aiEnabled", !aiEnabled)}
+          >
+            <Check className="size-4" aria-hidden="true" />
+          </Button>
+        )}
+        {toolMenu}
+      </>
     );
   };
 
@@ -3175,7 +3232,8 @@ export function HelpToolsWidget(): JSX.Element {
       );
     };
     const catalogLoading =
-      (!scopeMatches || isFetching) && endpointResponse?.success !== false;
+      (!scopeMatches || (isFetching && !refreshingInPlace)) &&
+      endpointResponse?.success !== false;
     const catalogError =
       endpointResponse?.success === false
         ? endpointResponse.message
@@ -3853,6 +3911,7 @@ export function HelpToolsWidget(): JSX.Element {
                   <DropdownMenuItem
                     onSelect={() => {
                       setWebPinnedTools(null);
+                      markCatalogRefreshInPlace();
                       setTimeout(triggerRefetchRef.current, 300);
                     }}
                   >
@@ -4072,7 +4131,7 @@ export function HelpToolsWidget(): JSX.Element {
                 title={t("catalog.loadError")}
                 action={{ label: t("catalog.retry"), onClick: triggerRefetch }}
               />
-            ) : isFetching || !scopeMatches ? (
+            ) : (isFetching && !refreshingInPlace) || !scopeMatches ? (
               <LoadingBlock announce message={t("aiTools.modal.loading")} />
             ) : visibleTools.length > 0 ? (
               <Div className="flex min-w-0 flex-col gap-3">
