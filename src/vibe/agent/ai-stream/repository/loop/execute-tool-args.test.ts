@@ -302,6 +302,22 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("renames a describe tool's media-typed url to fileUrl (prod C9zUL1si)", () => {
+    for (const [toolName, field] of [
+      ["describe_video", "videoUrl"],
+      ["describe_image", "imageUrl"],
+      ["describe_audio", "audioUrl"],
+      ["describe_video", "url"],
+    ] as const) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName,
+          input: { [field]: "/api/en-GLOBAL/f.bin" },
+        }),
+      ).toEqual({ toolName, input: { fileUrl: "/api/en-GLOBAL/f.bin" } });
+    }
+  });
+
   it("renames favorite-update's favoriteId to its id", () => {
     expect(
       normalizeExecuteToolArgs({

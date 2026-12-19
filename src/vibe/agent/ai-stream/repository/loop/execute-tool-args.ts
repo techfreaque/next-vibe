@@ -43,7 +43,9 @@
 
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
@@ -822,6 +824,12 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
   [IMAGE_CROP_ALIAS]: ASPECT_RATIO_ALIASES,
+  // The describe tools take one file, as fileUrl: venice-uncensored sent
+  // describe_video { videoUrl } (prod 2026-12-19 C9zUL1si). The media-typed
+  // name and a bare url can only mean that one field.
+  [DESCRIBE_IMAGE_ALIAS]: { imageUrl: "fileUrl", url: "fileUrl" },
+  [DESCRIBE_VIDEO_ALIAS]: { videoUrl: "fileUrl", url: "fileUrl" },
+  [DESCRIBE_AUDIO_ALIAS]: { audioUrl: "fileUrl", url: "fileUrl" },
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {
