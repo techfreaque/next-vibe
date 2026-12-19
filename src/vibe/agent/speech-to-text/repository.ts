@@ -55,7 +55,11 @@ import {
   edenAiUploadResponseSchema,
   parseEdenAiCost,
 } from "../models/eden-ai";
-import { ApiProvider, providerUsdToCredits } from "../models/models";
+import {
+  ApiProvider,
+  providerUsdToCredits,
+  servableModelNames,
+} from "../models/models";
 import { scanAudioDuration } from "../shared/ffmpeg";
 import {
   checkMediaBalance,
@@ -100,7 +104,9 @@ import {
 import {
   buildSttUpstreamCost,
   calculateSttCharge,
+  filterSttModels,
   getBestSttModel,
+  sttModelDefinitions,
   SttModelId,
   type SttModelOption,
   type SttModelSelection,
@@ -660,6 +666,28 @@ export class SpeechToTextRepository {
             modelId: resolution.modelId,
             language,
             capableModelIds: resolution.capableModelIds,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        selection.selectionType === ModelSelectionType.MANUAL &&
+        resolution.failureReason === "no-available-model" &&
+        resolution.modelId
+      ) {
+        // The picked model has no route for this user here: refused by
+        // name before any hold or provider call, never transcribed by
+        // another model.
+        logger.info("[STT] Picked model cannot run here", {
+          sttModelId: resolution.modelId,
+        });
+        return fail({
+          message: t("post.errors.pickedModelUnavailable", {
+            model: sttModelDefinitions[resolution.modelId].name,
+            models: servableModelNames(
+              filterSttModels(null, user, availability),
+              resolution.modelId,
+            ),
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });

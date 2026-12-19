@@ -61,7 +61,11 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
-import { ApiProvider, isModelProviderAvailable } from "../models/models";
+import {
+  ApiProvider,
+  isModelProviderAvailable,
+  servableModelNames,
+} from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
@@ -83,6 +87,7 @@ import {
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
+import { ModelSelectionType } from "../skills/enum";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import {
   type VideoGenerationPostRequestInput,
@@ -449,6 +454,34 @@ export class VideoGenerationRepository {
     // Typed without undefined: closures below read the serving route after
     // a same-model failover reassigns it.
     let videoModel: VideoGenModelOption = catalogModel;
+    // No route of the picked model can run for this user: refuse by name
+    // before any frame, price or provider step, with the models that can.
+    // Another route of the SAME model takes over when the catalog route's
+    // provider is not configured.
+    const runAvailability = await getEnvAvailability();
+    if (!isModelProviderAvailable(catalogModel, runAvailability)) {
+      const sameModelRoute = filterVideoGenModels(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: catalogModel.id,
+        },
+        user,
+        runAvailability,
+      ).find((route) => route.id === catalogModel.id);
+      if (!sameModelRoute) {
+        return fail({
+          message: t("post.errors.pickedModelUnavailable", {
+            model: catalogModel.name,
+            models: servableModelNames(
+              filterVideoGenModels(null, user, runAvailability),
+              catalogModel.id,
+            ),
+          }),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      videoModel = sameModelRoute;
+    }
 
     // The requested model runs as requested or not at all. Attached frames
     // need a route that takes them: the requested route or another route of
@@ -1705,6 +1738,13 @@ export class VideoGenerationRepository {
         studioVideoModel: studioModel,
       });
     }
-    return filterVideoGenModels(sel, ctx.user, availability, input)[0]?.id;
+    // A MANUAL pick is the request's model even when it cannot run here:
+    // the run then refuses it by name, never with another model.
+    return (
+      filterVideoGenModels(sel, ctx.user, availability, input)[0]?.id ??
+      (sel?.selectionType === ModelSelectionType.MANUAL
+        ? sel.manualModelId
+        : undefined)
+    );
   }
 }

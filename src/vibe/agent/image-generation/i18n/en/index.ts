@@ -153,6 +153,8 @@ export const translations = {
         "The selected model does not support image generation. Please select an image model.",
       notConfigured:
         "{{label}} is not configured. Add {{envKey}} to your .env file. Get your key at {{url}}",
+      pickedModelUnavailable:
+        "{{model}} can't make images right now: no provider for it is available. Models that can: {{models}}. Pick one and try again.",
       providerUnavailable:
         "{{label}} is unavailable right now. Pick another model at {{url}}",
       insufficientCredits:

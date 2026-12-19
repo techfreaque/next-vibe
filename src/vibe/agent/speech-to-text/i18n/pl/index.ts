@@ -215,6 +215,8 @@ export const translations: typeof enTranslations = {
         "{{model}} nie przepisze nagrania w języku {{language}}. Te modele to zrobią: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} nie przepisze nagrania w języku {{language}}, a tutaj żaden model tego nie zrobi.",
+      pickedModelUnavailable:
+        "{{model}} nie może teraz transkrybować, bo żaden dostawca go teraz nie obsługuje. Te modele to potrafią: {{models}}. Wybierz jeden i spróbuj ponownie.",
       noSttProviderConfigured:
         "Nie skonfigurowano żadnego dostawcy transkrypcji mowy. Dodaj OPENAI_API_KEY, EDEN_AI_API_KEY albo DEEPGRAM_API_KEY. Możesz też podłączyć systemowego dostawcę inferencji.",
       notConfigured:

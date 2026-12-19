@@ -94,6 +94,8 @@ export const translations = {
         title: "Conflict",
         description: "A conflict occurred during music generation",
       },
+      pickedModelUnavailable:
+        "{{model}} can't make music right now: no provider for it is available. Models that can: {{models}}. Pick one and try again.",
       noModelConfigured:
         "No music model configured. Set a music model in your favorite settings.",
       notAnAudioModel:

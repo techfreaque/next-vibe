@@ -12,14 +12,16 @@ export const translations: typeof enTranslations = {
     setupRequired: "Configuration requise",
     pickCannotRun: {
       noRoute:
-        "Aucun fournisseur ne peut faire tourner ce modèle pour le moment. Choisis-en un autre.",
+        "Aucun fournisseur ne peut faire tourner ce modèle pour le moment. Choisissez-en un autre.",
       lacksImage:
-        "Ce modèle ne sait pas lire les images. Choisis-en un qui le peut.",
+        "Ce modèle ne sait pas lire les images. Choisissez-en un qui le peut.",
       lacksVideo:
-        "Ce modèle ne sait pas regarder les vidéos. Choisis-en un qui le peut.",
+        "Ce modèle ne sait pas regarder les vidéos. Choisissez-en un qui le peut.",
       lacksAudio:
-        "Ce modèle ne sait pas écouter l'audio. Choisis-en un qui le peut.",
-      lacksRole: "Ce modèle ne fait pas ce travail. Choisis-en un autre.",
+        "Ce modèle ne sait pas écouter l'audio. Choisissez-en un qui le peut.",
+      lacksRole: "Ce modèle ne fait pas ce travail. Choisissez-en un autre.",
+      providerPaused:
+        "Le fournisseur signale ce modèle comme indisponible. Il devrait revenir après {{time}}. En attendant, choisissez-en un autre.",
     },
     inputs: {
       image: "Lit les images",

@@ -211,6 +211,8 @@ export const translations = {
         "{{model}} cannot transcribe {{language}}. Models that can: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} cannot transcribe {{language}}, and no model available here can.",
+      pickedModelUnavailable:
+        "{{model}} can't transcribe right now: no provider for it is available. Models that can: {{models}}. Pick one and try again.",
       noSttProviderConfigured:
         "No speech-to-text provider is configured. Add OPENAI_API_KEY, EDEN_AI_API_KEY, or DEEPGRAM_API_KEY, or connect a system inference provider.",
       notConfigured:

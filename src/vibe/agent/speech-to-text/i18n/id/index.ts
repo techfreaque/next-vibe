@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
         "{{model}} tidak bisa mentranskripsi bahasa {{language}}. Model yang bisa: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} tidak bisa mentranskripsi bahasa {{language}}, dan belum ada model di sini yang bisa.",
+      pickedModelUnavailable:
+        "{{model}} saat ini tidak bisa mentranskripsi karena tidak ada penyedia yang tersedia. Model yang bisa: {{models}}. Pilih salah satu dan coba lagi.",
       noSttProviderConfigured:
         "Belum ada penyedia suara ke teks yang dikonfigurasi. Tambahkan OPENAI_API_KEY, EDEN_AI_API_KEY, atau DEEPGRAM_API_KEY, atau hubungkan penyedia inferensi sistem.",
       notConfigured:

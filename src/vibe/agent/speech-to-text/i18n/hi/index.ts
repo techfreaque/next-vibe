@@ -212,6 +212,8 @@ export const translations: typeof enTranslations = {
         "{{model}} {{language}} को टेक्स्ट में नहीं बदल सकता। ये मॉडल बदल सकते हैं: {{models}}।",
       modelLanguageNoAlternative:
         "{{model}} {{language}} को टेक्स्ट में नहीं बदल सकता, और यहाँ कोई भी मॉडल यह नहीं कर सकता।",
+      pickedModelUnavailable:
+        "{{model}} अभी ट्रांसक्राइब नहीं कर सकता, क्योंकि इसके लिए कोई प्रोवाइडर उपलब्ध नहीं है। ये मॉडल कर सकते हैं: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
       noSttProviderConfigured:
         "कोई स्पीच-टू-टेक्स्ट प्रोवाइडर सेट नहीं है। OPENAI_API_KEY, EDEN_AI_API_KEY या DEEPGRAM_API_KEY जोड़ें, या कोई सिस्टम इनफ़रेंस प्रोवाइडर कनेक्ट करें।",
       notConfigured:

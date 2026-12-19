@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
         title: "Konflik",
         description: "Terjadi konflik saat membuat musik",
       },
+      pickedModelUnavailable:
+        "{{model}} saat ini tidak bisa membuat musik karena tidak ada penyedia yang tersedia. Model yang bisa: {{models}}. Pilih salah satu dan coba lagi.",
       noModelConfigured:
         "Belum ada model musik yang diatur. Pilih model musik di pengaturan favorit.",
       notAnAudioModel:

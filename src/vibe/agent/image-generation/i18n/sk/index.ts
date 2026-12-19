@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "Vybraný model nevie vytvárať obrázky. Zvoľ model na tvorbu obrázkov.",
       notConfigured:
         "Chýba konfigurácia služby {{label}}. Pridaj {{envKey}} do súboru .env. Kľúč získaš na {{url}}.",
+      pickedModelUnavailable:
+        "{{model}} teraz nemôže tvoriť obrázky, lebo ho neponúka žiadny poskytovateľ. Tieto modely to zvládnu: {{models}}. Vyber jeden a skús to znova.",
       providerUnavailable:
         "Služba {{label}} je dočasne nedostupná. Iný model si môžeš vybrať na {{url}}.",
       insufficientCredits:

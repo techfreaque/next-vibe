@@ -14,6 +14,8 @@ export const translations = {
       lacksVideo: "This model can't watch videos. Pick one that can.",
       lacksAudio: "This model can't listen to audio. Pick one that can.",
       lacksRole: "This model can't do this job. Pick another one.",
+      providerPaused:
+        "The provider reports this model down. It should be back after {{time}}. Pick another one meanwhile.",
     },
     inputs: {
       image: "Reads images",

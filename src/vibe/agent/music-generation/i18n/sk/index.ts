@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Pri tvorbe hudby nastal konflikt.",
       },
+      pickedModelUnavailable:
+        "{{model}} teraz nemôže tvoriť hudbu, lebo ho neponúka žiadny poskytovateľ. Tieto modely to zvládnu: {{models}}. Vyber jeden a skús to znova.",
       noModelConfigured:
         "Chýba model na tvorbu hudby. Vyber si ho v nastaveniach obľúbených modelov.",
       notAnAudioModel:

@@ -141,6 +141,8 @@ export const translations = {
       notConfigured:
         "{{label}} is not configured. Add {{envKey}} to your .env file. Get your key at {{url}}",
       providerUnsupported: "{{label}} is not supported yet",
+      pickedModelUnavailable:
+        "{{model}} can't make videos right now: no provider for it is available. Models that can: {{models}}. Pick one and try again.",
       modelUnavailable:
         "This model is temporarily unavailable. Pick another model.",
       insufficientCredits:

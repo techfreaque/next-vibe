@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "चुना गया मॉडल इमेज जनरेशन सपोर्ट नहीं करता। कोई इमेज मॉडल चुनें।",
       notConfigured:
         "{{label}} सेट नहीं है। अपनी .env फ़ाइल में {{envKey}} जोड़ें। key यहाँ से लें: {{url}}",
+      pickedModelUnavailable:
+        "{{model}} अभी तस्वीरें तैयार नहीं कर सकता, क्योंकि इसके लिए कोई प्रोवाइडर उपलब्ध नहीं है। ये मॉडल कर सकते हैं: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
       providerUnavailable:
         "{{label}} अभी उपलब्ध नहीं है। दूसरा मॉडल यहाँ से चुनें: {{url}}",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, ज़रूरी: {{minimum}}",

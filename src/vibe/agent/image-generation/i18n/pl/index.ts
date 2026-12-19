@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "Wybrany model nie obsługuje generowania obrazów. Wybierz model obrazu.",
       notConfigured:
         "{{label}} nie jest skonfigurowany. Dodaj {{envKey}} do pliku .env. Pobierz klucz pod adresem {{url}}",
+      pickedModelUnavailable:
+        "{{model}} nie może teraz tworzyć obrazów, bo żaden dostawca go teraz nie obsługuje. Te modele to potrafią: {{models}}. Wybierz jeden i spróbuj ponownie.",
       providerUnavailable:
         "{{label}} jest teraz niedostępny. Wybierz inny model na {{url}}",
       insufficientCredits:

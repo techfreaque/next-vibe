@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} सेट नहीं है। अपनी .env फ़ाइल में {{envKey}} जोड़ें। key यहाँ से लें: {{url}}",
       providerUnsupported: "{{label}} अभी सपोर्टेड नहीं है",
+      pickedModelUnavailable:
+        "{{model}} अभी वीडियो तैयार नहीं कर सकता, क्योंकि इसके लिए कोई प्रोवाइडर उपलब्ध नहीं है। ये मॉडल कर सकते हैं: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
       modelUnavailable: "यह मॉडल अभी कुछ समय के लिए उपलब्ध नहीं है। दूसरा मॉडल चुनें।",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, ज़रूरी: {{minimum}}",
       balanceCheckFailed: "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका",

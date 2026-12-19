@@ -27,6 +27,7 @@ import type {
   MusicGenModelId,
   MusicGenModelOption,
 } from "../music-generation/models";
+import { isRouteProviderPaused } from "../route-availability";
 import {
   ContentLevelDB,
   type ContentLevelValue,
@@ -1271,6 +1272,17 @@ export function isModelProviderAvailable(
   if (model.quotaFirst === true && availability.gabPlanRoutes !== true) {
     return false;
   }
+  // The provider reported this route down (route-stall-breaker hold): it
+  // cannot run until the hold ends, so pickers and resolvers skip it.
+  if (
+    model.providerModel !== undefined &&
+    isRouteProviderPaused(
+      { apiProvider: model.apiProvider, providerModel: model.providerModel },
+      availability,
+    )
+  ) {
+    return false;
+  }
   return isApiProviderAvailable(model.apiProvider, availability);
 }
 
@@ -2077,6 +2089,25 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
     const v2b = getRoleModelSortValue(b, selection.sortBy2);
     return dir2 === ModelSortDirection.ASC ? v2a - v2b : v2b - v2a;
   });
+}
+
+/**
+ * Names of the servable models in `options` (a role filter's result for no
+ * selection), `exceptId` left out: the "models that can" part of a refusal
+ * that names a pick which cannot run (Max 2026-12-18).
+ */
+export function servableModelNames(
+  options: readonly Pick<ModelOptionBase, "id" | "name" | "utilities">[],
+  exceptId: string,
+  limit = 8,
+): string {
+  const names = new Set<string>();
+  for (const option of options) {
+    if (option.id !== exceptId && !isLegacyModel(option)) {
+      names.add(option.name);
+    }
+  }
+  return [...names].slice(0, limit).join(", ");
 }
 
 /**

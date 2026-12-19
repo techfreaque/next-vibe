@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       lacksAudio:
         "Model ini tidak bisa mendengarkan audio. Pilih model yang bisa.",
       lacksRole: "Model ini tidak cocok untuk tugas ini. Pilih model lain.",
+      providerPaused:
+        "Penyedia melaporkan model ini sedang tidak berjalan. Seharusnya kembali setelah {{time}}. Sementara itu, pilih model lain.",
     },
     inputs: {
       image: "Membaca gambar",

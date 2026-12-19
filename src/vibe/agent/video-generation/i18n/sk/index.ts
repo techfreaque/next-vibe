@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "Chýba konfigurácia služby {{label}}. Pridaj {{envKey}} do súboru .env. Kľúč získaš na {{url}}.",
       providerUnsupported: "{{label}} zatiaľ nemá podporu",
+      pickedModelUnavailable:
+        "{{model}} teraz nemôže tvoriť videá, lebo ho neponúka žiadny poskytovateľ. Tieto modely to zvládnu: {{models}}. Vyber jeden a skús to znova.",
       modelUnavailable: "Tento model je dočasne nedostupný. Vyber si iný.",
       insufficientCredits:
         "Nedostatok kreditov. Zostatok: {{balance}}. Potrebné množstvo: {{minimum}}.",

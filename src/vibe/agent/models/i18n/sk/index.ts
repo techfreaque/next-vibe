@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       lacksVideo: "Tento model nerozumie videám. Vyber taký, ktorý to zvládne.",
       lacksAudio: "Tento model nerozumie zvuku. Vyber taký, ktorý to zvládne.",
       lacksRole: "Na túto úlohu sa tento model nehodí. Vyber iný.",
+      providerPaused:
+        "Poskytovateľ hlási, že tento model teraz nefunguje. Mal by sa vrátiť po {{time}}. Dovtedy vyber iný.",
     },
     inputs: {
       image: "Číta obrázky",

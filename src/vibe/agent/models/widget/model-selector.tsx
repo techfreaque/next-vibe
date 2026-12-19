@@ -8,6 +8,7 @@
 "use client";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -136,6 +137,7 @@ import {
   lookupModelById,
   modelIdMatchesRole,
   resolveManualPick,
+  type UnservableManualPick,
   unservableManualPick,
   type UnservablePickReason,
 } from "./model-lookup";
@@ -2416,7 +2418,25 @@ const UNSERVABLE_PICK_MESSAGE_KEY = {
   lacksVideo: "selector.pickCannotRun.lacksVideo",
   lacksAudio: "selector.pickCannotRun.lacksAudio",
   lacksRole: "selector.pickCannotRun.lacksRole",
+  providerPaused: "selector.pickCannotRun.providerPaused",
 } as const satisfies Record<UnservablePickReason, string>;
+
+/** The reason line for a saved pick that cannot run, in the viewer's locale. */
+function unservablePickMessage(
+  pick: UnservableManualPick,
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
+  locale: CountryLanguage,
+): string {
+  return t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason], {
+    time:
+      pick.until === undefined
+        ? ""
+        : new Intl.DateTimeFormat(stableIntlLocale(locale), {
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(new Date(pick.until)),
+  });
+}
 
 export interface ModelSelectorTriggerProps {
   /** Current model selection (the chosen value) */
@@ -2502,6 +2522,7 @@ export function ModelSelectorTrigger({
           null,
         resolvedModel,
         allowedRoles ?? ["llm"],
+        availability,
       ),
     [
       modelSelection,
@@ -2509,6 +2530,7 @@ export function ModelSelectorTrigger({
       defaultModelSelection,
       resolvedModel,
       allowedRoles,
+      availability,
     ],
   );
 
@@ -2626,7 +2648,7 @@ export function ModelSelectorTrigger({
             </Div>
             <Span className="flex items-start gap-1 text-xs text-warning">
               <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
-              {t(UNSERVABLE_PICK_MESSAGE_KEY[unservablePick.reason])}
+              {unservablePickMessage(unservablePick, t, locale)}
             </Span>
           </Div>
           {isClickable && (

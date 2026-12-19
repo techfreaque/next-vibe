@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
         "Dieses Modell versteht kein Audio. Wähle eines, das es kann.",
       lacksRole:
         "Für diese Aufgabe taugt dieses Modell nicht. Wähle ein anderes.",
+      providerPaused:
+        "Der Anbieter meldet dieses Modell gerade als ausgefallen. Ab {{time}} sollte es wieder laufen. Wähle so lange ein anderes.",
     },
     inputs: {
       image: "Liest Bilder",

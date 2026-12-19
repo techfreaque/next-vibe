@@ -144,6 +144,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} belum dikonfigurasi. Tambahkan {{envKey}} ke file .env. Ambil kunci di {{url}}.",
       providerUnsupported: "{{label}} belum didukung.",
+      pickedModelUnavailable:
+        "{{model}} saat ini tidak bisa membuat video karena tidak ada penyedia yang tersedia. Model yang bisa: {{models}}. Pilih salah satu dan coba lagi.",
       modelUnavailable: "Model ini sedang tidak tersedia. Pilih model lain.",
       insufficientCredits:
         "Kredit tidak cukup. Saldo {{balance}}, diperlukan {{minimum}}.",

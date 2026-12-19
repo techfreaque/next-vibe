@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { ChatModelId } from "../../ai-stream/models";
+import { ChatModelId, chatModelOptionsPool } from "../../ai-stream/models";
 import {
   filterImageVisionModels,
   ImageVisionModelId,
@@ -194,5 +194,33 @@ describe("role filters: a manual pick never becomes a filter match", () => {
         prodLike,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("picker: provider reported the pick down", () => {
+  test("a pick whose every route is held shows providerPaused with the hold end, never another model", () => {
+    const id = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+    const until = Date.now() + 5 * 60_000;
+    const heldRoutes = chatModelOptionsPool
+      .filter((route) => route.id === id)
+      .map((route) => ({
+        apiProvider: route.apiProvider,
+        providerModel: route.providerModel,
+        until,
+        code: "tee_verification_unavailable",
+      }));
+    const paused: AgentEnvAvailability = { ...prodLike, heldRoutes };
+    expect(resolveManualPick(id, ["image-vision"], user, paused)).toBeNull();
+    expect(
+      unservableManualPick(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        },
+        null,
+        ["image-vision"],
+        paused,
+      ),
+    ).toMatchObject({ reason: "providerPaused", until });
   });
 });

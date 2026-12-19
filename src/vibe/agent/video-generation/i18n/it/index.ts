@@ -147,6 +147,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} non è configurato. Aggiungi {{envKey}} al tuo file.env. Ottieni la tua chiave a {{url}}",
       providerUnsupported: "{{label}} non è ancora supportato",
+      pickedModelUnavailable:
+        "{{model}} al momento non può creare video: nessun fornitore lo offre. Modelli che possono farlo: {{models}}. Scegline uno e riprova.",
       modelUnavailable:
         "Questo modello è temporaneamente non disponibile. Scegli un altro modello.",
       insufficientCredits:

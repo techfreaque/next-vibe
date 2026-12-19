@@ -68,6 +68,7 @@ import {
   isModelProviderAvailable,
   type ModelOptionImageBased,
   type ModelOptionTokenBased,
+  servableModelNames,
 } from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
@@ -98,7 +99,7 @@ import {
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { NO_SKILL_ID } from "../skills/constants";
-import { ContentLevel } from "../skills/enum";
+import { ContentLevel, ModelSelectionType } from "../skills/enum";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
 import { labelAiGeneratedImage } from "./ai-label";
 import {
@@ -132,6 +133,7 @@ import {
   imageGenModelOptions,
   imageGenModelsAcceptingReference,
   type ImageGenModelSelection,
+  resolveImageGenSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
 import { getImagePromptLimit } from "./prompt-limits";
@@ -516,6 +518,20 @@ export class ImageGenerationRepository {
             (route.adminOnly !== true || modelConfig.adminOnly === true) &&
             isModelProviderAvailable(route, environment),
         ) ?? modelConfig);
+    // No route of the picked model can run for this user: refuse by name
+    // before any price or balance step, with the models that can.
+    if (!isModelProviderAvailable(imageModel, environment)) {
+      return fail({
+        message: t("post.errors.pickedModelUnavailable", {
+          model: modelConfig.name,
+          models: servableModelNames(
+            filterImageGenModels(null, user, environment),
+            modelConfig.id,
+          ),
+        }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
 
     // A requested ratio picks the size for size-based providers (the AI
     // cannot set size; the default square would silently win) and is
@@ -591,17 +607,6 @@ export class ImageGenerationRepository {
       data.quality,
       Boolean(data.inputMediaUrl),
     );
-
-    // Check provider availability before attempting generation
-    if (!isModelProviderAvailable(imageModel, environment)) {
-      return fail({
-        message: t("post.errors.providerUnavailable", {
-          label: imageModel.apiProvider,
-          url: "https://unbottled.ai",
-        }),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      });
-    }
 
     logger.debug("[ImageGen] Starting image generation", {
       model: data.model,
@@ -2067,6 +2072,14 @@ export class ImageGenerationRepository {
         studioImageModel: studioModel,
       });
     }
-    return filterImageGenModels(sel, ctx.user, availability)[0]?.id;
+    // A MANUAL pick is the request's model even when it cannot run here:
+    // the run then refuses it by name, never with another model.
+    const picked = resolveImageGenSelection(sel);
+    return (
+      filterImageGenModels(sel, ctx.user, availability)[0]?.id ??
+      (picked?.selectionType === ModelSelectionType.MANUAL
+        ? picked.manualModelId
+        : undefined)
+    );
   }
 }

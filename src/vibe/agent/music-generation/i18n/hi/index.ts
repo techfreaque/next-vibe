@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
         title: "टकराव",
         description: "म्यूज़िक जनरेशन के दौरान टकराव हो गया",
       },
+      pickedModelUnavailable:
+        "{{model}} अभी म्यूज़िक तैयार नहीं कर सकता, क्योंकि इसके लिए कोई प्रोवाइडर उपलब्ध नहीं है। ये मॉडल कर सकते हैं: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
       noModelConfigured:
         "कोई म्यूज़िक मॉडल सेट नहीं है। अपनी पसंदीदा सेटिंग्स में म्यूज़िक मॉडल चुनें।",
       notAnAudioModel:

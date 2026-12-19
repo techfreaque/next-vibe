@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       lacksAudio:
         "Este modelo no puede escuchar audio. Elige uno que sí pueda.",
       lacksRole: "Este modelo no sirve para esta tarea. Elige otro.",
+      providerPaused:
+        "El proveedor indica que este modelo está caído. Debería volver después de las {{time}}. Mientras tanto, elige otro.",
     },
     inputs: {
       image: "Lee imágenes",

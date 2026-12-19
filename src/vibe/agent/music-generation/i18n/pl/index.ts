@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Wystąpił konflikt podczas generowania muzyki",
       },
+      pickedModelUnavailable:
+        "{{model}} nie może teraz tworzyć muzyki, bo żaden dostawca go teraz nie obsługuje. Te modele to potrafią: {{models}}. Wybierz jeden i spróbuj ponownie.",
       noModelConfigured:
         "Brak skonfigurowanego modelu muzycznego. Ustaw model muzyczny w ustawieniach ulubionych.",
       notAnAudioModel:

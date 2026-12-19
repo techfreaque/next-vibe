@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "Model terpilih tidak bisa membuat gambar. Pilih model pembuat gambar.",
       notConfigured:
         "{{label}} belum diatur. Tambahkan {{envKey}} ke berkas .env. Dapatkan kuncinya di {{url}}",
+      pickedModelUnavailable:
+        "{{model}} saat ini tidak bisa membuat gambar karena tidak ada penyedia yang tersedia. Model yang bisa: {{models}}. Pilih salah satu dan coba lagi.",
       providerUnavailable:
         "{{label}} sedang tidak tersedia. Pilih model lain di {{url}}",
       insufficientCredits:

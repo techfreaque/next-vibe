@@ -214,6 +214,8 @@ export const translations: typeof enTranslations = {
         "{{model}} não transcreve {{language}}. Estes modelos transcrevem: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} não transcreve {{language}} e nenhum modelo disponível aqui transcreve.",
+      pickedModelUnavailable:
+        "{{model}} não consegue transcrever agora: nenhum provedor o oferece. Modelos que conseguem: {{models}}. Escolha um e tente de novo.",
       noSttProviderConfigured:
         "Configure um provedor de transcrição. Adicione OPENAI_API_KEY, EDEN_AI_API_KEY ou DEEPGRAM_API_KEY, ou conecte um provedor de inferência do sistema.",
       notConfigured:

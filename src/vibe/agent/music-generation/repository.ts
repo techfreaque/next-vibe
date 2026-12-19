@@ -30,7 +30,12 @@ import {
   type StudioProgress,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
-import { ApiProvider, calculateCreditCost } from "../models/models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+  isModelProviderAvailable,
+  servableModelNames,
+} from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
@@ -45,6 +50,7 @@ import {
   keepsExplicitMediaModel,
   resolveMediaReference,
 } from "../shared/media-generation";
+import { ModelSelectionType } from "../skills/enum";
 import { MUSIC_GEN_ALIAS } from "./constants";
 import {
   type MusicGenerationPostRequestInput,
@@ -127,12 +133,39 @@ export class MusicGenerationRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
-    const audioModel = getMusicGenModelById(data.model);
+    const catalogModel = getMusicGenModelById(data.model);
 
-    if (!audioModel) {
+    if (!catalogModel) {
       return fail({
         message: t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    // The picked model on a route that can run for this user (its catalog
+    // route, else another route of the SAME model). None: refuse by name
+    // before any consent, price or provider step, with the models that can.
+    const { getEnvAvailability } = await import("../env-availability");
+    const environment = await getEnvAvailability();
+    const audioModel = isModelProviderAvailable(catalogModel, environment)
+      ? catalogModel
+      : filterMusicGenModels(
+          {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: catalogModel.id,
+          },
+          user,
+          environment,
+        ).find((route) => route.id === catalogModel.id);
+    if (!audioModel) {
+      return fail({
+        message: t("post.errors.pickedModelUnavailable", {
+          model: catalogModel.name,
+          models: servableModelNames(
+            filterMusicGenModels(null, user, environment),
+            catalogModel.id,
+          ),
+        }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
 
@@ -576,7 +609,13 @@ export class MusicGenerationRepository {
       });
       sel = ModalityResolver.resolveMusicGenSelection({ favorite, skill });
     }
-    const model = filterMusicGenModels(sel, ctx.user, availability)[0]?.id;
+    // A MANUAL pick is the request's model even when it cannot run here:
+    // the run then refuses it by name, never with another model.
+    const model =
+      filterMusicGenModels(sel, ctx.user, availability)[0]?.id ??
+      (sel?.selectionType === ModelSelectionType.MANUAL
+        ? sel.manualModelId
+        : undefined);
     if (!model) {
       return {};
     }

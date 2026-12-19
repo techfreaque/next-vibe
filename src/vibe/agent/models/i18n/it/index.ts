@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
         "Questo modello non sa ascoltare l'audio. Scegline uno che sappia farlo.",
       lacksRole:
         "Questo modello non è adatto a questo compito. Scegline un altro.",
+      providerPaused:
+        "Il fornitore segnala questo modello come non disponibile. Dovrebbe tornare dopo le {{time}}. Nel frattempo scegline un altro.",
     },
     inputs: {
       image: "Legge immagini",

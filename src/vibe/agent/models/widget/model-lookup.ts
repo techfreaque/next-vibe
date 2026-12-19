@@ -3,6 +3,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   ChatModelId,
   chatModelOptionsIndex,
+  chatModelOptionsPool,
   getBestChatModel,
   isRetiredChatModel,
   resolveChatModelSuccessor,
@@ -26,6 +27,7 @@ import {
   MusicGenModelId,
   musicGenModelOptions,
 } from "../../music-generation/models";
+import { isRouteProviderPaused } from "../../route-availability";
 import { ModelSelectionType } from "../../skills/enum";
 import {
   getBestSttModel,
@@ -242,6 +244,7 @@ export function resolveManualPick(
 /** Why a saved pick cannot run in this slot. */
 export type UnservablePickReason =
   | "noRoute"
+  | "providerPaused"
   | "lacksImage"
   | "lacksVideo"
   | "lacksAudio"
@@ -251,6 +254,38 @@ export interface UnservableManualPick {
   /** The saved model, for its name and icon on the card. */
   model: AnyModelOption;
   reason: UnservablePickReason;
+  /** providerPaused: epoch ms the provider's hold on the last route ends. */
+  until?: number;
+}
+
+/**
+ * When every configured route of the model is one its provider reported
+ * down, the earliest hold end (the model is back once one route is), else
+ * undefined. Chat and vision picks check every route in the chat pool.
+ */
+function pausedUntil(
+  id: AnyModelId,
+  availability: AgentEnvAvailability,
+): number | undefined {
+  const routes: readonly { apiProvider: string; providerModel?: string }[] =
+    chatModelOptionsIndex[id]
+      ? chatModelOptionsPool.filter((route) => route.id === id)
+      : [catalogModelById(id)].filter((route) => route !== undefined);
+  let until: number | undefined;
+  for (const route of routes) {
+    if (!route.providerModel) {
+      continue;
+    }
+    const held = isRouteProviderPaused(
+      { apiProvider: route.apiProvider, providerModel: route.providerModel },
+      availability,
+    );
+    if (!held) {
+      continue;
+    }
+    until = until === undefined ? held.until : Math.min(until, held.until);
+  }
+  return until;
 }
 
 /** Catalog entry of any role by id, availability ignored (display only). */
@@ -275,6 +310,7 @@ export function unservableManualPick(
   selection: AnyRoleModelSelection | null,
   resolvedModel: AnyModelOptionWithVision | null,
   roles: readonly ModelRole[],
+  availability?: AgentEnvAvailability,
 ): UnservableManualPick | null {
   if (
     resolvedModel ||
@@ -291,7 +327,12 @@ export function unservableManualPick(
     return null;
   }
   if (roles.some((role) => modelIdMatchesRole(pickedId, role))) {
-    return { model, reason: "noRoute" };
+    const until = availability
+      ? pausedUntil(pickedId, availability)
+      : undefined;
+    return until === undefined
+      ? { model, reason: "noRoute" }
+      : { model, reason: "providerPaused", until };
   }
   const reason: UnservablePickReason = roles.includes("image-vision")
     ? "lacksImage"

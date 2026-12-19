@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
         "{{model}} kann {{language}} nicht transkribieren. Diese Modelle können es: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} kann {{language}} nicht transkribieren, und hier gibt es kein Modell dafür.",
+      pickedModelUnavailable:
+        "{{model}} kann gerade nicht transkribieren, weil kein Anbieter dafür verfügbar ist. Diese Modelle können es: {{models}}. Wähle eines und versuch es noch einmal.",
       noSttProviderConfigured:
         "Kein Spracherkennungs-Anbieter konfiguriert. Hinterlege OPENAI_API_KEY, EDEN_AI_API_KEY oder DEEPGRAM_API_KEY oder verbinde einen System-Inferenzanbieter.",
       notConfigured:

@@ -214,6 +214,8 @@ export const translations: typeof enTranslations = {
         "{{model}} neprepíše jazyk {{language}}. Tieto modely to zvládnu: {{models}}.",
       modelLanguageNoAlternative:
         "{{model}} neprepíše jazyk {{language}} a žiadny model tu to nezvládne.",
+      pickedModelUnavailable:
+        "{{model}} teraz nemôže prepisovať reč, lebo ho neponúka žiadny poskytovateľ. Tieto modely to zvládnu: {{models}}. Vyber jeden a skús to znova.",
       noSttProviderConfigured:
         "Chýba konfigurácia poskytovateľa prepisu reči. Pridajte OPENAI_API_KEY, EDEN_AI_API_KEY alebo DEEPGRAM_API_KEY, prípadne pripojte systémového poskytovateľa modelov.",
       notConfigured:
