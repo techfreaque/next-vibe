@@ -31,7 +31,10 @@ import { readSpeechLanguagePreference } from "../../../chat/settings/speech-lang
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AgentEnvAvailability } from "../../../env-availability";
-import { calculateTtsCreditCost } from "../../../models/models";
+import {
+  calculateTtsCreditCost,
+  ttsBilledCharacters,
+} from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
@@ -319,7 +322,10 @@ export class StreamingTTSHandler {
     const reserve: ReserveVoiceCredits = async (model) => {
       await reservation.current?.releaseHold?.();
       reservation.current = undefined;
-      const estimate = calculateTtsCreditCost(model, cleanText.length);
+      const estimate = calculateTtsCreditCost(
+        model,
+        ttsBilledCharacters(model, cleanText),
+      );
       const balance = await checkMediaBalance(
         this.user,
         estimate,
@@ -367,7 +373,7 @@ export class StreamingTTSHandler {
         // otherwise the selected voice's own per-character rate.
         const actualCredits = this.chargeMeter.addChunk(
           generated.model,
-          cleanText.length,
+          ttsBilledCharacters(generated.model, cleanText),
           generated.providerCostUsd,
         );
         const creditsNeeded =
