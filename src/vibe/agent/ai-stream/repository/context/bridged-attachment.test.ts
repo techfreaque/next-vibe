@@ -24,6 +24,7 @@ import { ChatModelId } from "../../models-definitions";
 import type { MessageVariant } from "../core/modality-resolver";
 import {
   attachmentIdOfPart,
+  attachmentPartNeedsBridge,
   attachmentPartOptions,
   cachedAttachmentDescription,
   isOverNativeCapPart,
@@ -550,5 +551,62 @@ describe("a route that announces its image cap in a rejection (prod 2026-12-18)"
       return;
     }
     expect(rememberAnnouncedImageCap(model, "image_input_limit_exceeded")).toBeNull();
+  });
+});
+
+describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-1xM)", () => {
+  const kimiNano = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.NANO_GPT &&
+      option.providerModel === "obliteratus/kimi-k3.1-pro-obliterated",
+  );
+  const images = Array.from({ length: 15 }, (_, index) =>
+    imageAttachment(`photo-${index + 1}.jpg`, "iVBORw0KGgo="),
+  );
+
+  it("one 15-image message on NanoGPT Kimi Obliteratus sends 10 images natively", async () => {
+    expect(kimiNano).toBeDefined();
+    if (!kimiNano) {
+      return;
+    }
+    const result = await toAiSdkMessages(
+      [userMessage(images, [])],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      kimiNano,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const parts = result.flatMap((message) =>
+      message.role === "user" && Array.isArray(message.content)
+        ? message.content
+        : [],
+    );
+    const imageParts = parts.filter((part) => part.type === "image");
+    expect(imageParts).toHaveLength(15);
+    const bridged = imageParts.filter((part) =>
+      attachmentPartNeedsBridge(part, kimiNano.inputs),
+    );
+    // Gap-fill replaces the 5 oldest with descriptions: 10 stay native.
+    expect(bridged).toHaveLength(5);
+    expect(bridged.map((part) => attachmentIdOfPart(part))).toEqual(
+      images.slice(0, 5).map(({ id }) => id),
+    );
+  });
+
+  it("bridges every image for a text-only model and none within the cap", () => {
+    const capped = { type: "image", providerOptions: attachmentPartOptions("a", true) };
+    const native = { type: "image", providerOptions: attachmentPartOptions("b") };
+    expect(attachmentPartNeedsBridge(native, ["text"])).toBe(true);
+    expect(attachmentPartNeedsBridge(native, ["text", "image"])).toBe(false);
+    expect(attachmentPartNeedsBridge(capped, ["text", "image"])).toBe(true);
+    expect(
+      attachmentPartNeedsBridge(
+        { type: "file", mediaType: "video/mp4", providerOptions: attachmentPartOptions("c", true) },
+        ["text", "video"],
+      ),
+    ).toBe(true);
+    expect(attachmentPartNeedsBridge({ type: "text" }, ["text"])).toBe(false);
   });
 });

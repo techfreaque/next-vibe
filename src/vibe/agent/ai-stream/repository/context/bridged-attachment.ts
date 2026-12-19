@@ -113,6 +113,35 @@ export function isOverNativeCapPart(part: {
   );
 }
 
+/**
+ * True when gap-fill must replace this user-message part with a bridged text
+ * description: the active model cannot take its modality, or the converter
+ * marked it as over the route's native cap. Images honour the cap like video
+ * and audio: before, only file parts did, so the over-cap images still went
+ * native and NanoGPT's Kimi K3.1 Pro Obliteratus answered 400
+ * image_input_limit_exceeded for a 15-image message (prod 2026-12-19
+ * cxvuMESMEw7e-1xM; the cap table already named the route).
+ */
+export function attachmentPartNeedsBridge(
+  part: {
+    type: string;
+    mediaType?: string;
+    providerOptions?: ProviderOptions;
+  },
+  inputs: readonly string[],
+): boolean {
+  if (part.type === "image") {
+    return !inputs.includes("image") || isOverNativeCapPart(part);
+  }
+  if (part.type !== "file") {
+    return false;
+  }
+  const modality = (part.mediaType ?? "").startsWith("video/")
+    ? "video"
+    : "audio";
+  return !inputs.includes(modality) || isOverNativeCapPart(part);
+}
+
 /** The attachment id a part was tagged with by the converter, if any. */
 export function attachmentIdOfPart(part: {
   providerOptions?: ProviderOptions;

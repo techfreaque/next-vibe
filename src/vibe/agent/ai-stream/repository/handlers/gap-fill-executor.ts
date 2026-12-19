@@ -33,8 +33,8 @@ import { isJsonRecord } from "../../providers/openrouter/routing";
 import { reserveFixtureOrdinals } from "../../testing/fetch-cache";
 import {
   attachmentIdOfPart,
+  attachmentPartNeedsBridge,
   formatBridgedAttachmentText,
-  isOverNativeCapPart,
 } from "../context/bridged-attachment";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { BridgeContext } from "../core/modality-resolver";
@@ -267,26 +267,9 @@ export class GapFillExecutor {
         }
 
         const parts = msg.content;
-        const hasImages = parts.some(
-          (p) => p.type === "image" && !activeModel.inputs.includes("image"),
-        );
-        const hasFiles = parts.some((p) => {
-          if (p.type !== "file") {
-            return false;
-          }
-          const mime =
-            "mediaType" in p && typeof p.mediaType === "string"
-              ? p.mediaType
-              : "";
-          const modality: Modality = mime.startsWith("video/")
-            ? "video"
-            : "audio";
-          return (
-            !activeModel.inputs.includes(modality) || isOverNativeCapPart(p)
-          );
-        });
-
-        if (!hasImages && !hasFiles) {
+        if (
+          !parts.some((p) => attachmentPartNeedsBridge(p, activeModel.inputs))
+        ) {
           return msg;
         }
 
@@ -324,7 +307,7 @@ export class GapFillExecutor {
         const newParts = await Promise.all(
           parts.map(async (part, partIndex) => {
             if (part.type === "image") {
-              if (activeModel.inputs.includes("image")) {
+              if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
                 return part;
               }
               return GapFillExecutor.bridgeToTextPart({
@@ -346,10 +329,7 @@ export class GapFillExecutor {
               const modality: Modality = mime.startsWith("video/")
                 ? "video"
                 : "audio";
-              if (
-                activeModel.inputs.includes(modality) &&
-                !isOverNativeCapPart(part)
-              ) {
+              if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
                 return part;
               }
               return GapFillExecutor.bridgeToTextPart({
@@ -601,26 +581,8 @@ export class GapFillExecutor {
         return;
       }
       msg.content.forEach((part, partIndex) => {
-        if (part.type === "image") {
-          if (!activeModel.inputs.includes("image")) {
-            keys.push(`p1:${msgIndex}:${partIndex}`);
-          }
-          return;
-        }
-        if (part.type === "file") {
-          const mime =
-            "mediaType" in part && typeof part.mediaType === "string"
-              ? part.mediaType
-              : "";
-          const modality: Modality = mime.startsWith("video/")
-            ? "video"
-            : "audio";
-          if (
-            !activeModel.inputs.includes(modality) ||
-            isOverNativeCapPart(part)
-          ) {
-            keys.push(`p1:${msgIndex}:${partIndex}`);
-          }
+        if (attachmentPartNeedsBridge(part, activeModel.inputs)) {
+          keys.push(`p1:${msgIndex}:${partIndex}`);
         }
       });
     });
