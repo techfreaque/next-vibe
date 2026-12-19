@@ -3,7 +3,7 @@ export const translations = {
     title: "Edit File",
     titleShort: "Edit File",
     description:
-      "Edit part of a file. Always provide path. To replace matching text, use find and replace together. To replace a range of lines, use startLine, endLine, and newContent together.",
+      "Edit part of a file. Always provide path. To replace matching text, use find and replace together. To replace a range of lines, use startLine, endLine, and newContent together. The file must already exist; to create a file, call cortex-write.",
     dynamicTitle: "Edited {{path}}",
     status: {
       loading: "Editing...",

@@ -5,8 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Modifica file",
     titleShort: "Modifica file",
     description:
-      "Modifica parte di un file. Indica sempre path. Per sostituire del testo, usa insieme find e replace. Per sostituire un intervallo di righe, indica startLine, endLine e newContent.",
-    dynamicTitle: "Modificato da {{path}}",
+      "Modifica parte di un file. Indica sempre path. Per sostituire del testo, usa insieme find e replace. Per sostituire un intervallo di righe, indica startLine, endLine e newContent. Il file deve già esistere; per crearne uno nuovo usa cortex-write.",
+    dynamicTitle: "{{path}} modificato",
     status: {
       loading: "Modificare...",
       done: "Modificato",

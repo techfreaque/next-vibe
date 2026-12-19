@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Edit berkas",
     titleShort: "Edit berkas",
     description:
-      "Edit sebagian isi berkas. Selalu sertakan path. Untuk mengganti teks yang cocok, gunakan find bersama replace. Untuk mengganti rentang baris, gunakan startLine, endLine, dan newContent bersamaan.",
+      "Edit sebagian isi berkas. Selalu sertakan path. Untuk mengganti teks yang cocok, gunakan find bersama replace. Untuk mengganti rentang baris, gunakan startLine, endLine, dan newContent bersamaan. Berkas harus sudah ada; untuk membuat berkas baru, panggil cortex-write.",
     dynamicTitle: "{{path}} diedit",
     status: {
       loading: "Mengedit…",
