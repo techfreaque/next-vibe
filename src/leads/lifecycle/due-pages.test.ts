@@ -1,0 +1,167 @@
+/**
+ * A run keeps reading due rows past the first page when the head of the
+ * queue only gets deferred by the frequency cap (prod 2026-12-19: runs with
+ * 99-100 deferred and 0-3 sent while 1,247 signup steps were overdue).
+ * Requires the dev DB; the transport records, nothing is mailed.
+ */
+import { inArray } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import { leads } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+import { lifecycleEnrollments, lifecycleSends } from "./db";
+import { advanceDue, type SettingsValues } from "./engine";
+import { LifecycleJourney } from "./enum";
+import type { LifecycleMail } from "./transport";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const RUN = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+const HOUR = 3_600_000;
+const NOW = new Date();
+const capped = Array.from(
+  { length: 6 },
+  (_, i) => `lc-pages-${RUN}-capped-${i}@example-test.invalid`,
+);
+const free = `lc-pages-${RUN}-free@example-test.invalid`;
+const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`);
+const everyone = [...capped, free, ...late];
+const userIds: string[] = [];
+const leadIds: string[] = [];
+
+const settings: SettingsValues = {
+  paused: false,
+  minHoursBetweenEmails: 48,
+  // One send per run: a page is 4 rows, the 6 capped rows fill page one.
+  maxSendsPerRun: 1,
+  requireUserMarketingConsent: true,
+  autoEnrollWindowDays: 14,
+};
+
+afterAll(async () => {
+  await db
+    .delete(lifecycleSends)
+    .where(inArray(lifecycleSends.email, everyone));
+  await db
+    .delete(lifecycleEnrollments)
+    .where(inArray(lifecycleEnrollments.email, everyone));
+  if (leadIds.length) {
+    await db.delete(leads).where(inArray(leads.id, leadIds));
+  }
+  if (userIds.length) {
+    await db.delete(users).where(inArray(users.id, userIds));
+  }
+});
+
+describe("lifecycle due pages", () => {
+  it("sends the first sendable step behind a page of capped ones", async () => {
+    const queued = [...capped, free];
+    for (const [index, email] of queued.entries()) {
+      const [user] = await db
+        .insert(users)
+        .values({
+          email,
+          password: "x",
+          privateName: "Test",
+          publicName: "Test",
+          locale: defaultLocale,
+          emailVerified: true,
+          marketingConsent: true,
+        })
+        .returning({ id: users.id });
+      userIds.push(user.id);
+      if (email !== free) {
+        const [lead] = await db
+          .insert(leads)
+          .values({
+            email,
+            businessName: "",
+            status: LeadStatus.WEBSITE_USER,
+            source: LeadSource.WEBSITE,
+            country: "DE",
+            language: "de",
+            convertedUserId: user.id,
+            lastEmailSentAt: new Date(NOW.getTime() - HOUR),
+          })
+          .returning({ id: leads.id });
+        leadIds.push(lead.id);
+      }
+      await db.insert(lifecycleEnrollments).values({
+        email,
+        journey: LifecycleJourney.FIRST_CHAT,
+        userId: user.id,
+        locale: defaultLocale,
+        // Capped rows are the oldest due; the free one is due last.
+        nextDueAt: new Date(NOW.getTime() - (queued.length - index) * HOUR),
+      });
+    }
+
+    const sent: LifecycleMail[] = [];
+    const result = await advanceDue({
+      now: NOW,
+      settings,
+      logger,
+      onlyEmails: everyone,
+      checkDomain: async () => "reachable",
+      transport: {
+        send: async (mail) => {
+          sent.push(mail);
+          return success({ messageId: mail.messageId ?? "mock" });
+        },
+      },
+    });
+
+    expect(result.deferred).toBe(capped.length);
+    expect(result.sent).toBe(1);
+    expect(sent.map((mail) => mail.to)).toEqual([free]);
+  }, 60_000);
+
+  it("reports steps still waiting past the alert window after the budget is used", async () => {
+    for (const email of late) {
+      const [user] = await db
+        .insert(users)
+        .values({
+          email,
+          password: "x",
+          privateName: "Test",
+          publicName: "Test",
+          locale: defaultLocale,
+          emailVerified: true,
+          marketingConsent: true,
+        })
+        .returning({ id: users.id });
+      userIds.push(user.id);
+      await db.insert(lifecycleEnrollments).values({
+        email,
+        journey: LifecycleJourney.FIRST_CHAT,
+        userId: user.id,
+        locale: defaultLocale,
+        nextDueAt: new Date(NOW.getTime() - 3 * HOUR),
+      });
+    }
+    const error = vi.spyOn(logger, "error");
+    try {
+      const result = await advanceDue({
+        now: NOW,
+        settings,
+        logger,
+        onlyEmails: late,
+        checkDomain: async () => "reachable",
+        transport: {
+          send: async (mail) => success({ messageId: mail.messageId ?? "m" }),
+        },
+      });
+      expect(result.sent).toBe(1);
+      expect(error).toHaveBeenCalledWith(
+        "[Lifecycle] Due steps are waiting past the alert window",
+        expect.objectContaining({ waiting: 1, oldestWaitMinutes: 180 }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  }, 60_000);
+});

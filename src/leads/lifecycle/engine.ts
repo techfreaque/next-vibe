@@ -15,7 +15,16 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, count, eq, inArray, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  lte,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -513,6 +522,13 @@ export interface AdvanceResult {
   failed: number;
 }
 
+/** Pages of due rows one run reads at most (each maxSendsPerRun * 4 rows). */
+const MAX_DUE_PAGES = 10;
+
+/** A due step waiting this long means the queue is not keeping up. Runs
+ * start every 15 minutes, so a healthy queue never gets close. */
+const OVERDUE_ALERT_MS = 2 * HOUR_MS;
+
 export async function advanceDue(opts: {
   now: Date;
   settings: SettingsValues;
@@ -528,13 +544,88 @@ export async function advanceDue(opts: {
   }
 
   const onlyEmails = opts.onlyEmails?.map(normalizeEmail);
-  const due = await db
-    .select()
+  // One email per contact per run, even if the cap were 0.
+  const handledEmails = new Set<string>();
+  const capReached = (): boolean =>
+    result.sent + (opts.signupOnly ? result.failed : 0) >=
+    opts.settings.maxSendsPerRun;
+  // Rows that only get deferred (frequency cap) or exited leave the due set
+  // without using the send budget. With one page of maxSendsPerRun * 4 rows,
+  // a backlog of such rows at the head of the queue used whole runs (prod
+  // 2026-12-19: runs with 99-100 deferred and 0-3 sent while 1,247 signup
+  // steps were overdue). Keep reading pages until the budget is used or
+  // nothing is due.
+  const seenIds: string[] = [];
+  for (let page = 0; page < MAX_DUE_PAGES && !capReached(); page += 1) {
+    const due = await db
+      .select()
+      .from(lifecycleEnrollments)
+      .where(
+        and(
+          seenIds.length
+            ? notInArray(lifecycleEnrollments.id, seenIds)
+            : undefined,
+          eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
+          lte(lifecycleEnrollments.nextDueAt, opts.now),
+          opts.signupOnly
+            ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
+            : undefined,
+          onlyEmails
+            ? inArray(lifecycleEnrollments.email, onlyEmails)
+            : undefined,
+        ),
+      )
+      .orderBy(asc(lifecycleEnrollments.nextDueAt))
+      .limit(opts.settings.maxSendsPerRun * 4);
+    if (due.length === 0) {
+      break;
+    }
+    seenIds.push(...due.map((enrollment) => enrollment.id));
+    const addresses = due.map((enrollment) => enrollment.email);
+    const [snapshots, blocked] = await Promise.all([
+      loadSnapshots(addresses),
+      loadAutomatedMailSuppression(addresses),
+    ]);
+    for (const enrollment of due) {
+      if (capReached()) {
+        break;
+      }
+      const address = normalizeEmail(enrollment.email);
+      if (handledEmails.has(address)) {
+        continue;
+      }
+      handledEmails.add(address);
+      const snapshot = snapshots.get(address);
+      if (!snapshot) {
+        await exitEnrollment(enrollment.id, LifecycleExitReason.INELIGIBLE);
+        result.exited += 1;
+        continue;
+      }
+      const outcome = await processEnrollment(
+        enrollment,
+        snapshot,
+        blocked.has(address),
+        opts,
+      );
+      result[outcome] += 1;
+    }
+  }
+  // Steps still waiting long after they fell due mean the send budget does
+  // not keep up with intake. Nothing reported this before: on 2026-12-19
+  // 1,247 signup steps waited up to 5.5 h with every run "completed".
+  const [overdue] = await db
+    .select({
+      waiting: count(),
+      oldest: sql<Date | null>`min(${lifecycleEnrollments.nextDueAt})`,
+    })
     .from(lifecycleEnrollments)
     .where(
       and(
         eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
-        lte(lifecycleEnrollments.nextDueAt, opts.now),
+        lte(
+          lifecycleEnrollments.nextDueAt,
+          new Date(opts.now.getTime() - OVERDUE_ALERT_MS),
+        ),
         opts.signupOnly
           ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
           : undefined,
@@ -542,43 +633,21 @@ export async function advanceDue(opts: {
           ? inArray(lifecycleEnrollments.email, onlyEmails)
           : undefined,
       ),
-    )
-    .orderBy(asc(lifecycleEnrollments.nextDueAt))
-    .limit(opts.settings.maxSendsPerRun * 4);
-  if (due.length === 0) {
-    return result;
-  }
-  const addresses = due.map((enrollment) => enrollment.email);
-  const [snapshots, blocked] = await Promise.all([
-    loadSnapshots(addresses),
-    loadAutomatedMailSuppression(addresses),
-  ]);
-  // One email per contact per run, even if the cap were 0.
-  const handledEmails = new Set<string>();
-
-  for (const enrollment of due) {
-    const attempts = result.sent + (opts.signupOnly ? result.failed : 0);
-    if (attempts >= opts.settings.maxSendsPerRun) {
-      break;
-    }
-    const address = normalizeEmail(enrollment.email);
-    if (handledEmails.has(address)) {
-      continue;
-    }
-    handledEmails.add(address);
-    const snapshot = snapshots.get(address);
-    if (!snapshot) {
-      await exitEnrollment(enrollment.id, LifecycleExitReason.INELIGIBLE);
-      result.exited += 1;
-      continue;
-    }
-    const outcome = await processEnrollment(
-      enrollment,
-      snapshot,
-      blocked.has(address),
-      opts,
     );
-    result[outcome] += 1;
+  if (overdue && overdue.waiting > 0 && overdue.oldest) {
+    opts.logger.error(
+      "[Lifecycle] Due steps are waiting past the alert window",
+      {
+        waiting: overdue.waiting,
+        oldestWaitMinutes: Math.round(
+          (opts.now.getTime() - new Date(overdue.oldest).getTime()) / 60_000,
+        ),
+        alertAfterMinutes: OVERDUE_ALERT_MS / 60_000,
+        maxSendsPerRun: opts.settings.maxSendsPerRun,
+        signupOnly: opts.signupOnly === true,
+        ...result,
+      },
+    );
   }
   return result;
 }
