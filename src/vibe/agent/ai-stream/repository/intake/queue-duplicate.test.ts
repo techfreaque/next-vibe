@@ -3,7 +3,9 @@
  * the same send (the browser resends once when an upload died on the wire and
  * the first copy may still have arrived). It is answered as accepted: no new
  * message, no second run and no second credit hold, because the stream setup
- * after runAutoQueueBranch is never reached.
+ * after runAutoQueueBranch is never reached. The queue processor's own run
+ * for a message it just dequeued is the exception: that row is stored by
+ * design and must reach the stream.
  */
 
 import { eq } from "drizzle-orm";
@@ -84,6 +86,21 @@ describe("runAutoQueueBranch duplicate send", () => {
       .from(chatMessages)
       .where(eq(chatMessages.threadId, threadId));
     expect(rows).toHaveLength(1);
+  });
+
+  it("lets the queue processor's dequeued message through to the normal stream path", async () => {
+    // The dequeued row is stored by design. Answering it as a duplicate
+    // started no run and stranded the message (support report 2026-12-19).
+    const result = await runAutoQueueBranch({
+      data: sendData(storedId),
+      user: caller,
+      userId: undefined,
+      t,
+      logger,
+      fixtureScopeId: undefined,
+      fromQueue: true,
+    });
+    expect(result).toBeNull();
   });
 
   it("lets a new userMessageId on an idle thread through to the normal stream path", async () => {

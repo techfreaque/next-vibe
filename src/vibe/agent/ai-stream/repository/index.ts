@@ -1579,6 +1579,7 @@ export class AiStreamRepository {
           t: aiStreamT,
           logger,
           fixtureScopeId,
+          fromQueue: fromQueue === true,
         });
     if (queueResult !== null) {
       return queueResult;

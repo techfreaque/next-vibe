@@ -72,6 +72,11 @@ export async function runAutoQueueBranch(params: {
   /** TEST-ONLY browser E2E fixture scope (see CreateAiStreamParams). */
   fixtureScopeId: string | undefined;
   backgroundMain?: { fromQueue: boolean };
+  /**
+   * The queue processor starts this run for a message it just dequeued. Its
+   * row is stored by design, so it is never a duplicate send.
+   */
+  fromQueue?: boolean;
 }): Promise<ResponseType<AiStreamPostResponseOutput> | null> {
   const { data, user, userId, t, logger } = params;
 
@@ -91,16 +96,24 @@ export async function runAutoQueueBranch(params: {
   // upload died on the wire and the admission proof found nothing. If the
   // first copy did arrive late, its message and run already exist: answer the
   // copy as accepted instead of starting a second run.
-  const [alreadyStored] = await db
-    .select({ id: chatMessages.id })
-    .from(chatMessages)
-    .where(
-      and(
-        eq(chatMessages.id, data.userMessageId),
-        eq(chatMessages.threadId, data.threadId),
-      ),
-    )
-    .limit(1);
+  // A dequeued message is stored by design (processNextQueuedMessage), so its
+  // run skips this check: answering it as a duplicate started no run at all
+  // and left the user's queued message unanswered with the thread idle
+  // (support report 2026-12-19: 31 min until the user stopped and resent).
+  const fromQueue =
+    params.fromQueue === true || params.backgroundMain?.fromQueue === true;
+  const [alreadyStored] = fromQueue
+    ? []
+    : await db
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(
+          and(
+            eq(chatMessages.id, data.userMessageId),
+            eq(chatMessages.threadId, data.threadId),
+          ),
+        )
+        .limit(1);
   if (alreadyStored) {
     logger.info("[AI Stream] Duplicate send ignored (message already stored)", {
       messageId: data.userMessageId,
