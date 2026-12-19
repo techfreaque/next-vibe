@@ -38,6 +38,32 @@ export interface RendererWarmupStep {
   status: number | null;
   ms: number;
   error?: string;
+  /**
+   * The router answered with the same page under another locale: no page
+   * module loaded, so the step warmed nothing (a stale locale in the list).
+   */
+  localeRedirect?: string;
+}
+
+const LOCALE_SEGMENT = /^\/[a-z]{2}-[A-Z]{2,6}(?=\/|$)/;
+
+/** The redirect target when it is only `path` under another locale. */
+export function localeRedirectTarget(
+  path: string,
+  status: number,
+  location: string | null,
+): string | null {
+  if (status < 300 || status >= 400 || location === null) {
+    return null;
+  }
+  const target = new URL(location, "http://warmup.invalid").pathname;
+  return target !== path && withoutLocale(target) === withoutLocale(path)
+    ? target
+    : null;
+}
+
+function withoutLocale(value: string): string {
+  return value.replace(LOCALE_SEGMENT, "");
 }
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -89,10 +115,16 @@ export async function warmRenderer(options: {
       // Drain the body: a streamed page finishes rendering only when read.
       await response.arrayBuffer();
       cookie = mergeCookies(jar, response.headers.getSetCookie());
+      const localeRedirect = localeRedirectTarget(
+        path,
+        response.status,
+        response.headers.get("location"),
+      );
       steps.push({
         path,
         status: response.status,
         ms: Math.round(performance.now() - started),
+        ...(localeRedirect === null ? {} : { localeRedirect }),
       });
     } catch (error) {
       steps.push({

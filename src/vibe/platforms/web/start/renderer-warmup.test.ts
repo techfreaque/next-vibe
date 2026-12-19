@@ -1,8 +1,12 @@
 import { expect, it } from "bun:test";
 
 import { matchRegisteredApiRoute } from "../middleware/registered-api-route";
-import { RENDERER_WARMUP_HEADER } from "../renderer-warmup-token";
 import {
+  RENDERER_WARMUP_HEADER,
+  RENDERER_WARMUP_PATHS,
+} from "../renderer-warmup-token";
+import {
+  localeRedirectTarget,
   mergeCookies,
   RENDERER_WARMUP_USER_AGENT,
   warmRenderer,
@@ -108,4 +112,34 @@ it("renders the signed-out chat and help pages before opening the proxy", async 
     "/en-GLOBAL/help",
     200,
   ]);
+});
+
+it("flags a warm-up path the router only moves to another locale", () => {
+  expect(localeRedirectTarget("/en-US/story", 308, "/en-GLOBAL/story")).toBe(
+    "/en-GLOBAL/story",
+  );
+  expect(
+    localeRedirectTarget(
+      "/en-US/tools",
+      308,
+      "https://unbottled.ai/en-GLOBAL/tools",
+    ),
+  ).toBe("/en-GLOBAL/tools");
+  // A page's own redirect to another page did load the page module.
+  expect(
+    localeRedirectTarget(
+      "/en-GLOBAL/threads/private/new",
+      307,
+      "/en-GLOBAL/threads/incognito/new",
+    ),
+  ).toBeNull();
+  expect(localeRedirectTarget("/en-GLOBAL/story", 200, null)).toBeNull();
+});
+
+it("warms the fixed pages under a locale the router serves", () => {
+  for (const path of RENDERER_WARMUP_PATHS) {
+    if (!path.startsWith("/api/")) {
+      expect(path.startsWith("/en-GLOBAL/")).toBe(true);
+    }
+  }
 });

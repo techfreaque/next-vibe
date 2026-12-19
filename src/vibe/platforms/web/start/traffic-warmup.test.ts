@@ -1,0 +1,73 @@
+import { expect, it } from "bun:test";
+
+import {
+  entryForPath,
+  pageEntriesFromManifest,
+  trafficWarmupPaths,
+} from "./traffic-warmup";
+
+const entries = pageEntriesFromManifest([
+  "/[locale]/story/page",
+  "/[locale]/story/business/page",
+  "/[locale]/story/blog/[slug]/page",
+  "/[locale]/story/blog/best-uncensored-llm/page",
+  "/[locale]/models/page",
+  "/[locale]/models/[modelId]/page",
+  "/[locale]/models/compare/page",
+  "/[locale]/threads/[...path]/page",
+  "/[locale]/(marketing)/pricing/page",
+  "/[locale]/docs/[[...slug]]/page",
+  "/api/[locale]/vibe/help-tool/route",
+  "/_not-found/page",
+]);
+
+it("maps localized URLs to the build's page entries, static before dynamic", () => {
+  expect(entryForPath("/en-GLOBAL/story", entries)).toBe("/story");
+  expect(entryForPath("/de-DE/story/business", entries)).toBe("/story/business");
+  expect(entryForPath("/en-GLOBAL/models/compare", entries)).toBe(
+    "/models/compare",
+  );
+  expect(entryForPath("/en-GLOBAL/models/glm-5-3-flash", entries)).toBe(
+    "/models/[modelId]",
+  );
+  expect(
+    entryForPath("/en-GLOBAL/story/blog/best-uncensored-llm", entries),
+  ).toBe("/story/blog/best-uncensored-llm");
+  expect(entryForPath("/en-GLOBAL/threads/private/abc", entries)).toBe(
+    "/threads/[...path]",
+  );
+  expect(entryForPath("/en-GLOBAL/pricing", entries)).toBe(
+    "/(marketing)/pricing",
+  );
+  expect(entryForPath("/en-GLOBAL/docs", entries)).toBe("/docs/[[...slug]]");
+  expect(entryForPath("/en-GLOBAL/threads", entries)).toBeNull();
+  expect(entryForPath("/story", entries)).toBeNull();
+  expect(entryForPath("/en-GLOBAL/nope", entries)).toBeNull();
+});
+
+it("picks the busiest URL per entry and skips entries the fixed list warms", () => {
+  const rows = [
+    { path: "/en-GLOBAL/story" },
+    { path: "/en-GLOBAL/threads/incognito/new" },
+    { path: "/en-US/models" },
+    { path: "/en-GLOBAL/models/glm-5-3-flash" },
+    { path: "/en-GLOBAL/threads/private/abc" },
+    { path: "/en-GLOBAL/models/kimi" },
+    { path: "/de-DE/story/business" },
+    { path: "/en-GLOBAL/unknown-page" },
+    { path: "/en-GLOBAL/story/blog/free-uncensored-ai" },
+  ];
+  expect(
+    trafficWarmupPaths({
+      rows,
+      entries,
+      alreadyWarmed: ["/en-GLOBAL/story", "/en-GLOBAL/threads/incognito/new"],
+      limit: 3,
+      locale: "en-GLOBAL",
+    }),
+  ).toEqual([
+    "/en-GLOBAL/models",
+    "/en-GLOBAL/models/glm-5-3-flash",
+    "/en-GLOBAL/story/business",
+  ]);
+});

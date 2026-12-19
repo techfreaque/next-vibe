@@ -3,7 +3,6 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import {
   isRendererWarmupRequest,
   RENDERER_WARMUP_HEADER,
-  RENDERER_WARMUP_PATHS,
   rendererWarmupMethod,
 } from "../renderer-warmup-token";
 
@@ -12,8 +11,6 @@ interface WarmupRequest {
   endedAt?: number;
 }
 
-type WarmupPath = (typeof RENDERER_WARMUP_PATHS)[number];
-
 declare global {
   /**
    * HTTP servers the production renderer opened, filled by
@@ -21,7 +18,7 @@ declare global {
    * (Node, `vibe dev`).
    */
   var __vibeRendererListeners: Set<Server> | undefined;
-  var __vibeRendererWarmup: Map<WarmupPath, WarmupRequest> | undefined;
+  var __vibeRendererWarmup: Map<string, WarmupRequest> | undefined;
 }
 
 /** Capture named startup work before Next enters its first route import. */
@@ -33,8 +30,16 @@ export function recordRendererWarmupRequest(
   if (typeof token !== "string" || !isRendererWarmupRequest(token)) {
     return;
   }
-  const path = RENDERER_WARMUP_PATHS.find((entry) => entry === request.url);
-  if (!path || request.method !== rendererWarmupMethod(path)) {
+  // Only this boot's warm-up carries the token: its fixed paths and the
+  // traffic-ranked entries (./traffic-warmup.ts). Plain paths only, so a
+  // query string never lands in stall logs.
+  const path = request.url;
+  if (
+    !path?.startsWith("/") ||
+    path.includes("?") ||
+    path.length > 200 ||
+    request.method !== rendererWarmupMethod(path)
+  ) {
     return;
   }
   const interval: WarmupRequest = { startedAt: Date.now() };

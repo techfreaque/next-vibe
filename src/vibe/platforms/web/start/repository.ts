@@ -102,7 +102,11 @@ import {
 } from "../pid";
 import type { WebProxyHandle } from "../proxy";
 import { markRendererAdmitted } from "../renderer-admission";
-import { RENDERER_WARMUP_TOKEN_ENV } from "../renderer-warmup-token";
+import {
+  RENDERER_WARMUP_PATHS,
+  RENDERER_WARMUP_TOKEN_ENV,
+} from "../renderer-warmup-token";
+import { NEXT_PROD_DIST_DIR } from "./constants";
 import type {
   ServerStartRequestOutput,
   ServerStartResponseOutput,
@@ -152,6 +156,7 @@ import {
   startupPhasesDuring,
   trackStartupPhase,
 } from "./startup-phases";
+import { loadTrafficWarmupPaths } from "./traffic-warmup";
 
 /**
  * Signal the direct children of a process on Linux. The supervisor uses this
@@ -2372,13 +2377,13 @@ export class ServerStartRepository {
 
       // --- Start Next.js ---
       const { existsSync: fsExistsSync } = await import("node:fs");
-      const distExists = fsExistsSync(".next-prod");
+      const distExists = fsExistsSync(NEXT_PROD_DIST_DIR);
       logger.debug(
-        `Next.js dist dir: .next-prod (exists: ${String(distExists)})`,
+        `Next.js dist dir: ${NEXT_PROD_DIST_DIR} (exists: ${String(distExists)})`,
       );
       if (!distExists) {
         logger.error(
-          "No .next-prod build found - did 'vibe build' run during Docker build?",
+          `No ${NEXT_PROD_DIST_DIR} build found - did 'vibe build' run during Docker build?`,
         );
         return fail({
           message: t("post.errors.nextBuildNotFound"),
@@ -2452,14 +2457,34 @@ export class ServerStartRepository {
             // The proxy (and /_ha/ready, edge admission, DNS) opens only
             // after the renderer ran the requests whose first call does
             // one-time work (prod 12-11: first chat froze it 7.7-14 s).
+            // Public entries visitors open most, from the last week's page
+            // loads, so their cold module load never lands under traffic.
+            const trafficPaths = await trackStartupPhase(
+              "renderer-warmup-traffic-paths",
+              () =>
+                loadTrafficWarmupPaths(
+                  NEXT_PROD_DIST_DIR,
+                  RENDERER_WARMUP_PATHS,
+                ),
+            ).catch((error: Error) => {
+              logger.warn("Traffic warm-up paths could not be loaded", {
+                errorType: parseError(error).name,
+                error: parseError(error).message,
+              });
+              return [];
+            });
             const steps = await trackStartupPhase("renderer-warmup", () =>
               warmRenderer({
                 baseUrl: `http://127.0.0.1:${nextPort}`,
                 token: rendererWarmupToken,
+                paths: [...RENDERER_WARMUP_PATHS, ...trafficPaths],
               }),
             );
             const failed = steps.filter(
-              (step) => step.status === null || step.status >= 500,
+              (step) =>
+                step.status === null ||
+                step.status >= 500 ||
+                step.localeRedirect !== undefined,
             );
             const summary = steps
               .map(
@@ -2471,7 +2496,13 @@ export class ServerStartRepository {
               logger.warn("Renderer warmup failed for some routes", {
                 steps: summary,
                 failedErrors: failed
-                  .map((step) => step.error ?? String(step.status))
+                  .map(
+                    (step) =>
+                      step.error ??
+                      (step.localeRedirect
+                        ? `${step.path} redirects to ${step.localeRedirect}`
+                        : String(step.status)),
+                  )
                   .join(", "),
               });
             } else {
@@ -2541,7 +2572,7 @@ export class ServerStartRepository {
             env: {
               ...process.env,
               NODE_ENV: "production",
-              NEXT_DIST_DIR: ".next-prod",
+              NEXT_DIST_DIR: NEXT_PROD_DIST_DIR,
               PORT: String(nextPort),
               [RENDERER_WARMUP_TOKEN_ENV]: rendererWarmupToken,
               // Explicit, so the Next.js process persists warn/error rows to
