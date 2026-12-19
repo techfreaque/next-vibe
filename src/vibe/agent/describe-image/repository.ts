@@ -53,6 +53,7 @@ import {
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
+  blockedRemoteMediaAnswer,
   parseBase64DataUri,
   rejectMissingRemoteImage,
   rejectPdfInImageTool,
@@ -342,6 +343,9 @@ export class DescribeImageRepository {
           ...ownPath,
           ...(placeholderHost && { placeholderHost: true }),
         });
+        if (evidence.botChallenge) {
+          return blockedRemoteMediaAnswer(locale);
+        }
         if (unresolvedHost || rejectedPublicLink) {
           const { t: tAgent } = agentScopedTranslation.scopedT(locale);
           return fail({

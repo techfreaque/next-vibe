@@ -41,6 +41,7 @@ import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
+  blockedRemoteMediaAnswer,
   parseBase64DataUri,
   rejectPrivateRemoteMedia,
   resolveMediaReference,
@@ -208,6 +209,9 @@ export class DescribeAudioRepository {
           mediaDownload: evidence,
           ...ownPath,
         });
+        if (evidence.botChallenge) {
+          return blockedRemoteMediaAnswer(locale);
+        }
         const needsAccessibleAudioLink =
           evidence.disposition === "http-failure" &&
           (evidence.status === 401 ||

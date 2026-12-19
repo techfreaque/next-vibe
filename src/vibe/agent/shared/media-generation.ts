@@ -392,6 +392,22 @@ export function rejectPrivateRemoteMedia(
 }
 
 /**
+ * The media host answered a bot challenge (fixture-download botChallenge):
+ * no retry or header change loads it, so the model is told to ask for an
+ * upload or another source instead of reading it as a missing file. The
+ * caller has already logged the failed download.
+ */
+export function blockedRemoteMediaAnswer(
+  locale: CountryLanguage,
+): ResponseType<never> {
+  const { t } = agentScopedTranslation.scopedT(locale);
+  return fail({
+    message: t("media.remoteBlocked"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+}
+
+/**
  * Node/Bun timers are objects with unref(). Taken as a parameter so the union
  * survives regardless of which setInterval overload the active lib picked.
  */

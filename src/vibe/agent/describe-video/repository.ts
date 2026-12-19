@@ -47,6 +47,7 @@ import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
+  blockedRemoteMediaAnswer,
   collectMediaFailure,
   parseBase64DataUri,
   rejectPrivateRemoteMedia,
@@ -206,6 +207,9 @@ export class DescribeVideoRepository {
         logger.warn("[DescribeVideo] Remote media could not be loaded", {
           mediaDownload: downloaded.evidence,
         });
+        if (downloaded.evidence.botChallenge) {
+          return blockedRemoteMediaAnswer(locale);
+        }
         return downloaded.evidence.disposition === "policy-refusal"
           ? fail({
               message: t("post.errors.validation_failed.description"),

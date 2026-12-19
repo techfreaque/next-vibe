@@ -47,6 +47,14 @@ export type FixtureDownloadEvidence = {
    * 3p4TDdNrl95ttPbo: an Instagram CDN link answered 403 text/plain).
    */
   failureBodyStart?: string;
+  /**
+   * The host answered with a bot challenge (Cloudflare `cf-mitigated:
+   * challenge`): it serves the file only to a browser that runs its script,
+   * whatever our request headers say (prod 2026-12-19 3p4TDdNrl95ttPbo:
+   * a wallpaperflare.com link answered 403 text/html; a browser user agent
+   * gets the same challenge).
+   */
+  botChallenge?: true;
   /** Host of every redirect target, in order (hosts only, never paths). */
   redirectHosts?: string[];
   /**
@@ -370,12 +378,16 @@ export async function downloadVisionMedia(
         void response.body?.cancel().catch(() => undefined);
       }
       const timing = response.headers.get("server-timing");
+      const botChallenge =
+        !terminalOwnPathKind &&
+        response.headers.get("cf-mitigated") === "challenge";
       return {
         ok: false,
         evidence: {
           disposition: "http-failure",
           ...headers,
           ...(failureBodyStart && { failureBodyStart }),
+          ...(botChallenge && { botChallenge: true }),
           ...(terminalOwnPathKind && {
             terminalOwnPathKind,
             edgeRequestId: readEdgeRequestTimingHeader(timing),

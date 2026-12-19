@@ -121,6 +121,14 @@ test("downloads remote vision data and reports refusals without including URLs",
             status: 302,
             headers: { location: "file:///unavailable" },
           });
+        case "/challenge":
+          return new Response("<!DOCTYPE html><title>Just a moment</title>", {
+            status: 403,
+            headers: {
+              "content-type": "text/html; charset=UTF-8",
+              "cf-mitigated": "challenge",
+            },
+          });
         case "/signed":
           return new Response("URL signature expired\n", {
             status: 403,
@@ -165,6 +173,14 @@ test("downloads remote vision data and reports refusals without including URLs",
         failureBodyStart: "URL signature expired",
       },
     });
+    // A bot challenge is named: no header change or retry loads it.
+    expect(await load("/challenge")).toMatchObject({
+      ok: false,
+      evidence: { disposition: "http-failure", status: 403, botChallenge: true },
+    });
+    expect((await load("/missing")).evidence).not.toHaveProperty(
+      "botChallenge",
+    );
     const deniedPath = "/api/private-audio?token=do-not-log";
     const externalDenial = await load(deniedPath);
     expect(externalDenial.evidence).not.toHaveProperty("edgeRequestId");

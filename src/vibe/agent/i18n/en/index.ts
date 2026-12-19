@@ -3,6 +3,8 @@ export const translations = {
   media: {
     remoteImageMissing:
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
+    remoteBlocked:
+      "That site lets only browsers through and blocks automated downloads, so this link can’t be loaded. Ask the user to upload the file, or use a direct file link from a site that allows downloads.",
     remoteSignInRequired:
       "That link opens a sign-in page, so the file isn’t shared publicly. Ask the user to set link sharing to “Anyone with the link” or to upload the file.",
     pdfInImageTool:

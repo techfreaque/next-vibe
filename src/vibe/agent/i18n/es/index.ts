@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "No hay ninguna imagen en ese enlace. Sube la imagen o comparte un enlace directo al archivo.",
+    remoteBlocked:
+      "Ese sitio solo deja pasar navegadores y bloquea las descargas automáticas, así que este enlace no se puede cargar. Pide al usuario que suba el archivo o usa un enlace directo de un sitio que permita descargarlo.",
     remoteSignInRequired:
       "El enlace abre una página de inicio de sesión: el archivo no está compartido públicamente. Pide al usuario que active «Cualquier persona con el enlace» o que suba el archivo.",
     pdfInImageTool:

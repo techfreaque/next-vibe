@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   media: {
     remoteImageMissing:
       "Gambar tidak ditemukan di tautan itu. Unggah gambarnya atau berikan tautan langsung ke file gambar.",
+    remoteBlocked:
+      "Situs itu hanya meloloskan browser dan memblokir unduhan otomatis, jadi tautan ini tidak bisa dimuat. Minta pengguna mengunggah file-nya, atau pakai tautan langsung ke file dari situs yang mengizinkan unduhan.",
     remoteSignInRequired:
       "Tautan ini membuka halaman masuk, jadi file tidak dibagikan secara publik. Minta pengguna mengatur berbagi ke “Siapa saja yang memiliki link” atau mengunggah file-nya.",
     pdfInImageTool:

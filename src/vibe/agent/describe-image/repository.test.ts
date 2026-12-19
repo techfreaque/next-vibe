@@ -723,6 +723,70 @@ it("tells the model a link that redirects to a sign-in page is not shared public
   );
 });
 
+it("tells the model a bot-challenged host blocks downloads, keeping the failure row (prod 3p4TDdNrl95ttPbo)", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "www.wallpapers.invalid",
+      elapsedMs: 5,
+      disposition: "http-failure",
+      status: 403,
+      mimeType: "text/html",
+      redirectHops: 0,
+      botChallenge: true,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://www.wallpapers.invalid/wallpaper-1" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  if (!result.success) {
+    expect(result.message).toContain("blocks automated downloads");
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledWith(
+    "[DescribeImage] Remote media could not be loaded",
+    expect.objectContaining({
+      mediaDownload: expect.objectContaining({ botChallenge: true }),
+    }),
+  );
+});
+
 it("rejects a downloaded HTML webpage before calling any vision model", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);

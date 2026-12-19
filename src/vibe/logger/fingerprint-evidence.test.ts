@@ -1798,6 +1798,23 @@ it("groups DescribeImage/Video/Audio remote media failures by disposition, reaso
     fp("policy-refusal", "private.invalid", 5, "Private address"),
   ).not.toBe(a);
   expect(fp("http-failure", "cdn.invalid", 120, undefined, 502)).not.toBe(a);
+  // A bot challenge groups apart from other 403s (expired signed links).
+  const challenge = (host: string): string | undefined =>
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ownPathKind: null,
+        mediaDownload: {
+          host,
+          disposition: "http-failure",
+          status: 403,
+          botChallenge: true,
+        },
+      },
+    ]);
+  expect(challenge("www.one.invalid")).toBe(challenge("www.two.invalid"));
+  expect(challenge("www.one.invalid")).not.toBe(
+    fp("http-failure", "cdn.invalid", 39, undefined, 403),
+  );
 });
 
 it("groups OpenRouter video refusal cost verification failures across job ids", () => {

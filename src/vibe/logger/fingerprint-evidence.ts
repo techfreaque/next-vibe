@@ -507,6 +507,8 @@ function getEvidence(
     }
     const detail =
       evidenceValue(downloadFields.get("policyReason")) ??
+      // A bot challenge is a class of its own, not "some 403".
+      (downloadFields.get("botChallenge") === true ? "bot-challenge" : null) ??
       evidenceValue(downloadFields.get("status")) ??
       null;
     return [disposition, detail, field("ownPathKind")];
