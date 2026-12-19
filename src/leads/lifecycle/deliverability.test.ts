@@ -107,4 +107,26 @@ describe("lifecycle mail domain checks", () => {
     expect(probe).not.toHaveBeenCalled();
     expect(addresses).not.toHaveBeenCalled();
   });
+
+  it("checks at most four uncached domains at once", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const check = createLifecycleDomainCheck({
+      mx: async () => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return ["mx.example.com"];
+      },
+      addresses: async () => ["192.0.2.10"],
+      probe: async () => true,
+      disposableMx: async () => false,
+    });
+    const statuses = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => check(`r@d${String(i)}.example`)),
+    );
+    expect(statuses.every((status) => status === "reachable")).toBe(true);
+    expect(peak).toBe(4);
+  });
 });

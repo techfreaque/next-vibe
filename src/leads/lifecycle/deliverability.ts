@@ -20,6 +20,8 @@ export type CheckLifecycleDomain = (
 const TIMEOUT_MS = 2500;
 export const DOMAIN_RECHECK_MS = 60 * 60 * 1000;
 const MAX_DOMAINS = 5000;
+/** Domain checks (DNS lookups and probes) in flight at once. */
+const MAX_CONCURRENT_CHECKS = 4;
 const resolver = new Resolver({ timeout: TIMEOUT_MS, tries: 1 });
 
 function connectToMx(address: string): Promise<boolean> {
@@ -93,6 +95,32 @@ export function createLifecycleDomainCheck({
     string,
     { expiresAt: number; result: Promise<DomainCheck> }
   >();
+  // Uncached domains are checked a few at a time: each check fires an MX
+  // lookup plus A/AAAA per mail host, and a cold container checking every
+  // domain of a batch at once sent 59 lookups in 15 s, two of which every
+  // upstream resolver dropped (prod S1 2026-12-19 18:25).
+  let running = 0;
+  const waiting: Array<() => void> = [];
+  async function limited(domain: string): Promise<DomainCheck> {
+    if (running >= MAX_CONCURRENT_CHECKS) {
+      // The finishing check hands its slot over: running stays counted.
+      await new Promise<void>((resolve) => {
+        waiting.push(resolve);
+      });
+    } else {
+      running += 1;
+    }
+    try {
+      return await check(domain);
+    } finally {
+      const next = waiting.shift();
+      if (next) {
+        next();
+      } else {
+        running -= 1;
+      }
+    }
+  }
 
   async function check(domain: string): Promise<DomainCheck> {
     const hosts = await mx(domain);
@@ -158,7 +186,10 @@ export function createLifecycleDomainCheck({
       }
     }
     // Concurrent recipients of one domain share the check in flight.
-    const entry = { result: check(domain), expiresAt: now + DOMAIN_RECHECK_MS };
+    const entry = {
+      result: limited(domain),
+      expiresAt: now + DOMAIN_RECHECK_MS,
+    };
     domains.set(domain, entry);
     const result = await entry.result;
     if (!result.describesDomain && domains.get(domain) === entry) {
