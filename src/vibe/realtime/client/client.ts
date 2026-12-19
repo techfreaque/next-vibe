@@ -475,6 +475,7 @@ function noteFailedWsHandshake(
   requestId: string,
   timedOut: boolean,
   countable: boolean,
+  edgeAnsweredDuringHandshake: boolean,
 ): string | null {
   if (!countable || eventStreamFactory === null) {
     return null;
@@ -489,6 +490,15 @@ function noteFailedWsHandshake(
   const refusal = parseWsHandshakeRefusal(getRawCookieString());
   if (refusal !== null && refusal.requestId === requestId.toLowerCase()) {
     return `handshake-altered:${refusal.reason}`;
+  }
+  // Our edge answered this page's HTTPS while the upgrade sat unanswered for
+  // the whole handshake deadline: the path to us works, only the upgrade does
+  // not. Waiting for a second failure costs a visible tab its outage deadline
+  // when backoff and hiding leave room for one try (prod NhUReZgdh_PnN18B
+  // 12-19 15:36: Android after a freeze, one 4 s timeout bracketed by s2 HTTP
+  // answers, 21.8 s visible, never moved). The probe moves it back.
+  if (timedOut && edgeAnsweredDuringHandshake) {
+    return "handshake-timeout-edge-answered";
   }
   if (failedWsHandshakes < WS_FALLBACK_AFTER_FAILED_HANDSHAKES) {
     return null;
@@ -2632,6 +2642,7 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
           requestId,
           timedOut,
           handshakeVisibleAtStart && visibleAtClose && onlineAtClose,
+          browserHttpPathSince(connectStartedAt).edgeAnswered,
         );
         if (fallbackReason !== null) {
           switchToEventStream(logger, fallbackReason, {
