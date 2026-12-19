@@ -88,4 +88,7 @@ if ! "$docker" exec "$caddy" caddy reload "${config[@]}"; then
   die "reload failed; previous files restored and reloaded"
 fi
 
-python3 "$lib/host-evidence.py" --check-drift
+# Same environment as the timer (S2's unit sets HA_EDGE_LABEL_CONTAINER).
+unit_env="$(systemctl show -p Environment --value ha-host-evidence.service 2> /dev/null || true)"
+# shellcheck disable=SC2086 # unit Environment= is a space-separated list
+env $unit_env python3 -I "$lib/host-evidence.py" --check-drift
