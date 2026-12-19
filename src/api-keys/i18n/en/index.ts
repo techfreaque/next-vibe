@@ -42,6 +42,8 @@ export const translations = {
     newKeyHint:
       "This is the only time the full key is shown. We store a hash, not the key. Lose it and you have to create a new one.",
     dismiss: "I saved it",
+    copyBlocked:
+      "Your browser blocked copying. Select the key above and copy it yourself.",
     lastUsed: "Last used",
     neverUsed: "Never used",
     created: "Created",

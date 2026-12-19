@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Questa è l'unica volta che viene mostrata la chiave completa. Memorizziamo un hash, non la chiave. Perderlo e dovete crearne uno nuovo.",
     dismiss: "L'ho salvata.",
+    copyBlocked:
+      "Il browser ha bloccato la copia. Seleziona la chiave qui sopra e copiala tu.",
     lastUsed: "Ultimo uso",
     neverUsed: "Mai usato",
     created: "Creato",

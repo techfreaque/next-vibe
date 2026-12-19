@@ -45,6 +45,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Celý kľúč sa zobrazuje iba teraz. Ukladáme iba jeho odtlačok (hash). Ak ho stratíš, vytvor si nový.",
     dismiss: "Kľúč mám uložený",
+    copyBlocked:
+      "Prehliadač zablokoval kopírovanie. Označ kľúč vyššie a skopíruj si ho sám.",
     lastUsed: "Posledné použitie",
     neverUsed: "Nikdy nepoužitý",
     created: "Vytvorené",

@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Kunci lengkap hanya tampil kali ini. Sistem hanya menyimpan hash-nya. Jika kunci hilang, buat kunci baru.",
     dismiss: "Sudah disimpan",
+    copyBlocked:
+      "Browser Anda memblokir penyalinan. Pilih kunci di atas dan salin sendiri.",
     lastUsed: "Terakhir dipakai",
     neverUsed: "Belum pernah dipakai",
     created: "Dibuat",

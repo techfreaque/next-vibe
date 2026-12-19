@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Pełny klucz widzisz tylko raz. Przechowujemy sam hash. Zgubisz go, utworzysz nowy.",
     dismiss: "Zapisałem",
+    copyBlocked:
+      "Przeglądarka zablokowała kopiowanie. Zaznacz klucz powyżej i skopiuj go sam.",
     lastUsed: "Ostatnio użyty",
     neverUsed: "Nigdy nie użyty",
     created: "Utworzony",

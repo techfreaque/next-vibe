@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Esta es la única vez que se muestra la llave completa. Almacenamos un hachís, no la llave. Pérdelo y tienes que crear uno nuevo.",
     dismiss: "Lo salvé.",
+    copyBlocked:
+      "Tu navegador bloqueó la copia. Selecciona la clave de arriba y cópiala tú.",
     lastUsed: "Último usado",
     neverUsed: "Nunca se usó",
     created: "Creado",

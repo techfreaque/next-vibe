@@ -6,6 +6,7 @@ import { copyToClipboard } from "./clipboard";
 const browserGlobals = [
   { target: globalThis, name: "document" },
   { target: globalThis, name: "isSecureContext" },
+  { target: globalThis, name: "window" },
   { target: navigator, name: "clipboard" },
   { target: navigator, name: "userActivation" },
 ].map(({ target, name }) => ({
@@ -100,6 +101,7 @@ it("reports a code write rejection using focus and activation at click time", as
           visibilityAtFailure: "visible",
           userActivationAtFailure: false,
           legacyCopyAvailable: false,
+          focusRetry: "not-needed",
         },
       },
     ],
@@ -164,6 +166,46 @@ it("logs a single attributed warning when caller passes component context and co
       component: "CopyButton",
       operation: "copyMessageContent",
       errorName: "NotAllowedError",
+    }),
+  );
+});
+
+it("takes focus back from browser UI and writes once more (prod LYXA7wOHtGmAiLFL)", async () => {
+  const focus = mock(() => {
+    hasFocus.mockReturnValue(true);
+  });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { focus },
+  });
+  hasFocus.mockReturnValue(false);
+  writeText.mockRejectedValueOnce(
+    new DOMException("Document is not focused.", "NotAllowedError"),
+  );
+
+  expect(await copyToClipboard("sk-fixture", logger)).toBe(true);
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(writeText).toHaveBeenCalledTimes(2);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("says the focus retry failed when the second write is refused too", async () => {
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { focus: mock(() => undefined) },
+  });
+  hasFocus.mockReturnValue(false);
+  writeText.mockRejectedValue(
+    new DOMException("Document is not focused.", "NotAllowedError"),
+  );
+
+  expect(await copyToClipboard("sk-fixture", logger)).toBe(false);
+  expect(writeText).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledWith(
+    "Clipboard write failed",
+    expect.objectContaining({
+      errorName: "NotAllowedError",
+      refusalDetail: expect.objectContaining({ focusRetry: "failed" }),
     }),
   );
 });

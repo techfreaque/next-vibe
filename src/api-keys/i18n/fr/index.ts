@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "C'est la seule fois que la clé complète s'affiche. Nous stockons une empreinte (hash), pas la clé. Si vous la perdez, vous devrez en créer une nouvelle.",
     dismiss: "Je l'ai enregistrée",
+    copyBlocked:
+      "Ton navigateur a bloqué la copie. Sélectionne la clé ci-dessus et copie-la toi-même.",
     lastUsed: "Dernière utilisation",
     neverUsed: "Jamais utilisée",
     created: "Créée",

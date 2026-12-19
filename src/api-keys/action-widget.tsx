@@ -104,6 +104,7 @@ function BoundKeyCreation({
   const [draftName, setName] = useState<string>();
   const [draftCap, setCap] = useState<string>();
   const [draftAccepted, setAccepted] = useState<boolean>();
+  const [copyBlocked, setCopyBlocked] = useState(false);
   const action = useReviewedAction({
     logger,
     action: apiKeyCreateAction,
@@ -236,18 +237,27 @@ function BoundKeyCreation({
                 <Span className="text-sm text-muted-foreground">
                   {t("widget.newKeyHint")}
                 </Span>
-                <Span className="break-all font-mono text-xs">{secret}</Span>
+                <Span className="select-all break-all font-mono text-xs">
+                  {secret}
+                </Span>
                 <Button
                   type="button"
                   className="self-start"
                   onClick={async () => {
-                    if (await copyToClipboard(secret, logger)) {
+                    const copied = await copyToClipboard(secret, logger);
+                    setCopyBlocked(!copied);
+                    if (copied) {
                       action.clearSecret();
                     }
                   }}
                 >
                   {t("widget.copy")}
                 </Button>
+                {copyBlocked && (
+                  <Span className="text-sm text-destructive">
+                    {t("widget.copyBlocked")}
+                  </Span>
+                )}
               </Div>
             ) : (
               <Span className="text-sm text-muted-foreground">

@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
     newKeyHint:
       "Nur jetzt siehst du den ganzen Schlüssel. Wir speichern nur einen Hash. Ist er weg, erstellst du einen neuen.",
     dismiss: "Gespeichert",
+    copyBlocked:
+      "Dein Browser hat das Kopieren blockiert. Markiere den Schlüssel oben und kopiere ihn selbst.",
     lastUsed: "Zuletzt genutzt",
     neverUsed: "Nie genutzt",
     created: "Erstellt",

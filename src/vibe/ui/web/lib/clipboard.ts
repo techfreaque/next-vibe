@@ -71,12 +71,35 @@ export async function copyToClipboard(
   };
   let clipboardWriteTextAvailable: boolean | null = null;
   let errorName: string | undefined;
+  let focusRetry: "not-needed" | "failed" = "not-needed";
   try {
     const clipboard = globalThis.navigator?.clipboard;
     if (typeof clipboard?.writeText === "function") {
       clipboardWriteTextAvailable = true;
-      await clipboard.writeText(text);
-      return true;
+      try {
+        await clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        // "Document is not focused": focus sat in browser UI (a save-password
+        // or autofill prompt after a form submit, the keyboard) while the
+        // tap still carries activation (prod LYXA7wOHtGmAiLFL, Android
+        // Chrome on /user/api-keys). Take focus back and write once more.
+        if (
+          !(error instanceof Error && error.name === "NotAllowedError") ||
+          globalThis.document?.hasFocus() ||
+          !globalThis.window
+        ) {
+          throw error;
+        }
+        window.focus();
+        try {
+          await clipboard.writeText(text);
+          return true;
+        } catch {
+          focusRetry = "failed";
+          throw error;
+        }
+      }
     }
     clipboardWriteTextAvailable = false;
     errorName = "NotSupportedError";
@@ -106,6 +129,7 @@ export async function copyToClipboard(
           globalThis.navigator?.userActivation?.isActive ?? null,
         legacyCopyAvailable:
           typeof globalThis.document?.execCommand === "function",
+        focusRetry,
       },
     },
   );

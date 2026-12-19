@@ -96,7 +96,7 @@ function CopyBlock({
   const logger = useWidgetLogger();
   return (
     <Div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3">
-      <Span className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs">
+      <Span className="min-w-0 flex-1 select-all whitespace-pre-wrap break-all font-mono text-xs">
         {text}
       </Span>
       <Button
