@@ -142,6 +142,50 @@ describe("steal while the main thread slept past its timer", () => {
       describeHostCpuSteal(19, 22, { offCpuMs: 95, peakVcpuStealMs: undefined }),
     ).toBeUndefined();
   });
+
+  it("attributes a stall that only the wait pushed over the threshold to steal", () => {
+    // Prod TzPJY0Ys 12-19 01:15 S1: 97 ms stall, 52 ms thread CPU, 25 ms
+    // runnable wait, 48% steal in the bracket, 21% in the window, 52% idle.
+    const waited = {
+      stallMs: 97,
+      threadCpuMs: 52,
+      lagThresholdMs: 100,
+      guestIdlePct: 52,
+    };
+    const evidence = describeHostCpuSteal(21, 48, undefined, waited);
+    expect(evidence).toBe(
+      "45 ms of the 97 ms stall passed off CPU or waiting runnable during 48% host CPU steal with 52% of the guest idle; the main thread's own 52 ms CPU stayed below the 100 ms lag threshold",
+    );
+    expect(isHostCpuStealLag(evidence, "no-dominant-scheduler-counter")).toBe(
+      true,
+    );
+  });
+
+  it("keeps the wait in the application path without steal, idle CPUs or with heavy own CPU", () => {
+    const waited = {
+      stallMs: 97,
+      threadCpuMs: 52,
+      lagThresholdMs: 100,
+      guestIdlePct: 52,
+    };
+    expect(describeHostCpuSteal(21, 29, undefined, waited)).toBeUndefined();
+    expect(
+      describeHostCpuSteal(21, 48, undefined, { ...waited, guestIdlePct: 10 }),
+    ).toBeUndefined();
+    expect(
+      describeHostCpuSteal(21, 48, undefined, {
+        ...waited,
+        stallMs: 180,
+        threadCpuMs: 120,
+      }),
+    ).toBeUndefined();
+    expect(
+      describeHostCpuSteal(21, 48, undefined, {
+        ...waited,
+        guestIdlePct: undefined,
+      }),
+    ).toBeUndefined();
+  });
 });
 
 describe("host CPU steal attribution", () => {

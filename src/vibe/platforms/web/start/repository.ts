@@ -1113,6 +1113,14 @@ export class ServerStartRepository {
                   peakVcpuStealMs: stallPeakVcpuStealMs,
                 }
               : undefined,
+            stall && stallCounters
+              ? {
+                  stallMs: stall.ms,
+                  threadCpuMs: stallCounters.stallThreadCpuMs,
+                  lagThresholdMs: EL_LAG_WARN_MS,
+                  guestIdlePct: windowHostCpu?.idlePct,
+                }
+              : undefined,
           );
           const hostCpuStealLag = isHostCpuStealLag(
             hostCpuStealEvidence,

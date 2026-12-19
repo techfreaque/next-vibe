@@ -160,8 +160,34 @@ export function describeHostCpuSteal(
     /** Most steal on one vCPU in the scheduler sample bracketing the stall. */
     peakVcpuStealMs: number | undefined;
   },
+  waitedUnderSteal?: {
+    stallMs: number;
+    /** CPU time the main thread got during the stall. */
+    threadCpuMs: number;
+    /** The lag a stall must reach to be reported at all. */
+    lagThresholdMs: number;
+    /** Idle share of the guest's CPUs in the lag window. */
+    guestIdlePct: number | undefined;
+  },
 ): string | undefined {
   const evidence: string[] = [];
+  // The thread's own CPU time stayed below the reporting threshold, so the
+  // reported lag exists only because of time it spent waiting. With the guest's own
+  // CPUs largely idle that wait cannot be our load: the hypervisor held the
+  // vCPU (prod TzPJY0Ys 12-19 01:15 S1: 97 ms stall, 52 ms thread CPU, 25 ms
+  // runnable wait, 48% steal in the bracket, 52% guest idle).
+  if (
+    waitedUnderSteal !== undefined &&
+    bracketedStallPct !== undefined &&
+    bracketedStallPct >= 30 &&
+    waitedUnderSteal.threadCpuMs < waitedUnderSteal.lagThresholdMs &&
+    waitedUnderSteal.guestIdlePct !== undefined &&
+    waitedUnderSteal.guestIdlePct >= 25
+  ) {
+    evidence.push(
+      `${String(Math.round(waitedUnderSteal.stallMs - waitedUnderSteal.threadCpuMs))} ms of the ${String(Math.round(waitedUnderSteal.stallMs))} ms stall passed off CPU or waiting runnable during ${String(bracketedStallPct)}% host CPU steal with ${String(waitedUnderSteal.guestIdlePct)}% of the guest idle; the main thread's own ${String(Math.round(waitedUnderSteal.threadCpuMs))} ms CPU stayed below the ${String(waitedUnderSteal.lagThresholdMs)} ms lag threshold`,
+    );
+  }
   // A thread asleep in epoll wakes only when its vCPU runs. While the
   // hypervisor holds that vCPU the guest counts neither CPU time nor run
   // queue wait, so the stall shows as off-CPU time outside the run queue
