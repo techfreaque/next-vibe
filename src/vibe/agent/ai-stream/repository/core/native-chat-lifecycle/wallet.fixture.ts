@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { expect } from "bun:test";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -313,9 +313,18 @@ export async function verifyWalletReceiptCases(
   expect(transactions.filter((row) => row.messageId === zeroId)).toHaveLength(
     0,
   );
-  expect(transactions.filter((row) => row.messageId === emptyId)).toHaveLength(
-    0,
-  );
+  // An empty wallet collects nothing: one zero-amount usage row records the
+  // uncollected credits as an absorbed provider cost (d0bae107aa).
+  const emptyRows = transactions.filter((row) => row.messageId === emptyId);
+  expect(emptyRows).toHaveLength(1);
+  expect(emptyRows[0]?.amount).toBe(0);
+  const [emptyShortfall] = await db
+    .select({
+      uncollected: sql<string>`${creditTransactions.metadata}->>'uncollectedCredits'`,
+    })
+    .from(creditTransactions)
+    .where(eq(creditTransactions.messageId, emptyId));
+  expect(Number(emptyShortfall?.uncollected)).toBeCloseTo(2, 6);
   expect(
     transactions
       .filter((row) => row.messageId === partialId)

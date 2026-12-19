@@ -205,13 +205,19 @@ async function child(
     await wallet?.installNativeWalletFixtureSchema(pg);
     const { createE2EUser } = await import("../../../../chat/testing/e2e-seed");
     const account = await createE2EUser("native-recovery@example.invalid");
+    // The local admin is metered, never debited (usage-meter/policy.ts): a
+    // wallet case runs as a customer, whose native run settles its wallet.
     const user = {
       ...account.user,
-      roles: [...account.user.roles, UserPermissionRole.ADMIN],
+      roles: wallet
+        ? account.user.roles
+        : [...account.user.roles, UserPermissionRole.ADMIN],
     };
-    await db
-      .insert(userRoles)
-      .values({ userId: user.id, role: UserPermissionRole.ADMIN });
+    if (!wallet) {
+      await db
+        .insert(userRoles)
+        .values({ userId: user.id, role: UserPermissionRole.ADMIN });
+    }
     const key = {
       ownerKey: user.id,
       threadId: crypto.randomUUID(),
@@ -676,7 +682,7 @@ async function child(
     id: key.ownerKey,
     leadId,
     isPublic: false,
-    roles: [UserPermissionRole.ADMIN],
+    roles: wallet ? [UserPermissionRole.CUSTOMER] : [UserPermissionRole.ADMIN],
   } satisfies import("next-vibe/identity/auth/types").JwtPrivatePayloadType;
   const threadState = async () =>
     (
