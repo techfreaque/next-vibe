@@ -108,6 +108,7 @@ import { resolveCompactingModel } from "./compacting/summarizer-model";
 import {
   buildContextRefusal,
   contextRefusalLogEntry,
+  largestAttachedFile,
 } from "./context/context-refusal";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
@@ -2619,6 +2620,12 @@ export class AiStreamRepository {
               current: modelConfig,
               hasAttachments:
                 (userMessageMetadata?.attachments?.length ?? 0) > 0,
+              largestFile: largestAttachedFile(messages, (text) =>
+                estimateModelMessageTokens(
+                  [{ role: "user", content: text }],
+                  tokenCalibration,
+                ),
+              ),
               user,
               availability: streamAvailability,
               locale,

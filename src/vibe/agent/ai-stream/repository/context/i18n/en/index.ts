@@ -9,4 +9,8 @@ export const translations = {
     "This message is about {{needed}} tokens. The largest model you can use reads {{maxWindow}}, so it was not sent and you were not charged. Split the text into smaller parts and send them one at a time.",
   removeAttachment:
     "This message and its attachments come to about {{needed}} tokens. The largest model you can use reads {{maxWindow}}, so it was not sent and you were not charged. Remove the attachment or send only the part you need.",
+  switchModelFile:
+    "{{file}} alone is about {{fileTokens}} tokens ({{fileChars}} characters). {{model}} reads at most {{window}}, so your message was not sent and you were not charged. {{models}} can read all of it: switch to one of them and send again, or attach only the part you need.",
+  removeAttachmentFile:
+    "{{file}} alone is about {{fileTokens}} tokens ({{fileChars}} characters). The largest model you can use reads {{maxWindow}}, so your message was not sent and you were not charged. Attach only the part you need, for example one sheet or a range of rows.",
 };

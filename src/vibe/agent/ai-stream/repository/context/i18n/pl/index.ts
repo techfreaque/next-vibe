@@ -7,4 +7,8 @@ export const translations: typeof enTranslations = {
     "Ta wiadomość ma około {{needed}} tokenów. Największy dostępny dla Ciebie model czyta {{maxWindow}}, więc jej nie wysłaliśmy i nic nie pobraliśmy. Podziel tekst na mniejsze części i wysyłaj je po kolei.",
   removeAttachment:
     "Wiadomość z załącznikami ma razem około {{needed}} tokenów. Największy dostępny dla Ciebie model czyta {{maxWindow}}, więc nic nie wysłaliśmy i nic nie pobraliśmy. Usuń załącznik albo wyślij tylko potrzebny fragment.",
+  switchModelFile:
+    "Sam plik {{file}} to około {{fileTokens}} tokenów ({{fileChars}} znaków). {{model}} czyta najwyżej {{window}}, więc nie wysłaliśmy wiadomości i nic nie pobraliśmy. {{models}} przeczyta całość: zmień model i wyślij jeszcze raz albo dołącz tylko potrzebny fragment.",
+  removeAttachmentFile:
+    "Sam plik {{file}} to około {{fileTokens}} tokenów ({{fileChars}} znaków). Największy dostępny dla Ciebie model czyta {{maxWindow}}, więc nie wysłaliśmy wiadomości i nic nie pobraliśmy. Dołącz tylko potrzebny fragment, na przykład jeden arkusz albo zakres wierszy.",
 };

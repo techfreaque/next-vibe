@@ -11,6 +11,7 @@
  * model with a larger context window" without naming one.
  */
 
+import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -132,6 +133,48 @@ function largestAvailableWindow(
   return largest;
 }
 
+export interface AttachedFileSize {
+  filename: string;
+  /** Characters of the file's text as sent to the model. */
+  chars: number;
+  tokens: number;
+}
+
+const ATTACHED_FILE_HEADER = /^\s*\[File: ([^\]\n]{1,300})\]\n/;
+
+/**
+ * The largest attached file in the prompt, from the "[File: name]" text
+ * parts convert.ts builds for documents and text files (current message and
+ * history). Null when no file text is in the prompt.
+ */
+export function largestAttachedFile(
+  messages: readonly ModelMessage[],
+  estimateTokens: (text: string) => number,
+): AttachedFileSize | null {
+  let largest: { filename: string; text: string } | null = null;
+  for (const message of messages) {
+    if (message.role !== "user" || typeof message.content === "string") {
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type !== "text") {
+        continue;
+      }
+      const filename = ATTACHED_FILE_HEADER.exec(part.text)?.[1];
+      if (filename && (!largest || part.text.length > largest.text.length)) {
+        largest = { filename, text: part.text };
+      }
+    }
+  }
+  return largest
+    ? {
+        filename: largest.filename,
+        chars: largest.text.length,
+        tokens: estimateTokens(largest.text),
+      }
+    : null;
+}
+
 export interface ContextRefusal {
   /** Stable cause id for streamError.cause and the logs. */
   causeKey: ContextRefusalCause;
@@ -174,6 +217,8 @@ export function buildContextRefusal(params: {
   reservedOutputTokens: number;
   current: Pick<ChatModelOption, "id" | "name" | "content" | "contextWindow">;
   hasAttachments: boolean;
+  /** The largest attached file's extracted text (largestAttachedFile). */
+  largestFile?: AttachedFileSize | null;
   user: JwtPayloadType;
   availability: AgentEnvAvailability;
   locale: CountryLanguage;
@@ -182,6 +227,19 @@ export function buildContextRefusal(params: {
   const { t } = scopedTranslation.scopedT(locale);
   const neededTokens = promptTokens + params.reservedOutputTokens;
   const needed = formatContextWindow(neededTokens, locale);
+  // One file alone overflows the window: name it and its size, so the user
+  // knows what to cut (prod LjNDZgbvjc7H0XVW 12-19: a workbook extracted to
+  // 8.5M characters, about 8.4M tokens).
+  const file =
+    params.largestFile &&
+    params.largestFile.tokens + params.reservedOutputTokens >
+      current.contextWindow
+      ? {
+          file: params.largestFile.filename,
+          fileTokens: formatContextWindow(params.largestFile.tokens, locale),
+          fileChars: formatContextWindow(params.largestFile.chars, locale),
+        }
+      : null;
   const suggestions = findLargerContextModels({
     promptTokens,
     current,
@@ -193,26 +251,24 @@ export function buildContextRefusal(params: {
     const models = new Intl.ListFormat(getLanguageFromLocale(locale), {
       type: "disjunction",
     }).format(suggestions.map((option) => option.name));
+    const window = formatContextWindow(current.contextWindow, locale);
     return {
       causeKey: CONTEXT_REFUSAL_CAUSES.switchModel,
-      message: t("switchModel", {
-        needed,
-        model: current.name,
-        window: formatContextWindow(current.contextWindow, locale),
-        models,
-      }),
+      message: file
+        ? t("switchModelFile", { ...file, model: current.name, window, models })
+        : t("switchModel", { needed, model: current.name, window, models }),
       suggestedModelIds: suggestions.map((option) => option.id),
       neededTokens,
       largestWindow,
     };
   }
-  const key = params.hasAttachments ? "removeAttachment" : "splitText";
+  const key = params.hasAttachments || file ? "removeAttachment" : "splitText";
+  const maxWindow = formatContextWindow(largestWindow, locale);
   return {
     causeKey: CONTEXT_REFUSAL_CAUSES[key],
-    message: t(key, {
-      needed,
-      maxWindow: formatContextWindow(largestWindow, locale),
-    }),
+    message: file
+      ? t("removeAttachmentFile", { ...file, maxWindow })
+      : t(key, { needed, maxWindow }),
     suggestedModelIds: [],
     neededTokens,
     largestWindow,

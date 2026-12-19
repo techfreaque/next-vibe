@@ -19,6 +19,7 @@ import {
   CONTEXT_REFUSAL_NO_FIT_REPORT,
   contextRefusalLogEntry,
   findLargerContextModels,
+  largestAttachedFile,
 } from "./context-refusal";
 import {
   promptFitsContextWindow,
@@ -182,6 +183,89 @@ describe("buildContextRefusal", () => {
     });
     expect(refusal.causeKey).toBe(CONTEXT_REFUSAL_CAUSES.removeAttachment);
     expect(refusal.message).toContain("załącznik");
+  });
+});
+
+describe("refusals naming the oversized file", () => {
+  const sheet = {
+    filename: "inventory.xlsx",
+    chars: 8_529_054,
+    tokens: 8_398_092,
+  };
+
+  it("names the file, its size and the largest window when no model fits", () => {
+    // Prod LjNDZgbvjc7H0XVW 12-19: a workbook extracted to 8.5M characters.
+    const refusal = buildContextRefusal({
+      promptTokens: 8_409_107,
+      reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+      current: uncensoredLm,
+      hasAttachments: true,
+      largestFile: sheet,
+      user: guest,
+      availability: allProviders,
+      locale: "en-GLOBAL",
+    });
+    expect(refusal.causeKey).toBe(CONTEXT_REFUSAL_CAUSES.removeAttachment);
+    expect(refusal.suggestedModelIds).toEqual([]);
+    expect(refusal.message).toContain("inventory.xlsx");
+    expect(refusal.message).toContain("8.4M tokens");
+    expect(refusal.message).toContain("8.53M characters");
+    expect(refusal.message).toContain("not charged");
+    expect(refusal.message).not.toContain("{{");
+  });
+
+  it("names the file and the models that can read it when one fits", () => {
+    const refusal = buildContextRefusal({
+      promptTokens: PROMPT_TOKENS,
+      reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+      current: uncensoredLm,
+      hasAttachments: true,
+      largestFile: { filename: "notes.pdf", chars: 300_000, tokens: PROMPT_TOKENS },
+      user: guest,
+      availability: allProviders,
+      locale: "de-DE",
+    });
+    expect(refusal.causeKey).toBe(CONTEXT_REFUSAL_CAUSES.switchModel);
+    expect(refusal.suggestedModelIds.length).toBeGreaterThan(0);
+    expect(refusal.message).toContain("Allein notes.pdf");
+    expect(refusal.message).toContain(uncensoredLm.name);
+    expect(refusal.message).not.toContain("{{");
+  });
+
+  it("keeps the general message when the file alone fits the window", () => {
+    const refusal = buildContextRefusal({
+      promptTokens: PROMPT_TOKENS,
+      reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+      current: uncensoredLm,
+      hasAttachments: true,
+      largestFile: { filename: "small.txt", chars: 400, tokens: 100 },
+      user: guest,
+      availability: allProviders,
+      locale: "en-GLOBAL",
+    });
+    expect(refusal.message).not.toContain("small.txt");
+  });
+
+  it("finds the largest attached file across the history", () => {
+    const file = largestAttachedFile(
+      [
+        { role: "user", content: [{ type: "text", text: "\n\n[File: a.csv]\nx,y\n[End of file]" }] },
+        { role: "assistant", content: "ok" },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "summarise" },
+            { type: "text", text: `\n\n[File: big.xlsx]\n${"1,2\n".repeat(500)}[End of file]` },
+            { type: "text", text: "\n\n[File: broken.pdf — attached, but its text could not be extracted (application/pdf). Tell the user the file could not be read.]" },
+          ],
+        },
+      ],
+      (text) => Math.ceil(text.length / 4),
+    );
+    expect(file?.filename).toBe("big.xlsx");
+    expect(file?.chars).toBeGreaterThan(2_000);
+    expect(file?.tokens).toBe(Math.ceil((file?.chars ?? 0) / 4));
+    expect(largestAttachedFile([{ role: "user", content: "hi" }], () => 1)).toBeNull();
   });
 });
 

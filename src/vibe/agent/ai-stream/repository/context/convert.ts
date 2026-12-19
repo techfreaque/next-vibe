@@ -50,10 +50,7 @@ import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import {
-  extractDocumentText,
-  isDocumentMimeType,
-} from "../handlers/attachments";
+import { isDocumentMimeType } from "../handlers/attachments";
 import {
   decodeAttachmentText,
   stripPromptUnsafeControls,
@@ -68,6 +65,7 @@ import {
   cachedAttachmentDescription,
   formatBridgedAttachmentText,
 } from "./bridged-attachment";
+import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { buildToolResultOutput } from "./tool-output";
@@ -621,7 +619,7 @@ export async function toAiSdkMessage(
               // Documents (PDF, DOCX, XLSX): Extract text content
               try {
                 const docBuffer = Buffer.from(base64Data, "base64");
-                const extracted = await extractDocumentText(
+                const extracted = await extractDocumentTextCached(
                   docBuffer,
                   attachment.mimeType,
                   logger,
