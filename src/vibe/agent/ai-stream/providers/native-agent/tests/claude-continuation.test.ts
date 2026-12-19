@@ -12,7 +12,8 @@ import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
 import { NO_SKILL_ID } from "../../../../skills/constants";
-import { createNativeTestAdmin, isolateNativeIndexing } from "./replay-user";
+import { createNativeTestAdmin, isolateNativeIndexing,
+  isolateNativeQuota } from "./replay-user";
 import { ChatModelId } from "../../../models";
 import { AiStreamRepository } from "../../../repository";
 import { scopedTranslation } from "../../../stream/i18n";
@@ -23,6 +24,7 @@ import { nativeAgentSessions } from "../db";
 import { nativeReplayPrefix, type NativeReplayName } from "./replay-samples";
 
 isolateNativeIndexing();
+isolateNativeQuota();
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);

@@ -12,6 +12,7 @@ import type {
   NativeTurnStatus,
 } from "../../../../coding-agent/runtime/native-events";
 import { AgentError } from "../../../../coding-agent/types";
+import { buildClaudeProcessEnv } from "../options/claude";
 import { claudeNativeArgs } from "./claude-args";
 import type { NativeLaunch, SupervisedNativeRunner } from "./protocol";
 
@@ -71,16 +72,12 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
       ],
       {
         cwd: launch.workspace,
+        // The one allowlist every Claude subprocess uses (XDG/TMP dirs, the
+        // gateway timeout, test hooks only under NODE_ENV=test).
         env: {
-          HOME: process.env.HOME,
-          PATH: process.env.PATH,
-          USERPROFILE: process.env.USERPROFILE,
-          CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
-          TERM: process.env.TERM,
-          LANG: process.env.LANG,
-          NODE_ENV: process.env.NODE_ENV,
-          ...(launch.gateway ? { MCP_TOOL_TIMEOUT: "2147483647" } : {}),
+          ...buildClaudeProcessEnv({ gatewayActive: launch.gateway }),
           ...CODING_AGENT_CHILD_ENV,
+          NODE_ENV: process.env.NODE_ENV,
         },
         stdio: ["pipe", "pipe", "ignore"],
       },

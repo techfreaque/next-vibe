@@ -92,10 +92,12 @@ import {
 } from "./gateway-remote.fixture";
 import {
   readGatewayWallet,
+  readOwnerUsage,
   syntheticFetchResult,
   syntheticFetchUrl,
 } from "./gateway-wallet.fixture";
-import { isolateNativeIndexing } from "./replay-user";
+import { isolateNativeIndexing,
+  isolateNativeQuota } from "./replay-user";
 
 const rootFolderId = DefaultFolderId.PRIVATE;
 const model = ChatModelId.NATIVE_AGY_NEON;
@@ -144,6 +146,7 @@ const replayParts = spyOn(partsFixture, "withPartsFixture").mockImplementation(
   (_context, _model, produce) => produce(),
 );
 isolateNativeIndexing();
+isolateNativeQuota();
 const traceEntry = z
   .object({ event: z.string() })
   .and(z.record(z.string(), z.json()));
@@ -1069,26 +1072,27 @@ for (const remote of [false, true]) {
         await wire.drain();
         const after = await readGatewayWallet(run.user);
         const peerAfter = (await peer?.read())?.wallet;
+        const ownerUsage = await readOwnerUsage(run.user);
         const modelConfig = getChatModelById(model);
-        const modelCost = listedCostToCredits(
-          calculateTokenCostUsd(modelConfig, 10, 15),
-          modelConfig.apiProvider,
-        );
         const toolCost = FEATURE_COSTS.FETCH_URL_CONTENT;
         const toolDebit = expect.objectContaining({
           feature: FETCH_URL_ALIAS,
           amount: expect.closeTo(-toolCost, 6),
         });
-        expect(after.usage).toHaveLength(remote ? 1 : 2);
-        expect(
-          after.usage.find((row) => row.model === model)?.amount,
-        ).toBeCloseTo(-modelCost, 6);
+        // The local caller is an admin: metered at list value, never
+        // debited (db68852807). The paid tool run on the peer is billed to
+        // the caller's wallet there.
+        expect(after.usage).toEqual([]);
         expect(after.reserved).toBe(0);
         expect(after.holderCount).toBe(0);
-        expect(after.spendable).toBeCloseTo(
-          before.spendable - modelCost - (remote ? 0 : toolCost),
-          6,
+        expect(after.spendable).toBeCloseTo(before.spendable, 6);
+        expect(
+          ownerUsage.find((row) => row.model === model)?.listValueUsd,
+        ).toBeCloseTo(calculateTokenCostUsd(modelConfig, 10, 15), 9);
+        const ownerToolRows = ownerUsage.filter(
+          (row) => row.feature === FETCH_URL_ALIAS,
         );
+        expect(ownerToolRows).toHaveLength(remote ? 0 : 1);
         if (remote) {
           expect(fetch).not.toHaveBeenCalled();
           expect(peerBefore?.reserved).toBe(0);
@@ -1107,7 +1111,7 @@ for (const remote of [false, true]) {
           );
         } else {
           expect(fetch).toHaveBeenCalledTimes(1);
-          expect(after.usage).toContainEqual(toolDebit);
+          expect(ownerToolRows[0]?.listValueUsd).toBeGreaterThan(0);
           expect(wire.deliveries).toEqual([]);
         }
         expect(wire.failures).toEqual([]);
@@ -1255,7 +1259,8 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         );
       }
       if (!live) {
-        expect((await readGatewayWallet(user)).reserved).toBeGreaterThan(0);
+        // A local admin is metered, never held or debited (db68852807).
+        expect((await readGatewayWallet(user)).reserved).toBe(0);
         expect((await trace(threadId)).map(({ event }) => event)).toEqual([
           "boot",
         ]);
@@ -1357,10 +1362,6 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
       }
       const eventNames = (await trace(threadId)).map(({ event }) => event);
       expect(eventNames).toEqual(["boot", "cancel", "cancel-usage"]);
-      const cost = listedCostToCredits(
-        calculateTokenCostUsd(modelConfig, 32_000, 131, 20_000),
-        modelConfig.apiProvider,
-      );
       expect(messages.some(({ role }) => role === ChatMessageRole.ERROR)).toBe(
         false,
       );
@@ -1368,16 +1369,25 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         promptTokens: 32_000,
         completionTokens: 131,
         cachedInputTokens: 20_000,
-        creditCost: Math.round(cost * 100) / 100,
+        // Metered owner turns cost the owner no credits.
+        creditCost: 0,
         finishReason: "stop",
       });
       const after = await readGatewayWallet(user);
-      expect(after.usage).toEqual([
-        expect.objectContaining({ amount: expect.closeTo(-cost, 6), model }),
-      ]);
+      expect(after.usage).toEqual([]);
       expect(after.holderCount).toBe(0);
       expect(after.reserved).toBe(0);
-      expect(after.spendable).toBeCloseTo(before.spendable - cost, 6);
+      expect(after.spendable).toBeCloseTo(before.spendable, 6);
+      // The usage reported after the cancel is metered on the retained reply.
+      expect(await readOwnerUsage(user)).toEqual([
+        expect.objectContaining({
+          model,
+          listValueUsd: expect.closeTo(
+            calculateTokenCostUsd(modelConfig, 32_000, 131, 20_000),
+            9,
+          ),
+        }),
+      ]);
     } finally {
       try {
         await stopCapture?.();

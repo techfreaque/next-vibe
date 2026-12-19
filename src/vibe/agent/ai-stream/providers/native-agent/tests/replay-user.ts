@@ -8,6 +8,7 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
+import * as quotaReaders from "../../../../coding-agent/usage/repository";
 import * as cortexIndex from "../../../../cortex/embeddings/auto-embed";
 import * as messageIndex from "../../../../cortex/embeddings/message-embed";
 import { pinBalance } from "../../../stream/tests/helpers/balance";
@@ -28,6 +29,45 @@ export function isolateNativeIndexing(): void {
     node.mockRestore();
     message.mockRestore();
     assistant.mockRestore();
+  });
+}
+
+async function quietQuota(
+  provider: Parameters<typeof quotaReaders.readSavedQuota>[0],
+): ReturnType<typeof quotaReaders.readSavedQuota> {
+  const nowMs = Date.now();
+  return {
+    provider,
+    capturedAt: new Date(nowMs).toISOString(),
+    snapshotAgeHours: 0,
+    stale: false,
+    weekly: {
+      usedPercent: 0,
+      resetsAt: new Date(nowMs + 6 * 24 * 3_600_000).toISOString(),
+      targetPercent: 14.29,
+    },
+    fiveHour: null,
+    probeError: null,
+  };
+}
+
+/**
+ * Native admission reads the host's subscription quota (claude-code, codex,
+ * agy) and paces autonomous runs against it. Tests must not depend on this
+ * machine's live quota: 2026-12-19 the native turns failed with
+ * payment_required because the local Claude week stood at 70% used against a
+ * 22% pace target. Every quota read answers with an empty, current window.
+ */
+export function isolateNativeQuota(): void {
+  const saved = spyOn(quotaReaders, "readSavedQuota").mockImplementation(
+    quietQuota,
+  );
+  const current = spyOn(quotaReaders, "readCurrentQuota").mockImplementation(
+    (provider) => quietQuota(provider),
+  );
+  afterAll(() => {
+    saved.mockRestore();
+    current.mockRestore();
   });
 }
 

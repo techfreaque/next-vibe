@@ -13,6 +13,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import fetchUrl from "../../../../fetch-url-content/definition";
 import type { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
+import { agentUsageLedger } from "../../../../usage-meter/db";
 import { ChatModelId } from "../../../models";
 
 export const syntheticFetchUrl = "https://example.com/vibe-native-fixture";
@@ -75,4 +76,26 @@ export async function readGatewayWallet(
     holderCount: pool.data.activeHolderCount ?? 0,
     usage,
   };
+}
+
+/**
+ * The local owner's metered usage (agent_usage_ledger). Since db68852807 a
+ * local admin is metered, never debited: the model and the tool calls land
+ * here with their list value while the wallet stays untouched.
+ */
+export async function readOwnerUsage(user: JwtPrivatePayloadType): Promise<
+  Array<{
+    feature: string;
+    model: string | null;
+    listValueUsd: number | null;
+  }>
+> {
+  return await db
+    .select({
+      feature: agentUsageLedger.feature,
+      model: agentUsageLedger.modelId,
+      listValueUsd: agentUsageLedger.listValueUsd,
+    })
+    .from(agentUsageLedger)
+    .where(eq(agentUsageLedger.actorId, user.id));
 }

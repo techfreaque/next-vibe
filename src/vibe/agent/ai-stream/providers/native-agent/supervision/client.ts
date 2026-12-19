@@ -61,6 +61,14 @@ function workerEnv(): NodeJS.ProcessEnv {
     NODE_ENV: process.env.NODE_ENV,
     PCV_CODEX_BIN: env.PCV_CODEX_BIN,
     PCV_AGY_BIN: env.PCV_AGY_BIN,
+    // The worker builds the CLI's env with buildClaudeProcessEnv, which keeps
+    // the fake-CLI hooks only under NODE_ENV=test; they must reach it.
+    ...(process.env.NODE_ENV === "test"
+      ? {
+          FAKE_CLAUDE_ARGS_OUT: process.env["FAKE_CLAUDE_ARGS_OUT"],
+          FAKE_CLAUDE_RECORD_SESSION: process.env["FAKE_CLAUDE_RECORD_SESSION"],
+        }
+      : {}),
   };
 }
 

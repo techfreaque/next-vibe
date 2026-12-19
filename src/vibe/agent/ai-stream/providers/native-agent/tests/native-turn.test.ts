@@ -25,9 +25,11 @@ import { scopedTranslation } from "../../../stream/i18n";
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
 import { nativeReplayPrefix } from "./replay-samples";
-import { createNativeTestAdmin, isolateNativeIndexing } from "./replay-user";
+import { createNativeTestAdmin, isolateNativeIndexing,
+  isolateNativeQuota } from "./replay-user";
 
 isolateNativeIndexing();
+isolateNativeQuota();
 
 const PREFIX = "native-claude-turn";
 
