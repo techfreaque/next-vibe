@@ -1,13 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Wylogowanie Użytkownika",
+  title: "Wylogowanie użytkownika",
   titleShort: "Wyloguj",
   description: "Wylogowuje bieżącego użytkownika i unieważnia jego sesję",
-  category: "Zarządzanie Użytkownikami",
+  category: "Zarządzanie użytkownikami",
   tag: "wylogowanie",
   logoutButton: "Wyloguj",
-  loggingOut: "Wylogowywanie...",
+  loggingOut: "Wylogowywanie…",
   retry: {
     title: "Nie udało się wylogować",
     description:
@@ -15,67 +15,67 @@ export const translations: typeof enTranslations = {
     action: "Spróbuj ponownie",
   },
   response: {
-    title: "Odpowiedź Wylogowania",
-    description: "Odpowiedź wskazująca pomyślne wylogowanie",
-    success: "Sukces",
+    title: "Wynik wylogowania",
+    description: "Potwierdza zakończenie sesji",
+    success: "Gotowe",
     message: "Wiadomość",
-    sessionsCleaned: "Sesje wyczyszczone",
+    sessionsCleaned: "Zakończone sesje",
     nextSteps: "Zalecane kolejne kroki po wylogowaniu",
   },
   errors: {
     validation: {
-      title: "Błąd Walidacji",
+      title: "Nieprawidłowe dane",
       description: "Żądanie wylogowania zawiera nieprawidłowe dane",
     },
     unauthorized: {
-      title: "Brak Autoryzacji",
+      title: "Nie jesteś zalogowany",
       description: "Musisz być zalogowany, aby się wylogować",
     },
     internal: {
-      title: "Wewnętrzny Błąd Serwera",
+      title: "Wewnętrzny błąd serwera",
       description: "Wystąpił błąd wewnętrzny podczas wylogowywania",
       detail: "Wylogowanie nie powiodło się: {{error}} (użytkownik {{userId}})",
     },
     unknown: {
-      title: "Nieznany Błąd",
+      title: "Nieznany błąd",
       description: "Wystąpił nieoczekiwany błąd podczas wylogowywania",
     },
     session_deletion_failed: {
-      title: "Usuwanie Sesji Nie Powiodło Się",
+      title: "Nie udało się usunąć sesji",
       description: "Nie udało się usunąć sesji użytkownika",
     },
     conflict: {
-      title: "Konflikt Wylogowania",
+      title: "Konflikt podczas wylogowania",
       description: "Wystąpił konflikt podczas wylogowywania",
     },
     forbidden: {
-      title: "Zabronione",
-      description: "Akcja wylogowania jest zabroniona",
+      title: "Brak dostępu",
+      description: "Nie masz uprawnień, by zakończyć tę sesję",
     },
     network_error: {
-      title: "Błąd Sieci",
+      title: "Błąd połączenia",
       description: "Błąd sieci podczas wylogowywania",
     },
     not_found: {
-      title: "Nie Znaleziono",
-      description: "Sesja nie została znaleziona",
+      title: "Nie znaleziono sesji",
+      description: "Brak aktywnej sesji do zakończenia",
     },
     server_error: {
-      title: "Błąd Serwera",
+      title: "Błąd serwera",
       description: "Wewnętrzny błąd serwera podczas wylogowywania",
     },
     unsaved_changes: {
-      title: "Niezapisane Zmiany",
-      description: "Istnieją niezapisane zmiany",
+      title: "Niezapisane zmiany",
+      description: "Masz niezapisane zmiany",
     },
     invalid_user: {
-      title: "Nieprawidłowy Użytkownik",
+      title: "Nieprawidłowy użytkownik",
       description: "Użytkownik jest nieprawidłowy lub nie istnieje",
     },
   },
   success: {
-    title: "Wylogowanie Pomyślne",
-    description: "Zostałeś pomyślnie wylogowany",
+    title: "Wylogowano",
+    description: "Wylogowałeś się",
     message: "Użytkownik został pomyślnie wylogowany",
   },
 };

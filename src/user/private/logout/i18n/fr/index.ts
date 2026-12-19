@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Gestion des utilisateurs",
   tag: "déconnexion",
   logoutButton: "Se déconnecter",
-  loggingOut: "Déconnexion...",
+  loggingOut: "Déconnexion…",
   retry: {
     title: "Déconnexion impossible",
     description:
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Accès interdit",
-      description: "La déconnexion n'est pas autorisée",
+      description: "Vous n'avez pas le droit de fermer cette session",
     },
     network_error: {
       title: "Erreur réseau",

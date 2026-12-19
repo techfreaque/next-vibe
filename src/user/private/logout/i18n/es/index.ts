@@ -1,11 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "User Logout",
+  title: "Cerrar sesión",
   titleShort: "Cerrar sesión",
-  description: "Lograr que el usuario actual e invalide su sesión",
+  description: "Cierra la sesión del usuario actual y la invalida",
   category: "Gestión de usuarios",
-  tag: "logout",
+  tag: "cerrar sesión",
   logoutButton: "Cerrar sesión",
   loggingOut: "Cerrando sesión…",
   retry: {
@@ -15,67 +15,67 @@ export const translations: typeof enTranslations = {
     action: "Reintentar",
   },
   response: {
-    title: "Respuesta de la sesión",
-    description: "Response indicating successful logout",
-    success: "Operación completada",
+    title: "Resultado del cierre de sesión",
+    description: "Confirma que la sesión se cerró",
+    success: "Completado",
     message: "Mensaje",
-    sessionsCleaned: "Sesiones limpiadas",
-    nextSteps: "Próximos pasos recomendados después del logout",
+    sessionsCleaned: "Sesiones cerradas",
+    nextSteps: "Qué hacer después de cerrar sesión",
   },
   errors: {
     validation: {
-      title: "Error de validación",
-      description: "La solicitud del logotipo contiene datos inválidos",
+      title: "Datos no válidos",
+      description: "La solicitud para cerrar sesión contiene datos no válidos",
     },
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Debe estar conectado a la página web",
+      title: "No has iniciado sesión",
+      description: "Para cerrar sesión, primero tienes que iniciarla",
     },
     internal: {
-      title: "Error de servidor interno",
-      description: "Se produjo un error interno mientras se registra",
-      detail: "Falló la sesión: {{error}} (user {{userId}})",
+      title: "Error interno del servidor",
+      description: "Algo falló en el servidor al cerrar la sesión",
+      detail: "No se pudo cerrar la sesión: {{error}} (usuario {{userId}})",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Un error inesperado ocurrió durante el logout",
+      description: "Algo salió mal al cerrar la sesión",
     },
     session_deletion_failed: {
-      title: "Eliminación de la sesión fracasada",
-      description: "No se ha eliminado la sesión de usuario",
+      title: "No se pudo eliminar la sesión",
+      description: "La sesión del usuario no se pudo eliminar",
     },
     conflict: {
-      title: "Conflicto de fugas",
-      description: "Un conflicto ocurrió durante el logout",
+      title: "Conflicto al cerrar sesión",
+      description: "Otra operación chocó con el cierre de sesión",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "La acción de registro está prohibida",
+      description: "No tienes permiso para cerrar esta sesión",
     },
     network_error: {
-      title: "Error de red",
-      description: "Error de red durante el logout",
+      title: "Error de conexión",
+      description: "Se perdió la conexión al cerrar la sesión",
     },
     not_found: {
-      title: "No encontrado",
-      description: "Período de sesiones no encontrado",
+      title: "Sesión no encontrada",
+      description: "No existe ninguna sesión activa que cerrar",
     },
     server_error: {
       title: "Error del servidor",
-      description: "Error del servidor interno durante el logout",
+      description: "El servidor falló al cerrar la sesión",
     },
     unsaved_changes: {
       title: "Cambios sin guardar",
-      description: "Hay cambios sin salvar",
+      description: "Tienes cambios sin guardar",
     },
     invalid_user: {
-      title: "Usuario inválido",
+      title: "Usuario no válido",
       description: "El usuario no es válido o no existe",
     },
   },
   success: {
-    title: "Logout Successfulful",
-    description: "Usted ha sido identificado con éxito",
-    message: "Usuario conectado con éxito",
+    title: "Sesión cerrada",
+    description: "Has cerrado sesión correctamente",
+    message: "La sesión del usuario se cerró correctamente",
   },
 };

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   titleShort: "Odhlásiť sa",
   description: "Odhlási aktuálneho používateľa a zneplatní jeho reláciu",
   category: "Správa používateľov",
-  tag: "logout",
+  tag: "odhlásenie",
   logoutButton: "Odhlásiť sa",
   loggingOut: "Odhlasuje sa…",
   retry: {
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   response: {
     title: "Výsledok odhlásenia",
     description: "Odpoveď potvrdzujúca úspešné odhlásenie",
-    success: "Úspech",
+    success: "Hotovo",
     message: "Správa",
     sessionsCleaned: "Ukončené relácie",
     nextSteps: "Odporúčané ďalšie kroky po odhlásení",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Prístup zamietnutý",
-      description: "Odhlásenie nie je povolené",
+      description: "Nemáš oprávnenie ukončiť túto reláciu",
     },
     network_error: {
       title: "Chyba siete",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     unsaved_changes: {
       title: "Neuložené zmeny",
-      description: "Máte neuložené zmeny",
+      description: "Máš neuložené zmeny",
     },
     invalid_user: {
       title: "Neplatný používateľ",

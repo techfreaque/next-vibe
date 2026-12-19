@@ -5,12 +5,13 @@ export const translations: typeof enTranslations = {
   titleShort: "Keluar",
   description: "Keluarkan pengguna dan akhiri sesi aktifnya",
   category: "Pengelolaan pengguna",
-  tag: "logout",
+  tag: "keluar",
   logoutButton: "Keluar",
   loggingOut: "Sedang keluar…",
   retry: {
     title: "Gagal keluar dari akun",
-    description: "Kamu masih masuk. Kami coba lagi begitu koneksimu kembali.",
+    description:
+      "Anda masih masuk. Kami akan mencoba lagi begitu koneksi Anda kembali.",
     action: "Coba lagi",
   },
   response: {
@@ -49,7 +50,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Akses ditolak",
-      description: "Anda tidak diizinkan keluar",
+      description: "Anda tidak berhak mengakhiri sesi ini",
     },
     network_error: {
       title: "Kesalahan jaringan",

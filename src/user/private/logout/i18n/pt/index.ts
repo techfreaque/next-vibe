@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   category: "Gerenciamento de usuários",
   tag: "sair",
   logoutButton: "Sair",
-  loggingOut: "Saindo...",
+  loggingOut: "Saindo…",
   retry: {
     title: "Não foi possível sair",
     description:
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Acesso negado",
-      description: "Você não tem permissão para sair",
+      description: "Você não tem permissão para encerrar esta sessão",
     },
     network_error: {
       title: "Erro de rede",

@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   category: "यूज़र मैनेजमेंट",
   tag: "logout",
   logoutButton: "लॉग आउट",
-  loggingOut: "लॉग आउट हो रहा है...",
+  loggingOut: "लॉग आउट हो रहा है…",
   retry: {
     title: "आपको लॉग आउट नहीं कर पाए",
     description: "आप अभी भी साइन इन हैं। इंटरनेट वापस आते ही हम फिर से कोशिश करेंगे।",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "प्रतिबंधित",
-      description: "लॉगआउट की अनुमति नहीं है",
+      description: "आपको यह सेशन बंद करने की अनुमति नहीं है",
     },
     network_error: {
       title: "नेटवर्क एरर",

@@ -1,12 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Logout utente",
+  title: "Esci dall'account",
   titleShort: "Esci",
-  description:
-    "Esegui il login dell'utente corrente e invalida la loro sessione",
-  category: "Gestione utente",
-  tag: "logout",
+  description: "Disconnette l'utente corrente e invalida la sua sessione",
+  category: "Gestione utenti",
+  tag: "esci",
   logoutButton: "Esci",
   loggingOut: "Disconnessione in corso…",
   retry: {
@@ -15,58 +14,59 @@ export const translations: typeof enTranslations = {
     action: "Riprova",
   },
   response: {
-    title: "Risposta di logout",
-    description: "Risposta che indica logout di successo",
-    success: "Operazione riuscita",
+    title: "Esito della disconnessione",
+    description: "Conferma che la sessione è stata chiusa",
+    success: "Completato",
     message: "Messaggio",
-    sessionsCleaned: "Sessioni Pulite",
-    nextSteps: "Consigliato i prossimi passi dopo la logout",
+    sessionsCleaned: "Sessioni chiuse",
+    nextSteps: "Cosa fare dopo essere usciti",
   },
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "La richiesta logout contiene dati non validi",
+      title: "Dati non validi",
+      description: "La richiesta di disconnessione contiene dati non validi",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Devi essere connesso a logout",
+      title: "Non hai effettuato l'accesso",
+      description: "Per uscire devi prima aver effettuato l'accesso",
     },
     internal: {
-      title: "Errore del server interno",
-      description: "Si è verificato un errore interno durante l'esecuzione",
-      detail: "Logout non riuscito: {{error}} (utente {{userId}})",
+      title: "Errore interno del server",
+      description: "Il server ha avuto un problema durante la disconnessione",
+      detail: "Disconnessione non riuscita: {{error}} (utente {{userId}})",
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Un errore inaspettato si è verificato durante la logout",
+      description: "Qualcosa è andato storto durante la disconnessione",
     },
     session_deletion_failed: {
-      title: "Cancellazione della sessione",
-      description: "Non è stato possibile eliminare la sessione utente",
+      title: "Impossibile eliminare la sessione",
+      description: "Non è stato possibile eliminare la sessione dell'utente",
     },
     conflict: {
-      title: "Conflitto di logout",
-      description: "Un conflitto si è verificato durante la logout",
+      title: "Conflitto durante la disconnessione",
+      description:
+        "Un'altra operazione è entrata in conflitto con la disconnessione",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "L'azione di logout è vietata",
+      description: "Non hai i permessi per chiudere questa sessione",
     },
     network_error: {
-      title: "Errore di rete",
-      description: "Errore di rete durante il logout",
+      title: "Errore di connessione",
+      description: "La connessione si è interrotta durante la disconnessione",
     },
     not_found: {
-      title: "Non trovato",
-      description: "Sessione non trovata",
+      title: "Sessione non trovata",
+      description: "Non c'è nessuna sessione attiva da chiudere",
     },
     server_error: {
       title: "Errore del server",
-      description: "Errore del server interno durante il logout",
+      description: "Il server non è riuscito a chiudere la sessione",
     },
     unsaved_changes: {
       title: "Modifiche non salvate",
-      description: "Ci sono cambiamenti non rilevati",
+      description: "Hai modifiche non salvate",
     },
     invalid_user: {
       title: "Utente non valido",
@@ -74,8 +74,8 @@ export const translations: typeof enTranslations = {
     },
   },
   success: {
-    title: "Logout Successivo",
-    description: "Sei stato registrato con successo",
-    message: "L'utente ha effettuato l'accesso con successo",
+    title: "Disconnessione riuscita",
+    description: "Sei uscito dal tuo account",
+    message: "L'utente è stato disconnesso",
   },
 };

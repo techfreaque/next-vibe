@@ -1,14 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Benutzer Abmelden",
+  title: "Abmelden",
   titleShort: "Abmelden",
   description:
     "Meldet den aktuellen Benutzer ab und macht seine Sitzung ungültig",
   category: "Benutzerverwaltung",
   tag: "abmelden",
   logoutButton: "Abmelden",
-  loggingOut: "Abmelden...",
+  loggingOut: "Wird abgemeldet…",
   retry: {
     title: "Abmelden fehlgeschlagen",
     description:
@@ -16,12 +16,12 @@ export const translations: typeof enTranslations = {
     action: "Erneut versuchen",
   },
   response: {
-    title: "Abmelde-Antwort",
-    description: "Antwort, die eine erfolgreiche Abmeldung anzeigt",
-    success: "Erfolg",
+    title: "Ergebnis der Abmeldung",
+    description: "Bestätigt, dass die Sitzung beendet wurde",
+    success: "Erledigt",
     message: "Nachricht",
-    sessionsCleaned: "Sitzungen bereinigt",
-    nextSteps: "Empfohlene nächste Schritte nach der Abmeldung",
+    sessionsCleaned: "Beendete Sitzungen",
+    nextSteps: "Nächste Schritte nach der Abmeldung",
   },
   errors: {
     validation: {
@@ -29,37 +29,37 @@ export const translations: typeof enTranslations = {
       description: "Die Abmelde-Anfrage enthält ungültige Daten",
     },
     unauthorized: {
-      title: "Nicht autorisiert",
+      title: "Nicht angemeldet",
       description: "Sie müssen angemeldet sein, um sich abzumelden",
     },
     internal: {
       title: "Interner Serverfehler",
-      description: "Ein interner Fehler ist beim Abmelden aufgetreten",
+      description: "Beim Abmelden ist auf dem Server ein Fehler aufgetreten",
       detail: "Abmeldung fehlgeschlagen: {{error}} (Benutzer {{userId}})",
     },
     unknown: {
       title: "Unbekannter Fehler",
-      description: "Ein unerwarteter Fehler ist beim Abmelden aufgetreten",
+      description: "Beim Abmelden ist etwas schiefgegangen",
     },
     session_deletion_failed: {
-      title: "Sitzungslöschung fehlgeschlagen",
-      description: "Löschen der Benutzersitzung fehlgeschlagen",
+      title: "Sitzung konnte nicht gelöscht werden",
+      description: "Die Sitzung des Benutzers konnte nicht gelöscht werden",
     },
     conflict: {
       title: "Abmeldungskonflikt",
-      description: "Ein Konflikt ist beim Abmelden aufgetreten",
+      description: "Ein anderer Vorgang hat die Abmeldung blockiert",
     },
     forbidden: {
-      title: "Verboten",
-      description: "Abmeldungsaktion ist verboten",
+      title: "Zugriff verweigert",
+      description: "Sie dürfen diese Sitzung nicht beenden",
     },
     network_error: {
       title: "Netzwerkfehler",
-      description: "Netzwerkfehler beim Abmelden",
+      description: "Die Verbindung ist beim Abmelden abgebrochen",
     },
     not_found: {
-      title: "Nicht gefunden",
-      description: "Sitzung nicht gefunden",
+      title: "Sitzung nicht gefunden",
+      description: "Es gibt keine aktive Sitzung zum Beenden",
     },
     server_error: {
       title: "Serverfehler",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     },
     unsaved_changes: {
       title: "Ungespeicherte Änderungen",
-      description: "Es gibt ungespeicherte Änderungen",
+      description: "Sie haben ungespeicherte Änderungen",
     },
     invalid_user: {
       title: "Ungültiger Benutzer",
@@ -75,8 +75,8 @@ export const translations: typeof enTranslations = {
     },
   },
   success: {
-    title: "Abmeldung erfolgreich",
+    title: "Abgemeldet",
     description: "Sie wurden erfolgreich abgemeldet",
-    message: "Benutzer erfolgreich abgemeldet",
+    message: "Der Benutzer wurde abgemeldet",
   },
 };
