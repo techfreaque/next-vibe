@@ -2487,6 +2487,13 @@
       "when": 1797674745726,
       "tag": "20261219100545_api_unlock_wait_override_person_review",
       "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1797682159329,
+      "tag": "20261219120919_studio_generation_recovery",
+      "breakpoints": true
     }
   ]
 }

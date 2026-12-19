@@ -42,6 +42,14 @@ export const studioGenerations = pgTable(
      * by this id instead of reporting a failed generation.
      */
     clientRequestId: text("client_request_id"),
+    /**
+     * Audit of an admin recovery (recover-media-job): a provider job that
+     * finished after we gave up, retrieved later and delivered free.
+     */
+    recoveredAt: timestamp("recovered_at"),
+    recoveredBy: uuid("recovered_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => [
     check(
