@@ -26,6 +26,7 @@ import { describe, expect } from "vitest";
 import { ChatModelId } from "../../../../ai-stream/models";
 import { TOUR_DATA_ATTRS } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { scopedTranslation as createT } from "../../../../skills/favorites/create/i18n";
+import { DEFAULT_SKILLS } from "../../../../skills/config";
 import { chatFavorites } from "../../../../skills/favorites/db";
 import { scopedTranslation as favoritesT } from "../../../../skills/favorites/i18n";
 import { STORAGE_KEYS } from "../../../constants";
@@ -148,6 +149,11 @@ async function shots(
   await page.setViewportSize(DESKTOP);
   await page.emulateMedia({ colorScheme: "light" });
   await openNewThread(fixtures, folder);
+}
+
+/** A default skill's stock mode count, from the catalog (it grows over time). */
+function stockModeCount(skillId: string): number {
+  return DEFAULT_SKILLS.find((skill) => skill.id === skillId)?.variants.length ?? 0;
 }
 
 /** Tile is the last cell; on an even mode count it spans both columns. */
@@ -369,12 +375,12 @@ describe("E2E: add a mode from the new-thread grid", () => {
   const e2e = useE2E("agent/new-thread-add-mode");
 
   e2e.it(
-    "guest: Thea's 7 modes plus the tile, adding selects it",
+    "guest: Thea's modes plus the tile, adding selects it",
     async (f) => {
       await f.page.setViewportSize(DESKTOP);
       await prepare(f.page, null);
       await openNewThread(f, "incognito");
-      await expectTileFillsGrid(f.page, 7);
+      await expectTileFillsGrid(f.page, stockModeCount("thea"));
       await shots(f, "incognito", "guest-thea");
       await addMode(f.page, "My Thea", "guest-thea");
       // Survives a reload: stored in this browser with its name
@@ -389,12 +395,12 @@ describe("E2E: add a mode from the new-thread grid", () => {
   );
 
   e2e.it(
-    "guest: a 5-mode skill gets the tile in its 6th cell",
+    "guest: coder's modes plus the tile in the next cell",
     async (f) => {
       await f.page.setViewportSize(DESKTOP);
       await prepare(f.page, "coder");
       await openNewThread(f, "incognito");
-      await expectTileFillsGrid(f.page, 5);
+      await expectTileFillsGrid(f.page, stockModeCount("coder"));
       await shots(f, "incognito", "guest-coder");
     },
     TEST_TIMEOUT_MS,
@@ -407,7 +413,7 @@ describe("E2E: add a mode from the new-thread grid", () => {
       await f.page.setViewportSize(DESKTOP);
       await prepare(f.page, null);
       await openNewThread(f, "private");
-      await expectTileFillsGrid(f.page, 7);
+      await expectTileFillsGrid(f.page, stockModeCount("thea"));
       await shots(f, "private", "user-thea");
       await addMode(f.page, "Night shift", "user-thea");
       // Survives a reload: it is a stored favorite, not optimistic state
@@ -421,7 +427,7 @@ describe("E2E: add a mode from the new-thread grid", () => {
   );
 
   e2e.it(
-    "signed in: a 5-mode skill gets the tile in its 6th cell",
+    "signed in: coder's modes plus the tile in the next cell",
     async (f) => {
       const account = await signIn(f, "add-mode-coder");
       if (!account) {
@@ -438,7 +444,7 @@ describe("E2E: add a mode from the new-thread grid", () => {
       );
       expect(saved.success, JSON.stringify(saved)).toBe(true);
       await openNewThread(f, "private");
-      await expectTileFillsGrid(f.page, 5);
+      await expectTileFillsGrid(f.page, stockModeCount("coder"));
       await shots(f, "private", "user-coder");
     },
     TEST_TIMEOUT_MS,
