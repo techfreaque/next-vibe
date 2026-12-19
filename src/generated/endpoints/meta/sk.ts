@@ -45306,7 +45306,7 @@ const chunk4: EndpointMeta[] = [
     icon: "log-out",
     category: "account",
     subCategory: "",
-    tags: ["logout"],
+    tags: ["odhlásenie"],
     defaultWebPinned: [
       "enums.userRole.customer",
       "enums.userRole.admin",

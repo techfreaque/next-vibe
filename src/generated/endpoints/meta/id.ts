@@ -45303,7 +45303,7 @@ const chunk4: EndpointMeta[] = [
     icon: "log-out",
     category: "account",
     subCategory: "",
-    tags: ["logout"],
+    tags: ["keluar"],
     defaultWebPinned: [
       "enums.userRole.customer",
       "enums.userRole.admin",

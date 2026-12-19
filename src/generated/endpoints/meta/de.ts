@@ -45328,7 +45328,7 @@ const chunk4: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
-    title: "Benutzer Abmelden",
+    title: "Abmelden",
     titleShort: "Abmelden",
     description:
       "Meldet den aktuellen Benutzer ab und macht seine Sitzung ungültig",

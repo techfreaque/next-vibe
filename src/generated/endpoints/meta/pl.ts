@@ -45277,7 +45277,7 @@ const chunk4: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
-    title: "Wylogowanie Użytkownika",
+    title: "Wylogowanie użytkownika",
     titleShort: "Wyloguj",
     description: "Wylogowuje bieżącego użytkownika i unieważnia jego sesję",
     icon: "log-out",

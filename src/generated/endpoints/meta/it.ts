@@ -45388,14 +45388,13 @@ const chunk4: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
-    title: "Logout utente",
+    title: "Esci dall'account",
     titleShort: "Esci",
-    description:
-      "Esegui il login dell'utente corrente e invalida la loro sessione",
+    description: "Disconnette l'utente corrente e invalida la sua sessione",
     icon: "log-out",
     category: "account",
     subCategory: "",
-    tags: ["logout"],
+    tags: ["esci"],
     defaultWebPinned: [
       "enums.userRole.customer",
       "enums.userRole.admin",
