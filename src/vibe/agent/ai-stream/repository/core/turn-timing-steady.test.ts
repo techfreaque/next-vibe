@@ -1302,6 +1302,15 @@ it("keeps an image generation within its model's normal time out of the slow war
       }),
     }),
   );
+  // GPT Image 2.6 Sunburst on AI/ML API: OpenAI refuses after the full
+  // render (prod 2026-12-19 cwbkerRYMFI849JF, 31.1 s) and is normal there.
+  expect(
+    logMediaTool({
+      provider: "aimlapi",
+      model: "openai/gpt-image-2.6-sunburst",
+      elapsedMs: 31_074,
+    }),
+  ).not.toHaveBeenCalled();
   // A model without a measured baseline keeps the flat threshold.
   expect(
     logMediaTool({

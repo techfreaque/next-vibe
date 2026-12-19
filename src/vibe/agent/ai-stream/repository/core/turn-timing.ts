@@ -371,7 +371,12 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
   // second cluster at 90-160 s sends headers after ~60 s: their gateway stall.
   ["aimlapi:aimlapi/seedream-5.5-uncensored", 70_000],
   // AI/ML API n=9, max 22.6 s; OpenRouter's route of the model takes 28.7 s.
-  ["aimlapi:openai/gpt-image-2.6-sunburst", 30_000],
+  // OpenAI moderates the finished render, so a refusal takes a full render:
+  // prod 2026-12-19 cwbkerRYMFI849JF refused after 31.1 s (first body byte at
+  // 31.07 s, no stall inside the request). Back-to-back AI/ML API renders of
+  // 2026-12-14 sit 21-27 s apart including the model step. Its sibling
+  // gpt-image-2.6-flare has a 36.2 s P99 on OpenRouter; above that it warns.
+  ["aimlapi:openai/gpt-image-2.6-sunburst", 36_200],
   // Seedance 2.5 Flash renders a clip in ~62 s every time: prod 2026-12-15
   // 00:41 job 62.0 s (6 polls, no failed poll), chat tool call 64.3 s, v1 API
   // job (seedance-2-5-flash) 61.9 s. Every completed video model on prod
