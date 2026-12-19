@@ -721,6 +721,26 @@ describe("persistErrorLog", () => {
     ).toBe("Login failed for <email> and <email>");
   });
 
+  it("collapses numbers with a unit but keeps bare status codes", () => {
+    const steal = (pct: number): string =>
+      normalizeForFingerprint(
+        `[EventLoop] Lag from host CPU steal on Hostinger (S1): ${String(pct)}% steal`,
+      );
+    expect(steal(77)).toBe(steal(82));
+    expect(steal(77)).toContain("(S1)");
+    expect(normalizeForFingerprint("took 850ms")).toBe(
+      normalizeForFingerprint("took 912ms"),
+    );
+    expect(normalizeForFingerprint("Upstream answered 503")).not.toBe(
+      normalizeForFingerprint("Upstream answered 502"),
+    );
+    expect(normalizeForFingerprint("1,200 tokens in 4.5 s, 3x")).toBe(
+      "<num> in <num>, <num>",
+    );
+    // Hex and ids are not measurements.
+    expect(normalizeForFingerprint("code 0x1f")).toBe("code 0x1f");
+  });
+
   it("groups drizzle failed queries with differing placeholder counts", () => {
     const a = normalizeForFingerprint(
       'Failed query: delete from "credit_holds" where "id" in ($1, $2)\nparams: 167ad329-5400-4a9b-8b0b-111111111111,e3ac3174-105d-448d-8cd5-222222222222',

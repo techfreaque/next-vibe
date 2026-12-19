@@ -166,6 +166,9 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
  * Integers of up to 3 digits stay (status codes, error counts, small enums);
  * longer integers and every decimal become `<n>`.
  */
+const MEASUREMENT_WITH_UNIT =
+  /(?<![\w.])\d+(?:[.,]\d+)*\s?(?:%|ms|s|kb|mb|gb|tokens?|chars?|credits?|x)(?![\w%])/gi;
+
 export function normalizeForFingerprint(input: string): string {
   return (
     input
@@ -191,6 +194,11 @@ export function normalizeForFingerprint(input: string): string {
       .replace(/\?[\w%.[\]-]+=[^\s"'\\)]*/g, "?<q>")
       // Zod echoes the rejected value: `(received "...")`
       .replace(/\(received [^)]*\)/g, "(received <v>)")
+      // A number with a unit is a measurement of this occurrence ("77%
+      // steal", "took 850ms", "1,200 tokens"): one row per value split one
+      // class (prod 2026-12-19: "[EventLoop] Lag from host CPU steal ...
+      // 77%" vs "82%"). Bare 1-3 digit numbers stay (status codes).
+      .replace(MEASUREMENT_WITH_UNIT, "<num>")
       // decimals before hex: 0.30000000000000004 is a number, not an id
       .replace(/\d+\.\d+/g, "<n>")
       .replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{12,}\b/gi, "<hex>")
