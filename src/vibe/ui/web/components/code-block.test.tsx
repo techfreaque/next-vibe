@@ -12,7 +12,8 @@ import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { LoggerProvider } from "../hooks/logger-provider";
-import { CodeBlock, splitCodeChunks } from "./markdown";
+import { splitCodeChunks } from "../lib/markdown-code-chunks";
+import { CodeBlock } from "./markdown";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 
