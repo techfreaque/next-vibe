@@ -624,6 +624,87 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
   });
 });
 
+describe("Brave for iOS reader failures (prod 9E610KoucEvEmM8Z)", () => {
+  const pageUrl = `${origin}/en-GLOBAL/story/self-host`;
+  const documentStack = `global code@${pageUrl}:1:19`;
+  const cases = [
+    { message: "undefined is not an object (evaluating 'window.__firefox__.reader')" },
+    { message: "Can't find variable: __firefox__" },
+  ];
+  const classify = (message: string, stack: string): boolean => {
+    const attributed = classifyErrorSource({
+      message,
+      filename: pageUrl,
+      lineno: 1,
+      stack,
+      pageOrigin: origin,
+      pageUrl,
+      iosBrave: true,
+    });
+    return isHostWebViewBridgeException({
+      isTrusted: true,
+      fromDocument: true,
+      errorName: message.startsWith("Can't") ? "ReferenceError" : "TypeError",
+      errorMessage: message,
+      attributed,
+      stack,
+      documentUrls: [pageUrl],
+    });
+  };
+
+  it("classifies the document-only Brave reader read as a host bridge exception", () => {
+    for (const { message } of cases) {
+      expect(classify(message, documentStack)).toBe(true);
+    }
+  });
+
+  it("keeps it an error when an app frame is in the stack", () => {
+    for (const { message } of cases) {
+      expect(
+        classify(message, `${documentStack}\nf@${origin}${asset}:1:10`),
+      ).toBe(false);
+      expect(
+        classify(message, `f@${origin}${asset}:1:10\n${documentStack}`),
+      ).toBe(false);
+    }
+  });
+
+  it("keeps it an error when an extension frame is in the stack", () => {
+    for (const { message } of cases) {
+      expect(
+        classify(
+          message,
+          `${documentStack}\nf@safari-web-extension://abc/content.js:1:10`,
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it("keeps it an error without Brave for iOS attribution", () => {
+    const message = cases[0]?.message ?? "";
+    const attributed = classifyErrorSource({
+      message,
+      filename: pageUrl,
+      lineno: 1,
+      stack: documentStack,
+      pageOrigin: origin,
+      pageUrl,
+      iosBrave: false,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: message,
+        attributed,
+        stack: documentStack,
+        documentUrls: [pageUrl],
+      }),
+    ).toBe(false);
+  });
+});
+
 describe("isBrowserTranslatorRecursionException", () => {
   const doc = `${origin}/en-GLOBAL/threads/incognito/new`;
   const recursion = Array.from(

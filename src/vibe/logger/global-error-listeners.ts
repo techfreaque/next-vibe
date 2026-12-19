@@ -3607,10 +3607,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     const navigationDocumentUrl = navigation.documentNavigationPath
       ? `${getCurrentOrigin()}${navigation.documentNavigationPath}`
       : undefined;
-    // Keep confirmed Brave reader failures in the error monitor under their
-    // vendor-specific fingerprint.
+    // Brave for iOS reader failures (prod 9E610KoucEvEmM8Z) go through the
+    // same strict rule as every other host-injected script: exact
+    // `window.__firefox__.<helper>` read and a document-only stack. The info
+    // row keeps `injectedBy` so the vendor stays countable; any app or
+    // extension frame stays an error.
     if (
-      attributed.injectedBy !== BRAVE_IOS_READER_INJECTOR &&
       isHostWebViewBridgeException({
         isTrusted: event.isTrusted,
         fromDocument: fromPageDocument || fromNavigationDocument,
