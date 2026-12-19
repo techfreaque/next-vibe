@@ -1705,6 +1705,8 @@ describe("handleChunkLoadFailure", () => {
               observedNavigationType: "navigate",
               retriedAssetMatch: "exact",
               recoveryEvidence,
+              lazyChunkProbe: "load",
+              lazyChunkProbeMs: expect.any(Number),
             },
           },
         ]);

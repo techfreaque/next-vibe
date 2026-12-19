@@ -947,12 +947,21 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       assetMatch === "unavailable" &&
       previous.chunkUrl !== null &&
       isApplicationBundlePath(previous.chunkUrl);
+    // How the probe ended: "limit" means this document's network to us is
+    // still stuck; "load" without a timing entry means the browser fetched
+    // it but kept no ResourceTiming (prod g1HVXyGNCn-f5kHY 12-19: Android,
+    // the first load hung 120 s with no request start, the probe left no
+    // timing and the row could not say which).
+    let lazyChunkProbe: Awaited<ReturnType<typeof prefetchAsset>> | null = null;
+    let lazyChunkProbeMs: number | null = null;
     if (probedLazyChunk && previous.chunkUrl !== null) {
-      await prefetchAsset(
+      const probeStartedAt = Date.now();
+      lazyChunkProbe = await prefetchAsset(
         previous.chunkUrl,
         "script",
         LAZY_CHUNK_PROBE_LIMIT_MS,
       );
+      lazyChunkProbeMs = Date.now() - probeStartedAt;
       if (failedAfterReloadAt === previous.at) {
         return;
       }
@@ -982,6 +991,8 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       outcomeDocumentStartedAfterFailureMs: Math.round(
         performance.timeOrigin - previous.at,
       ),
+      lazyChunkProbe,
+      lazyChunkProbeMs,
       retriedAssetStatus: retriedAsset.responseStatus,
       retriedAssetMediaType: retriedAsset.responseMediaType,
       retriedAssetDeliveryType: retriedAsset.deliveryType,
