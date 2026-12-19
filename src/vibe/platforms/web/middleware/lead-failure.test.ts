@@ -1368,6 +1368,85 @@ it("counts cookie-less browser-internal attachment revalidations instead of warn
   ).toEqual([]);
 });
 
+it("names the in-app origin of a refused unsigned thread file link", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const path = `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.mp4`;
+  // iOS's download/Quick Look fetcher: no cookies, no fetch metadata (prod
+  // j0n461orP0hAqWSU 2026-12-19 23:31).
+  const iosDownload = (url: string, ip: string): ReturnType<typeof request> => {
+    const fetch = request(url);
+    fetch.headers.delete("cookie");
+    fetch.headers.set(
+      "user-agent",
+      "MobileSafari/8620.1.16.10.11 CFNetwork/3860.200.71 Darwin/25.1.0",
+    );
+    fetch.headers.set("accept-language", "en-GB,en;q=0.9");
+    fetch.headers.set("x-forwarded-for", ip);
+    return fetch;
+  };
+  const viaOf = (): (string | null | undefined)[] =>
+    warn.mock.calls
+      .filter(([message]) => message === "API identity rejected in middleware")
+      .map(([, metadata]) => {
+        const value =
+          metadata && typeof metadata === "object" && !Array.isArray(metadata)
+            ? Object.entries(metadata).find(
+                ([key]) => key === "attachmentLinkVia",
+              )?.[1]
+            : undefined;
+        return typeof value === "string" || value === null ? value : undefined;
+      });
+
+  for (const [via, ip] of [
+    ["fallback", "192.0.2.64"],
+    ["md", "192.0.2.65"],
+    ["copy", "192.0.2.66"],
+  ] as const) {
+    expect(
+      (await middleware(iosDownload(`${path}?via=${via}`, ip), options)).status,
+    ).toBe(401);
+  }
+  expect(
+    (await middleware(iosDownload(path, "192.0.2.67"), options)).status,
+  ).toBe(401);
+  expect(
+    (await middleware(iosDownload(`${path}?via=elsewhere`, "192.0.2.68"), options))
+      .status,
+  ).toBe(401);
+  expect(viaOf()).toEqual(["fallback", "md", "copy", null, "other"]);
+
+  // The Dalvik refusal carries the marker too.
+  const dalvik = request(`${path}?via=fallback`);
+  dalvik.headers.delete("cookie");
+  dalvik.headers.set(
+    "user-agent",
+    "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8 Build/UQ1A.240105.004)",
+  );
+  dalvik.headers.set("x-forwarded-for", "192.0.2.69");
+  expect((await middleware(dalvik, options)).status).toBe(401);
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+      expect.objectContaining({
+        fetcher: "android-dalvik",
+        attachmentLinkVia: "fallback",
+      }),
+    ],
+  ]);
+});
+
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
   const report = captureErrors();
   const create = spyOn(leadOps, "createAnonymousLead");

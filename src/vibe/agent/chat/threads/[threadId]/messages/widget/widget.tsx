@@ -11,7 +11,10 @@
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { Div } from "next-vibe/ui/components/div";
-import { ServerRenderBudget } from "next-vibe/ui/components/markdown";
+import {
+  MarkdownFileLinkProvider,
+  ServerRenderBudget,
+} from "next-vibe/ui/components/markdown";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -239,52 +242,54 @@ function ReadOnlyMessages(): React.JSX.Element {
 
   return (
     <ServerRenderBudget messages={budgetMessages}>
-      <Div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
-        <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5 pt-15 w-full">
-          <Div
-            style={{
-              paddingBottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING}px`,
-            }}
-          >
-            <LinearMessageView
-              messages={path}
-              threadId={activeThreadId ?? null}
-              branchInfo={branchInfo}
-              locale={locale}
-              logger={logger}
-              currentUserId={null}
-              user={user}
-              collapseState={null}
-              rootFolderId={DefaultFolderId.PRIVATE}
-              subFolderId={null}
-              onRetryMessage={null}
-              onSwitchBranch={null}
-              onBranchMessage={null}
-              onStartEdit={null}
-              onStartRetry={null}
-              onStartAnswer={null}
-              answerAsAI={null}
-              onCancelAction={null}
-              onCancelQueued={null}
-              editingMessageId={null}
-              retryingMessageId={null}
-              answeringMessageId={null}
-              answerContent=""
-              onSetAnswerContent={null}
-              editorAttachments={emptyAttachments}
-              isLoadingRetryAttachments={false}
-              selectedSkill={null}
-              selectedModel={null}
-              sendMessage={null}
-              onLoadNewerHistory={null}
-              isLoadingNewerHistory={false}
-              onVoteMessage={null}
-              ttsAutoplay={false}
-              voiceId={undefined}
-            />
+      <MarkdownFileLinkProvider>
+        <Div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+          <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5 pt-15 w-full">
+            <Div
+              style={{
+                paddingBottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING}px`,
+              }}
+            >
+              <LinearMessageView
+                messages={path}
+                threadId={activeThreadId ?? null}
+                branchInfo={branchInfo}
+                locale={locale}
+                logger={logger}
+                currentUserId={null}
+                user={user}
+                collapseState={null}
+                rootFolderId={DefaultFolderId.PRIVATE}
+                subFolderId={null}
+                onRetryMessage={null}
+                onSwitchBranch={null}
+                onBranchMessage={null}
+                onStartEdit={null}
+                onStartRetry={null}
+                onStartAnswer={null}
+                answerAsAI={null}
+                onCancelAction={null}
+                onCancelQueued={null}
+                editingMessageId={null}
+                retryingMessageId={null}
+                answeringMessageId={null}
+                answerContent=""
+                onSetAnswerContent={null}
+                editorAttachments={emptyAttachments}
+                isLoadingRetryAttachments={false}
+                selectedSkill={null}
+                selectedModel={null}
+                sendMessage={null}
+                onLoadNewerHistory={null}
+                isLoadingNewerHistory={false}
+                onVoteMessage={null}
+                ttsAutoplay={false}
+                voiceId={undefined}
+              />
+            </Div>
           </Div>
         </Div>
-      </Div>
+      </MarkdownFileLinkProvider>
     </ServerRenderBudget>
   );
 }

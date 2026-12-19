@@ -36,6 +36,7 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
 } from "../../../../attachment-safety";
+import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import { scopedTranslation } from "../i18n";
 import {
@@ -261,11 +262,14 @@ function ImageAttachment({
       removeOnline();
     };
   }, [retryPending, displayUrl]);
+  // Opening or saving the full image may leave the page's session (iOS
+  // download, Quick Look): use the signed link once it is there.
+  const openUrl = useSignedChatFileUrl(displayUrl);
 
   return (
     <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
       <ExternalLink
-        href={displayUrl ?? ""}
+        href={openUrl ?? withAttachmentLinkVia(displayUrl ?? "", "fallback")}
         target="_blank"
         rel="noopener noreferrer"
         className="block"
@@ -357,9 +361,9 @@ function AudioAttachment({
         <Span className="text-xs text-muted-foreground shrink-0">
           {formatFileSize(attachment.size)}
         </Span>
-        {displayUrl && (
+        {displayUrl && playbackUrl && (
           <ExternalLink
-            href={playbackUrl ?? displayUrl}
+            href={playbackUrl}
             download={attachment.filename}
             target="_blank"
             rel="noopener noreferrer"
@@ -445,9 +449,9 @@ function FileFooter({
           {formatFileSize(attachment.size)}
         </Div>
       </Div>
-      {displayUrl && (
+      {displayUrl && downloadUrl && (
         <ExternalLink
-          href={downloadUrl ?? displayUrl}
+          href={downloadUrl}
           download={attachment.filename}
           target="_blank"
           rel="noopener noreferrer"

@@ -8,6 +8,21 @@ import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
 import { Markdown, ServerRenderBudget } from "./markdown";
 
 describe("Markdown media", () => {
+  const fileRoot = "/api/en-GLOBAL/vibe/agent/chat/threads/files";
+  const fileThread = "7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70";
+  const chatVideo = `${fileRoot}/${fileThread}/clip.mp4`;
+
+  it("marks chat file links and videos in markdown outside a chat view with via=md", () => {
+    const html = renderToStaticMarkup(
+      <Markdown
+        content={`[the file](${chatVideo}) ![clip](${chatVideo}) [site](https://example.com/a)`}
+      />,
+    );
+    expect(html).toContain(`href="${chatVideo}?via=md"`);
+    expect(html).toContain(`src="${chatVideo}?via=md"`);
+    expect(html).toContain('href="https://example.com/a"');
+  });
+
   it("renders a URL written in inline code as a clickable link", () => {
     const url =
       "https://unbottled.ai/api/en-US/vibe/agent/cortex/read?download=true&path=%2Fdocuments%2Fa.ino";

@@ -9,7 +9,10 @@ import type { DivRefObject } from "next-vibe/ui/components/div";
 import { Div } from "next-vibe/ui/components/div";
 import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { ServerRenderBudget } from "next-vibe/ui/components/markdown";
+import {
+  MarkdownFileLinkProvider,
+  ServerRenderBudget,
+} from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
@@ -1103,42 +1106,43 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   return (
     <ErrorRetryContext.Provider value={errorActions}>
       <ServerRenderBudget messages={budgetMessages}>
-        <Div className="flex flex-col flex-1 min-h-0 relative">
-          <Div
-            ref={messagesContainerRef}
-            id={DOM_IDS.MESSAGES_CONTAINER}
-            className={cn(
-              "flex-1 min-h-0 overflow-y-auto",
-              "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-400/30 hover:scrollbar-thumb-blue-500/50 scrollbar-thumb-rounded-full",
-            )}
-          >
-            {/* Sticky logo - inside scroll container for proper sticky behavior */}
-            {/* Uses h-0 overflow-visible so it doesn't push content down on md+ (same line layout) */}
-            {/* Below md: content has pt-20 to position below logo (separate line) */}
-            {/* z-[1] so message editors (z-10+) appear above the logo */}
-            {showLinearBranding && (
-              <Div className="sticky top-0 z-1 h-0 overflow-visible pointer-events-none">
-                <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 pt-15">
-                  <Div className="pointer-events-auto flex bg-background/20 backdrop-blur rounded-lg p-2 shadow-sm border border-border/20 w-fit">
-                    <Logo locale={locale} disabled size="h-10" />
+        <MarkdownFileLinkProvider>
+          <Div className="flex flex-col flex-1 min-h-0 relative">
+            <Div
+              ref={messagesContainerRef}
+              id={DOM_IDS.MESSAGES_CONTAINER}
+              className={cn(
+                "flex-1 min-h-0 overflow-y-auto",
+                "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-400/30 hover:scrollbar-thumb-blue-500/50 scrollbar-thumb-rounded-full",
+              )}
+            >
+              {/* Sticky logo - inside scroll container for proper sticky behavior */}
+              {/* Uses h-0 overflow-visible so it doesn't push content down on md+ (same line layout) */}
+              {/* Below md: content has pt-20 to position below logo (separate line) */}
+              {/* z-[1] so message editors (z-10+) appear above the logo */}
+              {showLinearBranding && (
+                <Div className="sticky top-0 z-1 h-0 overflow-visible pointer-events-none">
+                  <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 pt-15">
+                    <Div className="pointer-events-auto flex bg-background/20 backdrop-blur rounded-lg p-2 shadow-sm border border-border/20 w-fit">
+                      <Logo locale={locale} disabled size="h-10" />
+                    </Div>
                   </Div>
                 </Div>
-              </Div>
-            )}
+              )}
 
-            {/* Inner container with consistent padding and dynamic bottom padding */}
-            {/* On native: no bottom padding needed since input is in normal flow */}
-            <Div
-              id={DOM_IDS.MESSAGES_CONTENT}
-              style={
-                platform.isReactNative
-                  ? { paddingBottom: LAYOUT.MESSAGES_BOTTOM_PADDING }
-                  : {
-                      paddingBottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING}px`,
-                    }
-              }
-            >
-              {/*
+              {/* Inner container with consistent padding and dynamic bottom padding */}
+              {/* On native: no bottom padding needed since input is in normal flow */}
+              <Div
+                id={DOM_IDS.MESSAGES_CONTENT}
+                style={
+                  platform.isReactNative
+                    ? { paddingBottom: LAYOUT.MESSAGES_BOTTOM_PADDING }
+                    : {
+                        paddingBottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING}px`,
+                      }
+                }
+              >
+                {/*
           Responsive top padding:
           - With branding (LINEAR view):
             - Below md: pt-35 (logo on separate line above)
@@ -1147,174 +1151,139 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
           - Without branding (FLAT/THREADED/DEBUG views):
             - pt-15 to clear the top toolbar
         */}
-              <Div
-                className={cn(
-                  "max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5",
-                  showLinearBranding
-                    ? firstMessageBesideLogo || realPath.length === 0
-                      ? "pt-35 md:pt-15"
-                      : "pt-35"
-                    : "pt-15",
-                )}
-              >
-                {/* Loading spinner for older history - shown while request is in-flight */}
-                {isLoadingOlderHistory && (
-                  <Div className="flex justify-center py-2">
-                    <Div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                      <Span className="text-xs text-muted-foreground">
-                        {ts("loadingOlderMessages")}
-                      </Span>
+                <Div
+                  className={cn(
+                    "max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5",
+                    showLinearBranding
+                      ? firstMessageBesideLogo || realPath.length === 0
+                        ? "pt-35 md:pt-15"
+                        : "pt-35"
+                      : "pt-15",
+                  )}
+                >
+                  {/* Loading spinner for older history - shown while request is in-flight */}
+                  {isLoadingOlderHistory && (
+                    <Div className="flex justify-center py-2">
+                      <Div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                        <Span className="text-xs text-muted-foreground">
+                          {ts("loadingOlderMessages")}
+                        </Span>
+                      </Div>
                     </Div>
-                  </Div>
-                )}
-                {oldestLoadedId && !isLoadingOlderHistory && (
-                  <Div className="flex justify-center py-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                      onClick={(): void => {
-                        if (!leafMessageId) {
-                          const currentLeaf = realPath.at(-1);
-                          if (currentLeaf) {
-                            setLeafMessageId(currentLeaf.id);
+                  )}
+                  {oldestLoadedId && !isLoadingOlderHistory && (
+                    <Div className="flex justify-center py-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        onClick={(): void => {
+                          if (!leafMessageId) {
+                            const currentLeaf = realPath.at(-1);
+                            if (currentLeaf) {
+                              setLeafMessageId(currentLeaf.id);
+                            }
                           }
-                        }
-                        loadOlderHistory(oldestLoadedId);
+                          loadOlderHistory(oldestLoadedId);
+                        }}
+                      >
+                        {ts("showOlderMessages")}
+                      </Button>
+                    </Div>
+                  )}
+                  {realMessages.length === 0 &&
+                  !isLoading &&
+                  !isLoadingBranch ? (
+                    <Div
+                      style={{
+                        minHeight: `${LAYOUT.SUGGESTIONS_MIN_HEIGHT}vh`,
                       }}
                     >
-                      {ts("showOlderMessages")}
-                    </Button>
-                  </Div>
-                )}
-                {realMessages.length === 0 && !isLoading && !isLoadingBranch ? (
-                  <Div
-                    style={{ minHeight: `${LAYOUT.SUGGESTIONS_MIN_HEIGHT}vh` }}
-                  >
-                    <Div className="flex items-center justify-center h-full">
-                      {/* Empty state - no messages and not loading */}
+                      <Div className="flex items-center justify-center h-full">
+                        {/* Empty state - no messages and not loading */}
+                      </Div>
                     </Div>
-                  </Div>
-                ) : realMessages.length === 0 &&
-                  (isLoading || isLoadingBranch) ? (
-                  <Div
-                    style={{ minHeight: `${LAYOUT.SUGGESTIONS_MIN_HEIGHT}vh` }}
-                  >
-                    <Div className="flex items-center justify-center h-full">
-                      <Div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                    </Div>
-                  </Div>
-                ) : viewMode === ViewMode.FLAT ? (
-                  // Flat view (4chan style) - ALL messages in chronological order
-                  <FlatMessageView
-                    messages={flatSortedMessages}
-                    streamProgressMessageId={streamProgressMessageId}
-                    locale={locale}
-                    logger={logger}
-                    onMessageClick={handleFlatMessageClick}
-                    onInsertQuote={handleInsertQuote}
-                    currentUserId={currentUserId}
-                    user={user}
-                    onBranchMessage={branchMessage}
-                    onRetryMessage={retryMessage}
-                    onAnswerAsModel={answerAsAI}
-                    onReplyMessage={async (
-                      parentMessageId,
-                      content,
-                      attachments,
-                    ) => {
-                      await sendMessage({
-                        content,
-                        parentId: parentMessageId,
-                        attachments,
-                      });
-                    }}
-                    onVoteMessage={voteMessage}
-                  />
-                ) : viewMode === ViewMode.THREADED ? (
-                  // Threaded view (Reddit style) - Show ALL messages, not just current path
-                  threadedSegments.map((segment) => (
-                    <ErrorBoundary
-                      key={segment.groups[0]?.primary.id}
-                      locale={locale}
+                  ) : realMessages.length === 0 &&
+                    (isLoading || isLoadingBranch) ? (
+                    <Div
+                      style={{
+                        minHeight: `${LAYOUT.SUGGESTIONS_MIN_HEIGHT}vh`,
+                      }}
                     >
-                      <ThreadedSegment
-                        segment={segment}
-                        allMessages={realMessages}
-                        streamProgressMessageId={streamProgressMessageId}
-                        depth={0}
-                        locale={locale}
-                        logger={logger}
-                        collapseState={collapseState}
-                        currentUserId={currentUserId}
-                        onBranchMessage={branchMessage}
-                        onRetryMessage={retryMessage}
-                        onAnswerAsModel={answerAsAI}
-                        onReplyMessage={async (
-                          parentMessageId,
+                      <Div className="flex items-center justify-center h-full">
+                        <Div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                      </Div>
+                    </Div>
+                  ) : viewMode === ViewMode.FLAT ? (
+                    // Flat view (4chan style) - ALL messages in chronological order
+                    <FlatMessageView
+                      messages={flatSortedMessages}
+                      streamProgressMessageId={streamProgressMessageId}
+                      locale={locale}
+                      logger={logger}
+                      onMessageClick={handleFlatMessageClick}
+                      onInsertQuote={handleInsertQuote}
+                      currentUserId={currentUserId}
+                      user={user}
+                      onBranchMessage={branchMessage}
+                      onRetryMessage={retryMessage}
+                      onAnswerAsModel={answerAsAI}
+                      onReplyMessage={async (
+                        parentMessageId,
+                        content,
+                        attachments,
+                      ) => {
+                        await sendMessage({
                           content,
+                          parentId: parentMessageId,
                           attachments,
-                        ) => {
-                          await sendMessage({
-                            content,
-                            parentId: parentMessageId,
-                            attachments,
-                          });
-                        }}
-                        onVoteMessage={voteMessage}
-                        user={user}
-                        ttsAutoplay={effectiveSettings.ttsAutoplay}
-                        voiceId={resolvedVoiceId}
-                      />
-                    </ErrorBoundary>
-                  ))
-                ) : (
-                  // Linear view (ChatGPT style) - Build path through message tree
-                  <ErrorBoundary locale={locale}>
-                    {viewMode === ViewMode.DEBUG ? (
-                      <DebugLinearMessageView
-                        messages={realPath}
-                        streamProgressMessageId={streamProgressMessageId}
-                        branchInfo={branchInfo}
+                        });
+                      }}
+                      onVoteMessage={voteMessage}
+                    />
+                  ) : viewMode === ViewMode.THREADED ? (
+                    // Threaded view (Reddit style) - Show ALL messages, not just current path
+                    threadedSegments.map((segment) => (
+                      <ErrorBoundary
+                        key={segment.groups[0]?.primary.id}
                         locale={locale}
-                        logger={logger}
-                        currentUserId={currentUserId ?? null}
-                        user={user}
-                        collapseState={collapseState}
-                        rootFolderId={currentRootFolderId}
-                        subFolderId={currentSubFolderId}
-                        onRetryMessage={retryMessage}
-                        onSwitchBranch={handleSwitchBranch}
-                        onBranchMessage={branchMessage}
-                        onStartEdit={startEdit}
-                        onStartRetry={handleLinearStartRetry}
-                        onStartAnswer={startAnswer}
-                        answerAsAI={answerAsAI}
-                        onCancelAction={cancelEditorAction}
-                        editingMessageId={editingMessageId}
-                        retryingMessageId={retryingMessageId}
-                        answeringMessageId={answeringMessageId}
-                        answerContent={answerContent}
-                        onSetAnswerContent={setAnswerContent}
-                        editorAttachments={editorAttachments}
-                        isLoadingRetryAttachments={isLoadingRetryAttachments}
-                        selectedSkill={selectedSkill}
-                        selectedModel={selectedModel ?? null}
-                        sendMessage={(params) => {
-                          void sendMessage(params);
-                        }}
-                        onLoadNewerHistory={loadNewerHistory}
-                        isLoadingNewerHistory={isLoadingNewerHistory}
-                        onCancelQueued={cancelQueuedMessage}
-                        onVoteMessage={voteMessage}
-                        ttsAutoplay={effectiveSettings.ttsAutoplay}
-                        voiceId={resolvedVoiceId}
-                        threadId={activeThreadId}
-                      />
-                    ) : (
-                      <DetailsDisplayContext.Provider value={detailsDisplay}>
-                        <LinearMessageView
+                      >
+                        <ThreadedSegment
+                          segment={segment}
+                          allMessages={realMessages}
+                          streamProgressMessageId={streamProgressMessageId}
+                          depth={0}
+                          locale={locale}
+                          logger={logger}
+                          collapseState={collapseState}
+                          currentUserId={currentUserId}
+                          onBranchMessage={branchMessage}
+                          onRetryMessage={retryMessage}
+                          onAnswerAsModel={answerAsAI}
+                          onReplyMessage={async (
+                            parentMessageId,
+                            content,
+                            attachments,
+                          ) => {
+                            await sendMessage({
+                              content,
+                              parentId: parentMessageId,
+                              attachments,
+                            });
+                          }}
+                          onVoteMessage={voteMessage}
+                          user={user}
+                          ttsAutoplay={effectiveSettings.ttsAutoplay}
+                          voiceId={resolvedVoiceId}
+                        />
+                      </ErrorBoundary>
+                    ))
+                  ) : (
+                    // Linear view (ChatGPT style) - Build path through message tree
+                    <ErrorBoundary locale={locale}>
+                      {viewMode === ViewMode.DEBUG ? (
+                        <DebugLinearMessageView
                           messages={realPath}
                           streamProgressMessageId={streamProgressMessageId}
                           branchInfo={branchInfo}
@@ -1322,7 +1291,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           logger={logger}
                           currentUserId={currentUserId ?? null}
                           user={user}
-                          collapseState={linearCollapseState}
+                          collapseState={collapseState}
                           rootFolderId={currentRootFolderId}
                           subFolderId={currentSubFolderId}
                           onRetryMessage={retryMessage}
@@ -1353,63 +1322,109 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           voiceId={resolvedVoiceId}
                           threadId={activeThreadId}
                         />
-                      </DetailsDisplayContext.Provider>
-                    )}
-                  </ErrorBoundary>
-                )}
+                      ) : (
+                        <DetailsDisplayContext.Provider value={detailsDisplay}>
+                          <LinearMessageView
+                            messages={realPath}
+                            streamProgressMessageId={streamProgressMessageId}
+                            branchInfo={branchInfo}
+                            locale={locale}
+                            logger={logger}
+                            currentUserId={currentUserId ?? null}
+                            user={user}
+                            collapseState={linearCollapseState}
+                            rootFolderId={currentRootFolderId}
+                            subFolderId={currentSubFolderId}
+                            onRetryMessage={retryMessage}
+                            onSwitchBranch={handleSwitchBranch}
+                            onBranchMessage={branchMessage}
+                            onStartEdit={startEdit}
+                            onStartRetry={handleLinearStartRetry}
+                            onStartAnswer={startAnswer}
+                            answerAsAI={answerAsAI}
+                            onCancelAction={cancelEditorAction}
+                            editingMessageId={editingMessageId}
+                            retryingMessageId={retryingMessageId}
+                            answeringMessageId={answeringMessageId}
+                            answerContent={answerContent}
+                            onSetAnswerContent={setAnswerContent}
+                            editorAttachments={editorAttachments}
+                            isLoadingRetryAttachments={
+                              isLoadingRetryAttachments
+                            }
+                            selectedSkill={selectedSkill}
+                            selectedModel={selectedModel ?? null}
+                            sendMessage={(params) => {
+                              void sendMessage(params);
+                            }}
+                            onLoadNewerHistory={loadNewerHistory}
+                            isLoadingNewerHistory={isLoadingNewerHistory}
+                            onCancelQueued={cancelQueuedMessage}
+                            onVoteMessage={voteMessage}
+                            ttsAutoplay={effectiveSettings.ttsAutoplay}
+                            voiceId={resolvedVoiceId}
+                            threadId={activeThreadId}
+                          />
+                        </DetailsDisplayContext.Provider>
+                      )}
+                    </ErrorBoundary>
+                  )}
 
-                {/* Loading spinner for newer history - shown while request is in-flight */}
-                {isLoadingNewerHistory && (
-                  <Div className="flex justify-center py-2">
-                    <Div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                      <Span className="text-xs text-muted-foreground">
-                        {ts("loadingNewerMessages")}
-                      </Span>
+                  {/* Loading spinner for newer history - shown while request is in-flight */}
+                  {isLoadingNewerHistory && (
+                    <Div className="flex justify-center py-2">
+                      <Div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                        <Span className="text-xs text-muted-foreground">
+                          {ts("loadingNewerMessages")}
+                        </Span>
+                      </Div>
                     </Div>
-                  </Div>
-                )}
+                  )}
 
-                {retiredModelNotice && (
-                  <Div
-                    aria-live="polite"
-                    className="mx-auto max-w-3xl px-4 py-3 text-sm text-muted-foreground sm:px-8 md:px-10"
-                  >
-                    {retiredModelNotice}
-                  </Div>
-                )}
-                {streamProgress?.location === "thread" && (
-                  <LoadingIndicator label={ts("generationProgress.thinking")} />
-                )}
-                <Div ref={messagesEndRef} />
+                  {retiredModelNotice && (
+                    <Div
+                      aria-live="polite"
+                      className="mx-auto max-w-3xl px-4 py-3 text-sm text-muted-foreground sm:px-8 md:px-10"
+                    >
+                      {retiredModelNotice}
+                    </Div>
+                  )}
+                  {streamProgress?.location === "thread" && (
+                    <LoadingIndicator
+                      label={ts("generationProgress.thinking")}
+                    />
+                  )}
+                  <Div ref={messagesEndRef} />
+                </Div>
               </Div>
             </Div>
-          </Div>
 
-          {/* Scroll-to-bottom button: absolute overlay, outside the scroll container */}
-          {showScrollButton && !platform.isReactNative && (
-            <Div
-              style={{
-                position: "absolute" as const,
-                left: 0,
-                right: 0,
-                bottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING + 12}px`,
-                display: "flex",
-                justifyContent: "center",
-                pointerEvents: "none",
-              }}
-            >
-              <Button
-                variant="secondary"
-                size="icon"
-                className="pointer-events-auto rounded-full shadow-lg border border-border/50 bg-background/90 backdrop-blur h-10 w-10 [&_svg]:size-6"
-                onClick={scrollToBottom}
+            {/* Scroll-to-bottom button: absolute overlay, outside the scroll container */}
+            {showScrollButton && !platform.isReactNative && (
+              <Div
+                style={{
+                  position: "absolute" as const,
+                  left: 0,
+                  right: 0,
+                  bottom: `${inputHeight + LAYOUT.MESSAGES_BOTTOM_PADDING + 12}px`,
+                  display: "flex",
+                  justifyContent: "center",
+                  pointerEvents: "none",
+                }}
               >
-                <ChevronDown />
-              </Button>
-            </Div>
-          )}
-        </Div>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="pointer-events-auto rounded-full shadow-lg border border-border/50 bg-background/90 backdrop-blur h-10 w-10 [&_svg]:size-6"
+                  onClick={scrollToBottom}
+                >
+                  <ChevronDown />
+                </Button>
+              </Div>
+            )}
+          </Div>
+        </MarkdownFileLinkProvider>
       </ServerRenderBudget>
     </ErrorRetryContext.Provider>
   );

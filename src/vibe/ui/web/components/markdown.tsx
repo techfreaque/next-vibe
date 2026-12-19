@@ -1,9 +1,11 @@
 "use client";
 
+import { withAttachmentLinkVia } from "next-vibe/agent/chat/storage/signed-file-url-params";
 import {
   isStorageUrl,
   parseStorageFileRef,
 } from "next-vibe/agent/chat/storage/storage-url";
+import { SignedChatFileLink } from "next-vibe/agent/chat/storage/use-signed-file-url";
 import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
@@ -126,6 +128,7 @@ declare global {
   var __vibeServerMarkdownDeferredContext:
     | Context<ReadonlySet<string> | null>
     | undefined;
+  var __vibeMarkdownFileLinkContext: Context<boolean> | undefined;
 }
 
 // HMR-stable: anchored on globalThis so a module re-evaluation keeps the
@@ -137,6 +140,79 @@ const ServerCodeHighlightContext: Context<boolean> =
 const ServerMarkdownDeferredContext: Context<ReadonlySet<string> | null> =
   (globalThis.__vibeServerMarkdownDeferredContext ??=
     createContext<ReadonlySet<string> | null>(null));
+
+/** True inside a chat view, where markdown file links get signed links. */
+const MarkdownFileLinkContext: Context<boolean> =
+  (globalThis.__vibeMarkdownFileLinkContext ??= createContext(false));
+
+/**
+ * Chat views wrap their messages so markdown links and videos that point at
+ * private chat files get the same short-lived signed link as the file
+ * footers (needs the widget context). Elsewhere such links stay cookie links
+ * marked `via=md`, so a refused cookie-less fetch of one names this path
+ * (prod j0n461orP0hAqWSU).
+ */
+export function MarkdownFileLinkProvider({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <MarkdownFileLinkContext.Provider value>
+      {children}
+    </MarkdownFileLinkContext.Provider>
+  );
+}
+
+/**
+ * Render `children` with the link to hand out for a markdown `src`: the
+ * link, `undefined` while it is not ready (render no link yet), or `null`.
+ */
+function MarkdownFileLink({
+  src,
+  children,
+}: {
+  src: string | null | undefined;
+  children: (link: string | null | undefined) => ReactNode;
+}): JSX.Element {
+  const signsFileLinks = useContext(MarkdownFileLinkContext);
+  if (signsFileLinks) {
+    return <SignedChatFileLink src={src}>{children}</SignedChatFileLink>;
+  }
+  return <>{children(src ? withAttachmentLinkVia(src, "md") : src)}</>;
+}
+
+const MARKDOWN_LINK_CLASS =
+  "text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 inline-flex items-center gap-1 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium";
+
+/** A markdown link; a chat file link renders as text until its link is ready. */
+const MarkdownLink = memo(function MarkdownLink({
+  href,
+  children,
+}: {
+  href?: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <MarkdownFileLink src={href}>
+      {(fileLink) =>
+        fileLink === undefined && href !== undefined ? (
+          <span className={MARKDOWN_LINK_CLASS}>{children}</span>
+        ) : (
+          <ExternalLinkComponent
+            href={fileLink ?? href ?? "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={MARKDOWN_LINK_CLASS}
+          >
+            {children}
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+          </ExternalLinkComponent>
+        )
+      }
+    </MarkdownFileLink>
+  );
+});
 
 export interface ServerRenderBudgetMessage {
   id: string;
@@ -642,15 +718,7 @@ export const Markdown = memo(function Markdown({
 
       a: memo(
         ({ href, children }: { href?: string; children?: React.ReactNode }) => (
-          <ExternalLinkComponent
-            href={href ?? "#"}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 inline-flex items-center gap-1 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium"
-          >
-            {children}
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
-          </ExternalLinkComponent>
+          <MarkdownLink href={href}>{children}</MarkdownLink>
         ),
       ),
 
@@ -1157,6 +1225,10 @@ const MarkdownImage = memo(function MarkdownImage({
   const reportedInvalidSrc = useRef<string | null>(null);
 
   const trimmedSrc = src?.trim() ?? "";
+  // A video player can fetch outside the page's session (iOS/WebKit): it
+  // gets the resolved file link; images load in the page and keep theirs.
+  const [srcPathname] = trimmedSrc.split(/[?#]/, 1);
+  const isVideoSrc = !!srcPathname && /\.(?:mp4|webm)$/i.test(srcPathname);
   const isLocalStorageUrl =
     trimmedSrc.startsWith("/") && isStorageUrl(trimmedSrc);
   const storageRef = isLocalStorageUrl ? parseStorageFileRef(trimmedSrc) : null;
@@ -1237,19 +1309,22 @@ const MarkdownImage = memo(function MarkdownImage({
     );
   }
 
-  const [pathname] = trimmedSrc.split(/[?#]/, 1);
-  if (pathname && /\.(?:mp4|webm)$/i.test(pathname)) {
+  if (isVideoSrc) {
     return (
       <span className="my-6 block w-fit max-w-full">
-        <Video
-          src={trimmedSrc}
-          controls
-          playsInline
-          preload="metadata"
-          onError={() => setFailedSrc(trimmedSrc)}
-          aria-label={alt}
-          className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
-        />
+        <MarkdownFileLink src={trimmedSrc}>
+          {(videoSrc) => (
+            <Video
+              src={videoSrc ?? undefined}
+              controls
+              playsInline
+              preload="metadata"
+              onError={() => setFailedSrc(trimmedSrc)}
+              aria-label={alt}
+              className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
+            />
+          )}
+        </MarkdownFileLink>
         {alt && (
           <span className="mt-2 block text-center text-sm italic text-slate-500 dark:text-slate-400">
             {alt}

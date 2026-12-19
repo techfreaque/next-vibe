@@ -8,7 +8,11 @@
  * were refused (prod j0n461orP0hAqWSU). Media elements and download links
  * therefore use a short-lived signed link to the same file. Requests from one
  * render batch go out as one call; links renew five minutes before they
- * expire. A file the server will not sign keeps its cookie link.
+ * expire. The element waits for its signed link: a cookie link handed to an
+ * iOS/WebKit download or player leaves the session and is refused (prod
+ * j0n461orP0hAqWSU, MobileSafari CFNetwork fetching an .mp4). Only a real
+ * signing failure (logged) falls back to the cookie link, marked `via=fallback`
+ * so a refused fetch of it names this path.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -20,7 +24,12 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 
 import definitions, {
   SIGNED_URLS_MAX_PATHS,
@@ -28,14 +37,13 @@ import definitions, {
 import {
   mergeSignedFileQuery,
   signableChatFilePath,
+  withAttachmentLinkVia,
 } from "./signed-file-url-params";
 
 /** Renew a link this long before it expires. */
 const RENEW_BEFORE_MS = 5 * 60 * 1000;
 /** Collect the paths of one render pass into one request. */
 const BATCH_DELAY_MS = 20;
-/** Use the cookie link when no signed link arrived in time. */
-const PENDING_FALLBACK_MS = 3000;
 
 interface CachedLink {
   url: string;
@@ -50,7 +58,7 @@ interface SignContext {
 
 /** Signed links by viewer + path; renewal keeps the old link until the new one arrives. */
 const cache = new Map<string, CachedLink>();
-/** Paths the server would not sign (or no answer in time): keep the cookie link. */
+/** Paths the server would not sign or whose request failed: marked cookie link. */
 const unsigned = new Set<string>();
 const listeners = new Map<string, Set<() => void>>();
 const inFlight = new Set<string>();
@@ -112,6 +120,18 @@ async function flush(): Promise<void> {
         });
       }
     }
+    const missing = chunk.filter(([, path]) => !signed.has(path)).length;
+    if (!response.success || missing > 0) {
+      context.logger.warn("Chat file links could not be signed", {
+        signingFailure: response.success ? "not-signed" : "request-failed",
+        errorKey: response.success ? null : response.errorType.errorKey,
+        refusalDetail: {
+          requested: chunk.length,
+          missing,
+          renewal: chunk.filter(([key]) => cache.has(key)).length,
+        },
+      });
+    }
     for (const [key, path] of chunk) {
       inFlight.delete(key);
       const link = signed.get(path);
@@ -126,7 +146,8 @@ async function flush(): Promise<void> {
   }
 }
 
-function requestSignedLink(
+/** Queue a signing request for one path (one batch per render pass). */
+export function requestSignedLink(
   context: SignContext,
   key: string,
   path: string,
@@ -144,8 +165,9 @@ function requestSignedLink(
 
 /**
  * The link to use for a chat media element or download: a signed link for a
- * stored chat file, `undefined` while it is being made (render no src yet),
- * the original `src` for anything else or when signing failed.
+ * stored chat file, `undefined` while it is being made (render no src or
+ * link yet), the original `src` for anything else, and the `via=fallback`
+ * cookie link when signing failed.
  */
 export function useSignedChatFileUrl(
   src: string | null | undefined,
@@ -163,32 +185,16 @@ export function useSignedChatFileUrl(
   );
   const snapshot = useSyncExternalStore(
     subscribeKey,
-    (): string | null | undefined => {
-      if (!key) {
-        return null;
-      }
-      const link = cache.get(key);
-      if (link) {
-        return link.url;
-      }
-      return unsigned.has(key) ? null : undefined;
-    },
+    (): string | null | undefined => linkSnapshot(key),
     (): undefined => undefined,
   );
 
-  // Ask for a link when none is cached; give up waiting after a few seconds.
+  // Ask for a link when none is cached; the element waits for the answer.
   useEffect(() => {
     if (!key || !path || cache.has(key) || unsigned.has(key)) {
-      return undefined;
+      return;
     }
     requestSignedLink({ user, logger, locale }, key, path);
-    const fallback = setTimeout(() => {
-      if (!cache.has(key)) {
-        unsigned.add(key);
-        notify(key);
-      }
-    }, PENDING_FALLBACK_MS);
-    return (): void => clearTimeout(fallback);
   }, [key, path, user, logger, locale]);
 
   // Renew five minutes before expiry; the old link serves until then.
@@ -211,11 +217,70 @@ export function useSignedChatFileUrl(
     return (): void => clearTimeout(renew);
   }, [key, path, snapshot, user, logger, locale]);
 
+  return resolveChatFileLink(src, path, snapshot);
+}
+
+/** The cached signed link (string), a failed signing (null) or pending (undefined). */
+function linkSnapshot(key: string | null): string | null | undefined {
+  if (!key) {
+    return null;
+  }
+  const link = cache.get(key);
+  if (link) {
+    return link.url;
+  }
+  return unsigned.has(key) ? null : undefined;
+}
+
+/**
+ * The hook's answer for a `src` from its signable path and cache snapshot:
+ * anything not signable unchanged, `undefined` while pending, the signed
+ * link, or the `via=fallback` cookie link after a failed signing.
+ */
+export function resolveChatFileLink(
+  src: string | null | undefined,
+  path: string | null,
+  snapshot: string | null | undefined,
+): string | null | undefined {
   if (!path || !src) {
     return src;
   }
   if (snapshot === undefined) {
     return undefined;
   }
-  return snapshot ? mergeSignedFileQuery(src, snapshot) : src;
+  return snapshot
+    ? mergeSignedFileQuery(src, snapshot)
+    : withAttachmentLinkVia(src, "fallback");
+}
+
+/** The current answer for one viewer and `src` without React (tests, callbacks). */
+export function currentChatFileLink(
+  user: JwtPayloadType,
+  src: string | null | undefined,
+): string | null | undefined {
+  const path = signableChatFilePath(src);
+  return resolveChatFileLink(
+    src,
+    path,
+    linkSnapshot(path ? cacheKey(user, path) : null),
+  );
+}
+
+/** The shared cache key of one viewer's path. */
+export function chatFileLinkKey(user: JwtPayloadType, path: string): string {
+  return cacheKey(user, path);
+}
+
+/**
+ * Render-prop form of the hook for shared renderers that cannot call it
+ * themselves (markdown links and videos in a chat view).
+ */
+export function SignedChatFileLink({
+  src,
+  children,
+}: {
+  src: string | null | undefined;
+  children: (link: string | null | undefined) => ReactNode;
+}): ReactNode {
+  return children(useSignedChatFileUrl(src));
 }

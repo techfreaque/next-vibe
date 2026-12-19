@@ -48,6 +48,8 @@ export function withSignedFileParams(
   );
   query.set(SIGNED_FILE_EXPIRES_PARAM, String(expires));
   query.set(SIGNED_FILE_SIG_PARAM, sig);
+  // A signed link is no longer an unsigned one handed out by the page.
+  query.delete(ATTACHMENT_LINK_VIA_PARAM);
   const pathname = queryIndex === -1 ? base : base.slice(0, queryIndex);
   return `${pathname}?${query.toString()}${hash}`;
 }
@@ -96,4 +98,58 @@ export function mergeSignedFileQuery(src: string, signedUrl: string): string {
     return src;
   }
   return withSignedFileParams(src, Number(expires), sig);
+}
+
+/**
+ * Where an unsigned chat file link the page hands out came from. The file
+ * route ignores it; the middleware writes it on a refused cookie-less fetch,
+ * so a refusal row names the in-app path that emitted the link, and a row
+ * without it is a link from outside the app (prod j0n461orP0hAqWSU).
+ */
+export const ATTACHMENT_LINK_VIA_PARAM = "via";
+
+export const ATTACHMENT_LINK_VIA_VALUES = ["fallback", "md", "copy"] as const;
+/**
+ * - `fallback`: the page had no signed link (signing failed or not done yet)
+ * - `md`: a link written in rendered markdown (model or user text)
+ * - `copy`: a link copied or shared by the user
+ */
+export type AttachmentLinkVia = (typeof ATTACHMENT_LINK_VIA_VALUES)[number];
+
+/**
+ * Mark an unsigned stored chat file link with its origin. Anything that is
+ * not one of our signable chat file links (absolute, blob, already signed)
+ * is returned unchanged.
+ */
+export function withAttachmentLinkVia(
+  src: string,
+  via: AttachmentLinkVia,
+): string {
+  if (!signableChatFilePath(src)) {
+    return src;
+  }
+  const hashIndex = src.indexOf("#");
+  const base = hashIndex === -1 ? src : src.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? "" : src.slice(hashIndex);
+  const queryIndex = base.indexOf("?");
+  const query = new URLSearchParams(
+    queryIndex === -1 ? "" : base.slice(queryIndex + 1),
+  );
+  query.set(ATTACHMENT_LINK_VIA_PARAM, via);
+  const pathname = queryIndex === -1 ? base : base.slice(0, queryIndex);
+  return `${pathname}?${query.toString()}${hash}`;
+}
+
+/**
+ * The origin marker of a requested chat file link: one of the known values,
+ * `other` for anything else written there, `null` when it carries none.
+ */
+export function attachmentLinkViaOf(
+  query: URLSearchParams,
+): AttachmentLinkVia | "other" | null {
+  const value = query.get(ATTACHMENT_LINK_VIA_PARAM);
+  if (value === null) {
+    return null;
+  }
+  return ATTACHMENT_LINK_VIA_VALUES.find((known) => known === value) ?? "other";
 }

@@ -24,7 +24,10 @@ import {
   DOWNLOAD_NAME_PARAM,
   sanitizeDownloadName,
 } from "../../../agent/chat/storage/download-name";
-import { hasWellFormedSignedFileParams } from "../../../agent/chat/storage/signed-file-url-params";
+import {
+  attachmentLinkViaOf,
+  hasWellFormedSignedFileParams,
+} from "../../../agent/chat/storage/signed-file-url-params";
 import {
   parseStorageFileRef,
   repairMangledStorageUrl,
@@ -1414,6 +1417,9 @@ export async function middleware(
           requestId,
           method: request.method,
           fetcher,
+          // Which in-app path handed out this unsigned link (null: a link
+          // from outside the app).
+          attachmentLinkVia: attachmentLinkViaOf(request.nextUrl.searchParams),
           httpCaller: externalCaller,
           refusalGuardEvidence: guardEvidence,
           attachmentTargetTag: createHash("sha256")
@@ -1767,6 +1773,12 @@ export async function middleware(
         path: attachmentRequest
           ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id")
           : safePath,
+        // The in-app path that handed out an unsigned thread file link
+        // (fallback / md / copy); null on a thread file means a link from
+        // outside the app (prod j0n461orP0hAqWSU).
+        ...(attachmentRequest && {
+          attachmentLinkVia: attachmentLinkViaOf(request.nextUrl.searchParams),
+        }),
         method: request.method,
         reason,
         // Set by the proxy for a request from this host's own loopback

@@ -55,6 +55,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
+import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
@@ -269,6 +270,9 @@ function MediaActions({
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const [copied, setCopied] = useState(false);
+  // The download hands the file to the browser's downloader, which on
+  // iOS/WebKit fetches it without our cookies: it needs the signed link.
+  const downloadUrl = useSignedChatFileUrl(url);
 
   const handleCopy = useCallback((): void => {
     const reportCopyFailure = (copiedOk: boolean): void => {
@@ -289,20 +293,27 @@ function MediaActions({
         return undefined;
       });
     } else {
-      void copyToClipboard(url, logger).then((copiedOk) => {
-        reportCopyFailure(copiedOk);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-        return undefined;
-      });
+      // A copied link only works in this browser; the marker names it when a
+      // refused cookie-less fetch of it shows up.
+      void copyToClipboard(withAttachmentLinkVia(url, "copy"), logger).then(
+        (copiedOk) => {
+          reportCopyFailure(copiedOk);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+          return undefined;
+        },
+      );
     }
   }, [url, type, logger]);
 
   const handleDownload = useCallback((): void => {
+    if (!downloadUrl) {
+      return;
+    }
     const ext = type === "image" ? "jpg" : type === "audio" ? "mp3" : "mp4";
     const filename = `generated-${type}-${Date.now()}.${ext}`;
-    downloadFromUrl(filename, url);
-  }, [url, type]);
+    downloadFromUrl(filename, downloadUrl);
+  }, [downloadUrl, type]);
 
   const copyLabel = copied
     ? t("widget.common.generatedMediaActions.copied")
@@ -330,6 +341,7 @@ function MediaActions({
         variant="ghost"
         size="unset"
         onClick={handleDownload}
+        disabled={!downloadUrl}
         title={t("widget.common.generatedMediaActions.download")}
         className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
       >

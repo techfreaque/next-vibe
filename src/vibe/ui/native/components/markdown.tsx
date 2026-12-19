@@ -101,3 +101,12 @@ export function ServerRenderBudget({
 }): React.JSX.Element {
   return <>{children}</>;
 }
+
+/** Plain-text markdown renders no links or players: nothing to sign. */
+export function MarkdownFileLinkProvider({
+  children,
+}: {
+  children: ReactNode;
+}): React.JSX.Element {
+  return <>{children}</>;
+}
