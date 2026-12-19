@@ -118,8 +118,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Assunto",
-          "description": "Escolha o assunto para encaminharmos a mensagem à equipe certa.",
-          "placeholder": "Dúvidas sobre os serviços",
+          "description": "Escolha o assunto mais próximo do seu pedido. Os detalhes vão na mensagem.",
+          "placeholder": "Escolha um assunto",
           "options": [
             {
               "value": "subject.helpSupport",

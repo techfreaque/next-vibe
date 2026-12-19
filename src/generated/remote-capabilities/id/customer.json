@@ -76693,8 +76693,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Subjek",
-          "description": "Kategori pertanyaan untuk meneruskan pesan ke tim yang tepat.",
-          "placeholder": "Pertanyaan umum tentang layanan",
+          "description": "Pilih topik yang paling cocok. Tulis detailnya di pesan.",
+          "placeholder": "Pilih topik",
           "options": [
             {
               "value": "subject.helpSupport",

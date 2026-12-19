@@ -118,8 +118,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Oggetto",
-          "description": "Categoria dell'inchiesta - usato per indirizzare il messaggio alla squadra corretta.",
-          "placeholder": "Richiesta generale sui servizi",
+          "description": "Scegli l'argomento più vicino alla tua richiesta. I dettagli vanno nel messaggio.",
+          "placeholder": "Scegli un argomento",
           "options": [
             {
               "value": "subject.helpSupport",

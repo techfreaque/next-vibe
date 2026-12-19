@@ -118,8 +118,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Predmet",
-          "description": "Kategória otázky nám pomôže doručiť správu správnemu tímu.",
-          "placeholder": "Všeobecná otázka o službách",
+          "description": "Vyber tému, ktorá najlepšie sedí. Podrobnosti napíš do správy.",
+          "placeholder": "Vyber tému",
           "options": [
             {
               "value": "subject.helpSupport",

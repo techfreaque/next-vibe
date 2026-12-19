@@ -121871,8 +121871,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Assunto",
-          "description": "Escolha o assunto para encaminharmos a mensagem à equipe certa.",
-          "placeholder": "Dúvidas sobre os serviços",
+          "description": "Escolha o assunto mais próximo do seu pedido. Os detalhes vão na mensagem.",
+          "placeholder": "Escolha um assunto",
           "options": [
             {
               "value": "subject.helpSupport",
@@ -1084515,6 +1084515,20 @@
                                 },
                                 "type": "optional"
                               },
+                              "idempotentRetry": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "errorType": {
                                 "def": {
                                   "type": "object",
@@ -1085056,6 +1085070,20 @@
                               "type": "optional"
                             },
                             "gone": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "idempotentRetry": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {

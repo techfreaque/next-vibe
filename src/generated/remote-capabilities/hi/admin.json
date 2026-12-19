@@ -121868,8 +121868,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "विषय",
-          "description": "पूछताछ की कैटेगरी। इससे मैसेज सही टीम तक पहुँचता है।",
-          "placeholder": "सेवाओं के बारे में सामान्य सवाल",
+          "description": "वह विषय चुनें जो आपके सवाल से सबसे ज़्यादा मेल खाता है। पूरी बात संदेश में लिखें।",
+          "placeholder": "विषय चुनें",
           "options": [
             {
               "value": "subject.helpSupport",
@@ -1084476,6 +1084476,20 @@
                                 },
                                 "type": "optional"
                               },
+                              "idempotentRetry": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "errorType": {
                                 "def": {
                                   "type": "object",
@@ -1085017,6 +1085031,20 @@
                               "type": "optional"
                             },
                             "gone": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "idempotentRetry": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {

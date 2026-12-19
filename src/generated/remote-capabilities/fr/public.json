@@ -118,8 +118,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Objet",
-          "description": "Catégorie de la demande, utilisée pour transmettre le message à la bonne équipe.",
-          "placeholder": "Question générale sur nos services",
+          "description": "Choisissez le sujet le plus proche de votre demande. Les détails vont dans le message.",
+          "placeholder": "Choisir un sujet",
           "options": [
             {
               "value": "subject.helpSupport",

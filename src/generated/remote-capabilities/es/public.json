@@ -118,8 +118,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Asunto",
-          "description": "Categoría de la investigación - utilizado para enrutar el mensaje al equipo correcto.",
-          "placeholder": "Investigación general sobre los servicios",
+          "description": "Elige el tema que mejor encaja. Los detalles van en el mensaje.",
+          "placeholder": "Elige un tema",
           "options": [
             {
               "value": "subject.helpSupport",

@@ -76693,8 +76693,8 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Subject",
-          "description": "Category of the inquiry - used to route the message to the correct team.",
-          "placeholder": "General inquiry about services",
+          "description": "Pick the topic closest to your message. Put the details in the message.",
+          "placeholder": "Choose a topic",
           "options": [
             {
               "value": "subject.helpSupport",
