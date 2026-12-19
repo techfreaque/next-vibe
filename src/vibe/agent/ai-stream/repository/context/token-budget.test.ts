@@ -6,6 +6,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
+  decidePreStreamCompacting,
   estimateLatestUserMessageTokens,
   estimatePromptOverheadTokens,
   planContextTruncation,
@@ -178,5 +179,89 @@ describe("promptFitsContextWindow", () => {
         { role: "user", content: english.repeat(2_000) },
       ]) + estimatePromptOverheadTokens(english.repeat(200), undefined);
     expect(promptFitsContextWindow(promptTokens, 65_536)).toBe(true);
+  });
+});
+
+describe("decidePreStreamCompacting", () => {
+  const base = {
+    messagesToCompactCount: 12,
+    effectiveTrigger: 30_000,
+    routeCapTokens: 140_000,
+    contextWindow: 200_000,
+    compactingDisabled: false,
+  };
+
+  it("skips a summary that cannot free a real share (prod 2026-12-19 ppUNMVzoFQKiG50p)", () => {
+    // glm-5.3-uncensored: 15.5k of system prompt, tools and the new message
+    // stay; the 15.5k history became a 2.7k summary after 33 s of waiting.
+    const decision = decidePreStreamCompacting({
+      ...base,
+      totalTokens: 31_000,
+      summarizableTokens: 15_500,
+    });
+    expect(decision.shouldCompact).toBe(false);
+    expect(decision.plan?.compact).toBe(false);
+    if (decision.plan?.compact === false) {
+      expect(decision.plan.reason).toBe("frees-too-little");
+      // The thread compacts once the history alone is worth a summary.
+      expect(decision.plan.nextTriggerTokens).toBe(37_000);
+    }
+  });
+
+  it("compacts once the history is most of the prompt", () => {
+    const decision = decidePreStreamCompacting({
+      ...base,
+      totalTokens: 40_000,
+      summarizableTokens: 30_000,
+    });
+    expect(decision.shouldCompact).toBe(true);
+  });
+
+  it("stays under the trigger and with nothing to summarize", () => {
+    expect(
+      decidePreStreamCompacting({
+        ...base,
+        totalTokens: 29_000,
+        summarizableTokens: 25_000,
+      }).shouldCompact,
+    ).toBe(false);
+    expect(
+      decidePreStreamCompacting({
+        ...base,
+        messagesToCompactCount: 0,
+        totalTokens: 190_000,
+        summarizableTokens: 0,
+      }).shouldCompact,
+    ).toBe(false);
+  });
+
+  it("compacts over the route cap even when little is freed", () => {
+    const decision = decidePreStreamCompacting({
+      ...base,
+      routeCapTokens: 24_000,
+      effectiveTrigger: 24_000,
+      totalTokens: 30_000,
+      summarizableTokens: 8_000,
+    });
+    expect(decision.shouldCompact).toBe(true);
+  });
+
+  it("always compacts at 85% of the context window, never when disabled", () => {
+    expect(
+      decidePreStreamCompacting({
+        ...base,
+        totalTokens: 175_000,
+        summarizableTokens: 5_000,
+      }),
+    ).toMatchObject({ shouldCompact: true, isEmergencyCompact: true });
+    expect(
+      decidePreStreamCompacting({
+        ...base,
+        effectiveTrigger: Number.MAX_SAFE_INTEGER,
+        compactingDisabled: true,
+        totalTokens: 190_000,
+        summarizableTokens: 150_000,
+      }).shouldCompact,
+    ).toBe(false);
   });
 });

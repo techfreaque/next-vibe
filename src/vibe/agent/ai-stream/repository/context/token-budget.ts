@@ -16,6 +16,10 @@ import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
+  type MidStreamCompactingPlan,
+  planMidStreamCompacting,
+} from "../compacting/mid-stream-partition";
+import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_PERCENTAGE,
   getModelCompactTriggerCap,
@@ -53,6 +57,78 @@ interface CompactingCheckResult {
 const creatorByModelId = new Map<string, string>(
   chatModelOptionsPool.map((option) => [option.id, option.provider]),
 );
+
+/** Inputs of the pre-stream compacting decision (all token counts estimated). */
+export interface PreStreamCompactingInput {
+  /** The whole prompt: system prompt + tools + summary + history + current message. */
+  totalTokens: number;
+  /** The part a summary replaces: the last summary + the messages to compact. */
+  summarizableTokens: number;
+  messagesToCompactCount: number;
+  /** min(configured trigger, route/window cap). */
+  effectiveTrigger: number;
+  /** getModelCompactTriggerCap: the size above which the route gets slow or tight. */
+  routeCapTokens: number;
+  contextWindow: number;
+  /** Revival streams and disabled compacting pass MAX_SAFE_INTEGER as the trigger. */
+  compactingDisabled: boolean;
+}
+
+/**
+ * Should this turn summarize the history before its first token?
+ *
+ * Nothing to summarize never compacts: system prompt + tools alone can cross
+ * a low trigger on a brand-new thread, and compacting then summarized an
+ * empty history into a ROOT compacting node above the first user message
+ * ("No substantive conversation content...") and billed a pointless call.
+ *
+ * At or above 85% of the hard context window it always compacts, whatever
+ * the user's trigger ("238K tokens to a 131K model" class of API errors).
+ *
+ * Over the soft trigger, a compacting must also free a real share of the
+ * prompt, the same rule as mid-stream (planMidStreamCompacting, T-137). The
+ * system prompt, tools and the current message stay whatever happens, so a
+ * summary that frees a few thousand tokens only delays the first token:
+ * prod 2026-12-19 ppUNMVzoFQKiG50p, glm-5.3-uncensored waited 33 s before
+ * its first token for a summary of 12 messages. Deferred, the thread
+ * compacts once the history alone is worth it; over the route cap it
+ * compacts as soon as anything is freed, because the prompt must stay fast
+ * and fit.
+ */
+export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
+  shouldCompact: boolean;
+  isEmergencyCompact: boolean;
+  plan: MidStreamCompactingPlan | null;
+} {
+  const {
+    totalTokens,
+    summarizableTokens,
+    messagesToCompactCount,
+    effectiveTrigger,
+    routeCapTokens,
+    contextWindow,
+    compactingDisabled,
+  } = input;
+  const emergencyThreshold = Math.floor(contextWindow * 0.85);
+  const isEmergencyCompact =
+    !compactingDisabled && totalTokens >= emergencyThreshold;
+  if (messagesToCompactCount === 0 || compactingDisabled) {
+    return { shouldCompact: false, isEmergencyCompact, plan: null };
+  }
+  if (isEmergencyCompact) {
+    return { shouldCompact: true, isEmergencyCompact, plan: null };
+  }
+  if (totalTokens < effectiveTrigger) {
+    return { shouldCompact: false, isEmergencyCompact, plan: null };
+  }
+  const plan = planMidStreamCompacting({
+    promptTokens: totalTokens,
+    summarizableTokens,
+    threshold: effectiveTrigger,
+    hardCapTokens: routeCapTokens,
+  });
+  return { shouldCompact: plan.compact, isEmergencyCompact, plan };
+}
 
 /** The tokenizer-family calibration of a model id (factor 1 if unknown). */
 export function tokenCalibrationForModel(model: string): TokenCalibration {
@@ -452,40 +528,49 @@ export async function shouldTriggerCompacting(
   });
 
   // Step 5: Calculate tokens for FULL context that would be sent to API
-  // This includes: system prompt + tools + last compacting message + messages to compact + current user message
-  const messagesForTokenCount: ChatMessage[] = [];
-
-  // Add last SUCCESSFUL compacting message (if exists) - this is the context baseline
-  if (lastSuccessfulCompactingMessage) {
-    messagesForTokenCount.push(lastSuccessfulCompactingMessage);
-  }
-
-  // Add messages to compact
-  messagesForTokenCount.push(...messagesToCompact);
-
-  // Add current user message
-  if (currentUserMessage) {
-    messagesForTokenCount.push(currentUserMessage);
-  }
+  // This includes: system prompt + tools + last compacting message + messages to compact + current user message.
+  // The summarizable part (last summary + messages to compact) is converted
+  // apart from the current user message so the decision below knows how much
+  // a compacting can free. Each message is still converted once.
+  const summarizableMessages: ChatMessage[] = [
+    ...(lastSuccessfulCompactingMessage
+      ? [lastSuccessfulCompactingMessage]
+      : []),
+    ...messagesToCompact,
+  ];
 
   // Convert DB ChatMessage[] → ModelMessage[] (same transformation MessageConverter
   // performs before sending to the AI) so token estimation matches actual API usage.
-  const aiSdkMessages = await toAiSdkMessages(
-    messagesForTokenCount,
-    logger,
-    timezone,
-    rootFolderId,
-    modelConfig,
-    undefined,
-    toolExecutionContext,
-  );
+  const toModelMessages = (
+    chatMessages: ChatMessage[],
+  ): Promise<ModelMessage[]> =>
+    chatMessages.length === 0
+      ? Promise.resolve([])
+      : toAiSdkMessages(
+          chatMessages,
+          logger,
+          timezone,
+          rootFolderId,
+          modelConfig,
+          undefined,
+          toolExecutionContext,
+        );
+  const [summarizableSdkMessages, currentUserSdkMessages] = await Promise.all([
+    toModelMessages(summarizableMessages),
+    toModelMessages(currentUserMessage ? [currentUserMessage] : []),
+  ]);
   const calibration = tokenCalibrationForCreator(modelConfig.provider);
   const systemTokens = estimateSystemPromptTokens(systemPrompt, calibration);
   const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
+  const summarizableTokens = estimateModelMessageTokens(
+    summarizableSdkMessages,
+    calibration,
+  );
   const totalTokens =
     systemTokens +
     toolsTokens +
-    estimateModelMessageTokens(aiSdkMessages, calibration);
+    summarizableTokens +
+    estimateModelMessageTokens(currentUserSdkMessages, calibration);
 
   // Calculate dynamic trigger based on model's context window and route speed cap
   const modelContextLimit = getModelCompactTriggerCap(modelConfig);
@@ -497,20 +582,17 @@ export async function shouldTriggerCompacting(
     ? Number.MAX_SAFE_INTEGER
     : Math.min(absoluteTrigger, modelContextLimit);
 
-  // Emergency threshold: if we're already at/above 85% of the hard context window,
-  // force compacting regardless of the user's effectiveTrigger setting.
-  // This prevents the "238K tokens to a 131K model" class of API errors.
-  const emergencyThreshold = Math.floor(modelConfig.contextWindow * 0.85);
-  const isEmergencyCompact =
-    !compactingDisabled && totalTokens >= emergencyThreshold;
-
-  // Nothing to summarize → never compact. System prompt + tools alone can
-  // cross a low trigger on a brand-new thread; compacting then summarized an
-  // empty history into a ROOT compacting node above the first user message
-  // ("No substantive conversation content...") and billed a pointless call.
-  const shouldCompact =
-    messagesToCompact.length > 0 &&
-    (isEmergencyCompact || totalTokens >= effectiveTrigger);
+  const { shouldCompact, isEmergencyCompact, plan } = decidePreStreamCompacting(
+    {
+      totalTokens,
+      summarizableTokens,
+      messagesToCompactCount: messagesToCompact.length,
+      effectiveTrigger,
+      routeCapTokens: modelContextLimit,
+      contextWindow: modelConfig.contextWindow,
+      compactingDisabled,
+    },
+  );
 
   logger.debug("[Compacting] Token calculation", {
     totalTokens,
@@ -519,9 +601,11 @@ export async function shouldTriggerCompacting(
     modelContextWindow: modelConfig.contextWindow,
     modelContextLimit,
     effectiveTrigger,
-    emergencyThreshold,
+    emergencyThreshold: Math.floor(modelConfig.contextWindow * 0.85),
     isEmergencyCompact,
     shouldCompact,
+    summarizableTokens,
+    compactingPlan: plan,
     messagesToCompactCount: messagesToCompact.length,
     lastCompactingMessageId: lastCompactingMessage?.id ?? null,
     lastCompactingTokens: lastCompactingMessage?.content?.length
