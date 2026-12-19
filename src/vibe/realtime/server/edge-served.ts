@@ -5,10 +5,13 @@
  * an outage of our edge (a gap minute), which look the same from the browser.
  *
  * Counted: requests the edge forwarded (a valid `x-vibe-edge-request-id`) on a
- * first lane. A request the peer edge relayed here always carries
- * `x-vibe-edge-last-lane`, so it is never counted: it says nothing about this
- * node's edge. Some local last-lane requests are left out too; an undercount
- * only ever turns into "no proof".
+ * first lane. A request the peer edge relayed here carries
+ * `x-vibe-edge-last-lane: 1` (and `x-ha-relayed-data: 1`), so it is never
+ * counted: it says nothing about this node's edge. The edge sends the
+ * last-lane header on EVERY proxied request, empty unless it is the last
+ * lane (attempt.caddy `header_up ... {http.vars.edge_last_lane}`), so only
+ * the value "1" marks it, as in the lead middleware. Some local last-lane
+ * requests are left out too; an undercount only ever turns into "no proof".
  *
  * Needs HA_NODE (which edge this is) and the shared Redis; without either
  * nothing is counted and every read answers null (no proof). Evidence only:
@@ -24,6 +27,8 @@ import { requestReceiptRedisConnection } from "./request-receipts";
 export type EdgeNode = "s1" | "s2";
 
 const KEY_PREFIX = "edge-served:";
+/** Set by the receiving edge on a request the peer edge relayed. */
+const RELAYED_DATA_HEADER = "x-ha-relayed-data";
 const MINUTE_MS = 60_000;
 const FLUSH_MS = 10_000;
 /** Outage windows are read within minutes of the report; keep a few hours. */
@@ -105,10 +110,7 @@ export async function flushEdgeServed(
 
 /** Count one request the proxy accepted. Cheap; call for every request. */
 export function noteEdgeServedRequest(
-  headers: {
-    get: (name: string) => string | null;
-    has: (name: string) => boolean;
-  },
+  headers: { get: (name: string) => string | null },
   now: number = Date.now(),
   node: EdgeNode | undefined = realtimeEnv.HA_NODE,
   store: EdgeServedStore = defaultStore,
@@ -117,7 +119,8 @@ export function noteEdgeServedRequest(
     node === undefined ||
     readEdgeRequestId(headers.get("x-vibe-edge-request-id") ?? undefined) ===
       null ||
-    headers.has(EDGE_LAST_LANE_HEADER)
+    headers.get(EDGE_LAST_LANE_HEADER) === "1" ||
+    headers.get(RELAYED_DATA_HEADER) === "1"
   ) {
     return;
   }

@@ -48,11 +48,17 @@ afterEach(() => resetEdgeServedForTest());
 describe("edge-served counts", () => {
   it("counts only first-lane requests our edge forwarded, per node and minute", async () => {
     const store = memoryStore();
-    note({ "x-vibe-edge-request-id": EDGE_ID }, store);
+    // Every proxied request carries the last-lane header, empty unless it
+    // is the last lane (prod r1219m: has() counted nothing).
+    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "" }, store);
     note({ "x-vibe-edge-request-id": EDGE_ID }, store, "s2", T0 + 61_000);
     // Relayed by the peer edge: says nothing about this node's edge.
     note(
       { "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "1" },
+      store,
+    );
+    note(
+      { "x-vibe-edge-request-id": EDGE_ID, "x-ha-relayed-data": "1" },
       store,
     );
     // Not through an edge, or HA_NODE unset.
