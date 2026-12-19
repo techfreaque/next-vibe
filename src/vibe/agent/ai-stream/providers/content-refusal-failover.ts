@@ -138,6 +138,31 @@ export function parseModelFamilyRestriction(
 }
 
 /** Which route refusal this is, if any (provider error codes only). */
+/**
+ * A route that refused our region for this request (403
+ * `restricted_jurisdiction` / "... not available in your region"). Shared by
+ * the chat turn's route failover and the /v1 API's (prod 12-19 OG28: a /v1
+ * stream got "Stream failed" on this refusal while the model had other
+ * routes). `body` is the raw response body or, where only the parsed error
+ * survives (the /v1 runner's error event), its message.
+ */
+export function isRegionRefusal(
+  status: number | undefined,
+  body: string,
+): boolean {
+  if (status !== 403) {
+    return false;
+  }
+  if (/not available in your region/i.test(body)) {
+    return true;
+  }
+  try {
+    return regionRestrictedErrorSchema.safeParse(JSON.parse(body)).success;
+  } catch {
+    return false;
+  }
+}
+
 export function classifyRouteRefusal(
   error: Error | APICallError,
 ): RouteRefusalKind | null {
@@ -166,17 +191,8 @@ export function classifyRouteRefusal(
   // "Service is not available in your region." while the requests just
   // before and after on that route succeeded. Nothing was sent; the next
   // route can take it.
-  if (error.statusCode === 403) {
-    try {
-      if (
-        regionRestrictedErrorSchema.safeParse(JSON.parse(error.responseBody))
-          .success
-      ) {
-        return "region-restricted";
-      }
-    } catch {
-      return null;
-    }
+  if (isRegionRefusal(error.statusCode, error.responseBody)) {
+    return "region-restricted";
   }
   if (error.statusCode === 429) {
     if (overloadedErrorSchema.safeParse(error.data).success) {

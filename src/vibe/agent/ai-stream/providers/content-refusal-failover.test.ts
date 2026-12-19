@@ -18,6 +18,7 @@ import type {
 
 import {
   classifyRouteRefusal,
+  isRegionRefusal,
   classifyRouteRefusalPart,
   isContentPolicyRefusal,
   REPEATED_EMPTY_RESPONSE_HEADER,
@@ -206,6 +207,22 @@ describe("content-policy failover", () => {
         apiError(403, JSON.stringify({ error: { code: "forbidden" } })),
       ),
     ).toBeNull();
+  });
+
+  it("recognises a region refusal by its message on any provider (prod 12-19 OG28)", () => {
+    // OpenRouter-style body without NanoGPT's code, and the bare message the
+    // /v1 runner's error event carries.
+    expect(
+      isRegionRefusal(
+        403,
+        JSON.stringify({
+          error: { code: 403, message: "This model is not available in your region." },
+        }),
+      ),
+    ).toBe(true);
+    expect(isRegionRefusal(403, "Service is not available in your region.")).toBe(true);
+    expect(isRegionRefusal(403, "Forbidden")).toBe(false);
+    expect(isRegionRefusal(451, "Service is not available in your region.")).toBe(false);
   });
 
   it("sends a refused request once to the next route and stays there", async () => {

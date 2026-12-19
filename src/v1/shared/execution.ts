@@ -16,6 +16,7 @@ import {
   getChatModelForUser,
   routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
+import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
 import {
@@ -1195,8 +1196,23 @@ function isUpstreamAvailabilityFailure(
   return (
     failureClass !== undefined &&
     (/^upstream_(?:stream_)?http_5\d\d$/.test(failureClass) ||
-      failureClass === "upstream_stream_busy") &&
+      failureClass === "upstream_stream_busy" ||
+      isRegionRefusal(failureClass, message)) &&
     providerErrorTranslationKey(message) !== "errors.contentFiltered"
+  );
+}
+
+/**
+ * A route's 403 "Service is not available in your region."
+ * (restricted_jurisdiction): nothing was served, the next route can take it.
+ * Same rule as the chat turn's route failover (c98ef5f3eb); prod 12-19 08:50
+ * OG28-AINKFdcJYZq: NanoGPT refused a /v1 stream this way and the caller got
+ * "Stream failed" although the model has other routes.
+ */
+function isRegionRefusal(failureClass: string, message: string): boolean {
+  return (
+    /^upstream_(?:stream_)?http_403$/.test(failureClass) &&
+    isRouteRegionRefusal(403, message)
   );
 }
 

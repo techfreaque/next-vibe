@@ -39,6 +39,7 @@ import {
 } from "../provider-costs/nano-gpt-receipts";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import {
+  isRegionRefusal,
   parseModelFamilyRestriction,
   REPEATED_EMPTY_RESPONSE_HEADER,
 } from "./content-refusal-failover";
@@ -295,11 +296,6 @@ const nanoGptModelUnavailableSchema = z.object({
     type: z.literal("service_unavailable"),
     code: z.enum(["model_temporarily_unavailable", "all_fallbacks_failed"]),
   }),
-});
-
-/** NanoGPT's upstream refused our region (403 restricted_jurisdiction). */
-const nanoGptRegionRestrictedSchema = z.object({
-  error: z.object({ code: z.literal("restricted_jurisdiction") }),
 });
 
 /**
@@ -1244,15 +1240,10 @@ export function createNanoGPT(
           return upstreamErrorResponse(response, upstreamError);
         }
         if (
-          response.status === 403 &&
           !upstreamError.isHtmlPage &&
           heldFailures.length === 0 &&
-          (
-            await safeParseJSON({
-              text: upstreamError.body,
-              schema: nanoGptRegionRestrictedSchema,
-            })
-          ).success
+          // Same check as the route failover that takes the request next.
+          isRegionRefusal(response.status, upstreamError.body)
         ) {
           // Never retried; the route failover sends the request to the next
           // route and logs the refusal as an error with that outcome

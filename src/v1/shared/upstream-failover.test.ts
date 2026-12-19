@@ -295,6 +295,58 @@ it("serves a stream on the next route when the first route answers 503 before an
   );
 });
 
+it("serves a stream on the next route when the first route refuses our region (prod 12-19 OG28-AINKFdcJYZq)", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, info } = fixtureLogger();
+  const serving = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(serving));
+  const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+  const runner = streamRunner((apiProvider) =>
+    apiProvider === ApiProvider.NANO_GPT
+      ? [
+          {
+            type: "error",
+            message: "Service is not available in your region.",
+            errorClass: "upstream_http_403",
+          },
+        ]
+      : answer,
+  );
+
+  const output = await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+    onDone: () => undefined,
+  });
+
+  expect(await output.response.text()).toBe("Served|done");
+  expect(runner.routes).toEqual([ApiProvider.NANO_GPT, ApiProvider.OPENUNCENSORED]);
+  expect(info).toHaveBeenCalledWith(
+    "[v1/chat/completions] Route failover after an upstream failure",
+    expect.objectContaining({ failureClass: "upstream_http_403" }),
+  );
+});
+
+it("keeps any other 403 on the route", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger } = fixtureLogger();
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(undefined));
+  const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+  const runner = streamRunner(() => [
+    { type: "error", message: "Forbidden", errorClass: "upstream_http_403" },
+  ]);
+
+  await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+    onDone: () => undefined,
+  });
+
+  expect(nextRoute).not.toHaveBeenCalled();
+});
+
 it("never fails over once output reached the caller", async () => {
   const { runV1Stream } = await import("./execution");
   const { t } = scopedTranslation.scopedT(defaultLocale);
