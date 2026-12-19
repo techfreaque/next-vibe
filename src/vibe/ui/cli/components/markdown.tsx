@@ -70,11 +70,11 @@ export function CodeSnippet({
   return <Text>{code}</Text>;
 }
 
-/** No server render here: code is never highlighted on this platform. */
-export function ServerCodeHighlightBudget({
+/** No server render on this platform: nothing to budget. */
+export function ServerRenderBudget({
   children,
 }: {
-  contents: readonly (string | null)[];
+  messages: readonly { id: string; content: string | null }[];
   children: ReactNode;
 }): JSX.Element {
   return <>{children}</>;

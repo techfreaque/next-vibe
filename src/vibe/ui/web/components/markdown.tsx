@@ -62,7 +62,7 @@ const HIGHLIGHT_MAX_CHARS = 32_000;
 /**
  * The per-block limit alone does not bound a render: a page of many blocks
  * just under it tokenizes them all in one synchronous pass. Message lists
- * pass their contents to `ServerCodeHighlightBudget`; past this total of
+ * pass their contents to `ServerRenderBudget`; past this total of
  * fenced code (~110 ms of Prism) every block on the page waits for the
  * browser. The decision derives from the rendered data, so the server render
  * and the hydration pass agree.
