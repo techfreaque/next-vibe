@@ -21,6 +21,7 @@ import definitions from "@/credits/definition";
 
 import logoutEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
+import { isLogoutSessionGone } from "./session-gone";
 
 /****************************
  * MUTATION HOOKS
@@ -46,41 +47,37 @@ export function useLogout(
   const { t } = scopedTranslation.scopedT(locale);
   const { t: authT } = authScopedTranslation.scopedT(locale);
 
+  const completeLogout = async (): Promise<void> => {
+    toast({
+      title: t("success.title"),
+      description: t("success.description"),
+      variant: "default",
+    });
+
+    // remove react native token - web token is already cleared by server
+    await AuthClientRepository.removeAuthToken(logger, authT);
+    // Other open tabs drop the session too, without a reload.
+    broadcastAuthChange("logout", logger);
+    // Invalidate credits queries to trigger refetch with new auth state
+    await apiClient.refetchEndpoint(definitions.GET, logger);
+
+    // Use assignUrl for full page refresh
+    // eslint-disable-next-line react-compiler/react-compiler
+    assignUrl(`/${locale}/user/login`);
+  };
+
   const logout = useApiMutation(logoutEndpoints.POST, logger, user, {
-    onSuccess: async () => {
-      toast({
-        title: t("success.title"),
-        description: t("success.description"),
-        variant: "default",
-      });
-
-      // remove react native token - web token is already cleared by server
-      await AuthClientRepository.removeAuthToken(logger, authT);
-      // Other open tabs drop the session too, without a reload.
-      broadcastAuthChange("logout", logger);
-      // Invalidate credits queries to trigger refetch with new auth state
-      await apiClient.refetchEndpoint(definitions.GET, logger);
-
-      // Use assignUrl for full page refresh
-      // eslint-disable-next-line react-compiler/react-compiler
-      assignUrl(`/${locale}/user/login`);
-    },
-    onError: async () => {
-      // Even if the API call fails, we still want to log the user out locally
-      toast({
-        title: t("success.title"),
-        description: t("success.description"),
-        variant: "default",
-      });
-      // remove react native token - web token is already cleared by server
-      await AuthClientRepository.removeAuthToken(logger, authT);
-      broadcastAuthChange("logout", logger);
-
-      // Invalidate credits queries to trigger refetch with new auth state
-      await apiClient.refetchEndpoint(definitions.GET, logger);
-
-      // Use assignUrl for full page refresh
-      assignUrl(`/${locale}/user/login`);
+    onSuccess: completeLogout,
+    onError: async ({ error }) => {
+      if (!isLogoutSessionGone(error)) {
+        logger.debug("Logout request failed, logging out locally", {
+          errorKey: error.errorType.errorKey,
+        });
+      }
+      // A "not signed in" answer is a completed logout (a resend after a
+      // logout that reached us, or an expired session). Any other failure
+      // still logs the user out locally.
+      await completeLogout();
     },
   });
 
