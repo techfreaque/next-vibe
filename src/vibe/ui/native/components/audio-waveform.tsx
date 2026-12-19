@@ -13,7 +13,7 @@ const color = "ef4444";
  * As recording continues, each bar represents a larger time window (compacted history)
  */
 export function AudioWaveform({
-  stream,
+  analyser,
   isPaused = false,
   className,
   nativeStyle,
@@ -33,7 +33,7 @@ export function AudioWaveform({
   }, [isPaused]);
 
   React.useEffect(() => {
-    if (!stream) {
+    if (!analyser) {
       // Reset when not streaming
       animatedValues.forEach((value) => {
         Animated.timing(value, {
@@ -106,7 +106,7 @@ export function AudioWaveform({
       clearInterval(updateInterval);
       animatedValues.forEach((value) => value.stopAnimation());
     };
-  }, [stream, animatedValues, barCount]);
+  }, [analyser, animatedValues, barCount]);
 
   const styleProps = applyStyleType({
     nativeStyle: nativeStyle || styles.container,

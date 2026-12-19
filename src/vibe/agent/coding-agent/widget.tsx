@@ -389,7 +389,7 @@ export function CodingAgentWidget({ field }: WidgetProps): JSX.Element {
     isRecording,
     isPaused,
     isProcessing,
-    stream,
+    analyser,
     hasExistingInput,
     error: voiceError,
     hasSavedAudio,
@@ -649,7 +649,7 @@ export function CodingAgentWidget({ field }: WidgetProps): JSX.Element {
               isRecording={isRecording}
               isPaused={isPaused}
               isProcessing={isProcessing}
-              stream={stream}
+              analyser={analyser}
               hasExistingInput={hasExistingInput}
               error={voiceError}
               hasSavedAudio={hasSavedAudio}

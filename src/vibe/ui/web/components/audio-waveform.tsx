@@ -4,12 +4,22 @@ import type { JSX } from "react";
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
-import { useLogger } from "../hooks/use-logger";
 import type { StyleType } from "../utils/style-type";
 
+/** The part of an AnalyserNode the waveform reads; it never connects or closes it. */
+export type WaveformAnalyser = Pick<
+  AnalyserNode,
+  "fftSize" | "getByteTimeDomainData"
+>;
+
 export type AudioWaveformProps = {
-  /** MediaStream from getUserMedia or null when not recording */
-  stream: MediaStream | null;
+  /**
+   * Analyser of the live microphone, or null when not recording. The recorder
+   * owns it: its AudioContext was started inside the user's tap, which iOS
+   * requires. A context created here (in an effect) stays suspended on iOS
+   * and every bar reads silence.
+   */
+  analyser: WaveformAnalyser | null;
   /** Whether the recording is paused (stops animation while preserving history) */
   isPaused?: boolean;
   /** Number of bars to display (time points) */
@@ -25,7 +35,7 @@ export type AudioWaveformProps = {
  * As recording continues, each bar represents a larger time window (compacted history)
  */
 export function AudioWaveform({
-  stream,
+  analyser,
   isPaused = false,
   className,
   barCount = 200,
@@ -36,19 +46,14 @@ export function AudioWaveform({
   );
   const [maxAmplitude, setMaxAmplitude] = React.useState<number>(0);
   const animationFrameRef = React.useRef<number | undefined>(undefined);
-  const audioContextRef = React.useRef<AudioContext | null>(null);
-  const analyserRef = React.useRef<AnalyserNode | null>(null);
   const allSamplesRef = React.useRef<number[]>([]); // All amplitude samples ever captured
   const maxAmplitudeRef = React.useRef<number>(0); // Track max for smoothing
   const isPausedRef = React.useRef(isPaused);
-  // Nullable: waveform may render outside LoggerProvider
-  const logger = useLogger();
-
-  // Reset displayed levels when the stream goes away (adjusted during render)
-  const [prevDeps, setPrevDeps] = React.useState({ stream, barCount });
-  if (prevDeps.stream !== stream || prevDeps.barCount !== barCount) {
-    setPrevDeps({ stream, barCount });
-    if (!stream) {
+  // Reset displayed levels when the microphone goes away (adjusted during render)
+  const [prevDeps, setPrevDeps] = React.useState({ analyser, barCount });
+  if (prevDeps.analyser !== analyser || prevDeps.barCount !== barCount) {
+    setPrevDeps({ analyser, barCount });
+    if (!analyser) {
       setAudioLevels(Array.from({ length: barCount }, () => 0));
       setMaxAmplitude(0);
     }
@@ -60,197 +65,110 @@ export function AudioWaveform({
   }, [isPaused]);
 
   React.useEffect(() => {
-    if (!stream) {
-      // Reset when not streaming (displayed state is reset during render above)
+    if (!analyser) {
+      // Reset when not recording (displayed state is reset during render above)
       maxAmplitudeRef.current = 0;
       allSamplesRef.current = [];
       return undefined;
     }
 
-    try {
-      // Create audio context and analyser
-      const audioContext = new AudioContext();
-      const analyser = audioContext.createAnalyser();
-      const source = audioContext.createMediaStreamSource(stream);
+    const dataArray = new Uint8Array(analyser.fftSize);
 
-      // Configure for time-domain analysis
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.3;
+    let frameCounter = 0;
+    const updateInterval = 2; // Update display every N frames for performance
 
-      source.connect(analyser);
+    // Compress entire sample history into barCount bars
+    const compressToBarCount = (samples: number[]): number[] => {
+      if (samples.length === 0) {
+        return Array.from({ length: barCount }, () => 0);
+      }
 
-      audioContextRef.current = audioContext;
-      analyserRef.current = analyser;
+      if (samples.length <= barCount) {
+        // Pad on the left so bars grow from right
+        return [
+          ...Array.from({ length: barCount - samples.length }, () => 0),
+          ...samples,
+        ];
+      }
 
-      const dataArray = new Uint8Array(analyser.fftSize);
+      // Divide entire history into barCount equal chunks
+      const chunkSize = samples.length / barCount;
+      const compressed: number[] = [];
 
-      let frameCounter = 0;
-      const updateInterval = 2; // Update display every N frames for performance
+      for (let i = 0; i < barCount; i++) {
+        const start = Math.floor(i * chunkSize);
+        const end = Math.floor((i + 1) * chunkSize);
+        const chunk = samples.slice(start, end);
+        // Take max peak in each chunk (lossless for peaks)
+        const peak = Math.max(...chunk, 0);
+        compressed.push(peak);
+      }
 
-      // Compress entire sample history into barCount bars
-      const compressToBarCount = (samples: number[]): number[] => {
-        if (samples.length === 0) {
-          return Array.from({ length: barCount }, () => 0);
-        }
+      return compressed;
+    };
 
-        if (samples.length <= barCount) {
-          // Pad on the left so bars grow from right
-          return [
-            ...Array.from({ length: barCount - samples.length }, () => 0),
-            ...samples,
-          ];
-        }
-
-        // Divide entire history into barCount equal chunks
-        const chunkSize = samples.length / barCount;
-        const compressed: number[] = [];
-
-        for (let i = 0; i < barCount; i++) {
-          const start = Math.floor(i * chunkSize);
-          const end = Math.floor((i + 1) * chunkSize);
-          const chunk = samples.slice(start, end);
-          // Take max peak in each chunk (lossless for peaks)
-          const peak = Math.max(...chunk, 0);
-          compressed.push(peak);
-        }
-
-        return compressed;
-      };
-
-      // Animation loop to capture waveform
-      const updateWaveform = (): void => {
-        if (!analyserRef.current) {
-          return;
-        }
-
-        // Skip capturing data when paused
-        if (isPausedRef.current) {
-          animationFrameRef.current = requestAnimationFrame(updateWaveform);
-          return;
-        }
-
-        // Get time-domain data (amplitude over time)
-        analyserRef.current.getByteTimeDomainData(dataArray);
-
-        // Calculate RMS amplitude for this frame
-        let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-          const normalized = (dataArray[i] - 128) / 128;
-          sum += normalized * normalized;
-        }
-        const rms = Math.sqrt(sum / dataArray.length);
-        const amplitude = Math.min(1, rms * 3);
-
-        // Add to all samples history
-        allSamplesRef.current.push(amplitude);
-
-        // Update display every N frames for better performance
-        frameCounter++;
-        if (frameCounter >= updateInterval) {
-          frameCounter = 0;
-
-          // Compress entire history into bars
-          const compressed = compressToBarCount(allSamplesRef.current);
-
-          // Calculate max amplitude for scaling with smoothing
-          const currentMax = Math.max(...allSamplesRef.current, 0.01);
-          // Minimum scale threshold to avoid noise dominating when quiet
-          const minScale = 0.15;
-          const effectiveMax = Math.max(currentMax, minScale);
-
-          // Only increase max immediately, but decay slowly when it decreases
-          if (effectiveMax > maxAmplitudeRef.current) {
-            maxAmplitudeRef.current = effectiveMax;
-          } else {
-            // Slow decay towards current max
-            maxAmplitudeRef.current =
-              maxAmplitudeRef.current * 0.98 + effectiveMax * 0.02;
-          }
-
-          setMaxAmplitude(maxAmplitudeRef.current);
-          setAudioLevels(compressed);
-        }
-
+    // Animation loop to capture waveform
+    const updateWaveform = (): void => {
+      // Skip capturing data when paused
+      if (isPausedRef.current) {
         animationFrameRef.current = requestAnimationFrame(updateWaveform);
-      };
+        return;
+      }
 
-      updateWaveform();
-    } catch (error) {
-      // Recovered with a fake waveform - the real input level is not shown
-      logger.warn("Audio waveform: Web Audio API failed, using fallback", {
-        component: "AudioWaveform",
-        operation: "setupAnalyser",
-        error: error instanceof Error ? error.message : String(error),
-        errorName: error instanceof Error ? error.name : undefined,
-      });
-      // Fallback: simple animated pattern when Web Audio API fails
-      const fallbackInterval = setInterval(() => {
-        // Skip when paused
-        if (isPausedRef.current) {
-          return;
+      // Get time-domain data (amplitude over time)
+      analyser.getByteTimeDomainData(dataArray);
+
+      // Calculate RMS amplitude for this frame
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const normalized = (dataArray[i] - 128) / 128;
+        sum += normalized * normalized;
+      }
+      const rms = Math.sqrt(sum / dataArray.length);
+      const amplitude = Math.min(1, rms * 3);
+
+      // Add to all samples history
+      allSamplesRef.current.push(amplitude);
+
+      // Update display every N frames for better performance
+      frameCounter++;
+      if (frameCounter >= updateInterval) {
+        frameCounter = 0;
+
+        // Compress entire history into bars
+        const compressed = compressToBarCount(allSamplesRef.current);
+
+        // Calculate max amplitude for scaling with smoothing
+        const currentMax = Math.max(...allSamplesRef.current, 0.01);
+        // Minimum scale threshold to avoid noise dominating when quiet
+        const minScale = 0.15;
+        const effectiveMax = Math.max(currentMax, minScale);
+
+        // Only increase max immediately, but decay slowly when it decreases
+        if (effectiveMax > maxAmplitudeRef.current) {
+          maxAmplitudeRef.current = effectiveMax;
+        } else {
+          // Slow decay towards current max
+          maxAmplitudeRef.current =
+            maxAmplitudeRef.current * 0.98 + effectiveMax * 0.02;
         }
 
-        const newAmplitude = 0.3 + Math.random() * 0.4;
-        allSamplesRef.current.push(newAmplitude);
+        setMaxAmplitude(maxAmplitudeRef.current);
+        setAudioLevels(compressed);
+      }
 
-        // Update every 50ms for performance
-        if (allSamplesRef.current.length % 2 === 0) {
-          // Compress entire history into bars
-          const samples = allSamplesRef.current;
-          let compressed: number[];
+      animationFrameRef.current = requestAnimationFrame(updateWaveform);
+    };
 
-          if (samples.length <= barCount) {
-            // Pad on the left so bars grow from right
-            compressed = [
-              ...Array.from({ length: barCount - samples.length }, () => 0),
-              ...samples,
-            ];
-          } else {
-            // Divide entire history into barCount equal chunks
-            const chunkSize = samples.length / barCount;
-            compressed = [];
+    updateWaveform();
 
-            for (let i = 0; i < barCount; i++) {
-              const start = Math.floor(i * chunkSize);
-              const end = Math.floor((i + 1) * chunkSize);
-              const chunk = samples.slice(start, end);
-              const peak = Math.max(...chunk, 0);
-              compressed.push(peak);
-            }
-          }
-
-          // Calculate max amplitude with smoothing
-          const currentMax = Math.max(...samples, 0.01);
-          // Minimum scale threshold to avoid noise dominating when quiet
-          const minScale = 0.15;
-          const effectiveMax = Math.max(currentMax, minScale);
-
-          if (effectiveMax > maxAmplitudeRef.current) {
-            maxAmplitudeRef.current = effectiveMax;
-          } else {
-            maxAmplitudeRef.current =
-              maxAmplitudeRef.current * 0.98 + effectiveMax * 0.02;
-          }
-
-          setMaxAmplitude(maxAmplitudeRef.current);
-          setAudioLevels(compressed);
-        }
-      }, 50);
-
-      return (): void => {
-        clearInterval(fallbackInterval);
-      };
-    }
-
+    // The analyser and its context belong to the recorder: only stop reading.
     return (): void => {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
-      if (audioContextRef.current?.state !== "closed") {
-        void audioContextRef.current?.close();
-      }
     };
-  }, [stream, barCount, logger]);
+  }, [analyser, barCount]);
 
   return (
     <div

@@ -47,8 +47,8 @@ export interface UseVoiceRecordingReturn {
   /** Current error message */
   error: string | null;
   creditRecovery: "guest" | "member" | undefined;
-  /** Media stream for waveform visualization */
-  stream: MediaStream | null;
+  /** Live microphone analyser for the waveform (started in the tap) */
+  analyser: AnalyserNode | null;
   /** Start recording */
   startRecording: () => Promise<void>;
   /** Stop and transcribe to input */
@@ -153,7 +153,7 @@ export function useVoiceRecording({
     togglePause,
     error,
     creditRecovery,
-    stream,
+    analyser,
     clearError,
     startRecording: startSTT,
     hasSavedAudio,
@@ -241,7 +241,7 @@ export function useVoiceRecording({
       isProcessing,
       error,
       creditRecovery,
-      stream,
+      analyser,
       startRecording,
       transcribeToInput,
       submitAudioDirectly,
@@ -260,7 +260,7 @@ export function useVoiceRecording({
       isProcessing,
       error,
       creditRecovery,
-      stream,
+      analyser,
       startRecording,
       transcribeToInput,
       submitAudioDirectly,

@@ -840,7 +840,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         isRecording={voice.isRecording}
         isPaused={voice.isPaused}
         isProcessing={voice.isProcessing}
-        stream={voice.stream}
+        analyser={voice.analyser}
         hasExistingInput={voice.hasExistingInput}
         existingInputText={input}
         error={voice.error}

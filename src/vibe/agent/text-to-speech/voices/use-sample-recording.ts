@@ -68,7 +68,7 @@ export function useSampleRecording(
   elapsed: number;
   sample: RecordedSample | null;
   error: string | null;
-  stream: MediaStream | null;
+  analyser: AnalyserNode | null;
   start: () => Promise<void>;
   stop: () => Promise<void>;
   discard: () => void;
@@ -81,7 +81,7 @@ export function useSampleRecording(
     isRecording,
     startRecording,
     stopRecordingAndGetBlob,
-    stream,
+    analyser,
   } = useEdenAISpeech({ user, locale, logger });
   const session = useRef<AbortController | null>(null);
   const finishing = useRef(false);
@@ -200,7 +200,7 @@ export function useSampleRecording(
     elapsed,
     sample,
     error: prepFailed ? t("recording.failed") : error,
-    stream,
+    analyser,
     start,
     stop,
     discard,

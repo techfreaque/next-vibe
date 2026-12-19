@@ -815,7 +815,7 @@ export function VoiceUploadWidget({
               </Span>
             </Div>
             <AudioWaveform
-              stream={recording.stream}
+              analyser={recording.analyser}
               isPaused={false}
               className="h-10 w-full"
             />

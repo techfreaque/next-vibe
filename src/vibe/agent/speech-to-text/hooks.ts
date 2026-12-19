@@ -295,7 +295,11 @@ interface UseEdenAISpeechReturn {
   error: string | null;
   creditRecovery: "guest" | "member" | undefined;
   transcript: string | null;
-  stream: MediaStream | null;
+  /**
+   * Analyser of the live microphone (its context started inside the tap),
+   * for the waveform. Null when not recording.
+   */
+  analyser: AnalyserNode | null;
   clearError: () => void;
   /** Whether there is a saved audio file available to retry */
   hasSavedAudio: boolean;
@@ -442,8 +446,10 @@ export function useEdenAISpeech({
   );
   const [transcript, setTranscript] = useState<string | null>(null);
   const [hasSavedAudio, setHasSavedAudio] = useState(false);
-  // Mirrors streamRef for render consumers (refs must not be read during render)
-  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
+  // Mirrors analyserRef for render consumers (refs must not be read during render)
+  const [activeAnalyser, setActiveAnalyser] = useState<AnalyserNode | null>(
+    null,
+  );
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   // Raw MediaRecorder blobs for the current in-progress chunk
@@ -500,6 +506,7 @@ export function useEdenAISpeech({
     }
     analyserRef.current?.disconnect();
     analyserRef.current = null;
+    setActiveAnalyser(null);
     void audioContextRef.current?.close();
     audioContextRef.current = null;
     silenceStartRef.current = null;
@@ -520,7 +527,6 @@ export function useEdenAISpeech({
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track): void => track.stop());
       streamRef.current = null;
-      setActiveStream(null);
     }
 
     // Clear audio chunks
@@ -947,7 +953,6 @@ export function useEdenAISpeech({
           return;
         }
         streamRef.current = stream;
-        setActiveStream(stream);
 
         // Set up AnalyserNode for RMS-based silence detection on the context
         // the tap started. A suspended analyser reads pure silence (RMS 0),
@@ -980,6 +985,7 @@ export function useEdenAISpeech({
         analyser.fftSize = 2048;
         source.connect(analyser);
         analyserRef.current = analyser;
+        setActiveAnalyser(analyser);
 
         logger.debug("STT: Creating MediaRecorder");
         const preferredMime = preferredRecordingMimeType((mimeType) =>
@@ -1316,7 +1322,7 @@ export function useEdenAISpeech({
           : "member"
         : undefined,
     transcript,
-    stream: activeStream,
+    analyser: activeAnalyser,
     clearError,
     hasSavedAudio,
     retryTranscription,

@@ -33,8 +33,8 @@ interface RecordingModalProps {
   isPaused: boolean;
   /** Whether STT is processing */
   isProcessing: boolean;
-  /** Media stream for waveform */
-  stream: MediaStream | null;
+  /** Live microphone analyser for the waveform (started in the tap) */
+  analyser: AnalyserNode | null;
   /** Whether there's existing input (hides send voice button) */
   hasExistingInput: boolean;
   /** The existing input text to show as read-only preview */
@@ -64,7 +64,7 @@ export function RecordingInputArea({
   isRecording,
   isPaused,
   isProcessing,
-  stream,
+  analyser,
   hasExistingInput,
   existingInputText,
   error,
@@ -94,7 +94,7 @@ export function RecordingInputArea({
         </Div>
       )}
 
-      {isRecording && stream ? (
+      {isRecording && analyser ? (
         <Div className="flex flex-col items-center gap-4">
           {/* Status indicator */}
           <Div className="flex items-center gap-3">
@@ -122,7 +122,7 @@ export function RecordingInputArea({
 
           {/* Waveform visualization */}
           <AudioWaveform
-            stream={stream}
+            analyser={analyser}
             isPaused={isPaused}
             className="h-12 w-full max-w-xs"
           />

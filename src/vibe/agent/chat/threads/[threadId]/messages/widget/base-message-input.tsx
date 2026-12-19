@@ -151,7 +151,7 @@ export function BaseMessageInput({
           isRecording={voice.isRecording}
           isPaused={voice.isPaused}
           isProcessing={voice.isProcessing}
-          stream={voice.stream}
+          analyser={voice.analyser}
           hasExistingInput={voice.hasExistingInput}
           existingInputText={content}
           error={voice.error}
