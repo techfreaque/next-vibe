@@ -449,16 +449,22 @@ export async function describeWithVisionFallback<
     visionAttempt: { attemptedModels, failedAttempts },
     ...mediaContext,
   };
-  if (params.continuesWith) {
-    logger.warn(
-      `${logTag} Vision models gave no description, trying ${params.continuesWith}`,
-      exhausted,
-    );
-  } else {
-    logger.error(`${logTag} No vision model produced a description`, exhausted);
-  }
   const contentRefused =
     failedAttempts.length > 0 &&
     failedAttempts.every((attempt) => attempt.outcome !== "provider-error");
+  if (params.continuesWith) {
+    // A content refusal is answered with the models that can take the media,
+    // never continued (Max 2026-12-18): each refusal already has its own
+    // row, and a "trying still frames" line would claim a step that never
+    // runs (prod 2026-12-19 mEFvJgNRde5s9d3-).
+    if (!contentRefused) {
+      logger.warn(
+        `${logTag} Vision models gave no description, trying ${params.continuesWith}`,
+        exhausted,
+      );
+    }
+  } else {
+    logger.error(`${logTag} No vision model produced a description`, exhausted);
+  }
   return { ok: false, reason, ...(contentRefused && { contentRefused }) };
 }

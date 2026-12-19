@@ -316,6 +316,30 @@ it("a refused clip names the refusing model and never goes to another model (pro
   expect(deduct).not.toHaveBeenCalled();
 });
 
+it("a moderation block is refused without frames and never logs a frames step (prod mEFvJgNRde5s9d3-)", async () => {
+  const { result, send, deduct, warn, videoModel } = await describeClip(() =>
+    Response.json(
+      {
+        error: {
+          message: "Input blocked by content filter",
+          type: "invalid_request_error",
+        },
+      },
+      { status: 400 },
+    ),
+  );
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toContain(videoModel.name);
+  }
+  // The picked model only: no still frames after a content refusal.
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(deduct).not.toHaveBeenCalled();
+  expect(warn.mock.calls.map(([message]) => message)).not.toContain(
+    "[DescribeVideo] Vision models gave no description, trying still frames",
+  );
+});
+
 it("a clip the video model fails on is described from still frames by the same model", async () => {
   const { result, send, bodies, deduct, info, warn, error } =
     await describeClip(() =>
