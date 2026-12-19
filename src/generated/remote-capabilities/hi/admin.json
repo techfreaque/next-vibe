@@ -43597,7 +43597,7 @@
     "toolName": "api-unlock-review",
     "title": "जाँच के लिए ID",
     "titleShort": "ID जाँच",
-    "description": "पहचान की जाँच और अपील से चोरी के कार्डों से खरीद रोकने में मदद मिलती है। पहचान पत्र की फ़ोटो और सेल्फ़ी जाँच की मेलबॉक्स में मिलेंगी।",
+    "description": "पहचान की जाँच और अपील से चोरी के कार्डों से खरीद रोकने में मदद मिलती है। थिया वाली जाँचों की फ़ोटो जाँच की मेलबॉक्स में हैं। जिन जाँचों को यूज़र ने किसी इंसान को भेजा है, उनकी फ़ोटो यहीं खुलती हैं।",
     "fields": {
       "usage": {
         "response": true
@@ -43729,6 +43729,21 @@
                         "type": "boolean"
                       },
                       "type": "boolean"
+                    },
+                    "reviewer": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.reviewer.ai": "enums.reviewer.ai",
+                          "enums.reviewer.person": "enums.reviewer.person"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      },
+                      "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                     },
                     "submittedAt": {
                       "def": {
@@ -43986,6 +44001,21 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  },
+                  "reviewer": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.reviewer.ai": "enums.reviewer.ai",
+                      "enums.reviewer.person": "enums.reviewer.person"
+                    },
+                    "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                   },
                   "submittedAt": {
                     "def": {
@@ -44486,6 +44516,355 @@
     "category": "account",
     "tags": ["API एक्सेस"],
     "aliases": ["api-unlock-decide"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override-get",
+    "title": "एक अकाउंट के लिए API इंतज़ार की अवधि",
+    "titleShort": "इंतज़ार की अवधि",
+    "description": "देखें कि किसी अकाउंट पर कार्ड पेमेंट के बाद कौन सी इंतज़ार अवधि लागू है: उसकी अपनी या ग्लोबल।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "यूज़र ID",
+          "description": "जिस अकाउंट को बदलना है।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "इस अकाउंट की अपनी अवधि",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "ग्लोबल इंतज़ार अवधि",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "लागू इंतज़ार अवधि",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["API एक्सेस"],
+    "aliases": ["api-unlock-wait-override-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override",
+    "title": "एक अकाउंट के लिए API इंतज़ार की अवधि तय करें",
+    "titleShort": "अवधि तय करें",
+    "description": "किसी अकाउंट को कार्ड पेमेंट के बाद अलग इंतज़ार अवधि दें, या उसे हटा दें ताकि ग्लोबल अवधि फिर से लागू हो।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "यूज़र ID",
+          "description": "जिस अकाउंट को बदलना है।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "days": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "इंतज़ार की अवधि (दिन)",
+          "description": "पहली कार्ड पेमेंट के कितने दिन बाद पूरा API खुले। 0 डालने पर तुरंत खुल जाता है।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clear": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "ग्लोबल इंतज़ार अवधि इस्तेमाल करें",
+          "description": "इस अकाउंट की अपनी अवधि हटा देता है।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "इस अकाउंट की अपनी अवधि",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "ग्लोबल इंतज़ार अवधि",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "लागू इंतज़ार अवधि",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "waitOverride.post.submitButton.label",
+          "loadingText": "waitOverride.post.submitButton.loading",
+          "icon": "check",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["API एक्सेस"],
+    "aliases": ["api-unlock-wait-override"],
     "credits": 0
   },
   {
@@ -1052089,7 +1052468,7 @@
           "fieldType": "text",
           "label": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
           "description": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
-          "placeholder": "7",
+          "placeholder": "14",
           "columns": 12,
           "schema": {
             "def": {

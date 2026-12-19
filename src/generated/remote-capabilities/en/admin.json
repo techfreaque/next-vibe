@@ -43597,7 +43597,7 @@
     "toolName": "api-unlock-review",
     "title": "ID checks to review",
     "titleShort": "ID checks",
-    "description": "ID checks and appeals help stop purchases made with stolen cards. Any ID photos and selfies are in the review mailbox.",
+    "description": "ID checks and appeals help stop purchases made with stolen cards. Photos for Thea’s checks are in the review mailbox. Photos for checks the user sent to a person open here.",
     "fields": {
       "usage": {
         "response": true
@@ -43729,6 +43729,21 @@
                         "type": "boolean"
                       },
                       "type": "boolean"
+                    },
+                    "reviewer": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.reviewer.ai": "enums.reviewer.ai",
+                          "enums.reviewer.person": "enums.reviewer.person"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      },
+                      "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                     },
                     "submittedAt": {
                       "def": {
@@ -43986,6 +44001,21 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  },
+                  "reviewer": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.reviewer.ai": "enums.reviewer.ai",
+                      "enums.reviewer.person": "enums.reviewer.person"
+                    },
+                    "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                   },
                   "submittedAt": {
                     "def": {
@@ -44486,6 +44516,355 @@
     "category": "account",
     "tags": ["API access"],
     "aliases": ["api-unlock-decide"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override-get",
+    "title": "API waiting period for one account",
+    "titleShort": "Waiting period",
+    "description": "See which card waiting period applies to one account: its own override or the global value.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "User ID",
+          "description": "The account to change.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "Override for this account",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "Global waiting period",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "Waiting period that applies",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["API access"],
+    "aliases": ["api-unlock-wait-override-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override",
+    "title": "Set the API waiting period for one account",
+    "titleShort": "Set waiting period",
+    "description": "Give one account a different card waiting period, or clear it so the global value applies again.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "User ID",
+          "description": "The account to change.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "days": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Waiting period in days",
+          "description": "Days after the first card payment before the full API opens. 0 opens it right away.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clear": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Use the global waiting period",
+          "description": "Removes this account’s override.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "Override for this account",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "Global waiting period",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "Waiting period that applies",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "waitOverride.post.submitButton.label",
+          "loadingText": "waitOverride.post.submitButton.loading",
+          "icon": "check",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["API access"],
+    "aliases": ["api-unlock-wait-override"],
     "credits": 0
   },
   {
@@ -1052098,7 +1052477,7 @@
           "fieldType": "text",
           "label": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
           "description": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
-          "placeholder": "7",
+          "placeholder": "14",
           "columns": 12,
           "schema": {
             "def": {

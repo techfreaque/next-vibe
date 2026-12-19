@@ -43597,7 +43597,7 @@
     "toolName": "api-unlock-review",
     "title": "Verificações para analisar",
     "titleShort": "Verificações",
-    "description": "Verificações de identidade e pedidos de revisão ajudam a evitar compras com cartões roubados. As fotos dos documentos e as selfies ficam na caixa de e-mail de verificação.",
+    "description": "Verificações de identidade e pedidos de revisão ajudam a evitar compras com cartões roubados. As fotos das análises da Thea ficam na caixa de verificação. As das verificações que o usuário enviou para uma pessoa abrem aqui.",
     "fields": {
       "usage": {
         "response": true
@@ -43729,6 +43729,21 @@
                         "type": "boolean"
                       },
                       "type": "boolean"
+                    },
+                    "reviewer": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.reviewer.ai": "enums.reviewer.ai",
+                          "enums.reviewer.person": "enums.reviewer.person"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      },
+                      "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                     },
                     "submittedAt": {
                       "def": {
@@ -43986,6 +44001,21 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  },
+                  "reviewer": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.reviewer.ai": "enums.reviewer.ai",
+                        "enums.reviewer.person": "enums.reviewer.person"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.reviewer.ai": "enums.reviewer.ai",
+                      "enums.reviewer.person": "enums.reviewer.person"
+                    },
+                    "options": ["enums.reviewer.ai", "enums.reviewer.person"]
                   },
                   "submittedAt": {
                     "def": {
@@ -44486,6 +44516,355 @@
     "category": "account",
     "tags": ["Acesso à API"],
     "aliases": ["api-unlock-decide"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override-get",
+    "title": "Espera da API para uma conta",
+    "titleShort": "Espera",
+    "description": "Mostra qual espera após pagamento com cartão vale para uma conta: o valor próprio dela ou o global.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID do usuário",
+          "description": "A conta que você quer alterar.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "Valor próprio desta conta",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "Espera global",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "Espera aplicada",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["Acesso à API"],
+    "aliases": ["api-unlock-wait-override-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "api-unlock-wait-override",
+    "title": "Definir a espera da API para uma conta",
+    "titleShort": "Definir espera",
+    "description": "Dê a uma conta outra espera após pagamento com cartão, ou remova para voltar a valer o valor global.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID do usuário",
+          "description": "A conta que você quer alterar.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "days": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Espera em dias",
+          "description": "Dias após o primeiro pagamento com cartão até a API completa ser liberada. 0 libera na hora.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clear": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Usar a espera global",
+          "description": "Remove o valor próprio desta conta.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "overrideDays": {
+          "type": "text",
+          "label": "Valor próprio desta conta",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "globalDays": {
+          "type": "text",
+          "label": "Espera global",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveDays": {
+          "type": "text",
+          "label": "Espera aplicada",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "waitOverride.post.submitButton.label",
+          "loadingText": "waitOverride.post.submitButton.loading",
+          "icon": "check",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "account",
+    "tags": ["Acesso à API"],
+    "aliases": ["api-unlock-wait-override"],
     "credits": 0
   },
   {
@@ -1052128,7 +1052507,7 @@
           "fieldType": "text",
           "label": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
           "description": "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
-          "placeholder": "7",
+          "placeholder": "14",
           "columns": 12,
           "schema": {
             "def": {

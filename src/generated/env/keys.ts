@@ -76,7 +76,7 @@ export const ENV_KEYS = [
     module: "apiKeys",
     comment:
       "Days after the first card purchase (or the first card purchase after a refund or dispute) until card-funded credits unlock the full /v1 API (an approved ID check unlocks it earlier). 0 = no wait.",
-    example: "7",
+    example: "14",
     sensitive: false,
     fieldType: "text",
     onboardingRequired: false,
