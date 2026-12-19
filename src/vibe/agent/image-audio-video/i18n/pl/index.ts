@@ -10,17 +10,17 @@ export const translations: typeof enTranslations = {
     title: "Obraz + audio w wideo",
     titleShort: "Obraz + audio",
     description:
-      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     imageUrl: {
       label: "Obraz",
       description:
-        "Link do obrazu, który ma być widoczny. Tylko Twoje obrazy: utworzone lub wgrane w Twoich czatach albo w studiu.",
+        "Link do obrazu, który ma być widoczny. Tylko Twoje obrazy: utworzone lub wgrane w Twoich czatach albo w studiu. Publiczny link https też działa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Audio",
       description:
-        "Link do ścieżki dźwiękowej. Wideo trwa dokładnie tyle, ile to audio.",
+        "Link do ścieżki dźwiękowej. Wideo trwa dokładnie tyle, ile to audio. Publiczny link https też działa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

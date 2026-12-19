@@ -10,17 +10,17 @@ export const translations: typeof enTranslations = {
     title: "Imagem + áudio em vídeo",
     titleShort: "Imagem + áudio",
     description:
-      "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Por padrão usa o perfil compacto para imagem estática (10 fps constantes, quadros-chave fechados a cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart), gerando arquivos leves que rodam sem travar no celular. Os campos opcionais quality (compact, balanced, high), crf (0-51) e fps (5-60) ajustam o equilíbrio entre tamanho e nitidez. No máximo 2 horas; imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Por padrão usa o perfil compacto para imagem estática (10 fps constantes, quadros-chave fechados a cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart), gerando arquivos leves que rodam sem travar no celular. Os campos opcionais quality (compact, balanced, high), crf (0-51) e fps (5-60) ajustam o equilíbrio entre tamanho e nitidez. No máximo 2 horas; imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     imageUrl: {
       label: "Imagem",
       description:
-        "Link da imagem que vai aparecer. Só as suas imagens: criadas ou enviadas nos seus chats ou no estúdio.",
+        "Link da imagem que vai aparecer. Só as suas imagens: criadas ou enviadas nos seus chats ou no estúdio. Um link https público também serve.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Áudio",
       description:
-        "Link da trilha sonora. O vídeo dura exatamente o mesmo que este áudio.",
+        "Link da trilha sonora. O vídeo dura exatamente o mesmo que este áudio. Um link https público também serve.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

@@ -10,17 +10,17 @@ export const translations: typeof enTranslations = {
     title: "Image + audio en vidéo",
     titleShort: "Image + audio",
     description:
-      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     imageUrl: {
       label: "Image",
       description:
-        "Lien de l'image à afficher. Uniquement tes images : créées ou importées dans tes chats ou le studio.",
+        "Lien de l'image à afficher. Uniquement tes images : créées ou importées dans tes chats ou le studio. Un lien https public fonctionne aussi.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Audio",
       description:
-        "Lien de la piste son. La vidéo dure exactement aussi longtemps que cet audio.",
+        "Lien de la piste son. La vidéo dure exactement aussi longtemps que cet audio. Un lien https public fonctionne aussi.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

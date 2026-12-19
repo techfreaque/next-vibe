@@ -20,6 +20,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import {
   type FfmpegRunResult,
   probeMedia,
@@ -93,6 +94,10 @@ export class ImageAudioVideoRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      publicUrl: {
+        maxBytes: IMAGE_AUDIO_VIDEO_MAX_IMAGE_BYTES,
+        fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+      },
       onFailure: imageMissing.onFailure,
     });
     if (!image) {
@@ -120,6 +125,10 @@ export class ImageAudioVideoRepository {
       locale,
       logger,
       logTag: LOG_TAG,
+      publicUrl: {
+        maxBytes: IMAGE_AUDIO_VIDEO_MAX_AUDIO_BYTES,
+        fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+      },
       onFailure: audioMissing.onFailure,
     });
     if (!audio) {

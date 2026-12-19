@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Juntar áudio",
     dynamicTitle: "Juntar {{count}} clipes",
     description:
-      "Junta de 2 a 50 clipes MP3 num único arquivo MP3, na ordem indicada. Serve para transformar várias partes de texto para fala num audiolivro ou numa história. Passe audioUrls: os valores exatos de audioUrl de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Todos os clipes precisam ter a mesma taxa de amostragem e o mesmo número de canais, o que sempre acontece com a mesma voz. Grátis. Retorna audioUrl, durationSeconds e clipCount. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Junta de 2 a 50 clipes MP3 num único arquivo MP3, na ordem indicada. Serve para transformar várias partes de texto para fala num audiolivro ou numa história. Passe audioUrls: os valores exatos de audioUrl de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Todos os clipes precisam ter a mesma taxa de amostragem e o mesmo número de canais, o que sempre acontece com a mesma voz. Grátis. Retorna audioUrl, durationSeconds e clipCount. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     form: {
       title: "Juntar áudio",
       description: "Cole os links dos clipes na ordem de reprodução",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     audioUrls: {
       label: "Clipes na ordem de reprodução",
       description:
-        "Um link MP3 por linha, o primeiro clipe em cima. Só os seus clipes: arquivos criados ou enviados nos seus chats ou no estúdio.",
+        "Um link MP3 por linha, o primeiro clipe em cima. Só os seus clipes: arquivos criados ou enviados nos seus chats ou no estúdio. Um link https público também serve.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     backButton: {

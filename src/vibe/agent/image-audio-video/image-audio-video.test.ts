@@ -20,6 +20,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
@@ -482,6 +483,54 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       );
       const customProbe = await probeMedia(customFile, logger);
       expect(customProbe.probe?.video).toMatchObject({ fps: 12, avgFps: 12 });
+    }
+  }, 60_000);
+
+  it("opens a public https image and audio link like own files", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const server = servePublicMedia({
+      "/cover.png": {
+        bytes: ffmpegMake("public-cover.png", [
+          "-f",
+          "lavfi",
+          "-i",
+          "testsrc=size=160x120:duration=1",
+          "-frames:v",
+          "1",
+        ]),
+        contentType: "image/png",
+      },
+      "/voice.mp3": {
+        bytes: ffmpegMake("public-voice.mp3", [
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=frequency=440:sample_rate=44100:duration=1.5",
+          "-c:a",
+          "libmp3lame",
+        ]),
+        contentType: "audio/mpeg",
+      },
+    });
+    try {
+      const result = await run(
+        server.url("/cover.png"),
+        server.url("/voice.mp3"),
+        owner.user,
+      );
+      expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data).toMatchObject({ width: 160, height: 120 });
+      await saveResult(result.data.videoUrl, "public.mp4", owner.user);
+      expect(server.requested).toEqual(
+        expect.arrayContaining(["/cover.png", "/voice.mp3"]),
+      );
+    } finally {
+      server.stop();
     }
   }, 60_000);
 

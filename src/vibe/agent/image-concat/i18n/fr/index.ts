@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler des images",
     dynamicTitle: "Assembler {{count}} images",
     description:
-      "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format webp (par défaut) ou png. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+      "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format webp (par défaut) ou png. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     imageUrls: {
       label: "Images dans l'ordre",
       description:
-        "Un lien d'image par ligne, la première à gauche ou en haut. Uniquement tes images : fichiers créés ou importés dans tes chats ou le studio.",
+        "Un lien d'image par ligne, la première à gauche ou en haut. Uniquement tes images : fichiers créés ou importés dans tes chats ou le studio. Un lien https public fonctionne aussi.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     layout: {

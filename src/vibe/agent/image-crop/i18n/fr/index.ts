@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Recadrer une image",
     dynamicTitle: "Recadrer en {{ratio}}",
     description:
-      "Recadre et redimensionne une image, sans IA. Gratuit. Passe inputMediaUrl : l'imageUrl exacte d'une image créée ici ou importée par cet utilisateur (les liens externes sont refusés). Étapes facultatives, dans cet ordre : 1) découper une zone avec x, y (coin supérieur gauche, 0 par défaut), cropWidth et cropHeight en pixels de l'original. 2) aspectRatio en L:H (par ex. 9:16) et/ou targetWidth/targetHeight (jusqu'à 8192). fit décide comment la nouvelle forme est obtenue : crop (par défaut) rogne les bords de façon égale et garde le centre, pad fait tenir toute l'image et remplit le reste avec background (#rrggbb, #rrggbbaa ou transparent), stretch étire largeur et hauteur séparément. Un seul côté cible garde la forme. format webp (par défaut) ou png. Renvoie imageUrl, width, height, sourceWidth et sourceHeight. Copiez le chemin caractère par caractère depuis un imageUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+      "Recadre et redimensionne une image, sans IA. Gratuit. Passe inputMediaUrl : l'imageUrl exacte d'une image créée ici ou importée par cet utilisateur (ou un lien https public). Étapes facultatives, dans cet ordre : 1) découper une zone avec x, y (coin supérieur gauche, 0 par défaut), cropWidth et cropHeight en pixels de l'original. 2) aspectRatio en L:H (par ex. 9:16) et/ou targetWidth/targetHeight (jusqu'à 8192). fit décide comment la nouvelle forme est obtenue : crop (par défaut) rogne les bords de façon égale et garde le centre, pad fait tenir toute l'image et remplit le reste avec background (#rrggbb, #rrggbbaa ou transparent), stretch étire largeur et hauteur séparément. Un seul côté cible garde la forme. format webp (par défaut) ou png. Renvoie imageUrl, width, height, sourceWidth et sourceHeight. Copiez le chemin caractère par caractère depuis un imageUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     inputMediaUrl: {
       label: "Image",
       description:
-        "Lien vers une de tes images : créée ou importée dans tes chats ou le studio.",
+        "Lien vers une de tes images : créée ou importée dans tes chats ou le studio. Un lien https public fonctionne aussi.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     x: {

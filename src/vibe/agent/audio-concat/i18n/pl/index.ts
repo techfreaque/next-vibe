@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz audio",
     dynamicTitle: "Połącz {{count}} klipów",
     description:
-      "Łączy od 2 do 50 klipów MP3 w jeden plik MP3, w podanej kolejności. Użyj, żeby z kilku części zamiany tekstu na mowę zrobić jeden audiobook albo opowiadanie. Przekaż audioUrls: dokładne wartości audioUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wszystkie klipy muszą mieć tę samą częstotliwość próbkowania i liczbę kanałów; klipy tego samego głosu zawsze ją mają. Za darmo. Zwraca audioUrl, durationSeconds i clipCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Łączy od 2 do 50 klipów MP3 w jeden plik MP3, w podanej kolejności. Użyj, żeby z kilku części zamiany tekstu na mowę zrobić jeden audiobook albo opowiadanie. Przekaż audioUrls: dokładne wartości audioUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Wszystkie klipy muszą mieć tę samą częstotliwość próbkowania i liczbę kanałów; klipy tego samego głosu zawsze ją mają. Za darmo. Zwraca audioUrl, durationSeconds i clipCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     form: {
       title: "Połącz audio",
       description: "Wklej linki do klipów w kolejności odtwarzania",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     audioUrls: {
       label: "Klipy w kolejności odtwarzania",
       description:
-        "Jeden link MP3 w wierszu, pierwszy klip na górze. Tylko Twoje klipy: pliki utworzone lub wgrane w Twoich czatach albo w studiu.",
+        "Jeden link MP3 w wierszu, pierwszy klip na górze. Tylko Twoje klipy: pliki utworzone lub wgrane w Twoich czatach albo w studiu. Publiczny link https też działa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     backButton: {

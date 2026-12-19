@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť obrázky",
     dynamicTitle: "Spojiť {{count}} obrázky",
     description:
-      "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (alebo verejný odkaz https; cudzie súbory sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     imageUrls: {
       label: "Obrázky v poradí",
       description:
-        "Jeden odkaz na obrázok na riadok, prvý obrázok vľavo alebo hore. Len vlastné obrázky: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu.",
+        "Jeden odkaz na obrázok na riadok, prvý obrázok vľavo alebo hore. Len vlastné obrázky: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu. Funguje aj verejný odkaz https.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     layout: {

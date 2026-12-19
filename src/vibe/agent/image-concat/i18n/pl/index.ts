@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz obrazy",
     dynamicTitle: "Połącz {{count}} obrazy",
     description:
-      "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie) lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie) lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     imageUrls: {
       label: "Obrazy w kolejności",
       description:
-        "Jeden link do obrazu w linii, pierwszy obraz po lewej lub na górze. Tylko własne obrazy: pliki utworzone lub wgrane w Twoich czatach albo w studiu.",
+        "Jeden link do obrazu w linii, pierwszy obraz po lewej lub na górze. Tylko własne obrazy: pliki utworzone lub wgrane w Twoich czatach albo w studiu. Publiczny link https też działa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     layout: {

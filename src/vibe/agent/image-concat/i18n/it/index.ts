@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Unisci immagini",
     dynamicTitle: "Unisci {{count}} immagini",
     description:
-      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format webp (predefinito) o png. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (file altrui e link esterni vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format webp (predefinito) o png. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (o un link https pubblico; i file altrui vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     imageUrls: {
       label: "Immagini in ordine",
       description:
-        "Un link immagine per riga, la prima a sinistra o in alto. Solo le tue immagini: file creati o caricati nelle tue chat o nello studio.",
+        "Un link immagine per riga, la prima a sinistra o in alto. Solo le tue immagini: file creati o caricati nelle tue chat o nello studio. Va bene anche un link https pubblico.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     layout: {

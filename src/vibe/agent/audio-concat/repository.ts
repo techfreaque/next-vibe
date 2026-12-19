@@ -17,6 +17,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { collectMediaFailure } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
@@ -66,6 +67,10 @@ export class AudioConcatRepository {
         locale,
         logger,
         logTag: "[AudioConcat]",
+        publicUrl: {
+          maxBytes: AUDIO_CONCAT_MAX_BYTES,
+          fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+        },
         onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {

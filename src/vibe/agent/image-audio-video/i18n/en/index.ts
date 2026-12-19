@@ -8,17 +8,17 @@ export const translations = {
     title: "Image + Audio to Video",
     titleShort: "Image + Audio",
     description:
-      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (or a public https link; other people's files are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     imageUrl: {
       label: "Image",
       description:
-        "Link of the picture to show. Only your own images: made or uploaded in your chats or the studio.",
+        "Link of the picture to show. Only your own images: made or uploaded in your chats or the studio. A public https link works too.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Audio",
       description:
-        "Link of the sound track. The video lasts exactly as long as this audio.",
+        "Link of the sound track. The video lasts exactly as long as this audio. A public https link works too.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

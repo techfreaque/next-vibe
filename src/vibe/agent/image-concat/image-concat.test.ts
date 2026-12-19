@@ -17,6 +17,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
@@ -300,6 +301,33 @@ describe("concat_image (repository + storage + sharp)", () => {
       width: 60,
       height: 150,
     });
+  }, 60_000);
+
+  it("joins an own image with a public https link", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const server = servePublicMedia({
+      "/blue.png": {
+        bytes: await solid(60, 120, { r: 0, g: 0, b: 255 }),
+        contentType: "image/png",
+      },
+    });
+    try {
+      const result = await run(
+        { imageUrls: [urls.red, server.url("/blue.png")], layout: "vertical" },
+        owner.user,
+      );
+      expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data).toMatchObject({ width: 60, height: 150 });
+      await readResult(result.data.imageUrl, owner.user);
+      expect(server.requested).toContain("/blue.png");
+    } finally {
+      server.stop();
+    }
   }, 60_000);
 
   it("lays out a grid with a transparent background", async () => {

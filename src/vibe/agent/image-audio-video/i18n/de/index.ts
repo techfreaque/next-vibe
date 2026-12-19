@@ -10,17 +10,17 @@ export const translations: typeof enTranslations = {
     title: "Bild + Audio zu Video",
     titleShort: "Bild + Audio",
     description:
-      "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     imageUrl: {
       label: "Bild",
       description:
-        "Link des Bilds, das zu sehen sein soll. Nur eigene Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen.",
+        "Link des Bilds, das zu sehen sein soll. Nur eigene Bilder: in deinen Chats oder im Studio erstellt oder hochgeladen. Ein öffentlicher https-Link geht auch.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Audio",
       description:
-        "Link der Tonspur. Das Video dauert genau so lange wie dieses Audio.",
+        "Link der Tonspur. Das Video dauert genau so lange wie dieses Audio. Ein öffentlicher https-Link geht auch.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

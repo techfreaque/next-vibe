@@ -46,8 +46,9 @@ export interface OwnMediaFile {
  * Cortex upload paths resolve to the caller's own attachment. Outside URLs
  * are refused unless the tool passes `publicUrl`: then a public https link
  * is downloaded from this server (SSRF-guarded, robots.txt respected,
- * bounded by the tool's own byte limit). The video tools allow it so a file
- * too big to attach can be processed from where it already lives. null =
+ * bounded by the tool's own byte limit). Every media tool that opens files
+ * passes it, so a link the user pasted works the same in each, and a file too
+ * big to attach can be processed from where it already lives. null =
  * not readable for this caller (the reason is logged under `logTag`).
  */
 export async function loadOwnMediaFile(params: {

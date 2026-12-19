@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Join Audio",
     dynamicTitle: "Join {{count}} clips",
     description:
-      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Join audio",
       description: "Paste the clip links in playing order",
@@ -17,7 +17,7 @@ export const translations = {
     audioUrls: {
       label: "Clips in playing order",
       description:
-        "One MP3 link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio.",
+        "One MP3 link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio. A public https link works too.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     backButton: {

@@ -10,17 +10,17 @@ export const translations: typeof enTranslations = {
     title: "Imagen + audio a vídeo",
     titleShort: "Imagen + audio",
     description:
-      "Convierte una imagen y un archivo de audio en un vídeo MP4: la imagen se queda en pantalla mientras suena el audio. Sin modelo de vídeo y sin coste: los archivos solo se combinan. Ideal para capítulos de audiolibros, pódcasts o canciones con portada. Pasa imageUrl y audioUrl: las URL exactas de una imagen y un archivo de audio creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Usa de forma predeterminada el perfil compacto para imagen fija (10 fps constantes, fotogramas clave cerrados cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart) para generar archivos ligeros que se reproducen sin cortes en el móvil. Los parámetros opcionales quality (compact, balanced, high), crf (0-51) y fps (5-60) permiten ajustar el equilibrio entre tamaño y nitidez. Máximo 2 horas; las imágenes grandes se reducen a 1920 px. Gratis. Devuelve videoUrl, durationSeconds, width y height. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Convierte una imagen y un archivo de audio en un vídeo MP4: la imagen se queda en pantalla mientras suena el audio. Sin modelo de vídeo y sin coste: los archivos solo se combinan. Ideal para capítulos de audiolibros, pódcasts o canciones con portada. Pasa imageUrl y audioUrl: las URL exactas de una imagen y un archivo de audio creados aquí o subidos por este usuario (o un enlace https público; se rechazan archivos de otras personas). Usa de forma predeterminada el perfil compacto para imagen fija (10 fps constantes, fotogramas clave cerrados cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart) para generar archivos ligeros que se reproducen sin cortes en el móvil. Los parámetros opcionales quality (compact, balanced, high), crf (0-51) y fps (5-60) permiten ajustar el equilibrio entre tamaño y nitidez. Máximo 2 horas; las imágenes grandes se reducen a 1920 px. Gratis. Devuelve videoUrl, durationSeconds, width y height. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     imageUrl: {
       label: "Imagen",
       description:
-        "Enlace de la imagen que se verá. Solo tus imágenes: creadas o subidas en tus chats o en el estudio.",
+        "Enlace de la imagen que se verá. Solo tus imágenes: creadas o subidas en tus chats o en el estudio. También sirve un enlace https público.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     audioUrl: {
       label: "Audio",
       description:
-        "Enlace de la pista de sonido. El vídeo dura exactamente lo mismo que este audio.",
+        "Enlace de la pista de sonido. El vídeo dura exactamente lo mismo que este audio. También sirve un enlace https público.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     quality: {

@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "इमेज जोड़ें",
     dynamicTitle: "{{count}} इमेज जोड़ें",
     description:
-      "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट) या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+      "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट) या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (या कोई सार्वजनिक https लिंक; दूसरों की फ़ाइलें नहीं चलतीं)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     imageUrls: {
       label: "क्रम में इमेज",
       description:
-        "हर लाइन में एक इमेज लिंक, पहली इमेज बाईं ओर या ऊपर। सिर्फ़ आपकी इमेज: आपकी चैट या स्टूडियो में बनी या अपलोड की गई फ़ाइलें।",
+        "हर लाइन में एक इमेज लिंक, पहली इमेज बाईं ओर या ऊपर। सिर्फ़ आपकी इमेज: आपकी चैट या स्टूडियो में बनी या अपलोड की गई फ़ाइलें। कोई सार्वजनिक https लिंक भी चलेगा।",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     layout: {

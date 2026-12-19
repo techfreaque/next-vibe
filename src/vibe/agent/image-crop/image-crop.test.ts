@@ -17,6 +17,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
@@ -287,6 +288,45 @@ describe("crop_image (repository + storage + sharp)", () => {
     });
     // The box lies in the blue half.
     expect(await pixel(bytes, 50, 25)).toEqual([0, 0, 255, 255]);
+  }, 60_000);
+
+  it("opens a public https link like an own file (prod Z7igYDbB)", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const png = await sharp({
+      create: {
+        width: 120,
+        height: 80,
+        channels: 3,
+        background: { r: 255, g: 0, b: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const server = servePublicMedia({
+      "/red.png": { bytes: png, contentType: "image/png" },
+    });
+    try {
+      const result = await run(
+        { inputMediaUrl: server.url("/red.png"), aspectRatio: "1:1" },
+        owner.user,
+      );
+      expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data).toMatchObject({
+        width: 80,
+        height: 80,
+        sourceWidth: 120,
+        sourceHeight: 80,
+      });
+      await readResult(result.data.imageUrl, owner.user);
+      expect(server.requested).toContain("/red.png");
+    } finally {
+      server.stop();
+    }
   }, 60_000);
 
   it("centre-crops to 9:16 at an exact size, as WebP", async () => {

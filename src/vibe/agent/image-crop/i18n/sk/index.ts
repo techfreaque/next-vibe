@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Orezať obrázok",
     dynamicTitle: "Orezať na {{ratio}}",
     description:
-      "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (externé odkazy sa odmietnu). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format webp (predvolene) alebo png. Vracia imageUrl, width, height, sourceWidth a sourceHeight. Cestu skopíruj znak po znaku z imageUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (alebo verejný odkaz https). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format webp (predvolene) alebo png. Vracia imageUrl, width, height, sourceWidth a sourceHeight. Cestu skopíruj znak po znaku z imageUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     inputMediaUrl: {
       label: "Obrázok",
       description:
-        "Odkaz na jeden z tvojich obrázkov: vytvorený alebo nahraný v chatoch či v štúdiu.",
+        "Odkaz na jeden z tvojich obrázkov: vytvorený alebo nahraný v chatoch či v štúdiu. Funguje aj verejný odkaz https.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     x: {

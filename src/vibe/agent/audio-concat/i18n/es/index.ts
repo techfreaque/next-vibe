@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Unir audio",
     dynamicTitle: "Unir {{count}} clips",
     description:
-      "Une de 2 a 50 clips MP3 en un solo archivo MP3, en el orden indicado. Sirve para convertir varias partes de texto a voz en un audiolibro o una historia. Pasa audioUrls: los valores exactos de audioUrl de clips creados aquí o subidos por este usuario (se rechazan archivos ajenos y enlaces externos). Todos los clips deben tener la misma frecuencia de muestreo y el mismo número de canales; los clips de una misma voz siempre los tienen. Gratis. Devuelve audioUrl, durationSeconds y clipCount. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Une de 2 a 50 clips MP3 en un solo archivo MP3, en el orden indicado. Sirve para convertir varias partes de texto a voz en un audiolibro o una historia. Pasa audioUrls: los valores exactos de audioUrl de clips creados aquí o subidos por este usuario (o un enlace https público; se rechazan archivos ajenos). Todos los clips deben tener la misma frecuencia de muestreo y el mismo número de canales; los clips de una misma voz siempre los tienen. Gratis. Devuelve audioUrl, durationSeconds y clipCount. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     form: {
       title: "Unir audio",
       description: "Pega los enlaces de los clips en orden de reproducción",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     audioUrls: {
       label: "Clips en orden de reproducción",
       description:
-        "Un enlace MP3 por línea, el primer clip arriba. Solo tus clips: archivos creados o subidos en tus chats o en el estudio.",
+        "Un enlace MP3 por línea, el primer clip arriba. Solo tus clips: archivos creados o subidos en tus chats o en el estudio. También sirve un enlace https público.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     backButton: {

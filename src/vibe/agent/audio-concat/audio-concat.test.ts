@@ -15,6 +15,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
@@ -95,6 +96,35 @@ describe("audio concat (repository + storage)", () => {
       makeHeadlessContext(undefined, undefined, "UTC"),
     );
   }
+
+  it("joins an own clip with a public https link", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const server = servePublicMedia({
+      "/clip.mp3": { bytes: mono44k(2, 0x0c), contentType: "audio/mpeg" },
+    });
+    try {
+      const result = await run([urls.first, server.url("/clip.mp3")], owner.user);
+      expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data.clipCount).toBe(2);
+      const ref = parseStorageFileRef(result.data.audioUrl);
+      expect(ref).not.toBeNull();
+      if (!ref) {
+        return;
+      }
+      stored.push({ fileId: ref.filename.replace(/\.mp3$/, ""), threadId: ref.threadId });
+      const file = await ChatFileRepository.getFile(ref, owner.user, logger, defaultLocale);
+      expect(parseMp3(file.buffer)?.frames.map((frame) => frame[4])).toEqual([
+        0x0a, 0x0a, 0x0a, 0x0c, 0x0c,
+      ]);
+    } finally {
+      server.stop();
+    }
+  }, 60_000);
 
   it("joins the owner's clips in order into a stored MP3 the owner can read", async () => {
     if (!owner) {

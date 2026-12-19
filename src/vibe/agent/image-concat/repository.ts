@@ -19,6 +19,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import {
   DEFAULT_IMAGE_OUTPUT_FORMAT,
   IMAGE_OUTPUT_MIME,
@@ -75,6 +76,10 @@ export class ImageConcatRepository {
         locale,
         logger,
         logTag: LOG_TAG,
+        publicUrl: {
+          maxBytes: IMAGE_TOOL_MAX_INPUT_BYTES,
+          fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+        },
         onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {

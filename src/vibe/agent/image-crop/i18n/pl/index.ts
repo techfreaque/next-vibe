@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Przytnij obraz",
     dynamicTitle: "Przytnij do {{ratio}}",
     description:
-      "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (linki zewnętrzne są odrzucane). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format webp (domyślnie) lub png. Zwraca imageUrl, width, height, sourceWidth i sourceHeight. Kopiuj ścieżkę znak po znaku z pokazanego imageUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (albo publiczny link https). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format webp (domyślnie) lub png. Zwraca imageUrl, width, height, sourceWidth i sourceHeight. Kopiuj ścieżkę znak po znaku z pokazanego imageUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     inputMediaUrl: {
       label: "Obraz",
       description:
-        "Link do jednego z Twoich obrazów: utworzonego lub wgranego w czatach albo w studiu.",
+        "Link do jednego z Twoich obrazów: utworzonego lub wgranego w czatach albo w studiu. Publiczny link https też działa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
     },
     x: {

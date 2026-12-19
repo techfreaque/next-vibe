@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gabung audio",
     dynamicTitle: "Gabungkan {{count}} klip",
     description:
-      "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     form: {
       title: "Gabungkan audio",
       description: "Tempel tautan klip sesuai urutan putar",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     audioUrls: {
       label: "Klip sesuai urutan putar",
       description:
-        "Satu tautan MP3 per baris, klip pertama di atas. Hanya klip milikmu: file yang dibuat atau diunggah di chat atau studio-mu.",
+        "Satu tautan MP3 per baris, klip pertama di atas. Hanya klip milikmu: file yang dibuat atau diunggah di chat atau studio-mu. Tautan https publik juga bisa.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
     },
     backButton: {
