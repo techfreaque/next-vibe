@@ -735,6 +735,7 @@ export async function onToolCall(
     messageId?: string;
     input?: WidgetData;
     validationIssues?: string;
+    thoughtSignature?: string;
   },
 ): Promise<ToolCallResult> {
   const {
@@ -809,6 +810,7 @@ export async function onToolCall(
       !nativeTool.tool.startsWith("mcp:") && { native: nativeTool }),
     args: toolCallArgs,
     ...(toolCallArgs !== rawArgs && { rawArgs }),
+    ...(part.thoughtSignature && { thoughtSignature: part.thoughtSignature }),
     creditsUsed: creditCost,
     requiresConfirmation,
     isConfirmed: false,

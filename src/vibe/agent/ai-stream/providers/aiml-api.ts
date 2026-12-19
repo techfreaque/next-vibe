@@ -48,6 +48,7 @@ import {
   routeStallRequester,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
+import { withGeminiThoughtSignatures } from "./shared/gemini-thought-signature";
 import { surfaceRefusalField } from "./shared/refusal-field";
 import {
   aimlApiCostExtractor,
@@ -141,13 +142,31 @@ export function createAimlApi(
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
-    const body = typeof init?.body === "string" ? init.body : undefined;
+    const sentBody = typeof init?.body === "string" ? init.body : undefined;
+    // Gemini rejects a replayed function call without its thought signature
+    // (gemini-thought-signature.ts); this also covers bodies failed over
+    // from another route (chatCompletionRequest).
+    const signed =
+      sentBody === undefined ? null : withGeminiThoughtSignatures(sentBody);
+    const body = signed?.body ?? sentBody;
+    if (signed && signed.signedToolNames.length > 0) {
+      logger.info(
+        `[${AIML_API_LABEL}] Gemini function calls replayed without a thought signature - sent Google's skip sentinel`,
+        {
+          calls: signed.signedToolNames.length,
+          tools: [...new Set(signed.signedToolNames)],
+        },
+      );
+    }
     if (body !== undefined) {
       logProviderRequest("aiml-api", body);
     }
     const model = readRequestModel(body);
     const startedAt = new Date();
-    const fetched = await fetchImpl(input, init).then(
+    const fetched = await fetchImpl(
+      input,
+      body === sentBody ? init : { ...init, body },
+    ).then(
       (response) => ({ ok: true as const, response }),
       (error: Error) => ({ ok: false as const, error }),
     );

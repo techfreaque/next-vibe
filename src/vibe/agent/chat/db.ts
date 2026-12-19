@@ -127,6 +127,12 @@ export type ToolCall = {
   args: WidgetData;
   /** Original model input when request defaults enriched the display fields. */
   rawArgs?: WidgetData;
+  /**
+   * Gemini's thought signature of the step that made this call, replayed
+   * with the call in later requests (Gemini rejects or degrades unsigned
+   * function calls; providers/shared/gemini-thought-signature.ts).
+   */
+  thoughtSignature?: string;
   result?: WidgetData;
   error?: ErrorResponseType; // Structured error with translation key, params, errorType, and optional nested cause
   executionTime?: number;

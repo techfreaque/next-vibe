@@ -95,6 +95,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repetition";
+import { readThoughtSignature } from "../../providers/shared/gemini-thought-signature";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
@@ -2305,6 +2306,7 @@ export class StreamLoop implements StreamLoopState {
             "input" in part
               ? WidgetDataSchema.safeParse(part.input).data
               : undefined,
+          thoughtSignature: readThoughtSignature(part.providerMetadata),
         });
         endPersistence?.();
         if (!this.p.isIncognito) {
@@ -3184,6 +3186,7 @@ export class StreamLoop implements StreamLoopState {
     toolName: string;
     messageId?: string;
     input?: WidgetData;
+    thoughtSignature?: string;
   }): Promise<ToolCallResult> {
     return onToolCall(this, part);
   }

@@ -68,6 +68,7 @@ export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   ),
   args: WidgetDataSchema,
   rawArgs: tolerant(WidgetDataSchema),
+  thoughtSignature: tolerant(z.string().min(1)),
   result: WidgetDataSchema.optional(),
   // Framework-produced structured error; branded translation keys make a
   // structural Zod schema impossible — guard the shape only.

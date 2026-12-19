@@ -816,3 +816,120 @@ describe("AI/ML API rejected requests are absorbed provider cost", () => {
     expect(absorbed).not.toHaveBeenCalled();
   });
 });
+
+describe("AI/ML API Gemini thought signatures", () => {
+  const toolCallChunk = (signature: string | null): object => ({
+    ...chunk,
+    choices: [
+      {
+        index: 0,
+        delta: {
+          tool_calls: [
+            {
+              index: 0,
+              id: "call_1",
+              type: "function",
+              function: { name: "lookup", arguments: '{"q":"x"}' },
+              ...(signature
+                ? { extra_content: { google: { thought_signature: signature } } }
+                : {}),
+            },
+          ],
+        },
+        finish_reason: "tool_calls",
+      },
+    ],
+  });
+  const textChunk = {
+    ...chunk,
+    choices: [{ index: 0, delta: { content: "done" }, finish_reason: "stop" }],
+  };
+  const lookup = tool({
+    inputSchema: jsonSchema({
+      type: "object",
+      properties: { q: { type: "string" } },
+    }),
+    execute: () => Promise.resolve("ok"),
+  });
+
+  async function twoSteps(signature: string | null): Promise<string[]> {
+    const bodies: string[] = [];
+    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(typeof init?.body === "string" ? init.body : "");
+      return Promise.resolve(
+        sse([bodies.length === 1 ? toolCallChunk(signature) : textChunk]),
+      );
+    });
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat("google/gemini-4-neon"),
+      prompt: "look it up",
+      maxRetries: 0,
+      tools: { lookup },
+      stopWhen: ({ steps }) => steps.length >= 2,
+    });
+    expect(await result.text).toBe("done");
+    return bodies;
+  }
+
+  function replayedSignature(body: string): string | undefined {
+    const sent = JSON.parse(body);
+    const assistant = sent.messages.find(
+      (message: { role: string }) => message.role === "assistant",
+    );
+    return assistant.tool_calls[0].extra_content?.google?.thought_signature;
+  }
+
+  it("replays the signature the route streamed on the next step", async () => {
+    const bodies = await twoSteps("sig-from-gemini");
+    expect(bodies).toHaveLength(2);
+    expect(replayedSignature(bodies[1])).toBe("sig-from-gemini");
+  });
+
+  it("sends Google's skip sentinel for a replayed call without a signature (prod 12-19 BBdVoQ)", async () => {
+    const bodies = await twoSteps(null);
+    expect(replayedSignature(bodies[1])).toBe(
+      "skip_thought_signature_validator",
+    );
+  });
+
+  it("leaves non-Gemini requests untouched", async () => {
+    let sentBody = "";
+    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+      sentBody = typeof init?.body === "string" ? init.body : "";
+      return Promise.resolve(sse([textChunk]));
+    });
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    await provider
+      .chatCompletionRequest(
+        "openai/gpt-x",
+        JSON.stringify({
+          model: "openai/gpt-x",
+          messages: [
+            {
+              role: "assistant",
+              content: null,
+              tool_calls: [
+                {
+                  id: "c",
+                  type: "function",
+                  function: { name: "lookup", arguments: "{}" },
+                },
+              ],
+            },
+          ],
+        }),
+        null,
+      )
+      .then((response) => response.text());
+    expect(JSON.parse(sentBody).messages[0].tool_calls[0].extra_content).toBe(
+      undefined,
+    );
+  });
+});
