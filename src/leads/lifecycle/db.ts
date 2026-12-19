@@ -62,6 +62,15 @@ export const lifecycleEnrollments = pgTable(
     /** Number of steps already sent == index of the next step. */
     nextStep: integer("next_step").notNull().default(0),
     nextDueAt: timestamp("next_due_at", { withTimezone: true }).notNull(),
+    /**
+     * When the current step was scheduled to send. Set when the step is
+     * scheduled (enrollment, the previous send, a stale-step skip, the
+     * frequency cap), never moved by a hold (unreachable domain, failed send).
+     * The overdue alert measures waiting time from it: next_due_at moves with
+     * every hold, so a held backlog looked current (prod 2026-12-19: ~1,100
+     * signup steps waiting since the morning, alert silent).
+     */
+    firstDueAt: timestamp("first_due_at", { withTimezone: true }),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
     failCount: integer("fail_count").notNull().default(0),
     exitReason: text("exit_reason", { enum: LifecycleExitReasonDB }),

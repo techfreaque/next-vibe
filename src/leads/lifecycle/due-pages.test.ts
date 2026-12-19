@@ -34,6 +34,7 @@ const capped = Array.from(
 );
 const free = `lc-pages-${RUN}-free@example-test.invalid`;
 const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`);
+const held = `lc-pages-${RUN}-held@example-test.invalid`;
 const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
 const pacedSignup = `lc-pages-${RUN}-paced@example-test.invalid`;
 const outlook = `lc-pages-${RUN}@outlook.de`;
@@ -45,6 +46,7 @@ const everyone = [
   ...capped,
   free,
   ...late,
+  held,
   signup,
   pacedSignup,
   outlook,
@@ -180,6 +182,66 @@ describe("lifecycle due pages", () => {
         "[Lifecycle] Due steps are waiting past the alert window",
         expect.objectContaining({
           signupOnly: false,
+          refusalDetail: expect.objectContaining({
+            waiting: 1,
+            oldestWaitMinutes: 180,
+          }),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  }, 60_000);
+
+  it("still counts a step held by an unreachable domain as overdue", async () => {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: held,
+        password: "x",
+        privateName: "Test",
+        publicName: "Test",
+        locale: defaultLocale,
+        emailVerified: true,
+        marketingConsent: true,
+      })
+      .returning({ id: users.id });
+    userIds.push(user.id);
+    const scheduled = new Date(NOW.getTime() - 3 * HOUR);
+    // Held once already: the earlier hold moved next_due_at, not first_due_at.
+    await db.insert(lifecycleEnrollments).values({
+      email: held,
+      journey: LifecycleJourney.FIRST_CHAT,
+      userId: user.id,
+      locale: defaultLocale,
+      nextDueAt: new Date(NOW.getTime() - 10 * 60_000),
+      firstDueAt: scheduled,
+    });
+    const error = vi.spyOn(logger, "error");
+    try {
+      const result = await advanceDue({
+        now: NOW,
+        settings,
+        logger,
+        onlyEmails: [held],
+        checkDomain: async () => "unreachable",
+        transport: {
+          send: async (mail) => success({ messageId: mail.messageId ?? "m" }),
+        },
+      });
+      expect(result.deferred).toBe(1);
+      const [row] = await db
+        .select({
+          nextDueAt: lifecycleEnrollments.nextDueAt,
+          firstDueAt: lifecycleEnrollments.firstDueAt,
+        })
+        .from(lifecycleEnrollments)
+        .where(inArray(lifecycleEnrollments.email, [held]));
+      expect(row.nextDueAt.getTime()).toBeGreaterThan(NOW.getTime());
+      expect(row.firstDueAt?.getTime()).toBe(scheduled.getTime());
+      expect(error).toHaveBeenCalledWith(
+        "[Lifecycle] Due steps are waiting past the alert window",
+        expect.objectContaining({
           refusalDetail: expect.objectContaining({
             waiting: 1,
             oldestWaitMinutes: 180,

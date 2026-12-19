@@ -379,6 +379,7 @@ export async function enrollPlanned(
             item.snapshot.locale ??
             defaultLocale,
           nextDueAt,
+          firstDueAt: nextDueAt,
           fromBackfill,
         })
         .onConflictDoNothing()
@@ -635,14 +636,17 @@ export async function advanceDue(opts: {
   const [overdue] = await db
     .select({
       waiting: count(),
-      oldest: sql<Date | null>`min(${lifecycleEnrollments.nextDueAt})`,
+      // Waiting time counts from when the step was scheduled. next_due_at
+      // moves on every hold (unreachable domain, failed send), so measuring
+      // from it hid a held backlog.
+      oldest: sql<Date | null>`min(coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt}))`,
     })
     .from(lifecycleEnrollments)
     .where(
       and(
         eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
         lte(
-          lifecycleEnrollments.nextDueAt,
+          sql`coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt})`,
           new Date(opts.now.getTime() - OVERDUE_ALERT_MS),
         ),
         opts.signupOnly
@@ -810,6 +814,7 @@ async function processEnrollment(
         .set({
           nextStep: skipped.nextStep,
           nextDueAt,
+          firstDueAt: nextDueAt,
           status: finished
             ? LifecycleEnrollmentStatus.COMPLETED
             : LifecycleEnrollmentStatus.ACTIVE,
@@ -846,7 +851,8 @@ async function processEnrollment(
   if (release && release.getTime() > opts.now.getTime()) {
     await db
       .update(lifecycleEnrollments)
-      .set({ nextDueAt: release, updatedAt: opts.now })
+      // The cap reschedules the step by policy: its waiting starts over.
+      .set({ nextDueAt: release, firstDueAt: release, updatedAt: opts.now })
       .where(eq(lifecycleEnrollments.id, enrollment.id));
     return "deferred";
   }
@@ -858,6 +864,8 @@ async function processEnrollment(
     return "exited";
   }
   if (domainStatus === "unreachable") {
+    // A hold, not a reschedule: firstDueAt stays, so the overdue alert keeps
+    // counting the wait.
     await db
       .update(lifecycleEnrollments)
       .set({
@@ -969,6 +977,9 @@ async function processEnrollment(
             .reduce((hours, item) => hours + item.delayHours, 0) *
             HOUR_MS
         : opts.now.getTime();
+    const nextDue = finished
+      ? opts.now
+      : new Date(scheduleAnchor + journey.steps[nextStep].delayHours * HOUR_MS);
     await db.transaction(async (tx) => {
       await tx
         .update(lifecycleSends)
@@ -987,11 +998,8 @@ async function processEnrollment(
           status: finished
             ? LifecycleEnrollmentStatus.COMPLETED
             : LifecycleEnrollmentStatus.ACTIVE,
-          nextDueAt: finished
-            ? opts.now
-            : new Date(
-                scheduleAnchor + journey.steps[nextStep].delayHours * HOUR_MS,
-              ),
+          nextDueAt: nextDue,
+          firstDueAt: nextDue,
           updatedAt: opts.now,
         })
         .where(
