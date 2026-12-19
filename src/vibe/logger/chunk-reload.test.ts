@@ -1163,6 +1163,11 @@ describe("handleChunkLoadFailure", () => {
         serverTiming: [serverTimingEntry("vibe-edge-request", firstRequestId)],
       }),
     ]);
+    let historyEntry = { index: 3, key: "entry-failed" };
+    Object.defineProperty(window, "navigation", {
+      configurable: true,
+      get: () => ({ currentEntry: historyEntry }),
+    });
     try {
       handleChunkLoadFailure(logger, {
         source: "test",
@@ -1170,9 +1175,14 @@ describe("handleChunkLoadFailure", () => {
         context: { transport: { attempts: ["initial"] } },
       });
       await waitForReload();
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
       resetChunkReloadForTests();
-      // The next document of this tab opened another route.
+      // The next document of this tab opened another route, two history
+      // entries back (prod m1RAgl7hpXN20DtJ).
       pagePath = "/en-US/story";
+      historyEntry = { index: 1, key: "entry-older" };
       navigation.mockReturnValue([
         Object.assign(new StubNavigationTiming(), {
           name: "https://example.com/en-US/story",
@@ -1196,6 +1206,11 @@ describe("handleChunkLoadFailure", () => {
             outcomeDocumentEdgeRequestId: outcomeRequestId,
             outcomeDocumentReferrerMatchesFailurePath: false,
             outcomeDocumentStartedAfterReloadRequestMs: expect.any(Number),
+            reloadHistoryIndex: 3,
+            outcomeHistoryIndexDelta: -2,
+            outcomeHistoryEntryIsReloaded: false,
+            pagehideAfterReloadRequestMs: 0,
+            pagehideAfterReloadPersisted: false,
             errorName: "ChunkLoadError",
             transport: { attempts: ["initial"] },
           },

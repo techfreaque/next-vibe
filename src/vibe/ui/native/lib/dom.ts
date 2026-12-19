@@ -23,6 +23,14 @@ export function getReferrer(): string {
   return "";
 }
 
+export function getHistoryPosition(): {
+  length: number | null;
+  index: number | null;
+  entryKey: string | null;
+} {
+  return { length: null, index: null, entryKey: null };
+}
+
 export function getDocumentScrollHeight(): number {
   return 0;
 }

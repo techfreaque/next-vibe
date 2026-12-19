@@ -26,6 +26,28 @@ export function getReferrer(): string {
   return document.referrer;
 }
 
+/**
+ * Where this document sits in the tab's session history: `history.length`
+ * plus the Navigation API's entry index and opaque per-entry key where the
+ * browser has it. A reload keeps the entry key; a back/forward move changes
+ * it and the index.
+ */
+export function getHistoryPosition(): {
+  length: number | null;
+  index: number | null;
+  entryKey: string | null;
+} {
+  const entry =
+    typeof window.navigation === "undefined"
+      ? null
+      : window.navigation.currentEntry;
+  return {
+    length: typeof history === "undefined" ? null : history.length,
+    index: entry ? entry.index : null,
+    entryKey: entry ? entry.key : null,
+  };
+}
+
 export function getDocumentScrollHeight(): number {
   return document.documentElement.scrollHeight;
 }

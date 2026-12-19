@@ -27,6 +27,7 @@
 import {
   addDocumentListener,
   addWindowListener,
+  getHistoryPosition,
   getReadyState,
   getReferrer,
   getVisibilityState,
@@ -816,6 +817,41 @@ function failedUnseen(record: ChunkReloadRecord): boolean {
   );
 }
 
+/**
+ * Session-history position of the outcome document against the one stored
+ * when the reload was asked for. Same entry key = the reloaded entry (even
+ * when the browser reports another navigation type or the server redirected);
+ * a negative index delta = the tab went back that many entries (prod
+ * m1RAgl7hpXN20DtJ: a back_forward document of an older page started 43 ms
+ * after location.reload() was called, with no way to tell a user's back
+ * gesture from the browser loading another entry).
+ */
+function outcomeHistoryEvidence(record: ChunkReloadRecord): {
+  outcomeHistoryLength: number | null;
+  outcomeHistoryIndexDelta: number | null;
+  outcomeHistoryEntryIsReloaded: boolean | null;
+  pagehideAfterReloadRequestMs: number | null;
+} {
+  const report = parseStoredReport(record);
+  const position = getHistoryPosition();
+  const reloadIndex = report["reloadHistoryIndex"];
+  const reloadKey = report["reloadHistoryEntryKey"];
+  const pagehideAfter = report["pagehideAfterReloadRequestMs"];
+  return {
+    outcomeHistoryLength: position.length,
+    outcomeHistoryIndexDelta:
+      typeof reloadIndex === "number" && position.index !== null
+        ? position.index - reloadIndex
+        : null,
+    outcomeHistoryEntryIsReloaded:
+      typeof reloadKey === "string" && position.entryKey !== null
+        ? position.entryKey === reloadKey
+        : null,
+    pagehideAfterReloadRequestMs:
+      typeof pagehideAfter === "number" ? pagehideAfter : null,
+  };
+}
+
 /** Observe the next same-route document after the app installs its logger. */
 export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const previous = readRecord(logger);
@@ -880,6 +916,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         previous.reloadRequestedAt === null
           ? null
           : Math.round(performance.timeOrigin - previous.reloadRequestedAt),
+      ...outcomeHistoryEvidence(previous),
     };
     if (failedUnseen(previous)) {
       // Nobody saw the failed document: count it, with its evidence.
@@ -1769,18 +1806,52 @@ export function handleChunkLoadFailure(
         ? record.path
         : (sanitizeTelemetryUrl(getCurrentPathname()) ?? record.path);
     const lateTransfer = lateChunkTransfer();
+    const reloadHistory = getHistoryPosition();
     const updatedRecord: ChunkReloadRecord = {
       ...pendingReload,
       path: reloadPath,
       reloadRequestedAt,
       report: JSON.stringify({
         ...parseStoredReport(pendingReload),
+        // The next document compares its own history entry with this one:
+        // a reload keeps the entry, a back/forward move changes it.
+        reloadHistoryLength: reloadHistory.length,
+        reloadHistoryIndex: reloadHistory.index,
+        reloadHistoryEntryKey: reloadHistory.entryKey,
         ...(lateTransfer && { chunkTransferAtPageExit: lateTransfer }),
         ...(restoredFromPageCache && { restoredFromPageCache: true }),
       }),
     };
     Object.assign(pendingReload, updatedRecord);
     setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(updatedRecord), logger);
+    // The reload is under way and the next document reports. Leave it the
+    // time between the reload request and this page's exit.
+    const requestedAt = reloadRequestedAt;
+    addWindowListener(
+      "pagehide",
+      (event) => {
+        const stored = readRecord(logger);
+        if (!stored || stored.at !== record.at || stored.reported) {
+          return;
+        }
+        setSessionItem(
+          CHUNK_RELOAD_KEY,
+          JSON.stringify({
+            ...stored,
+            report: JSON.stringify({
+              ...parseStoredReport(stored),
+              pagehideAfterReloadRequestMs: Date.now() - requestedAt,
+              pagehideAfterReloadPersisted:
+                "persisted" in event && typeof event.persisted === "boolean"
+                  ? event.persisted
+                  : null,
+            }),
+          }),
+          logger,
+        );
+      },
+      { once: true },
+    );
     const brokenCopy = chunkCopyToRefresh(error.message, record.failKind);
     if (brokenCopy === null) {
       reloadPage();
