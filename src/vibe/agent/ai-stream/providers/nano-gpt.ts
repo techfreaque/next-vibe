@@ -58,15 +58,19 @@ import {
 import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
+  activeProviderModelHold,
   clearEmptyResponseShape,
+  clearProviderModelHold,
   hasRecordedEmptyResponseShapes,
   PROVIDER_BALANCE_REPROBE_MS,
   PROVIDER_FAMILY_REPROBE_MS,
   type ProviderAccountHold,
   providerAccountHoldRetryAfterSeconds,
+  providerModelHoldMs,
   recordEmptyResponseShape,
   recordProviderAccountHold,
   recordProviderFamilyHold,
+  recordProviderModelHold,
   recordRouteStall,
   ROUTE_STALL_HOLD_MS,
   routeStallRequester,
@@ -111,6 +115,12 @@ export const LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES = 512 * 1024;
  * edge gateway has already been retried once, preventing a 3rd blind retry.
  */
 const BARE_GATEWAY_502_RETRIED_HEADER = "x-vibe-empty-gateway-502-retried";
+/**
+ * Marks a refusal of a route the provider reported down (model hold): the SDK
+ * does not send it again, so a held request ends at once instead of after
+ * the provider's Retry-After waits (prod xq7hGOrXjdZjP-WY: 65 s).
+ */
+const PROVIDER_MODEL_HELD_HEADER = "x-vibe-provider-model-held";
 const NANO_GPT_SUPPORTED_IMAGE_URLS: Record<string, RegExp[]> = {
   "image/*": [/^https?:\/\/.+$/i],
 };
@@ -236,7 +246,8 @@ function nanoGptRetriesStatus(
 ): boolean {
   if (
     headers.has(REPEATED_EMPTY_RESPONSE_HEADER) ||
-    headers.has(BARE_GATEWAY_502_RETRIED_HEADER)
+    headers.has(BARE_GATEWAY_502_RETRIED_HEADER) ||
+    headers.has(PROVIDER_MODEL_HELD_HEADER)
   ) {
     return false;
   }
@@ -289,6 +300,30 @@ interface FailedAttempt {
     errorBodyReadMs: number;
     errorBodyInterrupted: boolean;
   };
+}
+
+/**
+ * NanoGPT states one model is down for everyone, not overloaded: prod
+ * 2026-12-19 503 `tee_verification_unavailable` ("this model is temporarily
+ * unavailable while enclave measurements await independent verification").
+ * Held as a model hold (route-stall-breaker.ts) on the first answer.
+ */
+const nanoGptModelDownSchema = z.object({
+  error: z.object({
+    type: z.literal("service_unavailable"),
+    code: z.enum(["tee_verification_unavailable"]),
+  }),
+});
+
+/** The provider's refusal with the model-held marker (no SDK retry). */
+function withModelHeldMarker(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set(PROVIDER_MODEL_HELD_HEADER, "1");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 const nanoGptModelUnavailableSchema = z.object({
@@ -916,6 +951,26 @@ export function createNanoGPT(
         });
         return heldRefusalResponse(familyHold);
       }
+      // The provider reported this model down: answer from its recorded
+      // refusal until the hold ends (the chat error names the model and when
+      // to try again); the first request after it probes the provider.
+      const modelHold = activeProviderModelHold(
+        ApiProvider.NANO_GPT,
+        requestModel,
+      );
+      if (modelHold) {
+        clearTimeout(retryArrivalTimer);
+        heldFailures = [];
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          provider: "NanoGPT",
+          source: "provider-request",
+          model: requestModel,
+          holdReason: "model-down",
+          upstreamErrorCode: modelHold.code,
+          heldUntil: new Date(modelHold.until).toISOString(),
+        });
+        return withModelHeldMarker(heldRefusalResponse(modelHold));
+      }
       if (typeof init?.body === "string") {
         logProviderRequest("nano-gpt", init.body);
       }
@@ -958,6 +1013,60 @@ export function createNanoGPT(
         const requestEvidence = await describeRequestShape(init?.body);
         const { inlineImageShape, inlineVideoShape, ...requestShapeEvidence } =
           requestEvidence;
+        const modelDown =
+          response.status === 503 && !upstreamError.isHtmlPage
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: nanoGptModelDownSchema,
+              })
+            : undefined;
+        if (modelDown?.success) {
+          const { hold, opened } = recordProviderModelHold(
+            ApiProvider.NANO_GPT,
+            requestModel,
+            {
+              code: modelDown.value.error.code,
+              holdMs: providerModelHoldMs(
+                nanoGptRetryDelayMs(response.headers),
+              ),
+              refusal: {
+                status: response.status,
+                statusText: response.statusText,
+                body: upstreamError.body,
+                contentType: response.headers.get("content-type"),
+              },
+            },
+          );
+          clearTimeout(retryArrivalTimer);
+          heldFailures = [];
+          const modelDownEvidence = {
+            provider: "NanoGPT",
+            status: response.status,
+            upstreamErrorCode: hold.code,
+            model: requestEvidence.model ?? requestModel,
+            heldUntil: new Date(hold.until).toISOString(),
+            retryAfter: response.headers.get("retry-after"),
+            providerRequestId: response.headers.get("x-request-id"),
+            requestShape: requestEvidence.requestShape,
+          };
+          if (opened) {
+            // The provider failure itself, once per route episode; held
+            // requests after it are outcomes.
+            logger.error(
+              "[NanoGPT] Provider reported the model down: route held",
+              modelDownEvidence,
+            );
+          } else {
+            logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+              source: "provider-response",
+              holdReason: "model-down",
+              ...modelDownEvidence,
+            });
+          }
+          return withModelHeldMarker(
+            upstreamErrorResponse(response, upstreamError),
+          );
+        }
         const modelUnavailable =
           response.status === 503 && !upstreamError.isHtmlPage
             ? await safeParseJSON({
@@ -1469,6 +1578,19 @@ export function createNanoGPT(
           });
         }
         return errorResponse;
+      }
+      // The route answered: a model hold on it (the probe after the hold)
+      // ends here.
+      const endedModelHold = clearProviderModelHold(
+        ApiProvider.NANO_GPT,
+        requestModel,
+      );
+      if (endedModelHold) {
+        logger.info("[NanoGPT] Model route answered again: hold cleared", {
+          model: requestModel,
+          upstreamErrorCode: endedModelHold.code,
+          heldSince: new Date(endedModelHold.episodeStartedAt).toISOString(),
+        });
       }
       const failures = heldFailures;
       const lastHeld = failures.at(-1);

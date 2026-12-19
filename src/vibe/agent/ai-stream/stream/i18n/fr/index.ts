@@ -675,6 +675,8 @@ export const translations: typeof enTranslations = {
       "{{model}} est indisponible pour le moment. Choisis un autre modèle ou réessaie plus tard. Rien ne t'a été facturé.",
     providerModelFamilyPaused:
       "Notre fournisseur a suspendu les modèles {{family}} jusqu'au {{until}}. Choisis un autre modèle pour continuer. Rien ne t'a été facturé.",
+    providerModelDown:
+      "Notre fournisseur signale que {{model}} est momentanément indisponible. Il pourrait revenir après {{until}}. Choisis un autre modèle pour continuer. Rien ne t'a été facturé.",
     rateLimitExceeded: "Trop de requêtes. Patientez un instant puis réessayez.",
     insufficientCredits: "Pas assez de crédits pour cette requête.",
     balanceStoppedBeforeAnswer:

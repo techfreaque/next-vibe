@@ -48,10 +48,12 @@ import {
 import { isQuotaRouteShort } from "../../providers/quota-routes";
 import {
   activeProviderFamilyHold,
+  activeProviderModelHold,
   familyHoldDisplayName,
   formatFamilyHoldEnd,
   isRouteStalled,
   type ProviderFamilyHold,
+  type ProviderModelHold,
 } from "../../providers/route-stall-breaker";
 import type { AiStreamT } from "../../stream/i18n";
 import { upstreamHttpAttempt } from "../errors/error-utils";
@@ -456,4 +458,41 @@ export function activeFamilyHoldForModel(
     }
   }
   return undefined;
+}
+
+/**
+ * The active model hold on any route of `model` (the provider reported it
+ * down). Set only when every route that took the request is held, the chat
+ * error names the model and when to try again.
+ */
+export function activeModelHoldForModel(
+  model: ChatModelId,
+  now: number = Date.now(),
+): ProviderModelHold | undefined {
+  for (const option of chatModelOptionsPool) {
+    if (option.id !== model) {
+      continue;
+    }
+    const hold = activeProviderModelHold(
+      option.apiProvider,
+      option.providerModel,
+      now,
+    );
+    if (hold) {
+      return hold;
+    }
+  }
+  return undefined;
+}
+
+/** What the user reads when the provider reported the model down. */
+export function modelDownMessage(
+  t: AiStreamT,
+  hold: ProviderModelHold,
+  model: ChatModelId,
+): ReturnType<AiStreamT> {
+  return t("errors.providerModelDown", {
+    model: getChatModelById(model).name,
+    until: formatFamilyHoldEnd(hold.until),
+  });
 }

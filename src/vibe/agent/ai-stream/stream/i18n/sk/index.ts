@@ -668,6 +668,8 @@ export const translations: typeof enTranslations = {
       "{{model}} je momentálne nedostupný. Vyber iný model alebo to skús neskôr. Nič sme ti neúčtovali.",
     providerModelFamilyPaused:
       "Náš poskytovateľ pozastavil modely {{family}} do {{until}}. Vyber iný model a pokračuj. Nič sme ti neúčtovali.",
+    providerModelDown:
+      "Podľa nášho poskytovateľa je {{model}} dočasne mimo prevádzky. Môže sa vrátiť po {{until}}. Vyber iný model a pokračuj. Nič sme ti neúčtovali.",
     rateLimitExceeded: "Príliš veľa požiadaviek. Chvíľu počkaj a skús znova.",
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     balanceStoppedBeforeAnswer:

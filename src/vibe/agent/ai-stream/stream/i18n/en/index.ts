@@ -674,6 +674,8 @@ export const translations = {
       "{{model}} is unavailable right now. Pick another model or try again later. You were not charged.",
     providerModelFamilyPaused:
       "Our provider paused {{family}} models until {{until}}. Pick another model to keep going. You were not charged.",
+    providerModelDown:
+      "Our provider reports {{model}} as temporarily down. It may be back after {{until}}. Pick another model to keep going. You were not charged.",
     rateLimitExceeded: "Too many requests. Please wait a moment and try again.",
     insufficientCredits: "Not enough credits to complete this request.",
     balanceStoppedBeforeAnswer:

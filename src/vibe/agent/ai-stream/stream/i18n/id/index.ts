@@ -681,6 +681,8 @@ export const translations: typeof enTranslations = {
       "{{model}} sedang tidak tersedia. Pilih model lain atau coba lagi nanti. Kamu tidak dikenai biaya.",
     providerModelFamilyPaused:
       "Penyedia kami menjeda model {{family}} sampai {{until}}. Pilih model lain untuk lanjut. Kamu tidak dikenai biaya.",
+    providerModelDown:
+      "Penyedia kami melaporkan {{model}} sedang tidak tersedia untuk sementara. Mungkin kembali setelah {{until}}. Pilih model lain untuk lanjut. Kamu tidak dikenai biaya.",
     rateLimitExceeded:
       "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
     insufficientCredits:

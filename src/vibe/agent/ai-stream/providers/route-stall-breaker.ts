@@ -492,6 +492,124 @@ export function familyHoldDisplayName(
   return label ? label : fallback;
 }
 
+/**
+ * Provider MODEL hold: the provider states that one model is down for
+ * everyone (prod 2026-12-19 12:27 xq7hGOrXjdZjP-WY: NanoGPT 503
+ * `tee_verification_unavailable` "this model is temporarily unavailable while
+ * enclave measurements await independent verification" on
+ * TEE/qwen3.8-27b-uncensored-fp8, three attempts and two Retry-After waits:
+ * the user read an error after 65 s). One explicit signal holds that route:
+ * a model with another route fails over at once, a model with no other route
+ * is refused at once with the reason (never another model, Max 2026-12-18),
+ * and the picker shows it unavailable (getEnvAvailability heldRoutes). The
+ * first request after the hold ends probes the provider; a success clears
+ * the hold, another refusal re-opens it. Process-local like the other holds.
+ */
+export interface ProviderModelHold {
+  readonly apiProvider: string;
+  readonly providerModel: string;
+  /** The provider's error code ("tee_verification_unavailable"). */
+  readonly code: string;
+  readonly heldAt: number;
+  readonly until: number;
+  /** Start of the logged episode (one error row per route episode). */
+  readonly episodeStartedAt: number;
+  /** The refusal as the provider sent it, replayed to held requests. */
+  readonly refusal: ProviderAccountHold["refusal"];
+}
+
+/** Hold without a usable Retry-After, and the floor/cap around one. */
+export const PROVIDER_MODEL_REPROBE_MS = 5 * 60_000;
+export const MIN_PROVIDER_MODEL_HOLD_MS = 60_000;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeProviderModelHolds: Map<string, ProviderModelHold> | undefined;
+}
+
+const modelHolds: Map<string, ProviderModelHold> =
+  (globalThis.__vibeProviderModelHolds ??= new Map<
+    string,
+    ProviderModelHold
+  >());
+
+/**
+ * How long a model-down refusal holds the route: the provider's Retry-After
+ * (at least a minute, so held requests are not re-sent at once), else the
+ * re-probe window; never longer than the stall hold.
+ */
+export function providerModelHoldMs(retryAfterMs: number): number {
+  return Number.isFinite(retryAfterMs) && retryAfterMs > 0
+    ? Math.min(
+        Math.max(retryAfterMs, MIN_PROVIDER_MODEL_HOLD_MS),
+        ROUTE_STALL_HOLD_MS,
+      )
+    : PROVIDER_MODEL_REPROBE_MS;
+}
+
+/**
+ * Record a model-down refusal for one route. `opened` is true when no episode
+ * of this route was running: the caller logs that one as the error.
+ */
+export function recordProviderModelHold(
+  apiProvider: string,
+  providerModel: string,
+  hold: {
+    readonly code: string;
+    readonly holdMs: number;
+    readonly refusal: ProviderAccountHold["refusal"];
+  },
+  now: number = Date.now(),
+): { readonly hold: ProviderModelHold; readonly opened: boolean } {
+  const key = routeKey(apiProvider, providerModel);
+  const previous = modelHolds.get(key);
+  const continues =
+    previous !== undefined &&
+    now - Math.max(previous.until, previous.heldAt) < PROVIDER_HOLD_EPISODE_MS;
+  const record: ProviderModelHold = {
+    apiProvider,
+    providerModel,
+    code: hold.code,
+    heldAt: now,
+    until: now + Math.max(hold.holdMs, 1_000),
+    episodeStartedAt: continues ? previous.episodeStartedAt : now,
+    refusal: hold.refusal,
+  };
+  modelHolds.set(key, record);
+  return { hold: record, opened: !continues };
+}
+
+/** The active model hold on this route, if any. */
+export function activeProviderModelHold(
+  apiProvider: string,
+  providerModel: string,
+  now: number = Date.now(),
+): ProviderModelHold | undefined {
+  const hold = modelHolds.get(routeKey(apiProvider, providerModel));
+  return hold && now < hold.until ? hold : undefined;
+}
+
+/**
+ * The route answered: forget its model hold (the probe after the hold, or a
+ * request that raced it). Returns the hold that ended, for the log row.
+ */
+export function clearProviderModelHold(
+  apiProvider: string,
+  providerModel: string,
+): ProviderModelHold | undefined {
+  const key = routeKey(apiProvider, providerModel);
+  const hold = modelHolds.get(key);
+  modelHolds.delete(key);
+  return hold;
+}
+
+/** Every route held right now (the picker's availability). */
+export function activeProviderModelHolds(
+  now: number = Date.now(),
+): ProviderModelHold[] {
+  return [...modelHolds.values()].filter((hold) => now < hold.until);
+}
+
 /** True while the route's last evidenced stall is inside the hold. */
 export function isRouteStalled(
   route: { readonly apiProvider: string; readonly providerModel: string },
@@ -501,7 +619,8 @@ export function isRouteStalled(
 ): boolean {
   if (
     activeProviderAccountHold(route.apiProvider, now) ||
-    activeProviderFamilyHold(route.apiProvider, route.providerModel, now)
+    activeProviderFamilyHold(route.apiProvider, route.providerModel, now) ||
+    activeProviderModelHold(route.apiProvider, route.providerModel, now)
   ) {
     return true;
   }
@@ -598,5 +717,6 @@ export function clearRouteStalls(): void {
   requesterStalls.clear();
   accountHolds.clear();
   familyHolds.clear();
+  modelHolds.clear();
   emptyResponseShapes.clear();
 }

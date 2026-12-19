@@ -631,6 +631,8 @@ export const translations: typeof enTranslations = {
       "{{model}} jest teraz niedostępny. Wybierz inny model albo spróbuj później. Nie pobraliśmy za to kredytów.",
     providerModelFamilyPaused:
       "Nasz dostawca wstrzymał modele {{family}} do {{until}}. Wybierz inny model, żeby kontynuować. Nie pobraliśmy za to kredytów.",
+    providerModelDown:
+      "Według naszego dostawcy {{model}} chwilowo nie działa. Może wrócić po {{until}}. Wybierz inny model, żeby kontynuować. Nie pobraliśmy za to kredytów.",
     rateLimitExceeded: "Zbyt wiele żądań. Poczekaj chwilę i spróbuj ponownie.",
     insufficientCredits:
       "Niewystarczająca liczba kredytów do wykonania tego żądania.",

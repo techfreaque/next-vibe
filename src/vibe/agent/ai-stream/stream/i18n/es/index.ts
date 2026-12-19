@@ -677,6 +677,8 @@ export const translations: typeof enTranslations = {
       "{{model}} no está disponible ahora mismo. Elige otro modelo o vuelve a intentarlo más tarde. No se te ha cobrado nada.",
     providerModelFamilyPaused:
       "Nuestro proveedor ha pausado los modelos {{family}} hasta el {{until}}. Elige otro modelo para seguir. No se te ha cobrado nada.",
+    providerModelDown:
+      "Nuestro proveedor indica que {{model}} no está disponible por ahora. Puede volver después del {{until}}. Elige otro modelo para seguir. No se te ha cobrado nada.",
     rateLimitExceeded:
       "Demasiados pedidos. Por favor, espere un momento y vuelva a intentarlo.",
     insufficientCredits:

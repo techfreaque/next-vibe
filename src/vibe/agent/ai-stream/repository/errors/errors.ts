@@ -66,6 +66,8 @@ import type { MessageDbWriter } from "../core/message-db-writer";
 import type { NativeMeteredTokens } from "../core/native-run-meter";
 import {
   activeFamilyHoldForModel,
+  activeModelHoldForModel,
+  modelDownMessage,
   modelFamilyPausedMessage,
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -1481,7 +1483,23 @@ export class StreamErrorHandler {
       translationKey = "errors.providerModelFamilyPaused";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
     }
-    const providerHeld = providerAccountHeld || familyHold !== undefined;
+    // The provider reported the model down (model hold) and nothing ran:
+    // "temporarily down, may be back after <time>, pick another model".
+    const modelHold =
+      !providerAccountHeld &&
+      familyHold === undefined &&
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0
+        ? activeModelHoldForModel(model)
+        : undefined;
+    if (modelHold) {
+      translationKey = "errors.providerModelDown";
+      errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+    }
+    const providerHeld =
+      providerAccountHeld ||
+      familyHold !== undefined ||
+      modelHold !== undefined;
     const structuredError = fail({
       message: providerAccountHeld
         ? t("errors.providerAccountHeld", {
@@ -1489,7 +1507,9 @@ export class StreamErrorHandler {
           })
         : familyHold
           ? modelFamilyPausedMessage(t, familyHold, model)
-          : t(translationKey),
+          : modelHold
+            ? modelDownMessage(t, modelHold, model)
+            : t(translationKey),
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
@@ -1546,7 +1566,11 @@ export class StreamErrorHandler {
     if (providerHeld) {
       logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
         source: "chat-stream-error",
-        holdReason: familyHold ? "model-family-restricted" : "account",
+        holdReason: familyHold
+          ? "model-family-restricted"
+          : modelHold
+            ? "model-down"
+            : "account",
         ...streamErrorMeta,
       });
     } else if (unbilledContentRefusal) {

@@ -1,7 +1,9 @@
 import "server-only";
 
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
+import { activeProviderModelHolds } from "./ai-stream/providers/route-stall-breaker";
 import { agentPublicFlags, getUncensoredAiApiKeyEnvName } from "./env";
+import type { HeldRoute } from "./route-availability";
 
 export interface AgentEnvAvailability {
   openRouter: boolean;
@@ -53,6 +55,12 @@ export interface AgentEnvAvailability {
   unbottledSystem: boolean;
   /** True when any active connection has forceSystemProvider — overrides all user model choices */
   unbottledForce: boolean;
+  /**
+   * Routes the provider reported down right now (model holds on this node),
+   * read with isRouteProviderPaused (route-availability.ts). Optional so
+   * hand-built availability objects (tests, fixtures) list none.
+   */
+  heldRoutes?: readonly HeldRoute[];
 }
 
 // Read directly from agentPublicFlags (derived from server API keys in env.ts)
@@ -250,8 +258,24 @@ export function buildMissingKeyMessage(
  * this value passed down from the page into AgentAvailabilityProvider.
  */
 export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
+  const withHeldRoutes = (
+    availability: AgentEnvAvailability,
+  ): AgentEnvAvailability => {
+    const holds = activeProviderModelHolds();
+    return holds.length === 0
+      ? availability
+      : {
+          ...availability,
+          heldRoutes: holds.map((hold) => ({
+            apiProvider: hold.apiProvider,
+            providerModel: hold.providerModel,
+            until: hold.until,
+            code: hold.code,
+          })),
+        };
+  };
   if (await isDegradedPublicDocument()) {
-    return envAvailability;
+    return withHeldRoutes(envAvailability);
   }
   try {
     // Lean module on purpose — see inference-state.ts. Never route this
@@ -260,15 +284,15 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
     const { getInstanceInferenceState } =
       await import("next-vibe/remote-connection/inference-state");
     const { hasSystem, forceSystem } = await getInstanceInferenceState();
-    return {
+    return withHeldRoutes({
       ...envAvailability,
       unbottledSystem: hasSystem,
       unbottledForce: forceSystem,
-    };
+    });
   } catch {
     // No reachable database (CLI without one, cold boot, outage). Env flags are
     // still the truth for every non-relayed provider, so degrade to those
     // instead of failing the caller.
-    return envAvailability;
+    return withHeldRoutes(envAvailability);
   }
 }

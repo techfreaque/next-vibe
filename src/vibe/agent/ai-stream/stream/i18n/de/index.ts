@@ -640,6 +640,8 @@ export const translations: typeof enTranslations = {
       "{{model}} ist gerade nicht erreichbar. Nimm ein anderes Modell oder versuch es später noch mal. Dir wurde nichts berechnet.",
     providerModelFamilyPaused:
       "Unser Anbieter hat {{family}}-Modelle bis {{until}} gesperrt. Wähl ein anderes Modell, um weiterzumachen. Dir wurde nichts berechnet.",
+    providerModelDown:
+      "Laut unserem Anbieter ist {{model}} vorübergehend nicht erreichbar, frühestens wieder ab {{until}}. Wähl ein anderes Modell, um weiterzumachen. Dir wurde nichts berechnet.",
     rateLimitExceeded:
       "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
