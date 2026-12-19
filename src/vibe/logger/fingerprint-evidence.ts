@@ -245,6 +245,7 @@ const ROUTE_FAILOVER_REPORTS = new Set([
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Connection did not recover by the outage deadline",
+  "[client] [WS Client] Outage on the visitor's network while our edge served others",
   "[client] [WS Client] Connection was still down when the page left",
   "[client] [WS Client] Reconnected socket did not restore subscriptions",
   "[client] [WS Client] Reconnected after disconnect",

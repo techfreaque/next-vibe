@@ -226,6 +226,85 @@ export function recordBrowserTransportFailure(
   recordSample(failures[transport], { requestId, at });
 }
 
+interface HttpAttempt {
+  requestId: string;
+  startedAt: number;
+  settledAt: number | null;
+  /** The browser got a response (any status); false: the fetch rejected. */
+  responded: boolean | null;
+}
+const HTTP_ATTEMPT_LIMIT = 32;
+const httpAttempts: HttpAttempt[] = [];
+
+/** callApi: a same-origin fetch is being dispatched. */
+export function recordBrowserHttpStart(requestId: string, at: number): void {
+  httpAttempts.push({
+    requestId,
+    startedAt: at,
+    settledAt: null,
+    responded: null,
+  });
+  if (httpAttempts.length > HTTP_ATTEMPT_LIMIT) {
+    httpAttempts.shift();
+  }
+}
+
+/** callApi: that fetch resolved (`responded`) or rejected. */
+export function recordBrowserHttpSettled(
+  requestId: string,
+  at: number,
+  responded: boolean,
+): void {
+  for (let index = httpAttempts.length - 1; index >= 0; index--) {
+    const attempt = httpAttempts[index];
+    if (attempt?.requestId === requestId && attempt.settledAt === null) {
+      attempt.settledAt = at;
+      attempt.responded = responded;
+      return;
+    }
+  }
+}
+
+/**
+ * The HTTP request that was in flight across `at` (started before it, still
+ * open or settled after it). An open one wins, the earliest first: its end is
+ * what a caller may wait for. Otherwise the latest that settled after `at`.
+ */
+export function browserHttpAcross(at: number): {
+  requestId: string;
+  startedBeforeMs: number;
+  settledAfterMs: number | null;
+  responded: boolean | null;
+} | null {
+  let open: HttpAttempt | null = null;
+  let settled: HttpAttempt | null = null;
+  for (const attempt of httpAttempts) {
+    if (attempt.startedAt >= at) {
+      continue;
+    }
+    if (attempt.settledAt === null) {
+      if (open === null || attempt.startedAt < open.startedAt) {
+        open = attempt;
+      }
+    } else if (
+      attempt.settledAt >= at &&
+      (settled === null || (settled.settledAt ?? 0) < attempt.settledAt)
+    ) {
+      settled = attempt;
+    }
+  }
+  const chosen = open ?? settled;
+  return chosen
+    ? {
+        requestId: chosen.requestId,
+        startedBeforeMs: at - chosen.startedAt,
+        settledAfterMs:
+          chosen.settledAt === null ? null : chosen.settledAt - at,
+        responded: chosen.responded,
+      }
+    : null;
+}
+
 /**
  * What this page's HTTP traffic saw since `since`: the latest request that
  * got no answer at all, and whether any request got an answer from our edge.
@@ -274,6 +353,7 @@ export function resetBrowserTransportEvidenceForTests(): void {
   failures.http.length = 0;
   failures.websocket.length = 0;
   edgeResponses.length = 0;
+  httpAttempts.length = 0;
   latestApplicationScriptFailure = undefined;
 }
 

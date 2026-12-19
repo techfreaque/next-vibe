@@ -1,0 +1,142 @@
+import { describe, expect, it } from "bun:test";
+
+import type { EdgeServedStore } from "../../../realtime/server/edge-served";
+import type { WidgetData } from "../../../core/utils/json";
+import { checkVisitorNetworkOutage } from "./visitor-network-outage";
+
+const CLOSED_AT = Date.UTC(2026, 11, 19, 14, 35, 25);
+const REPORTED_AT = CLOSED_AT + 41_000;
+
+/** Prod uFAUD0NKlji0i3rS 14:35: a 2g phone, its vote POST failed with no answer. */
+function report(
+  overrides: { [key: string]: WidgetData } = {},
+): WidgetData[] {
+  return [
+    { locale: "en-GLOBAL" },
+    {
+      code: 4003,
+      online: true,
+      closedAtMs: CLOSED_AT,
+      reportedAtMs: REPORTED_AT,
+      handshakeContext: {
+        connectionRttMs: 1900,
+        connectionDownlinkMbps: 0.25,
+        connectionEffectiveType: "2g",
+        documentEdgeTimingNode: "s2",
+      },
+      browserTransportDetail: {
+        precedingEdgeResponse: { node: "s2", status: 200, offsetMs: -8366 },
+      },
+      httpAcrossClose: {
+        requestId: "1af9fba0-841b-447b-afa0-1d109a02c9af",
+        startedBeforeCloseMs: 1125,
+        settledAfterCloseMs: 20533,
+        responded: false,
+        edgeAnsweredSinceClose: false,
+        heldForMs: 533,
+      },
+      ...overrides,
+    },
+  ];
+}
+
+function store(gapMinuteIndex: number | null): EdgeServedStore {
+  return {
+    add: () => Promise.resolve(),
+    read: (_node, minutes) =>
+      Promise.resolve(minutes.map((_, index) => (index === gapMinuteIndex ? 0 : 37))),
+  };
+}
+
+const NO_COUNTS: EdgeServedStore = {
+  add: () => Promise.resolve(),
+  read: () => Promise.resolve(null),
+};
+
+describe("visitor network outage check", () => {
+  it("reclassifies only with the client's failed HTTP, a weak link and our edge serving every minute", async () => {
+    const check = await checkVisitorNetworkOutage(report(), store(null));
+    expect(check.verdict).toBe("visitor-network");
+    expect(check.evidence).toMatchObject({
+      network: { rtt: 1900, downlink: 0.25, effectiveType: "2g" },
+      edgeServed: {
+        s2: {
+          "2026-12-19T14:35:00.000Z": 37,
+          "2026-12-19T14:36:00.000Z": 37,
+        },
+      },
+    });
+  });
+
+  it("keeps the error when our edge had a gap minute in the window", async () => {
+    const check = await checkVisitorNetworkOutage(report(), store(1));
+    expect(check).toMatchObject({
+      verdict: "kept-error",
+      evidence: { reason: "edge-gap-minute" },
+    });
+  });
+
+  it("keeps the error without counts (HA_NODE unset or no Redis)", async () => {
+    expect(await checkVisitorNetworkOutage(report(), NO_COUNTS)).toMatchObject({
+      verdict: "kept-error",
+      evidence: { reason: "edge-served-unavailable", node: "s2" },
+    });
+  });
+
+  it("keeps the error without the client's proof", async () => {
+    const cases: Array<[{ [key: string]: WidgetData }, string]> = [
+      [{ httpAcrossClose: null }, "no-http-failure-across-close"],
+      [
+        {
+          httpAcrossClose: {
+            responded: true,
+            settledAfterCloseMs: 900,
+            edgeAnsweredSinceClose: true,
+          },
+        },
+        "no-http-failure-across-close",
+      ],
+      [
+        {
+          httpAcrossClose: {
+            responded: null,
+            settledAfterCloseMs: null,
+            edgeAnsweredSinceClose: false,
+          },
+        },
+        "no-http-failure-across-close",
+      ],
+      [
+        {
+          handshakeContext: {
+            connectionRttMs: 50,
+            connectionDownlinkMbps: 10,
+            connectionEffectiveType: "4g",
+            documentEdgeTimingNode: "s2",
+          },
+        },
+        "link-not-weak",
+      ],
+      [
+        {
+          handshakeContext: { documentEdgeTimingNode: null },
+          browserTransportDetail: null,
+        },
+        "edge-node-unknown",
+      ],
+    ];
+    for (const [overrides, reason] of cases) {
+      expect(
+        await checkVisitorNetworkOutage(report(overrides), store(null)),
+      ).toMatchObject({ verdict: "kept-error", evidence: { reason } });
+    }
+  });
+
+  it("accepts a browser that reports no link details (Safari)", async () => {
+    const check = await checkVisitorNetworkOutage(
+      report({ handshakeContext: { documentEdgeTimingNode: "s1" } }),
+      store(null),
+    );
+    expect(check.verdict).toBe("visitor-network");
+  });
+});

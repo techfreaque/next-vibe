@@ -78,6 +78,7 @@ import {
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
+import { noteEdgeServedRequest } from "./edge-served";
 import { describeLoopbackCallers } from "./loopback-caller";
 import { isNoDeadlineCall } from "./no-deadline-routes";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
@@ -1537,6 +1538,11 @@ async function forwardHttpRequest(
   proxyStartMs: number,
 ): Promise<Response> {
   const { nextPort, logger, isShuttingDown } = ctx;
+  // This node's edge served someone this minute (edge-served.ts). Health
+  // probes say nothing about visitors reaching the edge.
+  if (!url.pathname.startsWith("/_ha/") && url.pathname !== "/robots.txt") {
+    noteEdgeServedRequest(req.headers);
+  }
   const isApi = url.pathname.startsWith("/api/");
   const isSourceScript =
     url.pathname.startsWith("/src/") &&

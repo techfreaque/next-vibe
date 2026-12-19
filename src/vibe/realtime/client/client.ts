@@ -37,6 +37,7 @@ import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
+  browserHttpAcross,
   browserHttpPathSince,
   browserTransportComparison,
   onBrowserEdgeResponse,
@@ -147,6 +148,11 @@ const WS_ABNORMAL_CLOSE_CODE = 1006;
 const IDENTITY_RESUBSCRIBE_GRACE_MS = 3_000;
 /** Report the drop after this much time available to recover. */
 const DROP_REPORT_AFTER_MS = 20_000;
+/**
+ * Longest the outage deadline waits for an HTTP request that was in flight
+ * across the close (`holdDeadlineForHttpAcrossClose`).
+ */
+const HTTP_ACROSS_CLOSE_HOLD_MAX_MS = 30_000;
 /** How often to check whether an open outage is due to be reported. */
 const DROP_CHECK_INTERVAL_MS = 5_000;
 /** Bound a foreground browser upgrade, including the first connection. */
@@ -1171,6 +1177,7 @@ function dropEvidence(
       ? browserTransportComparison("http", pendingDrop.closedAtMs)
       : undefined,
     lastFailedRetryTransport: lastFailedRetryTransport(),
+    httpAcrossClose: httpAcrossCloseEvidence(reportedAt),
     offlineMs: reportedAt - droppedAt,
     // Compare the page clock with server receive time to align reconnect logs.
     reportedAtMs: reportedAt,
@@ -1687,13 +1694,68 @@ function startDropCheck(logger: EndpointLogger): void {
     ) {
       if (
         holdHiddenOutageForWake(logger, disconnectedAt) ||
-        holdPostWakeOutage(logger, disconnectedAt)
+        holdPostWakeOutage(logger, disconnectedAt) ||
+        holdDeadlineForHttpAcrossClose(Date.now())
       ) {
         return;
       }
       reportDrop(logger, "deadline");
     }
   }, DROP_CHECK_INTERVAL_MS);
+}
+
+let httpAcrossCloseHold: { closedAtMs: number; since: number } | null = null;
+
+/**
+ * An HTTP request that started before the close is still in flight and no
+ * request got an answer from our edge since: its end tells whether the
+ * visitor's network was down for HTTP as well (it fails with no answer) or
+ * only the socket was (it gets one). Wait for it, at most
+ * HTTP_ACROSS_CLOSE_HOLD_MAX_MS, so the row carries that outcome
+ * (`httpAcrossClose`). Prod uFAUD0NKlji0i3rS 12-19 14:35: a 2g phone's
+ * upgrades timed out with no edge receipt, and the vote POST in flight since
+ * before the close failed with no answer 0.5 s after the deadline row.
+ * The row stays the error; the client-log intake decides with server
+ * evidence whether our edge served others meanwhile.
+ */
+function holdDeadlineForHttpAcrossClose(now: number): boolean {
+  const drop = pendingDrop;
+  if (drop === null) {
+    return false;
+  }
+  const across = browserHttpAcross(drop.closedAtMs);
+  if (
+    across === null ||
+    across.settledAfterMs !== null ||
+    browserHttpPathSince(drop.closedAtMs).edgeAnswered
+  ) {
+    return false;
+  }
+  if (httpAcrossCloseHold?.closedAtMs !== drop.closedAtMs) {
+    httpAcrossCloseHold = { closedAtMs: drop.closedAtMs, since: now };
+  }
+  return now - httpAcrossCloseHold.since < HTTP_ACROSS_CLOSE_HOLD_MAX_MS;
+}
+
+function httpAcrossCloseEvidence(
+  reportedAt: number,
+): Record<string, LoggerMetadata> | null {
+  const drop = pendingDrop;
+  const across = drop ? browserHttpAcross(drop.closedAtMs) : null;
+  if (drop === null || across === null) {
+    return null;
+  }
+  return {
+    requestId: across.requestId,
+    startedBeforeCloseMs: across.startedBeforeMs,
+    settledAfterCloseMs: across.settledAfterMs,
+    responded: across.responded,
+    edgeAnsweredSinceClose: browserHttpPathSince(drop.closedAtMs).edgeAnswered,
+    heldForMs:
+      httpAcrossCloseHold?.closedAtMs === drop.closedAtMs
+        ? reportedAt - httpAcrossCloseHold.since
+        : 0,
+  };
 }
 
 /**

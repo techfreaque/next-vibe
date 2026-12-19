@@ -58,6 +58,8 @@ import {
   browserTransportComparison,
   nearbyBrowserTransportFailure,
   recordBrowserEdgeResponse,
+  recordBrowserHttpSettled,
+  recordBrowserHttpStart,
   recordBrowserRequestAbort,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
@@ -3165,12 +3167,24 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         const finishDispatch = platform.isBrowser
           ? trackBrowserFetch(url, keepaliveBodyBytes)
           : undefined;
+        // The WS client asks whether HTTP crossed a socket outage and how it
+        // ended (realtime/client: the outage deadline waits for it).
+        const trackHttpPath =
+          platform.isBrowser && urlOrigin === getCurrentOrigin();
+        if (trackHttpPath) {
+          recordBrowserHttpStart(diag.requestId, diag.fetchStartedAt);
+        }
         let response: Response;
+        let responded = false;
         try {
           // oxlint-disable-next-line restricted/no-raw-fetch
           response = await fetch(url, options);
+          responded = true;
         } finally {
           diag.fetchDispatchEvidence = finishDispatch?.();
+          if (trackHttpPath) {
+            recordBrowserHttpSettled(diag.requestId, Date.now(), responded);
+          }
         }
         const timing = response.headers.get("server-timing");
         const edgeNode = readEdgeTimingHeader(timing);
