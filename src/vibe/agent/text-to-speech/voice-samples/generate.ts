@@ -16,7 +16,10 @@
  *
  * Resume-safe: `ledger.jsonl` in the output folder records every clip; a
  * clip already on disk is skipped. WAV answers are re-encoded to MP3 (ffmpeg).
- * `--write-manifest` writes manifest.ts from the ledger. Upload with upload.ts.
+ * `--write-manifest` publishes the finished clips: it copies them into the
+ * committed static folder `public/voice-samples/` (served as
+ * `/voice-samples/<file>.mp3` by every build) and writes manifest.ts from the
+ * ledger. Commit both; the clips ship with the code, never through storage.
  */
 
 import { spawnSync } from "node:child_process";
@@ -41,7 +44,11 @@ import { supportsTtsLanguage } from "../language";
 import type { TtsModelOption } from "../models";
 import type { TtsFetchImpl } from "../provider-retry";
 import { TtsSynthesis } from "../synthesis";
-import { VOICE_SAMPLE_EXTENSION, VOICE_SAMPLE_LANGUAGES } from "./constants";
+import {
+  VOICE_SAMPLE_EXTENSION,
+  VOICE_SAMPLE_LANGUAGES,
+  VOICE_SAMPLE_PUBLIC_DIR,
+} from "./constants";
 import {
   batchJobsByProvider,
   DEFAULT_COST_GUARD,
@@ -223,8 +230,8 @@ export function manifestSource(rows: readonly VoiceSampleLedgerRow[]): string {
         `  ${JSON.stringify(voiceId)}: ${JSON.stringify([...set].toSorted((a, b) => languageOrder(a) - languageOrder(b)).join(" "))},`,
     );
   return `/**
- * Voice preview clips that exist in storage: voice id -> space-separated base
- * languages. Written by \`bun
+ * Voice preview clips committed under public/voice-samples: voice id ->
+ * space-separated base languages. Written by \`bun
  * src/vibe/agent/text-to-speech/voice-samples/generate.ts --write-manifest\`;
  * do not edit by hand.
  */
@@ -269,6 +276,25 @@ async function main(): Promise<number> {
 
   if (args.writeManifestOnly) {
     const okRows = [...latest.values()].filter((row) => done.has(row.fileId));
+    const publicDir = path.resolve(VOICE_SAMPLE_PUBLIC_DIR);
+    await fs.mkdir(publicDir, { recursive: true });
+    let copied = 0;
+    for (const row of okRows) {
+      const filename = `${row.fileId}.${VOICE_SAMPLE_EXTENSION}`;
+      const source = path.join(clipDir, filename);
+      const dest = path.join(publicDir, filename);
+      const [from, to] = await Promise.all([
+        fs.stat(source),
+        fs.stat(dest).catch(() => null),
+      ]);
+      if (to?.size !== from.size) {
+        await fs.copyFile(source, dest);
+        copied++;
+      }
+    }
+    process.stdout.write(
+      `clips: ${copied} copied, ${okRows.length - copied} already in ${publicDir}\n`,
+    );
     const target = path.resolve(
       path.dirname(new URL(import.meta.url).pathname),
       "manifest.ts",

@@ -22,7 +22,6 @@
  */
 
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../skills/constants";
-import { VOICE_SAMPLE_STORAGE_NAMESPACE } from "../../../text-to-speech/voice-samples/constants";
 import { isUuidCandidate } from "../guest-media-cleanup/selection";
 import type { FileMetadata } from "../index";
 import { THREAD_TOMBSTONES_LIVE_AT } from "./constants";
@@ -46,8 +45,7 @@ export type OrphanVerdictValue =
 export function isThreadNamespaceCandidate(namespace: string): boolean {
   return (
     isUuidCandidate(namespace) &&
-    namespace.toLowerCase() !== SKILL_AVATAR_STORAGE_NAMESPACE &&
-    namespace.toLowerCase() !== VOICE_SAMPLE_STORAGE_NAMESPACE
+    namespace.toLowerCase() !== SKILL_AVATAR_STORAGE_NAMESPACE
   );
 }
 

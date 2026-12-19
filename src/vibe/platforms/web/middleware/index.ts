@@ -34,7 +34,6 @@ import {
   cortexDownloadUrl,
 } from "../../../agent/cortex/_shared/document-download";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../agent/skills/constants";
-import { VOICE_SAMPLE_STORAGE_NAMESPACE } from "../../../agent/text-to-speech/voice-samples/constants";
 import { coreEnv } from "../../../core/env";
 import {
   type CountryLanguage,
@@ -782,14 +781,12 @@ export async function middleware(
         return vitalsResponse;
       }
 
-      // Imported character avatars and voice preview clips are public-read
-      // for every viewer (including verified search crawlers without
-      // cookies), regardless of extension.
-      const publicStorageNamespace = parseStorageFileRef(path)?.threadId;
+      // Imported character avatars are public-read for every viewer
+      // (including verified search crawlers without cookies), regardless of
+      // extension.
       if (
         (request.method === "GET" || request.method === "HEAD") &&
-        (publicStorageNamespace === SKILL_AVATAR_STORAGE_NAMESPACE ||
-          publicStorageNamespace === VOICE_SAMPLE_STORAGE_NAMESPACE)
+        parseStorageFileRef(path)?.threadId === SKILL_AVATAR_STORAGE_NAMESPACE
       ) {
         const avatarResp = NextResponseClass.next();
         addCorsHeaders(request, avatarResp, path);

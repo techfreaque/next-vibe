@@ -1,6 +1,6 @@
 /**
- * Voice preview clips that exist in storage: voice id -> space-separated base
- * languages. Written by `bun
+ * Voice preview clips committed under public/voice-samples: voice id ->
+ * space-separated base languages. Written by `bun
  * src/vibe/agent/text-to-speech/voice-samples/generate.ts --write-manifest`;
  * do not edit by hand.
  */

@@ -7,13 +7,12 @@
  * clip it has. Never a different speaker.
  */
 
-import { buildStorageFilePath } from "../../chat/storage/storage-url";
 import { baseSpeechLanguage } from "../../shared/speech-language";
 import { ttsSpeakerVariants } from "../language";
 import { ttsModelDefinitions, TtsModelId } from "../models";
 import {
   isVoiceSampleLanguage,
-  VOICE_SAMPLE_STORAGE_NAMESPACE,
+  VOICE_SAMPLE_PUBLIC_PATH,
   voiceSampleFilename,
   type VoiceSampleLanguage,
 } from "./constants";
@@ -23,7 +22,7 @@ export interface VoiceSample {
   /** Voice whose clip plays (the requested one or its speaker's variant) */
   voiceId: string;
   language: VoiceSampleLanguage;
-  /** Portable storage path; resolve with resolveMediaSrc before playing */
+  /** Root-relative static path (public/voice-samples); resolve with resolveMediaSrc */
   url: string;
   /** False when the clip is in a fallback language */
   matchesRequestedLanguage: boolean;
@@ -56,10 +55,7 @@ function sample(
   return {
     voiceId,
     language,
-    url: buildStorageFilePath(
-      VOICE_SAMPLE_STORAGE_NAMESPACE,
-      voiceSampleFilename(voiceId, language),
-    ),
+    url: `${VOICE_SAMPLE_PUBLIC_PATH}/${voiceSampleFilename(voiceId, language)}`,
     matchesRequestedLanguage,
   };
 }

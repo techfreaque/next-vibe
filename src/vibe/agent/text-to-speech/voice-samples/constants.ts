@@ -1,16 +1,15 @@
 /**
  * Voice preview clips: one short sentence per voice and language, generated
- * once by `generate.ts`, uploaded into this fixed public storage namespace by
- * `upload.ts` and listed in `manifest.ts`. Client-safe, no dependencies.
+ * once by `generate.ts` and committed to the repo as static files under
+ * `public/voice-samples/` (listed in `manifest.ts`). Client-safe, no
+ * dependencies.
  */
 
-/**
- * Storage namespace (the thread-files `threadId` slot, so it must be a UUID)
- * for the voice preview clips. Files here are public-read audio: the same
- * clip for every viewer, served on every node from the shared storage.
- */
-export const VOICE_SAMPLE_STORAGE_NAMESPACE =
-  "00000000-0000-4000-8000-0000000005a1" as const;
+/** URL path the static clips are served from (`public/voice-samples`). */
+export const VOICE_SAMPLE_PUBLIC_PATH = "/voice-samples" as const;
+
+/** Repo folder holding the committed clips, relative to the repo root. */
+export const VOICE_SAMPLE_PUBLIC_DIR = "public/voice-samples" as const;
 
 /** Every clip is stored as MP3 (WAV-only engines are re-encoded). */
 export const VOICE_SAMPLE_EXTENSION = "mp3" as const;
@@ -66,7 +65,7 @@ function fnv1a64(input: string): string {
 }
 
 /**
- * Stable storage file id of one clip. The sentence is part of the hash, so a
+ * Stable file id of one clip. The sentence is part of the hash, so a
  * changed sample text gets a new file instead of a stale cached one.
  */
 export function voiceSampleFileId(

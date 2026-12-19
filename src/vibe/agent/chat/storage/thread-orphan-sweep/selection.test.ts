@@ -8,7 +8,6 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "bun:test";
 
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../skills/constants";
-import { VOICE_SAMPLE_STORAGE_NAMESPACE } from "../../../text-to-speech/voice-samples/constants";
 import { classifyNamespace, OrphanVerdict, referencedNamespaces } from "./selection";
 
 const cutoff = new Date("2026-11-20T00:00:00Z");
@@ -37,7 +36,6 @@ describe("classifyNamespace", () => {
     expect(verdict(SKILL_AVATAR_STORAGE_NAMESPACE, [{ uploadedBy: user, uploadedAt: old }])).toBe(
       OrphanVerdict.NOT_THREAD,
     );
-    expect(verdict(VOICE_SAMPLE_STORAGE_NAMESPACE, [{ uploadedAt: old }])).toBe(OrphanVerdict.NOT_THREAD);
   });
 
   it("keeps namespaces of existing threads, even when tombstoned earlier", () => {

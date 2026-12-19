@@ -1,12 +1,17 @@
 import { describe, expect, it } from "bun:test";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
 import { TtsModelId } from "../models";
 import {
-  VOICE_SAMPLE_STORAGE_NAMESPACE,
+  isVoiceSampleLanguage,
+  VOICE_SAMPLE_PUBLIC_DIR,
+  VOICE_SAMPLE_PUBLIC_PATH,
   voiceSampleFileId,
   voiceSampleFilename,
 } from "./constants";
 import { findVoiceSample, hasVoiceSample } from "./lookup";
+import { VOICE_SAMPLE_MANIFEST } from "./manifest";
 
 const manifest = {
   [TtsModelId.OPENAI_NOVA]: "en de fr",
@@ -22,7 +27,7 @@ describe("findVoiceSample", () => {
     expect(sample?.voiceId).toBe(TtsModelId.OPENAI_NOVA);
     expect(sample?.matchesRequestedLanguage).toBe(true);
     expect(sample?.url).toBe(
-      `/api/en-GLOBAL/vibe/agent/chat/threads/files/${VOICE_SAMPLE_STORAGE_NAMESPACE}/${voiceSampleFilename(TtsModelId.OPENAI_NOVA, "de")}`,
+      `${VOICE_SAMPLE_PUBLIC_PATH}/${voiceSampleFilename(TtsModelId.OPENAI_NOVA, "de")}`,
     );
   });
 
@@ -72,5 +77,23 @@ describe("voiceSampleFileId", () => {
     expect(id).toMatch(/^vs-[0-9a-f]{16}$/);
     expect(id).not.toBe(voiceSampleFileId(TtsModelId.OPENAI_NOVA, "de"));
     expect(id).not.toBe(voiceSampleFileId(TtsModelId.MAI_EN_US_GRANT, "en"));
+  });
+});
+
+describe("committed clips", () => {
+  it("has a static file in public/voice-samples for every manifest entry", () => {
+    const root = path.resolve(import.meta.dir, "../../../../..");
+    const missing = Object.entries(VOICE_SAMPLE_MANIFEST).flatMap(
+      ([voiceId, languages]) =>
+        (languages ?? "")
+          .split(" ")
+          .filter((language) => isVoiceSampleLanguage(language))
+          .map((language) => voiceSampleFilename(voiceId, language))
+          .filter(
+            (file) =>
+              !existsSync(path.join(root, VOICE_SAMPLE_PUBLIC_DIR, file)),
+          ),
+    );
+    expect(missing).toEqual([]);
   });
 });
