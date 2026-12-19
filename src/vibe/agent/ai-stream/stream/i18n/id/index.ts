@@ -838,6 +838,8 @@ export const translations: typeof enTranslations = {
       addMore: "Tambah lagi",
       unreadable:
         "Browser Anda gagal membaca lampiran. Hapus lampiran lalu pilih kembali filenya.",
+      unreadableAtPick:
+        "Browser Anda gagal membuka file ini. Pilih lagi, atau buka halaman ini di browser biasa Anda.",
     },
   },
   outOfCredits: {

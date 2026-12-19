@@ -831,6 +831,8 @@ export const translations: typeof enTranslations = {
       addMore: "Weitere hinzufügen",
       unreadable:
         "Dein Browser konnte einen Anhang nicht lesen. Entferne ihn und wähle die Datei erneut aus.",
+      unreadableAtPick:
+        "Dein Browser konnte die Datei nicht öffnen. Wähle sie noch einmal aus oder öffne die Seite in deinem normalen Browser.",
     },
   },
   outOfCredits: {

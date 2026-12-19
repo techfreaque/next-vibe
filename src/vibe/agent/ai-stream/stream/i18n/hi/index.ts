@@ -815,6 +815,8 @@ export const translations: typeof enTranslations = {
       attachedFiles: "जुड़ी हुई फ़ाइलें",
       addMore: "और जोड़ें",
       unreadable: "आपका ब्राउज़र एक अटैचमेंट नहीं पढ़ सका। उसे हटाएँ और फ़ाइल दोबारा चुनें।",
+      unreadableAtPick:
+        "आपका ब्राउज़र यह फ़ाइल नहीं खोल सका। इसे फिर से चुनें या यह पेज अपने सामान्य ब्राउज़र में खोलें।",
     },
   },
   outOfCredits: {

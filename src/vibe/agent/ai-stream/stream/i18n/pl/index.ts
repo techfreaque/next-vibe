@@ -822,6 +822,8 @@ export const translations: typeof enTranslations = {
       addMore: "Dodaj więcej",
       unreadable:
         "Przeglądarka nie mogła odczytać załącznika. Usuń go i wybierz plik ponownie.",
+      unreadableAtPick:
+        "Przeglądarka nie mogła otworzyć pliku. Wybierz go jeszcze raz albo otwórz tę stronę w swojej zwykłej przeglądarce.",
     },
   },
   outOfCredits: {

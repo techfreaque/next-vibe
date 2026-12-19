@@ -829,6 +829,8 @@ export const translations = {
       addMore: "Add More",
       unreadable:
         "Your browser couldn't read an attachment. Remove it and select the file again.",
+      unreadableAtPick:
+        "Your browser couldn't open this file. Pick it again, or open this page in your regular browser.",
     },
   },
   outOfCredits: {

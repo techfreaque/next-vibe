@@ -6,6 +6,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Paperclip } from "next-vibe/ui/components/icons/Paperclip";
@@ -27,12 +28,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import type { JSX } from "react";
 import { memo, useRef, useState } from "react";
 
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
+import { copyPickedFiles } from "./picked-file-copy";
 
 interface FileUploadButtonProps {
   disabled?: boolean;
@@ -60,6 +63,7 @@ export const FileUploadButton = memo(function FileUploadButton({
   accept = DEFAULT_ACCEPT,
 }: FileUploadButtonProps): JSX.Element {
   const { t } = aiStreamScopedTranslation.scopedT(locale);
+  const logger = useLogger();
   const fileInputRef = useRef<InputRefObject>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
@@ -68,7 +72,10 @@ export const FileUploadButton = memo(function FileUploadButton({
     if (files.length === 0) {
       return;
     }
+    void selectFiles(files);
+  };
 
+  const selectFiles = async (files: File[]): Promise<void> => {
     const validFiles: File[] = [];
     const invalidFiles: string[] = [];
 
@@ -90,9 +97,28 @@ export const FileUploadButton = memo(function FileUploadButton({
     }
 
     if (validFiles.length > 0) {
-      const accepted = onFilesSelected((prev) => [...prev, ...validFiles]);
+      // Read the bytes now, while the picker's grant is fresh: a send
+      // minutes later must not re-read an Android content:// file.
+      const { files: copies, gone } = await copyPickedFiles(validFiles);
+      if (gone.length > 0) {
+        logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, {
+          stage: "pick",
+          errorName: gone[0]?.errorName ?? null,
+          goneCount: gone.length,
+          attachmentBytes: gone.reduce((bytes, file) => bytes + file.bytes, 0),
+          attachmentCount: validFiles.length,
+        });
+        toast({
+          description: t("input.attachments.unreadableAtPick"),
+          variant: "destructive",
+        });
+      }
+      const accepted =
+        copies.length > 0
+          ? onFilesSelected((prev) => [...prev, ...copies])
+          : false;
       setPopoverOpen(
-        accepted !== false && (shouldPreviewSelection?.(validFiles) ?? true),
+        accepted !== false && (shouldPreviewSelection?.(copies) ?? true),
       );
     }
 

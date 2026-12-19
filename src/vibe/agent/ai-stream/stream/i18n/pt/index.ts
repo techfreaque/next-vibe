@@ -843,6 +843,8 @@ export const translations: typeof enTranslations = {
       addMore: "Anexar mais",
       unreadable:
         "Seu navegador não conseguiu ler um anexo. Remova-o e selecione o arquivo novamente.",
+      unreadableAtPick:
+        "Seu navegador não conseguiu abrir o arquivo. Escolha de novo ou abra esta página no seu navegador de sempre.",
     },
   },
   outOfCredits: {

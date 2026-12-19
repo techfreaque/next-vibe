@@ -834,6 +834,8 @@ export const translations: typeof enTranslations = {
       addMore: "Pridať ďalšie",
       unreadable:
         "Prehliadač nedokázal prečítať prílohu. Odstráň ju a znova vyber súbor.",
+      unreadableAtPick:
+        "Prehliadač nedokázal otvoriť súbor. Vyber ho znova alebo otvor túto stránku vo svojom bežnom prehliadači.",
     },
   },
   outOfCredits: {

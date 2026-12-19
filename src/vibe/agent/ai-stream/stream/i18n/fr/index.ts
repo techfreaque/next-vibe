@@ -840,6 +840,8 @@ export const translations: typeof enTranslations = {
       addMore: "Ajouter",
       unreadable:
         "Ton navigateur n’a pas pu lire une pièce jointe. Retire-la, puis sélectionne à nouveau le fichier.",
+      unreadableAtPick:
+        "Ton navigateur n’a pas pu ouvrir ce fichier. Choisis-le à nouveau ou ouvre cette page dans ton navigateur habituel.",
     },
   },
   outOfCredits: {
