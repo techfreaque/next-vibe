@@ -1784,6 +1784,9 @@ function reportApiFailure(
     })
   ) {
     logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
+    // The caller's own "write unconfirmed" warning would restate it as a
+    // failure (prod 1t2iU6jfM9Ukq5C- 12-19: HiBrowser, both sends {}).
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   if (
@@ -1804,6 +1807,9 @@ function reportApiFailure(
     })
   ) {
     logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
+    // The caller's own "write unconfirmed" warning would restate it as a
+    // failure (prod 1t2iU6jfM9Ukq5C- 12-19: HiBrowser, both sends {}).
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   // A VPN/proxy extension sent the request itself and its fetch failed

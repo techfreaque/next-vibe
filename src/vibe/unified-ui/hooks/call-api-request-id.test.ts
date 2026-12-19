@@ -627,6 +627,7 @@ describe("request id propagation", () => {
       );
       const online = spyOn(media, "isOnline").mockReturnValue(true);
       const rows: LogRow[] = [];
+      const reportedIds: string[] = [];
       const before = sentHeaders.length;
       const emptyReply = (): Response =>
         Response.json({}, { headers: { "content-length": "2" } });
@@ -661,7 +662,12 @@ describe("request id propagation", () => {
           },
           undefined,
           undefined,
-          { retryIdempotentTransport: true },
+          {
+            retryIdempotentTransport: true,
+            onTransportFailureReported: (id) => {
+              reportedIds.push(id);
+            },
+          },
         );
 
         expect(result.success).toBe(confirmed);
@@ -697,6 +703,11 @@ describe("request id propagation", () => {
         expect(rows.filter((row) => row.level === "error").length).toBe(
           confirmed ? 1 : 0,
         );
+        // The blocked resend counts as reported, so trackOnboarding's
+        // "write unconfirmed" warning stays quiet (prod 1t2iU6jfM9Ukq5C-).
+        if (!confirmed && retryRequestId !== undefined) {
+          expect(reportedIds).toContain(retryRequestId);
+        }
       } finally {
         platform.isBrowser = originalIsBrowser;
         currentPath.mockRestore();
