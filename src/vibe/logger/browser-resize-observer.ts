@@ -1,6 +1,7 @@
 import {
   addWindowListener,
   getElementById,
+  getScrollY,
   getVisibilityState,
   querySelector,
 } from "next-vibe/ui/lib/dom";
@@ -28,6 +29,17 @@ type DialogPopperLayout = {
   height: number;
   scrollHeight: number;
   side: string | null;
+  /**
+   * What drives `--radix-popper-available-height` (the model picker's
+   * max-height): the trigger's viewport top and the page scroll. Prod
+   * x7L6xK60pp2YJVgK 12-19 (iOS, back_forward to /create/image): the
+   * 366 px dialog popper shrank 371 -> 339 over 14 frames past the 250 ms
+   * window, document stable; whether the trigger moved (scroll restore,
+   * toolbar) or the content itself changed was not recorded.
+   */
+  triggerTop: number | null;
+  scrollY: number;
+  availableHeight: string | null;
 };
 type TooltipLayout = { width: number; height: number; side: string | null };
 const CHAT_TOOLTIP_CONTROLS = [
@@ -190,9 +202,21 @@ function dialogPopperLayout(): {
   const sideHolder = dialog.closest("[data-side]");
   const side = sideHolder?.getAttribute("data-side") ?? null;
   const { width, height } = dialog.getBoundingClientRect();
+  const trigger = querySelector('[aria-expanded="true"][aria-controls]');
+  const triggerTop =
+    dialog.id && trigger?.getAttribute("aria-controls") === dialog.id
+      ? Math.round(trigger.getBoundingClientRect().top)
+      : null;
+  const wrapper = dialog.closest("[data-radix-popper-content-wrapper]");
+  const availableHeight =
+    wrapper instanceof HTMLElement
+      ? wrapper.style
+          .getPropertyValue("--radix-popper-available-height")
+          .trim()
+          .slice(0, 16) || null
+      : null;
   let owner = safeStaticSlug(dialog.getAttribute("data-testid"));
   if (!owner && dialog.id) {
-    const trigger = querySelector('[aria-expanded="true"][aria-controls]');
     if (trigger?.getAttribute("aria-controls") === dialog.id) {
       owner =
         safeStaticSlug(trigger.getAttribute("data-testid")) ??
@@ -206,6 +230,9 @@ function dialogPopperLayout(): {
       height: Math.round(height),
       scrollHeight: dialog.scrollHeight,
       side: side && /^(?:top|right|bottom|left)$/.test(side) ? side : null,
+      triggerTop,
+      scrollY: Math.round(getScrollY()),
+      availableHeight,
     },
     owner,
   };

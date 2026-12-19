@@ -380,7 +380,7 @@ describe("ResizeObserver delivery diagnostics", () => {
     const { document } = dom.window;
     document.body.insertAdjacentHTML(
       "beforeend",
-      '<button data-testid="skill-selector-trigger" aria-expanded="true" aria-controls="radix-private-123"></button><div data-radix-popper-content-wrapper><div data-side="bottom"><div id="radix-private-123" role="dialog">Private content</div></div></div>',
+      '<button data-testid="skill-selector-trigger" aria-expanded="true" aria-controls="radix-private-123"></button><div data-radix-popper-content-wrapper style="--radix-popper-available-height: 339px"><div data-side="bottom"><div id="radix-private-123" role="dialog">Private content</div></div></div>',
     );
     const dialog = document.getElementById("radix-private-123");
     if (dialog) {
@@ -393,8 +393,8 @@ describe("ResizeObserver delivery diagnostics", () => {
     renderFrame();
     renderFrame();
     expect(reports[0]?.dialogPopper).toEqual({
-      before: { width: 0, height: 0, scrollHeight: 240, side: "bottom" },
-      after: { width: 0, height: 0, scrollHeight: 240, side: "bottom" },
+      before: { width: 0, height: 0, scrollHeight: 240, side: "bottom", triggerTop: 0, scrollY: 0, availableHeight: "339px" },
+      after: { width: 0, height: 0, scrollHeight: 240, side: "bottom", triggerTop: 0, scrollY: 0, availableHeight: "339px" },
       owner: "skill-selector-trigger",
     });
     expect(JSON.stringify(reports)).not.toContain("radix-private-123");
