@@ -104,6 +104,18 @@ describe("parseProviderContextOverflow", () => {
     });
   });
 
+  it("reads the approximate count GLM reports through OpenUncensored", () => {
+    expect(
+      parseProviderContextOverflow(
+        "This model's maximum context length is 1048576 tokens. However, your messages resulted in approximately 1267882 tokens. Please reduce the length of the messages.",
+      ),
+    ).toEqual({
+      promptTokens: 1_267_882,
+      contextLimit: 1_048_576,
+      outputTokens: null,
+    });
+  });
+
   it("returns null without the provider's numbers", () => {
     expect(
       parseProviderContextOverflow(
@@ -228,6 +240,53 @@ describe("withContextOverflowRetry", () => {
     expect(sent).toHaveLength(1);
     expect(response.status).toBe(400);
     expect(await response.text()).toContain("262144 tokens");
+  });
+
+  it("re-sends a 200 event stream that opens with the context-window rejection", async () => {
+    // Prod 2026-12-19 GdNYT_: OpenUncensored sends its 400 as the first SSE
+    // event of an HTTP 200, worded "resulted in approximately N tokens".
+    const rejection = `data: ${JSON.stringify({
+      error: {
+        status: 400,
+        message:
+          "This model's maximum context length is 262144 tokens. However, your messages resulted in approximately 280427 tokens. Please reduce the length of the messages.",
+      },
+    })}\n\ndata: [DONE]\n\n`;
+    const { fetchImpl, sent } = fakeFetch((call) =>
+      call === 1
+        ? new Response(rejection, {
+            status: 200,
+            headers: { "content-type": "text/event-stream" },
+          })
+        : okResponse(),
+    );
+    const wrapped = withContextOverflowRetry(fetchImpl, logger, "OpenUncensored");
+    const response = await wrapped(
+      "https://example.com/v1/chat/completions",
+      post(chatBody(20, 9_000)),
+    );
+    expect(sent).toHaveLength(2);
+    expect((sent[1] ?? "").length).toBeLessThan((sent[0] ?? "").length);
+    expect(await response.text()).toBe("data: [DONE]\n\n");
+  });
+
+  it("replays a normal 200 event stream byte for byte", async () => {
+    const stream = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n';
+    const { fetchImpl, sent } = fakeFetch(
+      () =>
+        new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        }),
+    );
+    const wrapped = withContextOverflowRetry(fetchImpl, logger, "OpenUncensored");
+    const response = await wrapped(
+      "https://example.com/v1/chat/completions",
+      post(chatBody(20, 9_000)),
+    );
+    expect(sent).toHaveLength(1);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(stream);
   });
 
   it("passes other 400s through untouched", async () => {

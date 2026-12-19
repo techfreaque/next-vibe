@@ -26,6 +26,7 @@ import { minimumOutputTokens } from "../../repository/context/token-budget";
 import { estimatedContextOutputRoom } from "../../repository/core/output-token-limit";
 import { estimateTextTokens } from "../../repository/core/token-estimator";
 import { isContextOverflowText } from "../../repository/loop/prompt-size";
+import { forwardWireObserver } from "./stream-transport";
 
 /** What the provider said it counted, from its error text. */
 export interface ProviderContextOverflow {
@@ -78,9 +79,10 @@ const OVERFLOW_PATTERNS: ReadonlyArray<{
     }),
   },
   {
-    // OpenAI.
+    // OpenAI; OpenUncensored GLM says "resulted in approximately N tokens"
+    // (prod 2026-12-19 GdNYT_).
     pattern:
-      /maximum context length is ([\d,]+) tokens\. However, your messages resulted in ([\d,]+) tokens/i,
+      /maximum context length is ([\d,]+) tokens\. However, your messages resulted in (?:approximately )?([\d,]+) tokens/i,
     read: (m) => ({
       promptTokens: toInt(m[2]),
       contextLimit: toInt(m[1]),
@@ -303,6 +305,87 @@ export function shortenChatBodyForOverflow(
   };
 }
 
+/** Bytes read from an SSE body to find its first event. */
+const FIRST_EVENT_PEEK_BYTES = 16_384;
+
+/**
+ * The provider's rejection when an HTTP 200 event stream opens with an error
+ * event instead of output (OpenUncensored sends its context-window 400 this
+ * way: prod 2026-12-19 GdNYT_, GLM 5.3 Flash, 1,267,882 counted tokens
+ * against a 1,048,576 window). Reads only the first event; the returned
+ * response replays every byte read, so a normal stream is unchanged.
+ */
+async function peekFirstStreamEvent(
+  response: Response,
+): Promise<{ response: Response; firstEvent: string }> {
+  const body = response.body;
+  if (
+    response.status !== 200 ||
+    !body ||
+    !(response.headers.get("content-type") ?? "").includes("text/event-stream")
+  ) {
+    return { response, firstEvent: "" };
+  }
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const chunks: Uint8Array[] = [];
+  let text = "";
+  let bytes = 0;
+  let done = false;
+  let readError: Error | null = null;
+  while (!done && !/\r?\n\r?\n/.test(text) && bytes < FIRST_EVENT_PEEK_BYTES) {
+    try {
+      const next = await reader.read();
+      done = next.done;
+      if (next.value) {
+        chunks.push(next.value);
+        bytes += next.value.byteLength;
+        text += decoder.decode(next.value, { stream: true });
+      }
+    } catch (error) {
+      readError = error instanceof Error ? error : new Error(String(error));
+      done = true;
+    }
+  }
+  const replay = new ReadableStream<Uint8Array>({
+    start(controller): void {
+      for (const chunk of chunks) {
+        controller.enqueue(chunk);
+      }
+      if (readError) {
+        controller.error(readError);
+      } else if (done) {
+        controller.close();
+      }
+    },
+    async pull(controller): Promise<void> {
+      try {
+        const next = await reader.read();
+        if (next.done) {
+          controller.close();
+        } else {
+          controller.enqueue(next.value);
+        }
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    cancel(reason): Promise<void> {
+      return reader.cancel(reason);
+    },
+  });
+  forwardWireObserver(body, replay);
+  const firstEvent = text.split(/\r?\n\r?\n/, 1)[0] ?? "";
+  return {
+    response: new Response(replay, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    }),
+    firstEvent,
+  };
+}
+
 /**
  * Wrap a provider fetch (chat turns): a chat-completions request rejected
  * with HTTP 400 as over the context window is re-sent once, sized by the
@@ -322,21 +405,34 @@ export function withContextOverflowRetry<
     init?: RequestInit,
   ): Promise<Response> => {
     const startedAt = recordReplacedAttempt ? new Date() : undefined;
-    const response = await fetchImpl(input, init);
+    const received = await fetchImpl(input, init);
     if (
-      response.status !== 400 ||
+      (received.status !== 400 && received.status !== 200) ||
       init?.method?.toUpperCase() !== "POST" ||
       typeof init.body !== "string"
     ) {
-      return response;
+      return received;
     }
-    const errorText = await response
-      .clone()
-      .text()
-      .catch(() => "");
+    // A 200 event stream can open with the provider's rejection as its first
+    // event; only then is it handled like the HTTP 400 it stands for.
+    const peeked =
+      received.status === 200
+        ? await peekFirstStreamEvent(received)
+        : { response: received, firstEvent: "" };
+    const response = peeked.response;
+    const errorText =
+      received.status === 400
+        ? await response
+            .clone()
+            .text()
+            .catch(() => "")
+        : peeked.firstEvent.includes('"error"')
+          ? peeked.firstEvent
+          : "";
     if (!isContextOverflowText(errorText)) {
       return response;
     }
+
     const overflow = parseProviderContextOverflow(errorText);
     let parsedBody: ChatBody | undefined;
     try {
@@ -359,6 +455,10 @@ export function withContextOverflowRetry<
     const resend = async (body: ChatBody): Promise<Response> => {
       if (startedAt) {
         recordReplacedAttempt?.(response, startedAt);
+      }
+      if (received.status === 200) {
+        // The rejected stream is replaced: release its connection.
+        void response.body?.cancel().catch(() => undefined);
       }
       const replacement = await fetchImpl(input, {
         ...init,

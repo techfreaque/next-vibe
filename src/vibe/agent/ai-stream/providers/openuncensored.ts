@@ -616,10 +616,24 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       attempt.bodyKind === "sse" &&
       attempt.transportFailure?.signalAborted === false &&
       attempt.wireBodyBytes === 0;
+    // A 200 stream whose first event is the provider's own 4xx rejection
+    // (context window, bad request) before any output: nothing ran, and its
+    // usage frame says 0. Estimating the prompt billed $0.0796 of absorbed
+    // cost for a rejected 603k-token request (prod 2026-12-19 EQY2BM).
+    const rejectedInBand =
+      attempt.wireError?.status !== undefined &&
+      attempt.wireError.status !== null &&
+      attempt.wireError.status >= 400 &&
+      attempt.wireError.status < 500 &&
+      attempt.outputBytes === 0;
     // Transport may fail after headers and before any response bytes. A
     // missing receipt at that boundary cannot justify an estimated debit.
     // An accepted request expressly cancelled by its caller can bill input.
-    if ((!accepted || failedBeforeBody) && costUsd === null && !usagePresent) {
+    if (
+      (!accepted || failedBeforeBody || rejectedInBand) &&
+      costUsd === null &&
+      !usagePresent
+    ) {
       const log =
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&

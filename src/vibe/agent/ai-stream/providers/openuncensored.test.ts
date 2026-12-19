@@ -16,9 +16,14 @@ import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/ope
 import {
   ApiProvider,
   listedCostToCredits,
+  calculateCreditCost,
   upstreamCostToCredits,
 } from "../../models/models";
-import { ChatModelId, chatModelOptionsPool } from "../models";
+import {
+  ChatModelId,
+  chatModelOptionsPool,
+  customerTariffRoute,
+} from "../models";
 import {
   readStepUpstreamCost,
   TokenAccumulator,
@@ -745,9 +750,17 @@ describe("OpenUncensored chat model", () => {
       metadata,
       logger,
     );
-    expect(charge.credits).toBe(upstreamCostToCredits(costUsd));
+    // GLM 5.3 Uncensored serves on OpenUncensored at NanoGPT's tariff
+    // (servesFirstPricedAs, Max 2026-12-18 Q84): the user pays NanoGPT's
+    // price for the same tokens, the real OU cost stays in upstreamCost.
+    const customerRoute = customerTariffRoute(BILLING_ROUTE);
+    expect(customerRoute?.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(charge.credits).toBe(
+      customerRoute ? calculateCreditCost(customerRoute, 12, 3, 2, 0) : NaN,
+    );
     expect(charge.credits).toBeGreaterThan(0);
     expect(charge.upstreamCost).toMatchObject({
+      upstreamCostUsd: costUsd,
       billingBasis: "upstream_cost",
       upstreamProvider: "served-host",
     });

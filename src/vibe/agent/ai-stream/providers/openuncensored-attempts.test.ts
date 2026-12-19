@@ -193,6 +193,33 @@ describe("OpenUncensored attempt settlement", () => {
     ]);
   });
 
+  it("books no estimate for a stream that opens with the provider's 400 rejection", async () => {
+    // Prod 2026-12-19 EQY2BM: GLM 5.3 Flash answered a 603k-token prompt with
+    // an in-band context-window 400 and a zero usage frame; the estimate
+    // booked $0.0796 of absorbed cost for a request that never ran.
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) =>
+        url.includes("/models/")
+          ? catalog()
+          : sse("req_rejected", [
+              'data: {"error":{"status":400,"message":"This model\'s maximum context length is 1048576 tokens. However, your messages resulted in approximately 1267882 tokens. Please reduce the length of the messages."}}',
+              'data: {"choices":[],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}',
+              "data: [DONE]",
+            ]),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    await streamText({ model, prompt, maxRetries: 0 }).consumeStream();
+    const charge = await takeOpenUncensoredCharge(model, "v1");
+    expect(charge?.credits ?? 0).toBe(0);
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      { status: 200, billingBasis: "no-charge-evidence", usd: 0 },
+    ]);
+  });
+
   it("prices complete long-context usage at the provider named in the final event", async () => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
