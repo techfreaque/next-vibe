@@ -82,6 +82,7 @@ import {
   compactedAttachmentsOf,
   compactedSummaryWithMedia,
 } from "./media-recovery";
+import { planCompactingStages, stagedSummaryMessage } from "./staged-summary";
 import { describeSummaryShape, type SummaryShape } from "./summary-shape";
 
 // Account for both serialized tool history and scripts with denser tokenization.
@@ -384,6 +385,13 @@ export async function runCompactingLLM(params: {
    * next route (core/route-refusal-failover.ts, shared with chat turns).
    */
   toolExecutionContext?: ToolExecutionContext;
+  /**
+   * One stage of a summary over history larger than the window
+   * (staged-summary.ts): its text feeds the next stage, so nothing streams to
+   * the client and no compacting message is written; the call is billed under
+   * its own meter key.
+   */
+  stage?: { index: number; count: number; maxOutputTokens: number };
 }): Promise<CompactingLLMOutcome> {
   const {
     compactingMessages: sourceMessages,
@@ -399,7 +407,10 @@ export async function runCompactingLLM(params: {
     logger,
   } = params;
   const preparationStartedAt = performance.now();
-  const fileActions = compactedFileActions(sourceMessages, messagesToCompact);
+  const stage = params.stage;
+  const fileActions = stage
+    ? ""
+    : compactedFileActions(sourceMessages, messagesToCompact);
   // MiniMax can imitate tool calls in the history and return another call
   // instead of a summary, even without tool definitions in the request.
   const useToolTranscript = model === ChatModelId.MINIMAX_M3_1_FLASH;
@@ -476,6 +487,25 @@ export async function runCompactingLLM(params: {
         compactingMessageId,
       });
     }
+  }
+  // History larger than the window: summarize its oldest part in stages
+  // with the same model, then the newest part with the last stage summary.
+  if (contextOutputRoom < minimumSummaryTokens && !stage) {
+    const staged = await runCompactingStages({
+      params,
+      messages: compactingMessages,
+      inputTokens: estimatedInputTokens,
+      minimumSummaryTokens,
+    });
+    if (staged.status !== "staged") {
+      return staged;
+    }
+    compactingMessages = staged.messages;
+    estimatedInputTokens = estimateSummaryInput(compactingMessages);
+    contextOutputRoom = estimatedContextOutputRoom(
+      modelConfig.contextWindow,
+      estimatedInputTokens,
+    );
   }
   // The summarizer runs before the main conversation's context guard. It
   // needs its own admission check after conversion and reasoning removal.
@@ -564,6 +594,9 @@ export async function runCompactingLLM(params: {
   compactingOutputLimit = Math.min(
     compactingOutputLimit ?? contextOutputRoom,
     summaryBudget,
+    // A stage summary is carried into the next stage: it never grows past
+    // the size its plan reserved.
+    stage?.maxOutputTokens ?? Number.POSITIVE_INFINITY,
   );
 
   // Reserve the summary's worst case pool-wide before it is sent, like every
@@ -686,6 +719,9 @@ export async function runCompactingLLM(params: {
   });
   let compactedSummary = "";
   const completedSummary = (): string => {
+    if (stage) {
+      return compactedSummary;
+    }
     const summary = compactedSummaryWithMedia({
       summary: compactedSummary,
       mediaListCallable,
@@ -754,6 +790,44 @@ export async function runCompactingLLM(params: {
   } | null = null;
   const loopStopped = (): boolean =>
     summaryLoopCut !== null || reasoningLoopCut !== null;
+  const meterChargeKey = stage
+    ? `compacting:${compactingMessageId}:stage-${stage.index + 1}`
+    : `compacting:${compactingMessageId}`;
+  /**
+   * A finished summary: the compacting message is written and billed, or a
+   * stage is billed alone (its text goes into the next stage).
+   */
+  const finishSummary = async (
+    done: Parameters<typeof ctx.dbWriter.emitCompactingDone>[0],
+  ): Promise<void> => {
+    if (!stage) {
+      await ctx.dbWriter.emitCompactingDone(done);
+      return;
+    }
+    if (done.creditsAlreadyDeducted) {
+      return;
+    }
+    await ctx.dbWriter.deductAndEmitCredits({
+      user: done.user,
+      amount: done.creditCost,
+      feature: `compacting-${done.model}`,
+      type: "model",
+      model: done.model,
+      apiProvider: done.apiProvider,
+      tokenUsage: done.tokenUsage,
+      upstreamCost: done.upstreamCost,
+      providerJob: done.providerJob,
+      settlesHoldIds: done.settlesHoldIds,
+      meterChargeKey,
+      meterMessageId: compactingMessageId,
+      meterTokens: {
+        inputTokens: done.inputTokens,
+        outputTokens: done.outputTokens,
+        cachedInputTokens: done.tokenUsage?.cachedInputTokens ?? 0,
+        cacheWriteTokens: done.tokenUsage?.cacheWriteTokens ?? 0,
+      },
+    });
+  };
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
   const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
     wireSettlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
@@ -776,7 +850,7 @@ export async function runCompactingLLM(params: {
           tokenUsage: charge.tokenUsage,
           providerJob: charge.providerJob,
           settlesHoldIds: summaryHolds,
-          meterChargeKey: `compacting:${compactingMessageId}`,
+          meterChargeKey,
           meterMessageId: compactingMessageId,
         });
       }
@@ -837,7 +911,7 @@ export async function runCompactingLLM(params: {
     const outputTokens = estimateModelMessageTokens([
       { role: "assistant", content: compactedSummary },
     ]);
-    await ctx.dbWriter.emitCompactingDone({
+    await finishSummary({
       messageId: compactingMessageId,
       threadId,
       content: completedSummary(),
@@ -1128,7 +1202,9 @@ export async function runCompactingLLM(params: {
             continue;
           }
           compactedSummary += event.text;
-          ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
+          if (!stage) {
+            ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
+          }
           cutSummaryLoop();
         } else if (event.type === "reasoning-delta") {
           noteReasoning(event.text);
@@ -1262,7 +1338,7 @@ export async function runCompactingLLM(params: {
 
         // DB update + TOKENS_UPDATED + CREDITS_DEDUCTED + COMPACTING_DONE
         const persistenceStartedAt = performance.now();
-        await ctx.dbWriter.emitCompactingDone({
+        await finishSummary({
           messageId: compactingMessageId,
           threadId,
           content: completedSummary(),
@@ -1353,4 +1429,109 @@ export async function runCompactingLLM(params: {
     return withoutFinish();
   }
   return { status: "done", compactedSummary: completedSummary() };
+}
+
+/**
+ * Summarize the oldest history in stages (staged-summary.ts) and return the
+ * final summarizer input: the last stage summary, the newest history and the
+ * request. A plan that does not fit dispatches nothing; a failed stage ends
+ * the compaction with that stage's outcome.
+ */
+async function runCompactingStages(args: {
+  params: Parameters<typeof runCompactingLLM>[0];
+  messages: ModelMessage[];
+  inputTokens: number;
+  minimumSummaryTokens: number;
+}): Promise<
+  | { status: "staged"; messages: ModelMessage[] }
+  | Exclude<CompactingLLMOutcome, { status: "done" }>
+> {
+  const { params, messages, minimumSummaryTokens } = args;
+  const { modelConfig, logger, ctx } = params;
+  // A stage summary is carried into every later stage: an eighth of the
+  // window keeps most of each stage for new history.
+  const stageSummaryTokens = Math.max(
+    minimumSummaryTokens,
+    Math.min(
+      SUMMARY_BUDGET_FLOOR_TOKENS,
+      Math.floor(modelConfig.contextWindow / 8),
+    ),
+  );
+  const stageInstruction: ModelMessage = {
+    role: "user",
+    content: buildCompactingInstructions(),
+  };
+  const plan = planCompactingStages({
+    messages,
+    estimate: estimateSummaryInput,
+    fits: (inputTokens, outputTokens) =>
+      estimatedContextOutputRoom(modelConfig.contextWindow, inputTokens) >=
+      outputTokens,
+    stageSummaryTokens,
+    finalSummaryTokens: minimumSummaryTokens,
+    stageInstruction,
+  });
+  if (!plan) {
+    return { status: "input-context-exceeded", inputTokens: args.inputTokens };
+  }
+  logger.info(
+    "[Compacting] History larger than the summarizer window, summarizing in stages",
+    {
+      model: params.model,
+      apiProvider: modelConfig.apiProvider,
+      modelContextWindow: modelConfig.contextWindow,
+      inputTokens: args.inputTokens,
+      inputMessageCount: messages.length,
+      stageCount: plan.stages.length,
+      stageMessageCounts: plan.stages.map((stage) => stage.length),
+      keptMessageCount: plan.rest.length,
+      stageSummaryTokens,
+      threadId: params.threadId,
+      compactingMessageId: params.compactingMessageId,
+    },
+  );
+  let summary = "";
+  let remainingCredits = params.remainingCredits;
+  for (const [index, chunk] of plan.stages.entries()) {
+    const deductedBefore = ctx.dbWriter.totalCreditsDeducted;
+    const outcome = await runCompactingLLM({
+      ...params,
+      compactingMessages: [
+        ...(summary ? [stagedSummaryMessage(summary)] : []),
+        ...chunk,
+        stageInstruction,
+      ],
+      messagesToCompact: [],
+      remainingCredits,
+      stage: {
+        index,
+        count: plan.stages.length,
+        maxOutputTokens: stageSummaryTokens,
+      },
+    });
+    remainingCredits -= ctx.dbWriter.totalCreditsDeducted - deductedBefore;
+    const stageText =
+      outcome.status === "done" ||
+      (outcome.status === "no-finish" && outcome.interruption === null)
+        ? outcome.compactedSummary.trim()
+        : "";
+    if (!stageText) {
+      if (outcome.status === "done") {
+        return {
+          status: "exception",
+          error: new Error("Compaction stage returned no summary"),
+        };
+      }
+      // A partial stage is never the thread's summary: the caller reads a
+      // no-finish without text as the failure it is.
+      return outcome.status === "no-finish"
+        ? { ...outcome, compactedSummary: "" }
+        : outcome;
+    }
+    summary = stageText;
+  }
+  return {
+    status: "staged",
+    messages: [stagedSummaryMessage(summary), ...plan.rest, ...plan.tail],
+  };
 }

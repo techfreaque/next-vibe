@@ -246,10 +246,12 @@ it.each([
       const result = await runCompactingLLM({
         compactingMessages: [
           // Many texts that are each under the per-text cap: cutting the
-          // largest ones cannot bring this input under the window.
+          // largest ones cannot bring this input under the window, and even
+          // staged summaries (staged-summary.ts) would need more than
+          // MAX_COMPACTING_STAGES stages.
           ...(outcome === "input-context-exceeded"
             ? Array.from(
-                { length: 40 },
+                { length: 80 },
                 (): ModelMessage => ({
                   role: "user",
                   content: "fixture ".repeat(5_000),
