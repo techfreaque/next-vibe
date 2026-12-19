@@ -3031,3 +3031,48 @@ it("counts a Chrome-posing fetch with a lone Sec-Fetch-Mode as a script write", 
     ),
   ).toEqual([]);
 });
+
+it("counts a Safari-posing read without Accept-Language as a script and keeps old Safari a browser", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const iphoneSafari15 =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.6 Mobile/15E148 Safari/604.1";
+  const read = (ip: string, acceptLanguage: string | null): NextRequest => {
+    const incoming = apiRequestFromAddress(
+      "vibe/agent/models/uncensored-consent",
+      ip,
+    );
+    incoming.headers.delete("cookie");
+    incoming.headers.set("user-agent", iphoneSafari15);
+    incoming.headers.set("accept", "*/*");
+    if (acceptLanguage) {
+      incoming.headers.set("accept-language", acceptLanguage);
+    }
+    return incoming;
+  };
+  const scriptReads = (): number =>
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+    ).length;
+  // Prod j2vjoA_KH5zLqFn9 2026-12-19 18:57: iPhone Safari user agent, no
+  // Accept-Language, Origin, Referer, cookies or page build header.
+  expect((await middleware(read("198.51.100.232", null), options)).status).toBe(
+    401,
+  );
+  expect(scriptReads()).toBe(1);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
+  // Safari 15 sends no fetch metadata either, but always Accept-Language:
+  // it stays on the browser path.
+  await middleware(read("198.51.100.233", "de-DE,de;q=0.9"), options);
+  expect(scriptReads()).toBe(1);
+});

@@ -124,6 +124,7 @@ it("keeps categorical browser evidence without retaining header values", () => {
     electronUserAgent: true,
     httpToolUserAgent: false,
     apiCredentialPresent: false,
+    acceptLanguagePresent: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
     /fixture-extension|fixture-only|unrecognized-value/,
@@ -221,6 +222,55 @@ it("recognizes a script reusing a browser user agent and never our own clients",
   ).toBe(false);
   expect(
     isBrowserImpersonatingScript({ ...scripted, requestContext: undefined }),
+  ).toBe(false);
+});
+
+it("tells a script with a Safari user agent from a real old Safari", () => {
+  const iphoneSafari15 =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.6 Mobile/15E148 Safari/604.1";
+  const url = `${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-US/agent/models/uncensored-consent`;
+  // Safari 15 on a first visit: no fetch metadata (it arrived in 16.4), no
+  // cookies yet, but WebKit always sends Accept-Language.
+  const oldSafari = describeHttpCaller(
+    new NextRequest(url, {
+      headers: {
+        "user-agent": iphoneSafari15,
+        accept: "*/*",
+        "accept-language": "de-DE,de;q=0.9",
+        "accept-encoding": "gzip, deflate, br",
+      },
+    }),
+  );
+  expect(oldSafari.userAgentFamily).toBe("safari-mobile");
+  expect(isBrowserImpersonatingScript(oldSafari)).toBe(false);
+  expect(isNonBrowserScriptCaller(oldSafari)).toBe(false);
+  // Prod j2vjoA_KH5zLqFn9 2026-12-19 18:57: the same user agent with no
+  // Accept-Language, Origin, Referer, cookies or build header.
+  const scripted = describeHttpCaller(
+    new NextRequest(url, {
+      headers: { "user-agent": iphoneSafari15, accept: "*/*" },
+    }),
+  );
+  expect(isBrowserImpersonatingScript(scripted)).toBe(true);
+  expect(isNonBrowserScriptCaller(scripted)).toBe(true);
+  // A cookie or our page build header keeps it a client of ours.
+  expect(
+    isBrowserImpersonatingScript(
+      describeHttpCaller(
+        new NextRequest(url, {
+          headers: {
+            "user-agent": iphoneSafari15,
+            cookie: "lead_id=00000000-0000-4000-8000-000000000000",
+          },
+        }),
+      ),
+    ),
+  ).toBe(false);
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      reportedPageBuildId: "1515ede70bf1a672784e5ccf531de25ac3122740",
+    }),
   ).toBe(false);
 });
 

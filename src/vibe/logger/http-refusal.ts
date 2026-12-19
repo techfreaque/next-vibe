@@ -62,6 +62,8 @@ export type HttpCaller = CallerIdentity & {
      * python-requests.
      */
     apiCredentialPresent?: boolean;
+    /** The request carries an Accept-Language header (every browser sends one). */
+    acceptLanguagePresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -84,6 +86,9 @@ const FETCH_METADATA_BROWSER_FAMILIES = new Set([
   "firefox-mobile",
 ]);
 
+/** Safari and WebKit views: fetch metadata only from 16.4 on. */
+const SAFARI_FAMILIES = new Set(["safari", "safari-mobile"]);
+
 /** True for user agent families that always send Sec-Fetch-* over HTTPS. */
 export function sendsFetchMetadata(family: string): boolean {
   return FETCH_METADATA_BROWSER_FAMILIES.has(family);
@@ -104,6 +109,22 @@ export function sendsFetchMetadata(family: string): boolean {
  */
 export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
   const context = caller.requestContext;
+  if (
+    context !== undefined &&
+    SAFARI_FAMILIES.has(caller.userAgentFamily) &&
+    context.acceptLanguagePresent === false &&
+    !caller.cookieHeaderPresent &&
+    caller.reportedPageBuildId === null &&
+    !context.electronUserAgent
+  ) {
+    // Safari before 16.4 sends no fetch metadata, so that cannot tell it
+    // apart. But WebKit attaches Accept-Language to every request, page loads
+    // and fetch() alike, and our pages add cookies and the build header. A
+    // Safari user agent with none of the three is a script's (prod
+    // j2vjoA_KH5zLqFn9 2026-12-19 18:57: GET uncensored-consent, iPhone
+    // Safari UA, no Accept-Language, Origin, Referer, cookies or build header).
+    return true;
+  }
   return (
     context !== undefined &&
     FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
@@ -363,6 +384,7 @@ export function describeHttpCaller(
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
       apiCredentialPresent: hasApiCredential(headers),
+      acceptLanguagePresent: Boolean(headers.get("accept-language")?.trim()),
     },
   };
 }
