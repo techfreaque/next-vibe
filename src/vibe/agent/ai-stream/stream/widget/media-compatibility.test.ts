@@ -103,7 +103,9 @@ describe("media compatibility before sending", () => {
       media: [],
       imageOutput: true,
       user,
-      availability,
+      // Image-output models (Gemini/GPT image) run through the unbottled
+      // system provider since OpenRouter stopped serving them to us.
+      availability: { ...availability, unbottledSystem: true },
     });
     expect(model?.outputs).toContain("image");
     expect(assessMediaRequest({ ...request, model })).toMatchObject({

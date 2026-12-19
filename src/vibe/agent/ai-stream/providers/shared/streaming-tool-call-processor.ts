@@ -24,6 +24,7 @@ import {
   indexPromptTools,
   maskedMarkupShape,
   maskedMarkupTailShape,
+  normalizePromptToolCalls,
   type ParsedToolCall,
   type PromptToolIndex,
   scanToolCalls,
@@ -38,6 +39,23 @@ import {
 } from "./stream-transport";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
+
+/**
+ * Native tool-call deltas. These providers get no `tools` field (the tool
+ * instructions go in the prompt), but a gateway can still parse the model's
+ * markup into native tool_calls on its side (Venice, prod 12-19 k1NrodlxFm9We_qS).
+ */
+const nativeToolCallDeltas = z.array(
+  z.looseObject({
+    index: z.number().int().nonnegative().nullish(),
+    function: z
+      .looseObject({
+        name: z.string().nullish(),
+        arguments: z.string().nullish(),
+      })
+      .nullish(),
+  }),
+);
 
 export const streamResponseSchema = z.looseObject({
   id: z.string().nullish(),
@@ -406,6 +424,8 @@ export async function processStreamingResponseWithToolCalls(
   let hasSentFinalChunks = false;
   let completedWithOutput = false;
   let upstreamToolCallChunks = 0;
+  /** Native tool calls the gateway parsed itself, by delta index. */
+  const nativeCalls = new Map<number, { name: string; args: string }>();
   let activeResponse = response;
   /** A `<tool_calls>` tag was seen: the rest of the response is tool markup. */
   let hasDetectedToolCalls = false;
@@ -706,6 +726,31 @@ export async function processStreamingResponseWithToolCalls(
       });
     }
 
+    // The gateway parsed the call into native tool_calls itself: run those
+    // instead of dropping them (the turn ended with no answer and no call).
+    if (!toolCalls && allowToolCalls && finishReason !== "content_filter") {
+      // Same normalization as prompt markup: tool-name aliases, unoffered
+      // tools through execute-tool, string arguments that are not JSON.
+      const native = [...nativeCalls.entries()]
+        .toSorted(([a], [b]) => a - b)
+        .flatMap(
+          ([, call]) =>
+            normalizePromptToolCalls(
+              { name: call.name, arguments: call.args },
+              logger,
+              toolIndex,
+            ) ?? [],
+        );
+      if (native.length > 0) {
+        toolCalls = native;
+        logger.info(`[${providerName}] Ran gateway-parsed native tool calls`, {
+          model,
+          calls: native.length,
+          toolNames: native.map((call) => call.name),
+        });
+      }
+    }
+
     // When we detect tool calls, we've already forwarded the content chunks
     // from the API (which includes role and text content before the <)
     // So we should NOT re-send the text content here - it's already been streamed
@@ -907,6 +952,7 @@ export async function processStreamingResponseWithToolCalls(
         malformedEvents = 0;
         missingChoiceIndexEvents = 0;
         upstreamToolCallChunks = 0;
+        nativeCalls.clear();
         baseId = "";
         created = 0;
         model = "";
@@ -1049,6 +1095,17 @@ export async function processStreamingResponseWithToolCalls(
                 nativeToolCalls.length > 0
               ) {
                 upstreamToolCallChunks += 1;
+                for (const call of nativeToolCallDeltas.safeParse(
+                  nativeToolCalls,
+                ).data ?? []) {
+                  const index = call.index ?? 0;
+                  const known = nativeCalls.get(index);
+                  nativeCalls.set(index, {
+                    name: known?.name || (call.function?.name ?? ""),
+                    args:
+                      (known?.args ?? "") + (call.function?.arguments ?? ""),
+                  });
+                }
               }
               const hasContentInThisChunk = !!delta?.content;
               const reasoningDelta =
@@ -1445,6 +1502,7 @@ export async function processStreamingResponseWithToolCalls(
                   malformedEvents = 0;
                   missingChoiceIndexEvents = 0;
                   upstreamToolCallChunks = 0;
+                  nativeCalls.clear();
                   baseId = "";
                   created = 0;
                   model = "";

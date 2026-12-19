@@ -158,14 +158,18 @@ afterEach(() => {
 
 describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
   it("skips NanoGPT GLM after its tool assembly fails before output", () => {
-    expect(glmRoute()).toEqual({
-      apiProvider: ApiProvider.NANO_GPT,
-      providerModel: "z-ai/glm-5.3-uncensored",
-    });
+    // OpenUncensored leads since 1c38cfddec; NanoGPT GLM is the first fallback.
+    expect(glmRoute()).toEqual(openUncensoredGlm);
     recordRouteStall(ApiProvider.NANO_GPT, "z-ai/glm-5.3-uncensored", {
       kind: "malformed-before-output",
     });
-    expect(glmRoute()).toEqual(openUncensoredGlm);
+    recordRouteStall(ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored", {
+      kind: "interrupted",
+    });
+    expect(glmRoute()).toEqual({
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "abliteration-ai/abliterated-model-large-v2",
+    });
   });
 
   it("fails over to NanoGPT after OpenUncensored reports a stalled stream", async () => {
@@ -220,11 +224,14 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     for (const [apiProvider, providerModel] of routes) {
       recordRouteStall(apiProvider, providerModel, { kind: "interrupted" });
     }
-    expect(glmRoute().apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(glmRoute()).toEqual(openUncensoredGlm);
   });
 
   it("re-admits NanoGPT once the hold after its last stall passed", () => {
     const now = Date.now();
+    recordRouteStall(ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored", {
+      kind: "interrupted",
+    });
     recordRouteStall(
       ApiProvider.NANO_GPT,
       "z-ai/glm-5.3-uncensored",

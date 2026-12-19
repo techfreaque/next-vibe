@@ -1302,3 +1302,79 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
     });
   });
 });
+
+it("runs a tool call the gateway parsed into native tool_calls", async () => {
+  // Prod 2026-12-19 k1NrodlxFm9We_qS: Venice turned the model's prompt-format
+  // call into native tool_calls with finish_reason tool_calls; we dropped
+  // them and the turn ended with no answer and no call.
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: "get_weather", arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              { index: 0, function: { arguments: '{"city": "Paris"}' } },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+      usage: { prompt_tokens: 40, completion_tokens: 12, total_tokens: 52 },
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`);
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "get_weather",
+        description: "Weather",
+        parameters: {
+          type: "object",
+          properties: { city: { type: "string" } },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"get_weather"');
+  expect(result).toContain('"arguments":"{\\"city\\":\\"Paris\\"}"');
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});
