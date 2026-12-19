@@ -4,7 +4,9 @@
  *   and leaves all other files alone,
  * - a failed delete keeps the job pending with its owner ids for the retry,
  * - a completed job keeps only counts (owner ids cleared),
- * - dry runs delete nothing and change no job.
+ * - dry runs delete nothing and change no job,
+ * - owned files come from the owner index; one the index lacks is still
+ *   deleted by the full scan and logged as an index miss.
  */
 import { randomUUID } from "node:crypto";
 
@@ -21,7 +23,15 @@ import { enqueueStoragePurge } from "./enqueue";
 
 const pg = new PGlite();
 const fixtureDb = drizzle(pg);
-const logger = createEndpointLogger(false, defaultLocale);
+const baseLogger = createEndpointLogger(false, defaultLocale);
+const loggedErrors: string[] = [];
+const logger: typeof baseLogger = {
+  ...baseLogger,
+  error: (message, ...rest) => {
+    loggedErrors.push(message);
+    baseLogger.error(message, ...rest);
+  },
+};
 
 const user = randomUUID();
 const lead = randomUUID();
@@ -66,6 +76,10 @@ mock.module("../index", () => ({
     listThreadIds: async () => [studioNamespace, otherNamespace],
     listFilesByThread: async (threadId: string) =>
       [...stored.values()].filter((f) => f.threadId === threadId),
+    getFileMetadata: async (fileId: string, threadId: string) => {
+      const file = stored.get(fileId);
+      return file?.threadId === threadId ? file : null;
+    },
     // Paged scan, one namespace and one file per page; the full listing
     // also names the job's own thread (scanned once).
     iterateThreadIds: async function* () {
@@ -115,7 +129,23 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now(),
       completed_at timestamp
     );
+    CREATE TABLE stored_file_owners (
+      thread_id text NOT NULL,
+      file_id text NOT NULL,
+      filename text NOT NULL,
+      user_id text,
+      lead_id text,
+      updated_at timestamp NOT NULL DEFAULT now(),
+      PRIMARY KEY (thread_id, file_id)
+    );
   `);
+  // The lead's file predates the index: only the full scan finds it.
+  for (const file of [uploadedElsewhere, flaky]) {
+    await pg.query(
+      "INSERT INTO stored_file_owners (thread_id, file_id, filename, user_id) VALUES ($1, $2, $3, $4)",
+      [file.threadId, file.id, file.filename, file.uploadedBy],
+    );
+  }
   jobId =
     (await enqueueStoragePurge(appDb, {
       reason: "accountDeletion",
@@ -161,6 +191,9 @@ test("dry run counts the owned files and deletes nothing", async () => {
   expect(result.data.filesDeleted).toBe(0);
   expect(stored.size).toBe(7);
   expect((await job())?.attempts).toBe(0);
+  expect(loggedErrors).toEqual([
+    "[StoragePurge] Owner index missed a stored file",
+  ]);
 });
 
 test("a failed delete keeps the job pending with its owners", async () => {
@@ -201,6 +234,12 @@ test("the retry finishes the job and keeps only counts", async () => {
   expect(row?.filesDeleted).toBe(4);
   expect(row?.bytesDeleted).toBe(400);
   expect(row?.completedAt).not.toBeNull();
+  // This fixture adapter never forgets rows on delete (real adapters do): the
+  // row of the file deleted in the previous run was stale and is dropped; the
+  // flaky file's row (deleted just now) stays for the next run to drop.
+  expect(
+    (await pg.query("SELECT file_id FROM stored_file_owners")).rows,
+  ).toEqual([{ file_id: flaky.id }]);
 
   const idle = await run({ dryRun: false }, undefined, logger, defaultLocale);
   expect(idle.success && idle.data.pendingJobs).toBe(0);
