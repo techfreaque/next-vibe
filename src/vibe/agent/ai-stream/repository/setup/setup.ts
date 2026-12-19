@@ -1467,6 +1467,7 @@ async function prepareAiStream(
     incognitoThreadDescription: isIncognito
       ? (data.incognitoThreadDescription ?? null)
       : null,
+    streamRunId,
     voiceTranscription: voiceTranscription
       ? {
           wasTranscribed: voiceTranscription.wasTranscribed,
@@ -1519,6 +1520,13 @@ async function prepareAiStream(
     rootFolderId: data.rootFolderId,
     remoteHttpDispatch: params.inboundRemoteLoad,
     threadId: threadResult.data.threadId,
+    // The browser's stored incognito title, sent with every turn: a
+    // description-only rename keeps it (prod 12-19 5VYJha7Y: the prompt
+    // builder wrote it onto a different context object, so the rename tool
+    // never saw it and refused 20x in 2 h).
+    incognitoThreadTitle: isIncognito
+      ? (data.incognitoThreadTitle ?? undefined)
+      : undefined,
     // Sub-stream lineage in-context: an incognito sub-stream (image-gen) has no
     // DB row, so the fixture engine walks the lineage starting from here.
     parentThreadId: params.parentThreadId,

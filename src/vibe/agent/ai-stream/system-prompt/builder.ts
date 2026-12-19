@@ -135,6 +135,8 @@ export interface SystemPromptParams {
   /** Incognito only: client-sent current thread title/description (no DB row). */
   incognitoThreadTitle?: string | null;
   incognitoThreadDescription?: string | null;
+  /** The stream run this prompt is built for (same-turn incognito renames). */
+  streamRunId?: string;
   voiceTranscription?: {
     wasTranscribed: boolean;
     confidence: number | null;
@@ -202,6 +204,7 @@ export async function buildSystemPrompt(
     threadlessPreview: params.threadlessPreview ?? false,
     incognitoThreadTitle: params.incognitoThreadTitle ?? null,
     incognitoThreadDescription: params.incognitoThreadDescription ?? null,
+    streamRunId: params.streamRunId,
   };
 
   const fragmentsStartedAt = performance.now();

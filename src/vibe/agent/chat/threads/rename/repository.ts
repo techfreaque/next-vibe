@@ -98,7 +98,12 @@ export class ThreadRenameRepository {
         const now = new Date();
         // Record in-process so the mid-loop system-prompt refresh sees the
         // new title (there is no DB row it could re-read).
-        recordIncognitoRename(threadId, updatedTitle, description ?? null);
+        recordIncognitoRename(
+          toolExecutionContext.streamRunId,
+          threadId,
+          updatedTitle,
+          description ?? null,
+        );
         if (threadId === toolExecutionContext.threadId) {
           toolExecutionContext.incognitoThreadTitle = updatedTitle;
         }
@@ -152,7 +157,12 @@ export class ThreadRenameRepository {
       if (existingThread.rootFolderId === DefaultFolderId.INCOGNITO) {
         const updatedTitle = title ?? existingThread.title;
         const now = new Date();
-        recordIncognitoRename(threadId, updatedTitle, description ?? null);
+        recordIncognitoRename(
+          toolExecutionContext.streamRunId,
+          threadId,
+          updatedTitle,
+          description ?? null,
+        );
         emitThreadRenamed({
           logger,
           user,

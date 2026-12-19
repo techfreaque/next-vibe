@@ -63,12 +63,12 @@ export const threadRenameFragment: SystemPromptFragment = {
       | { title: string; description: string | null; titleSetByUser?: boolean }
       | undefined;
     if (params.isIncognito) {
-      // Incognito threads have no DB row. Prefer a rename recorded in this
-      // process THIS turn (so the mid-loop prompt refresh sees the new title
-      // instead of re-demanding a rename), else the client-sent localStorage
+      // Incognito threads have no DB row. Prefer a rename recorded by THIS
+      // run (so the mid-loop prompt refresh sees the new title instead of
+      // re-demanding a rename), else the client-sent localStorage
       // title/description carried on the stream request.
       row =
-        getIncognitoRename(threadId) ??
+        getIncognitoRename(params.streamRunId, threadId) ??
         (params.incognitoThreadTitle
           ? {
               title: params.incognitoThreadTitle,
@@ -112,10 +112,6 @@ export const threadRenameFragment: SystemPromptFragment = {
     if (row.titleSetByUser) {
       return null;
     }
-    if (params.isIncognito) {
-      params.toolExecutionContext.incognitoThreadTitle = row.title;
-    }
-
     const isNew = !row.description;
     const desc = row.description ? ` / "${row.description}"` : "";
     // Relay RECEIVER: this thread is OWNED by the caller — the rename must
