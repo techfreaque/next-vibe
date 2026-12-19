@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -261,6 +261,43 @@ describe("generateVideoWithVenice", () => {
       expect(classifyImageProviderError(result.message)).toBe(
         ImageProviderFailureKind.CONTENT_POLICY,
       );
+    }
+  });
+
+  test("a job still processing at the poll ceiling leaves an error row with Venice's timing", async () => {
+    const processing = (): Response =>
+      json({
+        status: "PROCESSING",
+        average_execution_time: 240_000,
+        execution_duration: 610_000,
+      });
+    const { fetchImpl } = scriptedFetch([
+      json({ model: baseParams.providerModel, queue_id: "q-stuck" }),
+      ...Array.from({ length: 120 }, processing),
+    ]);
+    const error = spyOn(logger, "error");
+    try {
+      const result = await generateVideoWithVenice({
+        ...baseParams,
+        aspectRatio: "16:9",
+        resolution: "480p",
+        logger,
+        fetchImpl,
+      });
+      expect(result.success).toBe(false);
+      const row = error.mock.calls.find(
+        ([message]) =>
+          message === "[Venice Video] Job still running after the poll ceiling",
+      );
+      expect(row?.[1]).toMatchObject({
+        providerJobId: "q-stuck",
+        lastJobStatus: "PROCESSING",
+        executionMs: 610_000,
+        p80ExecutionMs: 240_000,
+        pollAttempts: 120,
+      });
+    } finally {
+      error.mockRestore();
     }
   });
 });

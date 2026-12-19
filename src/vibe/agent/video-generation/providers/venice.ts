@@ -13,7 +13,10 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
-import { normalizeProviderJobId } from "../../shared/provider-job-id";
+import {
+  normalizeProviderJobId,
+  readProviderResponseDate,
+} from "../../shared/provider-job-id";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
 
 /**
@@ -354,6 +357,20 @@ export async function generateVideoWithVenice(params: {
     });
 
     let lastResponse: Response = queueRes;
+    const pollStartedAt = Date.now();
+    const pollEvidence: {
+      lastJobStatus: string | null;
+      executionMs: number | null;
+      p80ExecutionMs: number | null;
+      busyPolls: number;
+      nonJsonPolls: number;
+    } = {
+      lastJobStatus: null,
+      executionMs: null,
+      p80ExecutionMs: null,
+      busyPolls: 0,
+      nonJsonPolls: 0,
+    };
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
       await pollDelay(POLL_INTERVAL_MS, lastResponse);
 
@@ -392,6 +409,7 @@ export async function generateVideoWithVenice(params: {
       if (!retrieveRes.ok) {
         // 503 = model at capacity mid-job: keep polling, Venice retries it.
         if (retrieveRes.status === 503 || retrieveRes.status === 429) {
+          pollEvidence.busyPolls++;
           logger.warn("[Venice Video] Busy while polling, retrying", {
             attempt,
             status: retrieveRes.status,
@@ -411,12 +429,16 @@ export async function generateVideoWithVenice(params: {
           JSON.parse(retrieveText),
         );
       } catch {
+        pollEvidence.nonJsonPolls++;
         logger.warn("[Venice Video] Non-JSON poll response, retrying", {
           attempt,
         });
         continue;
       }
 
+      pollEvidence.lastJobStatus = statusData.status ?? null;
+      pollEvidence.executionMs = statusData.execution_duration ?? null;
+      pollEvidence.p80ExecutionMs = statusData.average_execution_time ?? null;
       logger.debug("[Venice Video] Poll status", {
         attempt,
         status: statusData.status,
@@ -461,6 +483,18 @@ export async function generateVideoWithVenice(params: {
       // next retrieve) → keep polling.
     }
 
+    // The user sees "timed out, not charged"; without this row the server
+    // kept no trace of the job (prod 2026-12-19 YcWE37xt_kq9-Hn9). Venice's
+    // own execution time and p80 say whether the job was slow or stuck.
+    logger.error("[Venice Video] Job still running after the poll ceiling", {
+      providerJobId: providerJobId ?? null,
+      model: queueData.model ?? model,
+      ...pollEvidence,
+      lastPollHttpStatus: lastResponse.status,
+      pollAttempts: MAX_POLL_ATTEMPTS,
+      elapsedMs: Date.now() - pollStartedAt,
+      lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
+    });
     return fail({
       message: t("post.errors.requestTimedOut"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

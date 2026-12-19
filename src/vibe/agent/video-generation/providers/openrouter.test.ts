@@ -671,3 +671,36 @@ it("refuses a second guiding image on a frame-only route before any request (pro
   expect(handler).not.toHaveBeenCalled();
   expect(error).not.toHaveBeenCalled();
 });
+
+it("leaves an error row naming the job when it is still running at the poll ceiling", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const replay = { "x-vibe-fixture-replay": "true" };
+  let calls = 0;
+  const handler = mock(async () => {
+    calls++;
+    return calls === 1
+      ? Response.json(
+          { id: "job-stuck", status: "pending", generation_id: "gen-stuck" },
+          { headers: replay },
+        )
+      : Response.json({ id: "job-stuck", status: "in_progress" }, { headers: replay });
+  });
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(result.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job still running after the poll ceiling",
+    expect.objectContaining({
+      providerJobId: "gen-stuck",
+      jobId: "job-stuck",
+      lastJobStatus: "in_progress",
+      pollAttempts: 120,
+    }),
+  );
+});

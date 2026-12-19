@@ -21,6 +21,7 @@ import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
+  readProviderResponseDate,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
@@ -631,6 +632,8 @@ export async function generateVideoWithOpenRouter(params: {
     // instantly instead of sleeping the full real interval every attempt.
     let lastResponse: Response = submitRes;
     const pollStartedAt = Date.now();
+    let lastJobStatus: string | null = null;
+    let nonJsonPolls = 0;
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
       await pollDelay(POLL_INTERVAL_MS, lastResponse);
 
@@ -643,11 +646,13 @@ export async function generateVideoWithOpenRouter(params: {
           JSON.parse(statusText),
         );
       } catch {
+        nonJsonPolls++;
         logger.warn("[OpenRouter Video] Non-JSON poll response, retrying", {
           attempt,
         });
         continue;
       }
+      lastJobStatus = statusData.status;
 
       logger.debug("[OpenRouter Video] Poll status", {
         attempt,
@@ -859,6 +864,22 @@ export async function generateVideoWithOpenRouter(params: {
       }
     }
 
+    // The user sees "timed out, not charged"; without this row the server
+    // kept no trace of which job, how long or in which state it stopped.
+    logger.error(
+      "[OpenRouter Video] Job still running after the poll ceiling",
+      {
+        providerJobId: submittedJobId ?? null,
+        jobId,
+        providerModel,
+        lastJobStatus,
+        lastPollHttpStatus: lastResponse.status,
+        pollAttempts: MAX_POLL_ATTEMPTS,
+        nonJsonPolls,
+        elapsedMs: Date.now() - pollStartedAt,
+        lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
+      },
+    );
     return fail({
       message: t("post.errors.requestTimedOut"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
