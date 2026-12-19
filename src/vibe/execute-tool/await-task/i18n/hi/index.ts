@@ -58,6 +58,10 @@ export const translations: typeof enTranslations = {
         title: "आंतरिक एरर",
         description: "टास्क पर वेटर रजिस्टर नहीं हो सका",
       },
+      notOwner: {
+        title:
+          "यह टास्क किसी दूसरे यूज़र या रन का है। आप सिर्फ़ अपने टास्क का इंतज़ार कर सकते हैं।",
+      },
       forbidden: {
         title: "प्रतिबंधित",
         description: "आपको इस टास्क का इंतज़ार करने की अनुमति नहीं है",

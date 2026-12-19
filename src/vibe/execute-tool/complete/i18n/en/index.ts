@@ -70,6 +70,10 @@ export const translations = {
           title: "Processing Error",
           description: "An error occurred while processing the report",
         },
+        notOwner: {
+          title:
+            "This task belongs to another user. Only the run that owns it can report on it.",
+        },
         forbidden: {
           title: "Forbidden",
           description: "You do not have permission to submit reports",

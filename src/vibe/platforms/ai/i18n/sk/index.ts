@@ -238,6 +238,10 @@ export const translations: typeof enTranslations = {
           title: "Bez oprávnenia",
           description: "Vyžaduje sa prihlásenie",
         },
+        notOwner: {
+          title:
+            "Toto volanie patrí inému používateľovi. Odpojiť môžeš len vlastné volania.",
+        },
         forbidden: {
           title: "Prístup zamietnutý",
           description: "Prístup zamietnutý",

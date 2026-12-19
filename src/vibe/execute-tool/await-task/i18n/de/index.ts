@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Interner Fehler",
         description: "Waiter konnte nicht registriert werden",
       },
+      notOwner: {
+        title:
+          "Diese Aufgabe gehört einem anderen Nutzer oder Lauf. Du kannst nur auf deine eigenen Aufgaben warten.",
+      },
       forbidden: {
         title: "Verboten",
         description: "Keine Berechtigung zum Abwarten dieser Aufgabe",

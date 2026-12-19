@@ -231,6 +231,10 @@ export const translations = {
           title: "Unauthorized",
           description: "Authentication required",
         },
+        notOwner: {
+          title:
+            "This call belongs to another user. You can only detach your own calls.",
+        },
         forbidden: { title: "Forbidden", description: "Access denied" },
         notFound: {
           title: "Not Found",

@@ -237,6 +237,10 @@ export const translations: typeof enTranslations = {
           title: "Se requiere autenticación",
           description: "Inicia sesión para continuar",
         },
+        notOwner: {
+          title:
+            "Esta llamada pertenece a otro usuario. Solo puedes desacoplar tus propias llamadas.",
+        },
         forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
         notFound: {
           title: "No encontrado",

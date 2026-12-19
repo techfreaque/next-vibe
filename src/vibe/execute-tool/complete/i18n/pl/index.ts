@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
           title: "Błąd przetwarzania",
           description: "Błąd podczas przetwarzania raportu",
         },
+        notOwner: {
+          title:
+            "To zadanie należy do innego użytkownika. Raport może wysłać tylko przebieg, do którego należy.",
+        },
         forbidden: {
           title: "Zabronione",
           description: "Brak uprawnień do przesyłania raportów",

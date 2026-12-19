@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Error interno",
         description: "No se registró al camarero en la tarea",
       },
+      notOwner: {
+        title:
+          "Esta tarea pertenece a otro usuario u otra ejecución. Solo puedes esperar tus propias tareas.",
+      },
       forbidden: {
         title: "Acceso denegado",
         description: "Usted no tiene permiso para esperar esta tarea",

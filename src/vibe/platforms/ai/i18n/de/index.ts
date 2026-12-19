@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
           title: "Nicht autorisiert",
           description: "Authentifizierung erforderlich",
         },
+        notOwner: {
+          title:
+            "Dieser Aufruf gehört einem anderen Nutzer. Du kannst nur deine eigenen Aufrufe abkoppeln.",
+        },
         forbidden: { title: "Verboten", description: "Zugriff verweigert" },
         notFound: {
           title: "Nicht gefunden",

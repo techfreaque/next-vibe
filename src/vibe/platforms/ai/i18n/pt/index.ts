@@ -236,6 +236,10 @@ export const translations: typeof enTranslations = {
           title: "Não autorizado",
           description: "Autenticação obrigatória",
         },
+        notOwner: {
+          title:
+            "Esta chamada pertence a outro usuário. Você só pode desanexar suas próprias chamadas.",
+        },
         forbidden: { title: "Acesso negado", description: "Acesso negado" },
         notFound: {
           title: "Não encontrado",

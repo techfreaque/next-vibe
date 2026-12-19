@@ -239,6 +239,10 @@ export const translations: typeof enTranslations = {
           title: "Belum masuk",
           description: "Autentikasi diperlukan",
         },
+        notOwner: {
+          title:
+            "Panggilan ini milik pengguna lain. Kamu hanya bisa melepas panggilanmu sendiri.",
+        },
         forbidden: {
           title: "Akses ditolak",
           description: "Akses tidak diizinkan",

@@ -231,6 +231,10 @@ export const translations: typeof enTranslations = {
           title: "Non autorisé",
           description: "Authentification requise",
         },
+        notOwner: {
+          title:
+            "Cet appel appartient à un autre utilisateur. Tu ne peux détacher que tes propres appels.",
+        },
         forbidden: { title: "Accès refusé", description: "Accès refusé" },
         notFound: {
           title: "Introuvable",

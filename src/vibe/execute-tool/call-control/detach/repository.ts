@@ -73,7 +73,7 @@ export class DetachCallRepository {
         requestUserId: user.id,
       });
       return fail({
-        message: t("detachCall.post.errors.forbidden.title"),
+        message: t("detachCall.post.errors.notOwner.title"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }

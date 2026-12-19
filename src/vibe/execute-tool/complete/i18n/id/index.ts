@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
           title: "Kesalahan pemrosesan",
           description: "Terjadi kesalahan saat memproses laporan",
         },
+        notOwner: {
+          title:
+            "Tugas ini milik pengguna lain. Hanya proses pemiliknya yang bisa melaporkannya.",
+        },
         forbidden: {
           title: "Akses ditolak",
           description: "Anda tidak memiliki izin untuk mengirim laporan",

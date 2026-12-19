@@ -59,6 +59,10 @@ export const translations: typeof enTranslations = {
         title: "Błąd wewnętrzny",
         description: "Nie udało się zarejestrować oczekiwania",
       },
+      notOwner: {
+        title:
+          "To zadanie należy do innego użytkownika lub przebiegu. Możesz czekać tylko na własne zadania.",
+      },
       forbidden: {
         title: "Zabronione",
         description: "Brak uprawnień do oczekiwania na to zadanie",

@@ -57,6 +57,10 @@ export const translations = {
         title: "Internal Error",
         description: "Failed to register waiter on the task",
       },
+      notOwner: {
+        title:
+          "This task belongs to another user or run. You can only await your own tasks.",
+      },
       forbidden: {
         title: "Forbidden",
         description: "You do not have permission to await this task",

@@ -239,6 +239,10 @@ export const translations: typeof enTranslations = {
           title: "Autenticazione richiesta",
           description: "Accedi per continuare",
         },
+        notOwner: {
+          title:
+            "Questa chiamata appartiene a un altro utente. Puoi scollegare solo le tue chiamate.",
+        },
         forbidden: { title: "Accesso negato", description: "Accesso negato" },
         notFound: {
           title: "Non trovato",

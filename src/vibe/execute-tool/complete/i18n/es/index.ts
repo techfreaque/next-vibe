@@ -74,6 +74,10 @@ export const translations: typeof enTranslations = {
           title: "Error de procesamiento",
           description: "Se produjo un error al procesar el informe",
         },
+        notOwner: {
+          title:
+            "Esta tarea pertenece a otro usuario. Solo la ejecución que la posee puede informar sobre ella.",
+        },
         forbidden: {
           title: "Acceso denegado",
           description: "Usted no tiene permiso para presentar informes",

@@ -75,6 +75,10 @@ export const translations: typeof enTranslations = {
           description:
             "Si è verificato un errore durante l'elaborazione della relazione",
         },
+        notOwner: {
+          title:
+            "Questa attività appartiene a un altro utente. Solo l'esecuzione che la possiede può riferire su di essa.",
+        },
         forbidden: {
           title: "Accesso negato",
           description: "Non hai il permesso di inviare report",

@@ -79,7 +79,7 @@ export class AwaitTaskRepository {
         requestUserId: user.id,
       });
       return fail({
-        message: t("post.errors.forbidden.title"),
+        message: t("post.errors.notOwner.title"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     };

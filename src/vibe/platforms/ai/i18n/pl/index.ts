@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
           title: "Brak autoryzacji",
           description: "Wymagane uwierzytelnienie",
         },
+        notOwner: {
+          title:
+            "To wywołanie należy do innego użytkownika. Możesz odłączać tylko własne wywołania.",
+        },
         forbidden: { title: "Zabronione", description: "Odmowa dostępu" },
         notFound: {
           title: "Nie znaleziono",

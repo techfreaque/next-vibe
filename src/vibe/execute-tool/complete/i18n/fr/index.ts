@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
           title: "Erreur de traitement",
           description: "Une erreur est survenue lors du traitement du rapport",
         },
+        notOwner: {
+          title:
+            "Cette tâche appartient à un autre utilisateur. Seule l'exécution qui la possède peut en rendre compte.",
+        },
         forbidden: {
           title: "Accès refusé",
           description: "Vous n'avez pas la permission d'envoyer des rapports",

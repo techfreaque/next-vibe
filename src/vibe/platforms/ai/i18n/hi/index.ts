@@ -233,6 +233,9 @@ export const translations: typeof enTranslations = {
           title: "अनधिकृत",
           description: "ऑथेंटिकेशन ज़रूरी है",
         },
+        notOwner: {
+          title: "यह कॉल किसी दूसरे यूज़र की है। आप सिर्फ़ अपनी कॉल को अलग कर सकते हैं।",
+        },
         forbidden: { title: "अनुमति नहीं", description: "एक्सेस नहीं मिला" },
         notFound: {
           title: "नहीं मिला",

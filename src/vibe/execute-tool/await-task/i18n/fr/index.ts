@@ -59,6 +59,10 @@ export const translations: typeof enTranslations = {
         title: "Erreur interne",
         description: "Impossible d'enregistrer l'attente sur la tâche",
       },
+      notOwner: {
+        title:
+          "Cette tâche appartient à un autre utilisateur ou à une autre exécution. Tu ne peux attendre que tes propres tâches.",
+      },
       forbidden: {
         title: "Accès refusé",
         description: "Vous n'avez pas la permission d'attendre cette tâche",

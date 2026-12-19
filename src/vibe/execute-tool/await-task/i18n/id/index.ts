@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Kesalahan internal",
         description: "Gagal mendaftarkan pemantau penyelesaian tugas",
       },
+      notOwner: {
+        title:
+          "Tugas ini milik pengguna atau proses lain. Kamu hanya bisa menunggu tugasmu sendiri.",
+      },
       forbidden: {
         title: "Akses ditolak",
         description: "Anda tidak punya izin untuk menunggu tugas ini",

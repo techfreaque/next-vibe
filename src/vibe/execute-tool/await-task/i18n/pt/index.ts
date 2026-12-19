@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Erro interno",
         description: "Não foi possível registrar a espera pela tarefa",
       },
+      notOwner: {
+        title:
+          "Esta tarefa pertence a outro usuário ou execução. Você só pode aguardar suas próprias tarefas.",
+      },
       forbidden: {
         title: "Acesso negado",
         description: "Você não tem permissão para aguardar esta tarefa",

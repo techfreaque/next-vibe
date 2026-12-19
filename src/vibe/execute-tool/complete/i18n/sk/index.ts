@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
           title: "Chyba spracovania",
           description: "Nastala chyba počas spracovania správy",
         },
+        notOwner: {
+          title:
+            "Táto úloha patrí inému používateľovi. Hlásiť ju môže len beh, ktorému patrí.",
+        },
         forbidden: {
           title: "Prístup zamietnutý",
           description: "Na odosielanie hlásení nemáte oprávnenie",

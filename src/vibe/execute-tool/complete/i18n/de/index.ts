@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
           title: "Verarbeitungsfehler",
           description: "Fehler bei der Berichtsverarbeitung",
         },
+        notOwner: {
+          title:
+            "Diese Aufgabe gehört einem anderen Nutzer. Nur der Lauf, dem sie gehört, kann sie melden.",
+        },
         forbidden: {
           title: "Verboten",
           description: "Keine Berechtigung zum Einreichen von Berichten",

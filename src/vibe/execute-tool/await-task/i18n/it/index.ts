@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Errore interno",
         description: "Non è riuscito a registrare cameriere sul compito",
       },
+      notOwner: {
+        title:
+          "Questa attività appartiene a un altro utente o a un'altra esecuzione. Puoi attendere solo le tue attività.",
+      },
       forbidden: {
         title: "Accesso negato",
         description: "Non avete il permesso di attendere questo compito",

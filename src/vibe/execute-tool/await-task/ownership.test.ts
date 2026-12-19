@@ -122,6 +122,10 @@ describe("await-task ownership", () => {
     expect(result.success ? null : result.errorType.errorCode).toBe(
       ErrorResponseTypes.FORBIDDEN.errorCode,
     );
+    // Names the reason, never the bare generic "Forbidden" label.
+    expect(result.success ? null : result.message).toContain(
+      "belongs to another user",
+    );
     expect(await remainingIds()).toContain(ownerlessDispatchId);
   });
 });

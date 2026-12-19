@@ -238,7 +238,7 @@ export class TaskReportRepository {
           reporterIsPublic: user.isPublic,
         });
         return fail({
-          message: t("taskReport.post.errors.forbidden.title"),
+          message: t("taskReport.post.errors.notOwner.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }

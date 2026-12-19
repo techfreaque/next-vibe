@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
           title: "प्रोसेसिंग एरर",
           description: "रिपोर्ट प्रोसेस करते समय एरर आया",
         },
+        notOwner: {
+          title:
+            "यह टास्क किसी दूसरे यूज़र का है। इसकी रिपोर्ट सिर्फ़ वही रन दे सकता है जिसका यह टास्क है।",
+        },
         forbidden: {
           title: "अनुमति नहीं",
           description: "आपके पास रिपोर्ट सबमिट करने की अनुमति नहीं है",

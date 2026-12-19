@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
           title: "Erro de processamento",
           description: "Ocorreu um erro ao processar o relatório",
         },
+        notOwner: {
+          title:
+            "Esta tarefa pertence a outro usuário. Só a execução dona dela pode reportá-la.",
+        },
         forbidden: {
           title: "Acesso negado",
           description: "Você não tem permissão para enviar relatórios",

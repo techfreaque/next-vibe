@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Interná chyba",
         description: "Nepodarilo sa zaregistrovať čakanie na dokončenie úlohy",
       },
+      notOwner: {
+        title:
+          "Táto úloha patrí inému používateľovi alebo behu. Čakať môžeš len na vlastné úlohy.",
+      },
       forbidden: {
         title: "Prístup zamietnutý",
         description: "Na čakanie na túto úlohu nemáte oprávnenie.",
