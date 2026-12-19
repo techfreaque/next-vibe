@@ -1207,8 +1207,13 @@ function logMediaTool(
     initialEtaSeconds?: number;
     outcome?: "failed";
     clip?: { seconds: number; resolution?: string };
+    outputTokens?: number;
   },
-  tool: "generate_image" | "generate_video" | "describe_video" = "generate_image",
+  tool:
+    | "generate_image"
+    | "generate_video"
+    | "describe_video"
+    | "describe_image" = "generate_image",
 ): ReturnType<typeof mock> {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
@@ -1219,6 +1224,9 @@ function logMediaTool(
       elapsedMs: attempt.elapsedMs,
       ...(attempt.outcome && { outcome: attempt.outcome }),
       ...(attempt.clip && { clip: attempt.clip }),
+      ...(attempt.outputTokens !== undefined && {
+        outputTokens: attempt.outputTokens,
+      }),
       ...(attempt.initialEtaSeconds !== undefined && {
         jobTiming: {
           submitMs: 1_300,
@@ -1234,7 +1242,7 @@ function logMediaTool(
   ];
   recordMediaToolTiming(
     "media-call",
-    tool === "describe_video"
+    tool === "describe_video" || tool === "describe_image"
       ? { tool, resolveMs: 30, downloadMs: 0, attempts }
       : { tool, referenceMs: 30, deliveryMs: 700, attempts },
   );
@@ -1401,6 +1409,35 @@ it("measures a video description against the video description floor", () => {
       slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 80_000 }),
     }),
   );
+});
+
+it("measures an image description against its length", () => {
+  // Prod 2026-12-19 00:08 5-5Ktyu21vcy4eeR: a 559-token description took
+  // 22.7 s on NanoGPT DeepSeek Flash (chat p90 at that length 21.8 s) and
+  // warned against the flat 20 s threshold.
+  const model = "openuncensored/deepseek-v4.1-flash-1214-uncensored";
+  expect(
+    logMediaTool(
+      { provider: "nano-gpt", model, elapsedMs: 22_728, outputTokens: 559 },
+      "describe_image",
+    ),
+  ).not.toHaveBeenCalled();
+  expect(
+    logMediaTool(
+      { provider: "nano-gpt", model, elapsedMs: 45_000, outputTokens: 559 },
+      "describe_image",
+    ),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({
+      upstreamMs: 45_000,
+      slowTurnTiming: expect.objectContaining({ slowPhaseThresholdMs: 30_360 }),
+    }),
+  );
+  // No token count: the flat threshold stays.
+  expect(
+    logMediaTool({ provider: "nano-gpt", model, elapsedMs: 22_728 }, "describe_image"),
+  ).toHaveBeenCalled();
 });
 
 it("measures a video job without a measured baseline against the video floor", () => {

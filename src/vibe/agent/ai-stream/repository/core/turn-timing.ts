@@ -414,6 +414,20 @@ const VIDEO_JOB_FLOOR_MS = 70_000;
 const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
 
 /**
+ * Normal time of one image description (describe_image): the vision model
+ * writes the whole description before the non-streaming call returns, so the
+ * time grows with its length. NanoGPT's DeepSeek V4.1 Flash 1214 (the default
+ * describer) on single-attempt chat turns of 450-700 output tokens, 4 days to
+ * 2026-12-19 (n=52): p50 14.5 s, p90 21.8 s, p99 28.2 s, median 49 tokens/s.
+ * The flat SLOW_PHASE_MS reported a normal 559-token description in 22.7 s as
+ * a slow vendor wait (prod 2026-12-19 00:08 5-5Ktyu21vcy4eeR). A fixed part
+ * for prefill plus half the median speed per token: 559 tokens -> 30.4 s,
+ * 700 -> 36 s. A description above it still warns.
+ */
+const IMAGE_DESCRIPTION_BASE_MS = 8_000;
+const IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN = 40;
+
+/**
  * Render time of a video model that grows with the clip: a fixed job
  * overhead plus time per clip second at 720p, scaled by pixel count for
  * other resolutions. Full Seedance 2.5 (not Flash) on prod:
@@ -479,7 +493,10 @@ function expectedMediaAttemptMs(
         ? VIDEO_JOB_FLOOR_MS
         : tool === "describe_video"
           ? VIDEO_DESCRIPTION_FLOOR_MS
-          : 0),
+          : tool === "describe_image" && attempt.outputTokens !== undefined
+            ? IMAGE_DESCRIPTION_BASE_MS +
+              attempt.outputTokens * IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN
+            : 0),
     Math.round(etaSeconds * 1000),
   );
 }
