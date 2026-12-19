@@ -20,6 +20,7 @@ import {
 } from "../../../fetch-url-content/constants";
 import { takeFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ApiProvider } from "../../../models/models";
+import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import {
   type MediaProviderAttempt,
   type MediaToolTiming,
@@ -329,6 +330,9 @@ const fetchUrlTiming = z
     returnedContentChars: content.length,
   }));
 const wrappedFetchUrlTiming = z.object({ result: fetchUrlTiming });
+/** run_code reports how long the model's code itself ran in the sandbox. */
+const runCodeTiming = z.object({ wallMs: z.number().nonnegative() });
+const wrappedRunCodeTiming = z.object({ result: runCodeTiming });
 
 // P99 of persisted provider attempts and steps for the 24h ending 2026-12-05
 // 04:39 UTC. Keep the existing minimum until the baseline exceeds it.
@@ -1099,6 +1103,12 @@ export class TurnTiming {
               } else {
                 step.longestToolFetchUrl = returned;
               }
+            }
+            if (target === RUN_CODE_ALIAS && !error) {
+              step.longestToolCodeWallMs = (
+                wrappedRunCodeTiming.safeParse(outcome.output).data?.result ??
+                runCodeTiming.safeParse(outcome.output).data
+              )?.wallMs;
             }
           }
         }
@@ -1900,9 +1910,19 @@ export class TurnTiming {
           );
         }
       } else {
+        // run_code: the model's own program ran for wallMs (prod 12-19
+        // IXMP6GBH: 43 s call, 38.8 s of it the code at 38.5 CPU seconds).
+        // That is work the model asked for, like cortex-exec; the sandbox
+        // queue, boot and our persistence around it stay ours.
+        const codeMs = Math.min(
+          step.longestToolMs ?? 0,
+          step.longestToolCodeWallMs ?? 0,
+        );
         consider(
           "tool-execution",
-          externalWorkTool ? undefined : step.longestToolMs,
+          externalWorkTool || step.longestToolMs === undefined
+            ? undefined
+            : step.longestToolMs - codeMs,
           step.index,
         );
       }

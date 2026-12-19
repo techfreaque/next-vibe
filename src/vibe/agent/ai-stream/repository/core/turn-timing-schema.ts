@@ -136,6 +136,8 @@ export const turnTimingSchema = z.object({
         .enum(["sdk-error", "endpoint-error", "result"])
         .optional(),
       longestToolErrorKey: z.string().optional(),
+      /** run_code: how long the model's program itself ran in the sandbox. */
+      longestToolCodeWallMs: optionalMs,
       longestToolFetchUrl: z
         .object({
           successfulAttemptMs: optionalMs,

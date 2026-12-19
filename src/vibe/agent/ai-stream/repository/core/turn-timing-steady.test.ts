@@ -2238,3 +2238,55 @@ it("records what the turn was doing when the client closed the request", () => {
     clock.mockRestore();
   }
 });
+
+it.each([
+  [38_842, false],
+  [2_000, true],
+] as const)(
+  "counts only run_code time outside the model's own program (code ran %d ms, warns %p)",
+  (wallMs, warns) => {
+    // Prod 2026-12-19 IXMP6GBH: a 43 s run_code call whose program ran
+    // 38.8 s at 38.5 CPU seconds warned as our slow tool execution.
+    const timing = new TurnTiming(0);
+    timing.startStep(0);
+    const input = { toolName: "run_code", input: { code: "print(1)" } };
+    timing.sdkStepEnded(
+      0,
+      48_000,
+      4_900,
+      { "code-call": 43_036 },
+      {
+        toolCalls: [
+          { toolCallId: "code-call", toolName: "execute-tool", input },
+        ],
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "code-call",
+            toolName: "execute-tool",
+            input,
+            output: { result: { ok: true, stdout: "1\n", wallMs } },
+          },
+        ],
+      },
+    );
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+    if (warns) {
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Slow turn phase",
+        expect.objectContaining({ slowPhase: "tool-execution" }),
+      );
+    } else {
+      expect(warn).not.toHaveBeenCalledWith(
+        "[AI Stream] Slow turn phase",
+        expect.anything(),
+      );
+    }
+  },
+);
