@@ -50,6 +50,7 @@ import {
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { FieldUsage } from "../../core/definition/enums";
+import { addFieldDescriptions } from "../../core/definition/field-descriptions";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -137,7 +138,13 @@ export function createToolFromEndpoint(
   );
 
   // Provider-safe draft-7 JSON Schema (recursive refs inlined, see tool-json-schema.ts)
-  const jsonSchemaObject = toolInputToJsonSchema(zodSchemaWithTransforms);
+  // with the field descriptions in the tool description's locale. The
+  // system-prompt catalog summary stays compact (buildSchemaSummary).
+  const jsonSchemaObject = addFieldDescriptions(
+    toolInputToJsonSchema(zodSchemaWithTransforms),
+    endpoint.fields,
+    (key) => translation.t(key),
+  );
 
   // Preferred name (alias if available): Used for AI SDK, execution, and all lookups
   const toolName = getPreferredToolName(endpoint);

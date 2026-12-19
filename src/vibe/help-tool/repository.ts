@@ -35,6 +35,7 @@ import {
 } from "../core/definition/endpoint-to-metadata";
 import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import { FieldUsage } from "../core/definition/enums";
+import { addFieldDescriptions } from "../core/definition/field-descriptions";
 import { coreClientEnv as envClient } from "../core/env-client";
 import type { ToolExecutionContext } from "../core/execution-context";
 import type { CountryLanguage } from "../core/i18n/core/config";
@@ -163,7 +164,7 @@ export class HelpRepository {
       // Model / voice ids no configured provider can serve are not offered.
       dropEnumValues(schema, unavailableModelIds);
 
-      const topLevelFields: Record<string, { description?: string }> = {};
+      const enrichFields: Record<string, { fieldType?: string }> = {};
       if (
         endpoint.fields &&
         typeof endpoint.fields === "object" &&
@@ -172,56 +173,21 @@ export class HelpRepository {
         typeof endpoint.fields.children === "object"
       ) {
         const childrenParsed = z
-          .record(
-            z.string(),
-            z.object({
-              description: z.string().optional(),
-              fieldType: z.string().optional(),
-            }),
-          )
+          .record(z.string(), z.object({ fieldType: z.string().optional() }))
           .safeParse(endpoint.fields.children);
-        const enrichFields: Record<string, { fieldType?: string }> = {};
         if (childrenParsed.success) {
           for (const [k, v] of Object.entries(childrenParsed.data)) {
-            topLevelFields[k] = { description: v.description };
             if (v.fieldType !== undefined) {
               enrichFields[k] = { fieldType: v.fieldType };
             }
           }
         }
-        enrichJsonSchemaFromFields(schema, enrichFields);
-      } else {
-        enrichJsonSchemaFromFields(schema, {});
       }
+      enrichJsonSchemaFromFields(schema, enrichFields);
 
-      if (locale && "properties" in schema) {
-        const props = schema.properties;
-        if (
-          props &&
-          typeof props === "object" &&
-          !Array.isArray(props) &&
-          !(props instanceof Date)
-        ) {
-          const scoped = endpoint.scopedTranslation.scopedT(locale);
-          for (const [key, prop] of Object.entries(props)) {
-            if (
-              prop &&
-              typeof prop === "object" &&
-              !Array.isArray(prop) &&
-              !(prop instanceof Date) &&
-              !prop.description
-            ) {
-              const field = topLevelFields[key];
-              if (field?.description) {
-                try {
-                  prop.description = scoped.t(field.description);
-                } catch {
-                  /* missing translation - skip */
-                }
-              }
-            }
-          }
-        }
+      if (locale) {
+        const scoped = endpoint.scopedTranslation.scopedT(locale);
+        addFieldDescriptions(schema, endpoint.fields, (key) => scoped.t(key));
       }
 
       if ("~standard" in schema) {
