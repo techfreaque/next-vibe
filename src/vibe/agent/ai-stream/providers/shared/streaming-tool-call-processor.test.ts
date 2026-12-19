@@ -443,6 +443,35 @@ describe("forwardableEnd", () => {
       confirmed: true,
     });
   });
+
+  it("forwards a streaming JSON answer that already shows it is data", () => {
+    // Prod 2026-12-19 4P9fw0YC: a JSON answer starting with a generic key
+    // stayed hidden until its closing brace.
+    const tools = indexPromptTools([{ function: { name: "lookup" } }]);
+    for (const answer of [
+      '{"id": 1, "title": "Notes", "items": [',
+      '{"id": "a1", "title": "Notes", "items": [',
+      '{"type": "recipe", "steps": [',
+      '```json\n{"type": "recipe", "steps": [',
+      '```json\n{"action": "travel", "steps": [',
+    ]) {
+      expect(forwardableEnd(answer, 0, tools)).toEqual({
+        end: answer.length,
+        confirmed: false,
+      });
+    }
+  });
+
+  it("still holds an OpenAI-shaped call while it streams", () => {
+    const tools = indexPromptTools([{ function: { name: "lookup" } }]);
+    for (const call of [
+      '{"id": "call_1", "type": "function", "function": {"name": "lookup", "arguments": "{',
+      '{"type": "function", "function": {"name": "lookup", "arguments": "{',
+      '```json\n{"action": "lookup", "input": {',
+    ]) {
+      expect(forwardableEnd(call, 0, tools).end).toBe(0);
+    }
+  });
 });
 
 describe("processStreamingResponseWithToolCalls", () => {

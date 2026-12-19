@@ -34,6 +34,7 @@ import {
   reportWireOutput,
   reportWirePrelude,
   reportWireResponseId,
+  reportWireTextHold,
 } from "./stream-transport";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
@@ -1197,6 +1198,16 @@ export async function processStreamingResponseWithToolCalls(
                   }
                 }
                 forwardedUpTo = Math.max(forwardedUpTo, visibleEnd);
+                const heldChars = accumulatedContent.length - forwardedUpTo;
+                if (heldChars > 0 && !hasDetectedToolCalls && wireBody) {
+                  reportWireTextHold(wireBody, {
+                    reason:
+                      echoHoldFrom !== null && echoHoldFrom <= visibleEnd
+                        ? "echoed-tool-result"
+                        : "tool-markup-candidate",
+                    heldChars,
+                  });
+                }
               } else if (
                 !hasFinished &&
                 !data.usage &&

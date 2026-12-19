@@ -32,6 +32,7 @@ import type {
   ProviderResponseTiming,
   WireOutputKind,
   WirePreludeKind,
+  WireTextHold,
 } from "../../providers/shared/stream-transport";
 import { AI_RUN_ALIAS } from "../../run/constants";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
@@ -683,6 +684,8 @@ export class TurnTiming {
     }
   >();
   private readonly providerServingHosts = new WeakMap<Attempt, string>();
+  /** Largest text hold of the stream processor per request (held-output). */
+  private readonly providerTextHolds = new WeakMap<Attempt, WireTextHold>();
   private readonly attemptValidationReceipts = new WeakMap<
     Attempt,
     readonly string[]
@@ -817,6 +820,7 @@ export class TurnTiming {
         wirePrelude: (kind: WirePreludeKind) => void;
         servingHost: (host: string) => void;
         responseId: (id: string) => void;
+        textHold: (hold: WireTextHold) => void;
         observeRead: (
           bytes: number,
           startedAt: number,
@@ -930,6 +934,15 @@ export class TurnTiming {
           /^[a-z0-9._:-]{1,160}$/i.test(id)
         ) {
           this.providerStreamResponseIds.set(attempt, id);
+        }
+      },
+      textHold: (hold) => {
+        const longest = this.providerTextHolds.get(attempt);
+        if (hold.heldChars > 0 && hold.heldChars > (longest?.heldChars ?? 0)) {
+          this.providerTextHolds.set(attempt, {
+            reason: hold.reason,
+            heldChars: hold.heldChars,
+          });
         }
       },
       servingHost: (host) => {
@@ -2343,7 +2356,8 @@ export class TurnTiming {
           ? this.stepToolMessageIds.get(slowStepIndex)?.get(slowestToolCallId)
           : undefined;
       const providerStep =
-        slowPhase.startsWith("provider-") && slowStepIndex !== undefined
+        (slowPhase.startsWith("provider-") || slowPhase === "held-output") &&
+        slowStepIndex !== undefined
           ? this.steps[slowStepIndex]
           : undefined;
       // SDK output gaps can span a resend. Keep the two wire gaps separate
@@ -2363,6 +2377,7 @@ export class TurnTiming {
           const wireOutput = this.providerWireOutput.get(attempt);
           const wirePrelude = this.providerWirePrelude.get(attempt);
           const servingHost = this.providerServingHosts.get(attempt);
+          const textHold = this.providerTextHolds.get(attempt);
           const failedStatus =
             attempt.httpStatus !== undefined && attempt.httpStatus >= 400
               ? attempt.httpStatus
@@ -2374,6 +2389,7 @@ export class TurnTiming {
             wireOutput ||
             wirePrelude ||
             servingHost ||
+            textHold ||
             index === slowAttemptIndex
             ? [
                 {
@@ -2405,6 +2421,7 @@ export class TurnTiming {
                   }),
                   ...(wireOutput && { wireOutput }),
                   ...(wirePrelude && { wirePrelude }),
+                  ...(textHold && { textHold }),
                 },
               ]
             : [];

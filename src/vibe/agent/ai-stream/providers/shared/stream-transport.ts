@@ -151,8 +151,26 @@ const wireOutputObservers = new WeakMap<
     wirePrelude: (kind: WirePreludeKind) => void;
     servingHost: (host: string) => void;
     responseId: (id: string) => void;
+    textHold: (hold: WireTextHold) => void;
   }
 >();
+
+/**
+ * Text the stream processor held back instead of forwarding: it could still
+ * become a prompt-format tool call, or it is an echoed tool result still
+ * streaming. Reported per chunk; the attempt keeps the largest hold.
+ */
+export type WireTextHold = {
+  reason: "tool-markup-candidate" | "echoed-tool-result";
+  heldChars: number;
+};
+
+export function reportWireTextHold(
+  body: ReadableStream<Uint8Array>,
+  hold: WireTextHold,
+): void {
+  wireOutputObservers.get(body)?.textHold(hold);
+}
 
 export function reportWireOutput(
   body: ReadableStream<Uint8Array>,
@@ -201,6 +219,7 @@ export function forwardWireObserver(
     wirePrelude: (kind) => active?.wirePrelude(kind),
     servingHost: (host) => active?.servingHost(host),
     responseId: (id) => active?.responseId(id),
+    textHold: (hold) => active?.textHold(hold),
   });
   return {
     setSource: (next) => {

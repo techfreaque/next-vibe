@@ -2320,3 +2320,58 @@ it("names text we held back as our slow phase, not the vendor's first output", (
     expect.anything(),
   );
 });
+
+it("names why the text was held in the held-output warning", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = 3_719;
+    attempt?.headers(200, "req_fixture");
+    attempt?.observeRead(512, now, "chunk");
+    attempt?.wireOutput("text");
+    attempt?.textHold({ reason: "tool-markup-candidate", heldChars: 120 });
+    attempt?.textHold({ reason: "tool-markup-candidate", heldChars: 980 });
+    attempt?.textHold({ reason: "echoed-tool-result", heldChars: 40 });
+    now = 40_893;
+    attempt?.observeRead(0, now, "eof");
+    attempt?.end("eof");
+    timing.recordOutputChars("text", 1_141);
+    timing.sdkStepEnded(0, 40_893, 40_893, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        hasText: true,
+        finishReason: "stop",
+        outputTokens: 1_112,
+        reasoningTokens: 0,
+        firstOutputMs: 34_765,
+        longestOutputGapMs: 1_071,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.UNCENSORED_LM_V1_2,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "held-output",
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [
+            expect.objectContaining({
+              textHold: { reason: "tool-markup-candidate", heldChars: 980 },
+            }),
+          ],
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});

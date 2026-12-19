@@ -1381,6 +1381,9 @@ function bodyLooksLikeCall(
         return TEXT;
       }
     }
+    if (isPlainJsonAnswer(compact, tools)) {
+      return TEXT;
+    }
     return "yes";
   }
   const canGrow =
@@ -1388,6 +1391,37 @@ function bodyLooksLikeCall(
     start + raw.length >= content.length &&
     forms.some((form) => form.startsWith(compact));
   return canGrow ? PENDING : TEXT;
+}
+
+/**
+ * A JSON object that starts with a generic key ("id", "type", "action") but
+ * already shows it is data, not a call: OpenAI call objects carry a string
+ * id followed by "type"/"function", and "type" is "function"; an "action"
+ * call names an offered tool. Without this, a JSON answer such as
+ * {"id": 1, ...} stayed hidden until its closing brace (prod 2026-12-19
+ * 4P9fw0YC: Uncensored LM text arrived 3.7 s after the request and was
+ * shown 31 s later).
+ */
+function isPlainJsonAnswer(
+  compact: string,
+  tools: PromptToolIndex | null,
+): boolean {
+  const type = /^\[?\{"type":"([^"]*)"/.exec(compact);
+  if (type) {
+    return type[1] !== "function";
+  }
+  if (/^\[?\{"id":[^"\s]/.test(compact)) {
+    return true;
+  }
+  const idNext = /^\[?\{"id":"(?:[^"\\]|\\.)*","([^"]*)"/.exec(compact);
+  if (idNext) {
+    return idNext[1] !== "type" && idNext[1] !== "function";
+  }
+  const action = /^\[?\{"action":"([^"]*)"/.exec(compact);
+  if (action && tools) {
+    return !tools.has(action[1].replace(/^functions\./, ""));
+  }
+  return false;
 }
 
 /** Offset just past the JSON value starting at `start`, or null if unclosed. */
