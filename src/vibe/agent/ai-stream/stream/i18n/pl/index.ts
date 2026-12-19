@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Folder zapisu",
           description:
-            "Gdzie zapisać wątek. W tle = wszystkie automatyczne uruchomienia (Dreamer, Autopilot, zaplanowane zadania). Prywatny = twój folder. Udostępniony = zespół. Incognito = bez zapisu.",
-          placeholder: "background",
+            "Gdzie zapisać wątek. Wartości: cron (W tle, domyślnie) zbiera wszystkie automatyczne uruchomienia (Dreamer, Autopilot, zaplanowane zadania). private to twój folder, shared folder zespołu, public folder publiczny, incognito niczego nie zapisuje.",
+          placeholder: "cron",
           options: {
             background: "W tle",
             private: "Prywatny",

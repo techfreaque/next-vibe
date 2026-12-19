@@ -137,8 +137,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Pasta de armazenamento",
           description:
-            "Onde guardar a conversa. Segundo plano: todas as execuções automatizadas (Dreamer, Autopilot e tarefas agendadas). Privada: sua pasta. Compartilhada: equipe. Anônima: nada fica salvo.",
-          placeholder: "background",
+            "Onde guardar a conversa. Valores: cron (Segundo plano, o padrão) reúne todas as execuções automáticas (Dreamer, Autopilot, tarefas agendadas). private é a sua pasta, shared a da equipe, public a pasta pública e incognito não salva nada.",
+          placeholder: "cron",
           options: {
             background: "Segundo plano",
             private: "Privada",

@@ -135,8 +135,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Speicherordner",
           description:
-            "Wo der Thread gespeichert wird. Hintergrund = alle automatisierten Läufe (Dreamer, Autopilot, geplante Aufgaben). Privat = dein Ordner. Geteilt = Team. Inkognito = kein Speicher.",
-          placeholder: "background",
+            "Wo der Thread gespeichert wird. Werte: cron (Hintergrund, Standard) sammelt alle automatischen Läufe (Dreamer, Autopilot, geplante Aufgaben). private ist dein Ordner, shared der Teamordner, public der öffentliche Ordner, incognito speichert nichts.",
+          placeholder: "cron",
           options: {
             background: "Hintergrund",
             private: "Privat",

@@ -133,8 +133,8 @@ export const translations = {
         rootFolderId: {
           label: "Storage Folder",
           description:
-            "Where to store the thread. Background = all automated runs (Dreamer, Autopilot, scheduled tasks). Private = your folder. Shared = team. Incognito = no storage.",
-          placeholder: "background",
+            "Where to store the thread. Values: cron (Background, the default) holds every automated run (Dreamer, Autopilot, scheduled tasks). private is your folder, shared the team folder, public the public folder, incognito stores nothing.",
+          placeholder: "cron",
           options: {
             background: "Background",
             private: "Private",

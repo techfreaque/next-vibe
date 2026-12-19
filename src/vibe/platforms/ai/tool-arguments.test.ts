@@ -173,9 +173,10 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues(WEB_SEARCH_ALIAS, {}, signed)).toEqual([
       expect.stringContaining(`input is empty. ${WEB_SEARCH_ALIAS} needs query.`),
     ]);
-    expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual([
-      "Provide title or description to update the thread.",
-    ]);
+    // An empty rename is a "title unchanged" no-op, not a refusal.
+    expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual(
+      [],
+    );
     expect(
       await modelTargetIssues(THREAD_RENAME_ALIAS, { description: "" }, signed),
     ).toEqual([]);
@@ -677,6 +678,40 @@ describe("model tool arguments", () => {
       validator.safeParse({ fileUrl: "https://a.b/v.mp4", model: "x" }).error
         ?.message,
     ).toContain("Omit model. This tool uses the model set in the user's settings");
+  });
+
+  it("tells a model the tool has no sort option", () => {
+    const schema = z.object({ query: z.string().optional() });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    expect(
+      validator.safeParse({ query: "glm", sort: "price" }).error?.message,
+    ).toContain("Omit sort. This tool has no sort option");
+  });
+
+  it("names an empty required string instead of a length rule", () => {
+    // prod 2026-12-19 i_0nudgS: glm-5.3 sent cortex-edit { path: "", ... }.
+    const schema = z.object({
+      path: z.string().min(1),
+      newContent: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const message = validator.safeParse({ path: "", newContent: "x" }).error
+      ?.message;
+    expect(message).toContain("path is empty. Send the path itself");
+    expect(message).not.toContain("Too small");
+  });
+
+  it("tells a model to omit a threadId the route fills in itself", () => {
+    // prod 2026-12-19 zijjnLxH: qwen4 sent rename-thread { threadId, description }.
+    const schema = z.object({
+      title: z.string().optional(),
+      description: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    expect(
+      validator.safeParse({ threadId: "t-1", description: "Trip plans" }).error
+        ?.message,
+    ).toContain("Omit threadId. This tool always renames the current conversation");
   });
 
   it("points malformed video reference fields to the supported duration and frame roles", () => {

@@ -43,7 +43,10 @@ export const translations: typeof enTranslations = {
         content: "Anteprima",
       },
       updatedAt: {
-        content: "Aggiornato At",
+        content: "Aggiornato il",
+      },
+      note: {
+        content: "Nota",
       },
     },
     errors: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Controllare che threadId sia un valido UUID e che almeno un campo sia fornito",
         noActiveThread: "Nessun thread attivo nel contesto del flusso",
         folderUnresolved: "Non è possibile risolvere la cartella del thread",
-        nothingToChange:
-          "Invia un nuovo titolo, un nuovo testo di anteprima o entrambi.",
         titleRequired:
           "Questa conversazione non ha ancora un titolo. Invia un titolo.",
       },
@@ -94,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Questo titolo l'ha scelto l'utente. Lascialo così. Rinomina solo se l'utente chiede un nuovo titolo, e in quel caso imposta userRequested a true.",
       },
+    },
+    unchanged: {
+      kept: "Nessuna modifica: non è arrivato né un nuovo titolo né un nuovo testo di anteprima. Il titolo resta «{{title}}».",
+      untitled:
+        "Nessuna modifica: non è arrivato alcun titolo e questa conversazione non ne ha ancora uno.",
     },
     success: {
       title: "Discussione rinominato",

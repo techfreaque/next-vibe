@@ -303,6 +303,40 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("drops a second input level around a named target's fields", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-write",
+        input: { input: { path: "/documents/a.md", content: "x" } },
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: { path: "/documents/a.md", content: "x" },
+      callbackMode: "wait",
+    });
+    // The v1 routes take input as text: left as sent.
+    const text = { toolName: "v1-embeddings", input: { input: "hello" } };
+    expect(normalizeExecuteToolArgs(text)).toEqual(text);
+  });
+
+  it("searches the model list by a provider filter", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "models",
+        input: { modelType: "text", provider: "Venice" },
+      }),
+    ).toEqual({
+      toolName: "models",
+      input: { modelType: "text", query: "Venice" },
+    });
+    const both = {
+      toolName: "models",
+      input: { query: "glm", provider: "Venice" },
+    };
+    expect(normalizeExecuteToolArgs(both)).toEqual(both);
+  });
+
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
       normalizeExecuteToolArgs({

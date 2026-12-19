@@ -33,7 +33,7 @@ export function ThreadRenameContainer({
   useWidgetForm<typeof definition.PATCH>();
   const result = useWidgetValue<typeof definition.PATCH>();
 
-  if (result?.updatedTitle) {
+  if (result?.updatedTitle || result?.note) {
     return (
       <Div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
         <Div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
@@ -48,7 +48,7 @@ export function ThreadRenameContainer({
           )}
         </Div>
         <Span className="text-xs text-muted-foreground">
-          {t("patch.success.description")}
+          {result.note ?? t("patch.success.description")}
         </Span>
       </Div>
     );

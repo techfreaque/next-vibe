@@ -132,8 +132,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "स्टोरेज फ़ोल्डर",
           description:
-            "थ्रेड कहाँ स्टोर हो। Background = सभी ऑटोमेटेड रन (Dreamer, Autopilot, शेड्यूल्ड टास्क)। Private = आपका फ़ोल्डर। Shared = टीम। Incognito = कोई स्टोरेज नहीं।",
-          placeholder: "background",
+            "थ्रेड कहाँ स्टोर हो। वैल्यू: cron (Background, डिफ़ॉल्ट) में सभी ऑटोमेटेड रन रहते हैं (Dreamer, Autopilot, शेड्यूल्ड टास्क)। private आपका फ़ोल्डर है, shared टीम का, public सार्वजनिक फ़ोल्डर, और incognito कुछ स्टोर नहीं करता।",
+          placeholder: "cron",
           options: {
             background: "बैकग्राउंड",
             private: "प्राइवेट",

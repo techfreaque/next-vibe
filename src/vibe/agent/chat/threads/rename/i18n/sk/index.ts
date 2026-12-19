@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Aktualizované",
       },
+      note: {
+        content: "Poznámka",
+      },
     },
     errors: {
       validation: {
@@ -54,7 +57,6 @@ export const translations: typeof enTranslations = {
         noActiveThread:
           "V kontexte priebežnej odpovede nie je aktívna konverzácia",
         folderUnresolved: "Nepodarilo sa určiť priečinok konverzácie",
-        nothingToChange: "Zadaj nový názov, nový text náhľadu alebo oboje.",
         titleRequired: "Táto konverzácia ešte nemá názov. Zadaj názov.",
       },
       unauthorized: {
@@ -93,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Tento názov zvolil používateľ. Nechaj ho. Premenuj len vtedy, keď používateľ požiada o nový názov, a nastav userRequested na true.",
       },
+    },
+    unchanged: {
+      kept: "Nič sa nezmenilo: neprišiel nový názov ani nový text náhľadu. Názov zostáva „{{title}}“.",
+      untitled:
+        "Nič sa nezmenilo: neprišiel žiadny názov a táto konverzácia ešte žiadny nemá.",
     },
     success: {
       title: "Konverzácia premenovaná",

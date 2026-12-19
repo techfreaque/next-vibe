@@ -44,6 +44,7 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
+import { logToolCallFailure } from "../core/tool-failure-log";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
@@ -714,6 +715,23 @@ it("stops a paid tool after its credit refusal in the same reply", async () => {
   });
   expect(JSON.stringify(second)).toContain("Not run: run_code");
   expect(dispatch).toHaveBeenCalledTimes(1);
+
+  // One error row per reply: the skipped repeat ran nothing, so the shared
+  // tool-failure row (emitToolResult) is not written for it again.
+  const rowLogger = createEndpointLogger(false, locale);
+  const rowSpy = spyOn(rowLogger, "error");
+  if (!second.success) {
+    logToolCallFailure({
+      logger: rowLogger,
+      toolCallId: "call-paid-2",
+      toolName: "execute-tool",
+      targetToolName: "run_code",
+      error: second,
+      model: "test-model",
+    });
+  }
+  expect(rowSpy).not.toHaveBeenCalled();
+  rowSpy.mockRestore();
 });
 
 it.each([
@@ -1809,11 +1827,6 @@ it.each([
     input: { query: "train schedules" },
     hint: "input is empty. web-search needs query.",
   },
-  {
-    toolName: "rename-thread",
-    input: { description: "Weekend plans" },
-    hint: "Provide title or description",
-  },
 ])(
   "requires the missing input before dispatching %j",
   async ({ toolName, input, hint }) => {
@@ -1828,6 +1841,24 @@ it.each([
     expect(stored.mock.calls[0]?.[0].error?.message).toContain(hint);
   },
 );
+
+it("reports the shape and encoding of arguments that are not an object", async () => {
+  // Prod 2026-12-19 -130bhSZC: uncensored-lm sent non-object arguments and
+  // the row only said "arguments-not-object".
+  const { loop, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: JSON.stringify("Weekend plans") },
+    { args: rename },
+  ]);
+  await loop.run();
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    issueKind: "arguments-not-object",
+    toolValidationTurnEvidence: { argumentsShape: "string" },
+  });
+  expect(JSON.stringify(warning)).not.toContain("Weekend plans");
+});
 
 it("reports the shape of an unrecoverable singleton wrapper input", async () => {
   const invalid = {
@@ -2049,7 +2080,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     )?.success,
   ).toBe(false);
   expect((await imageSchema.validate?.({}))?.success).toBe(false);
-  expect((await renameSchema.validate?.({}))?.success).toBe(false);
+  // An empty rename is a "title unchanged" no-op in the handler, not a
+  // schema refusal.
+  expect((await renameSchema.validate?.({}))?.success).toBe(true);
   expect(
     (await renameSchema.validate?.({ description: "Trip preview" }))?.success,
   ).toBe(true);
@@ -2155,7 +2188,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect((await flashRenameSchema.jsonSchema).required ?? []).not.toContain(
     "title",
   );
-  expect((await flashRenameSchema.validate?.({}))?.success).toBe(false);
+  expect((await flashRenameSchema.validate?.({}))?.success).toBe(true);
   expect(
     (await flashRenameSchema.validate?.({ description: "Trip preview" }))
       ?.success,
@@ -2511,14 +2544,16 @@ it("gives MiniMax a direct web-search schema only when the tool is visible and a
   expect(notVisible.tools?.["web-search"]).toBeUndefined();
 });
 
-it("preserves a target validation error and lets the model correct an endLoop call", async () => {
+it("answers an empty endLoop rename with title unchanged and ends the turn", async () => {
+  // Prod 12-19 5VYJha7Y: models sent rename-thread with neither a title nor
+  // a preview text, often with endLoop. That is a no-op, not a failure.
   const missingChange = { toolName: "rename-thread", callbackMode: "endLoop" };
-  const { loop, replay, dispatch, stored, warnings } = makeRenameReplay([
+  const { loop, replay, dispatch, stored } = makeRenameReplay([
     { answer: "Hello!", args: missingChange },
     { args: rename },
   ]);
   const handler = await getRouteHandler("rename-thread");
-  const validation = await handler?.({
+  const unchanged = await handler?.({
     data: {},
     urlPathParams: {},
     user: loop.p.user,
@@ -2527,31 +2562,16 @@ it("preserves a target validation error and lets the model correct an endLoop ca
     logger: loop.p.logger,
     toolExecutionContext: loop.p.toolExecutionContext,
   });
-  expect(validation).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.BAD_REQUEST,
-  });
-  if (!validation || !("success" in validation) || validation.success) {
+  expect(unchanged).toMatchObject({ success: true });
+  if (!unchanged || !("success" in unchanged) || !unchanged.success) {
     return;
   }
-  expect(validation.message).toContain("Send a new title");
+  expect(JSON.stringify(unchanged.data)).toContain("Nothing changed");
   await loop.run();
-  expect(replay).toHaveBeenCalledTimes(2);
-  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
-  expect(stored.mock.calls[0]?.[0].toolCall).toMatchObject({
-    args: missingChange,
-    error: { errorType: ErrorResponseTypes.VALIDATION_ERROR },
-  });
-  expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual(missingChange);
-  const warning = warnings.mock.calls.find(
-    ([message]) => message === "[AI Stream] Invalid model tool arguments",
-  );
-  expect(warning?.[1]).toMatchObject({
-    toolValidationTurnEvidence: {
-      source: "recorded-input",
-      targetFields: { inputShape: "missing", missingRequiredFields: [] },
-    },
-  });
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls[0]?.[0].toolName).toBe("rename-thread");
+  expect(stored.mock.calls[0]?.[0].toolCall.error).toBeUndefined();
 });
 
 it("reports a rejected image reference's format without logging its value", async () => {
@@ -2738,7 +2758,7 @@ it("classifies a rejected nested wrapper by the repaired envelope", async () => 
 it.each(["Hello!", "<think>Pick a title.</think>"])(
   "bounds rejected rename repairs when the model first writes %s",
   async (answer) => {
-    const missingInput = { toolName: "rename-thread" };
+    const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
     const { loop, replay, dispatch, stored, requestBodies } = makeRenameReplay([
       { answer, args: missingInput },
       { args: missingInput },
@@ -2766,13 +2786,14 @@ it.each(["Hello!", "<think>Pick a title.</think>"])(
 
 it("counts a rejected rename once the model's next request carried the error", async () => {
   // Prod 12-04..12-07 (EIiTX, 67 rows): GLM sent execute-tool rename-thread
-  // with an empty input, read the error and renamed on the next step. The
+  // with an input it could not run, read the error and renamed on the next
+  // step (an empty input is a "title unchanged" no-op since 12-19). The
   // rename was excluded from delivery receipts, so every repair stayed a
   // warning.
   const timing = new TurnTiming(performance.now());
   const empty = {
     toolName: rename.toolName,
-    input: {},
+    input: { threadId: "weekend-plans" },
     callbackMode: "endLoop",
   };
   const { loop, dispatch, warnings, requestBodies } = makeRenameReplay(
@@ -2787,7 +2808,7 @@ it("counts a rejected rename once the model's next request carried the error", a
   timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
-  expect(requestBodies[1]).toContain("Provide title or description");
+  expect(requestBodies[1]).toContain("Unknown key 'threadId' in input");
   // A model mistake is an error row even when the model read it back.
   expect(warnings).toHaveBeenCalledWith(
     "[AI Stream] Invalid model tool arguments",
@@ -2800,7 +2821,7 @@ it("counts a rejected rename once the model's next request carried the error", a
 });
 
 it("stops a background turn after its second rejected rename", async () => {
-  const missingInput = { toolName: "rename-thread" };
+  const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
   const { loop, replay, dispatch, stored } = makeRenameReplay([
     { args: missingInput },
     { args: missingInput },
@@ -2818,7 +2839,7 @@ it("stops a background turn after its second rejected rename", async () => {
 
 it("says why the last rejected rename never reached the model", async () => {
   const timing = new TurnTiming(performance.now());
-  const missingInput = { toolName: "rename-thread" };
+  const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
   const { loop, warnings } = makeRenameReplay(
     [{ answer: "Hello!", args: missingInput }, { args: missingInput }],
     false,

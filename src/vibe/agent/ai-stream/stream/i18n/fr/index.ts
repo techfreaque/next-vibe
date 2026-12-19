@@ -137,8 +137,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Dossier de stockage",
           description:
-            "Où stocker le fil. Background = toutes les exécutions automatisées (Dreamer, Autopilot, tâches planifiées). Private = votre dossier. Shared = équipe. Incognito = aucun stockage.",
-          placeholder: "background",
+            "Où enregistrer le fil. Valeurs : cron (Arrière-plan, par défaut) regroupe toutes les exécutions automatiques (Dreamer, Autopilot, tâches planifiées). private est ton dossier, shared celui de l'équipe, public le dossier public, incognito n'enregistre rien.",
+          placeholder: "cron",
           options: {
             background: "Arrière-plan",
             private: "Privé",

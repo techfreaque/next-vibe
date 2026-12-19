@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "अपडेट का समय",
       },
+      note: {
+        content: "नोट",
+      },
     },
     errors: {
       validation: {
@@ -52,7 +55,6 @@ export const translations: typeof enTranslations = {
         description: "जाँचें कि threadId सही UUID है और कम से कम एक फ़ील्ड दी गई है",
         noActiveThread: "स्ट्रीम कॉन्टेक्स्ट में कोई एक्टिव थ्रेड नहीं है",
         folderUnresolved: "थ्रेड का फ़ोल्डर पता नहीं चल पाया",
-        nothingToChange: "नया शीर्षक, नया प्रीव्यू टेक्स्ट या दोनों भेजें।",
         titleRequired: "इस बातचीत का अभी कोई शीर्षक नहीं है। एक शीर्षक भेजें।",
       },
       unauthorized: {
@@ -91,6 +93,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "यह टाइटल यूज़र ने चुना है। इसे रहने दें। नाम तभी बदलें जब यूज़र नया टाइटल माँगे, और तब userRequested को true रखें।",
       },
+    },
+    unchanged: {
+      kept: 'कुछ नहीं बदला: न नया शीर्षक आया, न नया प्रीव्यू टेक्स्ट। शीर्षक "{{title}}" ही रहेगा।',
+      untitled:
+        "कुछ नहीं बदला: कोई शीर्षक नहीं आया, और इस बातचीत का अभी कोई शीर्षक नहीं है।",
     },
     success: {
       title: "थ्रेड का नाम बदल गया",

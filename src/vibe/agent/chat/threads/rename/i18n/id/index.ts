@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Diperbarui pada",
       },
+      note: {
+        content: "Catatan",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Pastikan threadId adalah UUID yang valid dan setidaknya satu kolom terisi",
         noActiveThread: "Tidak ada percakapan aktif dalam konteks stream",
         folderUnresolved: "Folder percakapan tidak dapat ditentukan",
-        nothingToChange:
-          "Kirim judul baru, teks pratinjau baru, atau keduanya.",
         titleRequired: "Percakapan ini belum punya judul. Kirim judul.",
       },
       unauthorized: {
@@ -94,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Judul ini dipilih pengguna. Biarkan. Ganti nama hanya jika pengguna meminta judul baru, lalu isi userRequested dengan true.",
       },
+    },
+    unchanged: {
+      kept: 'Tidak ada yang berubah: tidak ada judul atau teks pratinjau baru yang dikirim. Judulnya tetap "{{title}}".',
+      untitled:
+        "Tidak ada yang berubah: tidak ada judul yang dikirim, dan percakapan ini belum punya judul.",
     },
     success: {
       title: "Judul percakapan berhasil diubah",

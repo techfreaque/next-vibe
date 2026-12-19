@@ -43,6 +43,9 @@ export const translations = {
       updatedAt: {
         content: "Updated At",
       },
+      note: {
+        content: "Note",
+      },
     },
     errors: {
       validation: {
@@ -51,7 +54,6 @@ export const translations = {
           "Check that threadId is a valid UUID and at least one field is provided",
         noActiveThread: "No active thread in the stream context",
         folderUnresolved: "Could not resolve the thread's folder",
-        nothingToChange: "Send a new title, a new preview text, or both.",
         titleRequired: "This conversation has no title yet. Send a title.",
       },
       unauthorized: {
@@ -90,6 +92,11 @@ export const translations = {
         titleSetByUser:
           "The user chose this title. Keep it. Rename only when the user asks for a new title, then set userRequested to true.",
       },
+    },
+    unchanged: {
+      kept: 'Nothing changed: no new title or preview text was sent. The title stays "{{title}}".',
+      untitled:
+        "Nothing changed: no title was sent, and this conversation has no title yet.",
     },
     success: {
       title: "Thread renamed",

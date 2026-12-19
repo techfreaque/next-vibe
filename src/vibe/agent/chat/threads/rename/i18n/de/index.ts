@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Aktualisiert am",
       },
+      note: {
+        content: "Hinweis",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Prüfen Sie, ob die Thread-ID eine gültige UUID ist und mindestens ein Feld angegeben wurde",
         noActiveThread: "Kein aktiver Thread im Stream-Kontext",
         folderUnresolved: "Ordner des Threads konnte nicht ermittelt werden",
-        nothingToChange:
-          "Gib einen neuen Titel, einen neuen Vorschautext oder beides an.",
         titleRequired:
           "Diese Unterhaltung hat noch keinen Titel. Gib einen Titel an.",
       },
@@ -94,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Diesen Titel hat der Nutzer festgelegt. Behalte ihn. Umbenennen nur, wenn der Nutzer einen neuen Titel verlangt, dann userRequested auf true setzen.",
       },
+    },
+    unchanged: {
+      kept: "Nichts geändert: Es kam weder ein neuer Titel noch ein neuer Vorschautext. Der Titel bleibt „{{title}}“.",
+      untitled:
+        "Nichts geändert: Es kam kein Titel, und diese Unterhaltung hat noch keinen.",
     },
     success: {
       title: "Thread umbenannt",

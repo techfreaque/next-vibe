@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Folder penyimpanan",
           description:
-            "Tempat menyimpan utas. Latar belakang mencakup semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). Privat adalah folder Anda. Bersama adalah folder tim. Mode samaran tidak menyimpan utas.",
-          placeholder: "background",
+            "Tempat menyimpan utas. Nilai: cron (Latar belakang, bawaan) menampung semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). private adalah folder Anda, shared folder tim, public folder publik, incognito tidak menyimpan apa pun.",
+          placeholder: "cron",
           options: {
             background: "Latar belakang",
             private: "Privat",

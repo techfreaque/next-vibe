@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Carpeta de almacenamiento",
           description:
-            "Donde guardar el hilo. Antecedentes = todas las carreras automatizadas (Dreamer, Autopilot, tareas programadas). Privado = su carpeta. Compartido = equipo. Incognito = sin almacenamiento.",
-          placeholder: "background",
+            "Dónde se guarda el hilo. Valores: cron (Segundo plano, el predeterminado) reúne todas las ejecuciones automáticas (Dreamer, Autopilot, tareas programadas). private es tu carpeta, shared la del equipo, public la pública e incognito no guarda nada.",
+          placeholder: "cron",
           options: {
             background: "Antecedentes",
             private: "Privadas",

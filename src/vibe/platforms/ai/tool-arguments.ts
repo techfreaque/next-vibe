@@ -333,6 +333,28 @@ export function unknownToolFields(
           "Omit model. This tool uses the model set in the user's settings",
         );
       } else if (
+        /^(sort|sort_?by|order|order_?by)$/i.test(key) &&
+        properties &&
+        !Object.keys(properties).some((name) => /sort|order/i.test(name))
+      ) {
+        // qwen4 sent models { modelType, provider, sort } (prod 2026-12-19
+        // 93s-qzbQ); the tool has no sort option.
+        hints.push(`Omit ${key}. This tool has no sort option`);
+      } else if (
+        key === "threadId" &&
+        properties &&
+        !Object.hasOwn(properties, "threadId")
+      ) {
+        // qwen4 sent rename-thread { threadId, description } (prod
+        // 2026-12-19 zijjnLxH): the route fills the thread in from the
+        // conversation and never takes it from the model.
+        hints.push(
+          Object.hasOwn(properties, "title") &&
+            Object.hasOwn(properties, "description")
+            ? "Omit threadId. This tool always renames the current conversation"
+            : "Omit threadId",
+        );
+      } else if (
         (path === "input" && key === "input" && isRecord(entry)) ||
         (key === "inputinput" && isRecord(entry))
       ) {
@@ -517,14 +539,41 @@ export function rawToolArgumentSchema(
             hint =
               " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
+          // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
+          // (prod 2026-12-19 i_0nudgS) and read "Too small: expected string
+          // to have >=1 characters": name the empty field instead.
+          const field = issue.path.at(-1);
+          const blank =
+            issue.code === "too_small" &&
+            issue.origin === "string" &&
+            typeof field === "string" &&
+            blankAt(args, issue.path);
           ctx.addIssue({
             code: "custom",
             path: issue.path,
-            message: `${issue.message}. Expected ${toolSchemaSummary(schema)}${hint}`,
+            message: `${blank ? `${field} is empty. Send the ${field} itself` : issue.message}. Expected ${toolSchemaSummary(schema)}${hint}`,
           });
         }
       }
     });
+}
+
+/** The value at `path` is a string with no visible characters. */
+function blankAt(
+  args: Record<string, WidgetData>,
+  path: readonly PropertyKey[],
+): boolean {
+  let value: WidgetData = args;
+  for (const key of path) {
+    if (Array.isArray(value) && typeof key === "number") {
+      value = value[key];
+    } else if (isRecord(value) && typeof key === "string") {
+      value = Object.hasOwn(value, key) ? value[key] : undefined;
+    } else {
+      return false;
+    }
+  }
+  return typeof value === "string" && value.trim() === "";
 }
 
 /** Only catalog identifiers can appear verbatim in argument telemetry. */

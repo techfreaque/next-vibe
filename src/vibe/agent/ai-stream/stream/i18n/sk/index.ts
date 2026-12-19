@@ -137,8 +137,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Priečinok pre ukladanie",
           description:
-            "Určuje, kam sa uloží vlákno. Na pozadí: automatické spustenia (Dreamer, Autopilot, naplánované úlohy). Súkromné: váš priečinok. Zdieľané: tímový priestor. Inkognito: vlákno sa neuloží.",
-          placeholder: "background",
+            "Kam sa uloží vlákno. Hodnoty: cron (Na pozadí, predvolené) zbiera všetky automatické spustenia (Dreamer, Autopilot, naplánované úlohy). private je váš priečinok, shared tímový, public verejný a incognito nič neuloží.",
+          placeholder: "cron",
           options: {
             background: "Na pozadí",
             private: "Súkromné",

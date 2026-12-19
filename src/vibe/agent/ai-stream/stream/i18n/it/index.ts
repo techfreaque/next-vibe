@@ -137,8 +137,8 @@ export const translations: typeof enTranslations = {
         rootFolderId: {
           label: "Cartella di stoccaggio",
           description:
-            "Dove memorizzare il filo. Sfondo = tutte le piste automatizzate (Dreamer, Autopilota, attività programmate). Privato = la tua cartella. Condividi = squadra. Incognito = nessun deposito.",
-          placeholder: "background",
+            "Dove salvare la conversazione. Valori: cron (In background, predefinito) raccoglie tutte le esecuzioni automatiche (Dreamer, Autopilot, attività pianificate). private è la tua cartella, shared quella del team, public la cartella pubblica, incognito non salva nulla.",
+          placeholder: "cron",
           options: {
             background: "Sfondo",
             private: "Privato",

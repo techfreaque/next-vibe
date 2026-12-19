@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Mis à jour le",
       },
+      note: {
+        content: "Remarque",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Vérifiez que threadId est un UUID valide et qu'au moins un champ est renseigné",
         noActiveThread: "Aucun fil actif dans le contexte du flux",
         folderUnresolved: "Impossible de déterminer le dossier du fil",
-        nothingToChange:
-          "Indique un nouveau titre, un nouveau texte d'aperçu, ou les deux.",
         titleRequired:
           "Cette conversation n'a pas encore de titre. Indique un titre.",
       },
@@ -94,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "L'utilisateur a choisi ce titre. Gardez-le. Renommez seulement si l'utilisateur demande un nouveau titre, avec userRequested à true.",
       },
+    },
+    unchanged: {
+      kept: "Rien n'a changé : aucun nouveau titre ni texte d'aperçu n'a été envoyé. Le titre reste « {{title}} ».",
+      untitled:
+        "Rien n'a changé : aucun titre n'a été envoyé, et cette conversation n'en a pas encore.",
     },
     success: {
       title: "Fil renommé",

@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Actualizado en",
       },
+      note: {
+        content: "Nota",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Compruebe que threadId es un UUID válido y al menos un campo se proporciona",
         noActiveThread: "No hay hilo activo en el contexto de flujo",
         folderUnresolved: "No podría resolver la carpeta del hilo",
-        nothingToChange:
-          "Envía un título nuevo, un texto de vista previa nuevo o ambos.",
         titleRequired:
           "Esta conversación todavía no tiene título. Envía un título.",
       },
@@ -94,6 +95,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Este título lo eligió el usuario. Mantenlo. Cámbialo solo cuando el usuario pida un título nuevo, y entonces pon userRequested en true.",
       },
+    },
+    unchanged: {
+      kept: "No ha cambiado nada: no llegó ningún título ni texto de vista previa nuevo. El título sigue siendo «{{title}}».",
+      untitled:
+        "No ha cambiado nada: no llegó ningún título y esta conversación aún no tiene uno.",
     },
     success: {
       title: "Thread renombrado",

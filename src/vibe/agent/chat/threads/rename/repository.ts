@@ -46,12 +46,10 @@ export class ThreadRenameRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const { title, description, userRequested } = data;
-      if (title === undefined && description === undefined) {
-        return fail({
-          message: t("patch.errors.validation.nothingToChange"),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
-      }
+      // Nothing to change is a no-op, not a failure: the caller reads the
+      // current title back (prod 12-19 5VYJha7Y: models sent rename-thread
+      // with neither a title nor a preview text).
+      const nothingToChange = title === undefined && description === undefined;
 
       // The thread comes from the active conversation's stream context (AI
       // turns) or explicit caller input (CLI/MCP/web — the definition's
@@ -63,6 +61,20 @@ export class ThreadRenameRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
+      const unchanged = (
+        current: string | null | undefined,
+        preview: string | null = null,
+        updatedAt: Date = new Date(),
+      ): ResponseType<ThreadRenameResponseOutput> =>
+        success({
+          updatedThreadId: threadId,
+          updatedTitle: current ?? "",
+          updatedPreview: preview,
+          updatedAt,
+          note: current
+            ? t("patch.unchanged.kept", { title: current })
+            : t("patch.unchanged.untitled"),
+        });
 
       const rootFolderId = toolExecutionContext.rootFolderId;
 
@@ -80,6 +92,13 @@ export class ThreadRenameRepository {
       // entirely and emit the same `thread-updated` event so the sidebar's
       // onEvent handler updates its localStorage-backed list optimistically.
       if (rootFolderId === DefaultFolderId.INCOGNITO) {
+        if (nothingToChange) {
+          return unchanged(
+            threadId === toolExecutionContext.threadId
+              ? toolExecutionContext.incognitoThreadTitle
+              : undefined,
+          );
+        }
         const updatedTitle =
           title ??
           (threadId === toolExecutionContext.threadId
@@ -155,6 +174,9 @@ export class ThreadRenameRepository {
       }
 
       if (existingThread.rootFolderId === DefaultFolderId.INCOGNITO) {
+        if (nothingToChange) {
+          return unchanged(existingThread.title);
+        }
         const updatedTitle = title ?? existingThread.title;
         const now = new Date();
         recordIncognitoRename(
@@ -200,6 +222,13 @@ export class ThreadRenameRepository {
           message: t("patch.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+      }
+      if (nothingToChange) {
+        return unchanged(
+          existingThread.title,
+          existingThread.description,
+          existingThread.updatedAt,
+        );
       }
 
       // Title ownership: a UI/CLI/MCP rename is the user's own action; a model

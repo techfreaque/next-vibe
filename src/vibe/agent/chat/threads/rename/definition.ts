@@ -132,6 +132,12 @@ const { PATCH } = createEndpoint({
         schema: dateSchema,
       }),
 
+      note: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "patch.response.note.content" as const,
+        schema: z.string().optional(),
+      }),
+
       // === BUTTONS ===
       backButton: backButton(scopedTranslation, {
         label: "patch.backButton.label" as const,

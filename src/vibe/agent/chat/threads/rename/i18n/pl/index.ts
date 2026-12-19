@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Zaktualizowano",
       },
+      note: {
+        content: "Uwaga",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Sprawdź, czy ID wątku jest poprawnym UUID i czy podano co najmniej jedno pole",
         noActiveThread: "Brak aktywnego wątku w kontekście strumienia",
         folderUnresolved: "Nie udało się ustalić folderu wątku",
-        nothingToChange:
-          "Podaj nowy tytuł, nowy tekst podglądu albo jedno i drugie.",
         titleRequired: "Ta rozmowa nie ma jeszcze tytułu. Podaj tytuł.",
       },
       unauthorized: {
@@ -93,6 +94,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Ten tytuł wybrał użytkownik. Zostaw go. Zmień go tylko, gdy użytkownik poprosi o nowy tytuł, i ustaw wtedy userRequested na true.",
       },
+    },
+    unchanged: {
+      kept: "Nic się nie zmieniło: nie przyszedł nowy tytuł ani nowy tekst podglądu. Tytuł zostaje: „{{title}}”.",
+      untitled:
+        "Nic się nie zmieniło: nie przyszedł żaden tytuł, a ta rozmowa jeszcze go nie ma.",
     },
     success: {
       title: "Wątek przemianowany",

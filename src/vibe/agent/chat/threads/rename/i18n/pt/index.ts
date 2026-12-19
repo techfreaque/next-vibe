@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
       updatedAt: {
         content: "Atualizada em",
       },
+      note: {
+        content: "Observação",
+      },
     },
     errors: {
       validation: {
@@ -53,8 +56,6 @@ export const translations: typeof enTranslations = {
           "Confira se threadId é um UUID válido e se você preencheu pelo menos um campo",
         noActiveThread: "Nenhuma conversa ativa no contexto da transmissão",
         folderUnresolved: "Não foi possível identificar a pasta da conversa",
-        nothingToChange:
-          "Envie um novo título, um novo texto de pré-visualização ou os dois.",
         titleRequired: "Esta conversa ainda não tem título. Envie um título.",
       },
       unauthorized: {
@@ -93,6 +94,11 @@ export const translations: typeof enTranslations = {
         titleSetByUser:
           "Este título foi escolhido pelo usuário. Mantenha. Renomeie só quando o usuário pedir um título novo, e aí defina userRequested como true.",
       },
+    },
+    unchanged: {
+      kept: 'Nada mudou: não chegou nenhum título nem texto de pré-visualização novo. O título continua "{{title}}".',
+      untitled:
+        "Nada mudou: não chegou nenhum título, e esta conversa ainda não tem um.",
     },
     success: {
       title: "Conversa renomeada",

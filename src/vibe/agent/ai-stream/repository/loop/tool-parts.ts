@@ -496,6 +496,14 @@ async function logValidationFailure(
       // first parsed, final size, repair): separates a model that really
       // sent these arguments from a host that split or truncated them.
       wire: wire ? { ...wire } : null,
+      // Arguments that are not an object (prod 2026-12-19 -130bhSZC,
+      // uncensored-lm): their shape and text encoding, never the value.
+      ...(isPlainRecord(raw)
+        ? {}
+        : {
+            argumentsShape: describeToolArgShape(raw),
+            argumentsEncoding: describeExecuteToolInputEncoding(raw),
+          }),
     },
   };
   const { logger } = state.p;

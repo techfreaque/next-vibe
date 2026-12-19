@@ -114,6 +114,18 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     });
     expect(await prompt()).toBeNull();
 
+    // An update with nothing to change is a no-op that names the kept title.
+    const noop = await modelRename({});
+    expect(noop.success, JSON.stringify(noop)).toBe(true);
+    if (noop.success) {
+      expect(noop.data.updatedTitle).toBe("HHv2DIV build log");
+      expect(noop.data.note).toContain("Nothing changed");
+    }
+    expect(await stored(threadId)).toEqual({
+      title: "HHv2DIV build log",
+      titleSetByUser: true,
+    });
+
     // The model's next retitle is refused; a summary-only update still works.
     const refused = await modelRename({ title: "HHv2DIV V21: WDT fix" });
     expect(refused.success).toBe(false);
