@@ -2316,14 +2316,31 @@ export class TurnTiming {
           firstOutputThreshold,
           vendorFirstOutputMs,
         );
-        consider("held-output", heldOutputMs, step.index);
+        // Same split for the longest pause: the vendor's share is what the
+        // single request's wire showed; the rest is output we held. Prod
+        // 2026-12-19 Uptw-GH32ZPzfpbB: Uncensored LM streamed 819 events
+        // with at most 1.1 s between them, but its `<tool_calls>` text was
+        // held as a markup candidate, so the SDK saw a 23 s gap and the
+        // warning blamed uncensored-ai.
+        const wireGapMs = singleWire
+          ? (singleWire.longestGap?.ms ?? 0)
+          : undefined;
+        const vendorOutputGapMs =
+          outputGapMs !== undefined && wireGapMs !== undefined
+            ? Math.min(outputGapMs, wireGapMs)
+            : outputGapMs;
+        const heldGapMs =
+          outputGapMs !== undefined && vendorOutputGapMs !== undefined
+            ? outputGapMs - vendorOutputGapMs
+            : 0;
+        consider("held-output", Math.max(heldOutputMs, heldGapMs), step.index);
         consider(
           "provider-output-gap",
-          outputGapMs,
+          vendorOutputGapMs,
           step.index,
           undefined,
           SLOW_PHASE_MS,
-          outputGapMs,
+          vendorOutputGapMs,
         );
       }
     }

@@ -1624,6 +1624,8 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
     provider: "nano-gpt",
     sdkProviderMs: 81_136,
     firstByteMs: 4_400,
+    // The wire itself was quiet for the 28 s (vendor-side pause).
+    longestReadWaitMs: 27_997,
     chars: { text: 581, reasoning: 12_677, toolInput: 12_020 },
     completion: {
       finishReason: "tool-calls" as const,
@@ -1648,10 +1650,11 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
   );
   // The same gap with arguments streamed in small deltas is a real stall.
   const streamed = logWiredProviderStep({ ...zeqy, toolInputEvents: 120 });
+  // The wire's own 28 s read wait and the output gap are the same pause.
   expect(streamed.warn).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: nano-gpt",
     expect.objectContaining({
-      slowPhase: "provider-output-gap",
+      slowPhase: expect.stringMatching(/^provider-(?:output-gap|body-read)$/),
       upstreamMs: 27_997,
     }),
   );
@@ -2309,6 +2312,36 @@ it("names text we held back as our slow phase, not the vendor's first output", (
       reasoningTokens: 0,
       firstOutputMs: 34_765,
       longestOutputGapMs: 1_071,
+    },
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "held-output" }),
+  );
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: uncensored-ai",
+    expect.anything(),
+  );
+});
+
+it("keeps a held tool-markup pause off the vendor when its wire kept streaming (prod 12-19 Uptw-GH32ZPzfpbB)", () => {
+  // Uncensored LM streamed text from 3.7 s with at most ~1 s between wire
+  // events; its tool-call markup was held, so the SDK saw a 23 s gap.
+  const { warn } = logWiredProviderStep({
+    provider: "uncensored-ai",
+    model: ChatModelId.UNCENSORED_LM_V1_2,
+    sdkProviderMs: 34_400,
+    firstByteMs: 3_656,
+    firstWireKind: "text",
+    longestReadWaitMs: 1_078,
+    toolInputEvents: 0,
+    chars: { text: 634, reasoning: 0, toolInput: 622 },
+    completion: {
+      finishReason: "tool-calls",
+      outputTokens: 820,
+      reasoningTokens: 0,
+      firstOutputMs: 3_663,
+      longestOutputGapMs: 23_161,
     },
   });
   expect(warn).toHaveBeenCalledWith(
