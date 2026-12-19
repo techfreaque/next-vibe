@@ -240,6 +240,12 @@ export type MessageMetadata = {
   cacheWriteTokens?: number;
   timeToFirstToken?: number;
   turnTiming?: TurnTimingMetadata;
+  /** Live turn meter at settlement, the charge and the turn credit limit. */
+  turnMeter?: {
+    turnCreditsUsed: number;
+    turnCreditsCharged: number;
+    turnCreditLimit: number | null;
+  };
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;
   usageMeter?: UsageMeterMetadata;

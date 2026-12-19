@@ -66,6 +66,7 @@ import {
   TokenAccumulator,
   type TokenCounters,
 } from "./token-accumulator";
+import { settleTurnMeter, type TurnMeterMetadata } from "./turn-meter";
 import {
   formatTurnCredits,
   roundTurnCredits,
@@ -293,10 +294,15 @@ export function accruedModelCreditsForTask(state: StreamLoopState): number {
 function withTurnTiming(
   upstreamCost: UsageUpstreamCost | undefined,
   state: StreamLoopState,
+  turnMeter: TurnMeterMetadata,
 ): UsageUpstreamCost | undefined {
   const timing = state.p.timing;
-  return upstreamCost && timing
-    ? { ...upstreamCost, turnTiming: timing.ledgerSummary() }
+  return upstreamCost
+    ? {
+        ...upstreamCost,
+        ...(timing ? { turnTiming: timing.ledgerSummary() } : {}),
+        turnMeter,
+      }
     : upstreamCost;
 }
 
@@ -380,6 +386,22 @@ export async function billCompletedSteps(
   if (ctx.tokensBilled) {
     return null;
   }
+  const turnMeter = settleTurnMeter({
+    ctx,
+    modelConfig,
+    turnCreditLimit: state.p.turnCreditLimit,
+    logger,
+    model,
+    threadId: state.p.threadId,
+    settlement: "ended-early",
+    chargedModelCredits: creditCost + failoverCredits,
+    pricedRequests:
+      (wireCharge?.requestCount ?? ctx.tokenStepCount) + failoverCharges.length,
+    chargeRows: 1 + failoverCharges.length,
+    billingBasis: upstreamCost?.billingBasis ?? null,
+    wireReceipt: wireCharge !== null,
+    nativeMeter: Boolean(state.p.nativeMeter),
+  });
   ctx.tokensBilled = true;
   const deduct = (): Promise<void> =>
     ctx.dbWriter.deductAndEmitCredits({
@@ -393,7 +415,7 @@ export async function billCompletedSteps(
         (servedSplit && !metered
           ? TokenAccumulator.billableTokens(servedSplit.remainder)
           : tokens),
-      upstreamCost: withTurnTiming(upstreamCost, state),
+      upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
       apiProvider: modelConfig.apiProvider,
       turnBudget: {
         startingCredits: state.p.creditBalance,
@@ -438,6 +460,7 @@ export async function billCompletedSteps(
     await ctx.dbWriter.writeTokenMetadataOnly(messageId, {
       ...metadata,
       turnTiming: state.p.timing?.snapshot(),
+      turnMeter,
     });
     ctx.dbWriter.emitTokensUpdated({
       ...metadata,
@@ -847,6 +870,24 @@ export async function complete(
     failoverCredits > 0
       ? Math.round((modelCreditCost + failoverCredits) * 100) / 100
       : modelCreditCost;
+  // Before the empty-answer waiver: the meter prices the steps as served.
+  const turnMeter = settleTurnMeter({
+    ctx: state.p.ctx,
+    modelConfig,
+    turnCreditLimit: state.p.turnCreditLimit,
+    logger,
+    model,
+    threadId,
+    settlement: "completed-turn",
+    chargedModelCredits: fullCreditCost + routeFailoverCredits(routeCharges),
+    pricedRequests:
+      (wireCharge?.requestCount ?? state.p.ctx.tokenStepCount) +
+      routeCharges.length,
+    chargeRows: 1 + routeCharges.length,
+    billingBasis: upstreamCost?.billingBasis ?? null,
+    wireReceipt: wireCharge !== null,
+    nativeMeter: Boolean(state.p.nativeMeter),
+  });
   const completedAt = Date.now();
   const turnTotalDurationMs =
     state.p.ctx.requestStartTime !== null
@@ -1253,6 +1294,7 @@ export async function complete(
     // case for multi-step streams where content was flushed via throttled writes).
     await ctx.dbWriter.writeTokenMetadataOnly(messageIdForTokens, {
       turnTiming: state.p.timing?.snapshot(),
+      turnMeter,
       promptTokens: usage.inputTokens,
       completionTokens: usage.outputTokens,
       finishReason: finishReason ?? null,
@@ -1650,7 +1692,7 @@ export async function complete(
       cacheWriteTokens:
         servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
     },
-    upstreamCost: withTurnTiming(upstreamCost, state),
+    upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
     apiProvider: modelConfig.apiProvider,
     turnBudget: {
       startingCredits: state.p.creditBalance,

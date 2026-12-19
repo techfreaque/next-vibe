@@ -161,6 +161,13 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   cacheWriteTokens: tolerant(z.number()),
   timeToFirstToken: tolerant(z.number()),
   turnTiming: tolerant(turnTimingSchema),
+  turnMeter: tolerant(
+    z.object({
+      turnCreditsUsed: z.number(),
+      turnCreditsCharged: z.number(),
+      turnCreditLimit: z.number().nullable(),
+    }),
+  ),
   creditCost: tolerant(z.number()),
   usageChannel: tolerant(z.enum(CreditUsageChannel)),
   usageMeter: tolerant(usageMeterMetadataSchema),

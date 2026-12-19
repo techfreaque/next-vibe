@@ -702,6 +702,7 @@ export class MessageDbWriter {
       streamingTime?: number | null;
       creditCost?: number | null;
       turnTiming?: MessageMetadata["turnTiming"];
+      turnMeter?: MessageMetadata["turnMeter"];
     },
   ): Promise<void> {
     return this.engine.writeTokenMetadataOnly(

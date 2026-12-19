@@ -229,6 +229,7 @@ export class ThrottleEngine {
     timeToFirstToken?: number | null;
     streamingTime?: number | null;
     turnTiming?: MessageMetadata["turnTiming"];
+    turnMeter?: MessageMetadata["turnMeter"];
     creditCost?: number | null;
     reasoningSignature?: string;
     reasoningRedactedData?: string;
@@ -272,6 +273,9 @@ export class ThrottleEngine {
     if (tokens.turnTiming) {
       meta.turnTiming = tokens.turnTiming;
     }
+    if (tokens.turnMeter) {
+      meta.turnMeter = tokens.turnMeter;
+    }
     if (tokens.reasoningSignature) {
       meta.reasoningSignature = tokens.reasoningSignature;
     }
@@ -293,6 +297,7 @@ export class ThrottleEngine {
       timeToFirstToken?: number | null;
       streamingTime?: number | null;
       turnTiming?: MessageMetadata["turnTiming"];
+      turnMeter?: MessageMetadata["turnMeter"];
       creditCost?: number | null;
     },
   ): Promise<void> {

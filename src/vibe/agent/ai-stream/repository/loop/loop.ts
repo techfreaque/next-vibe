@@ -223,6 +223,7 @@ import {
   toolValidationIssues,
   TruncatedToolCalls,
 } from "./truncated-tool-calls";
+import { turnCreditsUsed } from "./turn-meter";
 
 /** A finished model call whose step the SDK has not reported yet. */
 export interface FinishedModelCall {
@@ -574,12 +575,7 @@ export class StreamLoop implements StreamLoopState {
   /** Credits this turn has spent so far: tools + compacting (deducted as
    *  they run) plus the model steps' charge (billed at turn end). */
   private turnCreditsUsed(): number {
-    const { ctx, modelConfig } = this.p;
-    return (
-      ctx.dbWriter.totalCreditsDeducted +
-      TokenAccumulator.spentCredits(ctx, modelConfig) -
-      ctx.turnCreditOffset
-    );
+    return turnCreditsUsed(this.p.ctx, this.p.modelConfig);
   }
 
   private async taskDispatchRefusal(

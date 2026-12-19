@@ -216,6 +216,15 @@ export interface UsageUpstreamCost {
    * Incognito turns store no message, so this is their only latency record.
    */
   turnTiming?: LedgerTurnTiming;
+  /**
+   * Chat turn debit: the live turn meter at settlement next to what the turn
+   * is charged, and the turn's credit limit (loop/turn-meter.ts).
+   */
+  turnMeter?: {
+    turnCreditsUsed: number;
+    turnCreditsCharged: number;
+    turnCreditLimit: number | null;
+  };
 }
 
 export interface UsageAttribution {
