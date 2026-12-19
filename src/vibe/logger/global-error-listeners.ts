@@ -4653,14 +4653,24 @@ const EXTENSION_FRAME =
  * it wraps. When the network drops one, the extension's own fork rejects
  * unhandled (prod 4cf6e1b9: top frame in the extension's `window.fetch`
  * wrapper, a second extension's wrapper below it, our request's own failure
- * reported separately as a transport failure). Returns the id of the extension
- * whose frame is on top, or null when the rejection is not that shape.
+ * reported separately as a transport failure). The same holds for an error
+ * the wrapper throws in its own code before our frames (prod
+ * _qtcuGosDBxvzFpM 12-19 18:40: a wallet extension's `verifyMessageData`
+ * structuredClone of our multipart FormData, DataCloneError, our request
+ * went on with no failure row). A request of ours that fails is always
+ * reported by callApi itself, so only the extension's fork is classified.
+ * Returns the id of the extension whose frame is on top, or null when the
+ * rejection is not that shape.
  */
 export function extensionWrappedFetchFailure(
   message: string,
   stack: string | null | undefined,
-): { extensionId: string; wrapperFrames: number } | null {
-  if (!NETWORK_FETCH_FAILURE.test(message.trim()) || !stack) {
+): {
+  extensionId: string;
+  wrapperFrames: number;
+  failure: "network" | "thrown-in-wrapper";
+} | null {
+  if (!stack) {
     return null;
   }
   const frames = stack
@@ -4668,12 +4678,25 @@ export function extensionWrappedFetchFailure(
     .map((line) => line.trim())
     .filter((line) => line.startsWith("at "));
   const top = frames[0] ? EXTENSION_FRAME.exec(frames[0]) : null;
-  const wrapperFrames = frames.filter(
-    (line) =>
-      line.startsWith("at window.fetch (") && EXTENSION_FRAME.test(line),
-  ).length;
-  return top?.[1] !== undefined && wrapperFrames > 0
-    ? { extensionId: top[1], wrapperFrames }
+  const isWrapper = (line: string): boolean =>
+    line.startsWith("at window.fetch (") && EXTENSION_FRAME.test(line);
+  const wrapperFrames = frames.filter(isWrapper).length;
+  if (top?.[1] === undefined || wrapperFrames === 0) {
+    return null;
+  }
+  if (NETWORK_FETCH_FAILURE.test(message.trim())) {
+    return { extensionId: top[1], wrapperFrames, failure: "network" };
+  }
+  // Thrown in the wrapper's own code: every frame up to the first wrapper
+  // frame is the extension's or a native one (`<anonymous>`).
+  const firstWrapper = frames.findIndex(isWrapper);
+  const ownCode = frames
+    .slice(0, firstWrapper)
+    .every(
+      (line) => EXTENSION_FRAME.test(line) || line.includes("(<anonymous>)"),
+    );
+  return ownCode
+    ? { extensionId: top[1], wrapperFrames, failure: "thrown-in-wrapper" }
     : null;
 }
 
@@ -4688,7 +4711,10 @@ function recordExtensionWrappedFetchFailure(
   }
   logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
     source: "unhandledrejection",
-    extensionFailureKind: "extension-wrapped-fetch-network-failure",
+    extensionFailureKind:
+      failure.failure === "network"
+        ? "extension-wrapped-fetch-network-failure"
+        : "extension-fetch-wrapper-threw",
     extensionId: failure.extensionId,
     extensionFetchWrapperFrames: failure.wrapperFrames,
   });

@@ -2042,12 +2042,43 @@ describe("extensionWrappedFetchFailure", () => {
     expect(extensionWrappedFetchFailure("Failed to fetch", stack)).toEqual({
       extensionId: "hoklmmgfnpapgjgcpechhaamimifchmp",
       wrapperFrames: 2,
+      failure: "network",
+    });
+  });
+  it("names an error the wrapper threw in its own code (prod _qtcuGosDBxvzFpM)", () => {
+    const thrown = [
+      "DataCloneError: Failed to execute 'structuredClone' on 'Window': FormData object could not be cloned.",
+      "    at Object.verifyMessageData (chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:6008)",
+      "    at Object.<anonymous> (chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:3380)",
+      "    at Generator.next (<anonymous>)",
+      "    at chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:3045",
+      "    at new Promise (<anonymous>)",
+      "    at N (chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:2865)",
+      "    at Object.sendMessage (chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:3243)",
+      "    at window.fetch (chrome-extension://bcakokeeafaehcajfkajcpbdkfnoahlh/provider.js:1:7084)",
+      "    at async N (https://unbottled.ai/_next/static/chunks/130824-94044b976faae863.js:1:38604)",
+    ].join("\n");
+    expect(
+      extensionWrappedFetchFailure(
+        "Failed to execute 'structuredClone' on 'Window': FormData object could not be cloned.",
+        thrown,
+      ),
+    ).toEqual({
+      extensionId: "bcakokeeafaehcajfkajcpbdkfnoahlh",
+      wrapperFrames: 1,
+      failure: "thrown-in-wrapper",
     });
   });
   it("leaves our own fetch failures and other errors alone", () => {
     const own = "TypeError: Failed to fetch\n    at B (https://unbottled.ai/_next/static/chunks/a.js:1:1)";
     expect(extensionWrappedFetchFailure("Failed to fetch", own)).toBeNull();
-    expect(extensionWrappedFetchFailure("Boom", stack)).toBeNull();
+    // An app frame above the wrapper: not the extension's own code.
+    const appAbove = [
+      "TypeError: Boom",
+      "    at x (https://unbottled.ai/_next/static/chunks/a.js:1:1)",
+      "    at window.fetch (chrome-extension://hoklmmgfnpapgjgcpechhaamimifchmp/a.js:1:1)",
+    ].join("\n");
+    expect(extensionWrappedFetchFailure("Boom", appAbove)).toBeNull();
     expect(extensionWrappedFetchFailure("Failed to fetch", null)).toBeNull();
   });
 });
