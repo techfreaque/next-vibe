@@ -14,7 +14,7 @@ import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { WidgetData } from "../../core/utils/json";
 import { createUrlNavigationRestore } from "../_shared/url-navigation-restore";
-import { resolveEndpoint } from "./resolve-endpoint";
+import { resolveEndpoint, withRecordPrefill } from "./resolve-endpoint";
 import type { UseNavigationStackReturn } from "./use-navigation-stack";
 
 // ── Serialization ─────────────────────────────────────────────────────────────
@@ -272,7 +272,7 @@ async function reconstructEntry(
     }
   }
 
-  return {
+  return withRecordPrefill({
     endpoint,
     params: {
       urlPathParams:
@@ -283,7 +283,7 @@ async function reconstructEntry(
           : undefined,
     },
     timestamp: Date.now(),
-  };
+  });
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────

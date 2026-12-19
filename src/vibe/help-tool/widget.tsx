@@ -160,7 +160,10 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "../unified-ui/_shared/use-widget-context";
-import { resolveEndpoint } from "../unified-ui/hooks/resolve-endpoint";
+import {
+  resolveEndpoint,
+  withRecordPrefill,
+} from "../unified-ui/hooks/resolve-endpoint";
 import { apiClient } from "../unified-ui/hooks/store";
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import type { NavigationOptions } from "../unified-ui/hooks/use-navigation-stack";
@@ -714,16 +717,24 @@ export function HelpToolsWidget(): JSX.Element {
       (!boundCompanyId ||
         workspaceCompanies?.some(({ id }) => id === boundCompanyId))
     ) {
-      setSelectedAdminEndpoint(endpointDef, params);
       if (
         endpointDef.method !== Methods.GET &&
         Object.keys(params).length > 0
       ) {
-        urlNavStackRef.current?._seedStack({
+        // A record edit link gets the record's GET prefill, as the in-app
+        // Edit action does; without it the form opened on its defaults.
+        const seeded = await withRecordPrefill({
           endpoint: endpointDef,
           params: splitToolInputs(endpointDef, params),
           timestamp: Date.now(),
         });
+        if (revision !== selectionRevision.current) {
+          return;
+        }
+        setSelectedAdminEndpoint(endpointDef, params);
+        urlNavStackRef.current?._seedStack(seeded);
+      } else {
+        setSelectedAdminEndpoint(endpointDef, params);
       }
     } else {
       setSelectedAdminEndpoint(null);

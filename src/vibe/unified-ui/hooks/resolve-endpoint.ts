@@ -1,6 +1,10 @@
 "use client";
 
-import { PATH_SEPARATOR } from "../../core/core-utils/path";
+import {
+  PATH_SEPARATOR,
+  pathSegmentsToToolName,
+} from "../../core/core-utils/path";
+import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
 
@@ -48,4 +52,34 @@ export async function resolveEndpoint(
   }
 
   return null;
+}
+
+/**
+ * An edit form (PATCH on a record path such as `favorites/[id]`) shows the
+ * record only when its stack entry carries the GET of the same path
+ * (`prefillFromGet`): in-app "Edit" actions push it that way. An entry rebuilt
+ * from a URL (deep link, reload, back/forward) only knows endpoint + params,
+ * so it rendered the form's defaults instead of the saved record. Every
+ * URL-restored entry goes through here to get the same GET prefill back.
+ */
+export async function withRecordPrefill(
+  entry: NavigationStackEntry,
+): Promise<NavigationStackEntry> {
+  const { endpoint } = entry;
+  if (
+    endpoint.method !== Methods.PATCH ||
+    entry.getEndpoint ||
+    !entry.params.urlPathParams ||
+    !endpoint.path.some((segment) => segment.startsWith("["))
+  ) {
+    return entry;
+  }
+  const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+  const recordGet = await getEndpoint(
+    pathSegmentsToToolName(endpoint.path, Methods.GET),
+  ).catch((): null => null);
+  if (recordGet?.method !== Methods.GET) {
+    return entry;
+  }
+  return { ...entry, prefillFromGet: true, getEndpoint: recordGet };
 }

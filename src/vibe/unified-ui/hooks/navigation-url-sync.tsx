@@ -48,7 +48,7 @@ import {
   NAV_VIEW_PARAM,
 } from "./navigation-url-state";
 import { preloadEndpointWidget } from "./preload-endpoint-widget";
-import { resolveEndpoint } from "./resolve-endpoint";
+import { resolveEndpoint, withRecordPrefill } from "./resolve-endpoint";
 import type {
   NavigationHistorySyncRef,
   NavigationStackStore,
@@ -280,11 +280,14 @@ export function NavigationUrlSync({
           endpoint,
           search,
         );
-        const entry: NavigationStackEntry = {
+        const entry = await withRecordPrefill({
           endpoint,
           params: { urlPathParams, data },
           timestamp: Date.now(),
-        };
+        });
+        if (revision !== restoreRevision.current) {
+          return;
+        }
         setStack([entry]);
         const current = readNavState();
         const id = current?.id ?? nextEntryId();
