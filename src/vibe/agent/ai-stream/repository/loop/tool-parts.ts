@@ -1677,7 +1677,18 @@ async function discoveredToolInputError(
 ): Promise<ErrorResponseType | null> {
   const { modelTargetIssues } =
     await import("next-vibe/platforms/ai/tools-loader");
-  const issues = await modelTargetIssues(toolName, input, state.p.user);
+  const issues = await modelTargetIssues(
+    toolName,
+    input,
+    state.p.user,
+    "model",
+    {
+      user: state.p.user,
+      locale: state.p.locale,
+      platform: Platform.AI,
+      toolExecutionContext: state.p.toolExecutionContext,
+    },
+  );
   if (invalidCallbackMode) {
     issues.push(
       `callbackMode: expected ${Object.values(CallbackMode).join("|")}`,

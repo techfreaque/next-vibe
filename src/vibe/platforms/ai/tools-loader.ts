@@ -56,6 +56,7 @@ import {
 } from "../../core/i18n/core/config";
 import { permissionsRegistry } from "../../core/permissions/registry";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
+import type { ServerDefaultContext } from "../../core/route/server-default";
 import { type WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import {
@@ -265,6 +266,13 @@ export function createToolFromEndpoint(
       targetName,
       input,
       context.user,
+      "model",
+      {
+        user: context.user,
+        locale: context.locale,
+        platform: Platform.AI,
+        toolExecutionContext: context.toolExecutionContext,
+      },
     )) {
       ctx.addIssue({ code: "custom", path: ["input"], message });
     }
@@ -862,11 +870,55 @@ export async function modelTargetFieldEvidence(
 }
 
 /** Validate the model's own target fields before confirmation, dispatch or caller defaults. */
+/**
+ * Hidden AI fields the model sent with exactly the value the server fills in
+ * from trusted context (glm-5.3 sent rename-thread { threadId, title } with
+ * the current thread's id, prod zijjnLxH): the value changes nothing, so it
+ * is not an unknown field. Any other value stays and is refused, because the
+ * route would act on it (handler.ts fills serverDefault only when absent).
+ */
+async function withoutTrustedHiddenFields(
+  endpoint: CreateApiEndpointAny,
+  offeredFields: readonly string[],
+  input: WidgetData,
+  trusted: ServerDefaultContext,
+): Promise<WidgetData> {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return input;
+  }
+  const defaults = collectServerDefaults(
+    endpoint.fields,
+    filterUserPermissionRoles(trusted.user.roles),
+    Platform.AI,
+  );
+  const redundant = new Set<string>();
+  for (const [key, resolver] of Object.entries(defaults)) {
+    if (!Object.hasOwn(input, key) || offeredFields.includes(key)) {
+      continue;
+    }
+    const resolved = await resolver(trusted);
+    if (resolved !== undefined && resolved === input[key]) {
+      redundant.add(key);
+    }
+  }
+  return redundant.size === 0
+    ? input
+    : Object.fromEntries(
+        Object.entries(input).filter(([key]) => !redundant.has(key)),
+      );
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
   user: JwtPayloadType,
   source: "model" | "remote-dispatch" = "model",
+  trusted?: ServerDefaultContext,
 ): Promise<string[]> {
   const endpoint = await getAccessibleModelTarget(toolName, user);
   if (!endpoint) {
@@ -876,7 +928,14 @@ export async function modelTargetIssues(
     endpoint,
     filterUserPermissionRoles(user.roles),
   );
-  let modelInput = input;
+  let modelInput = trusted
+    ? await withoutTrustedHiddenFields(
+        endpoint,
+        Object.keys(schema.shape),
+        input,
+        trusted,
+      )
+    : input;
   if (
     source === "remote-dispatch" &&
     input &&

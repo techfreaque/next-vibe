@@ -23,6 +23,7 @@ import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
+import { Platform } from "../platforms";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
@@ -111,6 +112,42 @@ describe("model tool arguments", () => {
       await modelTargetIssues(AGENT_VIEW_IMAGE_ALIAS, { url: stored }, user),
     ).toEqual([]);
   });
+  it("accepts a hidden field the model sent with the server's own value (prod zijjnLxH)", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const toolExecutionContext = rootlessToolExecutionContext();
+    const current = crypto.randomUUID();
+    toolExecutionContext.threadId = current;
+    const trusted = {
+      user,
+      locale: defaultLocale,
+      platform: Platform.AI,
+      toolExecutionContext,
+    };
+    expect(
+      await modelTargetIssues(
+        THREAD_RENAME_ALIAS,
+        { title: "Plans", threadId: current },
+        user,
+        "model",
+        trusted,
+      ),
+    ).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        THREAD_RENAME_ALIAS,
+        { title: "Plans", threadId: crypto.randomUUID() },
+        user,
+        "model",
+        trusted,
+      ),
+    ).toEqual([expect.stringContaining("Unknown key 'threadId'")]);
+  });
+
   it("tells a guest to omit a callback mode the tool schema never offered", () => {
     const guestDispatch = dispatch.omit({ callbackMode: true });
     const guestArguments = rawToolArgumentSchema(
