@@ -128,6 +128,10 @@ export const translations: typeof enTranslations = {
         title: "Nessun destinatario accettato per {{recipient}}",
         defaultReason: "Nessun destinatario accettato",
       },
+      paced: {
+        title:
+          "Gli invii a {{group}} sono distanziati, il prossimo slot tra {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Limite di velocità oraria colpito su {{accountName}}: {{current}} / {{limit}} inviato, {{remainingCapacity}} sinistra",

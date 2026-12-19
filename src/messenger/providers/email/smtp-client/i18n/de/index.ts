@@ -131,6 +131,10 @@ export const translations: typeof enTranslations = {
         title: "Kein Empfänger akzeptiert für {{recipient}}",
         defaultReason: "Keine Empfänger akzeptiert",
       },
+      paced: {
+        title:
+          "Versand an {{group}} wird gedrosselt, nächster Versand in {{seconds}} s möglich",
+      },
       rate_limit: {
         title:
           "Stundenlimit von {{accountName}} erreicht: {{current}}/{{limit}} versendet, {{remainingCapacity}} verbleibend",

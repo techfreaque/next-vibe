@@ -123,6 +123,10 @@ export const translations = {
         title: "No recipients accepted for {{recipient}}",
         defaultReason: "No recipients accepted",
       },
+      paced: {
+        title:
+          "Sending to {{group}} is paced, the next slot opens in {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Hourly rate limit hit on {{accountName}}: {{current}}/{{limit}} sent, {{remainingCapacity}} left",

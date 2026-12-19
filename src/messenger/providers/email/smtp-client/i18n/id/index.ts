@@ -128,6 +128,10 @@ export const translations: typeof enTranslations = {
         title: "Server menolak semua alamat penerima untuk {{recipient}}",
         defaultReason: "Server menolak semua alamat penerima",
       },
+      paced: {
+        title:
+          "Pengiriman ke {{group}} diatur jaraknya, slot berikutnya dalam {{seconds}} dtk",
+      },
       rate_limit: {
         title:
           "{{accountName}} mencapai batas pengiriman per jam: {{current}}/{{limit}} terkirim, tersisa {{remainingCapacity}}",

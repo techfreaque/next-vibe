@@ -229,6 +229,9 @@ export const OperationalOutcome = {
     "Lifecycle mail bounced at the recipient's mailbox",
   // A signup step whose time had passed (the next step's due time came)
   // was skipped, so the account gets the step that fits its age now.
+  // The destination group's next send slot was too far away (send-pace.ts):
+  // nothing was sent and the caller keeps the mail for its next run.
+  MAIL_SEND_PACED: "Mail held back by the destination group's send pace",
   LIFECYCLE_STALE_STEPS_SKIPPED:
     "Lifecycle skipped signup steps that were no longer timely",
   SIGNUP_PENDING_UNAVAILABLE:

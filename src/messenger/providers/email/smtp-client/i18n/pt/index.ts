@@ -129,6 +129,10 @@ export const translations: typeof enTranslations = {
         title: "Nenhum destinatário aceito para {{recipient}}",
         defaultReason: "Nenhum destinatário aceito",
       },
+      paced: {
+        title:
+          "Os envios para {{group}} são espaçados, o próximo horário abre em {{seconds}} s",
+      },
       rate_limit: {
         title:
           "{{accountName}} atingiu o limite por hora: {{current}}/{{limit}} envios, {{remainingCapacity}} restantes",

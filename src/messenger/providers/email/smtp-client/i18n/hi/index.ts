@@ -123,6 +123,10 @@ export const translations: typeof enTranslations = {
         title: "{{recipient}} के लिए कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
         defaultReason: "कोई प्राप्तकर्ता स्वीकार नहीं हुआ",
       },
+      paced: {
+        title:
+          "{{group}} पर भेजना धीमा रखा गया है, अगला स्लॉट {{seconds}} s में खुलेगा",
+      },
       rate_limit: {
         title:
           "{{accountName}} पर घंटे की रेट लिमिट पूरी हुई: {{current}}/{{limit}} भेजे, {{remainingCapacity}} बाक़ी",

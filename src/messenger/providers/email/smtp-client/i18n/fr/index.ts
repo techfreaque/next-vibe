@@ -130,6 +130,10 @@ export const translations: typeof enTranslations = {
         title: "Aucun destinataire accepté pour {{recipient}}",
         defaultReason: "Aucun destinataire accepté",
       },
+      paced: {
+        title:
+          "Les envois vers {{group}} sont espacés, prochain créneau dans {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Limite horaire atteinte sur {{accountName}} : {{current}}/{{limit}} envoyés, {{remainingCapacity}} restants",

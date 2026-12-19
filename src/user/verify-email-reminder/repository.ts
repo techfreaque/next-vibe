@@ -37,6 +37,9 @@ import type {
 import type { UserVerifyEmailReminderT } from "./i18n";
 import { HOUR_MS, RECENT_MAIL_GUARD_HOURS, reminderWindow } from "./window";
 
+/** Under the task's 5 min timeout with one paced send still in flight. */
+const RUN_BUDGET_MS = 3 * 60_000;
+
 export class VerifyEmailReminderRepository {
   static async sendDueReminders(
     data: VerifyEmailReminderPostRequestOutput,
@@ -128,7 +131,17 @@ export class VerifyEmailReminderRepository {
       let skipped = 0;
       let failed = 0;
 
+      // Mail leaves at each destination group's pace (smtp-client
+      // send-pace.ts: 5 a minute to Microsoft consumer addresses), so a big
+      // batch can outlast the task timeout. Stop starting sends after the
+      // run budget; the rest stays due for the next hourly run.
+      const stopAt = Date.now() + RUN_BUDGET_MS;
+      let deferred = 0;
       for (const user of due) {
+        if (Date.now() >= stopAt) {
+          deferred++;
+          continue;
+        }
         if (recentlyMailed.has(user.email.toLowerCase())) {
           skipped++;
           continue;
@@ -172,6 +185,7 @@ export class VerifyEmailReminderRepository {
         sent,
         skipped,
         failed,
+        deferred,
         dryRun: data.dryRun,
       });
       return success({ candidates: due.length, sent, skipped, failed });

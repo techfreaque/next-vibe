@@ -129,6 +129,10 @@ export const translations: typeof enTranslations = {
         title: "Nie zaakceptowano odbiorcy {{recipient}}",
         defaultReason: "Brak zaakceptowanych odbiorców",
       },
+      paced: {
+        title:
+          "Wysyłka do {{group}} idzie w odstępach, następne okno za {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Limit godzinowy konta {{accountName}} wyczerpany: wysłano {{current}}/{{limit}}, pozostało {{remainingCapacity}}",

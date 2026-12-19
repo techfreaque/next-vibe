@@ -27,6 +27,7 @@ import type {
   EmailCampaignStageValue,
   EmailJourneyVariantValue,
 } from "next-vibe/identity/lead/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { SendMailOptions, Transporter } from "nodemailer";
 import { createTransport } from "nodemailer";
@@ -55,6 +56,7 @@ import { SMTP_ERROR_MESSAGES } from "./constants";
 import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
 import { resolvePlainText } from "./plain-text";
+import { awaitSendSlot } from "./send-pace";
 
 export interface SmtpSelectionCriteria {
   campaignType: typeof CampaignTypeValue;
@@ -217,6 +219,25 @@ export class SmtpRepository {
       logger.info("Sending email via SMTP service", {
         userId: user.id,
       });
+
+      // Every mail waits for its destination group's slot (send-pace.ts), so
+      // a mass due event can never burst one provider again.
+      if (!isMailSinkActive()) {
+        const pace = await awaitSendSlot(data.to);
+        if (!pace.allowed) {
+          logger.info(OperationalOutcome.MAIL_SEND_PACED, {
+            group: pace.group.key,
+            retryAfterSeconds: Math.ceil(pace.retryAfterMs / 1_000),
+          });
+          return fail({
+            message: t("sending.errors.paced.title", {
+              group: pace.group.key,
+              seconds: String(Math.ceil(pace.retryAfterMs / 1_000)),
+            }),
+            errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+          });
+        }
+      }
 
       if (data.accountOverride) {
         return await SmtpRepository.sendWithAccountOverride(

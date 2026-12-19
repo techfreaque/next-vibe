@@ -128,6 +128,10 @@ export const translations: typeof enTranslations = {
         title: "No se aceptan receptores para {{recipient}}",
         defaultReason: "No se aceptan receptores",
       },
+      paced: {
+        title:
+          "Los envíos a {{group}} van espaciados, el próximo hueco llega en {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Límite de tarifa hora en {{accountName}} : {{current}} / {{limit}} enviado, {{remainingCapacity}} izquierdo",

@@ -131,6 +131,10 @@ export const translations: typeof enTranslations = {
         title: "Server neprijal žiadnu z adries príjemcov pre {{recipient}}",
         defaultReason: "Server neprijal žiadnu adresu príjemcu",
       },
+      paced: {
+        title:
+          "Odosielanie na {{group}} ide v odstupoch, ďalší slot o {{seconds}} s",
+      },
       rate_limit: {
         title:
           "Účet {{accountName}} dosiahol hodinový limit. Odoslané: {{current}} z {{limit}}. Zostáva: {{remainingCapacity}}.",
