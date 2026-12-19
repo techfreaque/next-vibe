@@ -184,6 +184,13 @@ describe("Cortex download link opened by hand for a missing file", () => {
     expect(
       isDirectDownloadNavigation(navigation({ "sec-fetch-user": null })),
     ).toBe(false);
+    // A WebView that loads a tapped chat link itself: same-origin, no
+    // referer, no user activation (prod 9dvMLuD3ElzgPax2 2026-12-19 18:42).
+    expect(
+      isDirectDownloadNavigation(
+        navigation({ "sec-fetch-site": "same-origin", "sec-fetch-user": null }),
+      ),
+    ).toBe(true);
     expect(
       isDirectDownloadNavigation(navigation({ "sec-fetch-dest": "iframe" })),
     ).toBe(false);

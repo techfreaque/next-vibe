@@ -51,12 +51,20 @@ export function isDirectDownloadNavigation(request: Request): boolean {
       isChatThreadPage(referer)
     );
   }
+  if (request.headers.get("sec-fetch-dest") !== "document") {
+    return false;
+  }
+  // Same-origin without a referer is a noreferrer chat link however it was
+  // opened. An Android WebView that loads a tapped link itself carries no
+  // user activation, so no Sec-Fetch-User (prod 9dvMLuD3ElzgPax2 2026-12-19
+  // 18:42: in-app browser, navigate + same-origin + document, no referer,
+  // got the raw JSON 404).
+  if (fetchSite === "same-origin") {
+    return true;
+  }
   return (
-    request.headers.get("sec-fetch-dest") === "document" &&
     request.headers.get("sec-fetch-user") === "?1" &&
-    (fetchSite === "none" ||
-      fetchSite === "cross-site" ||
-      fetchSite === "same-origin")
+    (fetchSite === "none" || fetchSite === "cross-site")
   );
 }
 
