@@ -316,6 +316,8 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
     requestTypeField: "request" | "omitted";
     /** Scrappey exit country the request lane asked for (ccTLD host). */
     proxyCountry?: string;
+    /** The attempt asked for Scrappey's premium proxy pool. */
+    premiumProxy?: true;
     supplierRedirected?: boolean;
     supplierRequestId?: string;
     supplierEdgeRay?: string;
@@ -1980,6 +1982,53 @@ class FetchUrlService {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
       return { ...first.result, scraperAttempts: ordered() };
     }
+    // The supplier says the default pool could not pass the site's anti-bot
+    // challenge in request mode. Its premium pool can, in about 2 s (prod
+    // 01WZYSiY_a6BbeGc 2026-12-19 09:38 www.patreon.com: request lane
+    // CODE-0004, browser lane silent to its 50 s deadline, our own fetch got
+    // a 403; the same request with premiumProxy answered the verified page).
+    // It races the browser lane; whichever answers first wins. Cost: a
+    // request-mode call bills 0.1 Scrappey balance with or without the
+    // premium pool (balance delta of 4 live calls 2026-12-19: 0.4), a
+    // browser call 1.0, failed calls nothing; the fixed fetch price
+    // (FEATURE_COSTS.FETCH_URL_CONTENT) is set from the browser price.
+    const premiumCancel = new AbortController();
+    const premiumRun =
+      first.lane === "request" && this.isUnsolvedRequestChallenge(first.result)
+        ? this.timedScrappeyAttempt(
+            url,
+            "request",
+            fetchImpl,
+            allowTargetErrorHtml,
+            requestAttempts,
+            kept,
+            premiumCancel.signal,
+            Math.round(performance.now() - startedAt),
+            true,
+          )
+        : undefined;
+    if (premiumRun) {
+      const next = await Promise.race([
+        browserRun.then(() => "browser" as const),
+        premiumRun.then(() => "premium" as const),
+      ]);
+      const premium = next === "premium" ? await premiumRun : undefined;
+      if (premium && this.premiumAnswered(premium)) {
+        browserCancel.abort();
+        return { ...premium, scraperAttempts: ordered() };
+      }
+      if (next === "browser") {
+        const browser = await browserRun;
+        if (browser.ok || browser.blockedByPolicy) {
+          premiumCancel.abort();
+          return { ...browser, scraperAttempts: ordered() };
+        }
+        const late = await premiumRun;
+        if (this.premiumAnswered(late)) {
+          return { ...late, scraperAttempts: ordered() };
+        }
+      }
+    }
     // The request lane failed at the supplier while the browser still runs.
     // Our own plain fetch reads the same unrendered page the request lane
     // would have, so it stands in for it now instead of after the browser
@@ -2066,6 +2115,31 @@ class FetchUrlService {
     };
   }
 
+  /** The premium attempt got the page, a policy block, or the site's own
+   * verified status (past the challenge, that status is the site's answer). */
+  private premiumAnswered(result: FetchResult<ScrappeyResponse>): boolean {
+    return (
+      result.ok ||
+      result.blockedByPolicy === true ||
+      (result.solutionVerified === true &&
+        result.failureStage === "target-status" &&
+        result.targetStatusCode !== undefined)
+    );
+  }
+
+  /** A request-lane failure where the supplier could not pass the site's
+   * anti-bot challenge (CODE-0004) and verified no site status. */
+  private isUnsolvedRequestChallenge(
+    result: FetchResult<ScrappeyResponse>,
+  ): boolean {
+    return (
+      !result.ok &&
+      result.blockedByPolicy !== true &&
+      result.solutionVerified !== true &&
+      result.supplierError?.reportsUnsolvedChallenge === true
+    );
+  }
+
   /**
    * A hedged request-lane failure the direct lane may stand in for: the
    * supplier failed without verifying a site status (same rule as the
@@ -2099,6 +2173,7 @@ class FetchUrlService {
     kept: KeptStatuslessPage,
     cancel?: AbortSignal,
     hedgeStartedAtMs?: number,
+    premiumProxy = false,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const deadlineMs =
       mode === "browser"
@@ -2189,6 +2264,7 @@ class FetchUrlService {
         allowTargetErrorHtml,
         extendForBodyRead,
         deadline,
+        premiumProxy,
       );
     } finally {
       this.activeScrappeyAttempts--;
@@ -2231,6 +2307,7 @@ class FetchUrlService {
             command: SCRAPPEY_REQUEST_COMMAND,
             requestTypeField: mode === "request" ? "request" : "omitted",
             proxyCountry: this.requestLaneProxyCountry(url, mode),
+            ...(premiumProxy && { premiumProxy }),
             supplierRedirected: result.supplierRedirected,
             ...(result.supplierRequestId && {
               supplierRequestId: result.supplierRequestId,
@@ -2309,6 +2386,9 @@ class FetchUrlService {
      * read was cut and the charge kept no receipt.
      */
     bodySignal: AbortSignal = signal,
+    /** Scrappey's premium proxy pool: passes anti-bot challenges the default
+     * pool cannot (see hedgedScrappeyAttempts). */
+    premiumProxy = false,
   ): Promise<ScrappeyAttemptResult> {
     const apiUrl = new URL(SCRAPPEY_API_URL);
     apiUrl.searchParams.set("key", agentEnv.SCRAPPEY_API_KEY ?? "");
@@ -2340,6 +2420,7 @@ class FetchUrlService {
           // "browser" is Scrappey's default; only the fallback names a mode.
           ...(mode === "request" ? { requestType: "request" } : {}),
           ...(proxyCountry ? { proxyCountry } : {}),
+          ...(premiumProxy ? { premiumProxy: true } : {}),
         }),
         signal: transport.signal,
         redirect: "error",

@@ -3659,6 +3659,71 @@ function withShortHedge(): () => void {
 }
 
 describe("Quiet browser hedge", () => {
+  it("retries an unsolved request-mode challenge on the premium proxy pool while the browser is quiet (prod 01WZYSiY_a6BbeGc)", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const url = `https://premium-${crypto.randomUUID()}.test/posts/1`;
+    const bodies: string[] = [];
+    const browserCancelled: boolean[] = [];
+    const fixture: typeof fetch = Object.assign(
+      (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const target = new URL(String(input));
+        if (target.hostname !== "publisher.scrappey.com") {
+          return Promise.resolve(new Response("Forbidden", { status: 403 }));
+        }
+        const body = String(init?.body);
+        bodies.push(body);
+        if (!body.includes('"requestType":"request"')) {
+          init?.signal?.addEventListener("abort", () =>
+            browserCancelled.push(true),
+          );
+          return hanging(init?.signal);
+        }
+        return Promise.resolve(
+          body.includes('"premiumProxy":true')
+            ? Response.json({
+                data: "success",
+                solution: {
+                  currentUrl: url,
+                  response: "<main>Creator post behind the challenge</main>",
+                  statusCode: 200,
+                  verified: true,
+                },
+              })
+            : Response.json(
+                {
+                  data: "error",
+                  error:
+                    "Cloudflare was not solved on requestType request, cookies invalid, solve again: CODE-0004",
+                  solution: { verified: false },
+                },
+                { status: 500 },
+              ),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      const result = await service.fetchUrl(url, fixture);
+      expect(result).toMatchObject({ ok: true });
+      expect(bodies).toHaveLength(3);
+      expect(bodies[1]).not.toContain("premiumProxy");
+      expect(bodies[2]).toContain('"premiumProxy":true');
+      expect(result.scraperAttempts?.map((attempt) => attempt.ok)).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      // The premium answer ends the quiet browser lane.
+      expect(browserCancelled).toEqual([true]);
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("reuses a verified request winner after its cached page expires", async () => {
     const restore = withShortHedge();
     const storage = getStorageAdapter();
@@ -3758,9 +3823,15 @@ describe("Quiet browser hedge", () => {
               supplierError: { reportsUnsolvedChallenge: true },
             },
           },
+          // The premium-pool retry of the unsolved challenge, also refused.
+          {
+            mode: "request",
+            ok: false,
+            providerStepEvidence: { premiumProxy: true },
+          },
         ],
       });
-      expect(seen).toEqual(["browser", "request"]);
+      expect(seen).toEqual(["browser", "request", "request"]);
 
       // The host's next page skips the request call, even at the hedge mark.
       const toolCallId = `call-${crypto.randomUUID()}`;
@@ -3772,7 +3843,7 @@ describe("Quiet browser hedge", () => {
         { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
       expect(second.success).toBe(true);
-      expect(seen).toEqual(["browser", "request", "browser"]);
+      expect(seen).toEqual(["browser", "request", "request", "browser"]);
       const lanes = takeFetchUrlTurnTiming(toolCallId);
       expect(lanes).toMatchObject({
         winningLane: "browser",
@@ -4066,10 +4137,16 @@ describe("Quiet browser hedge", () => {
         scraperAttempts: [
           { mode: "browser", ok: false, cancelledByHedge: true },
           { mode: "request", ok: false, failureStage: "proxy-status" },
+          {
+            mode: "request",
+            ok: false,
+            failureStage: "proxy-status",
+            providerStepEvidence: { premiumProxy: true },
+          },
         ],
       });
       expect(result.ok && result.data.content).toContain("Forum thread body");
-      expect(seen).toEqual(["browser", "request"]);
+      expect(seen).toEqual(["browser", "request", "request"]);
       expect(directPaths).toEqual(["/robots.txt", "/thread/1"]);
       await browserAborted.promise;
     } finally {
