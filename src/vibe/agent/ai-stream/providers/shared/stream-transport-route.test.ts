@@ -5,6 +5,7 @@
  */
 
 import { expect, it } from "bun:test";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/openuncensored";
 import { ApiProvider } from "../../../models/models";
@@ -13,6 +14,10 @@ import {
   ledgerTurnTimingSchema,
   turnTimingSchema,
 } from "../../repository/core/turn-timing-schema";
+import {
+  gatedFetch,
+  ProviderConcurrencyGate,
+} from "./provider-concurrency-gate";
 import { reportWireOutput, waitForProviderStream } from "./stream-transport";
 
 const encoder = new TextEncoder();
@@ -123,4 +128,34 @@ it("reads older stored timing without the route fields and drops a malformed one
   const parsed = turnTimingSchema.safeParse(stored);
   expect(parsed.success).toBe(true);
   expect(parsed.data?.steps[0]?.attempts[1]).toEqual({ sentAtMs: 400, apiProvider: undefined });
+});
+
+it("sees wire output the stream processor reports on a concurrency-gated body", async () => {
+  // Prod 2026-12-19 4P9fw0YCjAbCr5SP: uncensored.ai requests go through the
+  // provider gate, whose body wrapper hid every text frame from the timing.
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const timed = waitForProviderStream(
+    replay("ua-req-1", 200),
+    timing,
+    ApiProvider.UNCENSORED_AI,
+  );
+  const sendGated = gatedFetch(
+    timed,
+    new ProviderConcurrencyGate({ provider: "fixture", maxQueued: 1 }),
+    async () => false,
+    createEndpointLogger(false, "en-GLOBAL"),
+  );
+  const gated = Object.assign(
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+      sendGated(input, init, "uncensored-lm"),
+    { preconnect: fetch.preconnect },
+  );
+  await send(gated, "https://uncensored.fixture/v1/chat/completions", "uncensored-lm", true);
+  expect(timing.snapshot().steps[0]?.attempts).toEqual([
+    expect.objectContaining({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      firstOutputAtMs: expect.any(Number),
+    }),
+  ]);
 });

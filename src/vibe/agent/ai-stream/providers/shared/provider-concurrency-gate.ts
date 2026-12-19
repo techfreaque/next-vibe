@@ -28,6 +28,8 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { forwardWireObserver } from "./stream-transport";
+
 export interface ProviderConcurrencyGateOptions {
   /** Provider label for logs. */
   provider: string;
@@ -245,6 +247,12 @@ export function releaseWithBody(
       return reader.cancel(reason);
     },
   });
+  // The prompt-engineering stream processor reports text, reasoning and
+  // tool-input frames on the body it reads, which is this one: without the
+  // forward the turn timing saw no output on the wire and blamed the vendor
+  // for the whole step (prod 2026-12-19 4P9fw0YCjAbCr5SP: UncensoredLM
+  // streamed from 5.6 s, logged as first output after 22.8 s).
+  forwardWireObserver(source, body);
   return new Response(body, {
     status: response.status,
     statusText: response.statusText,
