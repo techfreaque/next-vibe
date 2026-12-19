@@ -26,6 +26,10 @@
 #     residential IP flooded both edges with ~750 forged payment webhooks/s.
 #     v4-mapped v6 sockets (docker-proxy on [::]) are covered by the v4 rule
 #     in INPUT, v4 DNATed ports by the one in DOCKER-USER.
+#   - tcp RELAY_PORT (optional outbound mail relay, host Postfix) from anyone
+#     but the sources in RELAY_ALLOW_SRC (space-separated v4 addresses/CIDRs).
+#     Unset RELAY_PORT = no rule. v6 RELAY_PORT is always dropped (the relay
+#     listens on v4 only).
 #
 # Docker-published v4 ports are DNATed in PREROUTING and never hit INPUT, so
 # they are filtered in DOCKER-USER by their ORIGINAL dst port (conntrack).
@@ -60,6 +64,8 @@ DNS_UDP_BURST="${DNS_UDP_BURST:-60}"
 DNS_UDP_TOTAL="${DNS_UDP_TOTAL:-1500}"
 DNS_TCP_CPS="${DNS_TCP_CPS:-5}"
 BLOCK_SRC="${BLOCK_SRC:-}"
+RELAY_PORT="${RELAY_PORT:-}"
+RELAY_ALLOW_SRC="${RELAY_ALLOW_SRC:-}"
 
 unhook() {
   iptables -D INPUT -j HA-INPUT 2>/dev/null
@@ -98,6 +104,13 @@ for t in iptables ip6tables; do
 done
 ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp -m multiport --dports 3000,4000,53 -j DROP
 ip6tables -A HA-INPUT -i "$PUB_IF" -p udp --dport 53 -j DROP
+if [ -n "$RELAY_PORT" ]; then
+  for src in $RELAY_ALLOW_SRC; do
+    iptables -A HA-INPUT -i "$PUB_IF" -p tcp --dport "$RELAY_PORT" -s "$src" -j ACCEPT
+  done
+  iptables -A HA-INPUT -i "$PUB_IF" -p tcp --dport "$RELAY_PORT" -j DROP
+  ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp --dport "$RELAY_PORT" -j DROP
+fi
 for t in iptables ip6tables; do
   $t -A HA-INPUT -j RETURN
   $t -C INPUT -j HA-INPUT 2>/dev/null || $t -I INPUT 1 -j HA-INPUT
@@ -139,4 +152,4 @@ else
   echo "ha-host-fw: DOCKER-USER chain missing (docker not up?); docker ports NOT filtered" >&2
   exit 1
 fi
-echo "ha-host-fw: applied (peer v4=$PEER_V4 v6=${PEER_V6:-none} if=$PUB_IF dns_open=$DNS_OPEN blocked=${BLOCK_SRC:-none})"
+echo "ha-host-fw: applied (peer v4=$PEER_V4 v6=${PEER_V6:-none} if=$PUB_IF dns_open=$DNS_OPEN blocked=${BLOCK_SRC:-none} relay=${RELAY_PORT:-off}:${RELAY_ALLOW_SRC:-none})"
