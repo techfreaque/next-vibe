@@ -93,16 +93,31 @@ export async function loadOpenRouterReceiptCost(
   return total?.cost ?? 0;
 }
 
+/**
+ * Per day and model, what our ledger says OpenRouter should charge: the
+ * provider-reported cost, or for a debit billed at the route's list price
+ * (billingBasis token_price: OpenRouter speech returns no cost) the list-price
+ * cost recorded with it. Reading only upstreamCostUsd showed every OpenRouter
+ * TTS day as a full billing gap (prod 12-19: eleven-v4 0.8588 USD on
+ * OpenRouter vs a recorded list-price cost of exactly 0.8588 USD).
+ */
 export async function loadOpenRouterLedgerCosts(
   from: Date,
   to: Date,
 ): Promise<OpenRouterLedgerCost[]> {
-  const cost = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
+  const upstream = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
+  const fallback = sql`${creditTransactions.metadata}->'fallbackCostUsd'`;
+  const cost = sql`case
+    when ${creditTransactions.metadata}->>'billingBasis' = 'token_price'
+      and jsonb_typeof(${fallback}) = 'number'
+      then (${fallback})::numeric
+    when jsonb_typeof(${upstream}) = 'number' then (${upstream})::numeric
+  end`;
   return db
     .select({
       day: sql<string>`${creditTransactions.createdAt}::date::text`,
       modelId: creditTransactions.modelId,
-      ledgerUsd: sql<number>`sum((${cost})::numeric)`.mapWith(Number),
+      ledgerUsd: sql<number>`sum(${cost})`.mapWith(Number),
     })
     .from(creditTransactions)
     .where(
@@ -110,7 +125,7 @@ export async function loadOpenRouterLedgerCosts(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
         notSignupCarryover,
         sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER}`,
-        sql`jsonb_typeof(${cost}) = 'number'`,
+        sql`(${cost}) is not null`,
         gte(creditTransactions.createdAt, from),
         lt(creditTransactions.createdAt, to),
       ),
