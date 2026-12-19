@@ -17,6 +17,7 @@ import { DIRECT_FILE_MAX_BYTES } from "./direct-fetch";
 import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
 import {
+  challengeWallBeatScrapers,
   FetchUrlContentRepository,
   type ScrapeAttempt,
   shouldRetryScrapeMode,
@@ -4163,6 +4164,81 @@ describe("Quiet browser hedge", () => {
       list.mockRestore();
       restore();
     }
+  });
+
+  it("goes straight to the site's answer for a host whose challenge wall beat every scraper lane (prod 01WZYSiY sotwe 14:29)", async () => {
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const host = `challenge-wall-${crypto.randomUUID()}.test`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      await service.rememberChallengeWall(`https://${host}/first`);
+      const result = await service.fetchUrl(
+        `https://${host}/second`,
+        laneFetch(() => hanging(null), hanging, seen),
+      );
+      expect(seen).toEqual([]);
+      expect(result).toMatchObject({
+        ok: false,
+        failureStage: "target-status",
+        targetStatusCode: 403,
+        directOnlyReason: "challenge-wall",
+      });
+    } finally {
+      list.mockRestore();
+    }
+  });
+
+  it("counts a challenge wall only when an unsolved challenge and no supplier outage explain every lane", () => {
+    const wall = {
+      outcome: "http-status",
+      status: 403,
+      elapsedMs: 28,
+      deadlineMs: 25_000,
+    } as const;
+    const browser: ScrapeAttempt = {
+      mode: "browser",
+      ok: false,
+      startedAt: "",
+      elapsedMs: 50_000,
+      deadlineMs: 50_000,
+      deadlineFired: true,
+    };
+    const request: ScrapeAttempt = {
+      mode: "request",
+      ok: false,
+      startedAt: "",
+      elapsedMs: 5_000,
+      deadlineMs: 25_000,
+      deadlineFired: false,
+      providerStepEvidence: {
+        command: "request.get",
+        requestTypeField: "request",
+        supplierError: {
+          form: "text",
+          networkHint: null,
+          mentionsProxy: false,
+          reportsInvalidCommand: false,
+          reportsUnsolvedChallenge: true,
+        },
+      },
+    };
+    const outage: ScrapeAttempt = {
+      ...request,
+      providerStepEvidence: { command: "request.get", requestTypeField: "request" },
+    };
+    expect(challengeWallBeatScrapers(wall, [browser, request, request])).toBe(
+      true,
+    );
+    expect(challengeWallBeatScrapers(wall, [browser, outage])).toBe(false);
+    expect(challengeWallBeatScrapers(wall, [browser])).toBe(false);
+    expect(
+      challengeWallBeatScrapers({ ...wall, status: 404 }, [
+        browser,
+        request,
+      ]),
+    ).toBe(false);
   });
 
   it("remembers a host whose request lane won with a verified 203 page", async () => {

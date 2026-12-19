@@ -494,7 +494,8 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
     | "instance-mode"
     | "no-render-provider"
     | "robots-policy"
-    | "unsupported-content-type";
+    | "unsupported-content-type"
+    | "challenge-wall";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
@@ -748,6 +749,37 @@ function describeTargetUrl(
   };
 }
 
+/**
+ * Our direct lane got the site's verified 403/429 and every scraper lane
+ * failed against its wall: a request lane reported an unsolved challenge
+ * and no lane got past it (the others hit their deadline or also reported
+ * the challenge). A supplier outage without a challenge never counts.
+ */
+export function challengeWallBeatScrapers(
+  directLane: DirectLaneEvidence | undefined,
+  phases: readonly ScrapeAttempt[],
+): boolean {
+  if (
+    directLane?.outcome !== "http-status" ||
+    (directLane.status !== 403 && directLane.status !== 429) ||
+    phases.length === 0
+  ) {
+    return false;
+  }
+  const unsolved = (phase: ScrapeAttempt): boolean =>
+    phase.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge ===
+    true;
+  return (
+    phases.some(unsolved) &&
+    phases.every(
+      (phase) =>
+        !phase.ok &&
+        phase.cancelledByHedge !== true &&
+        (unsolved(phase) || phase.deadlineFired),
+    )
+  );
+}
+
 class FetchUrlService {
   /**
    * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
@@ -798,6 +830,17 @@ class FetchUrlService {
   private browserHosts = laneMemoryStore("browser-host");
   /** Exact URLs where request mode was refused while the browser answered. */
   private browserOnlyUrls = laneMemoryStore("browser-only-url");
+  /**
+   * Hosts whose anti-bot wall beat every scraper lane: our direct lane got a
+   * verified 403/429, the request lanes reported an unsolved challenge and
+   * the browser lane hit its deadline. prod 2026-12-19 14:29 (01WZYSiY,
+   * sotwe.com behind a Cloudflare managed challenge): the person waited
+   * 50 s for the site's own 403. Repeat fetches within the memory only run
+   * our direct lane and present the site's answer; when the site lets the
+   * direct lane in, its page is used.
+   */
+  private challengeWallHosts = laneMemoryStore("challenge-wall-host");
+  private readonly CHALLENGE_WALL_MEMORY_MS = 6 * 60 * 60 * 1000;
   /**
    * Hosts that answered a verified 403 or 429 in the last
    * HOST_REFUSAL_MEMORY_MS. prod 2026-12-07 21:01 (yM6fG744NllD3z5M): a model
@@ -858,6 +901,7 @@ class FetchUrlService {
     this.browserHosts = laneMemoryStore("browser-host");
     this.browserOnlyUrls = laneMemoryStore("browser-only-url");
     this.requestModeUrls = laneMemoryStore("request-url");
+    this.challengeWallHosts = laneMemoryStore("challenge-wall-host");
   }
 
   /** Clear any active Scrappey account hold (tests and explicit resets). */
@@ -1137,6 +1181,27 @@ class FetchUrlService {
     return { statusCode: refusal.statusCode, msSinceRefusal };
   }
 
+  async isChallengeWallHost(url: string): Promise<boolean> {
+    const host = FetchUrlService.hostOf(url);
+    return (
+      host !== undefined &&
+      (await this.challengeWallHosts.until(host, Date.now())) !== undefined
+    );
+  }
+
+  async rememberChallengeWall(url: string): Promise<void> {
+    const host = FetchUrlService.hostOf(url);
+    if (host === undefined) {
+      return;
+    }
+    const now = Date.now();
+    await this.challengeWallHosts.record(
+      host,
+      now + this.CHALLENGE_WALL_MEMORY_MS,
+      now,
+    );
+  }
+
   private async rememberBrowserHost(url: string): Promise<void> {
     const host = FetchUrlService.hostOf(url);
     if (host === undefined) {
@@ -1297,7 +1362,9 @@ class FetchUrlService {
         remainingMs: Math.max(0, activeHold.until - Date.now()),
       };
     }
-    if (directOnly || (holdEvidence && !useScrapingBee)) {
+    const challengeWall =
+      !directOnly && useScrappey && (await this.isChallengeWallHost(url));
+    if (directOnly || challengeWall || (holdEvidence && !useScrapingBee)) {
       const direct: DirectLaneResult = await fetchDirect(
         url,
         fetchImpl,
@@ -1329,7 +1396,9 @@ class FetchUrlService {
             ? hosted
               ? "no-render-provider"
               : "instance-mode"
-            : undefined,
+            : challengeWall
+              ? "challenge-wall"
+              : undefined,
           scrappeyAccountHold: holdEvidence,
         };
       }
@@ -3267,6 +3336,9 @@ export class FetchUrlContentRepository {
           !directProvedUnknownHost
         ) {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
+          if (challengeWallBeatScrapers(result.directLane, phases)) {
+            await fetchService.rememberChallengeWall(url);
+          }
         } else if (
           !blockedAfterRefusal &&
           !directProvedTls &&
