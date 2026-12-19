@@ -68,7 +68,7 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import type { ChatModelOption } from "../../models";
+import { type ChatModelOption, settlesOnWireReceipt } from "../../models";
 import {
   nanoGptRouteFailoversStarted,
   takeNanoGptRouteFailoverCharges,
@@ -101,7 +101,6 @@ import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
 import { rememberAnnouncedImageCap } from "../context/attachments";
-import { estimatePromptOverheadTokens } from "../context/token-budget";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   boundToolResultForModel,
@@ -130,10 +129,6 @@ import {
   type PendingToolData,
   QueueRegistry,
 } from "../core/stream";
-import {
-  estimateInputTokens,
-  estimateModelMessageTokens,
-} from "../core/token-estimator";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import {
   readOpenRouterGenerationId,
@@ -190,6 +185,7 @@ import type {
   StreamLoopParams,
   StreamLoopState,
 } from "./state";
+import { estimateStepInputTokens } from "./step-input-estimate";
 import { onFinishStep, onStepFinish, prepareStep } from "./steps";
 import {
   advanceTip,
@@ -729,24 +725,10 @@ export class StreamLoop implements StreamLoopState {
     return true;
   }
 
-  /** Estimated input of a step that sends `messages` (system + tools included). */
+  /** Estimated input of a step that sends `messages` (step-input-estimate.ts). */
   private estimateStepInput(messages: ModelMessage[]): number {
     const { modelConfig, systemPrompt, tools } = this.p;
-    const estimate = estimateInputTokens(messages, systemPrompt, tools);
-    if (
-      modelConfig.apiProvider !== ApiProvider.UNCENSORED_AI ||
-      modelConfig.providerModel !== "uncensored-lm"
-    ) {
-      return estimate;
-    }
-
-    // Parasail counted at least 49,158 tokens against our script-aware 42,533
-    // on a CJK-heavy request. Recent UncensoredLM samples ran up to 1.20x the
-    // estimate. Use that observed ratio before reserving output on this route.
-    const scriptAware =
-      estimateModelMessageTokens(messages) +
-      estimatePromptOverheadTokens(systemPrompt, tools);
-    return Math.max(estimate, Math.ceil(scriptAware * 1.2));
+    return estimateStepInputTokens(messages, systemPrompt, tools, modelConfig);
   }
 
   /**
@@ -1549,7 +1531,7 @@ export class StreamLoop implements StreamLoopState {
         this.p.t,
       );
     }
-    if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
+    if (settlesOnWireReceipt(modelConfig)) {
       this.wireBillingModel = languageModel;
     }
     let completion: GenerateTextEndEvent | undefined;

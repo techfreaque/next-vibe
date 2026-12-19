@@ -27,7 +27,11 @@ import {
   upstreamCostToCredits,
 } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
-import { type ChatModelOption, customerTariffRoute } from "../../models";
+import {
+  type ChatModelOption,
+  customerTariffRoute,
+  settlesOnWireReceipt,
+} from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import type { ToolExecutionContextImpl } from "../core/stream";
 
@@ -822,7 +826,14 @@ export class TokenAccumulator {
     // A route that serves first at a sibling's price (servesFirstPricedAs):
     // the user pays the sibling's tariff for the same tokens, the real cost
     // of the serving route stays in upstreamCost (Max 2026-12-18, Q84).
-    const customerRoute = customerTariffRoute(modelConfig);
+    // Not for a route that settles on its wire receipt: its settlement
+    // (takeOpenUncensoredCharge) bills the receipt, so pricing it at the
+    // sibling's tariff here made the live turn meter disagree with the
+    // ledger (prod 2026-12-19 T-159: "paused after 52.7 credits", charged
+    // 33.6) and tripped the turn credit limit early.
+    const customerRoute = settlesOnWireReceipt(modelConfig)
+      ? null
+      : customerTariffRoute(modelConfig);
     if (!customerRoute || !(charge.credits > 0)) {
       return charge;
     }

@@ -16,14 +16,9 @@ import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/ope
 import {
   ApiProvider,
   listedCostToCredits,
-  calculateCreditCost,
   upstreamCostToCredits,
 } from "../../models/models";
-import {
-  ChatModelId,
-  chatModelOptionsPool,
-  customerTariffRoute,
-} from "../models";
+import { ChatModelId, chatModelOptionsPool } from "../models";
 import {
   readStepUpstreamCost,
   TokenAccumulator,
@@ -750,20 +745,88 @@ describe("OpenUncensored chat model", () => {
       metadata,
       logger,
     );
-    // GLM 5.3 Uncensored serves on OpenUncensored at NanoGPT's tariff
-    // (servesFirstPricedAs, Max 2026-12-18 Q84): the user pays NanoGPT's
-    // price for the same tokens, the real OU cost stays in upstreamCost.
-    const customerRoute = customerTariffRoute(BILLING_ROUTE);
-    expect(customerRoute?.apiProvider).toBe(ApiProvider.NANO_GPT);
-    expect(charge.credits).toBe(
-      customerRoute ? calculateCreditCost(customerRoute, 12, 3, 2, 0) : NaN,
-    );
+    // OpenUncensored settles on its wire receipt (takeOpenUncensoredCharge),
+    // so a standalone charge on this route bills the same receipt.
+    expect(charge.credits).toBe(upstreamCostToCredits(costUsd, BILLING_ROUTE));
     expect(charge.credits).toBeGreaterThan(0);
     expect(charge.upstreamCost).toMatchObject({
       upstreamCostUsd: costUsd,
       billingBasis: "upstream_cost",
       upstreamProvider: "served-host",
     });
+  });
+
+  it("meters a multi-step turn with cache hits at the credits its settlement charges", async () => {
+    // Prod 2026-12-19 T-159: the live turn meter said 52.7 credits (NanoGPT
+    // tariff) where the settlement charged 33.6 (the receipts), so the turn
+    // credit limit stopped the turn early and named the wrong amount.
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const steps = [
+      { prompt: 92_410, cached: 0, output: 16_306, costUsd: 0.05756382 },
+      { prompt: 108_374, cached: 108_230, output: 30, costUsd: 0.01633026 },
+      { prompt: 90_848, cached: 88_320, output: 58, costUsd: 0.01431048 },
+    ];
+    let call = 0;
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], ({ url }) => {
+        if (!url.endsWith("/chat/completions")) {
+          return Response.json({ error: "no catalog" }, { status: 503 });
+        }
+        const step = steps[call++];
+        const body = [
+          { choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] },
+          {
+            choices: [],
+            usage: {
+              prompt_tokens: step?.prompt,
+              completion_tokens: step?.output,
+              total_tokens: (step?.prompt ?? 0) + (step?.output ?? 0),
+              prompt_tokens_details: { cached_tokens: step?.cached },
+            },
+            ou: { cost_usd: step?.costUsd },
+          },
+        ]
+          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+          .join("");
+        return new Response(`${body}data: [DONE]\n\n`, {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-ou-provider": "served-host",
+          },
+        });
+      }),
+    );
+    const model = provider.chat(BILLING_ROUTE.providerModel);
+    const ctx = TokenAccumulator.emptyCounters();
+    for (const step of steps) {
+      const result = streamText({ model, prompt: "step" });
+      expect(await result.text).toBe("ok");
+      const tokens = {
+        inputTokens: step.prompt,
+        outputTokens: step.output,
+        cachedInputTokens: step.cached,
+        cacheWriteTokens: 0,
+      };
+      TokenAccumulator.accumulate(ctx, tokens);
+      TokenAccumulator.recordUpstreamCost(
+        ctx,
+        BILLING_ROUTE,
+        tokens,
+        readStepUpstreamCost(await result.providerMetadata),
+        logger,
+      );
+    }
+    const meter = TokenAccumulator.spentCredits(ctx, BILLING_ROUTE);
+    const settlement = await takeOpenUncensoredCharge(model, "chat-turn");
+    expect(settlement?.requestCount).toBe(3);
+    expect(settlement?.tokenUsage.cachedInputTokens).toBe(196_550);
+    expect(meter).toBe(settlement?.credits ?? NaN);
+    expect(meter).toBe(
+      upstreamCostToCredits(steps.reduce((sum, s) => sum + s.costUsd, 0)),
+    );
   });
 
   it("prices replayed GLM usage when the router names itself", async () => {

@@ -125,6 +125,19 @@ function servesFirst(p: ChatProviderConfig): boolean {
 }
 
 /**
+ * Routes whose requests settle on the provider's own wire receipt
+ * (takeOpenUncensoredCharge: reported USD per attempt, provider-cut attempts
+ * absorbed), never on a token tariff. Chat turns, compaction, describe and
+ * bridge calls all settle these that way, so every live estimate of what a
+ * request costs (turn meter, turn credit limit, holds) prices them the same.
+ */
+export function settlesOnWireReceipt(route: {
+  apiProvider: ApiProvider;
+}): boolean {
+  return route.apiProvider === ApiProvider.OPENUNCENSORED;
+}
+
+/**
  * The route whose tariff the user pays when `option` serves: the sibling
  * route named by its `servesFirstPricedAs` (the first of that provider in
  * routing order), or null when the route charges its own price.

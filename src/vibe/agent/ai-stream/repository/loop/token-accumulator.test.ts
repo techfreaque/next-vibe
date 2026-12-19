@@ -1436,9 +1436,13 @@ describe("route serving first at a sibling's price", () => {
     cacheWriteTokens: 0,
   };
 
-  it("charges the NanoGPT tariff while OpenUncensored's measured cost stays the upstream cost", () => {
+  it("prices an OpenUncensored step at its wire receipt, the basis its settlement bills", () => {
+    // Every OpenUncensored request settles on takeOpenUncensoredCharge (its
+    // receipt), so the live meter and the turn credit limit price it the
+    // same way (prod 2026-12-19 T-159: the meter said 52.7 at the NanoGPT
+    // tariff while the ledger charged 33.6). Q84's tariff for this route is
+    // a pending money decision; until then both sides bill the receipt.
     const ou = glmRoute(ApiProvider.OPENUNCENSORED);
-    const nano = glmRoute(ApiProvider.NANO_GPT);
     const ctx: TokenCounters = {
       ...TokenAccumulator.emptyCounters(),
       tokenStepCount: 1,
@@ -1446,15 +1450,7 @@ describe("route serving first at a sibling's price", () => {
       upstreamCostSteps: 1,
     };
     const charge = TokenAccumulator.resolveCharge(ctx, ou, tokens);
-    const nanoCredits = calculateCreditCost(
-      nano,
-      tokens.inputTokens,
-      tokens.outputTokens,
-      tokens.cachedInputTokens,
-      tokens.cacheWriteTokens,
-    );
-    expect(charge.credits).toBe(nanoCredits);
-    expect(charge.credits).toBeLessThan(upstreamCostToCredits(0.06, ou));
+    expect(charge.credits).toBe(upstreamCostToCredits(0.06, ou));
     expect(charge.upstreamCost).toMatchObject({
       upstreamCostUsd: 0.06,
       billingBasis: "upstream_cost",
