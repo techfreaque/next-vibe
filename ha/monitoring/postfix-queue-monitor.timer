@@ -2,7 +2,9 @@
 Description=Check deferred Postfix mail every ten minutes
 
 [Timer]
-OnCalendar=*-*-* *:00/10:00
+# Minute 3 of every ten: the HA hosts keep :00 free of host timers (the
+# top-of-hour host CPU steal bursts, 2026-12-19 steal proof).
+OnCalendar=*-*-* *:03/10:00
 AccuracySec=1s
 
 [Install]
