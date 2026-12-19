@@ -872,6 +872,20 @@ class Evidence(unittest.TestCase):
         self.assertEqual(evidence["edgeHop"], "public-edge")
         self.assertEqual(level, "info")
 
+    def test_docker_exec_client_gone_is_not_a_daemon_error(self):
+        entry = {
+            "_SYSTEMD_UNIT": "docker.service",
+            "SYSLOG_IDENTIFIER": "dockerd",
+            "MESSAGE": 'time="2026-12-19T16:07:04.427678597Z" level=error msg="Error running exec 86a5 in container: exec attach failed: error attaching stdout stream: write unix /run/docker.sock->@: write: broken pipe"',
+        }
+        level, message, details, unit = host.journal_diagnostic_receipt(entry, "next-vibe-app")
+        self.assertEqual(
+            (level, message, details["dockerCause"], unit),
+            ("warn", "Docker exec client left before its output was written", "exec-client-gone", "docker.service"),
+        )
+        other = {**entry, "MESSAGE": 'time="2026-12-19T16:07:04Z" level=error msg="Error running exec 86a5 in container: exec attach failed: OCI runtime exec failed"'}
+        self.assertEqual(host.journal_diagnostic_receipt(other, "next-vibe-app")[1], "Docker daemon error")
+
     def test_admission_probe_writer_close_remains_reportable(self):
         event = {
             "logger": "http.handlers.reverse_proxy",
@@ -2313,6 +2327,19 @@ class Evidence(unittest.TestCase):
                 "_SYSTEMD_UNIT": "init.scope",
                 "UNIT": "ha-app-readiness@next-vibe-app.service",
                 "__REALTIME_TIMESTAMP": str(114 * 1_000_000 + 200_000),
+                "MESSAGE": "ha-app-readiness@next-vibe-app.service: Main process exited, code=exited, status=137/n/a",
+            },
+            # The stopping container can also drop the probe's socket before
+            # the exec dies (prod 2026-12-19 16:03:32 S2): not reported either.
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(119 * 1_000_000 + 500_000),
+                "MESSAGE": "2026-12-19T16:03:32.795Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=socket-error dbPath=remote dbProbe=ready dbProbeMs=14 rendererProbeMs=18 hostCpuStealPct=0 rendererCpuPct=56",
+            },
+            {
+                "_SYSTEMD_UNIT": "init.scope",
+                "UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(119 * 1_000_000 + 502_000),
                 "MESSAGE": "ha-app-readiness@next-vibe-app.service: Main process exited, code=exited, status=137/n/a",
             },
             # The same 503 with no swap after it stays an error.

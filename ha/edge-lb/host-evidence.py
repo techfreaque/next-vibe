@@ -1951,6 +1951,24 @@ def journal_diagnostic_receipt(entry, app_container):
                 {"haService": "docker", "dockerCause": cause},
                 "docker.service",
             )
+        if (
+            "exec attach failed" in dmsg
+            and "/run/docker.sock" in lower
+            and ("broken pipe" in lower or "connection reset by peer" in lower)
+        ):
+            # dockerd could not write an exec's output to the attach socket
+            # because the docker CLI on the other end had already closed it
+            # (prod JxcZSS 2026-12-19 16:07:04 S1, in the same second an
+            # operator SSH session ran a `docker exec -i` and left). The daemon
+            # and the container are fine; the caller lost the exec's output.
+            # Kept as a warning with its own cause, so a host service whose
+            # exec client dies still shows up, never as a daemon failure.
+            return (
+                "warn",
+                "Docker exec client left before its output was written",
+                {"haService": "docker", "dockerCause": "exec-client-gone"},
+                "docker.service",
+            )
         if "copy stream failed" in dmsg:
             return (
                 "warn",
@@ -1998,6 +2016,10 @@ def journal_diagnostic_receipt(entry, app_container):
 
 
 READINESS_SHUTDOWN_WINDOW_US = 3_000_000
+# Probe outcomes of a renderer that is shutting down: it answers 503 while
+# draining, then closes its sockets. A slow (deadline) probe is a busy
+# renderer, never a stop, and stays reportable.
+READINESS_STOPPING_PROBES = ("http-503", "socket-error", "connection-refused")
 
 
 DOCKER_DNS_CLIENT = re.compile(r'\bclient-addr="([^"]{1,80})"')
@@ -2141,13 +2163,15 @@ def collect_journald(db, private, env, cfg, start, end):
         level, message, details, source_unit = receipt
         if (
             message == "HA app readiness: renderer unavailable"
-            and details.get("rendererProbe") == "http-503"
+            and details.get("rendererProbe") in READINESS_STOPPING_PROBES
             and shutdown_exit_follows(shutdown_exits, raw_ts)
         ):
-            # The app answered 503 while it was being stopped for a deploy
-            # swap: the readiness exec died with status 137 a moment later
-            # (prod 2026-12-15 04:29:13, old container, r1215f swap). The edge
-            # routed to the peer; no user saw it.
+            # The app answered 503 or dropped the probe's socket while it was
+            # being stopped for a deploy swap: the readiness exec died with
+            # status 137 a moment later (prod 2026-12-15 04:29:13 http-503,
+            # 2026-12-19 16:03:32 S2 socket-error, both old containers in a
+            # swap). The edge routed to the peer; no user saw it. A crash is
+            # still reported by the container state monitor (`die` event).
             continue
         if message == "Docker DNS resolver query failed":
             query = docker_dns_query_key(entry)
