@@ -16,6 +16,8 @@
  * user text or ids, so one schema or description gap is one row.
  */
 
+import { createHash } from "node:crypto";
+
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
@@ -182,6 +184,16 @@ export function logToolCallFailure(params: {
         ? (toolFailureField(error.message) ?? null)
         : null,
     denialCode,
+    // Which refusal text the model read, without the text (it can carry
+    // user values): a handler with several refusals under one error key is
+    // told apart by hashing its candidate texts in the row's locale (prod
+    // 12-19 5VYJha7Y: rename-thread has three BAD_REQUEST refusals).
+    messageDigest: messageDigest(error.message),
     model: params.model,
   });
+}
+
+/** First 8 hex chars of the refusal text's SHA-256. */
+export function messageDigest(message: string): string {
+  return createHash("sha256").update(message).digest("hex").slice(0, 8);
 }
