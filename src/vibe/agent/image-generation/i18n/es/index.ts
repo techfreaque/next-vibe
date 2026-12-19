@@ -111,6 +111,8 @@ export const translations: typeof enTranslations = {
         "El enlace de imagen de {{host}} no carga (HTTP {{status}}). Revisa el enlace o sube la imagen. No se te ha cobrado nada.",
       referenceUnavailable:
         "La imagen de referencia no está disponible. Fue borrado, o pertenece a un chat que no puede abrir. Utilice una imagen de este chat o subirla de nuevo.",
+      referenceFileTooLarge:
+        "La imagen de referencia pesa {{sizeMb}} MB. {{model}}, el proveedor de este modelo, acepta archivos de referencia de hasta {{maxMb}} MB. No se ha cobrado nada. Guárdala como JPEG o usa una imagen más pequeña.",
       referenceUnreadable:
         "{{model}} no puede leer esta imagen de referencia. No se ha cobrado nada. Guárdala como PNG o JPEG y vuelve a subirla, o elige otro modelo.",
       validation_failed: {

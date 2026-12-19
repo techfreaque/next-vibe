@@ -109,6 +109,8 @@ export const translations = {
         "The image link on {{host}} does not load (HTTP {{status}}). Check the link or upload the image instead. You were not charged.",
       referenceUnavailable:
         "The reference image is not available. It was deleted, or it belongs to a chat you cannot open. Use an image from this chat or upload it again.",
+      referenceFileTooLarge:
+        "The reference image is {{sizeMb}} MB. {{model}}, the provider of this model, accepts reference files up to {{maxMb}} MB. Nothing was charged. Save it as JPEG or use a smaller image.",
       referenceUnreadable:
         "{{model}} could not read this reference image. Nothing was charged. Save it as PNG or JPEG and upload it again, or pick another model.",
       validation_failed: {

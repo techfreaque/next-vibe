@@ -195,6 +195,44 @@ describe("generateWithAimlapi", () => {
     });
   });
 
+  test("a reference past the 20 MiB request limit is refused before any call", async () => {
+    const { fetchImpl, calls } = scriptedFetch([]);
+    const bytes = Buffer.alloc(16 * 1024 * 1024, 7).toString("base64");
+    const result = await generateWithAimlapi({
+      providerModel: "google/gemini-nano-banana-3",
+      prompt: "make it blue",
+      inputMediaUrl: `data:image/png;base64,${bytes}`,
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+    expect(calls).toEqual([]);
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      message: expect.stringMatching(/16\.0 MB.*up to 15 MB/),
+    });
+  });
+
+  test("a reference just under the request limit is sent", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ data: [{ url: "https://files.aimlapi.com/files/b.png" }] }),
+    ]);
+    const bytes = Buffer.alloc(14 * 1024 * 1024, 7).toString("base64");
+    const result = await generateWithAimlapi({
+      providerModel: "google/gemini-nano-banana-3",
+      prompt: "make it blue",
+      inputMediaUrl: `data:image/png;base64,${bytes}`,
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+    expect(calls).toHaveLength(1);
+    expect(result.success).toBe(true);
+  });
+
   test("an error reply keeps the provider's words for the refusal classifier", async () => {
     const { fetchImpl } = scriptedFetch([
       json({ error: { name: "ProviderError", message: "Content policy violation" } }, 400),

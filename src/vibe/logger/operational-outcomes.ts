@@ -463,6 +463,8 @@ export const OperationalOutcome = {
   AIMLAPI_VIDEO_POLICY_REFUSED:
     "[AIMLAPI Video] Provider refused generation under its content policy",
   AIMLAPI_SEEDREAM_SUBMITTED: "[AIMLAPI Images] Seedream 5.5 request submitted",
+  AIMLAPI_REFERENCE_TOO_LARGE:
+    "[AIMLAPI Images] Reference image larger than the request limit",
   AIMLAPI_SEEDREAM_COPYRIGHT_REFUSED:
     "[AIMLAPI Images] Seedream 5.5 output refused for copyright",
   AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED:

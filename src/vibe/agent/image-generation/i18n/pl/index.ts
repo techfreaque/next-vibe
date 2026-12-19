@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Link do obrazu z {{host}} się nie ładuje (HTTP {{status}}). Sprawdź link albo wgraj obraz. Nie pobraliśmy żadnej opłaty.",
       referenceUnavailable:
         "Obraz referencyjny jest niedostępny. Został usunięty albo należy do czatu, do którego nie masz dostępu. Użyj obrazu z tego czatu albo wgraj go ponownie.",
+      referenceFileTooLarge:
+        "Obraz referencyjny ma {{sizeMb}} MB. {{model}}, dostawca tego modelu, przyjmuje pliki referencyjne do {{maxMb}} MB. Nic nie zostało pobrane. Zapisz go jako JPEG albo użyj mniejszego obrazu.",
       referenceUnreadable:
         "{{model}} nie odczyta tego obrazu referencyjnego. Nie pobraliśmy żadnej opłaty. Zapisz go jako PNG albo JPEG i wgraj ponownie albo wybierz inny model.",
       validation_failed: {

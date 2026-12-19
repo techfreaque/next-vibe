@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Der Bildlink auf {{host}} lädt nicht (HTTP {{status}}). Prüfe den Link oder lade das Bild direkt hoch. Dir wurde nichts berechnet.",
       referenceUnavailable:
         "Das Referenzbild ist nicht verfügbar. Es wurde gelöscht oder gehört zu einem Chat, auf den du keinen Zugriff hast. Nimm ein Bild aus diesem Chat oder lade es neu hoch.",
+      referenceFileTooLarge:
+        "Das Referenzbild hat {{sizeMb}} MB. {{model}}, der Anbieter dieses Modells, nimmt Referenzdateien bis {{maxMb}} MB an. Es wurde nichts berechnet. Speichere es als JPEG oder nimm ein kleineres Bild.",
       referenceUnreadable:
         "{{model}} kann dieses Referenzbild nicht lesen. Es wurde nichts berechnet. Speichere es als PNG oder JPEG und lade es neu hoch, oder nimm ein anderes Modell.",
       validation_failed: {

@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Odkaz na obrázok z {{host}} sa nenačíta (HTTP {{status}}). Skontroluj odkaz alebo obrázok nahraj. Nič sme ti nezaúčtovali.",
       referenceUnavailable:
         "Obrázková predloha už nie je dostupná. Mohla byť odstránená alebo môže patriť do chatu, ku ktorému nemáš prístup. Použi obrázok z tohto chatu alebo ho nahraj znova.",
+      referenceFileTooLarge:
+        "Obrázková predloha má {{sizeMb}} MB. {{model}}, poskytovateľ tohto modelu, prijíma súbory do {{maxMb}} MB. Nič sa nestrhlo. Ulož ju ako JPEG alebo použi menší obrázok.",
       referenceUnreadable:
         "{{model}} túto obrázkovú predlohu neprečíta. Nič sme ti nezaúčtovali. Ulož ju ako PNG alebo JPEG a nahraj znova, alebo vyber iný model.",
       validation_failed: {

@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Gambar dari tautan di {{host}} gagal dimuat (HTTP {{status}}). Periksa tautan atau unggah gambar. Kredit Anda tidak dipotong.",
       referenceUnavailable:
         "Gambar acuan tidak tersedia. Gambar mungkin sudah dihapus atau berasal dari obrolan yang tidak dapat Anda buka. Gunakan gambar dari obrolan ini atau unggah kembali.",
+      referenceFileTooLarge:
+        "Gambar acuan berukuran {{sizeMb}} MB. {{model}}, penyedia model ini, menerima file acuan hingga {{maxMb}} MB. Tidak ada biaya yang ditagih. Simpan sebagai JPEG atau gunakan gambar yang lebih kecil.",
       referenceUnreadable:
         "{{model}} tidak bisa membaca gambar acuan ini. Tidak ada biaya yang ditagih. Simpan sebagai PNG atau JPEG lalu unggah lagi, atau pilih model lain.",
       validation_failed: {

@@ -51,6 +51,24 @@ import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
  */
 
 const AIMLAPI_IMAGES_URL = "https://api.aimlapi.com/v1/images/generations";
+
+/**
+ * Largest request body AI/ML API's gateway accepts: 20 MiB. Measured
+ * 2026-12-19 (not documented): bodies up to 20.87 MB reached the API, 21.50 MB
+ * and up got HTTP 413 "Request is too large" (prod 9izpETi0IGf5E9qV, a
+ * Studio reference sent inline as base64, which adds a third).
+ */
+export const AIMLAPI_MAX_REQUEST_BYTES = 20 * 1024 * 1024;
+
+/** Bytes of a JSON or multipart request body as it goes on the wire. */
+export async function aimlapiRequestBytes(
+  body: string | FormData,
+): Promise<number> {
+  if (typeof body === "string") {
+    return Buffer.byteLength(body, "utf8");
+  }
+  return (await new Response(body).arrayBuffer()).byteLength;
+}
 const AIMLAPI_IMAGE_EDITS_URL = "https://api.aimlapi.com/v1/images/edits";
 const AIMLAPI_SEEDREAM_55 = "aimlapi/seedream-5.5-uncensored";
 const AIMLAPI_FLUX_PRO = "blackforestlabs/flux-pro-1.1";
@@ -641,6 +659,40 @@ export async function generateWithAimlapi(params: {
       return referenceUnreadable(request.referenceFailure);
     }
     const { submittedSize } = request;
+    // A reference so large the request passes AI/ML API's body limit: the
+    // gateway would answer 413 before the model runs. Tell the user before
+    // the call; the image is never altered.
+    const requestBytes = await aimlapiRequestBytes(request.body);
+    if (inputMediaUrl && requestBytes > AIMLAPI_MAX_REQUEST_BYTES) {
+      logger.info(OperationalOutcome.AIMLAPI_REFERENCE_TOO_LARGE, {
+        model: providerModel,
+        requestBytes,
+        limitBytes: AIMLAPI_MAX_REQUEST_BYTES,
+        inline: inputMediaUrl.startsWith("data:"),
+      });
+      return fail({
+        message: t("post.errors.referenceFileTooLarge", {
+          // Inline base64 is a third larger than the file it carries.
+          sizeMb: (
+            (inputMediaUrl.startsWith("data:")
+              ? (requestBytes * 3) / 4
+              : requestBytes) /
+            (1024 * 1024)
+          ).toFixed(1),
+          maxMb: String(
+            Math.floor(
+              (inputMediaUrl.startsWith("data:")
+                ? (AIMLAPI_MAX_REQUEST_BYTES * 3) / 4
+                : AIMLAPI_MAX_REQUEST_BYTES) /
+                (1024 * 1024),
+            ),
+          ),
+          model: "AI/ML API",
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      });
+    }
     logger.debug("[AIMLAPI Images] Generating image", {
       model: providerModel,
       size: submittedSize,
