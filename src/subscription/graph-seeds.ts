@@ -22,6 +22,7 @@ import { SUBSCRIPTIONS_CHURNED_ALIAS } from "./data-sources/subscriptions-churne
 import { SUBSCRIPTIONS_MRR_ALIAS } from "./data-sources/subscriptions-mrr/constants";
 import { SUBSCRIPTIONS_NEW_ALIAS } from "./data-sources/subscriptions-new/constants";
 import { SUBSCRIPTIONS_PAYMENT_FAILED_ALIAS } from "./data-sources/subscriptions-payment-failed/constants";
+import { SUBSCRIPTIONS_RENEWAL_OFF_FAST_ALIAS } from "./data-sources/subscriptions-renewal-off-fast/constants";
 
 // ─── Color palette ──────────────────────────────────────────────────────────
 
@@ -209,6 +210,99 @@ const subscriptionHealthConfig: GraphConfig = {
   trigger: { type: "cron", schedule: "0 0 * * *" },
 };
 
+// ─── Post-Purchase Renewal ─────────────────────────────────────────────────
+// Buyers who cancel or turn renewal off within an hour of buying, per purchase
+// day, and their 7-day share of new subscriptions. Before/after check for any
+// change to the post-purchase view or the cancellation control
+// (scratchpad/claude/instant-cancel-1219.md: 5-8% under Whop's own portal,
+// 17% with a red cancel button on the success page, ~50% with an auto-renew
+// control there).
+
+const WEEK = 7;
+
+const postPurchaseRenewalConfig: GraphConfig = {
+  nodes: {
+    // ── Pane 0: daily counts ──
+    new_subscriptions: {
+      endpointPath: SUBSCRIPTIONS_NEW_ALIAS,
+      pane: 0,
+      color: GREEN,
+    },
+    renewal_off_fast: {
+      endpointPath: SUBSCRIPTIONS_RENEWAL_OFF_FAST_ALIAS,
+      pane: 0,
+      color: RED,
+    },
+
+    new_subscriptions_7d: {
+      endpointPath: WINDOW_SUM_ALIAS,
+      params: { size: WEEK },
+      visible: false,
+    },
+    renewal_off_fast_7d: {
+      endpointPath: WINDOW_SUM_ALIAS,
+      params: { size: WEEK },
+      visible: false,
+    },
+
+    // ── Pane 1: share of new buyers, rolling 7 days (0..1) ──
+    renewal_off_fast_share_7d: {
+      endpointPath: TRANSFORMER_RATIO_ALIAS,
+      pane: 1,
+      color: ORANGE,
+    },
+
+    eval_renewal_off_fast_high: {
+      endpointPath: EVALUATOR_THRESHOLD_ALIAS,
+      params: { op: ">", value: 0.15 },
+      visible: false,
+    },
+    action_notify_renewal_off_fast: {
+      endpointPath: COMPLETE_TASK_ALIAS,
+      persist: "never",
+      visible: false,
+      params: {
+        taskId: "vibe-sense-alert",
+        status: "status.completed",
+        summary:
+          "ALERT: Over 15% of new subscribers in the last 7 days cancelled or turned renewal off within 1 hour of buying. Check the post-purchase view and the cancellation control for a recent change.",
+      },
+    },
+  },
+
+  edges: [
+    { from: "new_subscriptions", to: "new_subscriptions_7d" },
+    { from: "renewal_off_fast", to: "renewal_off_fast_7d" },
+    {
+      from: "renewal_off_fast_7d",
+      to: "renewal_off_fast_share_7d",
+      toHandle: "a",
+    },
+    {
+      from: "new_subscriptions_7d",
+      to: "renewal_off_fast_share_7d",
+      toHandle: "b",
+    },
+    { from: "renewal_off_fast_share_7d", to: "eval_renewal_off_fast_high" },
+    {
+      from: "eval_renewal_off_fast_high",
+      to: "action_notify_renewal_off_fast",
+    },
+  ],
+
+  positions: {
+    new_subscriptions: { x: 0, y: 0 },
+    renewal_off_fast: { x: 0, y: 160 },
+    new_subscriptions_7d: { x: 300, y: 0 },
+    renewal_off_fast_7d: { x: 300, y: 160 },
+    renewal_off_fast_share_7d: { x: 560, y: 80 },
+    eval_renewal_off_fast_high: { x: 800, y: 80 },
+    action_notify_renewal_off_fast: { x: 1060, y: 80 },
+  },
+
+  trigger: { type: "cron", schedule: "0 6 * * *" },
+};
+
 // ─── Exports ──────────────────────────────────────────────────────────────────
 
 export const graphSeeds: GraphSeedEntry[] = [
@@ -225,5 +319,12 @@ export const graphSeeds: GraphSeedEntry[] = [
     description:
       "Active subscriptions and MRR (approx. USD, yearly plans as 1/12) at the end of each day, plus failed renewal charges and their 30-day rate per active subscription. Admin accounts excluded. Alerts when failed renewals pass 10% of the base.",
     config: subscriptionHealthConfig,
+  },
+  {
+    slug: "subscription-post-purchase-renewal",
+    name: "Renewal Off After Purchase",
+    description:
+      "New subscriptions whose buyer cancelled or turned renewal off within 1 hour of buying, per purchase day, and their rolling 7-day share of new subscriptions. Customer requests only; admin accounts and incomplete checkouts excluded. Alerts above 15%.",
+    config: postPurchaseRenewalConfig,
   },
 ];
