@@ -2986,3 +2986,48 @@ it("names the shell and the /track page on a cookieless referral redirect read (
     ],
   ]);
 });
+
+it("counts a Chrome-posing fetch with a lone Sec-Fetch-Mode as a script write", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  // Prod j2vjoA_KH5zLqFn9 2026-12-19 17:48: Node/undici fetch with a Chrome
+  // user agent and a copied app Origin/Referer; undici adds
+  // `sec-fetch-mode: cors` alone, which no browser sends without
+  // Sec-Fetch-Site and client hints.
+  const scripted = apiRequestFromAddress(
+    "vibe/agent/models/uncensored-consent",
+    "198.51.100.231",
+  );
+  const post = new NextRequest(scripted.url, {
+    method: "POST",
+    headers: scripted.headers,
+    body: "{}",
+  });
+  post.headers.delete("cookie");
+  post.headers.set(
+    "user-agent",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  );
+  post.headers.set("origin", "https://example.test");
+  post.headers.set("referer", "https://example.test/en-GLOBAL/threads");
+  post.headers.set("accept-language", "en-US,en;q=0.9");
+  post.headers.set("sec-fetch-mode", "cors");
+  const refused = await middleware(post, options);
+  expect(refused.status).toBe(401);
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+    ),
+  ).toHaveLength(1);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
+});

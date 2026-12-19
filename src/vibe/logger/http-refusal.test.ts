@@ -157,6 +157,34 @@ it("recognizes a script reusing a browser user agent and never our own clients",
       requestContext: { ...context, origin: "app", referer: "app" },
     }),
   ).toBe(true);
+  // Prod j2vjoA_KH5zLqFn9 2026-12-19: Node/undici fetch with a Chrome user
+  // agent sends `sec-fetch-mode: cors` alone; no browser omits Sec-Fetch-Site.
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      leadCookiePresent: false,
+      cookieHeaderPresent: false,
+      requestContext: {
+        ...context,
+        origin: "app",
+        referer: "app",
+        fetchMode: "cors",
+      },
+    }),
+  ).toBe(true);
+  // With Sec-Fetch-Site it is browser-shaped (isForgedBrowserScriptRequest
+  // decides about the missing build header).
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      requestContext: {
+        ...context,
+        fetchSite: "same-origin",
+        fetchMode: "cors",
+        fetchDestination: "empty",
+      },
+    }),
+  ).toBe(false);
   // Our web client: fetch metadata, referer and the page build header.
   expect(
     isBrowserImpersonatingScript({

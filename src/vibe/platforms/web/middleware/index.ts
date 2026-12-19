@@ -1060,9 +1060,8 @@ export async function middleware(
         authHeader === null &&
         !request.headers.has("cookie") &&
         referer === null &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
@@ -1088,9 +1087,8 @@ export async function middleware(
         sessionTokenState !== "absent" &&
         !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
         referer === null &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
@@ -1170,9 +1168,8 @@ export async function middleware(
         !request.headers.has("cookie") &&
         origin === null &&
         referer === null &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
@@ -1648,9 +1645,8 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.headers.has("cookie") &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
@@ -1660,9 +1656,8 @@ export async function middleware(
         authHeader === null &&
         sessionTokenState !== "absent" &&
         !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
@@ -1694,9 +1689,8 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.headers.has("cookie") &&
+        // a lone Sec-Fetch-Mode is a script's (isBrowserImpersonatingScript)
         fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
