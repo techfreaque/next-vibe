@@ -44,6 +44,7 @@ import notificationCountDefinition from "@/notifications/unread-count/definition
 import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
 import { coreClientEnv, platform } from "../../core/env-client";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
 import helpDefinition from "../../help-tool/definition";
@@ -6033,6 +6034,51 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(0);
       queuedResponses.length = 0;
+
+      // An `idempotencyKey` endpoint needs no caller option: callApi sends
+      // one key for the action on every attempt (each attempt keeps its own
+      // request id), so the server answers the resend with the first run.
+      const keyedRows: LogRow[] = [];
+      const beforeKeyed = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const keyedFunnel: typeof funnelDefinition.POST = {
+        ...funnelDefinition.POST,
+        idempotencyKey: true,
+      };
+      const keyed = await callApi<CreateApiEndpointAny>(
+        keyedFunnel,
+        recordingLogger(keyedRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+      );
+      expect(keyed.success).toBe(true);
+      const keyedAttempts = sentHeaders.slice(beforeKeyed);
+      expect(keyedAttempts).toHaveLength(2);
+      const keys = keyedAttempts.map(
+        (headers) => headers[IDEMPOTENCY_KEY_HEADER_NAME],
+      );
+      expect(typeof keys[0]).toBe("string");
+      expect(keys[1]).toBe(keys[0]);
+      expect(keyedAttempts[1]?.[REQUEST_ID_HEADER_NAME]).not.toBe(
+        keyedAttempts[0]?.[REQUEST_ID_HEADER_NAME],
+      );
+      expect(
+        keyedRows.filter(
+          ({ message, level }) =>
+            message === "Endpoint transport failed: POST request" &&
+            level === "error",
+        ),
+      ).toHaveLength(0);
+      queuedResponses.length = 0;
+      expect(sentHeaders.at(-1)?.[IDEMPOTENCY_KEY_HEADER_NAME]).toBe(keys[0]);
 
       // The write confirmation waits long enough for Resource Timing to
       // publish. An unrelated later fetch for the same URL also publishes.

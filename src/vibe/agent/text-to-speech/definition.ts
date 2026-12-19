@@ -41,6 +41,8 @@ const { POST } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   timeoutMs: 0,
   outlivesClient: true,
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
   title: "post.title",
   titleShort: "post.titleShort",
   description: "post.description",

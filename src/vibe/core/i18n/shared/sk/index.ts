@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "Táto požiadavka má {{size}} MB. Limit je {{limit}} MB. Skráť správu, odstráň prílohu alebo začni nový chat.",
     internalDetail: "Interná chyba: {{error}}",
+    idempotentRequestStillRunning:
+      "Tvoja predchádzajúca požiadavka ešte beží. Pozri sa na výsledky o pár minút, kým ju spustíš znova.",
     authenticationFailed: "Overenie totožnosti používateľa zlyhalo",
   },
   validation: {

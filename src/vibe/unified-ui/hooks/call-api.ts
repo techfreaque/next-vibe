@@ -127,7 +127,10 @@ import {
   type NetworkEventClock,
 } from "./network-events";
 import { markNetworkReachable } from "./network-reachable";
-import type { UnsentWriteRetry } from "./unsent-write-retry";
+import {
+  IDEMPOTENCY_KEY_HEADER_NAME,
+  type UnsentWriteRetry,
+} from "./unsent-write-retry";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
@@ -489,6 +492,8 @@ interface CallDiagnostics {
    * left the browser, "none" never.
    */
   resendPolicy?: "idempotent" | "unsent-only" | "none";
+  /** Sent as x-idempotency-key: the same on every attempt of one action. */
+  idempotencyKey?: string;
   phase?: "prepare" | "fetch" | "response-body";
   status?: number;
   transport?: "http" | "client-route";
@@ -2137,10 +2142,20 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const retryPreRequestTransport = unsentRetry !== false;
+  // An `idempotencyKey` endpoint gets one key for this user action, sent on
+  // every attempt: the server runs the action once per key, so any network
+  // loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image generation lost
+  // before it reached us).
+  const idempotencyKey =
+    endpoint.idempotencyKey && endpoint.method !== Methods.GET
+      ? mintRequestId()
+      : undefined;
   // A write its caller declared idempotent is resent after any network loss:
   // the unsent-only proof (ResourceTiming) never exists on WebKit.
   const retryIdempotentTransport =
-    retryIdempotentOption || (unsentRetry !== false && unsentRetry.idempotent);
+    retryIdempotentOption ||
+    idempotencyKey !== undefined ||
+    (unsentRetry !== false && unsentRetry.idempotent);
   const resendPolicy: CallDiagnostics["resendPolicy"] =
     endpoint.method === Methods.GET
       ? undefined
@@ -2210,6 +2225,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       requestId,
       retryOf,
       resendPolicy,
+      idempotencyKey,
       visibilityAtStart: currentVisibility(),
       initiatingPage: platform.isBrowser ? getCurrentPathname() : undefined,
       startedAt: Date.now(),
@@ -2997,6 +3013,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       // fallback. The endpoint response itself still needs to be JSON.
       Accept: "application/json, */*;q=0.1",
       [REQUEST_ID_HEADER_NAME]: diag.requestId,
+      ...(diag.idempotencyKey !== undefined && {
+        [IDEMPOTENCY_KEY_HEADER_NAME]: diag.idempotencyKey,
+      }),
     };
     if (!(postBody instanceof FormData)) {
       headers["Content-Type"] = "application/json";

@@ -197,6 +197,8 @@ const { POST } = createEndpoint({
   defaultExpanded: true,
   timeoutMs: 0,
   outlivesClient: true,
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
   fields: customWidgetObject({
     render: VoiceUploadWidget,
     usage: { request: "data", response: true } as const,

@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "Ukuran permintaan chat ini {{size}} MB. Batasnya {{limit}} MB. Persingkat pesan, hapus lampiran, atau mulai chat baru.",
     internalDetail: "Kesalahan internal: {{error}}",
+    idempotentRequestStillRunning:
+      "Permintaanmu sebelumnya masih berjalan. Cek hasilnya beberapa menit lagi sebelum memulainya ulang.",
     authenticationFailed: "Autentikasi pengguna gagal",
   },
   validation: {

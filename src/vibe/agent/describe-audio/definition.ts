@@ -60,6 +60,8 @@ const { POST } = createEndpoint({
   dynamicCredits: ({ response }) => response?.creditCost,
   timeoutMs: 0,
   outlivesClient: true,
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
 
   fields: customWidgetObject({
     render: DescribeAudioContainer,

@@ -54,6 +54,8 @@ const { POST } = createEndpoint({
   description: "post.description",
   timeoutMs: 0,
   outlivesClient: true,
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
   icon: "music",
   category: "ai",
   ui: { scope: "self", webPage: { path: "create/music" } },

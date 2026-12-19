@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "Cette requête pèse {{size}} Mo. La limite est de {{limit}} Mo. Raccourcissez votre message, retirez une pièce jointe ou démarrez une nouvelle conversation.",
     internalDetail: "Erreur interne : {{error}}",
+    idempotentRequestStillRunning:
+      "Votre demande précédente est encore en cours. Consultez vos résultats dans quelques minutes avant de la relancer.",
     authenticationFailed: "L'authentification de l'utilisateur a échoué",
   },
   validation: {

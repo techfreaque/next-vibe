@@ -46,6 +46,8 @@ const { POST } = createEndpoint({
   description: "post.description",
   timeoutMs: 0,
   outlivesClient: true,
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
   icon: "maximize",
   category: "ai",
   subCategory: "Generation",

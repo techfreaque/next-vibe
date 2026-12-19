@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "Questa richiesta occupa {{size}} MB. Il limite è di {{limit}} MB. Accorcia il messaggio, rimuovi un allegato o avvia una nuova chat.",
     internalDetail: "Errore interno: {{error}}",
+    idempotentRequestStillRunning:
+      "La tua richiesta precedente è ancora in corso. Controlla i risultati tra qualche minuto prima di rilanciarla.",
     authenticationFailed: "L'autenticazione utente non è riuscita",
   },
   validation: {

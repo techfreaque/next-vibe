@@ -95,6 +95,8 @@ export const translations = {
     streamBodyTooLargeDetail:
       "This chat request is {{size}} MB. The limit is {{limit}} MB. Shorten your message, remove an attachment, or start a new chat.",
     internalDetail: "Internal error: {{error}}",
+    idempotentRequestStillRunning:
+      "Your earlier request for this is still running. Check your results in a few minutes before you start it again.",
     authenticationFailed: "User authentication failed",
   },
   validation: {

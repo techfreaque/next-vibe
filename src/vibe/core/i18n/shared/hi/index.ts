@@ -94,6 +94,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "इस चैट अनुरोध का आकार {{size}} MB है। सीमा {{limit}} MB है। संदेश छोटा करें, कोई अटैचमेंट हटाएँ या नई चैट शुरू करें।",
     internalDetail: "आंतरिक एरर: {{error}}",
+    idempotentRequestStillRunning:
+      "आपकी पिछली रिक्वेस्ट अभी चल रही है। दोबारा शुरू करने से पहले कुछ मिनट बाद अपने रिज़ल्ट देखें।",
     authenticationFailed: "यूज़र ऑथेंटिकेशन विफल रहा",
   },
   validation: {

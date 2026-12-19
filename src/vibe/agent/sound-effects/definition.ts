@@ -38,6 +38,8 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "sound-effects"],
+  // One run per user action: a resend after a lost send replays the answer.
+  idempotencyKey: true,
   aliases: [SOUND_EFFECT_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
 

@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
     streamBodyTooLargeDetail:
       "Dane tego czatu zajmują {{size}} MB. Limit to {{limit}} MB. Skróć wiadomość, usuń załącznik lub rozpocznij nowy czat.",
     internalDetail: "Błąd wewnętrzny: {{error}}",
+    idempotentRequestStillRunning:
+      "Twoje poprzednie zlecenie wciąż trwa. Zajrzyj do wyników za kilka minut, zanim uruchomisz je ponownie.",
     authenticationFailed: "Uwierzytelnianie użytkownika nie powiodło się",
   },
   validation: {

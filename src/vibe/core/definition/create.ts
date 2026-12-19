@@ -423,6 +423,14 @@ export interface ApiEndpoint<
    * stop signal is unaffected.
    */
   readonly outlivesClient?: true;
+  /**
+   * Paid writes the browser may resend after a network loss: one idempotency
+   * key per user action (callApi sends the same `x-idempotency-key` on every
+   * attempt), and the generic handler runs the action once per owner + key. A
+   * repeat gets the first attempt's answer and is never charged again. Use it
+   * for every write a lost send of which costs the user (media generation).
+   */
+  readonly idempotencyKey?: true;
   /** Icon identifier */
   readonly icon: IconKey;
 
@@ -880,6 +888,7 @@ export function buildEndpoint<
     streamTimeoutMs: config.streamTimeoutMs,
     timeoutMs: config.timeoutMs,
     outlivesClient: config.outlivesClient,
+    idempotencyKey: config.idempotencyKey,
     defaultAiPinned: config.defaultAiPinned,
     defaultWebPinned: config.defaultWebPinned,
     admin: config.admin,
