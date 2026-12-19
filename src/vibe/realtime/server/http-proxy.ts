@@ -79,6 +79,7 @@ import {
 } from "./anonymous-render-admission";
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
 import { describeLoopbackCallers } from "./loopback-caller";
+import { isNoDeadlineCall } from "./no-deadline-routes";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
 import { recordRequestReceipt, type RequestReceipt } from "./request-receipts";
 
@@ -344,13 +345,6 @@ const PAGE_RENDER_TIMEOUT_MS = 30_000;
 const COLD_DEV_PAGE_RENDER_TIMEOUT_MS = 60_000;
 // Long-running endpoint calls retain the app's own deadline.
 const PROXY_REQUEST_TIMEOUT_MS = 600_000;
-// POSTs that stay silent until a provider finishes (a non-streaming
-// completion, an image job polled at the vendor): no idle timer, no proxy
-// deadline. The client hanging up, the socket and the provider's own failure
-// end them. Dropping them at Bun's 255 s idle limit gave the person no answer
-// while the paid job finished (prod 2026-12-15 09:38, image-generation).
-const SILENT_PROVIDER_PATH =
-  /^\/(?:api\/[^/]+\/)?(?:v1\/(?:chat\/completions|responses|messages)|vibe\/agent\/image-generation)\/?$/;
 const NON_PAGE_PATH =
   /^\/(?:api|v1|_next|_ha|(?:(?:[a-z]{2}-[a-z]+)\/)?(?:media|uploads?|streams?|streaming|ws|static|images))(?:\/|$)/i;
 const ASSET_EXTENSION =
@@ -1730,11 +1724,19 @@ async function forwardHttpRequest(
   // (large sync payloads) upfront so Bun fully receives them before we open the
   // proxy connection. Safe for non-idempotent POSTs (no retry).
   const contentType = req.headers.get("content-type") ?? "";
-  const isSilentProviderCall =
-    req.method === "POST" && SILENT_PROVIDER_PATH.test(url.pathname);
-  // Non-streaming inference can be silent until the provider finishes.
-  // Bun's idle timer otherwise closes this request before the renderer answers.
-  // The client abort and renderer connection still control its lifetime.
+  // A write whose definition has no deadline (timeoutMs: 0: inference, media
+  // generation, long tool runs) can stay silent until its provider finishes.
+  // Bun's idle timer (255 s) would close it before the renderer answers. The
+  // client abort and renderer connection still control its lifetime.
+  const noDeadline = await isNoDeadlineCall(req.method, url.pathname);
+  if (noDeadline.loadError !== undefined) {
+    // A build without the generated list: long calls get the normal limits.
+    logger.error("[Proxy] No-deadline route list failed to load", {
+      error: noDeadline.loadError,
+      path: sanitizeRoutePath(url.pathname),
+    });
+  }
+  const isSilentProviderCall = noDeadline.noDeadline;
   if (isSilentProviderCall) {
     ctx.suspendIdleTimeout?.();
   }

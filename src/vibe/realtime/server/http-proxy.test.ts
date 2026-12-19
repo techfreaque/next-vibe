@@ -706,7 +706,7 @@ it("suspends the listener idle timer only while a request body is read", async (
   expect(events).toEqual([]);
 });
 
-it("keeps all v1 inference formats and image generation open for a silent provider without replaying the POST", async () => {
+it("keeps every no-deadline write (v1 inference, image, video, music generation) open for a silent provider without replaying the POST", async () => {
   const nativeFetch = spyOn(globalThis, "fetch");
   const requests: string[] = [];
   const renderer = Bun.serve({
@@ -742,6 +742,10 @@ it("keeps all v1 inference formats and image generation open for a silent provid
     "/api/en-US/v1/responses",
     // A vendor job polled for minutes answers late, never cut at the idle limit.
     "/api/en-GLOBAL/vibe/agent/image-generation",
+    // Every write whose definition sets timeoutMs: 0 gets the same treatment
+    // (prod y-3M2i80RWF95Idu 12-19: video generation cut at 253 s with a 503).
+    "/api/en-GLOBAL/vibe/agent/video-generation",
+    "/api/de-DE/vibe/agent/music-generation",
   ];
   const body = JSON.stringify({ fixture: "single POST" });
   const send = (path: string): Promise<string> =>

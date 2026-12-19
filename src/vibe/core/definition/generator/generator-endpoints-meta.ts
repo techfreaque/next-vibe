@@ -226,6 +226,12 @@ class EndpointsMetaGenerator {
       );
       filesWritten++;
 
+      await writeGeneratedFile(
+        join(outputDir, "no-deadline-routes.ts"),
+        EndpointsMetaGenerator.renderNoDeadlineRoutes(loadedEndpoints),
+      );
+      filesWritten++;
+
       // ── 5. Generate one file per locale ─────────────────────────────────
 
       for (const locale of EndpointsMetaGenerator.GENERATE_LOCALES) {
@@ -632,6 +638,32 @@ class EndpointsMetaGenerator {
       "generators/endpoints-meta",
     );
     return `${header}\n\nexport const ADMIN_TOOL_COUNT = ${adminTools.size};\nexport const CLOUD_ADMIN_TOOL_COUNT = ${cloudAdminTools.size};\n`;
+  }
+
+  /**
+   * Writes (non-GET) whose definition sets `timeoutMs: 0`: the handler has no
+   * deadline, so the HTTP proxy must not impose one either (no idle timer, no
+   * proxy timeout). The proxy cannot load definitions; it reads this list.
+   */
+  private static renderNoDeadlineRoutes(loaded: LoadedEndpoint[]): string {
+    const routes = new Set<string>();
+    for (const { definition } of loaded) {
+      if (definition.timeoutMs !== 0 || definition.method === Methods.GET) {
+        continue;
+      }
+      routes.add(
+        JSON.stringify([definition.method, definition.path.join("/")]),
+      );
+    }
+    const entries = [...routes]
+      .toSorted()
+      .map((entry) => `  ${entry},`)
+      .join("\n");
+    const header = generateFileHeader(
+      "AUTO-GENERATED FILE - DO NOT EDIT",
+      "generators/endpoints-meta",
+    );
+    return `${header}\n\n/** [method, definition path] of every write whose definition sets timeoutMs: 0. */\nexport const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [\n${entries}\n];\n`;
   }
 
   /** Signed-out /tools needs labels and permissions without loading definitions. */
