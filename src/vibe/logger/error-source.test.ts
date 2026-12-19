@@ -223,6 +223,28 @@ describe("classifyErrorSource", () => {
     }
   });
 
+  it("names the failed check when a Chrome iOS translator message stays unattributed", () => {
+    const signup = `${pageOrigin}/en-GLOBAL/user/signup`;
+    const stack = `uh@\nth@\nes@\nHs@\n@\n@\nanonymous@\n@${signup}:415:45`;
+    const missed = classify("ra", { filename: signup, stack, iosChrome: true });
+    expect(missed.errorSource).toBe("inline-or-unknown");
+    expect(missed.chromeIosTranslatorMiss).toBe(
+      "frame:absent;eventFile:page-origin;startupShape:match;startupUrl:same-as-event;stackLines:8",
+    );
+    const attributed = classify("ra", {
+      filename: signup,
+      stack,
+      iosChrome: true,
+      chromeIosGoogleTranslateFrame: "present",
+    });
+    expect(attributed.chromeIosTranslationFailure).toBe("startup");
+    expect(attributed.chromeIosTranslatorMiss).toBeUndefined();
+    expect(
+      classify("unrelated", { filename: signup, stack, iosChrome: true })
+        .chromeIosTranslatorMiss,
+    ).toBeUndefined();
+  });
+
   it("keeps recursion through our own frames or a single function unattributed", () => {
     const base = { filename: "undefined", chromeIosGoogleTranslateFrame: "present" as const };
     expect(

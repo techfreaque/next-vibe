@@ -1488,6 +1488,9 @@ function sourceReport(
               source.chromeIosGoogleTranslateFrame ?? null,
           }
         : {}),
+      ...(source.chromeIosTranslatorMiss
+        ? { chromeIosTranslatorMiss: source.chromeIosTranslatorMiss }
+        : {}),
       ...(source.errorSource === "browser-extension"
         ? {
             extensionFailureKind: browserExtensionFailureKind(message),

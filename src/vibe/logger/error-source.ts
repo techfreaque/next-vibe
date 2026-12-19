@@ -165,6 +165,11 @@ export interface ErrorSourceResult {
   chromeIosTranslateHtmlRejected?: true;
   /** Whether the translator frame is still present in this document. */
   chromeIosGoogleTranslateFrame?: ErrorSourceInput["chromeIosGoogleTranslateFrame"];
+  /**
+   * Chrome iOS error with a known translator message that matched no
+   * translator signature: which check failed, so the row explains itself.
+   */
+  chromeIosTranslatorMiss?: string;
 }
 
 const EXTENSION_URL =
@@ -372,6 +377,34 @@ function chromeIosTranslationFailure(
   return undefined;
 }
 
+/**
+ * Why a Chrome iOS error carrying a translator message was not attributed to
+ * the translator (prod DvcuL4txE3uSkOKp: a startup "ra" with the exact
+ * startup stack and a translate frame marker on the row stayed
+ * "inline-or-unknown"). Lists every input the signatures read.
+ */
+function chromeIosTranslatorMiss(
+  input: ErrorSourceInput,
+  stack: string,
+  filename: string,
+): string | undefined {
+  if (!input.iosChrome || !isChromeIosTranslationMessage(input.message)) {
+    return undefined;
+  }
+  const eventFile = filename ? parseUrl(filename, input.pageOrigin) : null;
+  const startupFrame = CHROME_IOS_TRANSLATOR_STARTUP.exec(stack)?.[1];
+  const startupUrl = startupFrame
+    ? parseUrl(startupFrame, input.pageOrigin)
+    : null;
+  return [
+    `frame:${input.chromeIosGoogleTranslateFrame ?? "absent"}`,
+    `eventFile:${eventFile === null ? (filename ? "unparseable" : "none") : eventFile.origin === input.pageOrigin ? "page-origin" : "foreign-origin"}`,
+    `startupShape:${startupFrame ? "match" : "no"}`,
+    `startupUrl:${startupUrl === null ? "none" : stripHash(startupUrl.href) === stripHash(eventFile?.href ?? "") ? "same-as-event" : "differs"}`,
+    `stackLines:${stack ? stack.split(/\r?\n/).length : 0}`,
+  ].join(";");
+}
+
 /** Classify where an uncaught browser error came from. */
 export function classifyErrorSource(
   input: ErrorSourceInput,
@@ -441,6 +474,10 @@ export function classifyErrorSource(
       chromeIosTranslationFailure: translationFailure,
       chromeIosGoogleTranslateFrame: input.chromeIosGoogleTranslateFrame,
     };
+  }
+  const translatorMiss = chromeIosTranslatorMiss(input, stack, filename);
+  if (translatorMiss) {
+    base.chromeIosTranslatorMiss = translatorMiss;
   }
 
   if (input.iosGlassiu && input.message === GLASSIU_MENU_TIMEOUT) {
