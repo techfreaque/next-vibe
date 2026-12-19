@@ -35,26 +35,9 @@ import {
   resolveInboundPlatform,
   threadClaimHolder,
 } from "./inbound-guards";
+import { incomingCallClaims } from "./incoming-call-claims";
 import { RouteExecuteRepository } from "./index";
 import { resolveDispatchConnection } from "./transport/direct-context";
-
-/**
- * At-least-once delivery guard for inbound tool-execute-requests: callIds
- * currently executing in THIS process. The reverse-ws hub can deliver one
- * request to several lingering connector sockets (reconnect churn), and each
- * delivery would spawn a full duplicate execution. Entries are removed when
- * the execution settles, so deterministic callIds (fixture mode) can re-run
- * across test runs.
- *
- * Lives here rather than on RouteExecuteRepository because this file is its only
- * producer AND its only consumer — it guards inbound WIRE deliveries, which is
- * precisely what a deployment without a wire protocol never has.
- *
- * Keyed `${userId}:${callId}`: callIds are peer-chosen (and deterministic in
- * fixture mode), so a bare-callId key let one account's peer squat another
- * account's in-flight id and suppress its delivery.
- */
-const inFlightIncomingCalls = new Set<string>();
 
 /**
  * Relay a finished tool result back to the requester as a `tool-execute-result`
@@ -133,16 +116,16 @@ export async function handleIncomingToolRequest(
 ): Promise<void> {
   const { requestData, payload: roundtrip, user, logger } = props;
   const localUserId = user.id;
-  const inFlightKey = `${localUserId}:${roundtrip.callId}`;
+  const callId = roundtrip.callId;
 
-  if (inFlightIncomingCalls.has(inFlightKey)) {
+  // One execution per peer call on every node (incoming-call-claims.ts).
+  if (!(await incomingCallClaims.claim(localUserId, callId))) {
     logger.debug(
       "[RouteExecute] handleIncomingToolRequest: duplicate delivery — skipped",
-      { callId: roundtrip.callId },
+      { callId },
     );
     return;
   }
-  inFlightIncomingCalls.add(inFlightKey);
 
   const owner = dbUserIdToOwner(localUserId);
   const taskUserCtx = await resolveTaskOwnerUser(owner, defaultLocale, logger);
@@ -151,7 +134,7 @@ export async function handleIncomingToolRequest(
       "[RouteExecute] handleIncomingToolRequest: failed to resolve user",
       { localUserId },
     );
-    inFlightIncomingCalls.delete(inFlightKey);
+    await incomingCallClaims.release(localUserId, callId);
     return;
   }
 
@@ -246,7 +229,7 @@ export async function handleIncomingToolRequest(
       success: result.success,
       originInstanceId: props.originInstanceId ?? null,
     });
-    inFlightIncomingCalls.delete(inFlightKey);
+    await incomingCallClaims.settle(localUserId, callId);
     // Fan the result back over the RECEIVER's local connections (keyed by
     // our local userId, NOT the requester's id — the bridge resolves the
     // back leg from our remoteConnections rows). The requester matches by
@@ -390,8 +373,8 @@ export async function handleIncomingToolRequest(
     } finally {
       stopCancelWatch();
     }
-  })().catch((error: Error) => {
-    inFlightIncomingCalls.delete(inFlightKey);
+  })().catch(async (error: Error) => {
+    await incomingCallClaims.settle(localUserId, callId);
     logger.error(
       "[RouteExecute] handleIncomingToolRequest: WAIT execution failed",
       { callId: roundtrip.callId, error: error.message },

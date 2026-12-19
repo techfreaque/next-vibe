@@ -19,7 +19,7 @@ import { Environment } from "next-vibe/env/env-util";
  * deterministic id would collide across users and threads: the task-row
  * upsert would hand one account's task row to another.
  */
-function fixtureIdsAllowed(): boolean {
+export function fixtureIdsAllowed(): boolean {
   const env = coreEnv.NODE_ENV;
   return env === Environment.DEVELOPMENT || env === Environment.TEST;
 }
