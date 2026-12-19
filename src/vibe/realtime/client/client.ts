@@ -148,6 +148,11 @@ const HANDSHAKE_TIMEOUT_MS = 15_000;
 /** A drained node has a serving peer. Retry one slow foreground upgrade early. */
 const FIRST_RESTART_HANDSHAKE_MS = 5_000;
 /**
+ * A hidden page's connection that ended this close before pagehide was cut
+ * by the page's own teardown (same window as call-api's read teardown).
+ */
+const PAGE_TEARDOWN_CLOSE_MS = 1_000;
+/**
  * First foreground retry after an established-socket drop (`1006` / `4002` /
  * `4004`). Reusing a wedged TCP/H2 flow used to burn 15 s of the 20 s outage
  * window, starving the second retry to ~2.8 s (prod `8YJqDpD3i5wDO2Mv`,
@@ -1273,6 +1278,18 @@ function reportDrop(
         pendingDrop.socketErrorPhase === null &&
         !pendingDrop.handshakeTimedOut &&
         failedHandshakesDuringDrop === 0));
+  // The browser ends a hidden page's socket or event stream as it tears the
+  // page down, a few ms before pagehide reaches us (prod VU0sKgSl7Ak0Lh7s
+  // 12-19 09:49: Android, event stream ended 3 ms before pagehide, tab hidden
+  // 771 ms, nothing visible down, no retry failed).
+  const closedByPageTeardown =
+    dropReportTrigger === "pagehide" &&
+    pendingDrop !== null &&
+    pendingDrop.hiddenAtClose &&
+    failedHandshakesDuringDrop === 0 &&
+    currentNoticeableDownMs() === 0 &&
+    reportedAt - pendingDrop.closedAtMs >= 0 &&
+    reportedAt - pendingDrop.closedAtMs <= PAGE_TEARDOWN_CLOSE_MS;
   const isPlannedRestartBeforeFailure =
     (pendingDrop?.plannedRestart === true ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
@@ -1341,10 +1358,15 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    (isCleanUnloadClose || isPlannedRestartBeforeFailure) &&
+    (isCleanUnloadClose ||
+      isPlannedRestartBeforeFailure ||
+      closedByPageTeardown) &&
     reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
   ) {
-    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
+    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, {
+      ...evidence,
+      ...(closedByPageTeardown ? { closedByPageTeardown: true } : {}),
+    });
     return;
   }
   if (
