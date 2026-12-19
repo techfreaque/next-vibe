@@ -878,11 +878,16 @@ function updateDropVisibility(): void {
       !dropReported &&
       isTabVisible() &&
       isOnline() &&
-      (hasOnlyHiddenFailedRetries() || isHiddenRetryAwaitingWake(pendingDrop))
+      (hasOnlyHiddenFailedRetries() ||
+        isHiddenRetryAwaitingWake(pendingDrop) ||
+        isStarvedHiddenStreamRetry(pendingDrop, now))
     ) {
       // Every failed retry so far ran while hidden. Grant the foreground wake
       // the full visible-online recovery budget instead of letting background
       // failures trip the wall deadline seconds after the user returns.
+      if (isStarvedHiddenStreamRetry(pendingDrop, now)) {
+        pendingDrop.hiddenTimersStarved = true;
+      }
       pendingDrop.foregroundWakeRecoveryGranted = true;
     }
   }
@@ -990,6 +995,40 @@ function isSuspendedForegroundRetry(drop: DropInfo): boolean {
     drop.backgroundStreamRetryUntil === null &&
     failedHandshakesDuringDrop === 0
   );
+}
+
+/**
+ * Inside a stream window a hidden upgrade ends by its hidden deadline
+ * (`refreshHandshakeDeadline`: start + FIRST_WAKE_HANDSHAKE_MS, or the end of
+ * the window). An upgrade that started in front, hid before that deadline
+ * and is still connecting when the tab returns, more than
+ * HIDDEN_TIMER_THROTTLE_OVERRUN_MS past it, proves the browser ran none of
+ * this tab's timers while it was hidden: nothing the client schedules could
+ * have recovered the socket before the user came back (prod
+ * `biboKKYYaizjKUSa` 12-19 14:30: iOS Chrome, 1006 in front, the reconnect
+ * started visible, the tab hid 468 ms in, its 4 s deadline never fired, and
+ * the drop check reported 22 s of wall time 28 ms after the tab returned,
+ * with 496 ms visible). `isSuspendedForegroundRetry` covers the same retry
+ * outside a stream window, where our own policy holds the deadline.
+ */
+function isStarvedHiddenStreamRetry(drop: DropInfo, now: number): boolean {
+  const handshake = pendingHandshake;
+  const streamUntil = drop.backgroundStreamRetryUntil;
+  if (
+    handshake === null ||
+    !handshake.visibleAtStart ||
+    handshake.timedOut ||
+    handshake.hiddenBeforeDeadlineAt === null ||
+    streamUntil === null ||
+    failedHandshakesDuringDrop > 0
+  ) {
+    return false;
+  }
+  const hiddenDeadline = Math.min(
+    handshake.startedAt + FIRST_WAKE_HANDSHAKE_MS,
+    streamUntil,
+  );
+  return now >= hiddenDeadline + HIDDEN_TIMER_THROTTLE_OVERRUN_MS;
 }
 
 function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
