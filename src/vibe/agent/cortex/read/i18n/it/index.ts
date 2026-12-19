@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Non trovato",
         description: "Niente in questo percorso",
+        noMatch:
+          "Nessun file in {{path}} e nessun file con il nome {{name}}. Chiama cortex-list con il percorso {{folder}} per vedere cosa c'è, poi leggi il percorso esatto.",
         candidates:
           "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Rileggi con il percorso completo del file che intendi.",
       },

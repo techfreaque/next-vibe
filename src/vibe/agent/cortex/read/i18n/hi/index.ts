@@ -76,6 +76,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "नहीं मिला",
         description: "इस पाथ पर कुछ नहीं है",
+        noMatch:
+          "{{path}} पर कोई फ़ाइल नहीं है और {{name}} नाम की कोई फ़ाइल भी नहीं है। वहाँ क्या है, यह देखने के लिए पाथ {{folder}} के साथ cortex-list चलाएँ, फिर सही पाथ पढ़ें।",
         candidates:
           "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल की ज़रूरत है, उसका पूरा पाथ देकर दोबारा पढ़ें।",
       },

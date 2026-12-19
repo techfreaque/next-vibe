@@ -508,9 +508,15 @@ export class CortexReadRepository {
       });
     }
     if (candidates.length === 0) {
+      // Name the folder to list: prod 2026-12-19, models read guessed memory
+      // names (/memories/context/<slug>.md) and got a bare "Not Found" back.
       return CortexReadRepository.notFound(
         logger,
-        t("get.errors.notFound.title"),
+        t("get.errors.notFound.noMatch", {
+          path,
+          name,
+          folder: parentPath(path),
+        }),
         "no-filename-match",
         0,
       );

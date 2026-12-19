@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenašlo sa",
         description: "Na tejto ceste sa nič nenašlo.",
+        noMatch:
+          "Na ceste {{path}} nie je žiadny súbor a žiadny súbor sa nevolá {{name}}. Zavolaj cortex-list s cestou {{folder}}, pozri sa, čo tam je, a potom načítaj presnú cestu.",
         candidates:
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Načítaj znova s celou cestou k správnemu súboru.",
       },

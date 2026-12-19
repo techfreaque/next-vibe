@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Nichts unter diesem Pfad",
+        noMatch:
+          "Unter {{path}} liegt keine Datei, und keine Datei heißt {{name}}. Ruf cortex-list mit dem Pfad {{folder}} auf, um zu sehen, was dort liegt, und lies dann den genauen Pfad.",
         candidates:
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Lies erneut mit dem vollen Pfad der gemeinten Datei.",
       },

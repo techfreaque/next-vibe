@@ -86,6 +86,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "No encontrado",
         description: "No hay nada en esta ruta",
+        noMatch:
+          "No hay ningún archivo en {{path}} ni ninguno llamado {{name}}. Llama a cortex-list con la ruta {{folder}} para ver qué hay y luego lee la ruta exacta.",
         candidates:
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a leer con la ruta completa del que buscas.",
       },

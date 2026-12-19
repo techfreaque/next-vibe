@@ -318,6 +318,10 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
     expect(missing.success).toBe(false);
     if (!missing.success) {
       expect(missing.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+      // The answer names the folder to list, not a bare "Not Found".
+      expect(String(missing.message)).toBe(
+        "There is no file at /documents/absent.md and no file named absent.md. Call cortex-list with path /documents to see what is there, then read the exact path.",
+      );
       expect(httpFailureSource(missing)?.evidence).toEqual({
         reason: "no-filename-match",
         candidateCount: 0,
