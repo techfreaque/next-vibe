@@ -2615,9 +2615,12 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   expect(cleared.headers.get("cache-control")).toBe("private, no-store");
   expect(errorResponseSchema.safeParse(await cleared.json()).success).toBe(true);
 
-  // Without the page build header, or with other cookies still present, the
-  // caller is not proven to be our page after a cookie wipe: keep the warning.
+  // Without the page build header the caller is not proven to be our page
+  // after a cookie wipe: keep the warning.
   expect((await middleware(appRead("203.0.113.142", false), options)).status).toBe(401);
+  // A cookie the page writes from script (theme) without any of the lead,
+  // auth or CSRF cookies is still our page without its identity (prod
+  // CUkIka1o6I-MdYkE 2026-12-19 06:43: a mobile story page's client-log POST).
   expect((await middleware(appRead("203.0.113.148", true, "theme=dark"), options)).status).toBe(401);
 
   // The same page's telemetry POST without any cookie (prod 2026-12-06 18:05,
@@ -2662,6 +2665,13 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     ],
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        route: "credits",
+        httpCaller: expect.objectContaining({ ip: "203.0.113.148", cookieHeaderPresent: true }),
+      }),
+    ],
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
       expect.objectContaining({ method: "POST", telemetryEndpoint: "analytics/web-vitals" }),
     ],
     [
@@ -2686,12 +2696,6 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
       "API identity rejected in middleware",
       expect.objectContaining({
         httpCaller: expect.objectContaining({ ip: "203.0.113.142" }),
-      }),
-    ],
-    [
-      "API identity rejected in middleware",
-      expect.objectContaining({
-        httpCaller: expect.objectContaining({ ip: "203.0.113.148" }),
       }),
     ],
     [

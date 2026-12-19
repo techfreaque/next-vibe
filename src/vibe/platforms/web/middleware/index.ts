@@ -1206,6 +1206,16 @@ export async function middleware(
         request.method !== "HEAD" &&
         originMatchesPublicApp === true &&
         request.headers.has(PAGE_BUILD_HEADER_NAME);
+      // None of the cookies the document sets (lead, auth, CSRF) came back.
+      // Cookies the page writes from script (theme, locale) may still arrive,
+      // so a Cookie header alone proves no identity of ours (prod
+      // CUkIka1o6I-MdYkE 2026-12-19 06:43: a mobile story page's client-log
+      // POST with build header and document receipt, a Cookie header holding
+      // none of our cookies, and no document-lead header).
+      const applicationCookiesAbsent =
+        !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
       if (
         (request.method === "GET" ||
           request.method === "HEAD" ||
@@ -1213,7 +1223,7 @@ export async function middleware(
           cookielessSpaWrite) &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        !request.headers.has("cookie") &&
+        applicationCookiesAbsent &&
         fetchSite === "same-origin" &&
         // Firefox reports mode "same-origin" for some of the page's own
         // beacons (prod 2026-12-10 13:15 CUkIka1o6I-MdYkE: leads/tracking,
