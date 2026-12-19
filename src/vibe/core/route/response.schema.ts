@@ -34,6 +34,7 @@ export function fail({
   inferenceAccess,
   cardPaymentAccess,
   gone,
+  idempotentRetry,
 }: {
   message: TranslatedKeyType;
   errorType: ErrorResponseTypesElements[keyof ErrorResponseTypesElements];
@@ -56,6 +57,8 @@ export function fail({
   cardPaymentAccess?: CardPaymentAccessRefusal;
   /** The resource was deleted for good (see ErrorResponseType.gone). */
   gone?: true;
+  /** Resend with the same idempotency key (see ErrorResponseType). */
+  idempotentRetry?: true;
 }): ErrorResponseType {
   return {
     success: false,
@@ -69,6 +72,7 @@ export function fail({
     ...(inferenceAccess ? { inferenceAccess } : {}),
     ...(cardPaymentAccess ? { cardPaymentAccess } : {}),
     ...(gone ? { gone } : {}),
+    ...(idempotentRetry ? { idempotentRetry } : {}),
   };
 }
 
@@ -381,6 +385,12 @@ export type ErrorResponseType<
    * leave the view instead of waiting or refetching.
    */
   gone?: true;
+  /**
+   * The server could not record this keyed write's idempotency claim and did
+   * not run it. The client resends it with the same key, so the action still
+   * runs exactly once (core/route/idempotency).
+   */
+  idempotentRetry?: true;
   /**
    * Set by the browser's callApi only: the network lost this request before
    * any HTTP response arrived. Query hooks treat such a cached result as

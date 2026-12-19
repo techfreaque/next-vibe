@@ -36,6 +36,7 @@ import { coreClientEnv as envClient, platform } from "../../core/env-client";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { CsrfReason } from "../../core/route/csrf";
 import { errorResponseSchema } from "../../core/route/error-response.schema";
+import { usesIdempotencyKey } from "../../core/route/idempotency/constants";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -134,6 +135,13 @@ import {
   IDEMPOTENCY_KEY_HEADER_NAME,
   type UnsentWriteRetry,
 } from "./unsent-write-retry";
+
+/**
+ * Resends of a keyed write whose idempotency claim the server could not
+ * record (idempotentRetry): it did not run, and the same key keeps any
+ * resend to one run.
+ */
+const IDEMPOTENT_CLAIM_RETRY_DELAYS_MS = [1_000, 3_000] as const;
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
@@ -2152,14 +2160,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const retryPreRequestTransport = unsentRetry !== false;
-  // An `idempotencyKey` endpoint gets one key for this user action, sent on
-  // every attempt: the server runs the action once per key, so any network
-  // loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image generation lost
-  // before it reached us).
-  const idempotencyKey =
-    endpoint.idempotencyKey && endpoint.method !== Methods.GET
-      ? mintRequestId()
-      : undefined;
+  // Every keyed write (usesIdempotencyKey) gets one key for this user
+  // action, sent on every attempt: the server runs the action once per key,
+  // so any network loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image
+  // generation and an iOS favorite create lost before they reached us).
+  const idempotencyKey = usesIdempotencyKey(endpoint)
+    ? mintRequestId()
+    : undefined;
   // A write its caller declared idempotent is resent after any network loss:
   // the unsent-only proof (ResourceTiming) never exists on WebKit.
   const retryIdempotentTransport =
@@ -2212,6 +2219,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   let retryOf: string | undefined;
   let retryCount = 0;
   let leadLookupRejectionId: string | undefined;
+  let idempotentRetryCount = 0;
   let transportBackoffActive = false;
   let hiddenRecoveryCount = 0;
   const ownRequestIds = new Set<string>();
@@ -2351,6 +2359,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       if (readKey !== null) {
         settleLostRead(readKey, { recovered: true, requestId });
       }
+      if (idempotentRetryCount > 0) {
+        logger.info(OperationalOutcome.HTTP_RETRY, {
+          endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+          requestId,
+          idempotentClaimRetries: idempotentRetryCount,
+        });
+      }
       if (leadLookupRejectionId) {
         logger.info(OperationalOutcome.HTTP_RETRY, {
           endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
@@ -2414,6 +2429,27 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       leadLookupRejectionId = requestId;
       retryOf = requestId;
       continue;
+    }
+    if (
+      result.idempotentRetry === true &&
+      idempotencyKey !== undefined &&
+      idempotentRetryCount < IDEMPOTENT_CLAIM_RETRY_DELAYS_MS.length
+    ) {
+      // The server could not record this write's claim and did not run it.
+      // Resend with the same key: the action still runs once. The server
+      // logged the claim failure; this failure is reported only if the
+      // resends fail too (the last attempt reports it).
+      const backoff = await waitForRetryBackoff(
+        IDEMPOTENT_CLAIM_RETRY_DELAYS_MS[idempotentRetryCount] ?? 0,
+        diag.startedAt,
+        signal,
+      );
+      if (backoff.outcome === "retry" && !signal?.aborted) {
+        idempotentRetryCount += 1;
+        reportPrevious("failed");
+        retryOf = requestId;
+        continue;
+      }
     }
     const onlineAtFailure = browserOnline();
     // Report hidden reads together with the outcome of the visible refetch.

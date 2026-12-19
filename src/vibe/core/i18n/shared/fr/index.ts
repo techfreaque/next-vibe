@@ -98,6 +98,10 @@ export const translations: typeof enTranslations = {
     internalDetail: "Erreur interne : {{error}}",
     idempotentRequestStillRunning:
       "Votre demande précédente est encore en cours. Consultez vos résultats dans quelques minutes avant de la relancer.",
+    idempotentClaimUnavailable:
+      "Impossible d'enregistrer pour l'instant. Rien n'a été modifié. Réessayez dans un instant.",
+    idempotentRequestAlreadyRan:
+      "C'est déjà fait. Rechargez la page pour voir le résultat.",
     authenticationFailed: "L'authentification de l'utilisateur a échoué",
   },
   validation: {

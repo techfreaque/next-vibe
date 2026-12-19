@@ -74,6 +74,10 @@ export const signupErrorTypes = {
 const { POST: signupPost } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // A replay could not restore the session cookie the first answer set, so
+  // this is never claimed; repeats are guarded by the credential or one-time
+  // code check itself.
+  idempotencyKey: false,
   path: ["user", "public", "signup"],
   title: "title",
   titleShort: "titleShort",
@@ -424,6 +428,10 @@ export type SignupPostResponseOutput = typeof POST.types.ResponseOutput;
 const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
+  // A replay could not restore the session cookie the first answer set, so
+  // this is never claimed; repeats are guarded by the credential or one-time
+  // code check itself.
+  idempotencyKey: false,
   path: ["user", "public", "signup"],
   aliases: ["signup-confirm"],
   titleShort: "confirmation.link",

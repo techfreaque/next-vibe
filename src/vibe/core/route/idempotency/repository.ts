@@ -1,17 +1,19 @@
 /**
- * Runs a user action on an `idempotencyKey` endpoint once per owner + key.
+ * Runs a keyed user action (usesIdempotencyKey) once per owner + key.
  *
  * The browser sends one idempotency key per action and repeats it on every
- * resend (callApi). The first attempt claims the key (unique index) and runs;
- * a repeat waits for that run and gets its stored answer, so a send that was
- * lost on the network can be resent without a second run or charge. Never
- * throws: a database failure is reported as `unavailable` and the caller
- * refuses the request rather than risk running a paid action twice.
+ * resend (callApi). The first attempt claims the key (one indexed insert)
+ * and runs; a repeat waits for that run and gets its stored answer, so a send
+ * that was lost on the network can be resent without a second run or charge.
+ * Expired rows go in batches through the cleanup task, never on the request
+ * path. Never throws: a database failure is reported as `unavailable` and the
+ * caller refuses the request with a retryable error rather than risk running
+ * the action twice.
  */
 
 import "server-only";
 
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -32,8 +34,6 @@ import {
   IDEMPOTENCY_KEY_HEADER_NAME,
   IDEMPOTENT_ABANDONED_MS,
   IDEMPOTENT_POLL_MS,
-  IDEMPOTENT_RETENTION_MS,
-  IDEMPOTENT_WAIT_MAX_MS,
 } from "./constants";
 import { idempotentRequests } from "./db";
 
@@ -42,8 +42,14 @@ export type IdempotentClaim =
   | { kind: "claimed"; id: string }
   /** An earlier attempt of the same action finished: answer with this. */
   | { kind: "replay"; response: string }
-  /** An earlier attempt is still running past the wait, or died running. */
-  | { kind: "busy"; waitedMs: number; abandoned: boolean }
+  /** An earlier attempt finished with an answer that was not stored. */
+  | { kind: "already-ran" }
+  /**
+   * The repeat's own HTTP caller hung up while the first attempt was still
+   * running: nobody is left to answer. The first attempt keeps running and
+   * stores its answer for the next repeat.
+   */
+  | { kind: "caller-left"; waitedMs: number }
   /** The claim could not be read or written. */
   | { kind: "unavailable"; error: string };
 
@@ -78,6 +84,7 @@ async function readClaim(
   key: string,
 ): Promise<
   | {
+      id: string;
       status: "running" | "settled";
       response: string | null;
       createdAt: Date;
@@ -86,6 +93,7 @@ async function readClaim(
 > {
   const [row] = await db
     .select({
+      id: idempotentRequests.id,
       status: idempotentRequests.status,
       response: idempotentRequests.response,
       createdAt: idempotentRequests.createdAt,
@@ -115,30 +123,31 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
 
 export class IdempotentRequestRepository {
   /**
-   * Claim the action, or wait for the attempt that holds it. `signal` ends
-   * the wait when the waiting caller leaves.
+   * Claim the action, or wait for the attempt that holds it and return its
+   * answer. The wait lasts as long as the first attempt can still be running:
+   * the endpoint's own handler deadline (`runBoundMs`), or for an endpoint
+   * without one (timeoutMs: 0, media generation) until its claim is
+   * abandoned. A first attempt past that bound died without storing an
+   * answer: its claim is taken over and this attempt runs. `signal` (the
+   * repeat's HTTP caller) ends the wait when that caller hangs up. Prod
+   * pVeMEQnNCDuLoj3E 12-19: an iOS image generation's resend arrived at
+   * +25 s of a 40 s run; its caller left 5 s later and got nothing.
    */
   static async claim(params: {
     user: JwtPayloadType;
     endpoint: string;
     key: string;
     logger: EndpointLogger;
+    runBoundMs: number | null;
     signal?: AbortSignal;
     pollMs?: number;
-    waitMaxMs?: number;
   }): Promise<IdempotentClaim> {
     const { user, endpoint, key, logger, signal } = params;
     const pollMs = params.pollMs ?? IDEMPOTENT_POLL_MS;
-    const waitMaxMs = params.waitMaxMs ?? IDEMPOTENT_WAIT_MAX_MS;
+    // One poll of slack lets a first attempt stopped by its own deadline
+    // store that answer before a repeat counts it as dead.
+    const deadAfterMs = (params.runBoundMs ?? IDEMPOTENT_ABANDONED_MS) + pollMs;
     try {
-      await db
-        .delete(idempotentRequests)
-        .where(
-          lt(
-            idempotentRequests.createdAt,
-            new Date(Date.now() - IDEMPOTENT_RETENTION_MS),
-          ),
-        );
       const [inserted] = await db
         .insert(idempotentRequests)
         .values({
@@ -159,6 +168,13 @@ export class IdempotentRequestRepository {
           // Deleted by retention between the insert and the read: claim anew.
           return await IdempotentRequestRepository.claim(params);
         }
+        if (existing.status === "settled" && existing.response === null) {
+          logger.info("Idempotent request repeat of an action that ran", {
+            endpoint,
+            waitedMs: Date.now() - waitStartedAt,
+          });
+          return { kind: "already-ran" };
+        }
         if (existing.status === "settled" && existing.response !== null) {
           logger.info("Idempotent request answered from its first attempt", {
             endpoint,
@@ -166,11 +182,29 @@ export class IdempotentRequestRepository {
           });
           return { kind: "replay", response: existing.response };
         }
-        const waitedMs = Date.now() - waitStartedAt;
-        const abandoned =
-          Date.now() - existing.createdAt.getTime() >= IDEMPOTENT_ABANDONED_MS;
-        if (abandoned || waitedMs >= waitMaxMs || signal?.aborted) {
-          return { kind: "busy", waitedMs, abandoned };
+        if (signal?.aborted) {
+          return { kind: "caller-left", waitedMs: Date.now() - waitStartedAt };
+        }
+        if (Date.now() - existing.createdAt.getTime() >= deadAfterMs) {
+          // The first attempt outlived its own bound without an answer: it
+          // died. Free its claim (only if it is still that dead claim) and
+          // run this attempt in its place.
+          const freed = await db
+            .delete(idempotentRequests)
+            .where(
+              and(
+                eq(idempotentRequests.id, existing.id),
+                eq(idempotentRequests.status, "running"),
+              ),
+            )
+            .returning({ id: idempotentRequests.id });
+          logger.error("Idempotent request first attempt died; repeat runs", {
+            endpoint,
+            claimAgeMs: Date.now() - existing.createdAt.getTime(),
+            runBoundMs: params.runBoundMs,
+            freed: freed.length > 0,
+          });
+          return await IdempotentRequestRepository.claim(params);
         }
         await sleep(pollMs, signal);
       }
@@ -192,6 +226,28 @@ export class IdempotentRequestRepository {
         .where(eq(idempotentRequests.id, id));
     } catch (error) {
       logger.error("Idempotent request answer could not be stored", {
+        claimId: id,
+        error: parseError(error).message,
+      });
+    }
+  }
+
+  /**
+   * Mark the action done without its answer (a file, a stream, or an answer
+   * over IDEMPOTENT_MAX_STORED_ANSWER_CHARS): a repeat gets "already ran"
+   * instead of a second run.
+   */
+  static async settleWithoutAnswer(
+    id: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      await db
+        .update(idempotentRequests)
+        .set({ status: "settled", response: null, settledAt: new Date() })
+        .where(eq(idempotentRequests.id, id));
+    } catch (error) {
+      logger.error("Idempotent request completion could not be stored", {
         claimId: id,
         error: parseError(error).message,
       });

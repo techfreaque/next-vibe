@@ -32,6 +32,7 @@ export const errorResponseSchema = z.object({
   inferenceAccess: inferenceAccessRefusalSchema.optional(),
   cardPaymentAccess: cardPaymentAccessRefusalSchema.optional(),
   gone: z.literal(true).optional(),
+  idempotentRetry: z.literal(true).optional(),
   errorType: z.object({
     errorKey: z.custom<VibeTranslationKey>(
       (value) => typeof value === "string" && errorKeys.has(value),

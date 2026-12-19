@@ -44,7 +44,6 @@ import { getPreferredToolName } from "../core-utils/path";
 import { copyValidationEvidence } from "../core-utils/validation";
 import { DEFAULT_ENDPOINT_TIMEOUT_MS } from "../definition/create";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
-import { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
 import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
 import type { TParams } from "../i18n/core/static-types";
@@ -69,6 +68,10 @@ import type {
   RealtimeHandlerFields,
 } from "./handler-realtime";
 import type { InferJwtPayloadTypeFromRoles } from "./handler-roles";
+import {
+  IDEMPOTENT_MAX_STORED_ANSWER_CHARS,
+  usesIdempotencyKey,
+} from "./idempotency/constants";
 import {
   IdempotentRequestRepository,
   readIdempotencyKey,
@@ -1081,13 +1084,13 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       }
     };
 
-    // 3b. Idempotent endpoints run one user action once per owner + key: a
-    // browser resend of a lost send gets the first attempt's answer instead
-    // of a second run and a second charge (prod a_YdKZQAtIFQSIjI).
-    const idempotencyKey =
-      endpoint.idempotencyKey && endpoint.method !== Methods.GET
-        ? readIdempotencyKey(request?.headers)
-        : null;
+    // 3b. A keyed write runs one user action once per owner + key: a browser
+    // or native resend of a lost send gets the first attempt's answer instead
+    // of a second run (prod a_YdKZQAtIFQSIjI). Claimed only when the caller
+    // sent a key: CLI, MCP, /v1 and server-to-server calls run as before.
+    const idempotencyKey = usesIdempotencyKey(endpoint)
+      ? readIdempotencyKey(request?.headers)
+      : null;
     if (idempotencyKey === null) {
       return await executeValidated();
     }
@@ -1097,9 +1100,14 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       endpoint: routePath,
       key: idempotencyKey,
       logger,
+      // The repeat waits as long as the first attempt may run: this
+      // endpoint's own deadline (null: none, until the claim is abandoned).
+      runBoundMs: handlerDeadlineMs(endpoint.timeoutMs, platform, cronTaskId),
       signal: request?.signal,
     });
     if (claim.kind === "unavailable") {
+      // Never run unclaimed: the action could run twice. The client resends
+      // with the same key (idempotentRetry), so the action still runs once.
       logger.error("Idempotent request claim failed", {
         routePath,
         error: claim.error,
@@ -1107,17 +1115,26 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       return fail({
         message: sharedScopedTranslation
           .scopedT(locale)
-          .t("errorTypes.internal_error"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          .t("errors.idempotentClaimUnavailable"),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+        idempotentRetry: true,
       });
     }
-    if (claim.kind === "busy") {
-      // A repeat while the first attempt runs past the wait (or died while
-      // running): answering with a second run could charge twice.
-      logger.error("Idempotent request still held by its first attempt", {
+    if (claim.kind === "already-ran") {
+      return fail({
+        message: sharedScopedTranslation
+          .scopedT(locale)
+          .t("errors.idempotentRequestAlreadyRan"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    if (claim.kind === "caller-left") {
+      // The repeat's HTTP caller hung up while the first attempt ran: this
+      // answer reaches nobody. The first attempt still finishes and stores
+      // its answer, which the caller's next repeat replays.
+      logger.info("Idempotent request repeat's caller left during the wait", {
         routePath,
         waitedMs: claim.waitedMs,
-        abandoned: claim.abandoned,
       });
       return fail({
         message: sharedScopedTranslation
@@ -1143,10 +1160,23 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       isContentResponse(result)
         ? null
         : serializeIdempotentAnswer(result);
-    if (answer === null) {
-      await IdempotentRequestRepository.release(claim.id, logger);
-    } else {
+    if (endpoint.idempotencyKey === true) {
+      // A paid write: its answer is replayed whatever its size; one without a
+      // wire form frees the key, as before.
+      if (answer === null) {
+        await IdempotentRequestRepository.release(claim.id, logger);
+      } else {
+        await IdempotentRequestRepository.settle(claim.id, answer, logger);
+      }
+    } else if (
+      answer !== null &&
+      answer.length <= IDEMPOTENT_MAX_STORED_ANSWER_CHARS
+    ) {
       await IdempotentRequestRepository.settle(claim.id, answer, logger);
+    } else {
+      // A file, stream or large answer: a repeat gets "already ran", never a
+      // second run, and the table keeps no big bodies.
+      await IdempotentRequestRepository.settleWithoutAnswer(claim.id, logger);
     }
     return result;
   };

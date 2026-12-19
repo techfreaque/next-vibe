@@ -33,6 +33,9 @@ import { scopedTranslation } from "./i18n";
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: it only opens a provider checkout session (nothing is charged
+  // until the user pays) and refuses an already active subscription.
+  idempotencyKey: false,
   path: ["payment", "checkout"],
   title: "title" as const,
   titleShort: "titleShort" as const,

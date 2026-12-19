@@ -30,8 +30,15 @@ import { creditTransactions, creditWallets } from "@/credits/db";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import runCodeDefinitions from "../../../agent/run-code/definition";
-import { IDEMPOTENCY_KEY_HEADER_NAME } from "./constants";
+import { IdempotencyCleanupRepository } from "./cleanup/repository";
+import {
+  IDEMPOTENCY_KEY_HEADER_NAME,
+  IDEMPOTENT_ABANDONED_MS,
+  IDEMPOTENT_MAX_STORED_ANSWER_CHARS,
+  IDEMPOTENT_RETENTION_MS,
+} from "./constants";
 import { idempotentRequests } from "./db";
+import { scopedTranslation } from "./i18n";
 
 // A priced POST, keyed like the media endpoints (the handler is a stub, so
 // no sandbox runs).
@@ -64,24 +71,30 @@ afterAll(async () => {
   await buyer.remove();
 });
 
-function keyedRequest(key: string | undefined): NextRequest {
+function keyedRequest(
+  key: string | undefined,
+  signal?: AbortSignal,
+): NextRequest {
   return new NextRequest("https://example.test/api/en-US/keyed", {
     method: "POST",
     headers: key === undefined ? {} : { [IDEMPOTENCY_KEY_HEADER_NAME]: key },
+    signal,
   });
 }
 
-function call(key: string | undefined): Parameters<
-  ReturnType<typeof createGenericHandler<CreateApiEndpointAny>>
->[0] {
+function call(
+  key: string | undefined,
+  user: E2ECreditUser["user"] = buyer.user,
+  signal?: AbortSignal,
+): Parameters<ReturnType<typeof createGenericHandler<CreateApiEndpointAny>>>[0] {
   return {
     data: runCodeDefinitions.POST.examples.requests.csvToXlsx,
     urlPathParams: {},
     locale: defaultLocale,
     logger,
     platform: Platform.NEXT_API,
-    user: buyer.user,
-    request: keyedRequest(key),
+    user,
+    request: keyedRequest(key, signal),
     toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
   };
 }
@@ -159,6 +172,86 @@ describe("idempotency key: one run and one charge per user action", () => {
     expect((await charges()).length - before).toBe(1);
   });
 
+  it("makes a resend wait through a long first attempt and answers its result with one charge", async () => {
+    // Prod pVeMEQnNCDuLoj3E 12-19: a 40 s iOS image generation got a resend
+    // with the same key at +25 s. The resend must wait for that run (the
+    // endpoint has no deadline) and answer its result, never a second run.
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: async () => {
+        runs += 1;
+        await new Promise((resolve) => setTimeout(resolve, 3_500));
+        return success({ ...answer, stdout: "long run" });
+      },
+    });
+    const before = (await charges()).length;
+    const key = crypto.randomUUID();
+
+    const first = handler(call(key));
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    const resend = await handler(call(key));
+    const firstResult = await first;
+
+    expect(firstResult).toMatchObject({ data: { stdout: "long run" } });
+    expect(resend).toEqual(firstResult);
+    expect(runs).toBe(1);
+    expect((await charges()).length - before).toBe(1);
+  });
+
+  it("runs a resend in place of a first attempt that died without an answer", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: () => {
+        runs += 1;
+        return success({ ...answer, stdout: "takeover run" });
+      },
+    });
+    const key = crypto.randomUUID();
+    // A claim still "running" past the abandon bound of an endpoint without
+    // a deadline: its process died (deploy, crash) before storing an answer.
+    await db.insert(idempotentRequests).values({
+      userId: buyer.user.id,
+      endpoint: `${keyed.path.join("/")}/${keyed.method}`,
+      idempotencyKey: key,
+      status: "running",
+      createdAt: new Date(Date.now() - IDEMPOTENT_ABANDONED_MS - 60_000),
+    });
+
+    const result = await handler(call(key));
+
+    expect(runs).toBe(1);
+    expect(result).toMatchObject({ data: { stdout: "takeover run" } });
+  });
+
+  it("ends a resend's wait when its caller hangs up, and the next resend replays", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: async () => {
+        runs += 1;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        return success({ ...answer, stdout: "outlived run" });
+      },
+    });
+    const key = crypto.randomUUID();
+
+    const first = handler(call(key));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const caller = new AbortController();
+    const leaving = handler(call(key, buyer.user, caller.signal));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    caller.abort();
+    const left = await leaving;
+    const firstResult = await first;
+    const next = await handler(call(key));
+
+    expect(left).toMatchObject({ success: false });
+    expect(next).toEqual(firstResult);
+    expect(runs).toBe(1);
+  });
+
   it("runs and bills a new key, and requests without a key, every time", async () => {
     let runs = 0;
     const handler = createGenericHandler<CreateApiEndpointAny>({
@@ -176,5 +269,185 @@ describe("idempotency key: one run and one charge per user action", () => {
 
     expect(runs).toBe(3);
     expect((await charges()).length - before).toBe(3);
+  });
+});
+
+// Every browser and native write is keyed by default (usesIdempotencyKey):
+// no definition flag, the same claim as the paid endpoints above.
+const unflagged: CreateApiEndpointAny = runCodeDefinitions.POST;
+const ownGuard: typeof runCodeDefinitions.POST = {
+  ...runCodeDefinitions.POST,
+  idempotencyKey: false,
+};
+
+describe("idempotency key by default on every keyed write", () => {
+  it("runs a double submit of one action once and answers both", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: unflagged,
+      handler: async () => {
+        runs += 1;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return success({ ...answer, stdout: `run ${String(runs)}` });
+      },
+    });
+    const key = crypto.randomUUID();
+
+    const [first, second] = await Promise.all([
+      handler(call(key)),
+      handler(call(key)),
+    ]);
+
+    expect(runs).toBe(1);
+    expect(first).toMatchObject({ success: true, data: { stdout: "run 1" } });
+    expect(second).toEqual(first);
+  });
+
+  it("answers a resend after a lost response with the first result", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: unflagged,
+      handler: () => {
+        runs += 1;
+        return success({ ...answer, stdout: `run ${String(runs)}` });
+      },
+    });
+    const key = crypto.randomUUID();
+
+    // The first answer is lost on the network; the browser resends the key.
+    const lost = await handler(call(key));
+    const resend = await handler(call(key));
+
+    expect(runs).toBe(1);
+    expect(resend).toEqual(lost);
+  });
+
+  it("runs a call without a key every time, as before", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: unflagged,
+      handler: () => {
+        runs += 1;
+        return success(answer);
+      },
+    });
+
+    const claims = async (): Promise<number> =>
+      (
+        await db
+          .select({ id: idempotentRequests.id })
+          .from(idempotentRequests)
+          .where(eq(idempotentRequests.userId, buyer.user.id))
+      ).length;
+    const before = await claims();
+
+    await handler(call(undefined));
+    await handler(call(undefined));
+
+    expect(runs).toBe(2);
+    expect(await claims()).toBe(before);
+  });
+
+  it("never claims an endpoint that keeps its own guard", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: ownGuard,
+      handler: () => {
+        runs += 1;
+        return success(answer);
+      },
+    });
+    const key = crypto.randomUUID();
+
+    await handler(call(key));
+    await handler(call(key));
+
+    expect(runs).toBe(2);
+    const [row] = await db
+      .select({ id: idempotentRequests.id })
+      .from(idempotentRequests)
+      .where(eq(idempotentRequests.idempotencyKey, key));
+    expect(row).toBeUndefined();
+  });
+
+  it("answers a repeat of a large answer with already-ran, never a second run", async () => {
+    let runs = 0;
+    const big = "x".repeat(IDEMPOTENT_MAX_STORED_ANSWER_CHARS + 1);
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: unflagged,
+      handler: () => {
+        runs += 1;
+        return success({ ...answer, stdout: big });
+      },
+    });
+    const key = crypto.randomUUID();
+
+    const first = await handler(call(key));
+    const repeat = await handler(call(key));
+
+    expect(runs).toBe(1);
+    expect(first).toMatchObject({ success: true });
+    expect(repeat).toMatchObject({
+      success: false,
+      errorType: { errorKey: "errorTypes.conflict" },
+    });
+    const [row] = await db
+      .select({ response: idempotentRequests.response })
+      .from(idempotentRequests)
+      .where(eq(idempotentRequests.idempotencyKey, key));
+    expect(row?.response).toBeNull();
+  });
+
+  it("refuses with a retryable error and does not run when the claim fails", async () => {
+    let runs = 0;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: unflagged,
+      handler: () => {
+        runs += 1;
+        return success(answer);
+      },
+    });
+    // A claim row whose owner does not exist: the insert fails like a
+    // database outage would.
+    const ghost = { ...buyer.user, id: crypto.randomUUID() };
+
+    const result = await handler(call(crypto.randomUUID(), ghost));
+
+    expect(runs).toBe(0);
+    expect(result).toMatchObject({ success: false, idempotentRetry: true });
+  });
+});
+
+describe("idempotency claim cleanup", () => {
+  it("deletes only expired claims, in batches", async () => {
+    const old = new Date(Date.now() - IDEMPOTENT_RETENTION_MS - 60_000);
+    const keys = Array.from({ length: 5 }, () => crypto.randomUUID());
+    await db.insert(idempotentRequests).values(
+      keys.map((key, index) => ({
+        userId: buyer.user.id,
+        endpoint: "cleanup-test/POST",
+        idempotencyKey: key,
+        status: "settled" as const,
+        response: null,
+        createdAt: index < 4 ? old : new Date(),
+      })),
+    );
+
+    const result = await IdempotencyCleanupRepository.cleanup(
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      { batchSize: 2, pauseMs: 0 },
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.deleted).toBeGreaterThanOrEqual(4);
+      expect(result.data.batches).toBeGreaterThanOrEqual(3);
+    }
+    const left = await db
+      .select({ key: idempotentRequests.idempotencyKey })
+      .from(idempotentRequests)
+      .where(eq(idempotentRequests.endpoint, "cleanup-test/POST"));
+    expect(left.map((row) => row.key)).toEqual([keys[4]]);
   });
 });

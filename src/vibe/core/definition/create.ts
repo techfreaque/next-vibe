@@ -424,13 +424,21 @@ export interface ApiEndpoint<
    */
   readonly outlivesClient?: true;
   /**
-   * Paid writes the browser may resend after a network loss: one idempotency
-   * key per user action (callApi sends the same `x-idempotency-key` on every
-   * attempt), and the generic handler runs the action once per owner + key. A
-   * repeat gets the first attempt's answer and is never charged again. Use it
-   * for every write a lost send of which costs the user (media generation).
+   * Every browser and native write (non-GET, not `resendSafe`) carries one
+   * idempotency key per user action: callApi sends the same
+   * `x-idempotency-key` on every attempt and resends after a network loss,
+   * and the generic handler runs the action once per owner + key; a repeat
+   * gets the first attempt's answer (usesIdempotencyKey).
+   *
+   * - `true`: a paid write (media generation). Its answer is always stored
+   *   for replay, whatever its size, so a repeat is never charged again.
+   * - `false`: the endpoint keeps its own duplicate guard and is never
+   *   claimed (chat send by client message id, provider checkouts,
+   *   deduplicated telemetry). State the guard in a comment next to it.
+   * - unset: the default claim; answers over
+   *   IDEMPOTENT_MAX_STORED_ANSWER_CHARS replay as "already ran".
    */
-  readonly idempotencyKey?: true;
+  readonly idempotencyKey?: boolean;
   /**
    * A write whose repeat changes nothing (it sets a state, not a step: save
    * settings, log out). Every caller resends it after a network loss, like a

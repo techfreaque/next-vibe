@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     internalDetail: "Błąd wewnętrzny: {{error}}",
     idempotentRequestStillRunning:
       "Twoje poprzednie zlecenie wciąż trwa. Zajrzyj do wyników za kilka minut, zanim uruchomisz je ponownie.",
+    idempotentClaimUnavailable:
+      "Nie udało się tego teraz zapisać. Nic się nie zmieniło. Spróbuj ponownie za chwilę.",
+    idempotentRequestAlreadyRan:
+      "To już zostało wykonane. Odśwież stronę, żeby zobaczyć wynik.",
     authenticationFailed: "Uwierzytelnianie użytkownika nie powiodło się",
   },
   validation: {

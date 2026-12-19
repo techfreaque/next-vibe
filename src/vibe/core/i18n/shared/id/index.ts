@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
     internalDetail: "Kesalahan internal: {{error}}",
     idempotentRequestStillRunning:
       "Permintaanmu sebelumnya masih berjalan. Cek hasilnya beberapa menit lagi sebelum memulainya ulang.",
+    idempotentClaimUnavailable:
+      "Ini belum bisa disimpan sekarang. Tidak ada yang berubah. Coba lagi sebentar lagi.",
+    idempotentRequestAlreadyRan:
+      "Ini sudah berhasil dijalankan. Muat ulang halaman untuk melihat hasilnya.",
     authenticationFailed: "Autentikasi pengguna gagal",
   },
   validation: {

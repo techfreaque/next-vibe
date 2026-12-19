@@ -25,12 +25,12 @@ export interface UnsentWriteRetry {
 }
 
 /**
- * The endpoint-side declaration for a write that is not naturally idempotent
- * but costs the user when a lost send cannot be resent (a paid generation):
- * `idempotencyKey: true` on its definition. callApi then mints one key per
- * user action and sends it as this header on every attempt, and resends
- * after any network loss with no caller option; the generic handler runs the
- * action once per owner + key and answers a repeat with the first result,
- * never a second charge (core/route/idempotency).
+ * Every write except `resendSafe` ones and those with their own guard
+ * (`idempotencyKey: false`) carries an idempotency key (usesIdempotencyKey):
+ * callApi mints one key per user action, sends it as this header on every
+ * attempt and resends after any network loss with no caller option; the
+ * generic handler runs the action once per owner + key and answers a repeat
+ * with the first result (core/route/idempotency). The caller declaration
+ * above only matters for the opted-out writes.
  */
 export { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";

@@ -199,6 +199,9 @@ const { GET } = createEndpoint({
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: prompt events are stored under an id derived from the
+  // client event id (a repeat is dropped), and the slot mail is one per slot.
+  idempotencyKey: false,
   path: ["credits", "public-cap", "funnel"],
   title: "post.title",
   titleShort: "post.titleShort",

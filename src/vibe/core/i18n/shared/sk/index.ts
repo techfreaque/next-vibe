@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     internalDetail: "Interná chyba: {{error}}",
     idempotentRequestStillRunning:
       "Tvoja predchádzajúca požiadavka ešte beží. Pozri sa na výsledky o pár minút, kým ju spustíš znova.",
+    idempotentClaimUnavailable:
+      "Teraz sa to nepodarilo uložiť. Nič sa nezmenilo. Skús to o chvíľu znova.",
+    idempotentRequestAlreadyRan:
+      "Toto už prebehlo. Obnov stránku a uvidíš výsledok.",
     authenticationFailed: "Overenie totožnosti používateľa zlyhalo",
   },
   validation: {

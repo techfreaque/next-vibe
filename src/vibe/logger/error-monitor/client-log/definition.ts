@@ -33,6 +33,9 @@ const ClientErrorReportWidget = lazyWidget(() =>
 export const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: rows group by fingerprint (a repeat bumps occurrences), and
+  // client logs must not depend on the claim table to be recorded.
+  idempotencyKey: false,
   path: CLIENT_LOG_PATH,
   aliases: ["report-client-error"],
   title: "post.title" as const,

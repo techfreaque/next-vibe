@@ -24,6 +24,8 @@ import { scopedTranslation } from "./i18n";
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // A repeat changes nothing: cancelling a stopped run is a no-op.
+  resendSafe: true,
   path: ["vibe", "agent", "ai-stream", "cancel"],
   allowedRoles: [
     UserRole.ADMIN,

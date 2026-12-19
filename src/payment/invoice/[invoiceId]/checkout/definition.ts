@@ -62,6 +62,9 @@ const errorTypes = {
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: it only opens a provider checkout for this invoice; nothing is
+  // charged until the customer pays, and the webhook settles it once.
+  idempotencyKey: false,
   path: ["payment", "invoice", "[invoiceId]", "checkout"],
   aliases: ["invoice-payment-link"],
   title: "checkout.title" as const,

@@ -96,6 +96,10 @@ export const translations: typeof enTranslations = {
     internalDetail: "आंतरिक एरर: {{error}}",
     idempotentRequestStillRunning:
       "आपकी पिछली रिक्वेस्ट अभी चल रही है। दोबारा शुरू करने से पहले कुछ मिनट बाद अपने रिज़ल्ट देखें।",
+    idempotentClaimUnavailable:
+      "अभी इसे सेव नहीं किया जा सका। कुछ भी नहीं बदला। थोड़ी देर में फिर से कोशिश करें।",
+    idempotentRequestAlreadyRan:
+      "यह पहले ही हो चुका है। रिज़ल्ट देखने के लिए पेज रीलोड करें।",
     authenticationFailed: "यूज़र ऑथेंटिकेशन विफल रहा",
   },
   validation: {

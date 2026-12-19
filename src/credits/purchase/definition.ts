@@ -43,6 +43,9 @@ const CreditsPurchaseContainer = lazyWidget(() =>
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: it only opens a provider checkout session; nothing is charged
+  // until the user pays, and the payment webhook credits once per payment.
+  idempotencyKey: false,
   path: ["credits", "purchase"],
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

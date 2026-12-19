@@ -203,6 +203,9 @@ const { GET } = createEndpoint({
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: it opens a provider checkout session, and the switch carries
+  // paid time over once per canonical period (provider-switch repository).
+  idempotencyKey: false,
   path: ["subscription", "provider-switch"],
   title: "post.title",
   titleShort: "post.titleShort",

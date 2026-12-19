@@ -30,6 +30,10 @@ const LoginFormContainer = lazyWidget(() =>
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // A replay could not restore the session cookie the first answer set, so
+  // this is never claimed; repeats are guarded by the credential or one-time
+  // code check itself.
+  idempotencyKey: false,
   path: ["user", "public", "login"],
   title: "title",
   titleShort: "titleShort",

@@ -97,6 +97,10 @@ export const translations = {
     internalDetail: "Internal error: {{error}}",
     idempotentRequestStillRunning:
       "Your earlier request for this is still running. Check your results in a few minutes before you start it again.",
+    idempotentClaimUnavailable:
+      "We could not save this right now. Nothing was changed. Try again in a moment.",
+    idempotentRequestAlreadyRan:
+      "This already went through. Reload the page to see the result.",
     authenticationFailed: "User authentication failed",
   },
   validation: {

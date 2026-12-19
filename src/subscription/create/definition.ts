@@ -41,6 +41,9 @@ const SubscriptionCreateContainer = lazyWidget(() =>
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: it proxies to the checkout flow (a provider checkout session,
+  // nothing charged until paid; an active subscription is refused).
+  idempotencyKey: false,
   path: ["subscription", "create"],
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

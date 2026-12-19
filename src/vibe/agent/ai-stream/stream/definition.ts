@@ -88,6 +88,9 @@ const { POST: postEndpoint } = createEndpoint({
   scopedTranslation,
   requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
+  // Own guard: the client's userMessageId; a resend of the same message is
+  // dropped as a duplicate send and a busy thread queues it.
+  idempotencyKey: false,
   path: ["vibe", "agent", "ai-stream", "stream"],
   // No handler timeout: ai-stream runs an unbounded agent loop. A relay receiver
   // runs it HEADLESS (full loop to completion inside the request), and a WAIT-mode

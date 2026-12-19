@@ -101,6 +101,9 @@ export const webVitalMeasurementSchema = z.object({
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Append-only field samples: a duplicate sample is harmless, and claiming
+  // every vitals beacon would add a write per page view.
+  idempotencyKey: false,
   path: WEB_VITALS_PATH,
   aliases: ["report-web-vitals"],
   title: "post.title" as const,

@@ -84,6 +84,9 @@ const engagementMetadataSchema = z
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Own guard: engagements are deduplicated by their client engagement id,
+  // and this beacon is the highest-volume write (no claim row per event).
+  idempotencyKey: false,
   path: ["leads", "tracking"],
   title: "post.title",
   titleShort: "post.titleShort",

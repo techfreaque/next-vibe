@@ -45,6 +45,7 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
+import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
 import helpDefinition from "../../help-tool/definition";
@@ -6115,6 +6116,73 @@ describe("request id propagation", () => {
             level === "error",
         ),
       ).toHaveLength(0);
+      queuedResponses.length = 0;
+
+      // Every write without a flag is keyed by default. A claim the server
+      // could not record comes back as a retryable refusal (idempotentRetry):
+      // callApi resends it with the same key, so the action still runs once.
+      const defaultRows: LogRow[] = [];
+      const beforeDefault = sentHeaders.length;
+      queuedResponses.push(
+        Response.json(
+          {
+            success: false,
+            message: "We could not save this right now.",
+            errorType: ErrorResponseTypes.DATABASE_ERROR,
+            idempotentRetry: true,
+          },
+          { status: ErrorResponseTypes.DATABASE_ERROR.errorCode },
+        ),
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const defaultFunnel: typeof funnelDefinition.POST = {
+        ...funnelDefinition.POST,
+        idempotencyKey: undefined,
+      };
+      const defaultKeyed = await callApi<CreateApiEndpointAny>(
+        defaultFunnel,
+        recordingLogger(defaultRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+      );
+      expect(defaultKeyed.success).toBe(true);
+      const defaultAttempts = sentHeaders.slice(beforeDefault);
+      expect(defaultAttempts).toHaveLength(2);
+      const defaultKey = defaultAttempts[0]?.[IDEMPOTENCY_KEY_HEADER_NAME];
+      expect(typeof defaultKey).toBe("string");
+      expect(defaultAttempts[1]?.[IDEMPOTENCY_KEY_HEADER_NAME]).toBe(
+        defaultKey,
+      );
+      expect(defaultRows.filter(({ level }) => level === "error")).toHaveLength(
+        0,
+      );
+      queuedResponses.length = 0;
+
+      // An endpoint with its own guard (`idempotencyKey: false`) sends no key.
+      const beforeOwnGuard = sentHeaders.length;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const ownGuard = await callApi<CreateApiEndpointAny>(
+        funnelDefinition.POST,
+        recordingLogger([]),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+      );
+      expect(ownGuard.success).toBe(true);
+      expect(
+        sentHeaders.at(beforeOwnGuard)?.[IDEMPOTENCY_KEY_HEADER_NAME],
+      ).toBeUndefined();
       queuedResponses.length = 0;
 
       // The write confirmation waits long enough for Resource Timing to

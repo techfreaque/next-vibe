@@ -38,6 +38,9 @@ const SubscriptionUpdateContainer = lazyWidget(() =>
 const { PUT } = createEndpoint({
   scopedTranslation,
   method: Methods.PUT,
+  // Own guard: it sets a target plan; a repeat finds that plan already set
+  // and answers "unchanged" instead of changing it again.
+  idempotencyKey: false,
   path: ["subscription", "update"],
   title: "put.title" as const,
   titleShort: "put.titleShort" as const,

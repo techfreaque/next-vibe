@@ -24,6 +24,8 @@ import { scopedTranslation } from "./i18n";
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  // Minting another single-use ticket changes nothing.
+  resendSafe: true,
   path: ["vibe", "realtime", "ws-ticket"],
   aliases: ["ws-ticket"],
   title: "wsTicket.post.title" as const,
