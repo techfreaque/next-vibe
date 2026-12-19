@@ -1069,7 +1069,16 @@ export class AbortErrorHandler {
               type: "model",
               model,
               apiProvider: modelConfig.apiProvider,
-              upstreamCost: abortUpstreamCost,
+              // The interrupted turn's debit carries its request timing like
+              // a finished turn's (finalize.ts withTurnTiming): prod 12-19
+              // 18:05 a 466 s cut turn's -2.65 row had none.
+              upstreamCost:
+                abortUpstreamCost && ctx.turnTiming
+                  ? {
+                      ...abortUpstreamCost,
+                      turnTiming: ctx.turnTiming.ledgerSummary(),
+                    }
+                  : abortUpstreamCost,
               // The interrupted request's hold (if any) settles with it.
               settlesTurnHolds: true,
               // The cut request's id (OpenRouter generation, OpenUncensored
