@@ -44,9 +44,10 @@ export const API_KEY_SPEND_LIMIT_MAX = 10_000_000;
  * Days after the first card purchase (or the first card purchase after a
  * refund or dispute) before card-funded credits unlock the full /v1 API (card
  * fraud: stolen cards burn credits through the API before the bank flags the
- * charge). Configurable via API_UNLOCK_CARD_WAIT_DAYS.
+ * charge). Configurable via API_UNLOCK_CARD_WAIT_DAYS. Seven days is what the
+ * privacy policy promises; change both together.
  */
-export const API_UNLOCK_DEFAULT_CARD_WAIT_DAYS = 14;
+export const API_UNLOCK_DEFAULT_CARD_WAIT_DAYS = 7;
 
 /**
  * Credits a locked account may spend through /v1 across the waiting period: enough for a
