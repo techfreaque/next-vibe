@@ -48,3 +48,32 @@ export function matchesMacChromeModelCrawlerHeaders(headers: Headers): boolean {
     !headers.has("sec-purpose")
   );
 }
+
+/**
+ * High-entropy User-Agent Client Hints. Chrome sends them only to a site that
+ * asked for them with Accept-CH, and this site never does, so a browser never
+ * sends them here. Prod 2026-12-19 02:01: a residential-proxy scraper (hundreds
+ * of /16s, 2 s client timeout) sent the full set on cookieless /models/compare
+ * navigations. In the previous 24 h of edge logs with request headers, none
+ * of the 462 requests carrying a cookie had any of them, and all 67 requests
+ * that had them were cookieless.
+ */
+const HIGH_ENTROPY_CLIENT_HINTS = [
+  "sec-ch-ua-arch",
+  "sec-ch-ua-bitness",
+  "sec-ch-ua-full-version",
+  "sec-ch-ua-full-version-list",
+  "sec-ch-ua-model",
+  "sec-ch-ua-platform-version",
+  "sec-ch-ua-wow64",
+] as const;
+
+/** A cookieless request carrying client hints this site never asked for. */
+export function hasUnsolicitedHighEntropyClientHints(
+  headers: Headers,
+): boolean {
+  return (
+    !headers.has("cookie") &&
+    HIGH_ENTROPY_CLIENT_HINTS.some((name) => headers.has(name))
+  );
+}

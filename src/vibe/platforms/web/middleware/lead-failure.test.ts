@@ -2040,6 +2040,67 @@ it("renders direct model crawl requests without creating guest leads", async () 
   expect(error).not.toHaveBeenCalled();
 });
 
+it("renders public pages without a guest lead for unsolicited high-entropy client hints", async () => {
+  // Prod 2026-12-19 02:01: a scraper sent the full client-hint set (this site
+  // never sends Accept-CH) on cookieless /models/compare navigations.
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    error,
+  });
+  const guestId = crypto.randomUUID();
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    guestId,
+  );
+  const scraper = {
+    "user-agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36",
+    accept: "text/html",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+    "sec-fetch-user": "?1",
+    "sec-ch-ua": '"Chromium";v="133"',
+    "sec-ch-ua-arch": '"x86"',
+    "sec-ch-ua-full-version-list": '"Chromium";v="133.0.6943.98"',
+    "sec-ch-ua-platform-version": '"15.0.0"',
+  };
+  const page = await createLeadId(
+    new NextRequest(
+      "https://example.test/en-GB/models/compare/model-a/model-b",
+      { headers: scraper },
+    ),
+    defaultLocale,
+  );
+  expect(page.status).toBe(200);
+  expect(page.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+  expect(forwardDegradedPublicDocument(new Headers(), page)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_UNSOLICITED_HINTS,
+    expect.objectContaining({ method: "GET" }),
+  );
+  expect(create).not.toHaveBeenCalled();
+
+  // A browser without those hints, a request carrying a cookie, and a page
+  // that needs an identity provision as before.
+  const { "sec-ch-ua-arch": _arch, "sec-ch-ua-full-version-list": _list, "sec-ch-ua-platform-version": _version, ...browser } = scraper;
+  for (const [pathname, headers] of [
+    ["/en-GB/models/compare/model-a/model-b", browser],
+    ["/en-GB/models/compare/model-a/model-b", { ...scraper, cookie: "theme=dark" }],
+    ["/en-US/threads/private/new", scraper],
+  ] as const) {
+    const navigation = await createLeadId(
+      new NextRequest(`https://example.test${pathname}`, { headers }),
+      defaultLocale,
+    );
+    expect(navigation.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(guestId);
+  }
+  expect(create).toHaveBeenCalledTimes(3);
+  expect(error).not.toHaveBeenCalled();
+});
+
 it("renders public pages without a guest lead while the lead pool is congested", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();

@@ -20,6 +20,7 @@ import {
   geoRefreshDiagnostics,
 } from "@/leads/geo/lookup";
 import {
+  hasUnsolicitedHighEntropyClientHints,
   matchesChrome131CrawlerHeaders,
   matchesMacChromeModelCrawlerHeaders,
 } from "@/leads/growth/chrome-131-crawler";
@@ -489,6 +490,26 @@ export async function createLeadId(
       requestId,
       method: request.method,
     });
+    return leadlessPublicDocument();
+  }
+
+  // Client hints this site never requests come only from automation (prod
+  // 2026-12-19 02:01: a scraper burst's guest-lead inserts held the 4-slot
+  // lead pool on the stolen primary while returning visitors' lead lookups
+  // timed out). The page still renders; a real visitor's first API call
+  // provisions the lead.
+  if (
+    canRenderWithoutLead(request) &&
+    hasUnsolicitedHighEntropyClientHints(request.headers)
+  ) {
+    logger.info(
+      OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_UNSOLICITED_HINTS,
+      {
+        requestId,
+        method: request.method,
+        path: sanitizeRoutePath(request.nextUrl.pathname),
+      },
+    );
     return leadlessPublicDocument();
   }
 
