@@ -392,6 +392,59 @@ describe("turn completion (models without tools)", () => {
     ]);
   });
 
+  it.each([
+    ["uncensored-ai", ChatModelId.UNCENSORED_LM_V1_2, ApiProvider.UNCENSORED_AI],
+    ["AI/ML API", ChatModelId.GPT_5_4_PRO, ApiProvider.AIMLAPI],
+  ] as const)(
+    "absorbs a metered %s refusal: the provider records no attempt rows of its own",
+    async (_name, model, apiProvider) => {
+      const { loop, run, billed, absorbedCharges } = setup(
+        model,
+        chunkStream({
+          finishReason: "content_filter",
+          usage: { prompt_tokens: 400, completion_tokens: 0, total_tokens: 400 },
+        }),
+        undefined,
+        apiProvider,
+      );
+      expect(loop.p.modelConfig.apiProvider).toBe(apiProvider);
+      onStepFinish(loop, {
+        ...EMPTY_STEP,
+        finishReason: "content-filter",
+        usage: { inputTokens: 400, outputTokens: 0, totalTokens: 400 },
+        response: { id: "unrecorded_refusal_fixture" },
+      });
+      await complete(loop, run());
+
+      expect(billed()).toBe(0);
+      expect(absorbedCharges()).toEqual([
+        expect.objectContaining({
+          apiProvider,
+          providerJobId: "unrecorded_refusal_fixture",
+          finishReason: "content_filter",
+        }),
+      ]);
+    },
+  );
+
+  it("leaves a metered OpenRouter refusal to its own attempt row (prod 12-19 HE20)", async () => {
+    const { loop, run, billed, absorbedCharges } = setup(
+      ChatModelId.GROK_4_7,
+      chunkStream({
+        finishReason: "content_filter",
+        usage: { prompt_tokens: 10772, completion_tokens: 0, total_tokens: 10772 },
+      }),
+      undefined,
+      ApiProvider.OPENROUTER,
+    );
+    expect(loop.p.modelConfig.apiProvider).toBe(ApiProvider.OPENROUTER);
+    await complete(loop, run());
+
+    expect(billed()).toBe(0);
+    // The provider-costs task settles OpenRouter's own row unledgered.
+    expect(absorbedCharges()).toEqual([]);
+  });
+
   it("prices a metered AI/ML refusal once when step accounting already ran", async () => {
     const { loop, run, billed, absorbedCharges } = setup(
       ChatModelId.GPT_5_4_PRO,

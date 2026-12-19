@@ -43,6 +43,37 @@ const RECORDS_OWN_ATTEMPTS: ReadonlySet<ApiProvider> = new Set([
   ApiProvider.UNBOTTLED,
 ]);
 
+/**
+ * The provider's own attempt rows carry what it charged us (settled
+ * unledgered by the provider-costs task). Every other provider's absorbed
+ * cost needs an explicit absorbed row.
+ */
+export function recordsOwnAttempts(apiProvider: ApiProvider): boolean {
+  return RECORDS_OWN_ATTEMPTS.has(apiProvider);
+}
+
+/**
+ * A content-filter refusal that delivered nothing billable but was metered,
+ * on a provider whose attempts nobody else records: its cost is absorbed
+ * here or it is lost to the margin reconcile. One rule for every such
+ * provider (07f523a310 covered AI/ML API alone; freedomgpt, uncensored-ai
+ * and compute-cheap had no path). Providers that record their own attempts
+ * already carry the cost on that row. Charging is not decided here.
+ */
+export function isUnrecordedMeteredRefusal(
+  apiProvider: ApiProvider,
+  finishReason: string | undefined,
+  billedOutput: boolean,
+  metered: boolean,
+): boolean {
+  return (
+    finishReason === "content-filter" &&
+    !billedOutput &&
+    metered &&
+    !recordsOwnAttempts(apiProvider)
+  );
+}
+
 export interface ProviderCutStep {
   /** How the provider cut it (log evidence and the row's end). */
   cause:
@@ -169,8 +200,8 @@ export function absorbProviderCutStep(
     );
   const price = priceProviderCutStep(modelConfig, step);
   logger.info(
-    refused && modelConfig.apiProvider === ApiProvider.AIMLAPI
-      ? "[AI Stream] Empty AI/ML API refusal charged to platform"
+    refused && !recordsOwn
+      ? "[AI Stream] Empty provider refusal charged to platform"
       : emptyStop
         ? "[AI Stream] Empty provider response charged to platform"
         : step.cause === "repetition-loop"

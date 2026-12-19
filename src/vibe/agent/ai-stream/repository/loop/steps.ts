@@ -43,6 +43,7 @@ import {
 import {
   absorbProviderCutStep,
   isMeteredEmptyStop,
+  isUnrecordedMeteredRefusal,
   reportedUncensoredCost,
 } from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
@@ -1045,11 +1046,13 @@ export function onStepFinish(
   const upstream = readStepUpstreamCost(stepResult.providerMetadata);
   // AI/ML API can meter input on a content filter response without returning
   // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
-  const meteredAimlRefusal =
-    modelConfig.apiProvider === ApiProvider.AIMLAPI &&
-    stepResult.finishReason === "content-filter" &&
-    !billStep &&
-    (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
+  // Same for every provider whose attempts nobody else records.
+  const meteredRefusal = isUnrecordedMeteredRefusal(
+    modelConfig.apiProvider,
+    stepResult.finishReason,
+    billStep,
+    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null,
+  );
   // NanoGPT can include a tool call alongside a terminal content filter.
   // The tool-call part does not make the refused generation billable.
   const nanoGptRefusal =
@@ -1072,7 +1075,7 @@ export function onStepFinish(
   // UncensoredAI also charges a flat fee for a completed empty step.
   if (
     (stepResult.finishReason === "error" ||
-      meteredAimlRefusal ||
+      meteredRefusal ||
       nanoGptRefusal ||
       meteredEmptyStop) &&
     !state.p.nativeMeter
@@ -1092,7 +1095,7 @@ export function onStepFinish(
       modelConfig,
       {
         cause:
-          meteredAimlRefusal || nanoGptRefusal
+          meteredRefusal || nanoGptRefusal
             ? "content-filter"
             : meteredEmptyStop
               ? "empty-stop"
@@ -1104,7 +1107,7 @@ export function onStepFinish(
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
             : upstream.costUsd,
-        ...(meteredAimlRefusal || nanoGptRefusal
+        ...(meteredRefusal || nanoGptRefusal
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(
