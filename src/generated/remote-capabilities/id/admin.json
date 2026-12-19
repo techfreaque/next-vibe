@@ -467618,6 +467618,223 @@
     "credits": 0
   },
   {
+    "toolName": "payment-renewal-reminder",
+    "title": "Pengingat perpanjangan",
+    "titleShort": "Pengingat perpanjangan",
+    "description": "Mengirim email ke pelanggan Whop 3 hari sebelum paket diperpanjang, sekali per periode tagihan. Uji coba menampilkan siapa yang jatuh tempo tanpa mengirim apa pun.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Uji coba",
+          "description": "Tampilkan siapa yang jatuh tempo tanpa mengirim",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "due": {
+          "type": "text",
+          "label": "Jatuh tempo",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sent": {
+          "type": "text",
+          "label": "Terkirim",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "steps": {
+          "type": "text",
+          "label": "Paket",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "subscriptionId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "renewsAt": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "due": "due",
+                          "sent": "sent",
+                          "alreadySent": "alreadySent",
+                          "failed": "failed",
+                          "noPayment": "noPayment"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "due": "due",
+                        "sent": "sent",
+                        "alreadySent": "alreadySent",
+                        "failed": "failed",
+                        "noPayment": "noPayment"
+                      },
+                      "options": [
+                        "due",
+                        "sent",
+                        "alreadySent",
+                        "failed",
+                        "noPayment"
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "subscriptionId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "renewsAt": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "due": "due",
+                        "sent": "sent",
+                        "alreadySent": "alreadySent",
+                        "failed": "failed",
+                        "noPayment": "noPayment"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "due": "due",
+                      "sent": "sent",
+                      "alreadySent": "alreadySent",
+                      "failed": "failed",
+                      "noPayment": "noPayment"
+                    },
+                    "options": [
+                      "due",
+                      "sent",
+                      "alreadySent",
+                      "failed",
+                      "noPayment"
+                    ]
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pembayaran"],
+    "aliases": ["payment-renewal-reminder"],
+    "credits": 0
+  },
+  {
     "toolName": "payment-dashboard",
     "title": "Dasbor pembayaran",
     "titleShort": "Dasbor",
@@ -611023,6 +611240,1108 @@
     "category": "analytics",
     "tags": ["vibe-sense"],
     "aliases": ["subscriptions-payment-failed"],
+    "credits": 0
+  },
+  {
+    "toolName": "subscriptions-renewal-off-fast",
+    "title": "Perpanjangan dimatikan dalam 1 jam",
+    "titleShort": "Perpanjangan mati < 1 j",
+    "description": "Langganan baru yang pembelinya membatalkan atau mematikan perpanjangan dalam 1 jam setelah membeli, per hari pembelian. Bagi dengan langganan baru untuk mendapatkan porsinya. Hanya permintaan pelanggan; tanpa checkout tak selesai dan akun admin.",
+    "fields": {
+      "noFormElement": true,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "resolution": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Resolusi",
+          "description": "Kerangka waktu perhitungan",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.resolution.1m": "enums.resolution.1m",
+                    "enums.resolution.3m": "enums.resolution.3m",
+                    "enums.resolution.5m": "enums.resolution.5m",
+                    "enums.resolution.15m": "enums.resolution.15m",
+                    "enums.resolution.30m": "enums.resolution.30m",
+                    "enums.resolution.1h": "enums.resolution.1h",
+                    "enums.resolution.4h": "enums.resolution.4h",
+                    "enums.resolution.1d": "enums.resolution.1d",
+                    "enums.resolution.1w": "enums.resolution.1w",
+                    "enums.resolution.1M": "enums.resolution.1M"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.resolution.1m": "enums.resolution.1m",
+                  "enums.resolution.3m": "enums.resolution.3m",
+                  "enums.resolution.5m": "enums.resolution.5m",
+                  "enums.resolution.15m": "enums.resolution.15m",
+                  "enums.resolution.30m": "enums.resolution.30m",
+                  "enums.resolution.1h": "enums.resolution.1h",
+                  "enums.resolution.4h": "enums.resolution.4h",
+                  "enums.resolution.1d": "enums.resolution.1d",
+                  "enums.resolution.1w": "enums.resolution.1w",
+                  "enums.resolution.1M": "enums.resolution.1M"
+                },
+                "options": [
+                  "enums.resolution.1m",
+                  "enums.resolution.3m",
+                  "enums.resolution.5m",
+                  "enums.resolution.15m",
+                  "enums.resolution.30m",
+                  "enums.resolution.1h",
+                  "enums.resolution.4h",
+                  "enums.resolution.1d",
+                  "enums.resolution.1w",
+                  "enums.resolution.1M"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "options": [
+            {
+              "value": "enums.resolution.1m",
+              "label": "enums.resolution.1m"
+            },
+            {
+              "value": "enums.resolution.3m",
+              "label": "enums.resolution.3m"
+            },
+            {
+              "value": "enums.resolution.5m",
+              "label": "enums.resolution.5m"
+            },
+            {
+              "value": "enums.resolution.15m",
+              "label": "enums.resolution.15m"
+            },
+            {
+              "value": "enums.resolution.30m",
+              "label": "enums.resolution.30m"
+            },
+            {
+              "value": "enums.resolution.1h",
+              "label": "enums.resolution.1h"
+            },
+            {
+              "value": "enums.resolution.4h",
+              "label": "enums.resolution.4h"
+            },
+            {
+              "value": "enums.resolution.1d",
+              "label": "enums.resolution.1d"
+            },
+            {
+              "value": "enums.resolution.1w",
+              "label": "enums.resolution.1w"
+            },
+            {
+              "value": "enums.resolution.1M",
+              "label": "enums.resolution.1M"
+            }
+          ],
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "range": {
+          "type": "form_field",
+          "fieldType": "date_range",
+          "label": "Rentang",
+          "description": "Rentang waktu kueri",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "from": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "to": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lookback": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Lookback",
+          "description": "Bar tambahan sebelum awal rentang",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "form_field",
+          "fieldType": "time_series",
+          "label": "Perpanjangan mati dlm 1 j",
+          "description": "Deret waktu keluaran",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "timestamp": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "value": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "meta": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "union",
+                                "options": [
+                                  {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "boolean"
+                                    },
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "null"
+                                    },
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {
+                                  "def": {
+                                    "type": "boolean"
+                                  },
+                                  "type": "boolean"
+                                },
+                                {
+                                  "def": {
+                                    "type": "null"
+                                  },
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {
+                                  "def": {
+                                    "type": "boolean"
+                                  },
+                                  "type": "boolean"
+                                },
+                                {
+                                  "def": {
+                                    "type": "null"
+                                  },
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              },
+                              {
+                                "def": {
+                                  "type": "null"
+                                },
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "timestamp": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "value": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "meta": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {
+                                  "def": {
+                                    "type": "boolean"
+                                  },
+                                  "type": "boolean"
+                                },
+                                {
+                                  "def": {
+                                    "type": "null"
+                                  },
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              },
+                              {
+                                "def": {
+                                  "type": "null"
+                                },
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "type": "record",
+                        "keyType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "valueType": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              },
+                              {
+                                "def": {
+                                  "type": "null"
+                                },
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            {
+                              "def": {
+                                "type": "null"
+                              },
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "type": "optional"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "meta": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Meta",
+          "description": "Metadata eksekusi node",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "actualResolution": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.resolution.1m": "enums.resolution.1m",
+                      "enums.resolution.3m": "enums.resolution.3m",
+                      "enums.resolution.5m": "enums.resolution.5m",
+                      "enums.resolution.15m": "enums.resolution.15m",
+                      "enums.resolution.30m": "enums.resolution.30m",
+                      "enums.resolution.1h": "enums.resolution.1h",
+                      "enums.resolution.4h": "enums.resolution.4h",
+                      "enums.resolution.1d": "enums.resolution.1d",
+                      "enums.resolution.1w": "enums.resolution.1w",
+                      "enums.resolution.1M": "enums.resolution.1M"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.resolution.1m": "enums.resolution.1m",
+                    "enums.resolution.3m": "enums.resolution.3m",
+                    "enums.resolution.5m": "enums.resolution.5m",
+                    "enums.resolution.15m": "enums.resolution.15m",
+                    "enums.resolution.30m": "enums.resolution.30m",
+                    "enums.resolution.1h": "enums.resolution.1h",
+                    "enums.resolution.4h": "enums.resolution.4h",
+                    "enums.resolution.1d": "enums.resolution.1d",
+                    "enums.resolution.1w": "enums.resolution.1w",
+                    "enums.resolution.1M": "enums.resolution.1M"
+                  },
+                  "options": [
+                    "enums.resolution.1m",
+                    "enums.resolution.3m",
+                    "enums.resolution.5m",
+                    "enums.resolution.15m",
+                    "enums.resolution.30m",
+                    "enums.resolution.1h",
+                    "enums.resolution.4h",
+                    "enums.resolution.1d",
+                    "enums.resolution.1w",
+                    "enums.resolution.1M"
+                  ]
+                },
+                "lookbackUsed": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "sparse": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "analytics",
+    "tags": ["vibe-sense"],
+    "aliases": ["subscriptions-renewal-off-fast"],
     "credits": 0
   },
   {

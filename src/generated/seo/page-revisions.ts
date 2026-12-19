@@ -158,6 +158,6 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/terms-of-service": "929b6f30",
   "/story/uncensored-ai": "ac0bf4ce",
   "/story/uncensored-ai-faq": "573d61c4",
-  "/subscription": "14c6621f",
-  "/subscription/overview": "6f89e879",
+  "/subscription": "a12a835c",
+  "/subscription/overview": "7c764694",
 };
