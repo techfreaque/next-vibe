@@ -91,6 +91,47 @@ describe("robotsAllows", () => {
   });
 });
 
+describe("fetchDirect application/octet-stream", () => {
+  // Prod FGEzvWBOZ-zEJNro 2026-12-19: GitHub raw served an extensionless
+  // text file as application/octet-stream and the page was refused.
+  it("reads text bytes as plain text and refuses binary bytes", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "raw.example.com": ["93.184.215.14"] };
+    const requests: string[] = [];
+    const octet = { "content-type": "application/octet-stream" };
+    const fetchImpl = recordingFetch(requests, (url) => {
+      if (url.endsWith("/robots.txt")) {
+        return new Response(null, { status: 404 });
+      }
+      return url.endsWith("/script")
+        ? new Response("#!/bin/sh\necho 'hello'\n", { headers: octet })
+        : new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]), {
+            headers: octet,
+          });
+    });
+    const text = await fetchDirect("https://raw.example.com/script", fetchImpl, 5000);
+    expect(text).toMatchObject({
+      ok: true,
+      html: "#!/bin/sh\necho 'hello'\n",
+      evidence: { contentSniff: "text", contentType: "text/plain" },
+    });
+    expect(await fetchDirect("https://raw.example.com/image", fetchImpl, 5000)).toMatchObject({
+      ok: false,
+      evidence: { outcome: "unsupported-content-type", contentSniff: "binary" },
+    });
+  });
+
+  it("tells text from binary bytes", async () => {
+    const { looksLikeText } = await loadDirect();
+    const encode = (value: string): Uint8Array => new TextEncoder().encode(value);
+    expect(looksLikeText(encode("plain text\twith tabs\r\nand lines"))).toBe(true);
+    expect(looksLikeText(encode("Zażółć gęślą jaźń"))).toBe(true);
+    expect(looksLikeText(new Uint8Array([0x61, 0, 0x62]))).toBe(false);
+    expect(looksLikeText(new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false);
+    expect(looksLikeText(new Uint8Array([]))).toBe(false);
+  });
+});
+
 describe("fetchDirect SSRF guard", () => {
   it("uses an explicitly permitted cached robots policy during a 502, until it expires", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();

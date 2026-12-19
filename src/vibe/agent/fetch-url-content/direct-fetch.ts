@@ -300,6 +300,11 @@ export interface DirectLaneEvidence {
   bodyReadMs?: number;
   bodyDeclaredBytes?: number;
   contentType?: string;
+  /**
+   * The server sent the generic `application/octet-stream` and the bytes
+   * were checked: "text" was read as plain text, "binary" was refused.
+   */
+  contentSniff?: "text" | "binary";
   challengeMarker?: BotChallengeMarker;
   refusal?: string;
   /**
@@ -494,6 +499,35 @@ async function readDirectBody(
   }
 }
 
+const OCTET_STREAM = "application/octet-stream";
+
+/**
+ * Bytes that are text: valid UTF-8 with no NUL and almost no other control
+ * characters (tab, newline, carriage return and form feed are text).
+ */
+export function looksLikeText(data: Uint8Array): boolean {
+  if (data.byteLength === 0) {
+    return false;
+  }
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+  } catch {
+    return false;
+  }
+  let control = 0;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    if (code === 0) {
+      return false;
+    }
+    if (code < 32 && code !== 9 && code !== 10 && code !== 13 && code !== 12) {
+      control++;
+    }
+  }
+  return control / text.length < 0.01;
+}
+
 function decodeBody(data: Uint8Array, contentType: string | null): string {
   const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1];
   try {
@@ -583,7 +617,17 @@ export async function fetchDirect(
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
-    if (mime && !READABLE_CONTENT_TYPES.has(mime) && !isJsonContentType(mime)) {
+    // `application/octet-stream` only says the server does not know the type:
+    // GitHub raw serves extensionless text files that way (prod
+    // FGEzvWBOZ-zEJNro 2026-12-19: a 9,588-byte raw.githubusercontent.com
+    // file refused as unsupported). Its bytes decide below.
+    const unknownType = mime === OCTET_STREAM;
+    if (
+      mime &&
+      !unknownType &&
+      !READABLE_CONTENT_TYPES.has(mime) &&
+      !isJsonContentType(mime)
+    ) {
       const lengthHeader = response.headers.get("content-length");
       const declaredBytes = Number(lengthHeader);
       if (
@@ -607,6 +651,15 @@ export async function fetchDirect(
       return finish("too-large");
     }
     evidence.bodyBytes = body.data.byteLength;
+    if (unknownType) {
+      if (!looksLikeText(body.data)) {
+        evidence.contentSniff = "binary";
+        return finish("unsupported-content-type");
+      }
+      evidence.contentSniff = "text";
+      // Plain text: the page conversion treats it like a text/plain answer.
+      evidence.contentType = "text/plain";
+    }
     const html = decodeBody(body.data, contentType);
     if (html.trim() === "") {
       return finish("empty");
