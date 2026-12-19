@@ -751,6 +751,80 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
+  it("reopens IndexedDB after WebKit rolls back a commit whose put succeeded (prod BLJ3Ray5Lq6jVpFN)", async () => {
+    function database(abort: boolean): EventTarget & {
+      closed: boolean;
+      close: () => void;
+    } {
+      const db = Object.assign(new EventTarget(), {
+        closed: false,
+        close: () => {
+          db.closed = true;
+        },
+        objectStoreNames: { contains: () => true },
+        version: 1,
+        transaction: () => {
+          const tx = Object.assign(new EventTarget(), {
+            durability: "default",
+            error: abort
+              ? new DOMException("transaction aborted", "UnknownError")
+              : null,
+            objectStore: () => ({
+              put: () => {
+                const request = Object.assign(new EventTarget(), {
+                  error: null,
+                });
+                queueMicrotask(() => {
+                  request.dispatchEvent(new Event("success"));
+                  tx.dispatchEvent(new Event(abort ? "abort" : "complete"));
+                });
+                return request;
+              },
+            }),
+          });
+          return tx;
+        },
+      });
+      return db;
+    }
+    const broken = database(true);
+    const fresh = database(false);
+    let opens = 0;
+    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          opens++;
+          const request = Object.assign(new EventTarget(), {
+            result: opens === 1 ? broken : fresh,
+          });
+          queueMicrotask(() => request.dispatchEvent(new Event("success")));
+          return request;
+        },
+      },
+    });
+    try {
+      const backend = createIndexedDbBackend();
+      expect(await backend?.put("incognito_threads", "[]")).toMatchObject({
+        ok: false,
+        stage: "transaction-abort",
+      });
+      expect(broken.closed).toBe(true);
+      expect(await backend?.put("incognito_threads", "[]")).toEqual({
+        ok: true,
+        value: true,
+      });
+      expect(opens).toBe(2);
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "indexedDB", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it("closes a blocked IndexedDB open that finishes after the next reader succeeds", async () => {
     let abandonedClosed = false;
     const abandoned = Object.assign(new EventTarget(), {

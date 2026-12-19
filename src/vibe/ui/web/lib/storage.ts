@@ -1151,14 +1151,34 @@ export function createIndexedDbBackend(options?: {
         tx.addEventListener("complete", () =>
           resolve({ ok: true, value: true }),
         );
-        tx.addEventListener("abort", () =>
+        tx.addEventListener("abort", () => {
+          const error = domError(tx.error, "transaction aborted");
+          // WebKit rolled back the commit of a request that succeeded with
+          // UnknownError: this connection's link to the backing store is
+          // broken, and the foreground retry on the same connection fails
+          // the same way (prod BLJ3Ray5Lq6jVpFN 12-19 19:08: iOS 17.6, 916 B
+          // value, put ok after 1 ms, abort at 5 ms, retry on the same
+          // 104 s old connection aborted again). The next write opens a
+          // fresh connection.
+          if (
+            requestSucceededAfterMs !== null &&
+            typeof error !== "string" &&
+            error.name === "UnknownError"
+          ) {
+            discardConnection(db.value);
+            try {
+              database.close();
+            } catch {
+              // Already closing: the reference is dropped either way.
+            }
+          }
           resolve({
             ok: false,
-            error: domError(tx.error, "transaction aborted"),
+            error,
             stage: "transaction-abort",
             transaction: transactionEvidence(),
-          }),
-        );
+          });
+        });
         tx.addEventListener("error", () =>
           resolve({
             ok: false,
