@@ -948,6 +948,25 @@ export async function modelTargetIssues(
       toolFieldEvidence(offeredSchema, modelInput);
     if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
+    } else if (missingRequiredFields.length > 0 && issues.length === 0) {
+      // qwen4 sent favorite-update { skillId, compactTrigger } without the
+      // favorite's id (prod 2026-12-19 v-KOdkXn) and read a route error
+      // listing 20 optional fields. Name what is missing, and that another
+      // record's id is not this one.
+      const otherId = Object.keys(suppliedFields).find(
+        (field) => field !== "id" && field.endsWith("Id"),
+      );
+      issues.push(
+        `${partialInputIssue(
+          toolName,
+          Object.keys(suppliedFields),
+          missingRequiredFields,
+        )}${
+          missingRequiredFields.includes("id") && otherId
+            ? `. id is the id of the record this tool changes, not ${otherId}. Look it up first with the matching list tool`
+            : ""
+        }`,
+      );
     }
   }
   if (

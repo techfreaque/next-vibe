@@ -164,6 +164,27 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
       `input is empty. ${FETCH_URL_ALIAS} needs url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":...}}`,
     ]);
+    // prod v-KOdkXn: qwen4 sent favorite-update with a skillId but no id.
+    expect(
+      await modelTargetIssues(
+        "favorite-update",
+        { skillId: "thea", compactTrigger: 990000 },
+        signed,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "input.id: required. Send every field in one call",
+      ),
+    ]);
+    expect(
+      (
+        await modelTargetIssues(
+          "favorite-update",
+          { skillId: "thea", compactTrigger: 990000 },
+          signed,
+        )
+      )[0],
+    ).toContain("not skillId");
     // prod Zlvoe8ma: glm-5.3 sent fetch-url { query } for a web search.
     expect(
       await modelTargetIssues(FETCH_URL_ALIAS, { query: "train schedules" }, signed),
