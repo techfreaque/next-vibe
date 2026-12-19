@@ -75,6 +75,7 @@ import {
   describeMarkdownImageFallback,
   externalFallbackCopyDecoded,
   externalFallbackCopyTransfer,
+  failedExternalFallbackCopy,
   type FallbackCopyTransfer,
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
@@ -1738,6 +1739,38 @@ export function isExternalImageBlockedByClient(details: {
 }
 
 /**
+ * A third-party badge failed while the tab was hidden and its self-hosted copy
+ * got no answer either: same-origin, status 0, no bytes, no protocol. A hidden
+ * Android tab has its network cut (prod 3A6zoOu_8NZ8t4sE 12-19: LaunchNest
+ * hotlink 20 s, copy 4.9 s, both while hidden; recheck still hidden). Browsers
+ * never retry a failed `<img>`, so the listener loads the copy once more when
+ * the tab is visible and online and reports that outcome. A copy our edge
+ * answered (status, bytes or protocol) or a visible failure is reported as is.
+ */
+export function isHiddenUnansweredExternalImageCopy(details: {
+  tag: string;
+  resourceOrigin: string | null;
+  visibilityAtFailure: DocumentVisibilityState | null;
+  externalImageFallback: string;
+  copy: FallbackCopyTransfer | null;
+}): boolean {
+  const { copy } = details;
+  return (
+    details.tag === "img" &&
+    details.resourceOrigin === "cross-origin" &&
+    details.visibilityAtFailure === "hidden" &&
+    details.externalImageFallback === "fallback-image-load-failed" &&
+    copy !== null &&
+    copy.sameOrigin &&
+    copy.entries > 0 &&
+    copy.responseStatus === 0 &&
+    copy.transferSize === 0 &&
+    copy.decodedBodySize === 0 &&
+    copy.nextHopProtocol === null
+  );
+}
+
+/**
  * Headless crawlers and text-to-speech readers (Google-Read-Aloud, HubSpot
  * Crawler) execute page scripts cleanly while suppressing `<img>` downloads
  * before request start. Count those skipped image fetches only when the page
@@ -2779,6 +2812,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         | "sent"
         | "recovered-before-retry"
         | null = null;
+      let copyRetryAfterHidden: "waiting" | "sent" | null = null;
       let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
@@ -2885,6 +2919,57 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             }
             retryAfterFailure = "sent";
             retryResource(retryTarget);
+          });
+          return;
+        }
+        const hiddenCopy =
+          completed &&
+          event.isTrusted &&
+          image &&
+          src !== null &&
+          copyRetryAfterHidden === null &&
+          isHiddenUnansweredExternalImageCopy({
+            tag,
+            resourceOrigin: details.resourceOrigin,
+            visibilityAtFailure,
+            externalImageFallback: describeExternalImageFallback(event, src),
+            copy: externalFallbackCopyTransfer(event, src),
+          })
+            ? failedExternalFallbackCopy(event, src)
+            : null;
+        if (hiddenCopy) {
+          copyRetryAfterHidden = "waiting";
+          if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          removeVisibilityRecheck?.();
+          removeVisibilityRecheck = null;
+          cancelRetryWait = whenResourceRetryReady(() => {
+            cancelRetryWait = null;
+            if (reported) {
+              return;
+            }
+            if (!hiddenCopy.isConnected) {
+              reportRecheck(true);
+              return;
+            }
+            copyRetryAfterHidden = "sent";
+            const settleCopy = (): void => {
+              if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+              }
+              reportRecheck(true);
+            };
+            hiddenCopy.addEventListener("load", settleCopy, { once: true });
+            hiddenCopy.addEventListener("error", settleCopy, { once: true });
+            removeFallbackListeners = (): void => {
+              hiddenCopy.removeEventListener("load", settleCopy);
+              hiddenCopy.removeEventListener("error", settleCopy);
+            };
+            reloadFailedResource(hiddenCopy);
+            timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
           });
           return;
         }
@@ -3049,6 +3134,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }) ||
           ((hiddenAbortedEdgeImage || hiddenUnansweredImage) &&
             (!completed || recoveredLater)) ||
+          // The hidden tab unloaded before the copy could be loaded again.
+          (!completed && copyRetryAfterHidden === "waiting") ||
           (completed &&
             image !== null &&
             replacementImageDecoded(image, src)) ||
@@ -3171,6 +3258,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 }
               : {}),
             ...(retryAfterFailure !== null ? { retryAfterFailure } : {}),
+            ...(copyRetryAfterHidden !== null ? { copyRetryAfterHidden } : {}),
             ...(completed
               ? {
                   recoveredLater,
@@ -3311,6 +3399,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           (hiddenAbortedEdgeImage ||
             hiddenUnansweredImage ||
             retryAfterFailure === "waiting" ||
+            copyRetryAfterHidden !== null ||
             removeFallbackListeners !== null)
         ) {
           return;

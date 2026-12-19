@@ -36,6 +36,7 @@ import {
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
   isExternalImageBlockedByClient,
+  isHiddenUnansweredExternalImageCopy,
   isHiddenDecodedExternalImageFallback,
   isHiddenUnansweredSameOriginImage,
   isHostInjectedOpaqueScriptError,
@@ -2107,6 +2108,70 @@ describe("isExternalImageBlockedByClient (prod 3A6zoOu_8NZ8t4sE 12-18)", () => {
       isExternalImageBlockedByClient({
         ...blocked,
         externalImageFallback: "fallback-image-loading",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isHiddenUnansweredExternalImageCopy (prod 3A6zoOu_8NZ8t4sE 12-19)", () => {
+  const hidden = {
+    tag: "img",
+    resourceOrigin: "cross-origin",
+    visibilityAtFailure: "hidden" as const,
+    externalImageFallback: "fallback-image-load-failed",
+    copy: {
+      sameOrigin: true,
+      entries: 2,
+      responseStatus: 0,
+      transferSize: 0,
+      decodedBodySize: 0,
+      durationMs: 4_869,
+      nextHopProtocol: null,
+    },
+  };
+
+  it("waits to load the copy again when badge and copy got no answer in a hidden tab", () => {
+    expect(isHiddenUnansweredExternalImageCopy(hidden)).toBe(true);
+  });
+
+  it("reports visible failures, copies our edge answered and other fallbacks as they are", () => {
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        visibilityAtFailure: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        copy: { ...hidden.copy, responseStatus: 503, nextHopProtocol: "h2" },
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        copy: { ...hidden.copy, transferSize: 300 },
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        copy: { ...hidden.copy, sameOrigin: false },
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({ ...hidden, copy: null }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        externalImageFallback: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredExternalImageCopy({
+        ...hidden,
+        resourceOrigin: "same-origin",
       }),
     ).toBe(false);
   });

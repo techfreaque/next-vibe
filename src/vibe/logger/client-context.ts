@@ -313,6 +313,31 @@ export function pendingExternalFallbackImage(
 }
 
 /**
+ * The recorded fallback copy that finished without decoding: the element the
+ * listener can load once more when the tab is back (it still shows the copy
+ * URL the component picked).
+ */
+export function failedExternalFallbackCopy(
+  failure: Event,
+  failedUrl: string,
+): HTMLImageElement | null {
+  const replacement = externalImageFallback(
+    failure,
+    failedUrl,
+  )?.replacementImage;
+  if (!replacement) {
+    return null;
+  }
+  const { element, url } = replacement;
+  return element.isConnected &&
+    element.src === url &&
+    element.complete &&
+    element.naturalWidth === 0
+    ? element
+    : null;
+}
+
+/**
  * Failures whose fallback is our own "media unavailable" placeholder (the
  * file was deleted with its thread). Same visibility rules as an external
  * fallback; the listener names the outcome after the placeholder.

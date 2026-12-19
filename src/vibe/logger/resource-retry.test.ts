@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import {
   describeExternalImageFallback,
   externalFallbackCopyDecoded,
+  failedExternalFallbackCopy,
   hasVisibleExternalImageFallback,
   pendingExternalFallbackImage,
   recordExternalImageFallback,
@@ -408,6 +409,60 @@ describe("externalFallbackCopyDecoded (prod 3A6zoOu_8NZ8t4sE)", () => {
       );
       copy.remove();
       expect(externalFallbackCopyDecoded(failure, badgeUrl)).toBe(false);
+    } finally {
+      if (saved) {
+        Object.defineProperty(globalThis, "HTMLImageElement", saved);
+      } else {
+        Reflect.deleteProperty(globalThis, "HTMLImageElement");
+      }
+    }
+  });
+});
+
+describe("failedExternalFallbackCopy (prod 3A6zoOu_8NZ8t4sE 12-19)", () => {
+  it("returns the copy only once it finished without decoding", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const win = dom.window;
+    const saved = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "HTMLImageElement",
+    );
+    Object.defineProperty(globalThis, "HTMLImageElement", {
+      configurable: true,
+      writable: true,
+      value: win.HTMLImageElement,
+    });
+    try {
+      const badgeUrl = "https://badges.example.net/badge.svg";
+      const wrapper = win.document.createElement("span");
+      const image = win.document.createElement("img");
+      image.src = badgeUrl;
+      wrapper.append(image);
+      win.document.body.append(wrapper);
+      const failure = new win.Event("error");
+      image.dispatchEvent(failure);
+      // The component swaps the same <img> to the self-hosted copy.
+      image.src = "https://app.example.com/images/badges/copy.svg";
+      recordExternalImageFallback(failure, wrapper, badgeUrl);
+      Object.defineProperty(image, "complete", {
+        configurable: true,
+        value: false,
+      });
+      expect(failedExternalFallbackCopy(failure, badgeUrl)).toBeNull();
+      Object.defineProperty(image, "complete", {
+        configurable: true,
+        value: true,
+      });
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: 0,
+      });
+      expect(failedExternalFallbackCopy(failure, badgeUrl)).toBe(image);
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: 120,
+      });
+      expect(failedExternalFallbackCopy(failure, badgeUrl)).toBeNull();
     } finally {
       if (saved) {
         Object.defineProperty(globalThis, "HTMLImageElement", saved);
