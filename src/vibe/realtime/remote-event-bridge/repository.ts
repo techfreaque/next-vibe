@@ -733,10 +733,17 @@ export class RemoteEventBridgeRepository {
         },
       );
     } catch (err) {
-      logger.warn("[RemoteEventBridge] remote-event dispatch failed", {
-        eventName: envelope.eventName,
-        error: err instanceof Error ? err.message : String(err),
-      });
+      // A throw here means the relayed change never applied (a broken gate or
+      // applier): an error, like the push path's dispatch failure. At warn it
+      // hid the thread-created/updated gate crash for months.
+      logger.error(
+        "[RemoteEventBridge] remote-event dispatch failed",
+        err instanceof Error ? err : String(err),
+        {
+          eventName: envelope.eventName,
+          endpointPath: envelope.endpointPath.join("/"),
+        },
+      );
     }
   }
 }
