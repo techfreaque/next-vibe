@@ -369,6 +369,9 @@ const { POST } = createEndpoint({
   path: ["vibe", "agent", "chat", "settings"],
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   allowedClientRoles: [UserRole.PUBLIC] as const,
+  // Sets the sent fields to their values: a repeat changes nothing, so every
+  // caller resends it after a network loss.
+  resendSafe: true,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

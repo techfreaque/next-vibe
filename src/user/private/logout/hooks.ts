@@ -85,6 +85,8 @@ export function useLogout(
   });
 
   return useCallback((): void => {
-    logout.mutate({});
+    // A repeat after a logout that reached us answers 401 (the session is
+    // gone), so only a send the browser proves never left is resent.
+    logout.mutate({ retryPreRequestTransport: { idempotent: false } });
   }, [logout]);
 }

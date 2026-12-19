@@ -6080,6 +6080,43 @@ describe("request id propagation", () => {
       queuedResponses.length = 0;
       expect(sentHeaders.at(-1)?.[IDEMPOTENCY_KEY_HEADER_NAME]).toBe(keys[0]);
 
+      // A `resendSafe` endpoint (a repeat changes nothing) is resent by every
+      // caller without an option and without a key (prod a_YdKZQAtIFQSIjI:
+      // the chat settings POST lost on iOS, reported and never resent).
+      const safeRows: LogRow[] = [];
+      const beforeSafe = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const safeFunnel: typeof funnelDefinition.POST = {
+        ...funnelDefinition.POST,
+        resendSafe: true,
+      };
+      const safe = await callApi<CreateApiEndpointAny>(
+        safeFunnel,
+        recordingLogger(safeRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+      );
+      expect(safe.success).toBe(true);
+      const safeAttempts = sentHeaders.slice(beforeSafe);
+      expect(safeAttempts).toHaveLength(2);
+      expect(safeAttempts[0]?.[IDEMPOTENCY_KEY_HEADER_NAME]).toBeUndefined();
+      expect(
+        safeRows.filter(
+          ({ message, level }) =>
+            message === "Endpoint transport failed: POST request" &&
+            level === "error",
+        ),
+      ).toHaveLength(0);
+      queuedResponses.length = 0;
+
       // The write confirmation waits long enough for Resource Timing to
       // publish. An unrelated later fetch for the same URL also publishes.
       const transferId = "00000000-0000-4000-8000-000000000018";
@@ -6266,7 +6303,7 @@ describe("request id propagation", () => {
         Object.defineProperty(navigator, "onLine", navigatorDescriptor);
       }
     }
-  });
+  }, 15_000);
 
   it("recovers only proven-unsent writes on visibility or network return", async () => {
     const { coreClientEnv } = await import("../../core/env-client");

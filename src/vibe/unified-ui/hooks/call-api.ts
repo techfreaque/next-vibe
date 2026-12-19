@@ -2157,6 +2157,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   const retryIdempotentTransport =
     retryIdempotentOption ||
     idempotencyKey !== undefined ||
+    (endpoint.resendSafe === true && endpoint.method !== Methods.GET) ||
     (unsentRetry !== false && unsentRetry.idempotent);
   const resendPolicy: CallDiagnostics["resendPolicy"] =
     endpoint.method === Methods.GET

@@ -431,6 +431,15 @@ export interface ApiEndpoint<
    * for every write a lost send of which costs the user (media generation).
    */
   readonly idempotencyKey?: true;
+  /**
+   * A write whose repeat changes nothing (it sets a state, not a step: save
+   * settings, log out). Every caller resends it after a network loss, like a
+   * GET (hidden: once visible), without a per-call declaration. Without it a
+   * write lost on the network is resent only when a caller declared so
+   * (prod a_YdKZQAtIFQSIjI chat settings POST, 3e4e9qnqGcdAcT_q logout POST:
+   * no caller declared it, so the loss was reported, never resent).
+   */
+  readonly resendSafe?: true;
   /** Icon identifier */
   readonly icon: IconKey;
 
@@ -889,6 +898,7 @@ export function buildEndpoint<
     timeoutMs: config.timeoutMs,
     outlivesClient: config.outlivesClient,
     idempotencyKey: config.idempotencyKey,
+    resendSafe: config.resendSafe,
     defaultAiPinned: config.defaultAiPinned,
     defaultWebPinned: config.defaultWebPinned,
     admin: config.admin,

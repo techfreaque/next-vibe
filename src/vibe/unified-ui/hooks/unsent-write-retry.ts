@@ -15,6 +15,10 @@
  *   the browser. Without that proof the error row carries
  *   `unsentProof: "unprovable"` and `resendPolicy: "unsent-only"`, so the row
  *   says the write was not resent because nobody could prove it unsent.
+ *
+ * A write that is idempotent for every caller (it sets a state: save
+ * settings) declares `resendSafe: true` on its definition instead, so no
+ * caller can forget it.
  */
 export interface UnsentWriteRetry {
   idempotent: boolean;
