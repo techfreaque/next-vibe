@@ -373792,7 +373792,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Maximálny počet riadkov",
-          "description": "Zobrazí najviac tento počet riadkov.",
+          "description": "Najvyšší počet zobrazených riadkov. Príliš krátke úseky sa rozšíria, takže malý súbor príde celý v jednom volaní. Po stranách čítaj len dlhé súbory.",
           "columns": 6,
           "schema": {
             "def": {

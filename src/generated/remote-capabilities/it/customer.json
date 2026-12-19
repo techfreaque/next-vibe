@@ -373833,7 +373833,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Righe max",
-          "description": "Mostra al massimo questo numero di righe",
+          "description": "Numero massimo di righe mostrate. Gli estratti troppo brevi vengono allargati, così un file piccolo arriva intero in una sola chiamata. Leggi a pagine solo i file lunghi.",
           "columns": 6,
           "schema": {
             "def": {

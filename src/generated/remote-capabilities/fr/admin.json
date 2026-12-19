@@ -731952,7 +731952,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Lignes max",
-          "description": "N'afficher que ce nombre de lignes",
+          "description": "Nombre maximal de lignes affichées. Un extrait trop court est élargi : un petit fichier arrive entier en un seul appel. Ne paginez que les longs fichiers.",
           "columns": 6,
           "schema": {
             "def": {
