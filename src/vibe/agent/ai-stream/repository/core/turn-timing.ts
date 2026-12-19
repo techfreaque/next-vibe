@@ -21,6 +21,7 @@ import {
 import { takeFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ApiProvider } from "../../../models/models";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
+import { takeRunCodeTurnTiming } from "../../../run-code/turn-timing-evidence";
 import {
   type MediaProviderAttempt,
   type MediaToolTiming,
@@ -1117,11 +1118,19 @@ export class TurnTiming {
                 step.longestToolFetchUrl = returned;
               }
             }
-            if (target === RUN_CODE_ALIAS && !error) {
-              step.longestToolCodeWallMs = (
-                wrappedRunCodeTiming.safeParse(outcome.output).data?.result ??
-                runCodeTiming.safeParse(outcome.output).data
-              )?.wallMs;
+            if (target === RUN_CODE_ALIAS) {
+              // Recorded for this call by run_code, also when the program
+              // stopped at a sandbox limit (an error with no wall time).
+              const observed = takeRunCodeTurnTiming(slowest.toolCallId);
+              step.longestToolCodeWallMs =
+                observed?.codeWallMs ??
+                (error
+                  ? undefined
+                  : (
+                      wrappedRunCodeTiming.safeParse(outcome.output).data
+                        ?.result ?? runCodeTiming.safeParse(outcome.output).data
+                    )?.wallMs);
+              step.longestToolCodeOutcome = observed?.outcome;
             }
           }
         }

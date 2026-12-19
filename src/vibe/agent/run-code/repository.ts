@@ -62,6 +62,7 @@ import { persistOutputs, planMounts } from "./cortex-mount";
 import type { RunCodeResponseOutput } from "./definition";
 import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
+import { recordRunCodeTurnTiming } from "./turn-timing-evidence";
 
 const LOG_TAG = "[RunCode]";
 
@@ -301,6 +302,19 @@ export class RunCodeRepository {
         toolMessageTag,
       };
       log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
+      // A program stopped at its own limit ran that long by itself: the
+      // slow-turn report counts it as the model's work, like a finished run.
+      if (
+        outcome.kind === "cpu-limit" ||
+        outcome.kind === "memory-limit" ||
+        outcome.kind === "wall-limit" ||
+        outcome.kind === "output-limit"
+      ) {
+        recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
+          codeWallMs: outcome.wallMs,
+          outcome: outcome.kind,
+        });
+      }
       if (outcome.kind === "cancelled") {
         // The caller left mid-run: the base price stays unpaid like every
         // failed call, but CPU past the included seconds already ran.
@@ -393,6 +407,10 @@ export class RunCodeRepository {
     });
     const overtimeMs = Math.round(performance.now() - overtimeStartedAt);
 
+    recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
+      codeWallMs: outcome.wallMs,
+      outcome: "finished",
+    });
     logger.info(`${LOG_TAG} Run finished`, {
       ok: result.ok,
       cpuSeconds: outcome.cpuSeconds,

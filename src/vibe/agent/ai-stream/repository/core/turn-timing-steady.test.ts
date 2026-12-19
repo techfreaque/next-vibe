@@ -5,6 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { recordRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
 
 import { recordFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
+import { recordRunCodeTurnTiming } from "../../../run-code/turn-timing-evidence";
 import {
   type MediaToolTiming,
   recordMediaToolTiming,
@@ -2294,6 +2295,56 @@ it.each([
     }
   },
 );
+
+it("counts a run_code program stopped at its CPU limit as the model's work (prod 12-19 10:02 IXMP6GBH)", () => {
+  // The run stopped after 120 CPU seconds (121 s wall) and returned an error
+  // without wallMs; the whole 127 s call warned as our tool execution.
+  recordRunCodeTurnTiming("stopped-call", {
+    codeWallMs: 121_075,
+    outcome: "cpu-limit",
+  });
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  const input = { toolName: "run_code", input: { code: "print(1)" } };
+  timing.sdkStepEnded(
+    0,
+    139_823,
+    12_830,
+    { "stopped-call": 126_983 },
+    {
+      toolCalls: [
+        { toolCallId: "stopped-call", toolName: "execute-tool", input },
+      ],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "stopped-call",
+          toolName: "execute-tool",
+          input,
+          output: {
+            success: false,
+            message: "Stopped after 120 CPU seconds.",
+            errorType: {
+              errorKey: "errorTypes.bad_request",
+              errorCode: 400,
+            },
+          },
+        },
+      ],
+    },
+  );
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
+  );
+});
 
 it("names text we held back as our slow phase, not the vendor's first output", () => {
   // Prod 2026-12-19 4P9fw0YC: Uncensored LM sent text 3.7 s after the
