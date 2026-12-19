@@ -16,7 +16,7 @@ import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { ExternalLink as ExternalLinkComponent } from "next-vibe/ui/components/link";
 import { Video } from "next-vibe/ui/components/video";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import type { Context, JSX, ReactNode } from "react";
+import type { Context, CSSProperties, JSX, ReactNode } from "react";
 import React, {
   createContext,
   memo,
@@ -57,7 +57,14 @@ const CODE_BLOCK_BG_COLOR = "rgb(30 41 59)"; // Slate-800 background
  * react-syntax-highlighter).
  */
 const SERVER_HIGHLIGHT_MAX_CHARS = 8_000;
-/** Above this a block stays plain everywhere: highlighting freezes the tab. */
+/**
+ * Above this one Prism pass would freeze the tab, so the block highlights in
+ * line-aligned chunks of at most SERVER_HIGHLIGHT_MAX_CHARS, one browser task
+ * per chunk, with continuous line numbers. Before, such blocks stayed plain
+ * gray without line numbers while smaller ones were colored, so a coding
+ * thread alternated between the two looks (prod 2026-12-19 T-158: answers of
+ * 55k and 93k chars of code).
+ */
 const HIGHLIGHT_MAX_CHARS = 32_000;
 /**
  * The per-block limit alone does not bound a render: a page of many blocks
@@ -768,6 +775,138 @@ export const Markdown = memo(function Markdown({
   );
 });
 
+/** One line-aligned slice of a code block and the number of its first line. */
+export interface CodeChunk {
+  startLine: number;
+  text: string;
+}
+
+/**
+ * Split code at line ends into chunks of at most `maxChars` (a single longer
+ * line is a chunk of its own). Joining the texts with "\n" gives the code back.
+ */
+export function splitCodeChunks(code: string, maxChars: number): CodeChunk[] {
+  const lines = code.split("\n");
+  const chunks: CodeChunk[] = [];
+  let current: string[] = [];
+  let currentChars = 0;
+  let startLine = 1;
+  for (const [index, line] of lines.entries()) {
+    if (current.length > 0 && currentChars + line.length + 1 > maxChars) {
+      chunks.push({ startLine, text: current.join("\n") });
+      startLine = index + 1;
+      current = [];
+      currentChars = 0;
+    }
+    current.push(line);
+    currentChars += line.length + 1;
+  }
+  chunks.push({ startLine, text: current.join("\n") });
+  return chunks;
+}
+
+/** Gutter width that fits the block's last line number, same in every chunk. */
+function lineNumberStyle(totalLines: number): CSSProperties {
+  return {
+    minWidth: `${String(totalLines).length}.25em`,
+    paddingRight: "1em",
+    textAlign: "right",
+    userSelect: "none",
+    color: "rgb(100 116 139)",
+  };
+}
+
+/**
+ * Plain lines with the same gutter the highlighter draws: the server render,
+ * the hydration pass and a chunk still waiting for its turn keep the block's
+ * line numbers and layout.
+ */
+function PlainCodeLines({
+  text,
+  startLine,
+  showLineNumbers,
+  gutterStyle,
+}: {
+  text: string;
+  startLine: number;
+  showLineNumbers: boolean;
+  gutterStyle: CSSProperties;
+}): JSX.Element {
+  if (!showLineNumbers) {
+    return <code>{text}</code>;
+  }
+  return (
+    <code>
+      {text.split("\n").map((line, index) => (
+        <span key={startLine + index} className="block">
+          <span className="inline-block" style={gutterStyle}>
+            {startLine + index}
+          </span>
+          {line}
+        </span>
+      ))}
+    </code>
+  );
+}
+
+/**
+ * Highlights chunk `index` in its own browser task after mount, so a large
+ * block never tokenizes in one synchronous pass.
+ */
+function useChunkReady(index: number, mounted: boolean): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!mounted || ready) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setReady(true), index);
+    return (): void => clearTimeout(timer);
+  }, [index, mounted, ready]);
+  return ready;
+}
+
+const CodeChunkView = memo(function CodeChunkView({
+  chunk,
+  index,
+  language,
+  mounted,
+  showLineNumbers,
+  gutterStyle,
+  style,
+}: {
+  chunk: CodeChunk;
+  index: number;
+  language: string;
+  mounted: boolean;
+  showLineNumbers: boolean;
+  gutterStyle: CSSProperties;
+  style: CSSProperties;
+}): JSX.Element {
+  const ready = useChunkReady(index, mounted);
+  return ready ? (
+    <SyntaxHighlighter
+      language={language}
+      style={atomDark}
+      customStyle={style}
+      showLineNumbers={showLineNumbers}
+      startingLineNumber={chunk.startLine}
+      lineNumberStyle={gutterStyle}
+      wrapLongLines={false}
+    >
+      {chunk.text}
+    </SyntaxHighlighter>
+  ) : (
+    <pre className="overflow-x-auto font-mono text-slate-200" style={style}>
+      <PlainCodeLines
+        text={chunk.text}
+        startLine={chunk.startLine}
+        showLineNumbers={showLineNumbers}
+        gutterStyle={gutterStyle}
+      />
+    </pre>
+  );
+});
+
 // Code block component with copy button
 export const CodeBlock = memo(function CodeBlock({
   code,
@@ -788,10 +927,21 @@ export const CodeBlock = memo(function CodeBlock({
   // waits for the browser.
   const mounted = useMounted();
   const serverHighlightFits = useContext(ServerCodeHighlightContext);
+  const chunked = code.length > HIGHLIGHT_MAX_CHARS;
   const highlight =
-    (serverHighlightFits && code.length <= SERVER_HIGHLIGHT_MAX_CHARS) ||
-    (mounted && code.length <= HIGHLIGHT_MAX_CHARS);
-  const codeStyle = {
+    !chunked &&
+    ((serverHighlightFits && code.length <= SERVER_HIGHLIGHT_MAX_CHARS) ||
+      mounted);
+  const showLineNumbers = !minimal;
+  const chunks = useMemo(
+    () => (chunked ? splitCodeChunks(code, SERVER_HIGHLIGHT_MAX_CHARS) : []),
+    [chunked, code],
+  );
+  const gutterStyle = useMemo(
+    () => lineNumberStyle(code.split("\n").length),
+    [code],
+  );
+  const codeStyle: CSSProperties = {
     margin: 0,
     padding: "1.25rem",
     fontSize: "0.875rem",
@@ -848,12 +998,36 @@ export const CodeBlock = memo(function CodeBlock({
           </button>
         </div>
       )}
-      {highlight ? (
+      {chunked ? (
+        <div
+          className="overflow-x-auto"
+          style={{ background: CODE_BLOCK_BG_COLOR }}
+        >
+          {chunks.map((chunk, index) => (
+            <CodeChunkView
+              key={chunk.startLine}
+              chunk={chunk}
+              index={index}
+              language={language}
+              mounted={mounted}
+              showLineNumbers={showLineNumbers}
+              gutterStyle={gutterStyle}
+              style={{
+                ...codeStyle,
+                overflow: "visible",
+                paddingTop: index === 0 ? "1.25rem" : 0,
+                paddingBottom: index === chunks.length - 1 ? "1.25rem" : 0,
+              }}
+            />
+          ))}
+        </div>
+      ) : highlight ? (
         <SyntaxHighlighter
           language={language}
           style={atomDark}
           customStyle={codeStyle}
-          showLineNumbers={!minimal}
+          showLineNumbers={showLineNumbers}
+          lineNumberStyle={gutterStyle}
           wrapLongLines={false}
         >
           {code}
@@ -863,7 +1037,12 @@ export const CodeBlock = memo(function CodeBlock({
           className="overflow-x-auto font-mono text-slate-200"
           style={codeStyle}
         >
-          <code>{code}</code>
+          <PlainCodeLines
+            text={code}
+            startLine={1}
+            showLineNumbers={showLineNumbers}
+            gutterStyle={gutterStyle}
+          />
         </pre>
       )}
     </div>
