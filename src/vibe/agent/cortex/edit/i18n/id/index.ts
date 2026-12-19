@@ -70,10 +70,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Tidak ditemukan",
         description: "Berkas tidak ada",
-        findPath: "Berkas tidak ditemukan. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
+        findPath:
+          "Berkas tidak ditemukan. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
         candidates:
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
       },
+      findNotFoundClosest:
+        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Baris paling mirip di file:\n{{closest}}\nCoba lagi dengan teks persis dari baris ini, atau ganti dengan startLine {{startLine}} dan endLine {{endLine}}.',
       findNotFound:
         'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
       lineRangeOutOfBounds:

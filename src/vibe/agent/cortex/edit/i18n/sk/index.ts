@@ -70,10 +70,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenašlo sa",
         description: "Súbor neexistuje",
-        findPath: "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
+        findPath:
+          "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
       },
+      findNotFoundClosest:
+        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Najpodobnejšie riadky súboru:\n{{closest}}\nSkús to znova s presným textom z týchto riadkov alebo ich nahraď cez startLine {{startLine}} a endLine {{endLine}}.",
       findNotFound:
         "Text „{{snippet}}“ sa v {{path}} nenašiel. Načítaj súbor cez cortex-read a skús znova s presným textom.",
       lineRangeOutOfBounds:

@@ -66,10 +66,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Datei existiert nicht",
-        findPath: "Datei nicht gefunden. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
+        findPath:
+          "Datei nicht gefunden. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
         candidates:
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Bearbeite erneut mit dem vollen Pfad der gemeinten Datei.",
       },
+      findNotFoundClosest:
+        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Die ähnlichsten Zeilen der Datei:\n{{closest}}\nVersuch es erneut mit dem genauen Text aus diesen Zeilen, oder ersetze sie mit startLine {{startLine}} und endLine {{endLine}}.",
       findNotFound:
         'Text nicht gefunden: "{{snippet}}" in {{path}}. Datei mit cortex-read lesen und mit dem exakten Text erneut versuchen.',
       lineRangeOutOfBounds:

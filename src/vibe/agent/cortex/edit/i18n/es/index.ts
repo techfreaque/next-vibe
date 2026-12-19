@@ -73,10 +73,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "No encontrado",
         description: "El archivo no existe",
-        findPath: "Archivo no encontrado. Búscalo con {{listTool}} y vuelve a intentarlo con la ruta completa.",
+        findPath:
+          "Archivo no encontrado. Búscalo con {{listTool}} y vuelve a intentarlo con la ruta completa.",
         candidates:
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
       },
+      findNotFoundClosest:
+        'Texto no encontrado: "{{snippet}}" en {{path}}. Las líneas más parecidas del archivo:\n{{closest}}\nReintenta con el texto exacto de estas líneas o sustitúyelas con startLine {{startLine}} y endLine {{endLine}}.',
       findNotFound:
         'Texto no encontrado: " {{snippet}}" en {{path}}. Lea el archivo con corteza-read, y luego vuelva a entrar con el texto exacto.',
       lineRangeOutOfBounds:

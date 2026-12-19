@@ -62,10 +62,13 @@ export const translations = {
       notFound: {
         title: "Not Found",
         description: "File doesn't exist",
-        findPath: "File not found. Use {{listTool}} to locate it, then retry with the full path.",
+        findPath:
+          "File not found. Use {{listTool}} to locate it, then retry with the full path.",
         candidates:
           "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Edit again with the full path you mean.",
       },
+      findNotFoundClosest:
+        'Text not found: "{{snippet}}" in {{path}}. Closest lines in the file now:\n{{closest}}\nRetry with the exact text from these lines, or replace them with startLine {{startLine}} and endLine {{endLine}}.',
       findNotFound:
         'Text not found: "{{snippet}}" in {{path}}. Read the file with cortex-read, then retry with the exact text.',
       lineRangeOutOfBounds:

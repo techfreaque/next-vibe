@@ -32,7 +32,11 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
-import { applyFindReplace, applyLineReplace } from "../_shared/edit-operations";
+import {
+  applyLineReplace,
+  applyTolerantFindReplace,
+  closestLines,
+} from "../_shared/edit-operations";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
@@ -107,6 +111,36 @@ export class CortexEditRepository {
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       reason,
+    );
+  }
+
+  /**
+   * The find text is not in the file: answer with the closest lines and
+   * their numbers, so the next call copies real text or edits by line range
+   * (prod 2026-12-19: 22 of 27 misses had no whitespace-only fix; the model
+   * kept guessing from memory).
+   */
+  private static findMissed(
+    logger: EndpointLogger,
+    t: CortexEditT,
+    content: string,
+    find: string,
+    path: string,
+  ): ErrorResponseType {
+    const snippet = `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`;
+    const closest = closestLines(content, find);
+    return CortexEditRepository.notFound(
+      logger,
+      closest
+        ? t("patch.errors.findNotFoundClosest", {
+            snippet,
+            path,
+            closest: closest.text,
+            startLine: closest.startLine,
+            endLine: closest.endLine,
+          })
+        : t("patch.errors.findNotFound", { snippet, path }),
+      "cortex-edit-text-not-found",
     );
   }
 
@@ -268,15 +302,16 @@ export class CortexEditRepository {
 
     // Strategy 1: Find and replace
     if (find !== undefined && replace !== undefined) {
-      const result = applyFindReplace(content, find, replace);
+      const result = applyTolerantFindReplace(content, find, replace);
       if (result.replacements === 0) {
-        return CortexEditRepository.notFound(
-          logger,
-          t("patch.errors.findNotFound", {
-            snippet: `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`,
-            path,
-          }),
-          "cortex-edit-text-not-found",
+        return CortexEditRepository.findMissed(logger, t, content, find, path);
+      }
+      if (result.tolerant) {
+        logger.info(
+          "[Cortex] Edit matched after whitespace/quote normalization",
+          {
+            findChars: find.length,
+          },
         );
       }
       content = result.content;
@@ -520,15 +555,16 @@ export class CortexEditRepository {
 
     // Strategy 1: Find and replace
     if (find !== undefined && replace !== undefined) {
-      const result = applyFindReplace(content, find, replace);
+      const result = applyTolerantFindReplace(content, find, replace);
       if (result.replacements === 0) {
-        return CortexEditRepository.notFound(
-          logger,
-          t("patch.errors.findNotFound", {
-            snippet: `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`,
-            path,
-          }),
-          "cortex-edit-text-not-found",
+        return CortexEditRepository.findMissed(logger, t, content, find, path);
+      }
+      if (result.tolerant) {
+        logger.info(
+          "[Cortex] Edit matched after whitespace/quote normalization",
+          {
+            findChars: find.length,
+          },
         );
       }
       content = result.content;

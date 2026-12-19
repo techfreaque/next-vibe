@@ -70,10 +70,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Introuvable",
         description: "Le fichier n'existe pas",
-        findPath: "Fichier introuvable. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
+        findPath:
+          "Fichier introuvable. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
         candidates:
           "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Modifie à nouveau avec le chemin complet du fichier voulu.",
       },
+      findNotFoundClosest:
+        "Texte introuvable : « {{snippet}} » dans {{path}}. Lignes les plus proches du fichier :\n{{closest}}\nRéessaie avec le texte exact de ces lignes, ou remplace-les avec startLine {{startLine}} et endLine {{endLine}}.",
       findNotFound:
         'Texte introuvable : "{{snippet}}" dans {{path}}. Lisez le fichier avec cortex-read, puis réessayez avec le texte exact.',
       lineRangeOutOfBounds:

@@ -73,6 +73,11 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       createdAt: timestamp,
       updatedAt: timestamp,
     });
+  // The missing path is looked up by filename before the refusal; no file
+  // has that name (without this the lookup waited on a real database).
+  const byName = spyOn(cortexRepository, "findFilesByName").mockResolvedValue(
+    [],
+  );
   const logger = createEndpointLogger(false, defaultLocale);
   const request = new NextRequest("https://example.test/fixture");
   setHttpSecurityContext(logger, request.headers, undefined, request);
@@ -101,6 +106,10 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       if (!result.success) {
         if (reason === "cortex-edit-target-not-found") {
           expect(result.message).toContain(CORTEX_LIST_ALIAS);
+        } else {
+          // The miss names the closest lines so the next call copies them.
+          expect(String(result.message)).toContain("1: document fixture");
+          expect(String(result.message)).toContain("startLine 1");
         }
         expect(httpFailureSource(result)).toEqual({
           stage: "handler-result",
@@ -128,5 +137,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
     }
   } finally {
     getNode.mockRestore();
+    byName.mockRestore();
   }
 });

@@ -67,10 +67,13 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "नहीं मिला",
         description: "फ़ाइल मौजूद नहीं है",
-        findPath: "फ़ाइल नहीं मिली। इसे {{listTool}} से ढूँढें और पूरे पाथ के साथ फिर से कोशिश करें।",
+        findPath:
+          "फ़ाइल नहीं मिली। इसे {{listTool}} से ढूँढें और पूरे पाथ के साथ फिर से कोशिश करें।",
         candidates:
           "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल को बदलना है, उसका पूरा पाथ देकर दोबारा एडिट करें।",
       },
+      findNotFoundClosest:
+        'टेक्स्ट नहीं मिला: "{{snippet}}", {{path}} में। फ़ाइल की सबसे मिलती-जुलती पंक्तियाँ:\n{{closest}}\nइन पंक्तियों के सटीक टेक्स्ट के साथ दोबारा कोशिश करें, या startLine {{startLine}} और endLine {{endLine}} से इन्हें बदलें।',
       findNotFound:
         '{{path}} में टेक्स्ट नहीं मिला: "{{snippet}}"। cortex-read से फ़ाइल पढ़ें, फिर सही टेक्स्ट के साथ दोबारा कोशिश करें।',
       lineRangeOutOfBounds:
