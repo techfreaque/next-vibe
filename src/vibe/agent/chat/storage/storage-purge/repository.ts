@@ -33,6 +33,11 @@ import {
   type StorageAdapter,
 } from "../index";
 import {
+  storageFilePages,
+  storageNamespacePages,
+  yieldToEventLoop,
+} from "../scan-pages";
+import {
   STORAGE_PURGE_DELETE_CHUNK,
   STORAGE_PURGE_JOB_BATCH,
   STORAGE_PURGE_PAUSE_MS,
@@ -64,13 +69,6 @@ interface ScanState {
   deletedSincePause: number;
 }
 
-/** Let pending I/O and timers run between scan batches. */
-function yieldEventLoopTurn(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setImmediate(resolve);
-  });
-}
-
 /**
  * Namespaces to scan, one page at a time: the jobs' own thread namespaces
  * first, then (owner-based jobs only) every namespace in storage. Pages keep
@@ -86,28 +84,9 @@ async function* namespacePages(
   if (ownNamespaces.length > 0) {
     yield ownNamespaces;
   }
-  if (!scanAll) {
-    return;
+  if (scanAll) {
+    yield* storageNamespacePages(adapter, abortSignal);
   }
-  if (adapter.iterateThreadIds) {
-    yield* adapter.iterateThreadIds(abortSignal);
-    return;
-  }
-  yield await adapter.listThreadIds(abortSignal);
-}
-
-/** A namespace's files one page at a time (whole list on older adapters). */
-async function* filePages(
-  adapter: StorageAdapter,
-  namespace: string,
-  abortSignal: AbortSignal | undefined,
-): AsyncGenerator<readonly FileMetadata[]> {
-  const options = { strict: true, signal: abortSignal };
-  if (adapter.iterateFilesByThread) {
-    yield* adapter.iterateFilesByThread(namespace, options);
-    return;
-  }
-  yield await adapter.listFilesByThread(namespace, options);
 }
 
 export class StoragePurgeRepository {
@@ -261,7 +240,7 @@ export class StoragePurgeRepository {
           scannedOwn.add(namespace);
         }
         if (result.namespacesScanned > 0) {
-          await yieldEventLoopTurn();
+          await yieldToEventLoop();
         }
         result.namespacesScanned++;
         await StoragePurgeRepository.purgeNamespace(
@@ -318,7 +297,11 @@ export class StoragePurgeRepository {
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
   ): Promise<void> {
-    for await (const files of filePages(adapter, namespace, abortSignal)) {
+    for await (const files of storageFilePages(
+      adapter,
+      namespace,
+      abortSignal,
+    )) {
       await StoragePurgeRepository.purgeFiles(
         adapter,
         files,
@@ -332,7 +315,7 @@ export class StoragePurgeRepository {
       if (abortSignal?.aborted) {
         return;
       }
-      await yieldEventLoopTurn();
+      await yieldToEventLoop();
     }
   }
 

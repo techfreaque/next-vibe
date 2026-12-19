@@ -23,6 +23,7 @@ import type {
   MultipartUploadTarget,
   StorageAdapter,
   StoredFileContent,
+  StoredFileOwnerIndex,
   StoredFileStat,
 } from "./index";
 import { logChatFilesystemReadFailure } from "./read-error";
@@ -79,6 +80,9 @@ function partEtag(bytes: Uint8Array): string {
 }
 
 export class LocalStorageAdapter implements StorageAdapter {
+  /** @param ownerIndex - kept in step with every metadata write/delete. */
+  constructor(private readonly ownerIndex?: StoredFileOwnerIndex) {}
+
   async startMultipartUpload(
     metadata: FileUploadMetadata,
   ): Promise<MultipartUploadTarget> {
@@ -166,7 +170,7 @@ export class LocalStorageAdapter implements StorageAdapter {
       threadId: target.threadId,
       messageId: metadata.messageId,
     };
-    await this.writeFileMetadata(fileMetadata);
+    await this.writeNewFileMetadata(fileMetadata);
     return {
       url: buildStorageFileUrl(target.threadId, target.storedFilename),
       fileId: target.fileId,
@@ -280,7 +284,7 @@ export class LocalStorageAdapter implements StorageAdapter {
       messageId: metadata.messageId,
     };
 
-    await this.writeFileMetadata(fileMetadata);
+    await this.writeNewFileMetadata(fileMetadata);
 
     const url = buildStorageFileUrl(metadata.threadId, storedFilename);
 
@@ -346,10 +350,19 @@ export class LocalStorageAdapter implements StorageAdapter {
       // File already deleted or doesn't exist
     }
 
+    let metadataDeleted = false;
     try {
       await fs.unlink(metadataPath);
+      metadataDeleted = true;
     } catch {
       // Metadata already deleted or doesn't exist
+    }
+    // A file whose metadata is still there keeps its index row.
+    if (metadataDeleted) {
+      await this.ownerIndex?.forget({
+        id: fileId,
+        threadId: metadata.threadId,
+      });
     }
 
     // Drop the namespace dirs once they are empty (rmdir refuses non-empty
@@ -412,13 +425,37 @@ export class LocalStorageAdapter implements StorageAdapter {
     const threadDir = path.join(agentEnv.CHAT_STORAGE_PATH, file.threadId);
     const metadataDir = path.join(threadDir, ".metadata");
     await this.unlinkIfPresent(path.join(metadataDir, `${file.id}.json`));
+    await this.ownerIndex?.forget(file);
     // A concurrent write can leave either directory nonempty.
     await fs.rmdir(metadataDir).catch(() => undefined);
     await fs.rmdir(threadDir).catch(() => undefined);
   }
 
+  /**
+   * Metadata of freshly stored bytes. If it cannot be written (owner index or
+   * storage failure) the bytes go too: bytes without metadata are never
+   * listed, so no cleanup or purge would ever find them.
+   */
+  private async writeNewFileMetadata(file: FileMetadata): Promise<void> {
+    try {
+      await this.writeFileMetadata(file);
+    } catch (error) {
+      await this.deleteFileContent(file).catch((cleanupError: Error) =>
+        Promise.reject(
+          new AggregateError(
+            [error, cleanupError],
+            "Stored bytes without metadata could not be removed",
+          ),
+        ),
+      );
+      await Promise.reject(error);
+    }
+  }
+
   async writeFileMetadata(file: FileMetadata): Promise<void> {
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
+      // Index first: an owned file never exists without its owner row.
+      await this.ownerIndex?.record(file);
       const metadataDir = path.join(
         agentEnv.CHAT_STORAGE_PATH,
         file.threadId,

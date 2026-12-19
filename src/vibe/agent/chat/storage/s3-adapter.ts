@@ -34,6 +34,7 @@ import type {
   MultipartUploadTarget,
   StorageAdapter,
   StoredFileContent,
+  StoredFileOwnerIndex,
   StoredFileStat,
 } from "./index";
 import { storedFileMetadataSchema } from "./local-adapter";
@@ -104,7 +105,8 @@ export class S3StorageAdapter implements StorageAdapter {
   private bucket!: string;
   private publicUrlBase?: string;
 
-  constructor() {
+  /** @param ownerIndex - kept in step with every metadata write/delete. */
+  constructor(private readonly ownerIndex?: StoredFileOwnerIndex) {
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return;
     }
@@ -225,7 +227,7 @@ export class S3StorageAdapter implements StorageAdapter {
       threadId: target.threadId,
       messageId: metadata.messageId,
     };
-    await this.writeFileMetadata(fileMetadata);
+    await this.writeNewFileMetadata(fileMetadata);
     return {
       url: this.publicUrlBase
         ? `${this.publicUrlBase}/${fileKey}`
@@ -371,7 +373,7 @@ export class S3StorageAdapter implements StorageAdapter {
       messageId: metadata.messageId,
     };
 
-    await this.writeFileMetadata(fileMetadata);
+    await this.writeNewFileMetadata(fileMetadata);
 
     // Generate URL
     const url = this.publicUrlBase
@@ -436,6 +438,7 @@ export class S3StorageAdapter implements StorageAdapter {
     }
 
     // Delete the metadata
+    let metadataDeleted = false;
     try {
       const deleteMetadataCommand = new DeleteObjectCommand({
         Bucket: this.bucket,
@@ -444,11 +447,19 @@ export class S3StorageAdapter implements StorageAdapter {
       await this.client.send(deleteMetadataCommand, {
         abortSignal: listed?.signal,
       });
+      metadataDeleted = true;
     } catch (error) {
       if (listed) {
         await Promise.reject(error);
       }
       // Metadata already deleted or doesn't exist
+    }
+    // A file whose metadata is still there keeps its index row.
+    if (metadataDeleted) {
+      await this.ownerIndex?.forget({
+        id: fileId,
+        threadId: metadata.threadId,
+      });
     }
   }
 
@@ -482,6 +493,7 @@ export class S3StorageAdapter implements StorageAdapter {
       `chat-attachments/${file.threadId}/.metadata/${file.id}.json`,
       AbortSignal.timeout(10_000),
     );
+    await this.ownerIndex?.forget(file);
   }
 
   /**
@@ -547,7 +559,30 @@ export class S3StorageAdapter implements StorageAdapter {
     }
   }
 
+  /**
+   * Metadata of freshly stored bytes. If it cannot be written (owner index or
+   * storage failure) the bytes go too: bytes without metadata are never
+   * listed, so no cleanup or purge would ever find them.
+   */
+  private async writeNewFileMetadata(file: FileMetadata): Promise<void> {
+    try {
+      await this.writeFileMetadata(file);
+    } catch (error) {
+      await this.deleteFileContent(file).catch((cleanupError: Error) =>
+        Promise.reject(
+          new AggregateError(
+            [error, cleanupError],
+            "Stored bytes without metadata could not be removed",
+          ),
+        ),
+      );
+      await Promise.reject(error);
+    }
+  }
+
   async writeFileMetadata(file: FileMetadata): Promise<void> {
+    // Index first: an owned file never exists without its owner row.
+    await this.ownerIndex?.record(file);
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.bucket,

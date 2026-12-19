@@ -19,7 +19,7 @@ it("restores only the uniquely matched stored video, exactly once, with its spli
     CREATE TABLE provider_generation_attempts (generation_id text, thread_id uuid, message_id uuid, ended_at timestamp);
     CREATE TABLE credit_wallets (id uuid, user_id uuid);
     CREATE TABLE credit_transactions (wallet_id uuid, provider_job_id text, model_id text, feature text, amount numeric, created_at timestamp, metadata jsonb);
-    CREATE TABLE studio_generations (id uuid PRIMARY KEY, user_id uuid, lead_id uuid, kind text, model text, title text, created_at timestamp, status text, url text, transcript text, credits double precision, provider_job_id text, settings jsonb);
+    CREATE TABLE studio_generations (id uuid PRIMARY KEY, user_id uuid, lead_id uuid, kind text, model text, title text, created_at timestamp, status text, url text, transcript text, credits double precision, provider_job_id text, settings jsonb, client_request_id text);
     CREATE TABLE v1_media_jobs (id text, provider_job_id text, result_url text);
     CREATE TABLE chat_threads (id uuid PRIMARY KEY);
     CREATE TABLE deleted_thread_namespaces (thread_id uuid PRIMARY KEY);

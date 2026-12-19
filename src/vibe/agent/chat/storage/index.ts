@@ -5,6 +5,7 @@
 
 import { agentEnv } from "../../env";
 import { LocalStorageAdapter } from "./local-adapter";
+import { storedFileOwnerIndex } from "./owner-index/index-store";
 import { S3StorageAdapter } from "./s3-adapter";
 
 export interface ByteRange {
@@ -55,6 +56,17 @@ export interface FileListOptions {
   fileIdPrefix?: string;
   /** Opt into bounded parallel metadata reads for maintenance scans. */
   parallelMetadataReads?: boolean;
+}
+
+/**
+ * Owner index the adapters keep in step with the metadata objects
+ * (./owner-index). `record` runs before a metadata object is written (a
+ * rejection fails the write, so no owned file exists unindexed); `forget`
+ * runs after one is deleted.
+ */
+export interface StoredFileOwnerIndex {
+  record(file: FileMetadata): Promise<void>;
+  forget(file: Pick<FileMetadata, "id" | "threadId">): Promise<void>;
 }
 
 export interface ListedFileDeleteOptions {
@@ -255,11 +267,10 @@ export function getStorageAdapter(): StorageAdapter {
     return storageInstance;
   }
 
-  if (agentEnv.CHAT_STORAGE_TYPE === "s3") {
-    storageInstance = new S3StorageAdapter();
-  } else {
-    storageInstance = new LocalStorageAdapter();
-  }
+  storageInstance =
+    agentEnv.CHAT_STORAGE_TYPE === "s3"
+      ? new S3StorageAdapter(storedFileOwnerIndex)
+      : new LocalStorageAdapter(storedFileOwnerIndex);
 
   return storageInstance;
 }
