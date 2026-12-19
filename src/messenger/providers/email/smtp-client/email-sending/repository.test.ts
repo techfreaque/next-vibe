@@ -141,3 +141,63 @@ it("validates the CC address and submits one email with both recipients", async 
     transport.close();
   }
 });
+
+it.each([
+  {
+    reply:
+      "450 4.4.1 <fixture@sample.example>: Recipient address rejected: held until the new route is live",
+    responseCode: 450,
+    errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+    logged: "[SMTP] Temporary rejection, mail deferred",
+  },
+  {
+    reply: "554 5.7.1 <fixture@sample.example>: Relay access denied",
+    responseCode: 554,
+    errorType: ErrorResponseTypes.EMAIL_ERROR,
+    logged: "Critical error in email sending",
+  },
+])(
+  "a $responseCode reply is one error row: 4xx defers the mail, 5xx fails it (prod 2026-12-19 15:28, 5 rows for one signup code)",
+  async ({ reply, responseCode, errorType, logged }) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const transport = createTransport({ host: "smtp.fixture.test" });
+    const sendMail = spyOn(transport, "sendMail").mockImplementation(
+      async () =>
+        Promise.reject(
+          Object.assign(new Error(reply), {
+            response: reply,
+            responseCode,
+            command: "RCPT TO",
+          }),
+        ),
+    );
+    try {
+      const result = await EmailSendingRepository.sendEmail(
+        {
+          toEmail: `defer-${String(responseCode)}-${crypto.randomUUID()}@sample.example`,
+          toName: "Fixture",
+          subject: "private-fixture-subject",
+          locale: "en-US",
+          jsx: createElement("p", null, "Test email"),
+          accountOverride: {
+            name: "test",
+            fromName: null,
+            fromEmail: "sender@example.test",
+            transport,
+          },
+        },
+        logger,
+        "en-US",
+      );
+      expect(result).toMatchObject({ success: false, errorType });
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0]?.[0]).toBe(logged);
+    } finally {
+      sendMail.mockRestore();
+      error.mockRestore();
+      transport.close();
+    }
+  },
+);

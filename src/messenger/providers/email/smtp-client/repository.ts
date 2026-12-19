@@ -164,6 +164,8 @@ interface TestConnectionResult {
 export class SmtpRepository {
   private static readonly nonexistentMailboxFailures =
     new WeakSet<ErrorResponseType>();
+  /** SMTP replies the server sent with a status: decided by that server. */
+  private static readonly smtpReplyFailures = new WeakSet<ErrorResponseType>();
 
   private static transportCache = new Map<
     string,
@@ -244,6 +246,7 @@ export class SmtpRepository {
           data,
           data.accountOverride,
           logger,
+          t,
         );
       }
 
@@ -320,8 +323,13 @@ export class SmtpRepository {
         return primaryResult;
       }
 
-      // Another account would get the same permanent address rejection.
-      if (SmtpRepository.isBadRecipientError(primaryResult.message)) {
+      // Another account would get the same permanent address rejection, and
+      // a deferral is retried by the caller later, never through another
+      // account now.
+      if (
+        SmtpRepository.isBadRecipientError(primaryResult.message) ||
+        SmtpRepository.isDeferredFailure(primaryResult)
+      ) {
         return primaryResult;
       }
 
@@ -335,7 +343,15 @@ export class SmtpRepository {
       );
 
       const fallbackAccount = await this.getFallbackSmtpAccount(logger);
-      if (!fallbackAccount || fallbackAccount.id === primaryAccount.id) {
+      if (
+        !fallbackAccount ||
+        fallbackAccount.id === primaryAccount.id ||
+        // The server itself answered with a status: another account on the
+        // same server meets the same decision.
+        (SmtpRepository.smtpReplyFailures.has(primaryResult) &&
+          fallbackAccount.host.toLowerCase() ===
+            primaryAccount.host.toLowerCase())
+      ) {
         return primaryResult;
       }
 
@@ -363,25 +379,40 @@ export class SmtpRepository {
 
       return fallbackResult;
     } catch (error) {
-      if (
-        error instanceof Error &&
-        SmtpRepository.isNonexistentMailbox(error)
-      ) {
-        return SmtpRepository.nonexistentMailbox(
-          t,
-          logger,
-          data.selectionCriteria,
-          null,
-        );
-      }
-      logger.error("Critical error in email sending", parseError(error));
-      return fail({
-        message: t("sending.errors.server.detail", {
-          error: parseError(error).message,
-        }),
-        errorType: ErrorResponseTypes.EMAIL_ERROR,
-      });
+      return SmtpRepository.criticalSendFailure(
+        error instanceof Error ? error : parseError(error),
+        data,
+        logger,
+        t,
+      );
     }
+  }
+
+  /** An unexpected send failure: one error row, never a second from a wrapper. */
+  private static criticalSendFailure(
+    error: Error,
+    params: SmtpSendParams,
+    logger: EndpointLogger,
+    t: SmtpClientT,
+  ): ResponseType<never> {
+    if (SmtpRepository.isNonexistentMailbox(error)) {
+      return SmtpRepository.nonexistentMailbox(
+        t,
+        logger,
+        params.selectionCriteria,
+        null,
+      );
+    }
+    logger.error("Critical error in email sending", parseError(error));
+    const failure = fail({
+      message: t("sending.errors.server.detail", {
+        error: parseError(error).message,
+      }),
+      errorType: ErrorResponseTypes.EMAIL_ERROR,
+    });
+    // Logged right here: the wrapper must not add a second row.
+    SmtpRepository.smtpReplyFailures.add(failure);
+    return failure;
   }
 
   /**
@@ -811,12 +842,22 @@ export class SmtpRepository {
           return result;
         }
 
-        if (SmtpRepository.isNonexistentMailboxFailure(result)) {
+        if (
+          SmtpRepository.isNonexistentMailboxFailure(result) ||
+          SmtpRepository.isDeferredFailure(result)
+        ) {
           return result;
         }
         lastError = result;
 
         const isRetryable = this.isRetryableError(result.message);
+        if (
+          SmtpRepository.smtpReplyFailures.has(result) &&
+          (!isRetryable || attempt === maxRetries)
+        ) {
+          // performEmailSend already logged the server's reply with its status.
+          break;
+        }
         if (!isRetryable || attempt === maxRetries) {
           logger.error(
             "Email send failed - not retryable or max retries reached",
@@ -901,6 +942,18 @@ export class SmtpRepository {
     return /\b5\.1\.\d{1,2}\b/.test(errorMessage);
   }
 
+  /** A failure already logged once where it happened (an SMTP reply with its status, or the critical catch). */
+  static isSmtpReplyFailure(error: ErrorResponseType): boolean {
+    return SmtpRepository.smtpReplyFailures.has(error);
+  }
+
+  /** A temporary (4xx) SMTP reply or a send-pace hold: try again later. */
+  static isDeferredFailure(error: ErrorResponseType): boolean {
+    return (
+      error.errorType.errorKey === ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+    );
+  }
+
   static isNonexistentMailboxFailure(error: ErrorResponseType): boolean {
     return SmtpRepository.nonexistentMailboxFailures.has(error);
   }
@@ -981,14 +1034,86 @@ export class SmtpRepository {
   }
 
   /** Admin test send through an explicitly given account. */
+  /**
+   * A 4xx reply is temporary (RFC 5321): the server asks us to try again
+   * later. Nothing failed for good, so the mail stays with the caller as
+   * deferred, the same contract as a send-pace hold (TOO_MANY_REQUESTS):
+   * pending, no delivery failure, no suppression, retried on the caller's
+   * next run. Prod 2026-12-19 15:28: our MTA answered RCPT with "450 4.4.1
+   * ... held until the SES route is live", the app called it "not
+   * retryable", tried the lead-campaign account through the same MTA and
+   * wrote 5 error rows for one signup code.
+   */
+  private static deferredReply(
+    account: { id: string; name: string },
+    evidence: { stage: string; command: string | undefined; status: number },
+    errorMessage: string,
+    params: SmtpSendParams,
+    logger: EndpointLogger,
+    t: SmtpClientT,
+  ): ErrorResponseType {
+    logger.error("[SMTP] Temporary rejection, mail deferred", {
+      accountId: account.id || null,
+      campaignType: params.selectionCriteria.campaignType,
+      smtpFailureEvidence: evidence,
+      enhancedStatus: /\b4\.\d{1,3}\.\d{1,3}\b/.exec(errorMessage)?.[0] ?? null,
+    });
+    const deferred = fail({
+      message: t("sending.errors.server.detail_account", {
+        accountName: account.name,
+        accountId: account.id,
+        error: errorMessage,
+      }),
+      errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+    });
+    SmtpRepository.smtpReplyFailures.add(deferred);
+    return deferred;
+  }
+
   private static async sendWithAccountOverride(
     params: SmtpSendParams,
     account: SmtpAccountOverride,
     logger: EndpointLogger,
+    t: SmtpClientT,
   ): Promise<ResponseType<SmtpSendResult>> {
-    const result = await account.transport.sendMail(
-      SmtpRepository.buildMailOptions(params, account),
-    );
+    let result: SMTPTransport.SentMessageInfo;
+    try {
+      result = await account.transport.sendMail(
+        SmtpRepository.buildMailOptions(params, account),
+      );
+    } catch (error) {
+      const status =
+        error instanceof Error &&
+        "responseCode" in error &&
+        typeof error.responseCode === "number"
+          ? error.responseCode
+          : undefined;
+      if (status !== undefined && status >= 400 && status < 500) {
+        return SmtpRepository.deferredReply(
+          { id: "", name: account.name },
+          {
+            stage: "smtp-send",
+            command:
+              error instanceof Error &&
+              "command" in error &&
+              typeof error.command === "string"
+                ? error.command
+                : undefined,
+            status,
+          },
+          parseError(error).message,
+          params,
+          logger,
+          t,
+        );
+      }
+      return SmtpRepository.criticalSendFailure(
+        error instanceof Error ? error : parseError(error),
+        params,
+        logger,
+        t,
+      );
+    }
     logger.info("Email sent through explicit account", {
       messageId: result.messageId,
       accountName: account.name,
@@ -1226,12 +1351,22 @@ export class SmtpRepository {
         smtpError.responseCode < 600
           ? smtpError.responseCode
           : undefined;
+      const errorMessage = parsed.message;
+      if (smtpStatus !== undefined && smtpStatus >= 400 && smtpStatus < 500) {
+        return SmtpRepository.deferredReply(
+          { id: account.id, name: account.name },
+          { stage, command, status: smtpStatus },
+          errorMessage,
+          params,
+          logger,
+          t,
+        );
+      }
       logger.error("Error performing email send", parsed, {
         accountId: account.id,
         smtpFailureEvidence: { stage, command, status: smtpStatus },
       });
 
-      const errorMessage = parsed.message;
       const isConnectionError =
         /greeting|timeout|connect|refused|unreachable/i.test(errorMessage);
       if (isConnectionError) {
@@ -1243,7 +1378,7 @@ export class SmtpRepository {
         );
       }
 
-      return fail({
+      const failure = fail({
         message: t("sending.errors.server.detail_account", {
           accountName: account.name,
           accountId: account.id,
@@ -1251,6 +1386,10 @@ export class SmtpRepository {
         }),
         errorType: ErrorResponseTypes.EMAIL_ERROR,
       });
+      if (smtpStatus !== undefined) {
+        SmtpRepository.smtpReplyFailures.add(failure);
+      }
+      return failure;
     }
   }
 

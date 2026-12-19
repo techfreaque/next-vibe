@@ -191,7 +191,15 @@ export class EmailSendingRepository {
       );
 
       if (!emailResponse.success) {
-        if (SmtpRepository.isNonexistentMailboxFailure(emailResponse)) {
+        if (
+          SmtpRepository.isNonexistentMailboxFailure(emailResponse) ||
+          // Deferred (4xx reply or send-pace hold): logged once where it
+          // happened; the caller keeps the mail for a later run.
+          SmtpRepository.isDeferredFailure(emailResponse) ||
+          // The server's reply was logged once, with its status, where it
+          // came back.
+          SmtpRepository.isSmtpReplyFailure(emailResponse)
+        ) {
           return emailResponse;
         }
         logger.error("Email sending failed", {
