@@ -126,7 +126,12 @@ export function startDrainWatcher(options: {
   counts: () => DrainCounts;
   /** Close every client WebSocket; returns how many were closed. */
   onWsClose?: () => number;
-  onDrainStart?: () => void;
+  /**
+   * Runs once when a drain starts. A returned promise holds the status
+   * writes until it settles, so the deploy never judges work the app is
+   * still sorting out (the "next" role stops runs whose thread claim is gone).
+   */
+  onDrainStart?: () => void | Promise<void>;
   intervalMs?: number;
   /** Control directory (tests); defaults to {@link DRAIN_DIR}. */
   dir?: string;
@@ -137,6 +142,7 @@ export function startDrainWatcher(options: {
   const wsCloseFile = join(dir, "ws-close");
   let draining = false;
   let wsClosed = false;
+  let startSettled = true;
 
   const tick = (): void => {
     try {
@@ -153,7 +159,18 @@ export function startDrainWatcher(options: {
       }
       if (!draining) {
         draining = true;
-        onDrainStart?.();
+        const started = onDrainStart?.();
+        if (started) {
+          startSettled = false;
+          void started
+            .catch(() => undefined)
+            .finally(() => {
+              startSettled = true;
+            });
+        }
+      }
+      if (!startSettled) {
+        return;
       }
       if (onWsClose && !wsClosed && existsSync(wsCloseFile)) {
         if (role === "server") {

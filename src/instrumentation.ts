@@ -176,8 +176,12 @@ export async function register(): Promise<void> {
   const STREAM_DRAIN_TIMEOUT_MS =
     Number.isFinite(parsed) && parsed > 0 ? parsed : 90_000;
 
-  const { drainActiveLoops, activeLoopCount, activeRunCount } =
-    await import("@/vibe/agent/ai-stream/repository/loop/active-loops");
+  const {
+    drainActiveLoops,
+    activeLoopCount,
+    activeRunCount,
+    stopRunsWithoutClaim,
+  } = await import("@/vibe/agent/ai-stream/repository/loop/active-loops");
   const { RunningTaskRegistry } =
     await import("@/vibe/tasks/watchdog/registry");
   const { startDrainWatcher } = await import("@/vibe/platforms/web/drain");
@@ -194,6 +198,19 @@ export async function register(): Promise<void> {
       // recreate while one runs hands the browser a bare 502.
       http: inFlightRequestCount(),
     }),
+    // A run whose thread claim is gone (cancel reap, stale-run reaper, a newer
+    // turn) is told to stop; one that ignores that becomes an orphan instead
+    // of holding the deploy (prod r1219d 12-19: run 08136018 held S2's drain).
+    onDrainStart: () =>
+      stopRunsWithoutClaim().then((stopped) => {
+        if (stopped > 0) {
+          // eslint-disable-next-line no-console
+          console.log(
+            `[drain] stopped ${String(stopped)} run(s) whose thread claim was gone`,
+          );
+        }
+        return undefined;
+      }),
   });
 
   let draining = false;

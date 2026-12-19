@@ -1045,6 +1045,7 @@ export async function runCompactingLLM(params: {
         continue;
       }
       lastPartType = part.type;
+      ctx.reportRunProgress();
       if (part.type === "abort") {
         break;
       }

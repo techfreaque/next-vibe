@@ -51,7 +51,7 @@ import {
 } from "../../../core/execution-context";
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
-import type { ToolCall } from "../../chat/db";
+import { chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
@@ -134,6 +134,7 @@ import {
   formatNoEligibleNativeModelMessage,
   resolveAutoNativeModelDetailed,
 } from "./core/native-auto-model";
+import { releaseOwnedRun } from "./core/run-heartbeat";
 import {
   clearStreamingState,
   QueueRegistry,
@@ -191,6 +192,11 @@ interface BackgroundAdmission {
   claim?: BackgroundStreamClaim;
   handedOff?: boolean;
   releaseStreamControl?: () => void;
+}
+
+/** Progress sink until the drain registry tracks the run. */
+function noRunProgress(): void {
+  return undefined;
 }
 
 export interface CreateAiStreamParams {
@@ -1967,6 +1973,8 @@ export class AiStreamRepository {
 
     // Step 9: Start AI streaming (for all operations including answer-as-ai)
     try {
+      // Set by the drain registry once the run is tracked (executeRun below).
+      let reportRunProgress: () => void = noRunProgress;
       const runStream = async (): Promise<void> => {
         const streamAvailability = await getEnvAvailability();
 
@@ -2012,6 +2020,7 @@ export class AiStreamRepository {
             confirmationParentLeafId,
           });
         ctx.turnTiming = timing;
+        ctx.reportRunProgress = (): void => reportRunProgress();
 
         // Tear down the stream-control pub/sub subscription when the stream ends
         // (normal completion). A cancel signal auto-settles the subscription; this
@@ -3224,47 +3233,107 @@ export class AiStreamRepository {
       };
 
       const drainRunId = toolExecutionContext.streamRunId ?? aiMessageId;
+      const claimRunId = toolExecutionContext.streamRunId;
+      let deregisterLocalRun: (() => void) | undefined;
       const executeRun = (kind: "headless" | "interactive"): Promise<void> =>
-        trackActiveRun({ id: drainRunId, kind }, async (setPhase) => {
-          const deregisterLocalRun = registerLocalRun();
-          try {
-            if (kind === "interactive") {
-              await runStream().catch((error: Error) => {
-                logger.error("[AI Stream] Background stream failed", {
-                  error: error instanceof Error ? error.message : String(error),
-                  threadId: threadResultThreadId,
-                });
-              });
-            } else {
-              await runStream();
-            }
-          } finally {
+        trackActiveRun(
+          {
+            id: drainRunId,
+            kind,
+            threadId: threadResultThreadId,
+            ...(user.isPublic ? { leadId: user.leadId } : { userId: user.id }),
+            signal: streamAbortController.signal,
+            where: () => timing.openPhases(),
+            // Stored threads only: an incognito run holds no DB claim.
+            ...(claimRunId && !isIncognito
+              ? {
+                  claimHeld: async (): Promise<boolean> => {
+                    const [row] = await db
+                      .select({ runId: chatThreads.streamingRunId })
+                      .from(chatThreads)
+                      .where(eq(chatThreads.id, threadResultThreadId))
+                      .limit(1);
+                    return row?.runId === claimRunId;
+                  },
+                  abortClaimLost: (): void => {
+                    if (!streamAbortController.signal.aborted) {
+                      streamAbortController.abort(
+                        new StreamAbortError(
+                          AbortReason.SUPERSEDED,
+                          undefined,
+                          "thread-gone",
+                        ),
+                      );
+                    }
+                  },
+                }
+              : {}),
+            onOrphan: (evidence): void => {
+              // The run was told to stop and never left execution: whatever
+              // it awaits ignores the abort. Its thread state is already
+              // gone (cancel reap, reaper or a newer turn), so let go of its
+              // handles; the deploy drain no longer waits for it.
+              deregisterLocalRun?.();
+              if (claimRunId) {
+                releaseOwnedRun(claimRunId);
+              }
+              logger.error(
+                "[AI Stream] Aborted run never unwound - released as orphan",
+                {
+                  ...evidence,
+                  abortReason:
+                    streamAbortController.signal.reason instanceof
+                    StreamAbortError
+                      ? streamAbortController.signal.reason.reason
+                      : null,
+                  model: data.model,
+                },
+              );
+            },
+          },
+          async (setPhase, reportProgress) => {
+            reportRunProgress = reportProgress;
+            deregisterLocalRun = registerLocalRun();
             try {
               if (kind === "interactive") {
-                await finalizeStream(setPhase).catch(async (error: Error) => {
-                  logger.error("[AI Stream] Stream finalization failed", {
+                await runStream().catch((error: Error) => {
+                  logger.error("[AI Stream] Background stream failed", {
                     error:
                       error instanceof Error ? error.message : String(error),
                     threadId: threadResultThreadId,
                   });
-                  // Keep clients from staying in streaming/aborting if DB cleanup failed.
-                  await emitStreamFinished({
-                    threadId: threadResultThreadId,
-                    state: ThreadStreamingState.IDLE,
-                    updatedAt: new Date(),
-                    rootFolderId: data.rootFolderId,
-                    logger,
-                    user,
-                  });
                 });
               } else {
-                await finalizeStream(setPhase);
+                await runStream();
               }
             } finally {
-              deregisterLocalRun();
+              try {
+                if (kind === "interactive") {
+                  await finalizeStream(setPhase).catch(async (error: Error) => {
+                    logger.error("[AI Stream] Stream finalization failed", {
+                      error:
+                        error instanceof Error ? error.message : String(error),
+                      threadId: threadResultThreadId,
+                    });
+                    // Keep clients from staying in streaming/aborting if DB cleanup failed.
+                    await emitStreamFinished({
+                      threadId: threadResultThreadId,
+                      state: ThreadStreamingState.IDLE,
+                      updatedAt: new Date(),
+                      rootFolderId: data.rootFolderId,
+                      logger,
+                      user,
+                    });
+                  });
+                } else {
+                  await finalizeStream(setPhase);
+                }
+              } finally {
+                deregisterLocalRun();
+              }
             }
-          }
-        });
+          },
+        );
 
       backgroundLease.handedOff = true;
       if (awaitResult) {

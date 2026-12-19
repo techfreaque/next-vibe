@@ -164,6 +164,15 @@ def _items(status, elapsed):
                               tool_wait=loop.tool_wait, extra=extra + " via-loop"))
             continue
         idle = _seconds(run.get("idleMs"))
+        aborted_for = _seconds(run.get("abortedForMs"))
+        if aborted_for is not None and run.get("phase") == "executing":
+            # Told to stop: it unwinds, or the app releases it as an orphan
+            # within a minute (active-loops ORPHAN_RUN_AFTER_ABORT_MS). Its
+            # clock starts at the stop, not at its last progress.
+            idle = min(idle, aborted_for) if idle is not None else aborted_for
+            extra += " unwinding"
+        if run.get("where"):
+            extra += " where=" + ",".join(str(phase) for phase in run.get("where"))
         items.append(Item(label, idle if idle is not None else legacy_idle(run),
                           _seconds(run.get("ageMs")), ai=True, extra=extra))
 
@@ -224,6 +233,16 @@ def decide(statuses, elapsed, stall, max_wait):
         return ("idle", 0, ws, hub_drained, "idle")
 
     items = [item for status in statuses for item in _items(status, elapsed)]
+    # Released orphans are not work (the app no longer waits for them); name
+    # them so the deploy log shows what the app gave up on.
+    orphans = [
+        "%s.orphan=%s[age=%s kind=%s%s]" % (
+            status.get("role", "?"), orphan.get("id"),
+            fmt_age(_seconds(orphan.get("ageMs")) or 0), orphan.get("kind"),
+            " where=" + ",".join(str(p) for p in orphan.get("where")) if orphan.get("where") else "")
+        for status in statuses
+        for orphan in ((status.get("activeAiWork") or {}).get("orphans") or [])
+    ]
 
     def is_stalled(item):
         return item.idle >= stall and not item.tool_wait
@@ -232,6 +251,8 @@ def decide(statuses, elapsed, stall, max_wait):
     stalled = [item for item in items if is_stalled(item) and (item.ai or not ai_alive)]
     items.sort(key=lambda item: -item.idle)
     summary = " ".join(item.describe() for item in items) or "busy=%d (no detail)" % busy
+    if orphans:
+        summary += " " + " ".join(orphans)
     if stalled:
         ids = " ".join(item.label for item in stalled)
         return ("stalled", busy, ws, hub_drained,

@@ -341,3 +341,30 @@ describe("active run tracking", () => {
     ).toBe("web-search");
   });
 });
+
+describe("drain start hold", () => {
+  it("no status is written until the drain-start work settles", async () => {
+    const dir = tempDir();
+    let finish: () => void = () => undefined;
+    const stop = startDrainWatcher({
+      role: "next",
+      counts: () => ({ runs: 0 }),
+      intervalMs: 10,
+      dir,
+      onDrainStart: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    });
+    try {
+      writeFileSync(join(dir, "request"), "test");
+      await sleep(60);
+      expect(existsSync(join(dir, "status-next.json"))).toBe(false);
+      finish();
+      await sleep(60);
+      expect(existsSync(join(dir, "status-next.json"))).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+});

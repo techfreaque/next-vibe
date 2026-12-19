@@ -70,7 +70,55 @@ interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
 
 interface ActiveRun extends ActiveWork<ActiveRunPhase> {
   kind: "headless" | "interactive" | "media";
+  /** The run's abort signal: an aborted run must unwind (see orphans). */
+  signal?: AbortSignal;
+  /** Where the run is right now (open turn-timing phases), for diagnostics. */
+  where?: () => readonly string[];
+  /**
+   * Whether the run still owns its thread's DB claim. Checked when a drain
+   * starts: an executing run whose claim is gone is told to stop.
+   */
+  claimHeld?: () => Promise<boolean>;
+  /** Abort the run because its thread claim belongs to nobody (or another run). */
+  abortClaimLost?: () => void;
+  /** performance.now() when the signal fired. */
+  abortedAt?: number;
 }
+
+/**
+ * A run that was aborted and never unwound: its execution is still awaiting
+ * something that ignores the abort. It no longer counts as work (the deploy
+ * drain would wait for it forever); it is listed until it settles.
+ */
+interface OrphanRun {
+  id: string;
+  threadId?: string;
+  kind: ActiveRun["kind"];
+  orphanedAt: number;
+  abortedAt: number;
+  startedAt: number;
+  where: readonly string[];
+}
+
+/** What a run's owner learns when the registry gives up on it. */
+export interface OrphanRunEvidence {
+  id: string;
+  threadId?: string;
+  kind: ActiveRun["kind"];
+  ageMs: number;
+  abortedForMs: number;
+  /** Turn phases still open: the await that ignored the abort. */
+  where: readonly string[];
+}
+
+/**
+ * How long an aborted run may stay in `executing` before it is an orphan.
+ * An abort unwinds the provider request and the loop in well under a second;
+ * finalization (credits, streaming state) runs in its own phases afterwards
+ * and is not affected. Only a run that was told to stop and never left
+ * execution is given up on: live runs are never timed out.
+ */
+export const ORPHAN_RUN_AFTER_ABORT_MS = 60_000;
 
 export interface ActiveAiWork {
   loops: Array<{
@@ -93,14 +141,27 @@ export interface ActiveAiWork {
     kind: ActiveRun["kind"];
     phase: ActiveRunPhase;
     ageMs: number;
-    /** Milliseconds since the run's own last phase change. */
+    /** Milliseconds since the run's last progress (phase change or report). */
     idleMs: number;
+    /** Milliseconds since its abort signal fired, when it did. */
+    abortedForMs?: number;
+    where?: readonly string[];
+  }>;
+  /** Aborted runs given up on (not work; listed until their promise settles). */
+  orphans: Array<{
+    id: string;
+    threadId?: string;
+    kind: ActiveRun["kind"];
+    ageMs: number;
+    orphanedForMs: number;
+    where: readonly string[];
   }>;
 }
 
 interface ActiveState {
   loops: Set<ActiveLoop>;
   runs: Set<ActiveRun>;
+  orphans?: Set<OrphanRun>;
   draining: boolean;
 }
 
@@ -126,6 +187,12 @@ function loopState(): ActiveState {
 }
 
 const activeLoops = loopState().loops;
+
+function orphanRuns(): Set<OrphanRun> {
+  const state = loopState();
+  state.orphans ??= new Set();
+  return state.orphans;
+}
 
 /**
  * True once the drain has begun. Stream entrypoints check this and refuse to
@@ -193,25 +260,166 @@ const activeRuns = loopState().runs;
 
 /** Run detached or awaited AI work with identical accounting on every exit. */
 export async function trackActiveRun(
-  run: Pick<ActiveRun, "id" | "kind" | "threadId" | "userId" | "leadId">,
-  execute: (setPhase: (phase: ActiveRunPhase) => void) => Promise<void>,
+  run: Pick<
+    ActiveRun,
+    | "id"
+    | "kind"
+    | "threadId"
+    | "userId"
+    | "leadId"
+    | "signal"
+    | "where"
+    | "claimHeld"
+    | "abortClaimLost"
+  > & {
+    /**
+     * Called once if the run is given up on (aborted, still executing after
+     * {@link ORPHAN_RUN_AFTER_ABORT_MS}). Release what the run holds outside
+     * this registry (local cancel handle, heartbeat claim) and log it.
+     */
+    onOrphan?: (evidence: OrphanRunEvidence) => void;
+    /** Tests only: {@link ORPHAN_RUN_AFTER_ABORT_MS} override. */
+    orphanAfterAbortMs?: number;
+  },
+  execute: (
+    setPhase: (phase: ActiveRunPhase) => void,
+    /** Progress without a phase change (e.g. each compaction summary part). */
+    reportProgress: () => void,
+  ) => Promise<void>,
 ): Promise<void> {
+  const { onOrphan, orphanAfterAbortMs, ...tracked } = run;
   const startedAt = performance.now();
   const entry: ActiveRun = {
-    ...run,
+    ...tracked,
     phase: "executing",
     startedAt,
     lastProgressAt: startedAt,
   };
   activeRuns.add(entry);
-  try {
-    await execute((phase) => {
+  const work = execute(
+    (phase) => {
       entry.phase = phase;
       entry.lastProgressAt = performance.now();
-    });
+    },
+    () => {
+      entry.lastProgressAt = performance.now();
+    },
+  );
+  const { signal } = entry;
+  if (!signal) {
+    try {
+      await work;
+    } finally {
+      activeRuns.delete(entry);
+    }
+    return;
+  }
+
+  let orphanTimer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const orphaned = new Promise<"orphan">((resolve) => {
+    const check = (): void => {
+      if (entry.phase === "executing") {
+        resolve("orphan");
+      }
+    };
+    onAbort = (): void => {
+      entry.abortedAt = performance.now();
+      orphanTimer = setTimeout(
+        check,
+        orphanAfterAbortMs ?? ORPHAN_RUN_AFTER_ABORT_MS,
+      );
+      unrefTimer(orphanTimer);
+    };
+    if (signal.aborted) {
+      onAbort();
+    } else {
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+  });
+
+  let outcome: "done" | "orphan";
+  try {
+    outcome = await Promise.race([work.then((): "done" => "done"), orphaned]);
   } finally {
+    if (orphanTimer !== undefined) {
+      clearTimeout(orphanTimer);
+    }
+    if (onAbort) {
+      signal.removeEventListener("abort", onAbort);
+    }
     activeRuns.delete(entry);
   }
+  if (outcome === "done") {
+    return;
+  }
+
+  const now = performance.now();
+  const where = entry.where?.() ?? [];
+  const orphan: OrphanRun = {
+    id: entry.id,
+    ...(entry.threadId ? { threadId: entry.threadId } : {}),
+    kind: entry.kind,
+    orphanedAt: now,
+    abortedAt: entry.abortedAt ?? now,
+    startedAt,
+    where: [...where],
+  };
+  orphanRuns().add(orphan);
+  // The abandoned execution may still settle later; it is no longer awaited.
+  void work
+    .catch(() => undefined)
+    .finally(() => {
+      orphanRuns().delete(orphan);
+    });
+  try {
+    onOrphan?.({
+      id: orphan.id,
+      ...(orphan.threadId ? { threadId: orphan.threadId } : {}),
+      kind: orphan.kind,
+      ageMs: Math.round(now - startedAt),
+      abortedForMs: Math.round(now - orphan.abortedAt),
+      where: orphan.where,
+    });
+  } catch {
+    // Releasing the run's handles is best-effort; the registry already let go.
+  }
+}
+
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setTimeout overload is active).
+ */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
+}
+
+/**
+ * Drain start: every run still executing that has lost its thread's DB claim
+ * (a cancel reap, the stale-run reaper or a newer turn took the thread) is
+ * told to stop. If it then never unwinds it becomes an orphan instead of
+ * holding the deploy. Returns how many runs were told to stop.
+ */
+export async function stopRunsWithoutClaim(): Promise<number> {
+  let stopped = 0;
+  for (const entry of [...activeRuns]) {
+    if (
+      entry.phase !== "executing" ||
+      !entry.claimHeld ||
+      !entry.abortClaimLost ||
+      entry.signal?.aborted
+    ) {
+      continue;
+    }
+    const held = await entry.claimHeld().catch(() => true);
+    if (!held && activeRuns.has(entry) && entry.phase === "executing") {
+      entry.abortClaimLost();
+      stopped++;
+    }
+  }
+  return stopped;
 }
 
 /** Current count of AI runs that have not settled yet. */
@@ -262,15 +470,35 @@ export function activeAiWork(): ActiveAiWork {
         phase,
         startedAt,
         lastProgressAt,
-      }) => ({
+        abortedAt,
+        where,
+      }) => {
+        const openPhases = where?.();
+        return {
+          id,
+          ...(threadId ? { threadId } : {}),
+          ...(userId ? { userId } : {}),
+          ...(leadId ? { leadId } : {}),
+          kind,
+          phase,
+          ageMs: Math.round(now - startedAt),
+          idleMs: Math.round(now - lastProgressAt),
+          ...(abortedAt === undefined
+            ? {}
+            : { abortedForMs: Math.round(now - abortedAt) }),
+          ...(openPhases?.length ? { where: [...openPhases] } : {}),
+        };
+      },
+    ),
+    orphans: Array.from(
+      orphanRuns(),
+      ({ id, threadId, kind, startedAt, orphanedAt, where }) => ({
         id,
         ...(threadId ? { threadId } : {}),
-        ...(userId ? { userId } : {}),
-        ...(leadId ? { leadId } : {}),
         kind,
-        phase,
         ageMs: Math.round(now - startedAt),
-        idleMs: Math.round(now - lastProgressAt),
+        orphanedForMs: Math.round(now - orphanedAt),
+        where,
       }),
     ),
   };

@@ -91,6 +91,26 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(verdict, "stalled")
         self.assertIn("next.run=fin", summary.split("]")[0])
 
+    def test_run_told_to_stop_unwinds_instead_of_failing_the_drain(self):
+        # prod r1219d 12-19: run 08136018 idle 22 min failed S2's drain at 2 s.
+        # Once the app stops it (claim gone) it unwinds or becomes an orphan.
+        stopped = dict(run("08136018", 1331, 1331), abortedForMs=2000, where=["compaction"])
+        verdict, _, _, _, summary = decide(
+            status("next", {"loops": 0, "runs": 1, "tasks": 0, "http": 0}, runs=[stopped]))
+        self.assertEqual(verdict, "wait")
+        self.assertIn("unwinding where=compaction", summary)
+
+    def test_released_orphan_is_named_but_not_work(self):
+        body = status("next", {"loops": 0, "runs": 1, "tasks": 0, "http": 0},
+                      runs=[run("live", 30, 1)])
+        body["activeAiWork"]["orphans"] = [
+            {"id": "08136018", "kind": "interactive", "ageMs": 1400000,
+             "orphanedForMs": 5000, "where": ["compaction"]}]
+        verdict, busy, _, _, summary = decide(body)
+        self.assertEqual((verdict, busy), ("wait", 1))
+        self.assertIn("next.orphan=08136018[age=", summary)
+        self.assertIn("where=compaction", summary)
+
     def test_http_and_tasks_wait_while_ai_work_is_alive(self):
         # A headless ai-run request blocks for the whole run; an async tool
         # task belongs to the loop. Neither is a leak while the loop streams.

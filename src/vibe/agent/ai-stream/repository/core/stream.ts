@@ -62,6 +62,12 @@ export interface PendingToolData {
 export class ToolExecutionContextImpl {
   /** Centralised, throttled DB writer for all assistant message writes */
   readonly dbWriter: MessageDbWriter;
+  /**
+   * Tell the deploy drain this run is making progress without a phase change
+   * (pre-stream compaction: every summarizer part). Without it a live
+   * summary looked like a leak to the drain (idle since the run started).
+   */
+  reportRunProgress: () => void = () => undefined;
   /** Typed WS emitter for this thread's messages channel. Use this from all stream handlers. */
   readonly wsEmit: MessagesWsEmit;
   /** Shared with compaction, which runs outside the SDK chat step timeline. */

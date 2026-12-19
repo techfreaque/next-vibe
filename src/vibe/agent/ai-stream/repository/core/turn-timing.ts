@@ -760,6 +760,11 @@ export class TurnTiming {
     };
   }
 
+  /** Phases open right now (where the turn is waiting), oldest first. */
+  openPhases(): Phase[] {
+    return [...this.activePhases.keys()];
+  }
+
   phase(phase: Phase): () => void {
     const start = performance.now();
     this.activePhases.set(phase, start);
