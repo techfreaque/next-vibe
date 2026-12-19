@@ -2,6 +2,13 @@
  * Next's Flight compiler follows dynamic imports into client entrypoints.
  * Strip only imports owned by the endpoint renderer or its client hooks;
  * the server may read other imports from the very same definition.
+ *
+ * Render slots are every `render` / `controls` property (top-level fields,
+ * `const fields = customWidgetObject(...)`, nested widget fields, resource
+ * view controls, shared field helpers such as dataflow/shared/fields.ts).
+ * Missing one makes the widget a Flight client entry of every RSC page that
+ * can reach the definition registry, even through dynamic imports: the
+ * threads page once shipped 38 ERP list widgets in its server entry.
  */
 "use strict";
 
@@ -86,6 +93,9 @@ function isWidgetFactory(call, context) {
 
 // Endpoint render slots and client hook bodies have separate SSR/browser copies.
 // Everything else in a definition can be read by an RSC, including React.lazy.
+/** Property names whose values the unified-ui renderers mount on the client. */
+const RENDER_SLOTS = new Set(["render", "controls"]);
+
 function clientImports(source, filename, context) {
   const renders = new Set();
   const callbacks = new Set();
@@ -97,7 +107,21 @@ function clientImports(source, filename, context) {
     // safely keep all its imports.
     return [];
   }
+  if (ast.program.directives.some((d) => d.value.value === "use client")) {
+    return [];
+  }
   traverse(ast, {
+    ObjectProperty(prop) {
+      const key = prop.node.key;
+      if (
+        !prop.node.computed &&
+        RENDER_SLOTS.has(key.name ?? key.value) &&
+        (prop.get("value").isIdentifier() ||
+          prop.get("value").isCallExpression())
+      ) {
+        renders.add(prop.get("value"));
+      }
+    },
     CallExpression(call) {
       const callee = call.get("callee");
       if (
@@ -117,21 +141,6 @@ function clientImports(source, filename, context) {
         return;
       }
       const config = call.get("arguments.0");
-      const fields = property(config, "fields");
-      if (
-        fields?.isCallExpression() &&
-        importsFrom(
-          fields.get("callee"),
-          "customWidgetObject",
-          "unified-ui/_shared/utils",
-          context,
-        )
-      ) {
-        const render = property(fields.get("arguments.0"), "render");
-        if (render) {
-          renders.add(render);
-        }
-      }
       const events = property(config, "events");
       if (events?.isObjectExpression()) {
         for (const event of events.get("properties")) {
@@ -236,6 +245,11 @@ async function transform(loader, source) {
 
 module.exports = async function rscDefinitionClientImportLoader(source) {
   const done = this.async();
+  // Cheap gate: the rule matches every RSC-issued source module.
+  if (!source.includes("lazy") && !source.includes("createEndpoint")) {
+    done(null, source);
+    return;
+  }
   let result;
   try {
     result = await transform(this, source);

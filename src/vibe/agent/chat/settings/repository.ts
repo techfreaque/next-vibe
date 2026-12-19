@@ -32,10 +32,7 @@ import type {
   ChatSettingsUpdateResponseOutput,
 } from "./definition";
 import type { SettingsT } from "./i18n";
-import {
-  isPulseScheduleTooFrequent,
-  PULSE_MIN_INTERVAL_MINUTES,
-} from "./pulse/constants";
+import { PULSE_MIN_INTERVAL_MINUTES } from "./pulse/constants";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   DREAM_DEFAULT_SCHEDULE,
@@ -283,6 +280,8 @@ export class ChatSettingsRepository {
       // A new pulse schedule may not start AI sessions more than once an hour.
       // A schedule already saved stays as the user set it.
       const stored = existing[0];
+      const { isPulseScheduleTooFrequent } =
+        await import("./pulse/schedule-frequency");
       const tooFrequent = (
         [
           [data.dreamerSchedule, stored?.dreamerSchedule],

@@ -63,7 +63,7 @@ import type { ToolCall } from "../../../chat/db";
 import {
   describeJsonFailure,
   repairToolArguments,
-} from "../../providers/shared/tool-call-delta-buffer";
+} from "../../providers/shared/tool-args-repair";
 import { reescapeLooseJsonObject } from "./loose-json-record";
 
 interface ArgsRecord {

@@ -16,6 +16,7 @@ type WebpackExternalItem =
 
 interface WebpackRule {
   test: RegExp;
+  exclude?: RegExp;
   loader: string;
   enforce?: "pre" | "post";
   issuerLayer?: string;
@@ -406,8 +407,11 @@ const nextConfig: NextConfig = {
         },
         // Keep client-only endpoint render slots and callbacks out of Flight
         // client entries. SSR and browser issuers need their real imports.
+        // Render slots also live in shared field helpers, so every src module
+        // is eligible; the loader returns sources without widgets untouched.
         {
-          test: /[\\/]definition\.tsx?$/,
+          test: /[\\/]src[\\/].+\.tsx?$/,
+          exclude: /[\\/]node_modules[\\/]/,
           issuerLayer: "rsc",
           enforce: "pre",
           loader: path.join(

@@ -58,7 +58,7 @@ describe("user pulse default schedule staggering", () => {
 
 describe("pulse schedule floor", () => {
   it("measures the shortest gap between runs", async () => {
-    const { shortestCronGapMinutes } = await import("./constants");
+    const { shortestCronGapMinutes } = await import("./schedule-frequency");
     expect(shortestCronGapMinutes("* * * * *")).toBe(1);
     expect(shortestCronGapMinutes("*/30 * * * *")).toBe(30);
     expect(shortestCronGapMinutes("0,45 * * * *")).toBe(15);
@@ -69,7 +69,7 @@ describe("pulse schedule floor", () => {
   });
 
   it("refuses AI pulse schedules more frequent than hourly", async () => {
-    const { isPulseScheduleTooFrequent } = await import("./constants");
+    const { isPulseScheduleTooFrequent } = await import("./schedule-frequency");
     for (const schedule of ["* * * * *", "*/5 * * * *", "*/30 * * * *", "0,30 * * * *"]) {
       expect(isPulseScheduleTooFrequent(schedule)).toBe(true);
     }

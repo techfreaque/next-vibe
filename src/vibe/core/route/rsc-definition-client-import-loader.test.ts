@@ -85,6 +85,38 @@ const config = { events: { refresh: { onEvent: () => import("./widget") } } };
     expect(await runLoader(source)).toBe(source);
   });
 
+  test("stubs render slots outside the inline endpoint fields", async () => {
+    // `const fields = customWidgetObject(...)` + shorthand, resource view
+    // controls and shared field helpers: each used to reach Flight client
+    // entries (38 ERP list widgets on the threads page).
+    const source =
+      helpers +
+      `
+const Controls = widget(() => import("./widget").then(m => ({ default: m.Controls })));
+const Inline = { render: widget(() => import("./widget")) };
+${factory}
+const f = fields({ render: W });
+endpoint({ fields: f, views: { list: { controls: Controls } } });`;
+    const output = await runLoader(source);
+    expect(output).not.toContain('import("./widget")');
+    expect(output.match(/Promise\.resolve\(\{\}\)/g)?.length).toBe(3);
+  });
+
+  test("stubs render slots in a helper module without an endpoint", async () => {
+    const source =
+      helpers +
+      factory +
+      "export function chartField() { return { render: W, noFormElement: true }; }";
+    expect(await runLoader(source)).toBe(
+      source.replace(widgetImport, "Promise.resolve({})"),
+    );
+  });
+
+  test("leaves client modules untouched", async () => {
+    const source = `"use client";\n${helpers}${factory}${endpoint}`;
+    expect(await runLoader(source)).toBe(source);
+  });
+
   test("recognizes the untranslated core endpoint constructor", async () => {
     const source =
       helpers.replace("definition/create-i18n", "definition/create") +

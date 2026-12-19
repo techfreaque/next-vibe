@@ -14,7 +14,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
 
 import { CampaignType } from "../accounts/enum";
-import { EmailSendingRepository } from "../providers/email/smtp-client/email-sending/repository";
 import type { ComposeInput } from "./compose";
 
 /** Sender for platform-generated alerts and reports. */
@@ -53,6 +52,11 @@ export async function sendViaPlatformMailer(
       subject: input.subject,
       body: input.text,
     });
+  // The SMTP stack (nodemailer, React email rendering, html-to-text) loads on
+  // the first send: alert-capable repositories reach this module from page
+  // renders (credits on the threads page) that never send mail.
+  const { EmailSendingRepository } =
+    await import("../providers/email/smtp-client/email-sending/repository");
   const result = await EmailSendingRepository.sendEmail(
     {
       jsx,

@@ -34,7 +34,6 @@ import {
   responseArrayOptionalField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
 import {
@@ -598,6 +597,10 @@ const { GET } = createEndpoint({
             }
           }
           if (wrongIds.size > 0) {
+            // Client store loads on use: the RSC threads page reads this
+            // definition but never runs its event handlers.
+            const { apiClient } =
+              await import("next-vibe/unified-ui/hooks/store");
             apiClient.updateEndpointData(
               GET,
               ctx.logger,
@@ -677,7 +680,7 @@ const { GET } = createEndpoint({
         ] as const,
       },
       operation: "upsert" as const,
-      onEvent(ctx) {
+      onEvent: async (ctx) => {
         // The upsert operation (above) runs before onEvent and appends new items
         // into the subscribed folder-contents cache regardless of which folder
         // the thread actually lives in. Remove threads that don't belong in
@@ -705,6 +708,7 @@ const { GET } = createEndpoint({
         if (wrongIds.size === 0) {
           return;
         }
+        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
         apiClient.updateEndpointData(
           // GET is referenced here after module init — safe at runtime, TS ok
           GET,
@@ -773,7 +777,7 @@ const { GET } = createEndpoint({
         ] as const,
       },
       operation: "upsert" as const,
-      onEvent(ctx) {
+      onEvent: async (ctx) => {
         const items = ctx.responseData.items;
         if (!items || items.length === 0) {
           return;
@@ -796,6 +800,7 @@ const { GET } = createEndpoint({
         if (wrongIds.size === 0) {
           return;
         }
+        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
         apiClient.updateEndpointData(
           GET,
           ctx.logger,

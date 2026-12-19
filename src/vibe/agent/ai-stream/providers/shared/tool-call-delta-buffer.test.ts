@@ -26,9 +26,9 @@ import {
 } from "../openrouter/garbled-guard";
 import { TOOL_ARGUMENT_REPETITION } from "./file-tool-repetition";
 import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
+import { repairToolArguments } from "./tool-args-repair";
 import {
   preserveMalformedOpenRouterToolInput,
-  repairToolArguments,
   requestAnswersToolResults,
   requestOwesNoAnswer,
   takeToolCallWireEvidence,
