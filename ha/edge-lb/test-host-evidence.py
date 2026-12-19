@@ -673,6 +673,61 @@ class Evidence(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM pending_relay_disconnects").fetchone()[0], 0)
 
+    def test_public_write_abandoned_before_an_answer_proves_the_inner_cancel(self):
+        """Prod 12-19 00:00:51 S1 rd2t: a web-vitals beacon left after 85 ms. The
+        public api_write access log said status 0 with the whole body read; the
+        inner peer hop's "reading: context canceled" was still reported as a warning."""
+        edge_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        browser_id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+        timestamp = "2026-12-19T00:00:51.4944983Z"
+        inner = f"{timestamp} " + json.dumps({
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "198.51.100.20:443",
+            "request": {
+                "remote_ip": "127.0.0.1", "proto": "HTTP/1.1", "method": "POST",
+                "host": "example.test", "uri": "/api/en-GLOBAL/analytics/web-vitals",
+                "headers": {"X-Vibe-Edge-Request-Id": [edge_id], "X-Request-Id": [browser_id]},
+            },
+        }) + "\n"
+        def access(**fields):
+            return f"{timestamp} " + json.dumps({
+                "level": "info", "logger": "http.log.access.unbottled_api_write",
+                "msg": "handled request", "bytes_read": 174, "duration": 0.085,
+                "status": 0, "edge_ingress_request_id": edge_id, "edge_request_id": edge_id,
+                "edge_phase": "peer-first-selection", "upstream_error_class": "",
+                "request_content_length": "174", "api_request_id": browser_id,
+                "api_method": "POST", "api_http_protocol": "HTTP/2.0", **fields,
+            }) + "\n"
+        for fields, proven in (
+            ({}, True),
+            ({"status": 200}, False),
+            ({"upstream_error_class": "upstream-timeout"}, False),
+        ):
+            with self.subTest(fields=fields), closing(sqlite3.connect(":memory:")) as db:
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                # The relay row waits in pending_relay_disconnects until the next collection.
+                for start, stdout in enumerate([access(**fields) + inner, ""], 1):
+                    proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
+                                     **{"wait.return_value": 0})
+                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                        host, "RELAY_PROOF_WAIT_SECONDS", 0,
+                    ):
+                        host.collect_logs(db, "caddy", start, start + 1, "caddy",
+                                          {"node": "s1", "domain": "example.test"})
+                rows = [json.loads(r[0]) for r in db.execute("SELECT line FROM lines")]
+                relay = [r for r in rows if r.get("message", "").startswith("Caddy incomplete response")]
+                reports = db.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+                if proven:
+                    self.assertEqual(relay[0]["level"], "info")
+                    self.assertEqual(relay[0]["hostRuntimeReceipt"]["disconnectProof"], "local-public-edge")
+                    self.assertEqual(reports, 0)
+                else:
+                    self.assertEqual(reports, 1)
+
     def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
         known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         env = {"HA_PEER_WG": "192.0.2.1"}

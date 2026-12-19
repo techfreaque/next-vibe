@@ -789,6 +789,28 @@ def client_transport_record(event, timestamp):
     return receipt
 
 
+def public_write_abandoned(receipt):
+    """Edge request id of a public API write the client left before any answer.
+
+    The api_write access log only runs at the public site. Status 0 with the
+    whole body read and no proxy error class means the browser cancelled while
+    the edge waited for the upstream (prod 12-19 00:00:51 S1: a web-vitals
+    beacon left after 85 ms; the inner peer hop logged "reading: context
+    canceled" and, without this proof, reported it as an unexplained relay
+    cancel).
+    """
+    if (
+        receipt.get("logger") != API_WRITE_LOGGER
+        or receipt.get("status") != 0
+        or "edge_error_class" in receipt
+        or "upstream_error_class" in receipt
+        or "bytes_read" not in receipt
+        or receipt.get("bytes_read") != receipt.get("request_content_length")
+    ):
+        return None
+    return receipt.get("edge_ingress_request_id") or receipt.get("edge_request_id")
+
+
 def edge_upload_receipt(event):
     """Receipt for an API upload the edge saw end early (client gone mid-body).
 
@@ -1398,6 +1420,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                         "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
                         (timestamp[:10], name, json.dumps(transport)),
                     )
+                    proof = public_write_abandoned(transport)
+                    if proof:
+                        public_disconnects[proof] = timestamp[:10]
             receipt = (
                 runtime_diagnostic_receipt(role, clean_content, cfg["domain"])
                 if cfg and not archive_only
