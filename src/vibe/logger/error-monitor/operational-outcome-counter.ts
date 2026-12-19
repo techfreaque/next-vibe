@@ -6,12 +6,13 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { parseError } from "../../core/utils/parse-error";
 import { persistErrorLog } from "../db-persist";
 import type { OperationalOutcomeName } from "../operational-outcomes";
+import type { DimensionedOutcomeKey } from "../outcome-dimension";
 import { operationalOutcomeHourly } from "./db";
 
 export const OUTCOME_HOUR_MS = 60 * 60 * 1_000;
 
 export async function recordOperationalOutcome(
-  outcome: OperationalOutcomeName,
+  outcome: OperationalOutcomeName | DimensionedOutcomeKey,
   occurrences: number,
   at = Date.now(),
 ): Promise<void> {

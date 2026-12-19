@@ -21,6 +21,7 @@ import {
   isOperationalOutcome,
   type OperationalOutcomeName,
 } from "./operational-outcomes";
+import { OUTCOME_DIMENSION_KEY } from "./outcome-dimension";
 import { serializeLogRecord } from "./serialize";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 import { formatElapsed } from "./uptime";
@@ -127,7 +128,11 @@ export function createLogger(
   locale: CountryLanguage,
   onPersist?: PersistFn,
   rawOnFileLog?: FileLogFn,
-  onOutcome?: (outcome: OperationalOutcomeName, count: number) => void,
+  onOutcome?: (
+    outcome: OperationalOutcomeName,
+    count: number,
+    dimension?: string,
+  ) => void,
 ): EndpointLogger {
   const onFileLog = withSerializedData(rawOnFileLog);
   const noTimePrefix = !!process.env["NEXT_RUNTIME"];
@@ -153,7 +158,15 @@ export function createLogger(
           Number.isInteger(sample.outcomeCount)
             ? boundedOutcomeCount(sample.outcomeCount)
             : 1;
-        onOutcome(message, count);
+        // A bounded breakdown (outcome-dimension.ts), validated by the sink.
+        const dimension =
+          sample !== null &&
+          typeof sample === "object" &&
+          OUTCOME_DIMENSION_KEY in sample &&
+          typeof sample[OUTCOME_DIMENSION_KEY] === "string"
+            ? sample[OUTCOME_DIMENSION_KEY]
+            : undefined;
+        onOutcome(message, count, dimension);
       }
       const metadataObj = metadata.length > 0 ? { metadata } : undefined;
       if (mcpSilentMode) {

@@ -142,6 +142,40 @@ describe("client logger dedup", () => {
     }
   });
 
+  it("adds one count per stale-tab outcome and busy-reason combination, nothing else", async () => {
+    const logger = createClientLogger(false, "en-US", "private-tab");
+    const outcome = OperationalOutcome.STALE_TAB_UPDATE_PROMPTED;
+    const plain = `${OUTCOME_REPORT_PREFIX}${outcome}`;
+    const busy = `${plain} [busy: ai-stream+media-playing]`;
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { querySelector: () => null },
+    });
+    try {
+      logger.info(outcome, {
+        busyReasons: ["media-playing", "ai-stream"],
+        outcomeDimension: "busy: ai-stream+media-playing",
+        pageBuildId: "private-build",
+      });
+      // Not in the enum, or an outcome without a breakdown: plain count only.
+      logger.info(OperationalOutcome.DOM_ADJUSTED, { outcomeDimension: "busy: request" });
+      logger.info(outcome, { outcomeDimension: "busy: typed-secret" });
+      await waitForSent(busy, 1);
+      expect(sent.filter((entry) => entry.message === busy)).toEqual([
+        { level: "warn", message: busy, metadata: [{ occurrences: 1 }] },
+      ]);
+      expect(sent.filter((entry) => entry.message.includes("["))
+        .map((entry) => entry.message)
+        .filter((message) => message.startsWith(OUTCOME_REPORT_PREFIX) && message.endsWith("]")))
+        .toEqual([busy]);
+      expect(sent.some((entry) => entry.message === plain)).toBe(true);
+    } finally {
+      Reflect.deleteProperty(globalThis, "window");
+      Reflect.deleteProperty(globalThis, "document");
+    }
+  });
+
   it("counts repeats that differ only in per-occurrence measurements", async () => {
     const logger = createClientLogger(false, "en-US", "tab-1");
     for (let i = 0; i < 4; i++) {

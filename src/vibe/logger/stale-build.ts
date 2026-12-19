@@ -34,6 +34,7 @@ import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 
 import { currentBuildId } from "./chunk-reload";
 import { OperationalOutcome } from "./operational-outcomes";
+import { busyDimension, OUTCOME_DIMENSION_KEY } from "./outcome-dimension";
 import { readPageBuildId } from "./page-build-header";
 import { pageBusyReasons, registerPageBusyProbe } from "./page-busy";
 import type { EndpointLogger } from "./types";
@@ -195,6 +196,8 @@ export function evaluateStaleBuild(now: number): void {
     idleForMs: now - lastActivityAt,
     reloadAlreadyTried,
     busyReasons,
+    // Counted per busy-reason combination on prod (outcome-dimension.ts).
+    [OUTCOME_DIMENSION_KEY]: busyDimension(busyReasons),
   };
   if (action === "reload") {
     setSessionItem(RELOAD_KEY, state.serverBuild, state.logger);

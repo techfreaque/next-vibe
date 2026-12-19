@@ -23,6 +23,7 @@ import {
   isClientOperationalOutcome,
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
+import { parseDimensionedOutcome } from "../../outcome-dimension";
 import { securityClientIp } from "../../security-event";
 import type { EndpointLogger } from "../../types";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
@@ -133,9 +134,13 @@ export class ClientLogRepository {
       data.message.startsWith(OUTCOME_REPORT_PREFIX)
     ) {
       const outcome = data.message.slice(OUTCOME_REPORT_PREFIX.length);
-      if (isClientOperationalOutcome(outcome)) {
+      // A plain outcome, or its bounded breakdown key (outcome-dimension.ts).
+      const key = isClientOperationalOutcome(outcome)
+        ? outcome
+        : parseDimensionedOutcome(outcome, isClientOperationalOutcome);
+      if (key !== null) {
         await recordOperationalOutcome(
-          outcome,
+          key,
           boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
         );
         return success({ ok: true });

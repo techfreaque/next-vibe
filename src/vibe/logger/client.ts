@@ -23,6 +23,10 @@ import {
   type OperationalOutcomeName,
   OUTCOME_REPORT_PREFIX,
 } from "./operational-outcomes";
+import {
+  type DimensionedOutcomeKey,
+  dimensionedOutcomeKey,
+} from "./outcome-dimension";
 import { serializeLogValue } from "./serialize";
 import { sanitizeLogString, sanitizeLogText } from "./telemetry-privacy";
 import type { EndpointLogger, LoggerMetadata } from "./types";
@@ -338,6 +342,7 @@ function reportClientOutcome(
   outcome: OperationalOutcomeName,
   count: number,
   locale: CountryLanguage,
+  dimension?: string,
 ): void {
   if (
     typeof window === "undefined" ||
@@ -347,7 +352,21 @@ function reportClientOutcome(
   ) {
     return;
   }
-  const message = `${OUTCOME_REPORT_PREFIX}${outcome}`;
+  sendOutcomeCount(outcome, count, locale);
+  // One more count under the bounded breakdown key (outcome-dimension.ts).
+  const key =
+    dimension === undefined ? null : dimensionedOutcomeKey(outcome, dimension);
+  if (key !== null) {
+    sendOutcomeCount(key, count, locale);
+  }
+}
+
+function sendOutcomeCount(
+  key: OperationalOutcomeName | DimensionedOutcomeKey,
+  count: number,
+  locale: CountryLanguage,
+): void {
+  const message = `${OUTCOME_REPORT_PREFIX}${key}`;
   const existing = reportState.dedupEntries.get(message);
   if (existing) {
     existing.repeats += count;
@@ -448,7 +467,8 @@ function createClientLoggerImpl(
       reportState.report(level, message, error, metadata, locale, tabId);
     },
     undefined,
-    (outcome, count) => reportClientOutcome(outcome, count, locale),
+    (outcome, count, dimension) =>
+      reportClientOutcome(outcome, count, locale, dimension),
   );
 }
 

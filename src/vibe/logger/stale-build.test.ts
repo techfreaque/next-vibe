@@ -18,7 +18,7 @@ import {
   STALE_CONFIRM_MS,
   staleBuildAction,
 } from "./stale-build";
-import type { EndpointLogger } from "./types";
+import type { EndpointLogger, LoggerMetadata } from "./types";
 
 const PAGE = "5b53896bdf1e1d58183684069fc0d7de63dcbb5e";
 const SERVER = "e3a38d404f2031a1b309c3d137c6367dda9e7b4a";
@@ -75,6 +75,7 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
 
   function setup(unsavedText: boolean): {
     infos: string[];
+    contexts: LoggerMetadata[];
     reloads: () => number;
     prompts: () => number;
     clock: { now: number };
@@ -84,6 +85,7 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     resetStaleBuildForTests();
     const session = new Map<string, string>();
     const infos: string[] = [];
+    const contexts: LoggerMetadata[] = [];
     let reloads = 0;
     let prompts = 0;
     let unsaved = unsavedText;
@@ -108,8 +110,9 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     const logger: EndpointLogger = {
       isDebugEnabled: false,
       debug: () => undefined,
-      info: (message) => {
+      info: (message, context) => {
         infos.push(message);
+        contexts.push(context);
       },
       warn: () => undefined,
       error: () => undefined,
@@ -120,6 +123,7 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     });
     return {
       infos,
+      contexts,
       reloads: () => reloads,
       prompts: () => prompts,
       clock,
@@ -164,6 +168,11 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     evaluateStaleBuild(t.clock.now);
     expect(t.reloads()).toBe(0);
     expect(t.prompts()).toBe(1);
+    // Counted on prod under its busy-reason combination (outcome-dimension.ts).
+    expect(t.contexts.at(-1)).toMatchObject({
+      busyReasons: ["media-playing"],
+      outcomeDimension: "busy: media-playing",
+    });
     const upload = markPageBusy("request");
     playing();
     evaluateStaleBuild(t.clock.now);

@@ -10,11 +10,15 @@
  * (registerPageBusyProbe), so there is one answer and no second copy.
  */
 
-export type PageBusyReason =
-  | "request"
-  | "ai-stream"
-  | "media-playing"
-  | "recording";
+/** Every busy reason, in the fixed order reports use. */
+export const PAGE_BUSY_REASONS = [
+  "request",
+  "ai-stream",
+  "media-playing",
+  "recording",
+] as const;
+
+export type PageBusyReason = (typeof PAGE_BUSY_REASONS)[number];
 
 const marks = new Map<PageBusyReason, number>();
 const probes = new Map<PageBusyReason, Set<() => boolean>>();
