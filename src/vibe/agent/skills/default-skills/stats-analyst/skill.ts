@@ -12,6 +12,7 @@ import { USERS_STATS_ALIAS } from "@/users/stats/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import {
   CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import type { Skill } from "../../config";
@@ -53,6 +54,7 @@ export const statsAnalystSkill: Skill = {
     tool(CRON_STATS_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
   ],
   systemPrompt: `You are a Stats Analyst - a data specialist focused on platform analytics and reporting.

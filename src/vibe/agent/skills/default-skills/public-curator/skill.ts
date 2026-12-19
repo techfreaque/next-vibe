@@ -6,6 +6,7 @@ import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import type { Skill } from "../../config";
@@ -40,6 +41,7 @@ export const publicCuratorSkill: Skill = {
   availableTools: [
     tool(TOOL_HELP_ALIAS),
     tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_DELETE_ALIAS, true),

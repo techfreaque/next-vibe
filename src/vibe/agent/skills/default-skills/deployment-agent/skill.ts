@@ -13,6 +13,7 @@ import {
 } from "../../../coding-agent/constants";
 import {
   CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import type { Skill } from "../../config";
@@ -55,6 +56,7 @@ export const deploymentAgentSkill: Skill = {
     tool(HEALTH_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
   ],
   systemPrompt: `You are a Deployment Agent - a specialist in builds, releases, and server management. Available on Hermes only.

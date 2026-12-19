@@ -14,6 +14,7 @@ import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
@@ -327,6 +328,7 @@ export const vibeCoderSkill: Skill = {
     tool(TOOL_HELP_ALIAS),
     tool(HEALTH_ALIAS),
     tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_DELETE_ALIAS, true),

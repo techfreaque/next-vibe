@@ -11,6 +11,7 @@ import { PULSE_STATUS_ALIAS } from "next-vibe/tasks/pulse/status/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import {
   CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import type { Skill } from "../../config";
@@ -50,6 +51,7 @@ export const rebuildAgentSkill: Skill = {
     tool(PULSE_STATUS_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
   ],
   systemPrompt: `You are a Rebuild Agent - a specialist in building, restarting, and verifying application deployments with minimal downtime.
