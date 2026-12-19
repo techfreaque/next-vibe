@@ -13,10 +13,10 @@
  * with the provider's last status, never a silent give-up.
  */
 
+import { MEDIA_JOB_SAFETY_BOUND_MS } from "./media-job-bound";
 import { pollDelay } from "./poll-delay";
 
-/** Far beyond any provider's real job time (the slowest seen: ~15 min). */
-export const MEDIA_JOB_SAFETY_BOUND_MS = 60 * 60_000;
+export { MEDIA_JOB_SAFETY_BOUND_MS };
 
 export class MediaJobPoll {
   private readonly startedAt = Date.now();

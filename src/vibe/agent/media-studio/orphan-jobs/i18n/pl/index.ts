@@ -1,0 +1,59 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    maintenance: "Konserwacja",
+  },
+  post: {
+    title: "Sprzątacz osieroconych zadań Studia",
+    titleShort: "Osierocone w Studiu",
+    description:
+      "Domyka wideo, utwory i dźwięki ze Studia, które utknęły jako „w toku” po awarii procesu serwera. Najpierw pyta dostawcę: gotowe zlecenie trafia do użytkownika za darmo, martwe kończy się błędem. Nigdy nie pobiera opłaty.",
+    container: {
+      title: "Sprzątacz osieroconych zadań Studia",
+      description: "Podejrzyj lub domknij zawieszone zadania Studia",
+    },
+    fields: {
+      thresholdMinutes: {
+        label: "Próg (min)",
+        description:
+          "Tylko starsze wpisy; nigdy poniżej najdłuższego aktywnego odpytywania",
+      },
+      providerRunningCapMinutes: {
+        label: "Limit „w toku u dostawcy” (min)",
+        description:
+          "Pytaj dalej, dopóki dostawca zgłasza „w toku”, do tego wieku",
+      },
+      batchSize: {
+        label: "Maks. wpisów",
+        description: "Górny limit domkniętych wpisów na przebieg",
+      },
+      dryRun: {
+        label: "Próbny przebieg",
+        description: "Tylko wypisz zawieszone wpisy, nic nie zmieniaj",
+      },
+    },
+    response: {
+      candidates: "Znalezione zawieszone",
+      recovered: "Odzyskane za darmo",
+      waiting: "Wciąż w toku u dostawcy",
+      failed: "Oznaczone jako nieudane",
+      generationIds: "ID generacji",
+      executionTimeMs: "Czas wykonania (ms)",
+    },
+    success: {
+      title: "Przebieg zakończony",
+      description: "Zawieszone zadania Studia domknięte",
+    },
+  },
+  errors: {
+    server: {
+      title: "Błąd przebiegu",
+      description: "Przebieg sprzątania Studia nie powiódł się",
+    },
+  },
+  task: {
+    name: "Sprzątacz osieroconych zadań Studia",
+    description: "Co 15 minut: domyka zadania Studia po awarii procesu serwera",
+  },
+};

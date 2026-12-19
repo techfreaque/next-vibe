@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -27,6 +27,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import { z } from "zod";
+
+import type { CreateKind } from "@/_pages/create/_shared/create-kinds";
 
 import { getStorageAdapter } from "../../chat/storage";
 import {
@@ -74,7 +76,7 @@ export function mediaJobRoutes(
   return id.success ? [soundEffectModels[id.data]] : [];
 }
 
-function mediaJobKind(kind: string): MediaJobKind | null {
+export function mediaJobKind(kind: string): MediaJobKind | null {
   return kind === "video" || kind === "music" || kind === "sound" ? kind : null;
 }
 
@@ -115,6 +117,140 @@ async function ownerPayload(row: {
   return null;
 }
 
+export type StudioGenerationRow = typeof studioGenerations.$inferSelect;
+export type RecoverAttempt = RecoverMediaJobResponse["attempts"][number];
+
+export interface StudioRecoveryResult {
+  recovered: boolean;
+  url: string | null;
+  bytes: number | null;
+  attempts: RecoverAttempt[];
+}
+
+/** Refresh the owner's Studio history (open tabs refetch). */
+export async function notifyStudioOwner(
+  row: StudioGenerationRow,
+  kind: CreateKind,
+  logger: EndpointLogger,
+): Promise<void> {
+  const owner = await ownerPayload(row);
+  if (!owner) {
+    return;
+  }
+  for (const historyKind of [kind, undefined]) {
+    createEndpointEmitter(historyDefinitions.GET, logger, owner, {
+      requestData: { kind: historyKind },
+    })("generation-changed");
+  }
+}
+
+/**
+ * Ask every catalog route for the row's provider job. A ready file is stored
+ * like a live run and the row turns completed with credits 0 (free: no debit
+ * was ever written for it). The update only lands on a row that is not
+ * completed yet, so a live run finishing at the same moment wins.
+ */
+export async function recoverStudioGeneration(params: {
+  row: StudioGenerationRow;
+  kind: MediaJobKind;
+  providerJobId: string;
+  recoveredBy: string | null;
+  logger: EndpointLogger;
+  fetchImpl: FetchImpl;
+}): Promise<StudioRecoveryResult> {
+  const { row, kind, providerJobId, recoveredBy, logger, fetchImpl } = params;
+  const attempts: RecoverAttempt[] = [];
+  for (const route of mediaJobRoutes(kind, row.model)) {
+    const result = await retrieveMediaJob({
+      kind,
+      route,
+      providerJobId,
+      fetchImpl,
+    }).catch((error: Error) => ({
+      state: "failed" as const,
+      detail: parseError(error).message.slice(0, 200),
+    }));
+    if (!result) {
+      attempts.push({
+        provider: route.apiProvider,
+        state: "noRetriever",
+        detail: null,
+      });
+      continue;
+    }
+    if (result.state !== "ready") {
+      attempts.push({
+        provider: route.apiProvider,
+        state: result.state,
+        detail: result.detail,
+      });
+      continue;
+    }
+
+    const ext = extensionFor(result.mimeType, kind);
+    const stored = await getStorageAdapter().uploadFile(result.bytes, {
+      filename: `generated-${kind}-${Date.now()}.${ext}`,
+      mimeType: result.mimeType,
+      // A Studio run has no chat thread: same random namespace as a live run.
+      threadId: crypto.randomUUID(),
+      userId: row.userId ?? undefined,
+      leadId: row.userId ? undefined : (row.leadId ?? undefined),
+    });
+    await db
+      .update(studioGenerations)
+      .set({
+        status: "completed",
+        url: stored.url,
+        // Delivered free: the user was told it failed and was not charged.
+        credits: 0,
+        recoveredAt: new Date(),
+        recoveredBy,
+      })
+      .where(
+        and(
+          eq(studioGenerations.id, row.id),
+          ne(studioGenerations.status, "completed"),
+        ),
+      );
+    const released = await releaseMediaJob({
+      kind,
+      route,
+      providerJobId,
+      fetchImpl,
+    }).catch(() => false);
+    attempts.push({
+      provider: route.apiProvider,
+      state: "ready",
+      detail: null,
+    });
+    logger.info("[MediaStudio] Recovered a finished provider job", {
+      generationId: row.id,
+      kind,
+      model: row.model,
+      provider: route.apiProvider,
+      providerJobId,
+      bytes: result.bytes.length,
+      providerCopyReleased: released,
+      recoveredBy,
+    });
+    if (!released) {
+      logger.error("[MediaStudio] Provider copy of a recovered job kept", {
+        generationId: row.id,
+        provider: route.apiProvider,
+        providerJobId,
+      });
+    }
+    await notifyStudioOwner(row, kind, logger);
+    return {
+      recovered: true,
+      url: stored.url,
+      bytes: result.bytes.length,
+      attempts,
+    };
+  }
+  return { recovered: false, url: null, bytes: null, attempts };
+}
+
 export class RecoverMediaJobRepository {
   static async recover(params: {
     data: RecoverMediaJobRequest;
@@ -124,7 +260,6 @@ export class RecoverMediaJobRepository {
     fetchImpl?: FetchImpl;
   }): Promise<ResponseType<RecoverMediaJobResponse>> {
     const { data, user, logger, t } = params;
-    const fetchImpl = params.fetchImpl ?? globalThis.fetch;
     const [row] = await db
       .select()
       .from(studioGenerations)
@@ -155,106 +290,14 @@ export class RecoverMediaJobRepository {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
-
-    const attempts: RecoverMediaJobResponse["attempts"] = [];
-    for (const route of mediaJobRoutes(kind, row.model)) {
-      const result = await retrieveMediaJob({
-        kind,
-        route,
-        providerJobId: row.providerJobId,
-        fetchImpl,
-      }).catch((error: Error) => ({
-        state: "failed" as const,
-        detail: parseError(error).message.slice(0, 200),
-      }));
-      if (!result) {
-        attempts.push({
-          provider: route.apiProvider,
-          state: "noRetriever",
-          detail: null,
-        });
-        continue;
-      }
-      if (result.state !== "ready") {
-        attempts.push({
-          provider: route.apiProvider,
-          state: result.state,
-          detail: result.detail,
-        });
-        continue;
-      }
-
-      const ext = extensionFor(result.mimeType, kind);
-      const stored = await getStorageAdapter().uploadFile(result.bytes, {
-        filename: `generated-${kind}-${Date.now()}.${ext}`,
-        mimeType: result.mimeType,
-        // A Studio run has no chat thread: same random namespace as a live run.
-        threadId: crypto.randomUUID(),
-        userId: row.userId ?? undefined,
-        leadId: row.userId ? undefined : (row.leadId ?? undefined),
-      });
-      await db
-        .update(studioGenerations)
-        .set({
-          status: "completed",
-          url: stored.url,
-          // Delivered free: the user was told it failed and was not charged.
-          credits: 0,
-          recoveredAt: new Date(),
-          recoveredBy: user.isPublic ? null : user.id,
-        })
-        .where(eq(studioGenerations.id, row.id));
-      const released = await releaseMediaJob({
-        kind,
-        route,
-        providerJobId: row.providerJobId,
-        fetchImpl,
-      }).catch(() => false);
-      attempts.push({
-        provider: route.apiProvider,
-        state: "ready",
-        detail: null,
-      });
-      logger.info("[MediaStudio] Recovered a finished provider job", {
-        generationId: row.id,
-        kind,
-        model: row.model,
-        provider: route.apiProvider,
-        providerJobId: row.providerJobId,
-        bytes: result.bytes.length,
-        providerCopyReleased: released,
-        recoveredBy: user.isPublic ? null : user.id,
-      });
-      if (!released) {
-        logger.error("[MediaStudio] Provider copy of a recovered job kept", {
-          generationId: row.id,
-          provider: route.apiProvider,
-          providerJobId: row.providerJobId,
-        });
-      }
-      const owner = await ownerPayload(row);
-      if (owner) {
-        for (const historyKind of [kind, undefined]) {
-          createEndpointEmitter(historyDefinitions.GET, logger, owner, {
-            requestData: { kind: historyKind },
-          })("generation-changed");
-        }
-      }
-      return success({
-        generationIdEcho: row.id,
-        recovered: true,
-        url: stored.url,
-        bytes: result.bytes.length,
-        attempts,
-      });
-    }
-
-    return success({
-      generationIdEcho: row.id,
-      recovered: false,
-      url: null,
-      bytes: null,
-      attempts,
+    const result = await recoverStudioGeneration({
+      row,
+      kind,
+      providerJobId: row.providerJobId,
+      recoveredBy: user.isPublic ? null : user.id,
+      logger,
+      fetchImpl: params.fetchImpl ?? globalThis.fetch,
     });
+    return success({ generationIdEcho: row.id, ...result });
   }
 }

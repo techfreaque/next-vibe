@@ -1,0 +1,196 @@
+/**
+ * Studio orphan reaper: integration tests (real DB, injected provider fetch).
+ * Every seeded row belongs to a disposable user; provider answers are keyed
+ * by job id so the test does not depend on route order.
+ */
+
+import "server-only";
+
+import { eq, inArray } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { getStorageAdapter } from "../../chat/storage";
+import { VideoGenModelId } from "../../video-generation/models";
+import { studioGenerations } from "../db";
+import {
+  STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES,
+  STUDIO_ORPHAN_THRESHOLD_MINUTES,
+} from "./constants";
+import { StudioOrphanReaperRepository } from "./repository";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const stamp = Date.now();
+const job = (name: string): string => `orphan-${name}-${stamp}`;
+
+/** Venice answers by queue_id, AI/ML API by generation_id. */
+const providerFetch = Object.assign(
+  async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    const body = typeof init?.body === "string" ? init.body : "";
+    const has = (name: string): boolean =>
+      url.includes(job(name)) || body.includes(job(name));
+    if (has("ready")) {
+      return new Response(new Uint8Array(32).fill(2), {
+        status: 200,
+        headers: { "content-type": "video/mp4" },
+      });
+    }
+    if (has("running") || has("old-running")) {
+      return Response.json({ status: "PROCESSING" });
+    }
+    return Response.json(
+      { error: { message: "Inference not found" } },
+      { status: 404 },
+    );
+  },
+  { preconnect: fetch.preconnect },
+);
+
+let owner: TestUser;
+const ids: Record<string, string> = {};
+const storedFiles: string[] = [];
+
+async function seed(
+  name: string,
+  values: {
+    model: string;
+    ageMinutes: number;
+    providerJobId: string | null;
+    status?: "running" | "saving" | "queued";
+  },
+): Promise<void> {
+  const [row] = await db
+    .insert(studioGenerations)
+    .values({
+      userId: owner.user.id,
+      kind: "video",
+      model: values.model,
+      title: `orphan ${name}`,
+      status: values.status ?? "running",
+      providerJobId: values.providerJobId,
+      createdAt: new Date(Date.now() - values.ageMinutes * 60_000),
+    })
+    .returning({ id: studioGenerations.id });
+  if (!row) {
+    throw new Error("seed failed");
+  }
+  ids[name] = row.id;
+}
+
+async function rowOf(name: string): Promise<{
+  status: string;
+  credits: number | null;
+  url: string | null;
+}> {
+  const [row] = await db
+    .select({
+      status: studioGenerations.status,
+      credits: studioGenerations.credits,
+      url: studioGenerations.url,
+    })
+    .from(studioGenerations)
+    .where(eq(studioGenerations.id, ids[name] ?? ""));
+  if (!row) {
+    throw new Error(`row ${name} missing`);
+  }
+  return row;
+}
+
+describe("StudioOrphanReaperRepository.reap", () => {
+  beforeAll(async () => {
+    const o = await createTestUser(`orphan-owner-${stamp}@example.com`);
+    if (!o.success) {
+      throw new Error("seed failed");
+    }
+    owner = o.data;
+    const old = STUDIO_ORPHAN_THRESHOLD_MINUTES + 60;
+    const venice = VideoGenModelId.WAN_3_0_UNCENSORED;
+    await seed("ready", { model: venice, ageMinutes: old, providerJobId: job("ready") });
+    await seed("running", { model: venice, ageMinutes: old, providerJobId: job("running") });
+    await seed("old-running", {
+      model: venice,
+      ageMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES + 10,
+      providerJobId: job("old-running"),
+    });
+    await seed("unknown", {
+      model: VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
+      ageMinutes: old,
+      providerJobId: job("unknown"),
+    });
+    await seed("no-job", { model: venice, ageMinutes: old, providerJobId: null, status: "saving" });
+    await seed("young", { model: venice, ageMinutes: 20, providerJobId: job("young") });
+  });
+
+  afterAll(async () => {
+    for (const fileId of storedFiles) {
+      await getStorageAdapter()
+        .deleteFile(fileId)
+        .catch(() => undefined);
+    }
+    await db
+      .delete(studioGenerations)
+      .where(inArray(studioGenerations.id, Object.values(ids)));
+    await deleteTestUser(owner.user.id);
+  });
+
+  it("dry run lists the orphans and changes nothing", async () => {
+    const result = await StudioOrphanReaperRepository.reap({
+      data: {
+        thresholdMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES,
+        providerRunningCapMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES,
+        batchSize: 200,
+        dryRun: true,
+      },
+      logger,
+      locale: defaultLocale,
+      fetchImpl: providerFetch,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      for (const name of ["ready", "running", "unknown", "no-job"]) {
+        expect(result.data.generationIds).toContain(ids[name]);
+      }
+      expect(result.data.generationIds).not.toContain(ids.young);
+    }
+    expect((await rowOf("unknown")).status).toBe("running");
+  });
+
+  it("recovers finished jobs free, waits on running ones, fails the dead, never touches live rows", async () => {
+    const result = await StudioOrphanReaperRepository.reap({
+      data: {
+        thresholdMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES,
+        providerRunningCapMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES,
+        batchSize: 200,
+        dryRun: false,
+      },
+      logger,
+      locale: defaultLocale,
+      fetchImpl: providerFetch,
+    });
+    expect(result.success).toBe(true);
+
+    const ready = await rowOf("ready");
+    expect(ready.status).toBe("completed");
+    expect(ready.credits).toBe(0);
+    expect(ready.url).toBeTruthy();
+    const fileId = ready.url?.split("/").pop()?.split(".")[0];
+    if (fileId) {
+      storedFiles.push(fileId);
+    }
+
+    expect((await rowOf("running")).status).toBe("running");
+    expect((await rowOf("old-running")).status).toBe("failed");
+    expect((await rowOf("unknown")).status).toBe("failed");
+    expect((await rowOf("unknown")).credits).toBeNull();
+    expect((await rowOf("no-job")).status).toBe("failed");
+    expect((await rowOf("young")).status).toBe("running");
+  });
+});
