@@ -297,6 +297,7 @@ const { POST } = createEndpoint({
 });
 
 export type ContactRequest = typeof POST.types.RequestOutput;
+export type ContactRequestInput = typeof POST.types.RequestInput;
 export type ContactResponse = typeof POST.types.ResponseOutput;
 
 const endpoints = { POST };

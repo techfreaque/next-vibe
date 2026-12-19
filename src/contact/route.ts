@@ -30,5 +30,7 @@ export const { POST, tools } = endpointsHandler({
         request,
         toolExecutionContext,
       ),
+    requestDefaults: (ctx, { requestData }) =>
+      ContactRepository.getRequestDefaults(ctx, requestData),
   },
 });

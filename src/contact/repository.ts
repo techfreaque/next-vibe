@@ -22,11 +22,16 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { contacts, type NewContact } from "./db";
-import type { ContactRequest, ContactResponse } from "./definition";
-import { ContactStatus } from "./enum";
+import type {
+  ContactRequest,
+  ContactRequestInput,
+  ContactResponse,
+} from "./definition";
+import { ContactStatus, ContactSubject, ContactSubjectDB } from "./enum";
 import type { ContactT } from "./i18n";
 import { isContactMessageEmpty } from "./message";
 import { sendContactNotifications } from "./notifications";
@@ -48,7 +53,73 @@ import {
  * Contact Repository Implementation
  * Handles contact form submissions
  */
+const letters = (value: string): string =>
+  value.toLowerCase().replaceAll(/[^a-z]/g, "");
+
+/**
+ * A model's subject that is not one of the categories (prod 2026-12-19
+ * d29ab9d4: deepseek-1214 wrote a subject line): a category named in other
+ * words ("bugReport", "bug report") maps to it; any other text becomes the
+ * message's first line under the default category, so nothing is lost.
+ */
+/** The raw fields as a caller sent them, before the category is checked. */
+interface RawContactDefaultsInput {
+  name?: string;
+  subject?: string;
+  message?: string;
+}
+
+function subjectRepair(
+  requestData: RawContactDefaultsInput,
+): Partial<ContactRequestInput> {
+  const subject = requestData.subject;
+  if (
+    typeof subject !== "string" ||
+    ContactSubjectDB.some((value) => value === subject)
+  ) {
+    return {};
+  }
+  const wanted = letters(subject);
+  const named = ContactSubjectDB.find(
+    (value) => letters(value.slice("subject.".length)) === wanted,
+  );
+  if (named) {
+    return { subject: named };
+  }
+  const message = requestData.message;
+  return typeof message === "string" && subject.trim() !== ""
+    ? {
+        subject: ContactSubject.HELP_SUPPORT,
+        message: `${subject.trim()}\n\n${message}`,
+      }
+    : { subject: ContactSubject.HELP_SUPPORT };
+}
+
 export class ContactRepository {
+  /**
+   * A signed-in sender's name comes from the account when the caller left it
+   * out (prod 2026-12-19 d29ab9d4: a model sent contact-form for a signed-in
+   * user without name and was refused). Guests still have to type it; a
+   * name the caller sent always wins.
+   */
+  static async getRequestDefaults(
+    ctx: { user: JwtPayloadType; platform: Platform },
+    requestData: RawContactDefaultsInput,
+  ): Promise<Partial<ContactRequestInput>> {
+    const patch: Partial<ContactRequestInput> =
+      ctx.platform === Platform.AI ? subjectRepair(requestData) : {};
+    const sent = requestData.name;
+    if (ctx.user.isPublic || (typeof sent === "string" && sent.trim() !== "")) {
+      return patch;
+    }
+    const [account] = await db
+      .select({ privateName: users.privateName, publicName: users.publicName })
+      .from(users)
+      .where(eq(users.id, ctx.user.id));
+    const name = account?.privateName.trim() || account?.publicName.trim();
+    return name && name.length >= 2 ? { ...patch, name } : patch;
+  }
+
   /**
    * Submit contact form
    */
