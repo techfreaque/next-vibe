@@ -41,6 +41,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
 import { loadAutomatedMailSuppression } from "@/messenger/system-mailbox/suppression/automated-mail";
+import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
 import { sendPaymentFailedNotices } from "./billing-notices";
 import type { LifecycleEnrollment, LifecycleSettings } from "./db";
@@ -528,6 +529,11 @@ export interface AdvanceResult {
 /** Pages of due rows one run reads at most (each maxSendsPerRun * 4 rows). */
 const MAX_DUE_PAGES = 10;
 
+/** Microsoft consumer mailboxes get at most this share of one run's sends.
+ * Their mail leaves at 5 a minute (smtp-client/send-pace.ts), and a
+ * backlog of them must not take the whole budget from everyone else. */
+const MICROSOFT_SENDS_PER_RUN = 5;
+
 /** A due step waiting this long means the queue is not keeping up. Runs
  * start every 15 minutes, so a healthy queue never gets close. */
 const OVERDUE_ALERT_MS = 2 * HOUR_MS;
@@ -559,6 +565,7 @@ export async function advanceDue(opts: {
   // steps were overdue). Keep reading pages until the budget is used or
   // nothing is due.
   const seenIds: string[] = [];
+  let microsoftSent = 0;
   for (let page = 0; page < MAX_DUE_PAGES && !capReached(); page += 1) {
     const due = await db
       .select()
@@ -604,6 +611,11 @@ export async function advanceDue(opts: {
         result.exited += 1;
         continue;
       }
+      const microsoft = isMicrosoftConsumerMail(address);
+      if (microsoft && microsoftSent >= MICROSOFT_SENDS_PER_RUN) {
+        // Stays due for the next run; the rest of the budget goes to others.
+        continue;
+      }
       const outcome = await processEnrollment(
         enrollment,
         snapshot,
@@ -611,6 +623,9 @@ export async function advanceDue(opts: {
         opts,
       );
       result[outcome] += 1;
+      if (microsoft && outcome === "sent") {
+        microsoftSent += 1;
+      }
     }
   }
   // Steps still waiting long after they fell due mean the send budget does

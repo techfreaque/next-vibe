@@ -37,7 +37,19 @@ const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`)
 const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
 const pacedSignup = `lc-pages-${RUN}-paced@example-test.invalid`;
 const outlook = `lc-pages-${RUN}@outlook.de`;
-const everyone = [...capped, free, ...late, signup, pacedSignup, outlook];
+const hotmail = Array.from(
+  { length: 7 },
+  (_, i) => `lc-pages-${RUN}-${i}@hotmail.com`,
+);
+const everyone = [
+  ...capped,
+  free,
+  ...late,
+  signup,
+  pacedSignup,
+  outlook,
+  ...hotmail,
+];
 const userIds: string[] = [];
 const leadIds: string[] = [];
 
@@ -299,5 +311,41 @@ describe("lifecycle due pages", () => {
     });
     expect(plan.held.microsoftDeliveryHold).toBe(1);
     expect(plan.held.suppressed).toBe(0);
+  }, 60_000);
+
+  it("gives Microsoft consumer mailboxes at most 5 sends of one run", async () => {
+    for (const email of hotmail) {
+      const [user] = await db
+        .insert(users)
+        .values({
+          email,
+          password: "x",
+          privateName: "Test",
+          publicName: "Test",
+          locale: defaultLocale,
+          emailVerified: true,
+          marketingConsent: true,
+        })
+        .returning({ id: users.id });
+      userIds.push(user.id);
+      await db.insert(lifecycleEnrollments).values({
+        email,
+        journey: LifecycleJourney.FIRST_CHAT,
+        userId: user.id,
+        locale: defaultLocale,
+        nextDueAt: new Date(NOW.getTime() - HOUR),
+      });
+    }
+    const result = await advanceDue({
+      now: NOW,
+      settings: { ...settings, maxSendsPerRun: 25 },
+      logger,
+      onlyEmails: hotmail,
+      checkDomain: async () => "reachable",
+      transport: {
+        send: async (mail) => success({ messageId: mail.messageId ?? "h" }),
+      },
+    });
+    expect(result.sent).toBe(5);
   }, 60_000);
 });
