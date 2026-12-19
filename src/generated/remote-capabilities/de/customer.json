@@ -335621,7 +335621,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Speicherordner",
-          "description": "Wo der Thread gespeichert wird. Hintergrund = alle automatisierten Läufe (Dreamer, Autopilot, geplante Aufgaben). Privat = dein Ordner. Geteilt = Team. Inkognito = kein Speicher.",
+          "description": "Wo der Thread gespeichert wird. Werte: cron (Hintergrund, Standard) sammelt alle automatischen Läufe (Dreamer, Autopilot, geplante Aufgaben). private ist dein Ordner, shared der Teamordner, public der öffentliche Ordner, incognito speichert nichts.",
           "columns": 6,
           "options": [
             {
@@ -371361,6 +371361,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Hinweis",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

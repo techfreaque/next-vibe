@@ -20542,7 +20542,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Storage Folder",
-          "description": "Where to store the thread. Background = all automated runs (Dreamer, Autopilot, scheduled tasks). Private = your folder. Shared = team. Incognito = no storage.",
+          "description": "Where to store the thread. Values: cron (Background, the default) holds every automated run (Dreamer, Autopilot, scheduled tasks). private is your folder, shared the team folder, public the public folder, incognito stores nothing.",
           "columns": 6,
           "options": [
             {
@@ -41954,6 +41954,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Note",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

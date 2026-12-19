@@ -20550,7 +20550,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Dossier de stockage",
-          "description": "Où stocker le fil. Background = toutes les exécutions automatisées (Dreamer, Autopilot, tâches planifiées). Private = votre dossier. Shared = équipe. Incognito = aucun stockage.",
+          "description": "Où enregistrer le fil. Valeurs : cron (Arrière-plan, par défaut) regroupe toutes les exécutions automatiques (Dreamer, Autopilot, tâches planifiées). private est ton dossier, shared celui de l'équipe, public le dossier public, incognito n'enregistre rien.",
           "columns": 6,
           "options": [
             {
@@ -41962,6 +41962,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Remarque",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

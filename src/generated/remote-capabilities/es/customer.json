@@ -335654,7 +335654,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Carpeta de almacenamiento",
-          "description": "Donde guardar el hilo. Antecedentes = todas las carreras automatizadas (Dreamer, Autopilot, tareas programadas). Privado = su carpeta. Compartido = equipo. Incognito = sin almacenamiento.",
+          "description": "Dónde se guarda el hilo. Valores: cron (Segundo plano, el predeterminado) reúne todas las ejecuciones automáticas (Dreamer, Autopilot, tareas programadas). private es tu carpeta, shared la del equipo, public la pública e incognito no guarda nada.",
           "columns": 6,
           "options": [
             {
@@ -371400,6 +371400,26 @@
           },
           "schemaType": "primitive"
         },
+        "note": {
+          "type": "text",
+          "label": "Nota",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -373823,7 +373843,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Máx. de líneas",
-          "description": "Muestra como mucho este número de líneas.",
+          "description": "Máximo de líneas que se muestran. Los tramos demasiado cortos se amplían para que un archivo pequeño llegue entero en una sola llamada. Pagina solo los archivos largos.",
           "columns": 6,
           "schema": {
             "def": {

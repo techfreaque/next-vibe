@@ -335644,7 +335644,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Folder zapisu",
-          "description": "Gdzie zapisać wątek. W tle = wszystkie automatyczne uruchomienia (Dreamer, Autopilot, zaplanowane zadania). Prywatny = twój folder. Udostępniony = zespół. Incognito = bez zapisu.",
+          "description": "Gdzie zapisać wątek. Wartości: cron (W tle, domyślnie) zbiera wszystkie automatyczne uruchomienia (Dreamer, Autopilot, zaplanowane zadania). private to twój folder, shared folder zespołu, public folder publiczny, incognito niczego nie zapisuje.",
           "columns": 6,
           "options": [
             {
@@ -371384,6 +371384,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Uwaga",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

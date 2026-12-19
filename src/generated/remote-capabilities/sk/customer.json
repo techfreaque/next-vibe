@@ -335603,7 +335603,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Priečinok pre ukladanie",
-          "description": "Určuje, kam sa uloží vlákno. Na pozadí: automatické spustenia (Dreamer, Autopilot, naplánované úlohy). Súkromné: váš priečinok. Zdieľané: tímový priestor. Inkognito: vlákno sa neuloží.",
+          "description": "Kam sa uloží vlákno. Hodnoty: cron (Na pozadí, predvolené) zbiera všetky automatické spustenia (Dreamer, Autopilot, naplánované úlohy). private je váš priečinok, shared tímový, public verejný a incognito nič neuloží.",
           "columns": 6,
           "options": [
             {
@@ -371343,6 +371343,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Poznámka",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

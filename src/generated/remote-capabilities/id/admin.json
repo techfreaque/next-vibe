@@ -665736,7 +665736,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Folder penyimpanan",
-          "description": "Tempat menyimpan utas. Latar belakang mencakup semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). Privat adalah folder Anda. Bersama adalah folder tim. Mode samaran tidak menyimpan utas.",
+          "description": "Tempat menyimpan utas. Nilai: cron (Latar belakang, bawaan) menampung semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). private adalah folder Anda, shared folder tim, public folder publik, incognito tidak menyimpan apa pun.",
           "columns": 6,
           "options": [
             {
@@ -727038,6 +727038,26 @@
           },
           "schemaType": "primitive"
         },
+        "note": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -731903,7 +731923,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Maksimum baris",
-          "description": "Hanya tampilkan sebanyak jumlah baris ini",
+          "description": "Jumlah baris maksimal yang ditampilkan. Potongan yang terlalu pendek diperluas, jadi file kecil datang utuh dalam satu panggilan. Baca per halaman hanya untuk file panjang.",
           "columns": 6,
           "schema": {
             "def": {
@@ -1084477,6 +1084497,20 @@
                                 },
                                 "type": "optional"
                               },
+                              "idempotentRetry": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "errorType": {
                                 "def": {
                                   "type": "object",
@@ -1085018,6 +1085052,20 @@
                               "type": "optional"
                             },
                             "gone": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "idempotentRetry": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {

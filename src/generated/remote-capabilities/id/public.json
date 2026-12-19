@@ -20542,7 +20542,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Folder penyimpanan",
-          "description": "Tempat menyimpan utas. Latar belakang mencakup semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). Privat adalah folder Anda. Bersama adalah folder tim. Mode samaran tidak menyimpan utas.",
+          "description": "Tempat menyimpan utas. Nilai: cron (Latar belakang, bawaan) menampung semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). private adalah folder Anda, shared folder tim, public folder publik, incognito tidak menyimpan apa pun.",
           "columns": 6,
           "options": [
             {
@@ -41954,6 +41954,26 @@
               },
               "type": "transform"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

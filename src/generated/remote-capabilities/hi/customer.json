@@ -335604,7 +335604,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "स्टोरेज फ़ोल्डर",
-          "description": "थ्रेड कहाँ स्टोर हो। Background = सभी ऑटोमेटेड रन (Dreamer, Autopilot, शेड्यूल्ड टास्क)। Private = आपका फ़ोल्डर। Shared = टीम। Incognito = कोई स्टोरेज नहीं।",
+          "description": "थ्रेड कहाँ स्टोर हो। वैल्यू: cron (Background, डिफ़ॉल्ट) में सभी ऑटोमेटेड रन रहते हैं (Dreamer, Autopilot, शेड्यूल्ड टास्क)। private आपका फ़ोल्डर है, shared टीम का, public सार्वजनिक फ़ोल्डर, और incognito कुछ स्टोर नहीं करता।",
           "columns": 6,
           "options": [
             {
@@ -371350,6 +371350,26 @@
           },
           "schemaType": "primitive"
         },
+        "note": {
+          "type": "text",
+          "label": "नोट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -373773,7 +373793,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "अधिकतम लाइनें",
-          "description": "सिर्फ़ इतनी लाइनें दिखाएँ",
+          "description": "ज़्यादा से ज़्यादा इतनी लाइनें दिखाएँ। बहुत छोटा हिस्सा माँगने पर उसे बढ़ा दिया जाता है, ताकि छोटी फ़ाइल एक ही कॉल में पूरी मिल जाए। सिर्फ़ लंबी फ़ाइलें हिस्सों में पढ़ें।",
           "columns": 6,
           "schema": {
             "def": {

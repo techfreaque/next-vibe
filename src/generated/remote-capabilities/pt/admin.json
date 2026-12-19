@@ -665754,7 +665754,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Pasta de armazenamento",
-          "description": "Onde guardar a conversa. Segundo plano: todas as execuções automatizadas (Dreamer, Autopilot e tarefas agendadas). Privada: sua pasta. Compartilhada: equipe. Anônima: nada fica salvo.",
+          "description": "Onde guardar a conversa. Valores: cron (Segundo plano, o padrão) reúne todas as execuções automáticas (Dreamer, Autopilot, tarefas agendadas). private é a sua pasta, shared a da equipe, public a pasta pública e incognito não salva nada.",
           "columns": 6,
           "options": [
             {
@@ -727056,6 +727056,26 @@
           },
           "schemaType": "primitive"
         },
+        "note": {
+          "type": "text",
+          "label": "Observação",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -731921,7 +731941,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Máximo de linhas",
-          "description": "Mostrar apenas essa quantidade de linhas",
+          "description": "Máximo de linhas exibidas. Trechos curtos demais são ampliados, para que um arquivo pequeno chegue inteiro em uma só chamada. Leia em páginas só arquivos longos.",
           "columns": 6,
           "schema": {
             "def": {
@@ -1084495,6 +1084515,20 @@
                                 },
                                 "type": "optional"
                               },
+                              "idempotentRetry": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "errorType": {
                                 "def": {
                                   "type": "object",
@@ -1085036,6 +1085070,20 @@
                               "type": "optional"
                             },
                             "gone": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "idempotentRetry": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {
