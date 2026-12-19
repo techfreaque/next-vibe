@@ -948,6 +948,16 @@ function AvatarUploadButton({
   const logger = useWidgetLogger();
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Release each preview blob once a newer one replaced it or on unmount,
+  // never while it is the image on screen.
+  useEffect(() => {
+    if (!previewUrl) {
+      return undefined;
+    }
+    return (): void => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleFile = useCallback(
     (file: File): void => {
