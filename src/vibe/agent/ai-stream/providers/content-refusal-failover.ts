@@ -62,6 +62,10 @@ const serviceUnavailableErrorSchema = z.object({
   }),
 });
 
+const regionRestrictedErrorSchema = z.object({
+  error: z.object({ code: z.literal("restricted_jurisdiction") }),
+});
+
 const emptyResponseErrorSchema = z.object({
   error: z.object({
     code: z.literal("empty_response"),
@@ -83,6 +87,9 @@ export type RouteRefusalKind =
   | "upstream-overloaded"
   | "upstream-empty-response"
   | "insufficient-balance"
+  // HTTP 403 `restricted_jurisdiction`: the provider's upstream for this
+  // route refused our region for this request.
+  | "region-restricted"
   // No answer at all, or a provider-side 5xx (AI/ML API: by status).
   | "provider-unreachable";
 
@@ -153,6 +160,23 @@ export function classifyRouteRefusal(
     parseModelFamilyRestriction(403, error.responseBody)
   ) {
     return "model-family-restricted";
+  }
+  // Prod 2026-12-19 07:44 SiMJVEVPSL3Cv6Hj: NanoGPT answered one request
+  // on its OpenUncensored-backed DeepSeek V4.1 Flash route with 403
+  // "Service is not available in your region." while the requests just
+  // before and after on that route succeeded. Nothing was sent; the next
+  // route can take it.
+  if (error.statusCode === 403) {
+    try {
+      if (
+        regionRestrictedErrorSchema.safeParse(JSON.parse(error.responseBody))
+          .success
+      ) {
+        return "region-restricted";
+      }
+    } catch {
+      return null;
+    }
   }
   if (error.statusCode === 429) {
     if (overloadedErrorSchema.safeParse(error.data).success) {

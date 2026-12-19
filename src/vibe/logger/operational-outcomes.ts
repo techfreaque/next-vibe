@@ -364,6 +364,10 @@ export const OperationalOutcome = {
     "[AI Stream] Provider refused the turn before any output or usage",
   PROVIDER_CONTENT_POLICY_REFUSAL:
     "Provider refused a request under its content policy",
+  // 403 restricted_jurisdiction before any output: the route failover row
+  // ("[Route failover] Provider refused our region on route") is the error.
+  PROVIDER_REGION_REFUSAL:
+    "Provider refused a request for our region, sent to the route failover",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
   HEADLESS_SUPERSEDED:
     "Headless run replaced by a newer run of its thread before producing output",

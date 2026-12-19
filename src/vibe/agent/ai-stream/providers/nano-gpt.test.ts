@@ -1138,6 +1138,47 @@ describe("NanoGPT upstream errors", () => {
     expect(JSON.stringify(info.mock.calls)).not.toContain("Offline fixture");
   });
 
+  it("hands a region refusal to the route failover without its own error row", async () => {
+    // Prod 2026-12-19 07:44 SiMJVEVPSL3Cv6Hj.
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const info = spyOn(reporter, "info").mockImplementation(() => undefined);
+    const body = JSON.stringify({
+      error: {
+        message: "Service is not available in your region.",
+        type: "invalid_request_error",
+        code: "restricted_jurisdiction",
+      },
+    });
+    const request = mock(
+      async () =>
+        new Response(body, {
+          status: 403,
+          headers: {
+            "content-type": "application/json",
+            "x-request-id": "nano-region-fixture",
+          },
+        }),
+    );
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    ).chat("openuncensored/deepseek-v4.1-flash-1214-uncensored");
+
+    await expect(
+      generateText({ model, prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({ statusCode: 403, responseBody: body });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PROVIDER_REGION_REFUSAL,
+      expect.objectContaining({
+        provider: "NanoGPT",
+        providerRequestId: "nano-region-fixture",
+      }),
+    );
+  });
+
   it("records the rejected inline image shape without its contents", async () => {
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);

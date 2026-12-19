@@ -297,6 +297,11 @@ const nanoGptModelUnavailableSchema = z.object({
   }),
 });
 
+/** NanoGPT's upstream refused our region (403 restricted_jurisdiction). */
+const nanoGptRegionRestrictedSchema = z.object({
+  error: z.object({ code: z.literal("restricted_jurisdiction") }),
+});
+
 /**
  * NanoGPT's upstream refused the prompt under its content rules
  * ("Your prompt was blocked by safety filters", 400 content_policy_violation).
@@ -1235,6 +1240,31 @@ export function createNanoGPT(
             providerRequestId: response.headers.get("x-request-id"),
             requestShape: requestEvidence.requestShape,
             imageTransportCounts: requestEvidence.imageTransportCounts,
+          });
+          return upstreamErrorResponse(response, upstreamError);
+        }
+        if (
+          response.status === 403 &&
+          !upstreamError.isHtmlPage &&
+          heldFailures.length === 0 &&
+          (
+            await safeParseJSON({
+              text: upstreamError.body,
+              schema: nanoGptRegionRestrictedSchema,
+            })
+          ).success
+        ) {
+          // Never retried; the route failover sends the request to the next
+          // route and logs the refusal as an error with that outcome
+          // ("[Route failover] Provider refused our region on route"), so
+          // this attempt is evidence, not a second error row.
+          logger.info(OperationalOutcome.PROVIDER_REGION_REFUSAL, {
+            provider: "NanoGPT",
+            status: response.status,
+            body: upstreamError.summary,
+            model: requestEvidence.model,
+            providerRequestId: response.headers.get("x-request-id"),
+            requestShape: requestEvidence.requestShape,
           });
           return upstreamErrorResponse(response, upstreamError);
         }

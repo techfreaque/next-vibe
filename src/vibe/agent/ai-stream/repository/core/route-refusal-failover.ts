@@ -287,6 +287,13 @@ export function logRouteRefusalOutcome(
     );
     return;
   }
+  if (outcome.kind === "region-restricted") {
+    context.logger.error(
+      "[Route failover] Provider refused our region on route",
+      metadata,
+    );
+    return;
+  }
   if (outcome.kind === "provider-unreachable") {
     context.logger.error(
       "[Route failover] Provider unavailable on route",

@@ -17,6 +17,7 @@ import type {
 } from "@ai-sdk/provider";
 
 import {
+  classifyRouteRefusal,
   classifyRouteRefusalPart,
   isContentPolicyRefusal,
   REPEATED_EMPTY_RESPONSE_HEADER,
@@ -188,6 +189,23 @@ describe("content-policy failover", () => {
       ),
     ).toBe(false);
     expect(await isContentPolicyRefusal(new Error("socket closed"))).toBe(false);
+  });
+
+  it("fails over NanoGPT's region refusal (prod 12-19 SiMJVEVPSL3Cv6Hj)", () => {
+    const region = JSON.stringify({
+      error: {
+        message: "Service is not available in your region.",
+        type: "invalid_request_error",
+        code: "restricted_jurisdiction",
+      },
+    });
+    expect(classifyRouteRefusal(apiError(403, region))).toBe("region-restricted");
+    expect(classifyRouteRefusal(apiError(400, region))).toBeNull();
+    expect(
+      classifyRouteRefusal(
+        apiError(403, JSON.stringify({ error: { code: "forbidden" } })),
+      ),
+    ).toBeNull();
   });
 
   it("sends a refused request once to the next route and stays there", async () => {
