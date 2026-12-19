@@ -174,6 +174,8 @@ export const translations = {
         "The image provider rejected this prompt. Try a different prompt or model. No credits were charged.",
       providerRequestBlocked:
         "The image provider is blocking requests from your account until {{until}}. That block comes from the provider, not from us. Pick another image model until then. No credits were charged.",
+      providerAccountUnavailable:
+        "This model is unavailable right now because of an issue on our side. Pick another model or try again later. You were not charged.",
       providerOutage:
         "The image provider is down or overloaded right now: {{error}}. This is an outage, not a refusal. Try again in a minute or pick another model. You were not charged.",
       providerError: "Image provider error: {{error}}",

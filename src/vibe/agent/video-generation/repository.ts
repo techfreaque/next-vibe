@@ -36,6 +36,7 @@ import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isRouteUnavailable,
 } from "../image-generation/provider-error";
 import {
   findUnusableReference,
@@ -182,6 +183,18 @@ function providerFailure(
       evidence,
     );
   }
+  if (kind === ImageProviderFailureKind.PROVIDER_BALANCE) {
+    // Our account with the vendor is out of funds: ours to fix, never the
+    // user's wallet, so the vendor's "add more credits" is not shown.
+    logger.error("[VideoGen] Provider account out of funds - not billed", {
+      ...evidence,
+      reason,
+    });
+    return fail({
+      message: t("post.errors.providerAccountUnavailable"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
   if (kind === ImageProviderFailureKind.OUTAGE) {
     return fail({
       message: t("post.errors.providerOutage", { error: reason }),
@@ -247,8 +260,7 @@ function isVideoRouteOutage(
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
     (providerJobFailures(result) !== undefined ||
-      classifyImageProviderError(result.message) ===
-        ImageProviderFailureKind.OUTAGE)
+      isRouteUnavailable(classifyImageProviderError(result.message)))
   );
 }
 

@@ -170,6 +170,8 @@ export const translations: typeof enTranslations = {
         "Dostawca wideo odrzucił prośbę ze względu na swoje zasady dotyczące treści. Nie pobrano kredytów. Powiedz użytkownikowi, dlaczego film nie powstał. Przed kolejną próbą poczekaj, aż wskaże, co zmienić.",
       contentRejected:
         "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. To odmowa, nie awaria. Przeredaguj prompt albo wybierz model z mniejszą cenzurą. Nie pobrano kredytów.",
+      providerAccountUnavailable:
+        "Ten model jest teraz niedostępny z powodu problemu po naszej stronie. Wybierz inny model albo spróbuj później. Nie pobraliśmy żadnych kredytów.",
       providerOutage:
         "Dostawca wideo ma teraz awarię lub jest przeciążony: {{error}}. To awaria, nie odmowa. Spróbuj ponownie za minutę albo wybierz inny model. Nie pobrano kredytów.",
       consentRequired:

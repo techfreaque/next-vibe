@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
         "Generowanie muzyki nie powiodło się: {{error}}. Nie pobrano kredytów.",
       contentRejected:
         "Filtr treści dostawcy muzyki odrzucił ten prompt: {{error}}. Przeredaguj prompt albo wybierz model z mniejszą cenzurą. Nie pobrano kredytów.",
+      providerAccountUnavailable:
+        "Ten model jest teraz niedostępny z powodu problemu po naszej stronie. Wybierz inny model albo spróbuj później. Nie pobraliśmy żadnych kredytów.",
       providerOutage:
         "Błąd usługi przerwał generowanie muzyki: {{error}}. Nie pobrano kredytów.",
       moderationFlag: "Dostawca oznaczył treść.",

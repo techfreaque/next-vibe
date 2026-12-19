@@ -203,11 +203,21 @@ export async function generateMusicWithModelsLab(params: {
           );
         }
         const reason = result?.message?.replaceAll(key, "[redacted]");
+        // Our ModelsLab wallet is empty: HTTP 402 or a 200 error with code
+        // insufficient_balance / "Insufficient credits. Please add more
+        // credits to continue." (ModelsLab error docs).
+        const outOfFunds =
+          response.status === 402 ||
+          result?.code === "insufficient_balance" ||
+          classifyMusicProviderFailure(result?.message ?? "") ===
+            "providerBalance";
         const failureKind = moderated
           ? "contentPolicy"
-          : response.status >= 500
-            ? "outage"
-            : "unknown";
+          : outOfFunds
+            ? "providerBalance"
+            : response.status >= 500
+              ? "outage"
+              : "unknown";
         return {
           ...fail({
             message: reason

@@ -175,6 +175,8 @@ export const translations: typeof enTranslations = {
         "Penyedia video menolak permintaan ini sesuai aturan kontennya. Tidak ada kredit yang dipotong. Jelaskan alasan penolakan. Tunggu pengguna menentukan apa yang ingin diubah sebelum mencoba lagi.",
       contentRejected:
         "Filter konten penyedia video menolak permintaan: {{error}}. Ubah prompt atau pilih model dengan batasan konten yang lebih longgar. Kredit tidak dipotong.",
+      providerAccountUnavailable:
+        "Model ini sedang tidak tersedia karena ada masalah di pihak kami. Pilih model lain atau coba lagi nanti. Tidak ada kredit yang dipotong.",
       providerOutage:
         "Penyedia video sedang mengalami gangguan atau kelebihan beban: {{error}}. Coba lagi dalam satu menit atau pilih model lain. Kredit tidak dipotong.",
       consentRequired:

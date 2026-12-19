@@ -111,6 +111,8 @@ export const translations = {
         "Music generation failed: {{error}}. You were not charged.",
       contentRejected:
         "Refused by the music provider's content filter: {{error}}. Rephrase the prompt or pick a less filtered model. You were not charged.",
+      providerAccountUnavailable:
+        "This model is unavailable right now because of an issue on our side. Pick another model or try again later. You were not charged.",
       providerOutage:
         "A service error interrupted music generation: {{error}}. You were not charged.",
       moderationFlag: "The provider flagged the content.",

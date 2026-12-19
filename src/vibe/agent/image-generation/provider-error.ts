@@ -13,6 +13,13 @@
 export const ImageProviderFailureKind = {
   CONTENT_POLICY: "contentPolicy",
   OUTAGE: "outage",
+  /**
+   * The provider refused for lack of funds on OUR account with it (ModelsLab
+   * "Insufficient credits. Please add more credits to continue.", code
+   * insufficient_balance). Another route may serve; the user must never read
+   * the vendor's "add more credits" as their own wallet.
+   */
+  PROVIDER_BALANCE: "providerBalance",
   OTHER: "other",
 } as const;
 
@@ -46,6 +53,19 @@ const CONTENT_POLICY_PATTERNS: readonly RegExp[] = [
   /input (?:text|image) ['"]content\[\d+\]['"] may contain (?:sensitive information|(?:a )?real person)\b/i,
 ];
 
+// Our account with the vendor is out of funds (ModelsLab error docs: 402
+// "Insufficient credits. Please add more credits to continue." and code
+// insufficient_balance "the wallet cannot cover this request"; OpenRouter
+// 402 "can only afford"). Only provider replies reach this classifier: a
+// connected instance's own refusal is returned before it (UNBOTTLED).
+const PROVIDER_BALANCE_PATTERNS: readonly RegExp[] = [
+  /\binsufficient[ _](?:credits?|balance|funds)\b/i,
+  /\bwallet cannot cover\b/i,
+  /\bexhausted balance\b|\bbalance (?:is )?exhausted\b/i,
+  /\bcan only afford\b/i,
+  /\b(?:add|buy|purchase) more credits\b|\btop up your (?:account|balance|credits)\b|\brecharge your (?:account|wallet)\b/i,
+];
+
 const OUTAGE_PATTERNS: readonly RegExp[] = [
   /\bHTTP 5\d\d\b/i,
   /\b(error|status|code)[ :=]*5\d\d\b/i,
@@ -68,9 +88,25 @@ const OUTAGE_PATTERNS: readonly RegExp[] = [
   /without returning any image output/i,
 ];
 
+/**
+ * The route cannot serve right now (outage, or our account with the vendor
+ * is out of funds): the model's next route may take the request.
+ */
+export function isRouteUnavailable(
+  kind: ImageProviderFailureKindValue,
+): boolean {
+  return (
+    kind === ImageProviderFailureKind.OUTAGE ||
+    kind === ImageProviderFailureKind.PROVIDER_BALANCE
+  );
+}
+
 export function classifyImageProviderError(
   message: string,
 ): ImageProviderFailureKindValue {
+  if (PROVIDER_BALANCE_PATTERNS.some((pattern) => pattern.test(message))) {
+    return ImageProviderFailureKind.PROVIDER_BALANCE;
+  }
   if (CONTENT_POLICY_PATTERNS.some((pattern) => pattern.test(message))) {
     return ImageProviderFailureKind.CONTENT_POLICY;
   }

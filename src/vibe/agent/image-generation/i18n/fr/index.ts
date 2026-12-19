@@ -178,6 +178,8 @@ export const translations: typeof enTranslations = {
         "Le fournisseur d’images a refusé la demande. Reformulez-la ou choisissez un autre modèle. Aucun crédit n’a été débité.",
       providerRequestBlocked:
         "Le fournisseur d’images bloque les demandes de votre compte jusqu’au {{until}}. Ce blocage vient du fournisseur, pas de nous. D’ici là, choisissez un autre modèle d’image. Aucun crédit n’a été débité.",
+      providerAccountUnavailable:
+        "Ce modèle est indisponible pour le moment à cause d'un problème de notre côté. Choisissez un autre modèle ou réessayez plus tard. Aucun crédit n'a été débité.",
       providerOutage:
         "Le fournisseur d'images est en panne ou surchargé en ce moment : {{error}}. C'est une panne, pas un refus. Réessayez dans une minute ou choisissez un autre modèle. Rien ne vous a été facturé.",
       providerError: "Erreur du fournisseur d'images : {{error}}",

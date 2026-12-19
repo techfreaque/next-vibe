@@ -178,6 +178,8 @@ export const translations: typeof enTranslations = {
         "Le fournisseur vidéo a refusé la demande en vertu de ses règles de contenu. Aucun crédit n’a été débité. Explique le refus à la personne. Attends qu’elle indique quoi changer avant de réessayer.",
       contentRejected:
         "Refusé par le filtre de contenu du fournisseur vidéo : {{error}}. C'est un refus, pas une panne. Reformulez le prompt ou choisissez un modèle moins filtré. Rien ne vous a été facturé.",
+      providerAccountUnavailable:
+        "Ce modèle est indisponible pour le moment à cause d'un problème de notre côté. Choisissez un autre modèle ou réessayez plus tard. Aucun crédit n'a été débité.",
       providerOutage:
         "Le fournisseur vidéo est en panne ou surchargé en ce moment : {{error}}. C'est une panne, pas un refus. Réessayez dans une minute ou choisissez un autre modèle. Rien ne vous a été facturé.",
       consentRequired:

@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
         "Não foi possível gerar a música ({{error}}). Nenhum crédito foi cobrado.",
       contentRejected:
         "O filtro de conteúdo do provedor de música recusou o pedido ({{error}}). Reformule o prompt ou escolha um modelo com menos restrições. Nenhum crédito foi cobrado.",
+      providerAccountUnavailable:
+        "Este modelo está indisponível no momento por um problema do nosso lado. Escolha outro modelo ou tente mais tarde. Nenhum crédito foi cobrado.",
       providerOutage:
         "Um erro de serviço interrompeu a geração de música ({{error}}). Nenhum crédito foi cobrado.",
       moderationFlag: "O provedor sinalizou o conteúdo.",

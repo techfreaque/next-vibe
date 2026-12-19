@@ -114,6 +114,9 @@ describe("image-to-video only models", () => {
         {
           model: model.id,
           provider: model.apiProvider,
+          // The calling surface (prod 12-19 syqTcTwvObzzclUg had none).
+          platform: "next-api",
+          fromThread: false,
           refusalDetail: {
             reason: "missing-start-image",
             stage: "before-provider-request",
@@ -126,6 +129,9 @@ describe("image-to-video only models", () => {
         {
           model: model.id,
           provider: model.apiProvider,
+          // The calling surface (prod 12-19 syqTcTwvObzzclUg had none).
+          platform: "next-api",
+          fromThread: false,
           refusalDetail: {
             reason: "missing-start-image",
             stage: "before-provider-request",

@@ -172,6 +172,8 @@ export const translations: typeof enTranslations = {
         "Poskytovateľ videa žiadosť odmietol pre svoje pravidlá týkajúce sa obsahu. Neodpočítali sme žiadne kredity. Povedz používateľovi dôvod odmietnutia. S ďalším pokusom počkaj, kým určí, čo chce zmeniť.",
       contentRejected:
         "Filter poskytovateľa odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model s miernejším filtrovaním. Kredity sa ti neodpočítali.",
+      providerAccountUnavailable:
+        "Tento model je teraz nedostupný pre problém na našej strane. Vyber iný model alebo to skús neskôr. Nestrhli sme ti žiadne kredity.",
       providerOutage:
         "Poskytovateľ videa má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
       consentRequired:

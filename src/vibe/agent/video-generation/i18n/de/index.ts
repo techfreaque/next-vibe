@@ -173,6 +173,8 @@ export const translations: typeof enTranslations = {
         "Der Videoanbieter hat die Anfrage wegen seiner Inhaltsrichtlinien abgelehnt. Es wurden keine Credits abgebucht. Nenne den Grund für die Ablehnung. Frag, was geändert werden soll, bevor du es erneut versuchst.",
       contentRejected:
         "Vom Inhaltsfilter des Videoanbieters abgelehnt: {{error}}. Das ist eine Ablehnung, keine Störung. Formuliere den Prompt um oder wähle ein weniger gefiltertes Modell. Es wurden keine Credits berechnet.",
+      providerAccountUnavailable:
+        "Dieses Modell ist gerade nicht verfügbar, weil bei uns etwas hakt. Wähle ein anderes Modell oder versuch es später noch einmal. Es wurden keine Credits berechnet.",
       providerOutage:
         "Der Videoanbieter ist gerade gestört oder überlastet: {{error}}. Das ist eine Störung, keine Ablehnung. Versuch es in einer Minute erneut oder wähle ein anderes Modell. Es wurden keine Credits berechnet.",
       consentRequired:

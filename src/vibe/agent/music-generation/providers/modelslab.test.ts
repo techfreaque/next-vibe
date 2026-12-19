@@ -105,4 +105,19 @@ describe("generateMusicWithModelsLab", () => {
       expect.objectContaining({ httpStatus: status, providerResponse: JSON.stringify(body) }),
     );
   });
+
+  it.each([
+    [402, { status: "error", message: "Insufficient credits. Please add more credits to continue." }],
+    [200, { status: "error", code: "insufficient_balance", message: "Plan allowance exhausted." }],
+  ])("marks an empty ModelsLab wallet (HTTP %i) as our account out of funds", async (status, body) => {
+    const error = spyOn(params.logger, "error").mockImplementation(() => undefined);
+    const handler = async (): Promise<Response> => Response.json(body, { status });
+    const result = await generateMusicWithModelsLab({
+      ...params,
+      providerModel: "music_v1",
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    });
+    error.mockRestore();
+    expect(result).toMatchObject({ success: false, failureKind: "providerBalance" });
+  });
 });

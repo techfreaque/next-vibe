@@ -96,4 +96,34 @@ describe("musicProviderFailure", () => {
       expect.objectContaining({ failureKind: "unknown" }),
     );
   });
+
+  it("never shows the vendor's 'add more credits' when our ModelsLab wallet is empty", () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const result = musicProviderFailure(
+      {
+        message:
+          "External service error: Insufficient credits. Please add more credits to continue.",
+        errorKey: "errorTypes.external_service_error",
+        kind: "providerBalance",
+      },
+      t,
+      logger,
+      evidence,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    if (!result.success) {
+      expect(result.message).toBe(t("post.errors.providerAccountUnavailable"));
+      expect(result.message).not.toContain("add more credits");
+    }
+    // Still an error row: our account needs a top-up.
+    expect(error).toHaveBeenCalledWith(
+      "[MusicGen] Provider failed - not billed",
+      expect.objectContaining({ failureKind: "providerBalance" }),
+    );
+  });
 });

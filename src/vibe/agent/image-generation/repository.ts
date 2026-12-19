@@ -138,6 +138,7 @@ import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isRouteUnavailable,
 } from "./provider-error";
 import { generateWithAimlapi } from "./providers/aimlapi";
 import { generateWithFalAi } from "./providers/fal-ai";
@@ -296,6 +297,18 @@ function providerFailure(
       evidence,
     );
   }
+  if (kind === ImageProviderFailureKind.PROVIDER_BALANCE) {
+    // Our account with the vendor is out of funds: ours to fix, never the
+    // user's wallet, so the vendor's "add more credits" is not shown.
+    logger.error("[ImageGen] Provider account out of funds - not billed", {
+      ...evidence,
+      reason,
+    });
+    return fail({
+      message: t("post.errors.providerAccountUnavailable"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
   return withHttpFailureSource(
     logger,
     fail({
@@ -355,8 +368,7 @@ function isImageRouteOutage(
     // A polled job the provider failed on its side (handed back by the
     // adapter instead of a resubmit), or an outage in the provider's words.
     (providerJobFailures(result) !== undefined ||
-      classifyImageProviderError(result.message) ===
-        ImageProviderFailureKind.OUTAGE)
+      isRouteUnavailable(classifyImageProviderError(result.message)))
   );
 }
 

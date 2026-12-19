@@ -176,6 +176,8 @@ export const translations: typeof enTranslations = {
         "Der Bildanbieter hat die Eingabe abgelehnt. Formuliere sie um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
       providerRequestBlocked:
         "Der Bildanbieter sperrt Anfragen von deinem Konto bis {{until}}. Die Sperre kommt vom Anbieter, nicht von uns. Wähle bis dahin ein anderes Bildmodell. Es wurden keine Credits abgebucht.",
+      providerAccountUnavailable:
+        "Dieses Modell ist gerade nicht verfügbar, weil bei uns etwas hakt. Wähle ein anderes Modell oder versuch es später noch einmal. Es wurden keine Credits berechnet.",
       providerOutage:
         "Der Bildanbieter ist gerade gestört oder überlastet: {{error}}. Das ist eine Störung, keine Ablehnung. Versuch es in einer Minute erneut oder wähle ein anderes Modell. Es wurden keine Credits berechnet.",
       providerError: "Anbieter-Fehler: {{error}}",

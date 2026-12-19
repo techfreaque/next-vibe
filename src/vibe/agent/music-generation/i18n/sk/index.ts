@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
         "Hudbu sa nepodarilo vytvoriť: {{error}}. Kredity sa ti neodpočítali.",
       contentRejected:
         "Filter poskytovateľa hudby odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model s miernejším filtrovaním. Kredity sa ti neodpočítali.",
+      providerAccountUnavailable:
+        "Tento model je teraz nedostupný pre problém na našej strane. Vyber iný model alebo to skús neskôr. Nestrhli sme ti žiadne kredity.",
       providerOutage:
         "Chyba služby prerušila vytváranie hudby: {{error}}. Kredity sa ti neodpočítali.",
       moderationFlag: "Poskytovateľ označil obsah.",

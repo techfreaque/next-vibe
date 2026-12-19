@@ -173,6 +173,8 @@ export const translations: typeof enTranslations = {
         "O provedor de vídeo recusou o pedido de acordo com suas regras de conteúdo. Nenhum crédito foi cobrado. Explique o motivo da recusa. Antes de tentar de novo, espere a pessoa dizer o que quer mudar.",
       contentRejected:
         "O filtro de conteúdo do provedor recusou o pedido ({{error}}). Reformule o prompt ou escolha um modelo com menos restrições. Nenhum crédito foi cobrado.",
+      providerAccountUnavailable:
+        "Este modelo está indisponível no momento por um problema do nosso lado. Escolha outro modelo ou tente mais tarde. Nenhum crédito foi cobrado.",
       providerOutage:
         "O provedor de vídeo está fora do ar ou sobrecarregado ({{error}}). Tente novamente em um minuto ou escolha outro modelo. Nenhum crédito foi cobrado.",
       consentRequired:

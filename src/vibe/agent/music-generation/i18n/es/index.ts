@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
         "La generación de música falló: {{error}}. No se te cobró nada.",
       contentRejected:
         "El filtro de contenido del proveedor de música rechazó la petición: {{error}}. Reformula el prompt o elige un modelo con menos filtros. No se te cobró nada.",
+      providerAccountUnavailable:
+        "Este modelo no está disponible ahora mismo por un problema de nuestra parte. Elige otro modelo o inténtalo más tarde. No se te ha cobrado ningún crédito.",
       providerOutage:
         "Un error de servicio interrumpió la generación de música: {{error}}. No se te cobró nada.",
       moderationFlag: "El proveedor marcó el contenido.",

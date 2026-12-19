@@ -14,14 +14,21 @@ import {
 import type { ApiProvider } from "../models/models";
 import type { MusicGenerationT } from "./i18n";
 
-export type MusicProviderFailureKind = "contentPolicy" | "outage" | "unknown";
+export type MusicProviderFailureKind =
+  | "contentPolicy"
+  | "outage"
+  | "providerBalance"
+  | "unknown";
 
 export function classifyMusicProviderFailure(
   message: string,
 ): MusicProviderFailureKind {
+  const shared = classifyImageProviderError(message);
+  if (shared === ImageProviderFailureKind.PROVIDER_BALANCE) {
+    return "providerBalance";
+  }
   if (
-    classifyImageProviderError(message) ===
-      ImageProviderFailureKind.CONTENT_POLICY ||
+    shared === ImageProviderFailureKind.CONTENT_POLICY ||
     /\bcontent (?:moderated|filtered|rejected)\b/iu.test(message)
   ) {
     return "contentPolicy";
@@ -65,6 +72,14 @@ export function musicProviderFailure(
     });
   }
   logger.error("[MusicGen] Provider failed - not billed", logEvidence);
+  if (kind === "providerBalance") {
+    // Our account with the vendor is out of funds: ours to fix, never the
+    // user's wallet, so the vendor's "add more credits" is not shown.
+    return fail({
+      message: t("post.errors.providerAccountUnavailable"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
   return fail({
     message:
       kind === "outage"

@@ -170,6 +170,8 @@ export const translations = {
         "The video provider refused this request under its content policy. No credits were charged. Tell the user why the video was refused. Wait for them to choose a change before retrying.",
       contentRejected:
         "Refused by the video provider's content filter: {{error}}. This is a refusal, not an outage. Rephrase the prompt or pick a less filtered model. You were not charged.",
+      providerAccountUnavailable:
+        "This model is unavailable right now because of an issue on our side. Pick another model or try again later. You were not charged.",
       providerOutage:
         "The video provider is down or overloaded right now: {{error}}. This is an outage, not a refusal. Try again in a minute or pick another model. You were not charged.",
       consentRequired:

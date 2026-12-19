@@ -179,6 +179,8 @@ export const translations: typeof enTranslations = {
         "Il fornitore di immagini ha rifiutato la richiesta. Riformulala oppure scegli un altro modello. Non ti è stato addebitato alcun credito.",
       providerRequestBlocked:
         "Il fornitore di immagini blocca le richieste del tuo account fino al {{until}}. Il blocco viene dal fornitore, non da noi. Nel frattempo scegli un altro modello di immagini. Non ti è stato addebitato alcun credito.",
+      providerAccountUnavailable:
+        "Questo modello al momento non è disponibile per un problema da parte nostra. Scegli un altro modello o riprova più tardi. Non ti è stato addebitato nessun credito.",
       providerOutage:
         "Il provider di immagini è scaricato o sovraccaricato in questo momento: {{error}}. E' un'estrazione, non un rifiuto. Riprova tra un minuto o scegli un altro modello. Non sei stato accusato.",
       providerError: "Errore del fornitore di immagini: {{error}}",

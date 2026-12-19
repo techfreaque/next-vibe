@@ -175,6 +175,8 @@ export const translations: typeof enTranslations = {
         "Poskytovateľ obrázkov túto požiadavku odmietol. Upravte zadanie alebo vyberte iný model. Žiadne kredity sme neodpočítali.",
       providerRequestBlocked:
         "Poskytovateľ obrázkov blokuje požiadavky z vášho účtu do {{until}}. Blokáciu uplatnil poskytovateľ, nie my. Dovtedy vyberte iný model obrázkov. Žiadne kredity sme neodpočítali.",
+      providerAccountUnavailable:
+        "Tento model je teraz nedostupný pre problém na našej strane. Vyber iný model alebo to skús neskôr. Nestrhli sme ti žiadne kredity.",
       providerOutage:
         "Poskytovateľ obrázkov má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
       providerError: "Chyba služby na tvorbu obrázkov: {{error}}",

@@ -178,6 +178,8 @@ export const translations: typeof enTranslations = {
         "Il fornitore video ha rifiutato la richiesta in base alle sue regole sui contenuti. Non è stato addebitato alcun credito. Spiega il motivo del rifiuto. Prima di riprovare, aspetta che la persona indichi cosa cambiare.",
       contentRejected:
         "Rifiutato dal filtro contenuti del fornitore video: {{error}}. Questo è un rifiuto, non un'estrazione. Rimozione del prompt o scegliere un modello meno filtrato. Non sei stato accusato.",
+      providerAccountUnavailable:
+        "Questo modello al momento non è disponibile per un problema da parte nostra. Scegli un altro modello o riprova più tardi. Non ti è stato addebitato nessun credito.",
       providerOutage:
         "Il fornitore di video è scaricato o sovraccaricato in questo momento: {{error}}. E' un'estrazione, non un rifiuto. Riprova tra un minuto o scegli un altro modello. Non sei stato accusato.",
       consentRequired:

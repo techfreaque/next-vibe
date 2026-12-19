@@ -176,6 +176,8 @@ export const translations: typeof enTranslations = {
         "El proveedor de video rechazó la solicitud por sus normas de contenido. No se cobraron créditos. Explica el motivo del rechazo. Antes de volver a intentarlo, espera a que la persona indique qué cambiar.",
       contentRejected:
         "Refusado por el filtro de contenido del proveedor de vídeo: {{error}}. Esto es un rechazo, no un outage. Rephrase el aviso o seleccione un modelo menos filtrado. No te acusaron.",
+      providerAccountUnavailable:
+        "Este modelo no está disponible ahora mismo por un problema de nuestra parte. Elige otro modelo o inténtalo más tarde. No se te ha cobrado ningún crédito.",
       providerOutage:
         "El proveedor de vídeo está descargado o sobrecargado ahora mismo: {{error}}. Esto es una salida, no una negativa. Inténtalo de nuevo en un minuto o elige otro modelo. No te acusaron.",
       consentRequired:
