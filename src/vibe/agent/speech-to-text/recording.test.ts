@@ -9,6 +9,7 @@ import {
   sealRecordedChunk,
   STT_SILENT_INPUT_MIN_SAMPLES,
   STT_TAP_MAX_MS,
+  startTapAudioContext,
 } from "./recording";
 
 it("prefers Chromium WebM over its MP4 Opus recorder", () => {
@@ -155,4 +156,37 @@ it("still counts a sub-second silent press as a tap", () => {
       inputLevelSamples: 18,
     }),
   ).toBe("tap");
+});
+
+it("resumes the silence-detection context inside the tap, before any await (prod x_Q-dh7TnfqbtnfK)", async () => {
+  const calls: string[] = [];
+  const fake = {
+    state: "suspended",
+    resume: (): Promise<void> => {
+      calls.push("resume");
+      return Promise.resolve();
+    },
+    close: (): Promise<void> => {
+      calls.push("close");
+      return Promise.resolve();
+    },
+  };
+  const started = startTapAudioContext(() => fake);
+  // Synchronous: resume already ran before the caller awaits getUserMedia.
+  expect(calls).toEqual(["resume"]);
+  expect(await started.resumed).toBeNull();
+
+  const refused = startTapAudioContext(() => ({
+    ...fake,
+    resume: (): Promise<void> =>
+      Promise.reject(new Error("Failed to start the audio device")),
+  }));
+  expect((await refused.resumed)?.message).toBe(
+    "Failed to start the audio device",
+  );
+  const running = startTapAudioContext(() => ({ ...fake, state: "running" }));
+  expect(await running.resumed).toBeNull();
+  expect(calls).toEqual(["resume"]);
+  running.close();
+  expect(calls).toEqual(["resume", "close"]);
 });

@@ -141,3 +141,38 @@ export function classifyShortRecording(
   }
   return "no-audio";
 }
+
+/** The parts of an AudioContext the tap start needs (tests pass a fake). */
+export interface TapAudioContext {
+  readonly state: string;
+  resume: () => Promise<void>;
+  close: () => Promise<void>;
+}
+
+/**
+ * Creates and resumes the silence-detection context inside the tap, before
+ * the tap's first await (getUserMedia): neither call awaits, so the user
+ * activation stays intact for the permission prompt. iOS Safari refuses to
+ * start a context created after that await: resume() rejects with "Failed to
+ * start the audio device" and silence detection stays off (prod
+ * V4tX2-ccM6sa4u_a 12-13, x_Q-dh7TnfqbtnfK 12-19, iPhone iOS 18.7).
+ */
+export function startTapAudioContext<T extends TapAudioContext>(
+  create: () => T,
+): { context: T; resumed: Promise<Error | null>; close: () => void } {
+  const context = create();
+  const resumed: Promise<Error | null> =
+    context.state === "suspended"
+      ? context.resume().then(
+          (): null => null,
+          (err: Error): Error => err,
+        )
+      : Promise.resolve(null);
+  return {
+    context,
+    resumed,
+    close: (): void => {
+      void context.close().catch(() => undefined);
+    },
+  };
+}

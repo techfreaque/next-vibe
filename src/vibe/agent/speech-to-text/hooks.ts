@@ -36,6 +36,7 @@ import {
   preferredRecordingMimeType,
   sealRecordedChunk,
   type ShortRecordingEvidence,
+  startTapAudioContext,
 } from "./recording";
 
 /** Machine-readable context for a user-visible STT failure (for logging). */
@@ -857,15 +858,24 @@ export function useEdenAISpeech({
         // tap, and every await before it (permission query, device list) spends
         // part of it. No pre-check is needed to avoid a futile prompt: with the
         // permission already granted the browser rejects NotFoundError directly.
+        // The silence-detection context starts in the tap, before that await
+        // (startTapAudioContext): iOS refuses to start it after the await.
+        const {
+          context: audioContext,
+          resumed: contextResume,
+          close: closeUnusedContext,
+        } = startTapAudioContext(() => new AudioContext());
         logger.debug("STT: Requesting microphone access");
         const microphoneRequestedAt = Date.now();
         const micResult = await requestMicrophoneStream();
         const stream = micResult.stream;
         if (signal?.aborted) {
           stream?.getTracks().forEach((track) => track.stop());
+          closeUnusedContext();
           return;
         }
         if (!stream) {
+          closeUnusedContext();
           const durationMs = Date.now() - microphoneRequestedAt;
           // Map the REAL rejection (permission denied / no device / mic busy /
           // insecure context) to its own message - this used to always say
@@ -939,27 +949,20 @@ export function useEdenAISpeech({
         streamRef.current = stream;
         setActiveStream(stream);
 
-        // Set up AnalyserNode for RMS-based silence detection
-        const audioContext = new AudioContext();
+        // Set up AnalyserNode for RMS-based silence detection on the context
+        // the tap started. A suspended analyser reads pure silence (RMS 0),
+        // which would make VAD cut the recording into tiny chunks forever.
         audioContextRef.current = audioContext;
-        // iOS Safari creates the context "suspended" when it isn't built
-        // synchronously inside the tap handler (we awaited getUserMedia above).
-        // A suspended analyser reads pure silence (RMS 0), which would make VAD
-        // cut the recording into tiny chunks forever.
-        const audioContextResumeFailed =
-          audioContext.state === "suspended"
-            ? await audioContext
-                .resume()
-                .then((): boolean => false)
-                .catch((err: Error): boolean => {
-                  logger.warn("STT: AudioContext resume failed", {
-                    error: err.message,
-                    state: audioContext.state,
-                    vadDisabled: true,
-                  });
-                  return true;
-                })
-            : false;
+        const resumeError = await contextResume;
+        const audioContextResumeFailed = resumeError !== null;
+        if (resumeError !== null) {
+          logger.warn("STT: AudioContext resume failed", {
+            error: resumeError.message,
+            state: audioContext.state,
+            vadDisabled: true,
+            resumedInTap: true,
+          });
+        }
         if (signal?.aborted) {
           if (streamRef.current === stream) {
             cleanup();
