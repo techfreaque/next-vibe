@@ -25,7 +25,7 @@ function LayoutComponent(): JSX.Element {
 }
 
 export const Route = createFileRoute("/$locale/story")({
-  staleTime: 0,
+  staleTime: Infinity,
   loader: ({ params }) => loadData({ data: params as Record<string, string> }),
   component: LayoutComponent,
 });

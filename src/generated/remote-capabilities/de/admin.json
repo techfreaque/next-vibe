@@ -639956,6 +639956,26 @@
           },
           "schemaType": "primitive"
         },
+        "emailConfirmationDeferred": {
+          "type": "badge",
+          "text": "get.response.emailConfirmationDeferred",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "emailDeliveryFailed": {
           "type": "badge",
           "text": "widget.emailDeliveryFailed.title",
