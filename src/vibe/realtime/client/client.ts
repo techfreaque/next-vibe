@@ -332,11 +332,35 @@ let ticketFetchInFlight = false;
 export function registerWsTicketProvider(
   provider: WsTicketProvider,
 ): () => void {
-  wsTicketProvider = provider;
+  return registerLatest(wsTicketProviders, provider, (current) => {
+    wsTicketProvider = current;
+  });
+}
+
+const wsTicketProviders: WsTicketProvider[] = [];
+
+/**
+ * Several mounted subscriptions each register a provider or factory; the
+ * newest one still mounted is used. Unmounting the newest falls back to an
+ * older mount instead of clearing it while other subscriptions still need it
+ * (prod uFAUD0NKlji0i3rS / 4fJOumWJXwLvemeo 12-19: a /threads tab whose
+ * upgrades never reached either edge timed out six handshakes over 2 min and
+ * never tried the event stream; nothing on either edge requested /ws/events).
+ */
+function registerLatest<T>(
+  registry: T[],
+  entry: T,
+  apply: (current: T | null) => void,
+): () => void {
+  registry.push(entry);
+  apply(entry);
   return (): void => {
-    if (wsTicketProvider === provider) {
-      wsTicketProvider = null;
+    const index = registry.lastIndexOf(entry);
+    if (index === -1) {
+      return;
     }
+    registry.splice(index, 1);
+    apply(registry.at(-1) ?? null);
   };
 }
 
@@ -384,21 +408,28 @@ let wsProbeSocket: WebSocket | null = null;
 export function registerEventStreamTransport(
   factory: EventStreamSocketFactory,
 ): () => void {
-  eventStreamFactory = factory;
-  return (): void => {
-    if (eventStreamFactory === factory) {
-      eventStreamFactory = null;
-    }
-  };
+  return registerLatest(eventStreamFactories, factory, (current) => {
+    eventStreamFactory = current;
+  });
 }
+
+const eventStreamFactories: EventStreamSocketFactory[] = [];
 
 /** Test seam: which transport carries the channels and the fallback counters. */
 export function describeRealtimeTransport(): {
   transport: RealtimeTransport;
   failedWsHandshakes: number;
   wsProbeAttempts: number;
+  eventStreamAvailable: boolean;
+  ticketProviderAvailable: boolean;
 } {
-  return { transport: transportMode, failedWsHandshakes, wsProbeAttempts };
+  return {
+    transport: transportMode,
+    failedWsHandshakes,
+    wsProbeAttempts,
+    eventStreamAvailable: eventStreamFactory !== null,
+    ticketProviderAvailable: wsTicketProvider !== null,
+  };
 }
 
 /** Test seam: run the background WebSocket probe now instead of on its timer. */
@@ -1120,6 +1151,7 @@ function dropEvidence(
     // whether the third attempt was already the event stream.
     transportMode,
     wsFallbackFailedHandshakes: failedWsHandshakes,
+    eventStreamAvailable: eventStreamFactory !== null,
     msSinceVisibilityChangeAtReport:
       lastVisibilityChangeAt === null
         ? null
