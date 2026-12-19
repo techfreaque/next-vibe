@@ -25,12 +25,55 @@ const upstreamFailureBody = z.object({
   error: z.object({ code: upstreamCode }).optional().catch(undefined),
   venice_request_id: z.string().uuid().optional().catch(undefined),
 });
+const upstreamReasonText = z.string().trim().min(1);
+const upstreamReasonBody = z.object({
+  error: z
+    .union([upstreamReasonText, z.object({ message: upstreamReasonText })])
+    .optional()
+    .catch(undefined),
+  message: upstreamReasonText.optional().catch(undefined),
+  detail: upstreamReasonText.optional().catch(undefined),
+});
+/** Longest provider reason kept on an attempt receipt. */
+const UPSTREAM_REASON_CHARS = 200;
+
+/**
+ * The provider's own words for a rejection, when it sent no machine code.
+ * Prod 2026-12-19 yo9WfV1VN_w9H6kr: Venice answered a failover request with
+ * 422 and the receipt kept only "Unprocessable Entity", so the cause of the
+ * failed failover could not be named.
+ */
+function upstreamReason(error: APICallError): string | null {
+  const textOf = (
+    parsed: z.infer<typeof upstreamReasonBody> | undefined,
+  ): string | undefined => {
+    const nested = parsed?.error;
+    return (
+      (typeof nested === "string" ? nested : nested?.message) ??
+      parsed?.message ??
+      parsed?.detail
+    );
+  };
+  let reason = textOf(upstreamReasonBody.safeParse(error.data).data);
+  if (reason === undefined && error.responseBody) {
+    try {
+      reason = textOf(
+        upstreamReasonBody.safeParse(JSON.parse(error.responseBody)).data,
+      );
+    } catch {
+      reason = error.responseBody.trim() || undefined;
+    }
+  }
+  return reason ? reason.slice(0, UPSTREAM_REASON_CHARS) : null;
+}
 
 /** Supplier receipts for HTTP rejections, including before any SSE output. */
 export function upstreamHttpAttempt(error: APICallError): {
   status: number | null;
   providerRequestId: string | null;
   code: string | number | null;
+  /** The provider's message, only when it sent no machine-readable code. */
+  reason?: string;
 } {
   const parsedData = upstreamFailureBody.safeParse(error.data).data;
   const receiptHeader = extractHeaderRequestId(error.responseHeaders)?.match(
@@ -51,6 +94,9 @@ export function upstreamHttpAttempt(error: APICallError): {
       failureBody = undefined;
     }
   }
+  const code =
+    parsedCode ?? failureBody?.error?.code ?? failureBody?.code ?? null;
+  const reason = code === null ? upstreamReason(error) : null;
   return {
     status: error.statusCode ?? null,
     providerRequestId:
@@ -58,7 +104,8 @@ export function upstreamHttpAttempt(error: APICallError): {
       parsedData?.venice_request_id ??
       failureBody?.venice_request_id ??
       null,
-    code: parsedCode ?? failureBody?.error?.code ?? failureBody?.code ?? null,
+    code,
+    ...(reason !== null && { reason }),
   };
 }
 

@@ -50,6 +50,30 @@ it("keeps the Venice validation receipt when the SDK extracts a separate code", 
   });
 });
 
+it("keeps the provider's reason when a rejection carries no code (prod 2026-12-19 yo9WfV1VN_w9H6kr)", () => {
+  const error = new APICallError({
+    message: "Unprocessable Entity",
+    url: "https://provider.invalid/chat/completions",
+    requestBodyValues: {},
+    responseBody: JSON.stringify({ error: "Too many images in the request" }),
+    statusCode: 422,
+  });
+  expect(upstreamHttpAttempt(error)).toEqual({
+    status: 422,
+    providerRequestId: null,
+    code: null,
+    reason: "Too many images in the request",
+  });
+  const plain = new APICallError({
+    message: "Unprocessable Entity",
+    url: "https://provider.invalid/chat/completions",
+    requestBodyValues: {},
+    responseBody: "x".repeat(500),
+    statusCode: 422,
+  });
+  expect(upstreamHttpAttempt(plain).reason).toHaveLength(200);
+});
+
 it("extracts bounded codes from a retry's aggregate connection failure", () => {
   const cause = new AggregateError([
     Object.assign(new Error("first address"), { code: "ETIMEDOUT" }),
