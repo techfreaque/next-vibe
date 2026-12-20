@@ -950,6 +950,48 @@ export async function claimRevivalSlot(
   return true;
 }
 
+/** Release a reservation the revival never handed off to a running stream. */
+export async function releaseRevivalSlot(
+  threadId: string,
+  claimRunId: string,
+  logger: EndpointLogger,
+  user: JwtPayloadType,
+): Promise<Date | null> {
+  releaseOwnedRun(claimRunId);
+  const updatedAt = new Date();
+  const [released] = await db
+    .update(chatThreads)
+    .set({
+      streamingState: ThreadStreamingState.IDLE,
+      streamingRunId: null,
+      streamingHeartbeatAt: null,
+      updatedAt,
+    })
+    .where(
+      and(
+        eq(chatThreads.id, threadId),
+        eq(chatThreads.streamingRunId, claimRunId),
+      ),
+    )
+    .returning({
+      rootFolderId: chatThreads.rootFolderId,
+      folderId: chatThreads.folderId,
+    });
+  if (!released) {
+    return null;
+  }
+  await emitStreamingState({
+    threadId,
+    state: ThreadStreamingState.IDLE,
+    logger,
+    user,
+    rootFolderId: released.rootFolderId,
+    subFolderId: released.folderId,
+    updatedAt,
+  });
+  return updatedAt;
+}
+
 /**
  * Flip a thread's streamingState back to idle, guarded on the expected current
  * state so a concurrent claim's 'streaming' (or a fresh turn) is never

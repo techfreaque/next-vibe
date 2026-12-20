@@ -7,12 +7,14 @@ import type { ChatModelId } from "../../agent/ai-stream/models";
 import { resolveModelSkill } from "../../agent/ai-stream/repository/core/modality-resolver";
 import {
   claimRevivalSlot,
+  releaseRevivalSlot,
   resetStreamingToIdle as resetStreamingToIdleShared,
 } from "../../agent/ai-stream/repository/core/stream";
 import { walkToLeafMessage } from "../../agent/ai-stream/repository/core/tree-walk";
 import {
   emitStreamFinished,
   fireWakeUpRevival,
+  type FireWakeUpRevivalParams,
   insertDeferredWakeUpMessage,
   publishWakeUpSignal,
   type WakeUpPayload,
@@ -105,55 +107,37 @@ export class RevivalRepository {
     }, RevivalRepository.CLEANUP_GRACE_PERIOD_MS);
   }
 
-  /**
-   * The shared tail of EVERY revival path: fire the headless wakeUp-revival
-   * turn from the given parent, emit stream-finished (thread → idle), and shape
-   * the {resumed, lastAiMessageId} result. All three fire-paths (wakeUp
-   * fresh/existing-deferred, WAIT) differ only in the parent they revive from.
-   */
-  private static async fireRevivalAndFinish(params: {
+  /** Finish an early claim only if the headless turn never took ownership. */
+  private static async finishRevivalClaim(params: {
     threadId: string;
     rootFolderId: DefaultFolderId;
-    subFolderId?: string;
-    explicitParentMessageId: string;
-    sequenceIdOverride?: string;
-    model: ChatModelId;
-    skill: string;
-    favoriteId?: string;
-    favoriteConfig: FavoriteConfig | null;
-    subAgentDepth: number;
+    claimRunId: string;
     user: JwtPayloadType;
-    locale: CountryLanguage;
     logger: EndpointLogger;
-    t: AiStreamT;
-    abortSignal: AbortSignal;
-  }): Promise<{ resumed: boolean; lastAiMessageId: string | null }> {
-    const { threadId, rootFolderId, logger, user } = params;
-    const result = await fireWakeUpRevival({
-      favoriteId: params.favoriteId,
-      favoriteConfig: params.favoriteConfig,
-      model: params.model,
-      skill: params.skill,
-      explicitParentMessageId: params.explicitParentMessageId,
-      sequenceIdOverride: params.sequenceIdOverride,
+  }): Promise<void> {
+    const { threadId, rootFolderId, claimRunId, logger, user } = params;
+    const updatedAt = await releaseRevivalSlot(
       threadId,
-      rootFolderId,
-      subFolderId: params.subFolderId,
-      subAgentDepth: params.subAgentDepth,
-      user,
-      locale: params.locale,
-      logger,
-      t: params.t,
-      abortSignal: params.abortSignal,
-    });
-    await emitStreamFinished({
-      threadId,
-      state: ThreadStreamingState.IDLE,
-      updatedAt: new Date(),
-      rootFolderId,
+      claimRunId,
       logger,
       user,
-    });
+    );
+    if (updatedAt) {
+      await emitStreamFinished({
+        threadId,
+        state: ThreadStreamingState.IDLE,
+        updatedAt,
+        rootFolderId,
+        logger,
+        user,
+      });
+    }
+  }
+
+  private static async fireRevival(
+    params: FireWakeUpRevivalParams,
+  ): Promise<{ resumed: boolean; lastAiMessageId: string | null }> {
+    const result = await fireWakeUpRevival(params);
     return {
       resumed: result.success,
       lastAiMessageId: result.success ? result.data.lastAiMessageId : null,
@@ -255,44 +239,36 @@ export class RevivalRepository {
       return { claimed: false };
     }
 
-    let parentId: string;
-    let parentSequenceId: string | undefined;
-    if (existingDeferred) {
-      parentId = existingDeferred.id;
-      parentSequenceId = existingDeferred.sequenceId ?? undefined;
-    } else {
-      // Post-claim idempotency: another process may have inserted the deferred
-      // while we waited for the claim (live-injection race). Release and yield.
-      const postClaimDeferred = await RevivalRepository.findDeferred(
-        threadId,
-        originalToolCallId,
-      );
-      if (postClaimDeferred) {
-        logger.debug(
-          "[Revival] deferred appeared during claim — releasing, idempotent",
-          { threadId, toolMessageId: payload.toolMessageId },
-        );
-        await resetStreamingToIdleShared(
+    try {
+      let parentId: string;
+      let parentSequenceId: string | undefined;
+      if (existingDeferred) {
+        parentId = existingDeferred.id;
+        parentSequenceId = existingDeferred.sequenceId ?? undefined;
+      } else {
+        // A live stream may have inserted the deferred row during the claim.
+        const postClaimDeferred = await RevivalRepository.findDeferred(
           threadId,
-          ThreadStreamingState.STREAMING,
-          rootFolderId,
+          originalToolCallId,
+        );
+        if (postClaimDeferred) {
+          logger.debug(
+            "[Revival] deferred appeared during claim — releasing, idempotent",
+            { threadId, toolMessageId: payload.toolMessageId },
+          );
+          return { claimed: true, resumed: false, lastAiMessageId: null };
+        }
+        const inserted = await insertDeferredWakeUpMessage(
+          threadId,
+          payload,
           logger,
           user,
         );
-        return { claimed: true, resumed: false, lastAiMessageId: null };
+        parentId = inserted.deferredId;
+        parentSequenceId = inserted.deferredSequenceId;
       }
-      const inserted = await insertDeferredWakeUpMessage(
-        threadId,
-        payload,
-        logger,
-        user,
-      );
-      parentId = inserted.deferredId;
-      parentSequenceId = inserted.deferredSequenceId;
-    }
 
-    const { resumed, lastAiMessageId } =
-      await RevivalRepository.fireRevivalAndFinish({
+      const { resumed, lastAiMessageId } = await RevivalRepository.fireRevival({
         threadId,
         rootFolderId,
         subFolderId,
@@ -309,7 +285,10 @@ export class RevivalRepository {
         t,
         abortSignal,
       });
-    return { claimed: true, resumed, lastAiMessageId };
+      return { claimed: true, resumed, lastAiMessageId };
+    } finally {
+      await RevivalRepository.finishRevivalClaim(params);
+    }
   }
 
   /**
@@ -362,47 +341,40 @@ export class RevivalRepository {
       return { claimed: false };
     }
 
-    // WAIT fires from the tool message's current leaf (no deferred insertion).
-    const parentId = await walkToLeafMessage(
-      threadId,
-      toolMessageId,
-      toolMessageId,
-    );
-
     try {
-      const { resumed, lastAiMessageId } =
-        await RevivalRepository.fireRevivalAndFinish({
-          threadId,
-          rootFolderId,
-          subFolderId,
-          explicitParentMessageId: parentId,
-          sequenceIdOverride,
-          model,
-          skill,
-          favoriteId,
-          favoriteConfig,
-          subAgentDepth,
-          user,
-          locale,
-          logger,
-          t,
-          abortSignal,
-        });
+      // WAIT fires from the tool message's current leaf (no deferred insertion).
+      const parentId = await walkToLeafMessage(
+        threadId,
+        toolMessageId,
+        toolMessageId,
+      );
+      const { resumed, lastAiMessageId } = await RevivalRepository.fireRevival({
+        threadId,
+        rootFolderId,
+        subFolderId,
+        explicitParentMessageId: parentId,
+        sequenceIdOverride,
+        model,
+        skill,
+        favoriteId,
+        favoriteConfig,
+        subAgentDepth,
+        user,
+        locale,
+        logger,
+        t,
+        abortSignal,
+      });
       return { claimed: true, resumed, lastAiMessageId };
     } catch (err) {
-      await resetStreamingToIdleShared(
-        threadId,
-        ThreadStreamingState.STREAMING,
-        rootFolderId,
-        logger,
-        user,
-      );
       logger.error("[Revival] WAIT mode: stream error after claim", {
         threadId,
         toolMessageId,
         error: parseError(err).message,
       });
       return { claimed: true, resumed: false, lastAiMessageId: null };
+    } finally {
+      await RevivalRepository.finishRevivalClaim(params);
     }
   }
 
