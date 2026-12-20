@@ -47,6 +47,7 @@ export interface Draft {
   slug: string;
   campaign: string;
   note: string;
+  requiresLiveEvidence: boolean;
 }
 
 export function configuredPaths(): OutreachPaths | null {
@@ -158,15 +159,21 @@ export async function readQueue(
   if (!path) {
     return null;
   }
+  const contents = kind === "cold" ? await readFile(path, "utf8") : null;
+  // Timer manifests also carry source and stop-file columns. A batch list
+  // cannot enforce those controls, so reject the entire manifest.
+  if (contents?.includes("\t")) {
+    return null;
+  }
   const files =
-    kind === "cold"
-      ? (await readFile(path, "utf8"))
+    contents === null
+      ? (await readdir(path))
+          .filter((name) => name.endsWith(".txt"))
+          .toSorted(compareFileNames)
+      : contents
           .split(/\r?\n/)
           .map((line) => line.trim())
-          .filter(Boolean)
-      : (await readdir(path))
-          .filter((name) => name.endsWith(".txt"))
-          .toSorted(compareFileNames);
+          .filter(Boolean);
   return files.map((file) => ({ source, file, deferred: false }));
 }
 
@@ -232,7 +239,19 @@ export async function readDraft(
     kind === "cold"
       ? `${slug} (${queue} ${/-batch-\d+(?=\.txt$)/.exec(source)?.[0].slice(1) ?? "list"})`
       : `FOLLOWUP ${address}`;
-  return { address, subject, body, angle, parent, slug, campaign, note };
+  return {
+    address,
+    subject,
+    body,
+    angle,
+    parent,
+    slug,
+    campaign,
+    note,
+    requiresLiveEvidence:
+      kind === "cold" &&
+      headers.get("verify-evidence")?.toLowerCase() === "live",
+  };
 }
 
 export interface DeferredFile {

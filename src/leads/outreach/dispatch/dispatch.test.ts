@@ -322,6 +322,50 @@ describe("outreach sent log", () => {
 });
 
 describe("offline outreach waves", () => {
+  it("rejects timer manifests before consuming any plain or scheduled queue rows", async () => {
+    const paths = await fixture();
+    await draft(paths, "one", addr("one"));
+    await writeFile(
+      join(paths.root, coldSource),
+      `one.txt\n${coldSource}\tone.txt\tSTOP\n`,
+    );
+    const deps = fixtureDeps(paths);
+    for (const execute of [false, true]) {
+      expect(
+        await runWave("cold", { source: coldSource, execute }, deps),
+      ).toBeNull();
+    }
+    expect(await readFile(paths.sentLog, "utf8")).toBe("");
+    expect(await readdir(paths.deferred)).toEqual([]);
+  });
+
+  it("holds evidence-marked drafts without probing or losing deferred work", async () => {
+    const paths = await fixture();
+    await writeFile(join(paths.root, coldSource), "");
+    await writeFile(
+      join(paths.root, `queue-${day}`, "prior.txt"),
+      `To: ${addr("prior")}\nSubject: Fixture\nVerify-Evidence: live\n\nFixture body\n`,
+    );
+    const deferred = join(paths.deferred, "2026-01-07.txt");
+    const original = `${join(paths.root, coldSource)}\tprior.txt\n`;
+    await writeFile(deferred, original);
+    const deps = fixtureDeps(paths);
+    const verify = spyOn(deps, "verify");
+    const prepare = spyOn(deps, "prepare");
+
+    expect(
+      await runWave("cold", { source: coldSource, execute: false }, deps),
+    ).toMatchObject({ result: "complete", held: 1, ready: 0, sent: 0 });
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({ result: "stopped", held: 1, sent: 0 });
+    expect(verify).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+    expect(await readFile(paths.sentLog, "utf8")).toBe("");
+    expect(await readFile(deferred, "utf8")).toBe(original);
+    expect(await readdir(join(paths.deferred, "claimed"))).toEqual([]);
+  });
+
   it("previews deferred entries first and applies caps without modifying files", async () => {
     const first = addr("prior");
     const current = addr("current");

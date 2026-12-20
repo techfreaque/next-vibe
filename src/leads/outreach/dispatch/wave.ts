@@ -266,6 +266,17 @@ export async function runWave(
       continue;
     }
 
+    // Address verification alone cannot recheck the published contact and hook.
+    // Leave the queue intact until the runner can enforce the draft's policy.
+    if (draft.requiresLiveEvidence) {
+      result.held++;
+      if (input.execute) {
+        result.result = "stopped";
+        break;
+      }
+      continue;
+    }
+
     const holdFile = await readOptional(join(paths.root, "HOLD-MS-UNTIL"));
     const holdMicrosoft = readDay < (holdFile?.trim() ?? "");
     const checkedAt = now();
