@@ -32,6 +32,7 @@ import {
 } from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { markToolFailureLogged } from "../ai-stream/repository/core/tool-failure-log";
 import {
   describeWithVisionFallback,
   type VisionDescribeOutcome,
@@ -443,6 +444,10 @@ export class DescribeVideoRepository {
           });
         }
         if (outcome.contentRefused) {
+          // The vision handler already recorded the provider's refusal.
+          if (toolExecutionContext.callerToolCallId) {
+            markToolFailureLogged(toolExecutionContext.callerToolCallId);
+          }
           return fail({
             message: t("post.errors.contentRefused", {
               model: visionModel.name,
