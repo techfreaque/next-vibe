@@ -98,7 +98,16 @@ interface HttpFailureSource {
   evidence?: LoggerMetadata;
 }
 
-const httpFailureSources = new WeakMap<WeakKey, HttpFailureSource>();
+declare global {
+  var __vibeHttpFailureSources: WeakMap<WeakKey, HttpFailureSource> | undefined;
+}
+
+// Endpoint handlers and the AI loop can load different bundles in the same
+// process. They must resolve the same private source for the returned error.
+const httpFailureSources = (globalThis.__vibeHttpFailureSources ??= new WeakMap<
+  WeakKey,
+  HttpFailureSource
+>());
 
 /** Preserve private failure evidence for an HTTP or in-process tool call. */
 export function withRouteFailureSource(
