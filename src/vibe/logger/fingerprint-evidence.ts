@@ -767,12 +767,21 @@ function getEvidence(
     const detail = fields.get("streamFailureEvidence");
     if (attemptFailure === "body-terminated" && isEvidenceRecord(detail)) {
       const bodyFailure = fingerprintFields([detail]);
-      return [
-        ...route,
-        evidenceValue(bodyFailure.get("nativeErrorCode")),
-        evidenceValue(bodyFailure.get("nativeCauseCode")),
-        field("errorName"),
-      ];
+      const nativeErrorCode = evidenceValue(bodyFailure.get("nativeErrorCode"));
+      const nativeCauseCode = evidenceValue(bodyFailure.get("nativeCauseCode"));
+      if (
+        UPSTREAM_BODY_READ_FAILURE.test(message) &&
+        (nativeErrorCode === "ECONNRESET" ||
+          nativeCauseCode === "ECONNRESET") &&
+        evidenceValue(bodyFailure.get("upstreamAborted")) === false &&
+        evidenceValue(bodyFailure.get("transportSignalAborted")) === false
+      ) {
+        // A reset on the provider connection splits by model if it uses the
+        // route identity above. Keep the provider name from the log message
+        // and any known host. Each model and receipt stay in the samples.
+        return ["connection-reset", field("host") ?? field("responseHost")];
+      }
+      return [...route, nativeErrorCode, nativeCauseCode, field("errorName")];
     }
     return route;
   }

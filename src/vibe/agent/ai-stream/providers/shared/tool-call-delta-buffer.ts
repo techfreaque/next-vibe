@@ -1542,6 +1542,18 @@ async function* transformEvents(
           providerRequestId,
           upstreamFailureKind: upstreamFailure ? "body-terminated" : undefined,
           firstFailure,
+          ...(upstreamFailure &&
+          !upstreamAborted &&
+          !signal.aborted &&
+          (bodyReadCause.nativeErrorCode === "ECONNRESET" ||
+            bodyReadCause.nativeCauseCode === "ECONNRESET")
+            ? {
+                occurrenceEvidence: {
+                  model,
+                  providerRequestId,
+                },
+              }
+            : {}),
           streamFailureEvidence: {
             enabled: retry !== undefined,
             upstreamAborted,
