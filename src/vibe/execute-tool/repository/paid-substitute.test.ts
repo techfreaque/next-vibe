@@ -15,6 +15,7 @@ import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
+import { CronTaskStatus } from "../../tasks/enum";
 import { CallbackMode } from "../constants";
 import { ExecuteToolGuards } from "./guards";
 import { RouteExecuteRepository } from "./index";
@@ -72,6 +73,101 @@ describe("paid media after a blocked source read", () => {
       "fetch-url-content",
       source,
       success({ fetchedUrl: source.url, content: "", statusCode: 403 }, { isErrorResponse: true }),
+    );
+    expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(true);
+  });
+
+  it("uses settled async source receipts and ignores pending or unrelated results", () => {
+    const current = turn();
+    const task = { taskId: "source-read" };
+    const sourceReceipt = {
+      originalToolName: "fetch",
+      originalArgs: source,
+    };
+    const unavailable = { fetchedUrl: source.url, content: "" };
+    recordSourceRead(
+      current,
+      "await-task",
+      task,
+      success({
+        ...sourceReceipt,
+        status: CronTaskStatus.RUNNING,
+        waiting: true,
+      }),
+    );
+    recordSourceRead(
+      current,
+      "cortex-read",
+      task,
+      success({
+        ...sourceReceipt,
+        status: CronTaskStatus.COMPLETED,
+        waiting: false,
+        result: unavailable,
+      }),
+    );
+    expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(false);
+
+    recordSourceRead(
+      current,
+      "wait-for-task",
+      task,
+      success({
+        ...sourceReceipt,
+        status: CronTaskStatus.COMPLETED,
+        waiting: false,
+        result: unavailable,
+      }),
+    );
+    expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(true);
+
+    recordSourceRead(
+      current,
+      "await-task",
+      task,
+      success({
+        ...sourceReceipt,
+        status: CronTaskStatus.COMPLETED,
+        waiting: false,
+        result: { ...unavailable, content: "Requested material" },
+      }),
+    );
+    expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(false);
+  });
+
+  it("ignores an async failure before acquisition and counts a terminal source failure", () => {
+    const current = turn();
+    const task = { taskId: "source-read" };
+    const receipt = {
+      originalToolName: "fetch-url",
+      originalArgs: source,
+      status: CronTaskStatus.FAILED,
+      waiting: false,
+    };
+    recordSourceRead(
+      current,
+      "await-task",
+      task,
+      success({
+        ...receipt,
+        result: {
+          success: false,
+          errorType: { errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey },
+        },
+      }),
+    );
+    expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(false);
+    recordSourceRead(
+      current,
+      "await-task",
+      task,
+      success({
+        ...receipt,
+        result: {
+          success: false,
+          errorType: { errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey },
+        },
+      }),
     );
     expect(needsPaidSubstituteApproval(current, "generate_video")).toBe(true);
   });

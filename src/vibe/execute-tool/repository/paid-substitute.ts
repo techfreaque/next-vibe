@@ -14,6 +14,8 @@ import {
   type ResponseType,
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
+import { CronTaskStatus } from "../../tasks/enum";
+import { AWAIT_TASK_ALIAS } from "../await-task/constants";
 
 const mediaGenerationTools = [
   IMAGE_GEN_ALIAS,
@@ -37,11 +39,102 @@ export function recordSourceRead(
   result: ResponseType<WidgetData>,
 ): void {
   const turn = context.executedToolsInTurn;
+  if (!turn) {
+    return;
+  }
+  const target = getPreferredName(toolName);
+  const fetchUrl = getPreferredName(FETCH_URL_ALIAS);
+  if (target === fetchUrl && typeof input.url === "string") {
+    if (!result.success && isBeforeAcquisition(result.errorType.errorKey)) {
+      return;
+    }
+    const outcome =
+      !result.success || result.isErrorResponse === true
+        ? "unavailable"
+        : sourcePayloadOutcome(result.data);
+    storeSourceOutcome(turn, input.url, outcome);
+    return;
+  }
   if (
-    !turn ||
-    getPreferredName(toolName) !== getPreferredName(FETCH_URL_ALIAS) ||
-    typeof input.url !== "string"
+    target !== getPreferredName(AWAIT_TASK_ALIAS) ||
+    !result.success ||
+    result.isErrorResponse ||
+    !isResultRecord(result.data)
   ) {
+    return;
+  }
+
+  // Await-task supplies these from the authorized task or pending call. Its
+  // request only carries a task ID, so the model cannot supply source evidence.
+  const {
+    originalToolName,
+    originalArgs,
+    result: output,
+    status,
+    waiting,
+  } = result.data;
+  if (
+    waiting !== false ||
+    typeof originalToolName !== "string" ||
+    getPreferredName(originalToolName) !== fetchUrl ||
+    !isResultRecord(originalArgs) ||
+    typeof originalArgs.url !== "string"
+  ) {
+    return;
+  }
+  if (status === CronTaskStatus.COMPLETED) {
+    storeSourceOutcome(turn, originalArgs.url, sourcePayloadOutcome(output));
+  } else if (status === CronTaskStatus.FAILED) {
+    if (
+      isResultRecord(output) &&
+      isResultRecord(output.errorType) &&
+      isBeforeAcquisition(output.errorType.errorKey)
+    ) {
+      return;
+    }
+    storeSourceOutcome(turn, originalArgs.url, "unavailable");
+  }
+}
+
+function isResultRecord(
+  value: WidgetData,
+): value is Record<string, WidgetData> {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  );
+}
+
+function isBeforeAcquisition(key: WidgetData): boolean {
+  return (
+    key === ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
+    key === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+  );
+}
+
+function sourcePayloadOutcome(
+  payload: WidgetData,
+): "unavailable" | "retrieved" | undefined {
+  if (
+    !isResultRecord(payload) ||
+    typeof payload.fetchedUrl !== "string" ||
+    typeof payload.content !== "string"
+  ) {
+    return undefined;
+  }
+  // Task history and remote await can carry only the payload, with no outer
+  // isErrorResponse flag. Fetch URL refusals carry an empty content field.
+  return payload.content.length === 0 ? "unavailable" : "retrieved";
+}
+
+function storeSourceOutcome(
+  turn: ReadonlySet<string>,
+  url: string,
+  outcome: "unavailable" | "retrieved" | undefined,
+): void {
+  if (!outcome) {
     return;
   }
   let sources = sourceResults.get(turn);
@@ -49,34 +142,8 @@ export function recordSourceRead(
     sources = new Map();
     sourceResults.set(turn, sources);
   }
-  if (!result.success) {
-    const key = result.errorType.errorKey;
-    if (
-      key === ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
-      key === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
-    ) {
-      return;
-    }
-  }
-  // Fetch URL returns typed application refusals as successful HTTP
-  // responses, so the model can read the failure reason and alternatives.
-  if (!result.success || result.isErrorResponse === true) {
-    if (sources.get(input.url) !== "retrieved") {
-      sources.set(input.url, "unavailable");
-    }
-    return;
-  }
-  const payload = result.data;
-  if (
-    payload !== null &&
-    typeof payload === "object" &&
-    !Array.isArray(payload) &&
-    "fetchedUrl" in payload &&
-    "content" in payload &&
-    typeof payload.content === "string" &&
-    payload.content.length > 0
-  ) {
-    sources.set(input.url, "retrieved");
+  if (outcome === "retrieved" || sources.get(url) !== "retrieved") {
+    sources.set(url, outcome);
   }
 }
 
