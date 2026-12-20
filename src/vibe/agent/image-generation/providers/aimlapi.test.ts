@@ -430,6 +430,50 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("recognizes the HTTP 200 Flare safety refusal with a header-only receipt", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json(
+          {
+            data: null,
+            error: {
+              message:
+                "Your request was rejected by the safety system. If you believe this is an error, contact us at help@aimlapi.com",
+            },
+          },
+          { status: 200, headers: { "x-request-id": "fixture-flare-header" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "openai/gpt-image-2.6-flare",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+      });
+      expect(calls).toHaveLength(1);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        expect.objectContaining({
+          status: 200,
+          refusalKind: "safetySystem",
+          providerRequestId: "fixture-flare-header",
+        }),
+      );
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
   test("uses the input moderation code even when the vendor changes its wording", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);

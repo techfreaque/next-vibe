@@ -263,8 +263,9 @@ const AIMLAPI_POLICY_REFUSALS = [
   },
   {
     kind: "safetySystem",
+    // The request ID can appear only in the response headers on HTTP 200.
     pattern:
-      /^your request was rejected by the safety system\. if you believe this is an error, contact us at help@aimlapi\.com and include the request id ([\w-]{1,128})\.?(?:\s+safety_violations=\[[^\]]*\]\.?)?$/i,
+      /^your request was rejected by the safety system\. if you believe this is an error, contact us at help@aimlapi\.com(?: and include the request id [\w-]{1,128})?\.?(?:\s+safety_violations=\[[^\]]*\]\.?)?$/i,
   },
 ] as const;
 
