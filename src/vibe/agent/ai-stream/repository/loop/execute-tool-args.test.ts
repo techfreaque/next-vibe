@@ -8,6 +8,7 @@ import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
+  describeWrappedJsonFailure,
 } from "./execute-tool-args";
 
 describe("describeExecuteToolInputEncoding", () => {
@@ -1082,5 +1083,17 @@ describe("normalizeExecuteToolArgs: escaped lines, unescaped quotes (prod 2026-1
       content:
         '#include "SD.h"\nconst char *t = "V22";\nSerial.println("ok");\n',
     });
+  });
+});
+
+describe("describeWrappedJsonFailure", () => {
+  it("records the masked shape of a broken input string, never its text (prod 8iUbp1fJ)", () => {
+    const evidence = describeWrappedJsonFailure(
+      '{"name": "Ann", "message": "Hi there" 42}',
+      "malformed-json",
+    );
+    expect(evidence.wrapperInputJsonShape).toBe('{"a": "a", "a": "a a" 9}');
+    expect(evidence.wrapperInputJsonTailShape).toBeNull();
+    expect(describeWrappedJsonFailure({ a: "b" }, "json-object")).toEqual({});
   });
 });

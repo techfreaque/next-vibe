@@ -68,6 +68,10 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import type { ToolCall } from "../../../chat/db";
 import {
+  maskedMarkupShape,
+  maskedMarkupTailShape,
+} from "../../providers/shared/prompt-tool-call-parser";
+import {
   describeJsonFailure,
   repairToolArguments,
 } from "../../providers/shared/tool-args-repair";
@@ -251,6 +255,8 @@ export function describeWrappedJsonFailure(
 ): {
   wrapperInputJsonFailure?: ReturnType<typeof describeJsonFailure>;
   wrapperInputJsonChars?: number;
+  wrapperInputJsonShape?: string;
+  wrapperInputJsonTailShape?: string | null;
 } {
   if (typeof value !== "string" || encoding !== "malformed-json") {
     return {};
@@ -259,6 +265,13 @@ export function describeWrappedJsonFailure(
   return {
     wrapperInputJsonFailure: describeJsonFailure(json, null),
     wrapperInputJsonChars: json.length,
+    // "invalid-syntax" alone left the cause open: DeepSeek's contact-form
+    // input (896 chars, prod 2026-12-20 8iUbp1fJ) failed even the loose
+    // re-escape. The masked shape (letters a, digits 9) shows which
+    // delimiter broke, never the text.
+    wrapperInputJsonShape: maskedMarkupShape(json),
+    wrapperInputJsonTailShape:
+      json.length > 120 ? maskedMarkupTailShape(json) : null,
   };
 }
 

@@ -15,6 +15,7 @@ import {
   streamText,
   type TextStreamPart,
   type ToolSet,
+  type UserModelMessage,
 } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -158,6 +159,29 @@ export function capOversizedCompactingText(
 /**
  * Build compacting instructions (without conversation text)
  */
+/** What the summarizer reads in place of an image. */
+export const SUMMARIZER_IMAGE_MARKER =
+  "[Image: not shown to the summarizer. Describe it from the conversation text.]";
+
+/**
+ * The summarizer reads a user turn's images as text markers. It writes text
+ * only, the summarized turns leave the context either way, and each image's
+ * fileUrl label stays beside its marker. Sending every image of a long
+ * thread at once failed the whole summary: 76 messages on grok-4.7 hit
+ * "Downloaded image content cannot exceed 30MB" (HTTP 413, prod 2026-12-20
+ * VmZxv6CK), which stopped the turn before the model ran.
+ */
+export function summarizerUserContent(
+  content: Exclude<UserModelMessage["content"], string>,
+): Exclude<UserModelMessage["content"], string> {
+  return content.map((part) =>
+    part.type === "image" ||
+    (part.type === "file" && part.mediaType.startsWith("image/"))
+      ? { type: "text", text: SUMMARIZER_IMAGE_MARKER }
+      : part,
+  );
+}
+
 export function buildCompactingInstructions(): string {
   return `You are a conversation summarizer. Your task is to compress the conversation history above into a compact summary that preserves all essential context for continuing the conversation.
 
@@ -489,6 +513,9 @@ export async function runCompactingLLM(params: {
           })),
         },
       ];
+    }
+    if (message.role === "user" && Array.isArray(message.content)) {
+      return [{ ...message, content: summarizerUserContent(message.content) }];
     }
     if (message.role !== "assistant" || !Array.isArray(message.content)) {
       return [message];
