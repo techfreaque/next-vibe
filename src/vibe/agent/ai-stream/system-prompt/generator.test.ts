@@ -6,8 +6,6 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { loadAllPromptFragments } from "@/generated/prompt-fragments/server";
-
 import { PromptFragmentsGenerator } from "./generator";
 import type { SystemPromptServerParams } from "./types";
 
@@ -86,6 +84,12 @@ describe("PromptFragmentsGenerator cold-start event-loop yielding", () => {
   });
 
   it("yields timer turns between fragment launches once on cold boot and runs warm calls without extra timers", async () => {
+    // The warm flags live in the generated module. Any earlier test that
+    // built a prompt in the same process (builder.test) warmed the shared
+    // instance, so this test saw no cold start in a shared run. A query
+    // suffix loads a private instance with its own flags.
+    const { loadAllPromptFragments }: typeof import("@/generated/prompt-fragments/server") =
+      await import(`@/generated/prompt-fragments/server?cold=${crypto.randomUUID()}`);
     const setTimeoutSpy = spyOn(globalThis, "setTimeout");
     try {
       const zeroDelayCount = (): number =>
