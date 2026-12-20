@@ -19,7 +19,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { AiStreamRepository } from "../ai-stream/repository";
-import { providerErrorTranslationKey } from "../ai-stream/repository/errors/provider-error-key";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
 import { scopedTranslation as aiStreamScopedTranslation } from "../ai-stream/stream/i18n";
 import { ChatMessageRole } from "../chat/enum";
@@ -105,13 +104,9 @@ export async function askModel(
     });
   }
   const cost = result.data.totalCreditsDeducted ?? 0;
-  const providerReason = providerErrorTranslationKey(
-    result.data.providerErrorText ?? null,
-  );
-  if (
-    result.data.providerFailureFinishReason === "content-filter" ||
-    providerReason === "errors.contentFiltered"
-  ) {
+  // Only an explicit provider finish can stand in for a judge verdict.
+  // Error text mentioning moderation could be a failure of that service.
+  if (result.data.providerFailureFinishReason === "content-filter") {
     return success({ outcome: "content-filter", text: null, cost });
   }
   const raw = result.data.lastAiMessageContent;

@@ -29,6 +29,15 @@ it.each([
     expected: { outcome: "error", text: null, reason: "errors.streamError" },
   },
   {
+    name: "a moderation service outage",
+    result: {
+      lastAiMessageContent: null,
+      providerFailureFinishReason: "error",
+      providerErrorText: "Moderation service is temporarily unavailable.",
+    },
+    expected: { outcome: "error", text: null, reason: "errors.streamError" },
+  },
+  {
     name: "empty answer",
     result: { lastAiMessageContent: null },
     expected: { outcome: "error", text: null, reason: "errors.noResponse" },
