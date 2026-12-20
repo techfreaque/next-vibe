@@ -54,8 +54,9 @@ import {
   signupMailAttempts,
 } from "./db";
 import type { SignupPatchResponseOutput } from "./definition";
+import { mailNetworkKey } from "./disposable-mx";
 import { caseFoldedEmailSql } from "./email-guard";
-import { normalizeEmailForUniqueness } from "./email-identity";
+import { emailDomain, normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
 import type { SignupT } from "./i18n";
@@ -67,6 +68,13 @@ export const CONFIRMATION_TTL = 30 * MINUTE;
 /** A reminder link stays valid longer: it is read later, from the inbox. */
 export const REMINDER_CONFIRMATION_TTL = 24 * HOUR;
 const MAX_SENDS = 5;
+/**
+ * Hourly OTP cap per shared mail network (self-hosted farm MX IP or
+ * catch-all forwarding MX on an evidenced throwaway TLD family such as
+ * .my.id / .biz.id / .web.id). Keeps a rotating-IP farm from exhausting the
+ * outbound SMTP quota for real users while still allowing signups to proceed.
+ */
+export const MAX_MAIL_NETWORK_SENDS = 6;
 const ADDRESS_SEND_WINDOW = 4 * HOUR;
 const MAX_ADDRESS_SENDS = 2;
 
@@ -176,10 +184,15 @@ export async function issueSignupChallenge(
 ): Promise<SignupChallengeResponse> {
   const addressKey = `email:${normalizeEmailForUniqueness(input.email)}`;
   const network = ipPoolKey(ip);
+  const domain = emailDomain(input.email);
+  const mailNetwork =
+    !deferDelivery && domain ? await mailNetworkKey(domain) : null;
+  const mailNetworkScope = mailNetwork ? `mailnet:${mailNetwork}` : null;
   const keys = [
     `lead:${input.leadId}`,
     addressKey,
     ...(network ? [`ip:${network}`] : []),
+    ...(mailNetworkScope ? [mailNetworkScope] : []),
   ].toSorted();
   const token = randomBytes(32).toString("base64url");
   let code = randomInt(1_000_000).toString().padStart(6, "0");
@@ -226,12 +239,19 @@ export async function issueSignupChallenge(
       .where(
         lt(pendingSignups.expiresAt, new Date(now.getTime() - 7 * 24 * HOUR)),
       );
-    // Reserve all three budgets together. On the shared PGlite session this
-    // single statement also serializes simultaneous requests for the last send.
+    // Reserve all budgets together (lead, address, IP, and shared mail network
+    // when applicable). On the shared PGlite session this single statement also
+    // serializes simultaneous requests for the last send.
     const scopes = sql.join(
       keys.map((key) => {
         const address = key === addressKey;
-        return sql`(${key}::text, ${address ? MAX_ADDRESS_SENDS : MAX_SENDS}::int,
+        const mailNet = key === mailNetworkScope;
+        const budget = address
+          ? MAX_ADDRESS_SENDS
+          : mailNet
+            ? MAX_MAIL_NETWORK_SENDS
+            : MAX_SENDS;
+        return sql`(${key}::text, ${budget}::int,
           ${address ? ADDRESS_SEND_WINDOW : HOUR}::int)`;
       }),
       sql`, `,

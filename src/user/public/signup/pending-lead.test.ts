@@ -1027,6 +1027,100 @@ it("counts email-window refusal when correcting a bounced challenge to a differe
   expect(warn).not.toHaveBeenCalled();
 });
 
+it("throttles OTP sends per shared catch-all mail network across rotating domains, leads and IPs without affecting real users", async () => {
+  // Prod 2026-12-20 04:00Z: 403 OTP mails to rotating .biz.id/.my.id/.web.id
+  // domains over Cloudflare Email Routing filled hi@'s Mailcow outbound
+  // ratelimit and queued real users' OTPs behind them.
+  const { issueSignupChallenge, MAX_MAIL_NETWORK_SENDS } =
+    await import("./pending");
+  const { setMxResolverForTests } = await import("./disposable-mx");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const deliver = mock(async () => "fixture-msg-id");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  setMxResolverForTests(async (domain) =>
+    domain.endsWith(".biz.id")
+      ? ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"]
+      : ["alt1.aspmx.l.google.com"],
+  );
+  try {
+    for (let i = 0; i < MAX_MAIL_NETWORK_SENDS; i++) {
+      const leadId = randomUUID();
+      await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+      const res = await issueSignupChallenge(
+        {
+          leadId,
+          email: `farm.${i}@domain-${i}.biz.id`,
+          passwordHash: "fixture",
+          privateName: "Fixture",
+          publicName: "Fixture",
+          subscribeToNewsletter: false,
+          locale: defaultLocale,
+        },
+        null,
+        `198.51.100.${10 + i}`,
+        logger,
+        t,
+        deliver,
+      );
+      expect(res.success).toBe(true);
+    }
+    expect(deliver).toHaveBeenCalledTimes(MAX_MAIL_NETWORK_SENDS);
+
+    // Next rotating domain + lead + IP on the same catch-all family is paced.
+    const throttledLead = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [throttledLead]);
+    const throttled = await issueSignupChallenge(
+      {
+        leadId: throttledLead,
+        email: "farm.over@brand-new-domain.biz.id",
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      "203.0.113.77",
+      logger,
+      t,
+      deliver,
+    );
+    expect(throttled.success).toBe(false);
+    expect(deliver).toHaveBeenCalledTimes(MAX_MAIL_NETWORK_SENDS);
+    expect(warn).toHaveBeenLastCalledWith(
+      "Signup confirmation send rate limited",
+      expect.objectContaining({
+        limits: ["mailnet-hourly"],
+      }),
+    );
+
+    // A real user on Gmail in the same minute is completely unaffected.
+    const realLead = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [realLead]);
+    const realUser = await issueSignupChallenge(
+      {
+        leadId: realLead,
+        email: `real-${realLead}@gmail.com`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      "203.0.113.88",
+      logger,
+      t,
+      deliver,
+    );
+    expect(realUser.success).toBe(true);
+    expect(deliver).toHaveBeenCalledTimes(MAX_MAIL_NETWORK_SENDS + 1);
+  } finally {
+    setMxResolverForTests(null);
+  }
+});
+
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
   const { SignupReminderRepository } =
     await import("../../signup-reminder/repository");
