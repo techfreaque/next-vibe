@@ -49,7 +49,14 @@ import {
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
+import {
+  getImageGenRoutes,
+  ImageGenModelId,
+  imageGenModelsAcceptingReference,
+} from "../../agent/image-generation/models";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { isModelOptionImageBased } from "../../agent/models/models";
 import { ModelSelectionType } from "../../agent/skills/enum";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import {
@@ -280,6 +287,12 @@ export function createToolFromEndpoint(
     normalizeArgs,
   ).superRefine(async (raw, ctx) => {
     if (toolName !== EXECUTE_TOOL_ALIAS) {
+      if (endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
+        const message = imageReferenceModelIssue(raw, context);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["model"], message });
+        }
+      }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
         for (const message of aiRunModelSourceIssues(raw)) {
           ctx.addIssue({ code: "custom", path: ["skill"], message });
@@ -981,6 +994,56 @@ async function withoutTrustedHiddenFields(
       );
 }
 
+/** Check configured and explicit models before the assistant submits an edit. */
+function imageReferenceModelIssue(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
+): string | undefined {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date ||
+    typeof input["inputMediaUrl"] !== "string" ||
+    !input["inputMediaUrl"]
+  ) {
+    return undefined;
+  }
+  const selection =
+    context?.toolExecutionContext.resolvedMediaSelections
+      ?.imageGenModelSelection;
+  const manualModel =
+    selection?.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  const model = z
+    .enum(ImageGenModelId)
+    .safeParse(input["model"] ?? manualModel).data;
+  if (!model) {
+    return undefined;
+  }
+  const routes = getImageGenRoutes(model);
+  // A viable alternate or a model handled by the headless runner keeps its
+  // existing route-specific validation.
+  if (
+    routes.length === 0 ||
+    routes.some(
+      (route) =>
+        !isModelOptionImageBased(route) || route.inputs.includes("image"),
+    )
+  ) {
+    return undefined;
+  }
+  return imageGenTranslation
+    .scopedT(context?.locale ?? defaultLocale)
+    .t("post.errors.modelNoReferenceImage", {
+      model,
+      models: imageGenModelsAcceptingReference()
+        .map((option) => option.id)
+        .join(", "),
+    });
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1026,6 +1089,12 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (source === "model" && endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
+    const message = imageReferenceModelIssue(modelInput, trusted);
+    if (message) {
+      issues.push(`input.model: ${message}`);
+    }
+  }
   if (
     source === "model" &&
     endpoint.aliases?.some(
@@ -1367,6 +1436,7 @@ function buildToolCatalog(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         "Keep prompt concise and within the selected image model's character limit. If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.",
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
+        "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
         "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale. Image generation uses the selected model's supported output sizes.",
       );

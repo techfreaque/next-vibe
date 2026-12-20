@@ -3,6 +3,7 @@ import { describe, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
+  type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type {
@@ -19,9 +20,14 @@ import * as endpoints from "@/generated/endpoints/endpoint";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../agent/image-generation/constants";
+import {
+  DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+  IMAGE_GEN_ALIAS,
+} from "../../agent/image-generation/constants";
+import { ImageGenModelId } from "../../agent/image-generation/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/video-generation/constants";
 import { VideoGenModelId } from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
@@ -1082,6 +1088,71 @@ describe("model tool arguments", () => {
         user,
       ),
     ).toEqual([]);
+  });
+
+  it("rejects a reference on text-only image models in both tool forms", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const toolExecutionContext: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      resolvedMediaSelections: {
+        imageGenModelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageGenModelId.CHROMA,
+        },
+        musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+        videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+      },
+    };
+    const locale = defaultLocale;
+    const tools = await loadTools({
+      requestedTools: [IMAGE_GEN_ALIAS],
+      nativeToolAliases: [IMAGE_GEN_ALIAS],
+      locale,
+      logger: createEndpointLogger(false, locale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext,
+      user,
+    });
+    const native = tools.tools?.[IMAGE_GEN_ALIAS];
+    const wrapped = tools.tools?.["execute-tool"];
+    if (!native || !wrapped) {
+      expect.unreachable("Both image tool forms must be available");
+      return;
+    }
+    const input = {
+      prompt: "Offline image fixture",
+      inputMediaUrl: "https://example.test/reference.png",
+    };
+    const nativeSchema = asSchema(native.inputSchema);
+    const wrappedSchema = asSchema(wrapped.inputSchema);
+    for (const [schema, args] of [
+      [nativeSchema, input],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain(ImageGenModelId.CHROMA);
+        expect(result.error.message).toContain("approve");
+      }
+    }
+    expect(await modelTargetIssues(
+      IMAGE_GEN_ALIAS,
+      { ...input, model: ImageGenModelId.CHROMA },
+      user,
+    )).toEqual([expect.stringContaining(ImageGenModelId.CHROMA)]);
+    expect(await wrappedSchema.validate?.({
+      toolName: IMAGE_GEN_ALIAS,
+      input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
+    })).toMatchObject({ success: true });
+    expect(await nativeSchema.validate?.({
+      prompt: input.prompt,
+    })).toMatchObject({ success: true });
   });
 
   it("explains unsupported image generation arguments", () => {
