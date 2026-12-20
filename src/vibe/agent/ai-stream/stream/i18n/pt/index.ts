@@ -699,7 +699,7 @@ export const translations: typeof enTranslations = {
     connectionFailed:
       "Não foi possível conectar ao serviço de IA. Confira sua conexão e tente de novo.",
     upstreamConnectionClosed:
-      "A conexão com o provedor da IA caiu no meio da resposta. Tente de novo ou escolha outro modelo.",
+      "O provedor da IA parou no meio da resposta: a conexão caiu ou o serviço reiniciou. O que chegou continua acima. Tentar novamente envia o pedido outra vez, ou escolha outro modelo.",
     invalidRequest: "Solicitação inválida. Confira os dados e tente de novo.",
     compactingStreamError:
       "Sua conversa é longa demais para resumir automaticamente. Abra um ramo a partir de uma mensagem anterior, troque para um modelo com janela de contexto maior ou ajuste a janela nas configurações do favorito.",

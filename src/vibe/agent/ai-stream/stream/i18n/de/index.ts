@@ -654,7 +654,7 @@ export const translations: typeof enTranslations = {
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     upstreamConnectionClosed:
-      "Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
+      "Der KI-Anbieter hat mitten in der Antwort abgebrochen: Die Verbindung ist weggebrochen oder der Dienst wurde neu gestartet. Was angekommen ist, bleibt oben stehen. „Erneut senden“ schickt die Anfrage noch einmal, oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswer:
       "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Für die Modellnutzung fällt keine Plattformgebühr an. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswerBilled:

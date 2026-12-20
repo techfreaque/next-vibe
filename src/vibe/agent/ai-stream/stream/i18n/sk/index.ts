@@ -681,7 +681,7 @@ export const translations: typeof enTranslations = {
     connectionFailed:
       "Nepodarilo sa pripojiť k službe AI. Skontroluj pripojenie a skús znova.",
     upstreamConnectionClosed:
-      "Spojenie s poskytovateľom AI sa prerušilo počas odpovede. Skús to znova alebo vyber iný model.",
+      "Poskytovateľ AI prestal uprostred odpovede: spojenie sa prerušilo alebo sa reštartoval. Čo prišlo, zostáva vyššie. „Skúsiť znova“ pošle požiadavku ešte raz, alebo vyber iný model.",
     outputLimitBeforeAnswer:
       "Model dosiahol limit generovania skôr, než napísal odpoveď. Za používanie modelu sa neúčtuje poplatok platformy. Skráť zadanie alebo vyber iný model.",
     outputLimitBeforeAnswerBilled:

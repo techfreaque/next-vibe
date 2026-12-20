@@ -696,7 +696,7 @@ export const translations: typeof enTranslations = {
     connectionFailed:
       "Gagal terhubung ke layanan AI. Periksa koneksi Anda dan coba lagi.",
     upstreamConnectionClosed:
-      "Sambungan ke penyedia AI terputus di tengah respons. Coba lagi atau pilih model lain.",
+      "Penyedia AI berhenti di tengah jawaban: koneksinya putus atau layanannya dimulai ulang. Bagian yang sudah masuk tetap ada di atas. Coba lagi menjalankan permintaan sekali lagi, atau pilih model lain.",
     invalidRequest:
       "Permintaan tidak valid. Periksa isian Anda lalu coba lagi.",
     compactingStreamError:

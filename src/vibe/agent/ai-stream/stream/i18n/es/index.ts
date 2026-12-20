@@ -692,7 +692,7 @@ export const translations: typeof enTranslations = {
     connectionFailed:
       "No se conecta al servicio AI. Por favor, compruebe su conexión e inténtelo de nuevo.",
     upstreamConnectionClosed:
-      "Se perdió la conexión con el proveedor de IA durante la respuesta. Inténtalo de nuevo o elige otro modelo.",
+      "El proveedor de IA se detuvo a mitad de la respuesta: perdió la conexión o se reinició. Lo que llegó se queda arriba. Reintentar vuelve a enviar la solicitud, o elige otro modelo.",
     outputLimitBeforeAnswer:
       "El modelo alcanzó su límite de generación antes de responder. El uso del modelo no tiene comisión de plataforma. Acorta tu solicitud o elige otro modelo.",
     outputLimitBeforeAnswerBilled:

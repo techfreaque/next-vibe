@@ -687,7 +687,7 @@ export const translations = {
     connectionFailed:
       "Failed to connect to the AI service. Please check your connection and try again.",
     upstreamConnectionClosed:
-      "The connection to the AI provider dropped mid-response. Try again or choose another model.",
+      "The AI provider stopped in the middle of the answer: it dropped the connection or restarted. What arrived stays above. Retry runs the request again, or pick another model.",
     invalidRequest: "Invalid request. Please check your input and try again.",
     compactingStreamError:
       "Context limit reached - your conversation is too long for automatic compacting. Try branching from an earlier message, switching to a model with a larger context window, or adjusting the context window in your favorite settings.",
