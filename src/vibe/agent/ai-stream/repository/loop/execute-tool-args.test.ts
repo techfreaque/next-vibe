@@ -386,6 +386,7 @@ describe("normalizeExecuteToolArgs", () => {
   it("renames a describe tool's media-typed url to fileUrl (prod C9zUL1si)", () => {
     for (const [toolName, field] of [
       ["describe_video", "videoUrl"],
+      ["describe_video", "inputVideoUrl"],
       ["describe_image", "imageUrl"],
       ["describe_audio", "audioUrl"],
       ["describe_video", "url"],

@@ -877,7 +877,11 @@ const TOOL_FIELD_ALIASES: Readonly<
   // describe_video { videoUrl } (prod 2026-12-19 C9zUL1si). The media-typed
   // name and a bare url can only mean that one field.
   [DESCRIBE_IMAGE_ALIAS]: { imageUrl: "fileUrl", url: "fileUrl" },
-  [DESCRIBE_VIDEO_ALIAS]: { videoUrl: "fileUrl", url: "fileUrl" },
+  [DESCRIBE_VIDEO_ALIAS]: {
+    videoUrl: "fileUrl",
+    inputVideoUrl: "fileUrl",
+    url: "fileUrl",
+  },
   [DESCRIBE_AUDIO_ALIAS]: { audioUrl: "fileUrl", url: "fileUrl" },
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
