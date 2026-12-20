@@ -30,8 +30,8 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { splitInlineThink } from "../core/inline-think-splitter";
 import { canFundCompaction } from "../core/output-cost-cap";
+import { estimateRequestInputTokens } from "../core/request-input";
 import { QueueRegistry } from "../core/stream";
-import { estimateInputTokens } from "../core/token-estimator";
 import { injectPendingWakeUpResults } from "../revival/revival";
 import { accruedModelCreditsForTask } from "./finalize";
 import {
@@ -508,11 +508,12 @@ async function performMidStreamCompacting(
   ) {
     return stepMessages;
   }
-  const estimatedInputTokens = estimateInputTokens(
-    stepMessages,
-    state.p.systemPrompt,
-    state.p.tools,
-  );
+  const estimatedInputTokens = await estimateRequestInputTokens({
+    messages: stepMessages,
+    systemPrompt: state.p.systemPrompt,
+    tools: state.p.tools,
+    route: state.p.modelConfig,
+  });
   // Prefer real API-reported input tokens, EXCEPT:
   // - lastStepInputTokens === 1 is the post-compaction sentinel (below) that
   //   suppresses immediate re-compacting until the next provider report.
@@ -549,6 +550,8 @@ async function performMidStreamCompacting(
       systemPrompt,
       tools,
       modelConfig.id,
+      undefined,
+      modelConfig,
     );
   }
 

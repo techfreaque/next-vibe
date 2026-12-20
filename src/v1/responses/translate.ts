@@ -35,7 +35,6 @@ import {
   decodeReasoningReplay,
   encodeReasoningReplay,
 } from "../shared/reasoning-replay";
-import { estimateTokens } from "../shared/tokens";
 import type {
   ResponsesInputItem,
   ResponsesReasoningItem,
@@ -147,22 +146,6 @@ function outputPieces(
   return pieces;
 }
 
-function piecesChars(pieces: Array<{ text: string } | { imageUrl: string }>): {
-  chars: number;
-  images: number;
-} {
-  let chars = 0;
-  let images = 0;
-  for (const piece of pieces) {
-    if ("text" in piece) {
-      chars += piece.text.length;
-    } else {
-      images += 1;
-    }
-  }
-  return { chars, images };
-}
-
 function isReasoningItem(
   item: ResponsesInputItem,
 ): item is ResponsesReasoningItem {
@@ -170,7 +153,7 @@ function isReasoningItem(
 }
 
 export type ConvertedInput =
-  | { ok: true; messages: ModelMessage[]; estimatedInputTokens: number }
+  | { ok: true; messages: ModelMessage[] }
   | { ok: false; param: string };
 
 /** instructions + input items -> model messages (stateless, full history). */
@@ -178,18 +161,14 @@ export function convertResponsesInput(
   data: Pick<V1ResponsesPostRequestOutput, "input" | "instructions" | "text">,
 ): ConvertedInput {
   const out: ModelMessage[] = [];
-  let chars = 0;
-  let images = 0;
   const toolNames = new Map<string, string>();
 
   if (data.instructions) {
-    chars += data.instructions.length;
     pushSystemText(out, data.instructions);
   }
   const format = data.text?.format;
   if (format?.type === "json_schema" && format.schema) {
     const schemaText = `Answer with a single JSON value only (no prose, no code fence) that matches this JSON Schema${format.name ? ` "${format.name}"` : ""}:\n${JSON.stringify(format.schema)}`;
-    chars += schemaText.length;
     pushSystemText(out, schemaText);
   } else if (format?.type === "json_object") {
     pushSystemText(out, "Answer with a single JSON object only.");
@@ -208,7 +187,6 @@ export function convertResponsesInput(
           : item.content;
       if (item.role === "system" || item.role === "developer") {
         const text = parts.map((p) => ("text" in p ? p.text : "")).join("\n");
-        chars += text.length;
         pushSystemText(out, text);
         continue;
       }
@@ -217,7 +195,6 @@ export function convertResponsesInput(
           const text =
             "text" in part ? part.text : "refusal" in part ? part.refusal : "";
           if (text) {
-            chars += text.length;
             pushAssistantPart(out, { type: "text", text });
           }
         }
@@ -226,14 +203,12 @@ export function convertResponsesInput(
       const userParts: UserPart[] = [];
       for (const part of parts) {
         if ("text" in part) {
-          chars += part.text.length;
           userParts.push({ type: "text", text: part.text });
         } else if ("image_url" in part && part.image_url) {
           const image = imagePartFromUrl(part.image_url);
           if (!image) {
             return { ok: false, param: `input[${index}].content` };
           }
-          images += 1;
           userParts.push(image);
         }
       }
@@ -243,7 +218,6 @@ export function convertResponsesInput(
 
     if (item.type === "function_call" && "arguments" in item) {
       toolNames.set(item.call_id, item.name);
-      chars += item.name.length + item.arguments.length;
       pushAssistantPart(out, {
         type: "tool-call",
         toolCallId: item.call_id,
@@ -252,7 +226,6 @@ export function convertResponsesInput(
       });
     } else if (item.type === "custom_tool_call" && "input" in item) {
       toolNames.set(item.call_id, item.name);
-      chars += item.name.length + item.input.length;
       pushAssistantPart(out, {
         type: "tool-call",
         toolCallId: item.call_id,
@@ -272,7 +245,6 @@ export function convertResponsesInput(
       if (item.action.timeout_ms) {
         input["timeout_ms"] = item.action.timeout_ms;
       }
-      chars += JSON.stringify(input).length;
       pushAssistantPart(out, {
         type: "tool-call",
         toolCallId: callId,
@@ -295,9 +267,6 @@ export function convertResponsesInput(
         return { ok: false, param: `input[${index}].call_id` };
       }
       const pieces = outputPieces(item.output);
-      const counted = piecesChars(pieces);
-      chars += counted.chars;
-      images += counted.images;
       pushToolResult(out, {
         type: "tool-result",
         toolCallId: callId,
@@ -313,7 +282,6 @@ export function convertResponsesInput(
           .filter(Boolean)
           .join("\n\n");
       if (text || decoded?.replay) {
-        chars += text.length;
         pushAssistantPart(out, reasoningPart(text, decoded?.replay));
       }
     }
@@ -324,7 +292,6 @@ export function convertResponsesInput(
   return {
     ok: true,
     messages: orderToolResults(out),
-    estimatedInputTokens: estimateTokens(chars, images),
   };
 }
 

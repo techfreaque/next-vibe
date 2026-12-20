@@ -119,8 +119,6 @@ import {
 } from "./context/context-refusal";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
-  estimateLatestUserMessageTokens,
-  estimatePromptOverheadTokens,
   minimumOutputTokens,
   planContextTruncation,
   promptFitsContextWindow,
@@ -142,6 +140,7 @@ import {
   formatNoEligibleNativeModelMessage,
   resolveAutoNativeModelDetailed,
 } from "./core/native-auto-model";
+import { estimateRequestInputTokens } from "./core/request-input";
 import { releaseOwnedRun } from "./core/run-heartbeat";
 import {
   clearStreamingState,
@@ -2262,18 +2261,26 @@ export class AiStreamRepository {
           // The model's tokenizer family scales the estimate
           // (core/token-calibration.ts, measured per family).
           const tokenCalibration = tokenCalibrationForModel(modelConfig.id);
-          const latestUserTokens = estimateLatestUserMessageTokens(
-            messages,
-            tokenCalibration,
+          const latestUser = messages.findLast(
+            (message) => message.role === "user",
           );
-          const promptOverheadTokens = estimatePromptOverheadTokens(
+          const reservedOutputTokens = minimumOutputTokens(
+            modelConfig.maxOutputTokens,
+          );
+          const latestUserTokens = await estimateRequestInputTokens({
+            messages: latestUser ? [latestUser] : [],
+            route: modelConfig,
+          });
+          const promptOverheadTokens = await estimateRequestInputTokens({
+            messages: messages.filter((message) => message.role === "system"),
             systemPrompt,
             tools,
-            tokenCalibration,
-          );
+            route: modelConfig,
+          });
           const latestUserFarOverBudget = !promptFitsContextWindow(
             latestUserTokens + promptOverheadTokens,
             compactingCheck.modelContextWindow,
+            reservedOutputTokens,
           );
           const currentUserCannotFit =
             compactingCheck.currentUserMessage?.role === ChatMessageRole.USER &&
@@ -2665,12 +2672,14 @@ export class AiStreamRepository {
           // still over the model's context window (e.g. compacting wasn't enough,
           // or a single message is enormous).
           const messagesBeforeTruncation = messages.length;
-          const truncation = planContextTruncation(
+          const truncation = await planContextTruncation(
             messages,
             compactingCheck.modelContextWindow,
             systemPrompt,
             tools,
             data.model,
+            reservedOutputTokens,
+            modelConfig,
           );
           const truncated = truncation.messages;
           if (truncated.length !== messages.length) {
@@ -2686,22 +2695,22 @@ export class AiStreamRepository {
           // 2026-12-08 01:10: 61,441 Spanish prompt tokens + 4,096 output on
           // a 65,536 window). Refuse before any model call, nothing is
           // charged. The estimate is script-aware and errs on the high side.
-          const contextEstimate =
-            estimateModelMessageTokens(messages, tokenCalibration) +
-            promptOverheadTokens;
-          // Stored on the turn (message + ledger row) next to the provider's
-          // own prompt count, so the family factors can be re-derived.
+          const contextEstimate = await estimateRequestInputTokens({
+            messages,
+            systemPrompt,
+            tools,
+            route: modelConfig,
+          });
+          // Record the estimate with and without route calibration for comparison
+          // with the provider's reported prompt tokens.
           timing.recordPromptEstimate({
             tokens: contextEstimate,
-            uncalibratedTokens:
-              estimateModelMessageTokens(messages) +
-              estimatePromptOverheadTokens(systemPrompt, tools),
+            uncalibratedTokens: await estimateRequestInputTokens({
+              messages,
+              systemPrompt,
+              tools,
+            }),
           });
-          // The output this route is always given room for (the step
-          // budget's floor, core/output-token-limit.ts).
-          const reservedOutputTokens = minimumOutputTokens(
-            modelConfig.maxOutputTokens,
-          );
           const refuseForContext =
             Boolean(threadResultThreadId) &&
             !promptFitsContextWindow(

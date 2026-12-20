@@ -168,7 +168,6 @@ describe("convertResponsesInput", () => {
       content: [{ type: "text", text: "Done." }],
     });
     expect(converted.messages).toHaveLength(6);
-    expect(converted.estimatedInputTokens).toBeGreaterThan(0);
   });
 
   it("mid-conversation developer messages become user turns", () => {

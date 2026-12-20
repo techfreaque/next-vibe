@@ -39,7 +39,6 @@ import {
   decodeReasoningReplay,
   encodeReasoningReplay,
 } from "../shared/reasoning-replay";
-import { estimateTokens } from "../shared/tokens";
 import type {
   AnthropicContentBlock,
   AnthropicMessage,
@@ -125,15 +124,14 @@ export function convertAnthropicToolChoice(
 function appendSystem(
   out: ModelMessage[],
   system: AnthropicSystem | null | undefined,
-): number {
+): void {
   if (!system) {
-    return 0;
+    return;
   }
   if (typeof system === "string") {
     pushSystemText(out, system);
-    return system.length;
+    return;
   }
-  let chars = 0;
   let texts: string[] = [];
   for (const block of system) {
     if ("text" in block && block.text) {
@@ -141,14 +139,12 @@ function appendSystem(
       if (block.cache_control) {
         const text = texts.join("\n\n");
         pushSystemText(out, text, block.cache_control);
-        chars += text.length;
         texts = [];
       }
     }
   }
   const tail = texts.join("\n\n");
   pushSystemText(out, tail);
-  return chars + tail.length;
 }
 
 function imageUrlOf(block: AnthropicContentBlock): string | undefined {
@@ -180,19 +176,17 @@ function replayFromSignature(
 }
 
 export type ConvertedMessages =
-  | { ok: true; messages: ModelMessage[]; estimatedInputTokens: number }
+  | { ok: true; messages: ModelMessage[] }
   | { ok: false; param: string };
 
-/** system + messages (+ tool definitions for the estimate) -> model messages. */
+/** system + messages -> model messages. */
 export function convertAnthropicMessages(
   data: AnthropicRequestParts,
 ): ConvertedMessages {
   const out: ModelMessage[] = [];
   const toolNames = new Map<string, string>();
-  let chars = JSON.stringify(data.tools ?? []).length;
-  let images = 0;
 
-  chars += appendSystem(out, data.system);
+  appendSystem(out, data.system);
 
   for (const [index, message] of data.messages.entries()) {
     const blocks: AnthropicContentBlock[] =
@@ -201,7 +195,7 @@ export function convertAnthropicMessages(
         : message.content;
 
     if (message.role === "system") {
-      chars += appendSystem(out, blocks);
+      appendSystem(out, blocks);
       continue;
     }
 
@@ -209,12 +203,10 @@ export function convertAnthropicMessages(
       for (const block of blocks) {
         let part: AssistantPart | undefined;
         if (block.type === "text" && "text" in block) {
-          chars += block.text.length;
           part = block.text ? { type: "text", text: block.text } : undefined;
         } else if (block.type === "tool_use" && "input" in block) {
           const id = safeToolCallId(block.id);
           toolNames.set(id, block.name);
-          chars += block.name.length + JSON.stringify(block.input).length;
           part = {
             type: "tool-call",
             toolCallId: id,
@@ -227,7 +219,6 @@ export function convertAnthropicMessages(
             block.thinking ||
             decodeReasoningReplay(block.signature)?.text ||
             "";
-          chars += text.length;
           part = reasoningPart(text, replayFromSignature(block.signature));
         } else if (block.type === "redacted_thinking" && "data" in block) {
           part = reasoningPart("", { anthropic: { redactedData: block.data } });
@@ -263,14 +254,10 @@ export function convertAnthropicMessages(
           } else {
             const url = imageUrlOf(inner);
             if (url) {
-              images += 1;
               pieces.push({ imageUrl: url });
             }
           }
         }
-      }
-      for (const piece of pieces) {
-        chars += "text" in piece ? piece.text.length : 0;
       }
       pushToolResult(out, {
         type: "tool-result",
@@ -284,7 +271,6 @@ export function convertAnthropicMessages(
     const userParts: UserPart[] = [];
     for (const block of blocks) {
       if (block.type === "text" && "text" in block) {
-        chars += block.text.length;
         if (block.text) {
           userParts.push({
             type: "text",
@@ -298,7 +284,6 @@ export function convertAnthropicMessages(
         if (!image) {
           return { ok: false, param: `messages[${index}].content` };
         }
-        images += 1;
         userParts.push({
           ...image,
           ...cacheOptions(
@@ -308,7 +293,6 @@ export function convertAnthropicMessages(
       } else if (block.type === "document" && "source" in block) {
         const source = block.source;
         if ("data" in source && "media_type" in source) {
-          images += 1;
           userParts.push({
             ...cacheOptions(block.cache_control),
             type: "file",
@@ -317,7 +301,6 @@ export function convertAnthropicMessages(
             ...(block.title ? { filename: block.title } : {}),
           });
         } else if ("data" in source) {
-          chars += source.data.length;
           userParts.push({
             ...cacheOptions(block.cache_control),
             type: "text",
@@ -345,7 +328,6 @@ export function convertAnthropicMessages(
   return {
     ok: true,
     messages: orderToolResults(out),
-    estimatedInputTokens: estimateTokens(chars, images),
   };
 }
 

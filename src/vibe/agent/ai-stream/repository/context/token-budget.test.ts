@@ -1,14 +1,12 @@
-import type { ModelMessage } from "ai";
+import { jsonSchema, type ModelMessage, tool } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import { estimateRequestInputTokens } from "../core/request-input";
 import {
   decidePreStreamCompacting,
-  estimateLatestUserMessageTokens,
-  estimatePromptOverheadTokens,
   planContextTruncation,
   promptFitsContextWindow,
   RESERVED_OUTPUT_TOKENS,
@@ -20,23 +18,24 @@ function text(role: "user" | "assistant", chars: number): ModelMessage {
 }
 
 describe("truncateToContextWindow", () => {
-  it("measures the current user input separately from history for the pre-compaction gate", () => {
-    const user: ModelMessage = {
-      role: "user",
-      content: [
-        { type: "text", text: "Read this file." },
-        { type: "text", text: "x".repeat(3_594_000) },
-      ],
-    };
-    expect(estimateLatestUserMessageTokens([
-      text("user", 50_000),
-      user,
-      { role: "system", content: "Remember the user's preference." },
-    ])).toBe(898_504);
-    expect(estimateLatestUserMessageTokens([text("assistant", 50_000)])).toBe(0);
+  it("drops older history to make room for an asynchronously serialized tool schema", async () => {
+    const latest = text("user", 500);
+    const plan = await planContextTruncation(
+      [text("user", 4_000), latest],
+      6_000,
+      "Follow the schema.",
+      {
+        report: tool({ inputSchema: jsonSchema(async () => ({
+          type: "string", description: "word ".repeat(450),
+        })) }),
+      },
+      "fixture",
+    );
+    expect(plan.messages).toEqual([latest]);
+    expect(plan.report?.stillOverLimit).toBe(false);
   });
 
-  it("counts a fitting truncation as an info outcome, not a warning", () => {
+  it("counts a fitting truncation as an info outcome, not a warning", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn");
     const info = spyOn(logger, "info");
@@ -45,7 +44,7 @@ describe("truncateToContextWindow", () => {
       text("assistant", 35_000),
       text("user", 3_500),
     ];
-    const result = truncateToContextWindow(
+    const result = await truncateToContextWindow(
       messages,
       12_000,
       logger,
@@ -65,7 +64,7 @@ describe("truncateToContextWindow", () => {
     });
   });
 
-  it("names the over-budget outcome when the protected message alone is too big", () => {
+  it("names the over-budget outcome when the protected message alone is too big", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn");
     const userMessage: ModelMessage = {
@@ -75,7 +74,7 @@ describe("truncateToContextWindow", () => {
         { type: "text", text: "x".repeat(350_000) },
       ],
     };
-    const result = truncateToContextWindow(
+    const result = await truncateToContextWindow(
       [userMessage],
       32_768,
       logger,
@@ -101,7 +100,7 @@ describe("truncateToContextWindow", () => {
 });
 
 describe("planContextTruncation", () => {
-  it("returns the overflow report for the refusal row instead of logging it", () => {
+  it("returns the overflow report for the refusal row instead of logging it", async () => {
     // Prod 2026-12-15 02:37: one plain-text paste of 229,374 chars, only
     // system messages and that user turn left, nothing droppable.
     const messages: ModelMessage[] = [
@@ -110,7 +109,7 @@ describe("planContextTruncation", () => {
       { role: "system", content: "Date." },
       text("user", 229_374),
     ];
-    const plan = planContextTruncation(
+    const plan = await planContextTruncation(
       messages,
       65_536,
       "s".repeat(15_084),
@@ -132,9 +131,9 @@ describe("planContextTruncation", () => {
     });
   });
 
-  it("reports nothing when the prompt already fits", () => {
+  it("reports nothing when the prompt already fits", async () => {
     const messages = [text("user", 4_000)];
-    const plan = planContextTruncation(messages, 65_536, "", undefined, "m");
+    const plan = await planContextTruncation(messages, 65_536, "", undefined, "m");
     expect(plan.messages).toBe(messages);
     expect(plan.report).toBeNull();
   });
@@ -146,22 +145,20 @@ describe("promptFitsContextWindow", () => {
   const english =
     "The quick brown fox jumps over the lazy dog while the farmer watches. ";
 
-  it("refuses the prod 12-08 UncensoredLM prompt the provider rejected by one token", () => {
+  it("refuses the prod 12-08 UncensoredLM prompt the provider rejected by one token", async () => {
     // Parasail: 61,441 prompt tokens + 4,096 requested output = 65,537 on a
     // 65,536 window (151,688 chars of Spanish, 9,466-char system message,
     // 16,393-char system prompt, one tool).
     const user = spanish
       .repeat(Math.ceil(151_688 / spanish.length))
       .slice(0, 151_688);
-    const promptTokens =
-      estimateModelMessageTokens([
+    const promptTokens = await estimateRequestInputTokens({
+      messages: [
         { role: "system", content: english.repeat(140).slice(0, 9_466) },
         { role: "user", content: [{ type: "text", text: user }] },
-      ]) +
-      estimatePromptOverheadTokens(
-        english.repeat(240).slice(0, 16_393),
-        undefined,
-      );
+      ],
+      systemPrompt: english.repeat(240).slice(0, 16_393),
+    });
     expect(promptTokens).toBeGreaterThanOrEqual(61_441);
     expect(promptTokens).toBeLessThan(65_536);
     expect(promptFitsContextWindow(promptTokens, 65_536)).toBe(false);
@@ -173,11 +170,11 @@ describe("promptFitsContextWindow", () => {
     expect(promptFitsContextWindow(65_536 - 4095, 65_536)).toBe(false);
   });
 
-  it("lets an English prompt well inside the window through", () => {
-    const promptTokens =
-      estimateModelMessageTokens([
-        { role: "user", content: english.repeat(2_000) },
-      ]) + estimatePromptOverheadTokens(english.repeat(200), undefined);
+  it("lets an English prompt well inside the window through", async () => {
+    const promptTokens = await estimateRequestInputTokens({
+      messages: [{ role: "user", content: english.repeat(2_000) }],
+      systemPrompt: english.repeat(200),
+    });
     expect(promptFitsContextWindow(promptTokens, 65_536)).toBe(true);
   });
 });

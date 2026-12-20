@@ -18,7 +18,7 @@ import { ApiProvider } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -256,7 +256,6 @@ it("rejects image input for a text-only route before consent and billing", async
     },
     model: textOnly,
     messages: [{ role: "user", content: [{ type: "image", image: "YQ==" }] }],
-    estimatedInputTokens: 85,
     tools: [],
     toolChoice: undefined,
     temperature: undefined,
@@ -296,6 +295,44 @@ it("rejects image input for a text-only route before consent and billing", async
       error: { status: 403 },
     });
     expect(gate).toHaveBeenCalledTimes(1);
+  } finally {
+    gate.mockRestore();
+  }
+});
+
+it("refuses an oversized serialized tool schema before API credit preflight", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) => route.apiProvider === ApiProvider.NANO_GPT && route.supportsTools,
+  );
+  if (!model) {
+    expect.unreachable("missing tool-compatible route fixture");
+  }
+  const gate = spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    const result = await prepareV1Call({
+      payer: {
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        isPublic: false,
+        roles: [UserRole.CUSTOMER],
+      },
+      model: { ...model, contextWindow: 8_192 },
+      messages: [{ role: "system", content: "Use the supplied tool." }, { role: "user", content: "Hello." }],
+      tools: [{ name: "report", description: "Report", parameters: { type: "string", description: "argument ".repeat(4_000) } }],
+      toolChoice: undefined,
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 32,
+      stopSequences: undefined,
+      request: undefined,
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      t,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      logTag: "v1/fixture",
+    });
+    expect(result).toMatchObject({ ok: false, error: { status: 400, code: "context_length_exceeded" } });
   } finally {
     gate.mockRestore();
   }

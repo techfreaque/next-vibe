@@ -25,13 +25,15 @@ import {
   getModelCompactTriggerCap,
 } from "../core/constants";
 import {
+  estimateRequestInputTokens,
+  estimateRequestMessageTokens,
+  estimateRequestToolTokens,
+  type RequestInputRoute,
+} from "../core/request-input";
+import {
   type TokenCalibration,
   tokenCalibrationForCreator,
 } from "../core/token-calibration";
-import {
-  estimateModelMessageTokens,
-  estimateSystemPromptTokens,
-} from "../core/token-estimator";
 import { toAiSdkMessages } from "./convert";
 import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
 
@@ -135,14 +137,6 @@ export function tokenCalibrationForModel(model: string): TokenCalibration {
   return tokenCalibrationForCreator(creatorByModelId.get(model));
 }
 
-export function estimateLatestUserMessageTokens(
-  messages: ModelMessage[],
-  calibration?: TokenCalibration,
-): number {
-  const latestUser = messages.findLast((message) => message.role === "user");
-  return latestUser ? estimateModelMessageTokens([latestUser], calibration) : 0;
-}
-
 /**
  * Output tokens reserved on every call. Providers count the requested output
  * against the window: Parasail rejected 61,441 prompt tokens on a 65,536
@@ -162,16 +156,6 @@ export function minimumOutputTokens(routeLimit: number | undefined): number {
   return routeLimit !== undefined && routeLimit > 0
     ? Math.min(routeLimit, RESERVED_OUTPUT_TOKENS)
     : RESERVED_OUTPUT_TOKENS;
-}
-
-/** Estimated tokens for the system prompt plus the tool schemas. */
-export function estimatePromptOverheadTokens(
-  systemPrompt: string,
-  tools: Parameters<typeof streamText>[0]["tools"],
-  calibration?: TokenCalibration,
-): number {
-  const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
-  return estimateSystemPromptTokens(systemPrompt, calibration) + toolsTokens;
 }
 
 /**
@@ -207,7 +191,7 @@ export function promptFitsContextWindow(
  * This is a last-resort safety net - compacting should have prevented
  * overflow, but a single enormous conversation turn can still exceed limits.
  */
-export function truncateToContextWindow(
+export async function truncateToContextWindow(
   messages: ModelMessage[],
   modelContextWindow: number,
   logger: EndpointLogger,
@@ -217,14 +201,16 @@ export function truncateToContextWindow(
   model: string,
   /** Tokens to reserve for model output (the providers' default request). */
   reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
-): ModelMessage[] {
-  const result = planContextTruncation(
+  route?: RequestInputRoute,
+): Promise<ModelMessage[]> {
+  const result = await planContextTruncation(
     messages,
     modelContextWindow,
     systemPrompt,
     tools,
     model,
     reservedOutputTokens,
+    route,
   );
   if (result.report) {
     if (result.report.stillOverLimit) {
@@ -249,23 +235,30 @@ export interface ContextTruncationReport {
  * overflow inside its own refusal row (one row per refused turn, not a
  * truncation warn plus a refusal warn for the same event).
  */
-export function planContextTruncation(
+export async function planContextTruncation(
   messages: ModelMessage[],
   modelContextWindow: number,
   systemPrompt: string,
   tools: Parameters<typeof streamText>[0]["tools"],
   model: string,
   reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
-): { messages: ModelMessage[]; report: ContextTruncationReport | null } {
-  const calibration = tokenCalibrationForModel(model);
-  const systemTokens = estimateSystemPromptTokens(systemPrompt, calibration);
-  const toolsTokens =
-    estimatePromptOverheadTokens(systemPrompt, tools, calibration) -
-    systemTokens;
+  route?: RequestInputRoute,
+): Promise<{
+  messages: ModelMessage[];
+  report: ContextTruncationReport | null;
+}> {
+  const systemTokens = estimateRequestMessageTokens(
+    systemPrompt ? [{ role: "system", content: systemPrompt }] : [],
+    route,
+  );
+  const toolsTokens = await estimateRequestToolTokens(tools);
   const overhead = systemTokens + toolsTokens + reservedOutputTokens;
   const limit = Math.max(modelContextWindow - overhead, 0);
 
-  const currentTokens = estimateModelMessageTokens(messages, calibration);
+  const messageTokens = messages.map((message) =>
+    estimateRequestMessageTokens([message], route),
+  );
+  const currentTokens = messageTokens.reduce((sum, tokens) => sum + tokens, 0);
   if (currentTokens <= limit) {
     return { messages, report: null };
   }
@@ -279,7 +272,7 @@ export function planContextTruncation(
     if (!msg) {
       continue;
     }
-    const msgTokens = estimateModelMessageTokens([msg], calibration);
+    const msgTokens = messageTokens[i] ?? 0;
     if (msgTokens > largestTokens) {
       largestTokens = msgTokens;
       largestIndex = i;
@@ -319,7 +312,7 @@ export function planContextTruncation(
     if (!msg) {
       continue;
     }
-    const msgTokens = estimateModelMessageTokens([msg], calibration);
+    const msgTokens = messageTokens[idx] ?? 0;
     dropped.add(idx);
     tokens -= msgTokens;
   }
@@ -374,9 +367,8 @@ export function planContextTruncation(
       remainingCount: truncated.length,
       estimatedTokensAfter: tokens,
       // Only system messages + the last user message left (they are never
-      // dropped) and the estimate still exceeds the limit. The stream's
-      // pre-call check refuses such a turn (promptFitsContextWindow); the
-      // mid-stream path still sends it and the provider decides.
+      // dropped) and the estimate still exceeds the limit. Predispatch
+      // admission checks it again after message preparation.
       protectedCount: systemIndices.size,
       stillOverLimit,
       refusalDetail: {
@@ -562,18 +554,16 @@ export async function shouldTriggerCompacting(
     toModelMessages(summarizableMessages),
     toModelMessages(currentUserMessage ? [currentUserMessage] : []),
   ]);
-  const calibration = tokenCalibrationForCreator(modelConfig.provider);
-  const systemTokens = estimateSystemPromptTokens(systemPrompt, calibration);
-  const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
-  const summarizableTokens = estimateModelMessageTokens(
+  const summarizableTokens = estimateRequestMessageTokens(
     summarizableSdkMessages,
-    calibration,
+    modelConfig,
   );
-  const totalTokens =
-    systemTokens +
-    toolsTokens +
-    summarizableTokens +
-    estimateModelMessageTokens(currentUserSdkMessages, calibration);
+  const totalTokens = await estimateRequestInputTokens({
+    messages: [...summarizableSdkMessages, ...currentUserSdkMessages],
+    systemPrompt,
+    tools,
+    route: modelConfig,
+  });
 
   // Calculate dynamic trigger based on model's context window and route speed cap
   const modelContextLimit = getModelCompactTriggerCap(modelConfig);

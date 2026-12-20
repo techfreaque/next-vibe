@@ -6,6 +6,7 @@
 import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
+import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -33,7 +34,7 @@ const estimate = (
   output: Extract<ModelMessage, { role: "tool" }>["content"][number] & {
     type: "tool-result";
   },
-): number =>
+): Promise<number> =>
   estimatePreflightInputTokens({
     messages: [{ role: "tool", content: [output] }],
     systemPrompt: "",
@@ -63,14 +64,11 @@ describe("worst-case input price", () => {
     // $4.50 x the OpenRouter funding factor x the OpenRouter markup. Derived
     // from the price constants so a markup or funding change keeps this
     // test true (it went stale when OpenRouter got its own markup, 2352ee743a).
-    const expected =
-      Math.ceil(
-        (4.5 / CREDIT_VALUE_USD) *
-          getProviderFundingFactor(ApiProvider.OPENROUTER) *
-          getProviderMarkupFactor(ApiProvider.OPENROUTER) *
-          10 -
-          1e-9,
-      ) / 10;
+    const expected = toLedgerCredits(
+      (4.5 / CREDIT_VALUE_USD) *
+        getProviderFundingFactor(ApiProvider.OPENROUTER) *
+        getProviderMarkupFactor(ApiProvider.OPENROUTER),
+    );
     expect(kimi.apiProvider).toBe(ApiProvider.OPENROUTER);
     expect(worstCaseInputCredits(kimi, 1_000_000)).toBe(expected);
     expect(worstCaseInputCredits(kimi, 0)).toBe(0);
@@ -78,24 +76,24 @@ describe("worst-case input price", () => {
 });
 
 describe("prompt token estimate", () => {
-  it("counts system prompt, tools and every message", () => {
-    const tokens = estimatePreflightInputTokens({
+  it("counts system prompt, tools and every message", async () => {
+    const tokens = await estimatePreflightInputTokens({
       messages: [userMessage(1000), userMessage(2000)],
       systemPrompt: "s".repeat(3500),
       tools: undefined,
       compactTrigger: NO_COMPACT,
     });
-    expect(tokens).toBe(1000 + 1000 + 2000);
+    expect(tokens).toBe(1000 + 1000 + 2000 + 12);
   });
 
-  it("prices a structured tool image as vision input and inline JSON as text", () => {
+  it("prices a structured tool image as vision input and inline JSON as text", async () => {
     const data = "A".repeat(1_540_000);
     const call = {
       type: "tool-result",
       toolCallId: "image",
       toolName: "generate_image",
     } as const;
-    const vision = estimate({
+    const vision = await estimate({
       ...call,
       output: {
         type: "content",
@@ -108,24 +106,34 @@ describe("prompt token estimate", () => {
     expect(vision).toBeGreaterThan(400);
     expect(vision).toBeLessThan(500);
     expect(
-      estimate({ ...call, output: { type: "json", value: { data } } }),
+      await estimate({ ...call, output: { type: "json", value: { data } } }),
     ).toBeGreaterThan(600_000);
   });
 
-  it("history past the compact trigger is summarised; the newest message counts in full", () => {
-    const tokens = estimatePreflightInputTokens({
+  it("history past the compact trigger is summarised; the newest message counts in full", async () => {
+    const tokens = await estimatePreflightInputTokens({
       messages: [userMessage(50_000), userMessage(50_000), userMessage(10_000)],
       systemPrompt: "",
       tools: undefined,
       compactTrigger: 32_000,
     });
-    expect(tokens).toBe(32_000 + 10_000);
+    expect(tokens).toBe(32_000 + 10_004);
   });
 });
 
+it("keeps the newest user message in the estimate when a system note follows it", async () => {
+  const tokens = await estimatePreflightInputTokens({
+    messages: [userMessage(30_000), { role: "system", content: "Keep the source references." }],
+    systemPrompt: "",
+    tools: undefined,
+    compactTrigger: 1_000,
+  });
+  expect(tokens).toBeGreaterThan(30_000);
+});
+
 describe("checkInputCost", () => {
-  it("refuses a 20-credit guest whose ~300k-token prompt requires more than the wallet balance of input", () => {
-    const result = checkInputCost({
+  it("refuses a 20-credit guest whose ~300k-token prompt requires more than the wallet balance of input", async () => {
+    const result = await checkInputCost({
       model: kimi,
       modelCost: 2.5,
       balance: 20,
@@ -135,13 +143,13 @@ describe("checkInputCost", () => {
       compactTrigger: 32_000,
     });
     expect(result.allowed).toBe(false);
-    expect(result.inputTokens).toBe(300_000);
-    expect(result.inputCredits).toBe(worstCaseInputCredits(kimi, 300_000));
+    expect(result.inputTokens).toBe(300_004);
+    expect(result.inputCredits).toBe(worstCaseInputCredits(kimi, 300_004));
     expect(result.inputCredits).toBeGreaterThan(20);
   });
 
-  it("lets a normal prompt through on the same wallet", () => {
-    const result = checkInputCost({
+  it("lets a normal prompt through on the same wallet", async () => {
+    const result = await checkInputCost({
       model: kimi,
       modelCost: 2.5,
       balance: 20,
@@ -154,9 +162,9 @@ describe("checkInputCost", () => {
     expect(result.inputCredits).toBeLessThan(20);
   });
 
-  it("refuses when input alone exceeds the balance, even by a little", () => {
+  it("refuses when input alone exceeds the balance, even by a little", async () => {
     // 10k tokens at $4.50/M = $0.045 before funding and markup
-    const needed = worstCaseInputCredits(kimi, 10_000);
+    const needed = worstCaseInputCredits(kimi, 10_004);
     const base = {
       model: kimi,
       modelCost: 2.5,
@@ -165,14 +173,14 @@ describe("checkInputCost", () => {
       tools: undefined,
       compactTrigger: NO_COMPACT,
     };
-    expect(checkInputCost({ ...base, balance: needed - 0.1 }).allowed).toBe(
+    expect((await checkInputCost({ ...base, balance: needed - 10 ** -CREDIT_DECIMAL_PLACES })).allowed).toBe(
       false,
     );
-    expect(checkInputCost({ ...base, balance: needed }).allowed).toBe(true);
+    expect((await checkInputCost({ ...base, balance: needed })).allowed).toBe(true);
   });
 
-  it("free models (flat cost 0) always pass", () => {
-    const result = checkInputCost({
+  it("free models (flat cost 0) always pass", async () => {
+    const result = await checkInputCost({
       model: kimi,
       modelCost: 0,
       balance: 0,

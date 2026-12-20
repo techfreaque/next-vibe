@@ -21,11 +21,7 @@ import {
   runV1GenerateForAccount,
   runV1StreamForAccount,
 } from "../shared/account-execution";
-import {
-  CHARS_PER_TOKEN,
-  prepareV1Call,
-  resolveV1Model,
-} from "../shared/execution";
+import { prepareV1Call, resolveV1Model } from "../shared/execution";
 import { acquireV1StreamSlot, gateApiKeyRequest } from "../shared/gate";
 import { aiSdkRunner, type InferenceRunner } from "../shared/inference";
 import { openAiError, openAiErrorResponse, openAiJson } from "../shared/openai";
@@ -114,9 +110,6 @@ export class V1ResponsesRepository {
       payer,
       model: resolved.model,
       messages: converted.messages,
-      estimatedInputTokens:
-        converted.estimatedInputTokens +
-        Math.ceil(JSON.stringify(toolSet.tools).length / CHARS_PER_TOKEN),
       tools: toolSet.tools,
       toolChoice: convertResponsesToolChoice(data.tool_choice),
       temperature: data.temperature ?? undefined,

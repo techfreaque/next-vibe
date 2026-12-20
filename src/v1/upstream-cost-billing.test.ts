@@ -838,7 +838,6 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
         payer: payer.user,
         model: ou,
         messages: [{ role: "user", content: "hi" }],
-        estimatedInputTokens: 10,
         tools: [],
         toolChoice: undefined,
         temperature: undefined,

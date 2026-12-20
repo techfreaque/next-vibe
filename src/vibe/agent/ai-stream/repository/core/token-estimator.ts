@@ -374,8 +374,21 @@ export function estimateModelMessageTokens(
       }
       // Binary file parts (audio/video): count as fixed ~300 token overhead,
       // not the raw bytes (Uint8Array JSON.stringify produces massive output)
-      if (part.type === "file") {
-        fixedTokens += 300;
+      if (part.type === "file" || part.type === "reasoning-file") {
+        if (
+          part.type === "file" &&
+          typeof part.data === "object" &&
+          "type" in part.data &&
+          part.data.type === "text" &&
+          typeof part.data.text === "string"
+        ) {
+          texts.push(part.data.text);
+        } else {
+          fixedTokens +=
+            part.mediaType === "image" || part.mediaType.startsWith("image/")
+              ? 400
+              : 300;
+        }
         continue;
       }
       if (part.type === "text" || part.type === "reasoning") {
@@ -395,18 +408,18 @@ export function estimateModelMessageTokens(
         const output = part.output;
         if (output.type === "content") {
           for (const entry of output.value) {
-            const entryType: string = entry.type;
-            if (
-              entryType === "file" ||
-              entryType === "file-data" ||
-              entryType === "media" ||
-              entryType === "image-data"
-            ) {
-              fixedTokens += 400; // same as image overhead
-            } else if (entry.type === "text") {
+            if (entry.type === "text") {
               texts.push(entry.text);
+            } else if (entry.type === "file" && entry.data.type === "text") {
+              texts.push(entry.data.text);
+            } else if (
+              entry.type.startsWith("image-") ||
+              ("mediaType" in entry &&
+                entry.mediaType?.split("/")[0] === "image")
+            ) {
+              fixedTokens += 400;
             } else {
-              fixedTokens += 12.5; // small overhead for other parts
+              fixedTokens += 300;
             }
           }
           continue;
@@ -469,17 +482,17 @@ export function estimateInputTokens(
         ) {
           characters += part.toolName.length + part.toolCallId.length;
           for (const item of part.output.value) {
-            if (
-              item.type === "image-data" ||
-              (item.type === "file-data" &&
-                item.mediaType.startsWith("image/")) ||
-              (item.type === "file" &&
-                item.mediaType.startsWith("image/") &&
-                item.data.type === "data")
-            ) {
-              imageTokens += 400;
+            if (item.type === "text") {
+              proseCharacters += item.text.length;
+            } else if (item.type === "file" && item.data.type === "text") {
+              proseCharacters += item.data.text.length;
             } else {
-              characters += JSON.stringify(item).length;
+              imageTokens +=
+                item.type.startsWith("image-") ||
+                ("mediaType" in item &&
+                  item.mediaType?.split("/")[0] === "image")
+                  ? 400
+                  : 300;
             }
           }
         } else if (part.type === "text" || part.type === "reasoning") {

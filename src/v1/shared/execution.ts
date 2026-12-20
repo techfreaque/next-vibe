@@ -25,11 +25,16 @@ import {
   providerAccountHoldRetryAfterSeconds,
 } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
 import {
+  minimumOutputTokens,
+  promptFitsContextWindow,
+} from "next-vibe/agent/ai-stream/repository/context/token-budget";
+import {
   AbortReason,
   StreamAbortError,
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
 import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
+import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
 import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
@@ -42,6 +47,7 @@ import {
   readStepUpstreamCost,
   TokenAccumulator,
 } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { scopedTranslation as streamScopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ApiProvider,
@@ -102,6 +108,7 @@ import type {
   InferenceUsage,
   OpenAiFinishReason,
 } from "./inference";
+import { buildToolSet } from "./inference";
 import { type ModelResolveMode, resolveRequestedModel } from "./models";
 import { sseResponse } from "./openai";
 import { CHARS_PER_TOKEN } from "./tokens";
@@ -188,8 +195,6 @@ export interface V1CallInput {
   payer: JwtPrivatePayloadType;
   model: ChatModelOption;
   messages: ModelMessage[];
-  /** messages + tool definitions, estimated before the call */
-  estimatedInputTokens: number;
   tools: InferenceTool[];
   toolChoice: InferenceToolChoice | undefined;
   temperature: number | undefined;
@@ -391,14 +396,41 @@ export async function prepareV1Call(
   // a lower default of its own (16,384 cut GLM 5.3, 2026-12-08). There is no
   // API cap of our own below it: relaying instances and clients get the full
   // length the model writes.
-  const routeLimit = stepOutputTokenLimit(model, input.estimatedInputTokens);
+  const estimatedInputTokens = await estimateRequestInputTokens({
+    messages: input.messages,
+    tools: buildToolSet(tools),
+    route: model,
+  });
+  const routeLimit = stepOutputTokenLimit(model, estimatedInputTokens);
   const requestedMaxOutputTokens =
     input.maxOutputTokens === undefined
       ? undefined
       : minDefined(input.maxOutputTokens, routeLimit);
+  const reservedOutputTokens = minimumOutputTokens(
+    requestedMaxOutputTokens ?? model.maxOutputTokens,
+  );
+  if (
+    !promptFitsContextWindow(
+      estimatedInputTokens,
+      model.contextWindow,
+      reservedOutputTokens,
+    )
+  ) {
+    return {
+      ok: false,
+      error: v1Error(
+        400,
+        streamScopedTranslation
+          .scopedT(locale)
+          .t("errors.providerRequestTooLarge"),
+        "invalid_request_error",
+        "context_length_exceeded",
+      ),
+    };
+  }
   const estimatedCost = calculateCreditCost(
     model,
-    input.estimatedInputTokens,
+    estimatedInputTokens,
     requestedMaxOutputTokens ?? DEFAULT_ESTIMATED_OUTPUT_TOKENS,
   );
   const preflightResult = await preflight({
@@ -443,7 +475,7 @@ export async function prepareV1Call(
       : keyBound
         ? keyBudget
         : preflightResult.balance,
-    inputTokens: input.estimatedInputTokens,
+    inputTokens: estimatedInputTokens,
   });
   if (outputCap.kind === "unaffordable" && lockBound && !unlock.unlocked) {
     void reportLockedCapReached(payer, unlock, logger);
@@ -504,7 +536,7 @@ export async function prepareV1Call(
   const holdCost = requestHoldCredits({
     model,
     modelCost: estimatedCost,
-    inputTokens: input.estimatedInputTokens,
+    inputTokens: estimatedInputTokens,
     cap:
       maxOutputTokens === undefined
         ? { kind: "uncapped" }
@@ -555,7 +587,7 @@ export async function prepareV1Call(
             model,
             modelCost: estimatedCost,
             remainingCredits: granted,
-            inputTokens: input.estimatedInputTokens,
+            inputTokens: estimatedInputTokens,
           });
     if (!holdId || affordable.kind === "unaffordable") {
       if (holdId) {
@@ -625,7 +657,6 @@ export async function prepareV1Call(
     };
   };
   const requestStartedAt = Date.now();
-  const estimatedInputTokens = input.estimatedInputTokens;
   return {
     ok: true,
     call: {

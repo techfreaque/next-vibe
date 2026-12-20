@@ -260,7 +260,7 @@ export type JsonValue = z.infer<ReturnType<typeof z.json>>;
 const EMPTY_PARAMETERS: JSONSchema7 = { type: "object", properties: {} };
 
 /** Declared WITHOUT execute: the model's call ends the turn and goes back to the client. */
-function buildToolSet(tools: InferenceTool[]): ToolSet {
+export function buildToolSet(tools: InferenceTool[]): ToolSet {
   const set: ToolSet = {};
   for (const spec of tools) {
     set[spec.name] = tool({

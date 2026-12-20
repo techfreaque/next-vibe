@@ -107,6 +107,10 @@ import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
 import { rememberAnnouncedImageCap } from "../context/attachments";
+import {
+  minimumOutputTokens,
+  promptFitsContextWindow,
+} from "../context/token-budget";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   boundToolResultForModel,
@@ -743,7 +747,7 @@ export class StreamLoop implements StreamLoopState {
   }
 
   /** Estimated input of a step that sends `messages` (step-input-estimate.ts). */
-  private estimateStepInput(messages: ModelMessage[]): number {
+  private estimateStepInput(messages: ModelMessage[]): Promise<number> {
     const { modelConfig, systemPrompt, tools } = this.p;
     return estimateStepInputTokens(messages, systemPrompt, tools, modelConfig);
   }
@@ -767,16 +771,60 @@ export class StreamLoop implements StreamLoopState {
     return stepOutputTokenLimit(this.p.modelConfig, inputTokens);
   }
 
+  private async refuseOversizedStep(
+    inputTokens: number,
+  ): Promise<ErrorResponseType | undefined> {
+    const { ctx, logger, modelConfig, threadId, user, t } = this.p;
+    const reservedOutputTokens = minimumOutputTokens(
+      modelConfig.maxOutputTokens,
+    );
+    if (
+      promptFitsContextWindow(
+        inputTokens,
+        modelConfig.contextWindow,
+        reservedOutputTokens,
+      )
+    ) {
+      return undefined;
+    }
+    const error = fail({
+      message: t("errors.contextTooLong"),
+      errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+    });
+    logger.warn(
+      "[AI Stream] Prepared prompt exceeds the route context window",
+      {
+        threadId,
+        model: modelConfig.id,
+        apiProvider: modelConfig.apiProvider,
+        inputTokens,
+        contextWindow: modelConfig.contextWindow,
+        reservedOutputTokens,
+        providerRequestSent: false,
+      },
+    );
+    await ctx.dbWriter.emitErrorMessage({
+      threadId,
+      user,
+      content: error.message,
+      error,
+      errorType: StreamErrorType.STREAM_ERROR,
+      parentId: ctx.lastParentId,
+      sequenceId: ctx.lastSequenceId,
+    });
+    return error;
+  }
+
   /** Price a follow-up using the last reported prompt size to correct underestimates. */
-  private checkNextStepBudget(
+  private async checkNextStepBudget(
     messages: ModelMessage[],
     priorPromptEstimate: number,
     stepNumber: number,
     budgetModel: ChatModelOption,
-  ): { cap: OutputCap; inputTokens: number } {
+  ): Promise<{ cap: OutputCap; inputTokens: number }> {
     const { modelConfig, modelCost, ctx, logger } = this.p;
     const inputTokens =
-      this.estimateStepInput(messages) +
+      (await this.estimateStepInput(messages)) +
       Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
     const remainingCredits = this.remainingCredits();
     const cap = computeOutputCap({
@@ -821,7 +869,7 @@ export class StreamLoop implements StreamLoopState {
     }
     const stepNumber = steps.length;
     // The SDK uses the previous request plus the tool results after toModelOutput.
-    const priorPromptEstimate = this.estimateStepInput([
+    const priorPromptEstimate = await this.estimateStepInput([
       ...this.lastPromptMessages,
     ]);
     // A discovered tool the loop ran itself answers with its real outcome,
@@ -839,7 +887,7 @@ export class StreamLoop implements StreamLoopState {
           this.p.streamAbortController.signal,
         )
       : this.p.modelConfig;
-    const beforePrep = this.checkNextStepBudget(
+    const beforePrep = await this.checkNextStepBudget(
       nextMessages,
       priorPromptEstimate,
       stepNumber,
@@ -858,12 +906,17 @@ export class StreamLoop implements StreamLoopState {
       stepNumber,
     );
     const messages = prepared.messages ?? nextMessages;
-    const { cap, inputTokens } = this.checkNextStepBudget(
+    const { cap, inputTokens } = await this.checkNextStepBudget(
       messages,
       priorPromptEstimate,
       stepNumber,
       budgetModel,
     );
+    const contextRefusal = await this.refuseOversizedStep(inputTokens);
+    if (contextRefusal) {
+      this.inferenceRefusal = contextRefusal;
+      return null;
+    }
     if (cap.kind === "unaffordable") {
       return null;
     }
@@ -937,6 +990,7 @@ export class StreamLoop implements StreamLoopState {
     const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
+    this.p.ctx.estimatedInputTokens = inputTokens;
     return { ...prepared, messages, maxOutputTokens };
   }
 
@@ -1135,7 +1189,12 @@ export class StreamLoop implements StreamLoopState {
           .messages
       : cleaned;
     const remainingCredits = this.remainingCredits();
-    const inputTokens = this.estimateStepInput(messages);
+    const inputTokens = await this.estimateStepInput(messages);
+    ctx.estimatedInputTokens = inputTokens;
+    const contextRefusal = await this.refuseOversizedStep(inputTokens);
+    if (contextRefusal) {
+      return contextRefusal;
+    }
     let cap = computeOutputCap({
       model: budgetModel,
       modelCost,
@@ -2882,9 +2941,7 @@ export class StreamLoop implements StreamLoopState {
           ...promptSize,
           streamFailureEvidence: {
             ...promptSize.streamFailureEvidence,
-            estimatedInputTokens: this.estimateStepInput([
-              ...this.lastPromptMessages,
-            ]),
+            estimatedInputTokens: ctx.estimatedInputTokens,
             upstreamStatus: upstreamError?.statusCode ?? null,
             requestAttempts: retryError?.errors.length ?? null,
             forwardedOutput: this.p.ctx.stepHasAnswerText,

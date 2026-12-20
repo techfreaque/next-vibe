@@ -26,10 +26,8 @@ import {
   runV1StreamForAccount,
 } from "../../shared/account-execution";
 import {
-  CHARS_PER_TOKEN,
   prepareV1Call,
   resolveV1Model,
-  TOKENS_PER_IMAGE,
   type V1StreamEncoder,
   type V1Totals,
 } from "../../shared/execution";
@@ -68,7 +66,7 @@ export interface CompleteParams {
 }
 
 type Converted =
-  | { ok: true; messages: ModelMessage[]; estimatedInputTokens: number }
+  | { ok: true; messages: ModelMessage[] }
   | { ok: false; message: string; param: string };
 
 const jsonSchema = z.json();
@@ -91,8 +89,6 @@ function parseArguments(
 function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
   const out: ModelMessage[] = [];
   const toolNames = new Map<string, string>();
-  let chars = 0;
-  let images = 0;
   for (const [index, msg] of messages.entries()) {
     const param = `messages[${index}]`;
     const content = msg.content ?? "";
@@ -109,7 +105,6 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
         typeof content === "string"
           ? content
           : content.map((p) => (p.type === "text" ? p.text : "")).join("");
-      chars += text.length;
       out.push({
         role: "tool",
         content: [
@@ -130,14 +125,12 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
     }
     if (msg.role === "user") {
       if (typeof content === "string") {
-        chars += content.length;
         out.push({ role: "user", content, ...options });
         continue;
       }
       const parts: Exclude<UserContent, string> = [];
       for (const part of content) {
         if (part.type === "text") {
-          chars += part.text.length;
           parts.push({
             type: "text",
             text: part.text,
@@ -149,7 +142,6 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
           typeof part.image_url === "string"
             ? part.image_url
             : part.image_url.url;
-        images += 1;
         if (url.startsWith("data:")) {
           parts.push({
             type: "image",
@@ -180,7 +172,6 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
               ...cacheOptions(part.cache_control),
             }));
     const text = textParts.map((part) => part.text).join("");
-    chars += text.length;
     if (msg.role === "assistant") {
       if (msg.tool_calls && msg.tool_calls.length > 0) {
         const parts: Exclude<AssistantContent, string> = textParts.filter(
@@ -197,7 +188,6 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
               param: `${param}.tool_calls`,
             };
           }
-          chars += call.function.name.length + call.function.arguments.length;
           toolNames.set(call.id, call.function.name);
           parts.push({
             type: "tool-call",
@@ -240,8 +230,6 @@ function convertMessages(messages: OpenAiMessage[], t: V1T): Converted {
   return {
     ok: true,
     messages: orderToolResults(out),
-    estimatedInputTokens:
-      Math.ceil(chars / CHARS_PER_TOKEN) + images * TOKENS_PER_IMAGE,
   };
 }
 
@@ -334,9 +322,6 @@ export class V1ChatCompletionsRepository {
       model: resolved.model,
       cacheControl: data.cache_control,
       messages: converted.messages,
-      estimatedInputTokens:
-        converted.estimatedInputTokens +
-        Math.ceil(JSON.stringify(data.tools ?? []).length / CHARS_PER_TOKEN),
       tools,
       // OpenAI clients send null for unset parameters: null means "unset".
       toolChoice: toolChoiceFor(data.tool_choice ?? undefined),

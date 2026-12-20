@@ -111,7 +111,6 @@ export class V1MessagesRepository {
       model: resolved.model,
       cacheControl: data.cache_control,
       messages: converted.messages,
-      estimatedInputTokens: converted.estimatedInputTokens,
       tools: convertAnthropicTools(
         data.tools,
         referencedToolNames(data.messages),

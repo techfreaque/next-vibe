@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -14,9 +15,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { V1T } from "../../i18n";
 import { anthropicErrorResponse } from "../../shared/anthropic";
 import { v1Error } from "../../shared/errors";
+import { resolveV1Model } from "../../shared/execution";
 import { gateApiKeyRequest } from "../../shared/gate";
+import { buildToolSet } from "../../shared/inference";
 import { openAiJson } from "../../shared/openai";
-import { convertAnthropicMessages } from "../translate";
+import {
+  convertAnthropicMessages,
+  convertAnthropicTools,
+  referencedToolNames,
+} from "../translate";
 import type { V1CountTokensPostRequestOutput } from "./definition";
 
 export class V1CountTokensRepository {
@@ -47,6 +54,23 @@ export class V1CountTokensRepository {
         ),
       );
     }
-    return openAiJson({ input_tokens: converted.estimatedInputTokens });
+    const resolved = await resolveV1Model(
+      data.model,
+      gate.user,
+      t,
+      logger,
+      "anthropic",
+    );
+    if (!resolved.ok) {
+      return anthropicErrorResponse(resolved.error);
+    }
+    const inputTokens = await estimateRequestInputTokens({
+      messages: converted.messages,
+      tools: buildToolSet(
+        convertAnthropicTools(data.tools, referencedToolNames(data.messages)),
+      ),
+      route: resolved.model,
+    });
+    return openAiJson({ input_tokens: inputTokens });
   }
 }

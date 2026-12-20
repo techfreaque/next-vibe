@@ -20,28 +20,41 @@ import { activeTokenRates } from "../../../models/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import { estimateInputTokens } from "./token-estimator";
+import {
+  estimateRequestInputTokens,
+  estimateRequestMessageTokens,
+  type RequestInputRoute,
+} from "./request-input";
 
 /**
- * Input tokens the first step will send. History beyond the compact trigger
- * is summarised before the call, so only the newest message counts in full
- * past that point. `compactTrigger` = Number.MAX_SAFE_INTEGER when compacting
- * is disabled (the full history is sent).
+ * Project input at setup, before compacting can replace older history.
+ * System messages and the newest user message always count in full.
+ * Final admission and the request hold measure the prepared prompt.
  */
-export function estimatePreflightInputTokens(params: {
+export async function estimatePreflightInputTokens(params: {
   messages: ModelMessage[];
   systemPrompt: string;
   tools: Record<string, CoreTool> | undefined;
   compactTrigger: number;
-}): number {
-  const { messages, systemPrompt, tools, compactTrigger } = params;
-  const overhead = estimateInputTokens([], systemPrompt, tools);
-  const historyTokens = estimateInputTokens(messages, "", undefined);
-  const newest = messages.at(-1);
-  const newestTokens = newest
-    ? estimateInputTokens([newest], "", undefined)
-    : 0;
-  const sentHistory = Math.min(historyTokens, compactTrigger + newestTokens);
+  route?: RequestInputRoute;
+}): Promise<number> {
+  const { messages, systemPrompt, tools, compactTrigger, route } = params;
+  const overhead = await estimateRequestInputTokens({
+    messages: [],
+    systemPrompt,
+    tools,
+    route,
+  });
+  const historyTokens = estimateRequestMessageTokens(messages, route);
+  const lastUser = messages.findLastIndex((message) => message.role === "user");
+  const newest = lastUser >= 0 ? lastUser : messages.length - 1;
+  const protectedTokens = estimateRequestMessageTokens(
+    messages.filter(
+      (message, index) => message.role === "system" || index === newest,
+    ),
+    route,
+  );
+  const sentHistory = Math.min(historyTokens, compactTrigger + protectedTokens);
   return overhead + sentHistory;
 }
 
@@ -99,7 +112,7 @@ export interface InputCostGateResult {
  * Can the wallet cover the request's input at the worst-case price?
  * Free models (flat cost 0) always pass.
  */
-export function checkInputCost(params: {
+export async function checkInputCost(params: {
   model: ChatModelOption;
   modelCost: number;
   balance: number;
@@ -107,9 +120,12 @@ export function checkInputCost(params: {
   systemPrompt: string;
   tools: Record<string, CoreTool> | undefined;
   compactTrigger: number;
-}): InputCostGateResult {
+}): Promise<InputCostGateResult> {
   const { model, modelCost, balance } = params;
-  const inputTokens = estimatePreflightInputTokens(params);
+  const inputTokens = await estimatePreflightInputTokens({
+    ...params,
+    route: model,
+  });
   const inputCredits =
     modelCost === 0 ? 0 : worstCaseInputCredits(model, inputTokens);
   return {

@@ -1741,7 +1741,7 @@ async function prepareAiStream(
   // expensive endpoint the router may pick. The flat check above prices a
   // fixed 16k-token turn at the cheapest listed price; a huge prompt routed
   // to a $3/M endpoint cost a 20-credit guest 251.7 credits (2026-11-16).
-  const inputGate = checkInputCost({
+  const inputGate = await checkInputCost({
     model: modelConfig,
     modelCost,
     balance: creditBalance,
@@ -1750,9 +1750,8 @@ async function prepareAiStream(
     tools,
     compactTrigger: effectiveCompactTrigger,
   });
-  // ...and leave room for a minimal answer: the output is capped per step
-  // by the remaining balance (output-cost-cap.ts), so a wallet that pays the
-  // input but not MIN_AFFORDABLE_OUTPUT_TOKENS would only buy a cut-off reply.
+  // Admission also requires the wallet to cover a minimal answer. Once
+  // admitted, chat sends the route's allowed output budget.
   const outputCap = computeOutputCap({
     model: modelConfig,
     modelCost,
