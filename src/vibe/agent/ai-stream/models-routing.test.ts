@@ -671,6 +671,27 @@ describe("output limits per route", () => {
     expect(ou.maxOutputTokens).toBe(131_072);
   });
 
+  it("bounds an advertised output ceiling by the selected route context", () => {
+    const route = {
+      ...find(glm, ApiProvider.NANO_GPT),
+      maxContextTokens: 65_536,
+      maxOutputTokens: 128_000,
+    };
+    expect(routeMaxOutputTokens(glm, route)).toBe(65_536);
+  });
+
+  it("exposes only valid total and output token limits in the chat registry", () => {
+    for (const route of chatModelOptionsPool) {
+      expect(Number.isSafeInteger(route.contextWindow)).toBe(true);
+      expect(route.contextWindow).toBeGreaterThan(1);
+      if (route.maxOutputTokens !== undefined) {
+        expect(Number.isSafeInteger(route.maxOutputTokens)).toBe(true);
+        expect(route.maxOutputTokens).toBeGreaterThan(0);
+        expect(route.maxOutputTokens).toBeLessThanOrEqual(route.contextWindow);
+      }
+    }
+  });
+
   it("a catalog route keeps its own limit", () => {
     expect(routeMaxOutputTokens(flash, find(flash, ApiProvider.NANO_GPT))).toBe(
       32_768,

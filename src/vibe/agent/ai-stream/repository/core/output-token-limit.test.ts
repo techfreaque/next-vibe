@@ -39,8 +39,21 @@ describe("stepOutputTokenLimit", () => {
       ),
     ).toBe(RESERVED_OUTPUT_TOKENS);
     expect(
-      stepOutputTokenLimit({ maxOutputTokens: 2048, contextWindow: 8192 }, 7000),
+      stepOutputTokenLimit({ maxOutputTokens: 2048, contextWindow: 8192 }, 6000),
     ).toBe(2048);
+  });
+
+  it("never restores the floor when the prompt leaves less total context", () => {
+    const route = { maxOutputTokens: 16_384, contextWindow: 65_536 };
+    expect(stepOutputTokenLimit(route, 65_000)).toBe(536);
+    expect(stepOutputTokenLimit(route, 65_536)).toBe(0);
+    expect(stepOutputTokenLimit(route, 65_537)).toBe(0);
+  });
+
+  it("bounds an explicit client budget even when the route output limit is unknown", () => {
+    const route = { maxOutputTokens: undefined, contextWindow: 65_536 };
+    expect(stepOutputTokenLimit(route, 65_000, 128_000)).toBe(536);
+    expect(stepOutputTokenLimit(route, 65_000, 32)).toBe(32);
   });
 
   it("sends no budget for a route whose limit is unknown", () => {

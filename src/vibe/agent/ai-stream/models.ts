@@ -182,15 +182,17 @@ export function compareRoutesByPrice(
  */
 export const FULL_LENGTH_OUTPUT_TOKENS = 65_536;
 
-/** Output limit of one route: its own catalog value, else the model's. */
+/** Output ceiling advertised by this route, bounded by its total context. */
 export function routeMaxOutputTokens(
   def: ModelDefinition,
   provider: ChatProviderConfig,
 ): number | undefined {
-  return (
+  const limit =
     ("maxOutputTokens" in provider ? provider.maxOutputTokens : undefined) ??
-    def.maxOutputTokens
-  );
+    def.maxOutputTokens;
+  return limit === undefined
+    ? undefined
+    : Math.min(limit, routeContextWindow(def, provider));
 }
 
 /** Context window of one route: its own catalog value when smaller, else the model's. */
@@ -200,9 +202,7 @@ export function routeContextWindow(
 ): number {
   const routeLimit =
     "maxContextTokens" in provider ? provider.maxContextTokens : undefined;
-  return routeLimit !== undefined && routeLimit > 0
-    ? Math.min(def.contextWindow, routeLimit)
-    : def.contextWindow;
+  return Math.min(def.contextWindow, routeLimit ?? def.contextWindow);
 }
 
 /**
@@ -256,6 +256,21 @@ function buildChatOption(
   ) {
     return null;
   }
+  const contextWindow = routeContextWindow(def, provider);
+  const declaredContext =
+    "maxContextTokens" in provider ? provider.maxContextTokens : undefined;
+  const declaredOutput =
+    ("maxOutputTokens" in provider ? provider.maxOutputTokens : undefined) ??
+    def.maxOutputTokens;
+  if (
+    !Number.isSafeInteger(def.contextWindow) ||
+    contextWindow <= 1 ||
+    (declaredContext !== undefined && !Number.isSafeInteger(declaredContext)) ||
+    (declaredOutput !== undefined &&
+      (!Number.isSafeInteger(declaredOutput) || declaredOutput <= 0))
+  ) {
+    return null;
+  }
   const base = {
     id: modelId,
     name: def.name,
@@ -263,7 +278,7 @@ function buildChatOption(
     apiProvider: provider.apiProvider,
     description: def.description,
     parameterCount: def.parameterCount,
-    contextWindow: routeContextWindow(def, provider),
+    contextWindow,
     maxOutputTokens: routeMaxOutputTokens(def, provider),
     icon: def.icon,
     providerModel: provider.providerModel,

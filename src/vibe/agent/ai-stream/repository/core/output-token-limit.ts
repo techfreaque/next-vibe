@@ -9,8 +9,8 @@
  * route's own maximum (catalog value, else the model's), clamped so prompt +
  * output still fits the context window.
  *
- * An ordinary wallet uses this limit as-is. The chat loop may lower it to
- * enforce an explicit free-tier allowance.
+ * Chat uses this context-bound limit once a request passes the credit gate.
+ * API callers can request a smaller maximum.
  */
 
 import type { ModelOptionBase } from "../../../models/models";
@@ -41,23 +41,29 @@ export function estimatedContextOutputRoom(
 
 /**
  * Output budget for one request with `inputTokens` of prompt (messages +
- * system prompt + tools). Undefined when the route's limit is unknown: the
- * request then carries no budget, as before.
+ * system prompt + tools). An explicit client limit is also bounded by the room.
+ * Undefined when neither the caller nor the route supplies an output limit.
  *
- * Never below minimumOutputTokens (the reserve, or the route's own limit when
- * that is lower): a prompt that leaves less room is refused before the call
- * (promptFitsContextWindow), so the floor only applies where the estimate is
- * already known to fit.
+ * Use the reserved output as a floor only within the unpadded context room.
+ * Callers refuse an input that cannot leave their required output room.
  */
 export function stepOutputTokenLimit(
   model: Pick<ModelOptionBase, "maxOutputTokens" | "contextWindow">,
   inputTokens: number,
+  requestedMaxOutputTokens?: number,
 ): number | undefined {
-  const routeLimit = model.maxOutputTokens;
-  if (routeLimit === undefined || routeLimit <= 0) {
+  const outputLimit = Math.min(
+    model.maxOutputTokens ?? Number.POSITIVE_INFINITY,
+    requestedMaxOutputTokens ?? Number.POSITIVE_INFINITY,
+  );
+  if (!Number.isFinite(outputLimit) || outputLimit <= 0) {
     return undefined;
   }
   const room = estimatedContextOutputRoom(model.contextWindow, inputTokens);
-  const floor = minimumOutputTokens(routeLimit);
-  return Math.max(floor, Math.min(routeLimit, room));
+  const floor = minimumOutputTokens(outputLimit);
+  return Math.min(
+    outputLimit,
+    Math.max(0, Math.floor(model.contextWindow - inputTokens)),
+    Math.max(floor, room),
+  );
 }

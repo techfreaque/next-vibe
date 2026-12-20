@@ -401,13 +401,13 @@ export async function prepareV1Call(
     tools: buildToolSet(tools),
     route: model,
   });
-  const routeLimit = stepOutputTokenLimit(model, estimatedInputTokens);
-  const requestedMaxOutputTokens =
-    input.maxOutputTokens === undefined
-      ? undefined
-      : minDefined(input.maxOutputTokens, routeLimit);
+  const outputLimit = stepOutputTokenLimit(
+    model,
+    estimatedInputTokens,
+    input.maxOutputTokens,
+  );
   const reservedOutputTokens = minimumOutputTokens(
-    requestedMaxOutputTokens ?? model.maxOutputTokens,
+    minDefined(input.maxOutputTokens, model.maxOutputTokens),
   );
   if (
     !promptFitsContextWindow(
@@ -431,7 +431,8 @@ export async function prepareV1Call(
   const estimatedCost = calculateCreditCost(
     model,
     estimatedInputTokens,
-    requestedMaxOutputTokens ?? DEFAULT_ESTIMATED_OUTPUT_TOKENS,
+    (input.maxOutputTokens !== undefined ? outputLimit : undefined) ??
+      DEFAULT_ESTIMATED_OUTPUT_TOKENS,
   );
   const preflightResult = await preflight({
     user: payer,
@@ -509,7 +510,7 @@ export async function prepareV1Call(
     };
   }
   const maxOutputTokens = minDefined(
-    requestedMaxOutputTokens ?? routeLimit,
+    outputLimit,
     outputCap.kind === "capped" ? outputCap.maxOutputTokens : undefined,
   );
 
