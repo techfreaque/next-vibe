@@ -41,6 +41,7 @@
  * all) still produce the validation error the model learns from.
  */
 
+import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
@@ -48,6 +49,7 @@ import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
@@ -415,6 +417,23 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     const decoded = parseWrappedInput(encodedInput);
     if (decoded) {
       out = { ...out, input: decoded };
+    } else if (
+      out["toolName"] === THREAD_RENAME_ALIAS &&
+      out["callbackMode"] === CallbackMode.END_LOOP &&
+      typeof out["title"] === "string" &&
+      Object.keys(out).length === 4 &&
+      typeof encodedInput === "string" &&
+      /^\{\s*"description"\s*:\s*"(?:[^"\\]|\\.)*"\s*$/.test(encodedInput)
+    ) {
+      // The title and end-of-turn control arrived intact, but the encoded
+      // preview object lost its closing brace. Decode only a complete string.
+      const descriptionInput = parseRecordString(`${encodedInput}}`);
+      if (
+        descriptionInput &&
+        typeof descriptionInput["description"] === "string"
+      ) {
+        out = { ...out, input: descriptionInput };
+      }
     } else if (
       typeof encodedInput === "string" &&
       isRunCodeTarget(out["toolName"])
@@ -1048,13 +1067,20 @@ export function renameToolFieldAliases(
     };
   }
   if (
-    isOptionalInputMediaTool(toolName) &&
     typeof mediaUrl === "string" &&
-    unwrapQuotedReference(mediaUrl) !== mediaUrl
+    (isOptionalInputMediaTool(toolName) || toolName === UPSCALE_IMAGE_ALIAS)
   ) {
+    const unwrapped = unwrapQuotedReference(mediaUrl);
     // uncensored-lm quoted the link (prod 2026-12-19 0XaqUIPL: format
-    // wrapped-text) and was told a file name is not a link.
-    result = { ...result, inputMediaUrl: unwrapQuotedReference(mediaUrl) };
+    // wrapped-text). Upscale also accepts the exact reference without its
+    // delimiters, provided the resulting value passes its media schema.
+    if (
+      unwrapped !== mediaUrl &&
+      (toolName !== UPSCALE_IMAGE_ALIAS ||
+        mediaUrlSchema.safeParse(unwrapped).success)
+    ) {
+      result = { ...result, inputMediaUrl: unwrapped };
+    }
   }
   const tool = Object.keys(TOOL_FIELD_ALIASES).find(
     (name) => toolName === name || toolName.endsWith(`__${name}`),

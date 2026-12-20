@@ -450,6 +450,22 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(prose)).toEqual(prose);
   });
 
+  it("unwraps an upscale reference only when it is a valid media link", () => {
+    const request = {
+      toolName: "upscale_image",
+      input: { inputMediaUrl: '"https://a.example/cat.png"', scale: 2 },
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual({
+      toolName: "upscale_image",
+      input: { inputMediaUrl: "https://a.example/cat.png", scale: 2 },
+    });
+
+    const fileNameOnly = { ...request, input: { inputMediaUrl: '"cat.png"' } };
+    const remote = { ...request, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(fileNameOnly)).toEqual(fileNameOnly);
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+  });
+
   it("drops a second input level around a named target's fields", () => {
     expect(
       normalizeExecuteToolArgs({
@@ -554,6 +570,27 @@ describe("normalizeExecuteToolArgs", () => {
       input: '{"description":<arg_value>broken',
     };
     expect(normalizeExecuteToolArgs(args)).toEqual(args);
+  });
+
+  it("decodes a complete rename preview with only the final brace missing", () => {
+    const request = {
+      toolName: "rename-thread",
+      callbackMode: "endLoop",
+      title: "Weekend plans",
+      input: '{"description":"Comparing \\"local\\" trains."',
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual({
+      toolName: "rename-thread",
+      callbackMode: "endLoop",
+      input: { title: "Weekend plans", description: 'Comparing "local" trains.' },
+    });
+
+    const unfinished = { ...request, input: request.input.slice(0, -1) };
+    const otherField = { ...request, input: '{"summary":"Train times"' };
+    const remote = { ...request, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(unfinished)).toEqual(unfinished);
+    expect(normalizeExecuteToolArgs(otherField)).toEqual(otherField);
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
   });
 
   it("parses a standalone JSON code block as wrapper input", () => {
