@@ -340,6 +340,18 @@ export function unknownToolFields(
           `This tool takes its fields at the top level. To run ${loggedToolName(entry)}, call that tool directly with its own fields, or call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
         );
       } else if (
+        path === "arguments" &&
+        key === "input" &&
+        isRecord(entry) &&
+        properties &&
+        Object.hasOwn(properties, "name") &&
+        Object.hasOwn(properties, "category") &&
+        Object.hasOwn(properties, "message")
+      ) {
+        hints.push(
+          "Send the user's name, category, and message at the top level. Ask for confirmation before submitting the support request",
+        );
+      } else if (
         (key === "input" || key === "toolParams") &&
         isRecord(entry) &&
         typeof value["toolName"] === "string" &&

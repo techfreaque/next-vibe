@@ -10,6 +10,7 @@ import { asSchema, jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
 import { type ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
+import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
@@ -1223,6 +1224,13 @@ function buildToolCatalog(
         e.native
           ? 'To inspect a tool, call tool-help with {"toolName":"catalog-name"}. Then call the target separately with its arguments.'
           : 'To inspect a tool, send {"toolName":"tool-help","input":{"toolName":"catalog-name"}}. Then make a separate call with the target as the outer toolName and its arguments directly in input.',
+      );
+    } else if (e.preferredName === CONTACT_FORM_ALIAS) {
+      lines.push(
+        "Ask for the user's confirmation before submitting a support request. Use the user's name and the message they want to send. Leave email empty when the user is signed in.",
+        e.native
+          ? "Send name, category, and message at the top level of the contact-form call."
+          : "Put name, category, and message together inside input for contact-form.",
       );
     } else if (e.preferredName === AWAIT_TASK_ALIAS) {
       lines.push(

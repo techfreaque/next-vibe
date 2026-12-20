@@ -1038,6 +1038,21 @@ describe("model tool arguments", () => {
     ).toContain("Keep url inside input and put the exact tool name from the catalog in the outer toolName");
   });
 
+  it("keeps a native contact request with nested fields invalid", () => {
+    const schema = z.object({
+      name: z.string(),
+      category: z.string(),
+      message: z.string(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const result = validator.safeParse({
+      input: { category: "support", message: "Example support request" },
+    });
+    expect(result.error?.message).toContain(
+      "Send the user's name, category, and message at the top level. Ask for confirmation",
+    );
+  });
+
   it("tells a model to omit a model field the tool does not take", () => {
     const schema = z.object({
       fileUrl: z.string(),
