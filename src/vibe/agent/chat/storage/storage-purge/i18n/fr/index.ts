@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
       description: "Prévisualiser ou exécuter la file de purge",
     },
     fields: {
+      auditOwnerIndex: {
+        label: "Vérifier l’index des propriétaires",
+        description:
+          "Rechercher dans le stockage les fichiers oubliés par l’index des propriétaires lors des suppressions en attente",
+      },
       dryRun: {
         label: "Simulation",
         description: "Compter les fichiers concernés sans les supprimer",
@@ -44,6 +49,9 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
+    auditName: "Vérification des suppressions de fichiers",
+    auditDescription:
+      "Vérifier si l’index des propriétaires a oublié des fichiers dans les suppressions en attente",
     name: "Purge du stockage",
     description:
       "Suppression toutes les 15 minutes des fichiers stockés des comptes supprimés et des invités expirés",

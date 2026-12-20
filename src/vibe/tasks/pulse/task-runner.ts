@@ -142,14 +142,9 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
     );
     await yieldToEventLoop();
 
-    let pulseCount = 0;
-
-    while (!signal.aborted) {
+    const runPulse = async (pulseNumber: number): Promise<void> => {
       try {
-        pulseCount++;
-        logger.debug(`Pulse #${pulseCount} - Triggering task execution...`);
-
-        // Execute pulse with minimal configuration
+        logger.debug(`Pulse #${pulseNumber} - Triggering task execution...`);
         const pulseResult = await PulseHealthRepository.executePulse(
           {
             dryRun: false,
@@ -157,37 +152,38 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
             systemLocale,
           },
           logger,
-          props.systemLocale,
+          systemLocale,
         );
 
-        if (pulseResult.success) {
-          const summary = pulseResult.data.summary;
-          const successCount = summary.tasksSucceeded.length;
-          const failureCount = summary.tasksFailed.length;
-          const skippedCount = summary.tasksSkipped.length;
-          const duration = summary.totalExecutionTimeMs;
-
-          if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
-            logger.info(
-              formatTask(
-                `Pulse #${pulseCount}: ${successCount} tasks succeeded, ${failureCount} tasks failed, ${skippedCount} tasks skipped in ${formatDuration(duration)}`,
-                "💓",
-              ),
-            );
-          }
-        } else {
-          // `pulseResult.message` now carries the specific cause appended to the
-          // generic label, so no separate params channel is needed to tell one
-          // pulse failure from another.
+        if (!pulseResult.success) {
           logger.error(
-            `Pulse #${pulseCount} failed`,
+            `Pulse #${pulseNumber} failed`,
             new Error(pulseResult.message),
+          );
+        } else if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
+          const summary = pulseResult.data.summary;
+          logger.info(
+            formatTask(
+              `Pulse #${pulseNumber}: ${summary.tasksSucceeded.length} tasks succeeded, ${summary.tasksFailed.length} tasks failed, ${summary.tasksSkipped.length} tasks skipped in ${formatDuration(summary.totalExecutionTimeMs)}`,
+              "💓",
+            ),
           );
         }
       } catch (error) {
-        const errorMsg = parseError(error).message;
-        logger.error("Pulse runner error", new Error(errorMsg));
+        logger.error("Pulse runner error", parseError(error));
       }
+    };
+
+    let pulseCount = 0;
+    const runningPulses = new Set<Promise<void>>();
+    while (!signal.aborted) {
+      // A pulse can finish reporting minutes after the next tick. Each task
+      // has its own persisted claim, so the next tick can dispatch other work.
+      const pulse = runPulse(++pulseCount);
+      runningPulses.add(pulse);
+      void pulse.finally(() => {
+        runningPulses.delete(pulse);
+      });
 
       if (signal.aborted) {
         break;
@@ -208,6 +204,8 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       });
     }
 
+    // The server waits for this runner before closing the database pool.
+    await Promise.all(runningPulses);
     logger.info("Pulse task runner stopped");
   },
 

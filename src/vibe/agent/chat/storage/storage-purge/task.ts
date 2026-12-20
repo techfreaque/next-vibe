@@ -1,11 +1,9 @@
 /**
  * Storage Purge Cron Task
- * Deletes stored files of deleted accounts and expired guest leads queued in
- * storage_purge_jobs. Every 15 minutes, so files are gone well within an
- * hour of the deletion (a run finishes within its 10-minute timeout; a job
- * that misses one run is retried by the next). A run with an empty queue does
- * one indexed query and stops. Enabled everywhere: a job only exists after its owner was
- * deleted from this instance's DB, so its files are never needed again.
+ * Every 15 minutes, delete files in queued thread namespaces and files named
+ * by the owner index. The off-peak audit checks the completed owner batches
+ * together for files that were missed. Jobs only exist after the DB deletion
+ * commits, so these tasks can run on every instance.
  */
 
 import "server-only";
@@ -21,7 +19,12 @@ import {
   type Task,
 } from "next-vibe/tasks/unified-runner/types";
 
-import { STORAGE_PURGE_TASK_ID } from "./constants";
+import {
+  STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC,
+  STORAGE_PURGE_OWNER_AUDIT_MINUTE,
+  STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
+  STORAGE_PURGE_TASK_ID,
+} from "./constants";
 import definitions from "./definition";
 import { tools } from "./route";
 
@@ -42,5 +45,30 @@ const storagePurgeTask = createCronTask(definitions.POST, tools.POST, {
   },
 });
 
-export const tasks: Task[] = [storagePurgeTask];
+// 2026-12-20: The orchestrator decides when to retire this audit after
+// seven consecutive days with zero owner-index misses from this date.
+const storagePurgeOwnerAuditTask = createCronTask(
+  definitions.POST,
+  tools.POST,
+  {
+    id: STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
+    name: "task.auditName",
+    description: "task.auditDescription",
+    schedule: CRON_SCHEDULE_HELPERS.dailyAt(
+      STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC,
+      STORAGE_PURGE_OWNER_AUDIT_MINUTE,
+    ),
+    category: TaskCategory.MAINTENANCE,
+    enabled: true,
+    hidden: true,
+    priority: CronTaskPriority.LOW,
+    timeout: TASK_TIMEOUTS.LONG,
+    taskInput: {
+      dryRun: false,
+      auditOwnerIndex: true,
+    },
+  },
+);
+
+export const tasks: Task[] = [storagePurgeTask, storagePurgeOwnerAuditTask];
 export default tasks;

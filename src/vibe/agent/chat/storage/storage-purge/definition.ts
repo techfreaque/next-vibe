@@ -60,6 +60,15 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(true),
       }),
 
+      auditOwnerIndex: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.fields.auditOwnerIndex.label",
+        description: "post.fields.auditOwnerIndex.description",
+        columns: 4,
+        schema: z.boolean().optional(),
+      }),
+
       pendingJobs: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.pendingJobs",

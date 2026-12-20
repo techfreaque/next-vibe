@@ -53,6 +53,21 @@ async function failedForumRun() {
   });
 }
 
+const slowTaskId = "pulse-concurrency-slow";
+const sameTickTaskId = "pulse-concurrency-same-tick";
+const nextTickTaskId = "pulse-concurrency-next-tick";
+const slowRoute = "storage-purge";
+const sameTickRoute = "db-health";
+const nextTickRoute = "guest-media-cleanup";
+const slowStarted = Promise.withResolvers<void>();
+const releaseSlow = Promise.withResolvers<void>();
+const sameTickStarted = Promise.withResolvers<void>();
+const slowTask = mock(async () => {
+  slowStarted.resolve();
+  await releaseSlow.promise;
+  return success({ ran: true });
+});
+
 mock.module("../../database", () => ({ db }));
 mock.module("../../identity/auth/repository", () => ({
   AuthRepository: { authenticateUserByEmail: async () => success(admin) },
@@ -61,7 +76,21 @@ mock.module("../cron/resolve-task-user", () => ({
   resolveTaskOwnerUser: async () => ({ user: admin, locale: defaultLocale }),
 }));
 mock.module("@/generated/routes/handlers", () => ({
-  getRouteHandler: async (path: string) => path === AI_RUN_ALIAS ? failedForumRun : sweep,
+  getRouteHandler: async (path: string) => {
+    if (path === slowRoute) {
+      return slowTask;
+    }
+    if (path === nextTickRoute) {
+      return async () => success({ ran: true });
+    }
+    if (path === sameTickRoute) {
+      return async () => {
+        sameTickStarted.resolve();
+        return success({ ran: true });
+      };
+    }
+    return path === AI_RUN_ALIAS ? failedForumRun : sweep;
+  },
 }));
 
 beforeAll(async () => {
@@ -160,6 +189,70 @@ test("pulse status logs a database failure but keeps a missing health row quiet"
       "ALTER TABLE unavailable_pulse_health RENAME TO pulse_health",
     );
   }
+});
+
+test("due tasks dispatch during a long run on the same and following pulses", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const addTask = (
+    id: string,
+    routeId: string,
+    priority: typeof CronTaskPriority.LOW | typeof CronTaskPriority.HIGH,
+  ) =>
+    db.insert(cronTasks).values({
+      id,
+      shortId: id,
+      routeId,
+      displayName: id,
+      schedule: "* * * * *",
+      category: TaskCategory.MONITORING,
+      priority,
+      userId: admin.id,
+    });
+  await addTask(slowTaskId, slowRoute, CronTaskPriority.HIGH);
+  await addTask(sameTickTaskId, sameTickRoute, CronTaskPriority.LOW);
+  const pulse = (taskNames: string[]) =>
+    PulseHealthRepository.executePulse(
+      { taskNames, systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+
+  const firstPulse = pulse([slowRoute, sameTickRoute]);
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const bothDispatched = await Promise.race([
+      Promise.all([slowStarted.promise, sameTickStarted.promise]).then(() => true),
+      new Promise<false>((resolve) => {
+        deadline = setTimeout(() => resolve(false), 2000);
+      }),
+    ]);
+    expect(bothDispatched).toBe(true);
+
+    // This task becomes due after the first pulse took its snapshot.
+    await addTask(nextTickTaskId, nextTickRoute, CronTaskPriority.LOW);
+    const followingPulse = await pulse([slowRoute, nextTickRoute]);
+    expect(followingPulse.success && followingPulse.data.summary).toMatchObject({
+      tasksExecuted: [nextTickTaskId],
+      tasksSucceeded: [nextTickTaskId],
+      tasksSkipped: [slowTaskId],
+    });
+    expect(slowTask).toHaveBeenCalledTimes(1);
+    const [running] = await db.select().from(cronTasks).where(eq(cronTasks.id, slowTaskId));
+    expect(running?.lastExecutionStatus).toBe(CronTaskStatus.RUNNING);
+  } finally {
+    clearTimeout(deadline);
+    releaseSlow.resolve();
+    await firstPulse;
+    const fixtureIds = [slowTaskId, sameTickTaskId, nextTickTaskId];
+    await db
+      .delete(cronTaskExecutions)
+      .where(inArray(cronTaskExecutions.taskId, fixtureIds));
+    await db.delete(cronTasks).where(inArray(cronTasks.id, fixtureIds));
+  }
+  const first = await firstPulse;
+  expect(first.success && first.data.summary.tasksSucceeded.toSorted()).toEqual(
+    [slowTaskId, sameTickTaskId].toSorted(),
+  );
 });
 
 test("pulse leaves a live watchdog claim alone and completes a replacement for an abandoned claim", async () => {

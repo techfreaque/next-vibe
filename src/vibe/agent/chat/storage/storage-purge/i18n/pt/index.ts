@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
       description: "Simule ou execute a limpeza dos itens da fila",
     },
     fields: {
+      auditOwnerIndex: {
+        label: "Verificar o índice de proprietários",
+        description:
+          "Buscar no armazenamento arquivos que o índice de proprietários deixou passar na fila de exclusão",
+      },
       dryRun: {
         label: "Simulação",
         description: "Conta os arquivos selecionados sem excluí-los",
@@ -44,6 +49,9 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
+    auditName: "Verificação da exclusão de arquivos",
+    auditDescription:
+      "Verificar se o índice de proprietários deixou passar arquivos na fila de exclusão",
     name: "Limpeza de arquivos armazenados",
     description:
       "A cada 15 minutos, remove arquivos armazenados de contas apagadas e visitantes com sessão expirada",

@@ -1,4 +1,7 @@
 export const STORAGE_PURGE_TASK_ID = "storage-purge";
+export const STORAGE_PURGE_OWNER_AUDIT_TASK_ID = "storage-purge-owner-audit";
+export const STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC = 3;
+export const STORAGE_PURGE_OWNER_AUDIT_MINUTE = 16;
 
 export const StoragePurgeReasonDB = [
   "accountDeletion",
@@ -7,7 +10,11 @@ export const StoragePurgeReasonDB = [
 ] as const;
 export type StoragePurgeReason = (typeof StoragePurgeReasonDB)[number];
 
-export const StoragePurgeStatusDB = ["pending", "completed"] as const;
+export const StoragePurgeStatusDB = [
+  "pending",
+  "pendingOwnerAudit",
+  "completed",
+] as const;
 export type StoragePurgeStatus = (typeof StoragePurgeStatusDB)[number];
 
 /** Pending jobs handled per run; the rest waits for the next run. */

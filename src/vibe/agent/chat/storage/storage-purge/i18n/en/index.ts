@@ -12,6 +12,11 @@ export const translations = {
       description: "Preview or run the purge queue",
     },
     fields: {
+      auditOwnerIndex: {
+        label: "Audit the owner index",
+        description:
+          "Scan storage for files missed by the owner index in queued purges",
+      },
       dryRun: {
         label: "Dry run",
         description: "Count matching files without deleting them",
@@ -42,6 +47,8 @@ export const translations = {
     },
   },
   task: {
+    auditName: "Storage purge audit",
+    auditDescription: "Check queued purges for files missed by the owner index",
     name: "Storage Purge",
     description:
       "Removal every 15 minutes of stored files that belong to deleted accounts and expired guests",

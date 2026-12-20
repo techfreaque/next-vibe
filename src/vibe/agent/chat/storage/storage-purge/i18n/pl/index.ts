@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
       description: "Podgląd lub uruchomienie kolejki usuwania",
     },
     fields: {
+      auditOwnerIndex: {
+        label: "Sprawdź indeks właścicieli",
+        description:
+          "Przeszukaj pamięć pod kątem plików pominiętych przez indeks właścicieli w kolejce usuwania",
+      },
       dryRun: {
         label: "Próba",
         description: "Policz pasujące pliki bez usuwania",
@@ -44,6 +49,9 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
+    auditName: "Kontrola usuwania plików",
+    auditDescription:
+      "Sprawdź, czy indeks właścicieli pominął pliki w kolejce usuwania",
     name: "Czyszczenie magazynu",
     description:
       "Co 15 minut usuwa zapisane pliki usuniętych kont i wygasłych gości",
