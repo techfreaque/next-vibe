@@ -318,6 +318,25 @@ describe("persistErrorLog", () => {
     expect(typeof coalesced[0]?.["at"]).toBe("string");
   });
 
+  it("groups renderer stalls of different lengths and profiles on one row", async () => {
+    const { SERVER_LOG_FINGERPRINT_IGNORE_KEYS } = await import("./server");
+    const message = "[Renderer] Event loop stalled while taking traffic";
+    // Shapes of prod rows vF2XySrZjrjP8ifx and u3E_HHThzzA2OPmX (one per stall).
+    const stalls = [
+      { stallMs: 9574, streakMs: 16, rssMb: 874, profileEvidence: "short-streak", hotStacks: "o chunks/971504.js:1 x1", stallStartedAt: "2026-12-20T00:46:22.184Z", inFlightAtRecovery: "none", timerStallAlignment: { uncertaintyMs: 10601, possibleSamples: 1 } },
+      { stallMs: 18572, streakMs: 6153, rssMb: 1965, profileEvidence: "matching-streak", hotStacks: "i8 chunks/716603.js:1 x106", stallStartedAt: "2026-12-19T06:20:12.948Z", inFlightAtRecovery: "POST vibe/agent/ai-stream/stream handler age=10s", timerStallAlignment: { uncertaintyMs: 3, possibleSamples: 4 } },
+    ];
+    for (const stall of stalls) {
+      persistErrorLog("error", message, stall, [{ node: "fixture-node" }], "en-GLOBAL", {
+        fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+      });
+    }
+    // The second stall coalesces in the spool and lands after the window.
+    await settle(1300);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(2);
+  });
+
   it("keeps distinct errors on separate rows", async () => {
     persistErrorLog("error", "distinct a", undefined, [], "en-GLOBAL");
     persistErrorLog("error", "distinct b", undefined, [], "en-GLOBAL");

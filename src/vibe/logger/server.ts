@@ -103,9 +103,15 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "memoryUsedPct",
   "diskUsedPct",
   "uptimeHours",
-  // "[Renderer] Event loop stalled ..." rows: per-stall values.
+  // "[Renderer] Event loop stalled ..." rows: per-stall values. The profile
+  // verdict (matching-streak, short-streak, no-js-samples, ...) says how well
+  // this stall's samples cover it, not what stalled: it split one class
+  // (prod 2026-12-19/20: 30 stall rows, 30 fingerprints, after the number
+  // normalization only by this field).
   "inFlightAtRecovery",
   "rendererUptimeMs",
+  "profileEvidence",
+  "timerStallAlignment",
   // Per-request usage figures ("[AI Stream] Upstream cost missing for cut-off
   // step"): one row per model + abort reason, not one per stopped message.
   "messageId",
