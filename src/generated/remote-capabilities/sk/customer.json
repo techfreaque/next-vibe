@@ -372559,7 +372559,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Nájsť",
-          "description": "Text, ktorý sa má nájsť. Nahradí sa každý výskyt (replace_all netreba)",
+          "description": "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú. Nahradí sa každý výskyt (replace_all netreba)",
           "columns": 12,
           "schema": {
             "def": {

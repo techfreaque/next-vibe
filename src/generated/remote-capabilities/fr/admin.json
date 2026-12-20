@@ -730368,7 +730368,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Rechercher",
-          "description": "Texte à rechercher. Chaque occurrence est remplacée (pas besoin de replace_all)",
+          "description": "Texte exact de ce fichier, copié tel que cortex-read l’affiche. Les aperçus de fichiers dans vos instructions sont raccourcis et reliés par ·, ils ne correspondent donc jamais. Chaque occurrence est remplacée (pas besoin de replace_all)",
           "columns": 12,
           "schema": {
             "def": {

@@ -372577,7 +372577,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Cari",
-          "description": "Teks yang akan dicari. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
+          "description": "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read. Pratinjau file di instruksimu dipendekkan dan digabung dengan ·, jadi tidak pernah cocok. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
           "columns": 12,
           "schema": {
             "def": {

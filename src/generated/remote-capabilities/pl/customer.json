@@ -372600,7 +372600,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Znajdź",
-          "description": "Tekst do znalezienia. Każde wystąpienie zostanie zastąpione (bez flagi replace_all)",
+          "description": "Dokładny tekst z tego pliku, skopiowany tak, jak pokazuje go cortex-read. Podglądy plików w instrukcjach są skrócone i połączone znakiem ·, więc nigdy nie pasują. Każde wystąpienie zostanie zastąpione (bez flagi replace_all)",
           "columns": 12,
           "schema": {
             "def": {

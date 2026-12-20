@@ -372595,7 +372595,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Buscar",
-          "description": "Texto a localizar. A edição substitui todas as ocorrências sem precisar de replace_all.",
+          "description": "Texto exato deste arquivo, copiado como o cortex-read mostra. As prévias de arquivos nas suas instruções são encurtadas e unidas com ·, então nunca coincidem. A edição substitui todas as ocorrências sem precisar de replace_all.",
           "columns": 12,
           "schema": {
             "def": {
