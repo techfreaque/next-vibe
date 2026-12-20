@@ -654,6 +654,8 @@ export const translations: typeof enTranslations = {
       "यह मॉडल अभी ओवरलोड है। कुछ सेकंड में दोबारा कोशिश करें या दूसरा मॉडल चुनें।",
     modelRetired: "{{model}} बंद हो चुका है। जारी रखने के लिए दूसरा मॉडल चुनें।",
     modelUnavailable: "चुना हुआ AI मॉडल अभी उपलब्ध नहीं है। कोई दूसरा मॉडल आज़माएँ।",
+    providerBillingUncertain:
+      "प्रोवाइडर ने अनुरोध की लागत की पुष्टि किए बिना जवाब रोक दिया। फिर कोशिश करने से पहले अपना उपयोग देखें।",
     providerCreditsUnavailable:
       "इस मॉडल के प्रदाता के API क्रेडिट खत्म हो गए हैं। जारी रखने के लिए दूसरा मॉडल चुनें।",
     providerAccountHeld:

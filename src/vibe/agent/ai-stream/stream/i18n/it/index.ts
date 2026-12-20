@@ -678,6 +678,8 @@ export const translations: typeof enTranslations = {
       "Il modello {{model}} è stato ritirato. Scegli un altro modello per continuare.",
     modelUnavailable:
       "Attualmente non è disponibile il modello AI selezionato. Si prega di provare un modello diverso.",
+    providerBillingUncertain:
+      "Il fornitore ha interrotto la risposta senza confermare il costo della richiesta. Controlla i tuoi consumi prima di riprovare.",
     providerCreditsUnavailable:
       "Il fornitore di questo modello ha esaurito i crediti API. Scegli un altro modello per continuare.",
     providerAccountHeld:

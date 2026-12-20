@@ -679,6 +679,8 @@ export const translations: typeof enTranslations = {
       "{{model}} sudah dihentikan. Pilih model lain untuk melanjutkan.",
     modelUnavailable:
       "Model AI yang dipilih sedang tidak tersedia. Coba model lain.",
+    providerBillingUncertain:
+      "Penyedia menghentikan respons tanpa mengonfirmasi biaya permintaan. Periksa pemakaian sebelum mencoba lagi.",
     providerCreditsUnavailable:
       "Kredit API penyedia model ini habis. Pilih model lain untuk melanjutkan.",
     providerAccountHeld:

@@ -666,6 +666,8 @@ export const translations: typeof enTranslations = {
       "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber iný model.",
     modelUnavailable:
       "Vybraný model AI je momentálne nedostupný. Skús iný model.",
+    providerBillingUncertain:
+      "Poskytovateľ prerušil odpoveď bez potvrdenia nákladov na požiadavku. Pred ďalším pokusom si skontroluj spotrebu.",
     providerCreditsUnavailable:
       "Poskytovateľ tohto modelu vyčerpal kredity API. Ak chceš pokračovať, vyber iný model.",
     providerAccountHeld:

@@ -612,10 +612,12 @@ function getEvidence(
     const nativeFailure = providerErrorTranslationKey(
       typeof nativeText === "string" ? nativeText : null,
     );
-    const failure =
-      nativeFailure === "errors.providerCreditsUnavailable"
-        ? nativeFailure
-        : (field("providerErrorKey") ?? nativeFailure);
+    const providerBillingFailure =
+      nativeFailure === "errors.providerCreditsUnavailable" ||
+      nativeFailure === "errors.providerBillingUncertain";
+    const failure = providerBillingFailure
+      ? nativeFailure
+      : (field("providerErrorKey") ?? nativeFailure);
     const model = field("providerModel");
     if (
       typeof provider !== "string" ||
@@ -624,7 +626,8 @@ function getEvidence(
     ) {
       return undefined;
     }
-    return failure === "errors.providerCreditsUnavailable"
+    return failure === "errors.providerCreditsUnavailable" ||
+      failure === "errors.providerBillingUncertain"
       ? [provider, failure]
       : typeof model === "string"
         ? [provider, model, failure]

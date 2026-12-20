@@ -2680,6 +2680,10 @@ export class StreamLoop implements StreamLoopState {
         .filter((attempt) => APICallError.isInstance(attempt))
         .map(upstreamHttpAttempt);
       const promptImages = summarizePromptImages(this.lastPromptMessages);
+      const providerRequestId =
+        ctx.activeProviderRequestId ??
+        lastHttpAttempt?.providerRequestId ??
+        null;
       // Mid-stream error parts are NOT retried (the AI SDK's maxRetries only
       // covers the initial request) - the turn ends with an error bubble.
       // Record which upstream served it and how far the stream got so an
@@ -2740,10 +2744,15 @@ export class StreamLoop implements StreamLoopState {
         upstreamContentType: upstreamError?.responseHeaders?.["content-type"],
         upstreamResponseBytes: upstreamError?.responseBody?.length,
         completedTokenSteps: this.p.ctx.tokenStepCount,
-        providerRequestId:
-          this.p.ctx.activeProviderRequestId ??
-          lastHttpAttempt?.providerRequestId ??
-          null,
+        providerRequestId,
+        ...(upstreamReason === "errors.providerBillingUncertain"
+          ? {
+              occurrenceEvidence: {
+                providerRequestId,
+                providerModel: this.p.modelConfig.providerModel,
+              },
+            }
+          : {}),
         errorPartPhase: this.p.ctx.stepHasAnswerText
           ? "after-answer-text"
           : this.p.ctx.currentAssistantContent.length > 0

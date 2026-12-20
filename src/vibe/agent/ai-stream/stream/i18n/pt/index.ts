@@ -683,6 +683,8 @@ export const translations: typeof enTranslations = {
       "{{model}} saiu de catálogo. Escolha outro modelo para continuar.",
     modelUnavailable:
       "O modelo de IA escolhido está indisponível no momento. Tente usar outro.",
+    providerBillingUncertain:
+      "O provedor interrompeu a resposta sem confirmar o custo da solicitação. Confira seu consumo antes de tentar novamente.",
     providerCreditsUnavailable:
       "O provedor deste modelo ficou sem créditos de API. Escolha outro modelo para continuar.",
     providerAccountHeld:

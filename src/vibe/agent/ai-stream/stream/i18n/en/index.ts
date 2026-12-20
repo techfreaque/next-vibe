@@ -672,6 +672,8 @@ export const translations = {
       "{{model}} has been retired. Choose another model to continue.",
     modelUnavailable:
       "The selected AI model is currently unavailable. Please try a different model.",
+    providerBillingUncertain:
+      "The provider stopped the response without confirming the request cost. Check your usage before trying again.",
     providerCreditsUnavailable:
       "This model's provider has run out of API credits. Choose another model to continue.",
     providerAccountHeld:

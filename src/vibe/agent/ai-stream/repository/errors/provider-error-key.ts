@@ -184,6 +184,9 @@ export function providerErrorTranslationKey(
   if (API_CREDITS_PATTERN.test(providerErrorText)) {
     return "errors.providerCreditsUnavailable";
   }
+  if (/\bbilling status is uncertain\b/i.test(providerErrorText)) {
+    return "errors.providerBillingUncertain";
+  }
   if (
     /\bempty_response\b|\bthe model returned an empty response\b/i.test(
       providerErrorText,

@@ -629,6 +629,8 @@ export const translations: typeof enTranslations = {
       "Model {{model}} został wycofany. Wybierz inny model, aby kontynuować rozmowę.",
     modelUnavailable:
       "Wybrany model AI jest obecnie niedostępny. Spróbuj innego modelu.",
+    providerBillingUncertain:
+      "Dostawca przerwał odpowiedź bez potwierdzenia kosztu zapytania. Sprawdź zużycie przed ponowną próbą.",
     providerCreditsUnavailable:
       "Dostawca tego modelu wykorzystał wszystkie kredyty API. Wybierz inny model, aby kontynuować.",
     providerAccountHeld:

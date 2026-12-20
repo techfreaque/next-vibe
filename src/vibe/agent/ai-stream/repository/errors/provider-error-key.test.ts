@@ -3,6 +3,7 @@
  * the user what to do, instead of a generic "no response".
  */
 
+import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -34,7 +35,9 @@ describe("providerErrorTranslationKey", () => {
       ),
     ).toBe("errors.tooManyImages");
     expect(
-      providerErrorTranslationKey('{"error":{"code":"image_input_limit_exceeded"}}'),
+      providerErrorTranslationKey(
+        '{"error":{"code":"image_input_limit_exceeded"}}',
+      ),
     ).toBe("errors.tooManyImages");
   });
 
@@ -110,6 +113,34 @@ describe("providerErrorTranslationKey", () => {
         'HTTP 429: {"error":{"code":"rate_limit_exceeded"}}',
       ),
     ).toBe("errors.providerBusy");
+  });
+
+  it("keeps a provider billing uncertainty distinct from a credit limit or outage", () => {
+    const message = "Billing status is uncertain. Check the request status.";
+    expect(providerErrorTranslationKey(message)).toBe(
+      "errors.providerBillingUncertain",
+    );
+    expect(isTransientErrorText(message)).toBe(false);
+    const report = "[AI Stream] Provider emitted error part";
+    const sample = { apiProvider: "nano-gpt", error: message };
+    const fingerprint = fingerprintFromEvidence("error", null, report, [
+      sample,
+    ]);
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", null, report, [
+        {
+          ...sample,
+          providerModel: "Gemma-4-26B",
+          providerRequestId: "req-next",
+        },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, report, [
+        { ...sample, apiProvider: "openuncensored" },
+      ]),
+    ).not.toBe(fingerprint);
   });
 
   it("a stalled upstream stream reads as a dropped connection, not overload", () => {
@@ -242,9 +273,9 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("Invalid tool call: arguments are not JSON"),
     ).toBe("errors.malformedToolCall");
-    expect(
-      providerErrorTranslationKey("malformed_tool_call", 502),
-    ).toBe("errors.malformedToolCall");
+    expect(providerErrorTranslationKey("malformed_tool_call", 502)).toBe(
+      "errors.malformedToolCall",
+    );
     expect(
       providerErrorTranslationKey(
         "Upstream error: The model generated a tool call with mismatched argument types. Retry the request.",
@@ -266,7 +297,9 @@ describe("providerErrorTranslationKey", () => {
 
   it("tells the user the response connection was interrupted when the stream stops", () => {
     expect(
-      providerErrorTranslationKey("The model stopped responding. Please retry."),
+      providerErrorTranslationKey(
+        "The model stopped responding. Please retry.",
+      ),
     ).toBe("errors.upstreamConnectionClosed");
     // OpenUncensored GLM 5.3 Uncensored, 370 s without output (prod 2026-12-19).
     expect(
@@ -292,10 +325,14 @@ describe("providerErrorTranslationKey", () => {
 
   it("recognizes incomplete tool frames and missing argument tags", () => {
     expect(
-      providerErrorTranslationKey("Invalid tool call: missing argument opening tag"),
+      providerErrorTranslationKey(
+        "Invalid tool call: missing argument opening tag",
+      ),
     ).toBe("errors.malformedToolCall");
     expect(
-      providerErrorTranslationKey("Upstream emitted an incomplete Kimi tools frame"),
+      providerErrorTranslationKey(
+        "Upstream emitted an incomplete Kimi tools frame",
+      ),
     ).toBe("errors.malformedToolCall");
   });
 
@@ -340,9 +377,14 @@ describe("providerErrorTranslationKey", () => {
       "errors.modelUnavailable",
     );
     expect(
-      providerErrorTranslationKey(gatewayError, explicitUpstreamHttpStatus(gatewayError)),
+      providerErrorTranslationKey(
+        gatewayError,
+        explicitUpstreamHttpStatus(gatewayError),
+      ),
     ).toBe("errors.providerBusy");
-    expect(providerErrorTranslationKey("Upstream refused the request", 403)).toBeNull();
+    expect(
+      providerErrorTranslationKey("Upstream refused the request", 403),
+    ).toBeNull();
     expect(providerErrorTranslationKey("The request took 500 ms")).toBeNull();
     expect(providerErrorTranslationKey("insufficient API credits", 503)).toBe(
       "errors.providerCreditsUnavailable",
