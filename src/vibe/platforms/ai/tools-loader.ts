@@ -1007,6 +1007,37 @@ async function withoutTrustedHiddenFields(
       );
 }
 
+/** A known image model whose routes only take a text prompt. */
+function textOnlyImageModel(
+  requestedModel: WidgetData,
+  context?: ToolExecutionContext,
+): ImageGenModelId | undefined {
+  const selection = context?.resolvedMediaSelections?.imageGenModelSelection;
+  const manualModel =
+    selection?.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  const model = z
+    .enum(ImageGenModelId)
+    .safeParse(requestedModel ?? manualModel).data;
+  if (!model) {
+    return undefined;
+  }
+  const routes = getImageGenRoutes(model);
+  // A viable alternate or a model handled by the headless runner keeps its
+  // existing route-specific validation.
+  if (
+    routes.length === 0 ||
+    routes.some(
+      (route) =>
+        !isModelOptionImageBased(route) || route.inputs.includes("image"),
+    )
+  ) {
+    return undefined;
+  }
+  return model;
+}
+
 /** Check configured and explicit models before the assistant submits an edit. */
 function imageReferenceModelIssue(
   input: WidgetData,
@@ -1022,29 +1053,11 @@ function imageReferenceModelIssue(
   ) {
     return undefined;
   }
-  const selection =
-    context?.toolExecutionContext.resolvedMediaSelections
-      ?.imageGenModelSelection;
-  const manualModel =
-    selection?.selectionType === ModelSelectionType.MANUAL
-      ? selection.manualModelId
-      : undefined;
-  const model = z
-    .enum(ImageGenModelId)
-    .safeParse(input["model"] ?? manualModel).data;
+  const model = textOnlyImageModel(
+    input["model"],
+    context?.toolExecutionContext,
+  );
   if (!model) {
-    return undefined;
-  }
-  const routes = getImageGenRoutes(model);
-  // A viable alternate or a model handled by the headless runner keeps its
-  // existing route-specific validation.
-  if (
-    routes.length === 0 ||
-    routes.some(
-      (route) =>
-        !isModelOptionImageBased(route) || route.inputs.includes("image"),
-    )
-  ) {
     return undefined;
   }
   return imageGenTranslation
@@ -1364,6 +1377,7 @@ function buildToolCatalog(
   }>,
   callbackModes: readonly CallbackModeValue[],
   startFrameVideoModelName: string | undefined,
+  textOnlyImageModelId: ImageGenModelId | undefined,
 ): string {
   const modeDescriptions: Record<CallbackModeValue, string> = {
     [CallbackMode.WAIT]: "wait for a remote result",
@@ -1558,6 +1572,11 @@ function buildToolCatalog(
         );
       }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
+      if (textOnlyImageModelId) {
+        lines.push(
+          `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+        );
+      }
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         "Keep prompt concise and within the selected image model's character limit. If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.",
@@ -1941,6 +1960,7 @@ export async function loadTools(params: {
       remoteCatalogEntries,
       toolCallbackModes(executeToolSchema),
       imageOnlyVideoModelName(undefined, params.toolExecutionContext),
+      textOnlyImageModel(undefined, params.toolExecutionContext),
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

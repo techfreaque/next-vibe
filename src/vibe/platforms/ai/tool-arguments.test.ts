@@ -1218,6 +1218,9 @@ describe("model tool arguments", () => {
       toolExecutionContext,
       user,
     });
+    expect(tools.systemPrompt).toContain(
+      `The selected image model (${ImageGenModelId.CHROMA}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+    );
     const native = tools.tools?.[IMAGE_GEN_ALIAS];
     const wrapped = tools.tools?.["execute-tool"];
     if (!native || !wrapped) {
