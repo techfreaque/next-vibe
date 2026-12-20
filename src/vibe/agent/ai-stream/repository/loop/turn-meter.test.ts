@@ -79,6 +79,18 @@ describe("settleTurnMeter", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("counts a priced receipt even when the response had no visible tokens", () => {
+    if (!ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const ctx = {
+      ...TokenAccumulator.emptyCounters(),
+      upstreamCostUsd: 0.0027357,
+      upstreamCostSteps: 1,
+    };
+    expect(TokenAccumulator.spentCredits(ctx, ROUTE)).toBe(0.5);
+  });
+
   it("accepts a difference within per-request rounding", () => {
     if (!ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
@@ -100,7 +112,9 @@ describe("settleTurnMeter", () => {
     expect(reading.turnCreditsUsed).toBe(
       Math.round(turnCreditsUsed(ctx, ROUTE, 1) * 100) / 100,
     );
-    expect(turnCreditsUsed(ctx, ROUTE, 1) - turnCreditsUsed(ctx, ROUTE, 0)).toBeCloseTo(1, 10);
+    expect(
+      turnCreditsUsed(ctx, ROUTE, 1) - turnCreditsUsed(ctx, ROUTE, 0),
+    ).toBeCloseTo(1, 10);
   });
 
   it("logs an error with both values and the route when the meter drifts (prod T-159)", () => {
@@ -109,10 +123,15 @@ describe("settleTurnMeter", () => {
     }
     const model = TokenAccumulator.spentCredits(counters(), ROUTE);
     const reading = settle(model - 19.1);
-    expect(reading.turnCreditsUsed - reading.turnCreditsCharged).toBeCloseTo(19.1, 2);
+    expect(reading.turnCreditsUsed - reading.turnCreditsCharged).toBeCloseTo(
+      19.1,
+      2,
+    );
     expect(errors).toHaveBeenCalledTimes(1);
     const [message, metadata] = errors.mock.calls[0] ?? [];
-    expect(message).toBe("[AI Stream] Turn meter disagrees with the turn charge");
+    expect(message).toBe(
+      "[AI Stream] Turn meter disagrees with the turn charge",
+    );
     expect(metadata).toMatchObject({
       model: ROUTE.id,
       apiProvider: ApiProvider.OPENUNCENSORED,

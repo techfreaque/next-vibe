@@ -1176,10 +1176,36 @@ export function onStepFinish(
   if (ctx.emptyStepAfterTools) {
     ctx.emptyStepAfterTools.providerRequestId = stepProviderJobId;
   }
+  const imageOutputTokens = readImageOutputTokens(
+    stepResult.usage,
+    producedImageFile(stepResult.files),
+  );
+  const stepTokens = {
+    requestStartedAt: ctx.stepPricingStartedAt,
+    promptCountKnown: (stepResult.usage.inputTokens ?? 0) > 0,
+    inputTokens,
+    outputTokens,
+    cachedInputTokens,
+    cacheWriteTokens,
+    hourWriteTokens,
+    imageOutputTokens,
+  };
   if (!billStep) {
     ctx.emptyModelSteps += 1;
     ctx.stepImageCount = 0;
     const metered = modelConfig.apiProvider === ApiProvider.OPENUNCENSORED;
+    if (metered && upstream.costUsd !== null) {
+      // OpenUncensored settles a completed empty HTTP response from its
+      // receipt. Count the cost toward the limit without adding its tokens
+      // to the assistant answer.
+      TokenAccumulator.recordUpstreamCost(
+        ctx,
+        modelConfig,
+        stepTokens,
+        upstream,
+        state.p.logger,
+      );
+    }
     state.p.logger.info(
       metered
         ? "[AI Stream] OpenUncensored step delivered no output"
@@ -1201,20 +1227,6 @@ export function onStepFinish(
     return;
   }
 
-  const imageOutputTokens = readImageOutputTokens(
-    stepResult.usage,
-    producedImageFile(stepResult.files),
-  );
-  const stepTokens = {
-    requestStartedAt: ctx.stepPricingStartedAt,
-    promptCountKnown: (stepResult.usage.inputTokens ?? 0) > 0,
-    inputTokens,
-    outputTokens,
-    cachedInputTokens,
-    cacheWriteTokens,
-    hourWriteTokens,
-    imageOutputTokens,
-  };
   // A NanoGPT step failed over to the model's next route reports that
   // route's usage: those tokens are on the failover charge row, so the
   // turn's own row never counts them a second time.

@@ -995,13 +995,14 @@ export class TokenAccumulator {
 
   /**
    * Credits the finished steps of this turn will be charged (not yet
-   * deducted: model usage is billed once at turn end). 0 before any step.
+   * deducted: model usage is billed once at turn end). 0 before any step or
+   * recorded receipt.
    */
   static spentCredits(
     ctx: TokenCounters,
     modelConfig: ChatModelOption,
   ): number {
-    if (ctx.tokenStepCount === 0) {
+    if (ctx.tokenStepCount === 0 && ctx.upstreamCostSteps === 0) {
       return 0;
     }
     return TokenAccumulator.resolveCharge(ctx, modelConfig, {
