@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica file",
     titleShort: "Modifica file",
     description:
-      "Modifica parte di un file. Indica sempre path. Per sostituire del testo, usa insieme find e replace. Per sostituire un intervallo di righe, indica startLine, endLine e newContent. Il file deve già esistere; per crearne uno nuovo usa cortex-write.",
+      "Modifica una parte di un file esistente. Indica sempre path. Per sostituire del testo, specifica find e replace insieme. Per sostituire un intervallo di righe, indica startLine, endLine e newContent. Usa cortex-write per creare o sostituire un intero file.",
     dynamicTitle: "{{path}} modificato",
     status: {
       loading: "Modificare...",
@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
       },
       newContent: {
         label: "Nuovi contenuti",
-        description: "Metti questo invece di quelle righe",
+        description:
+          "Testo che sostituisce le righe selezionate. Invia startLine ed endLine insieme a newContent. Per sostituire tutto il file, usa cortex-write.",
       },
     },
     submitButton: {

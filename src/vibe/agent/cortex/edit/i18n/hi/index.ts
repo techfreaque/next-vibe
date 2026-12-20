@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "फ़ाइल एडिट करें",
     titleShort: "फ़ाइल एडिट करें",
     description:
-      "फ़ाइल का एक हिस्सा बदलें। path हमेशा दें। टेक्स्ट बदलने के लिए find और replace साथ दें। लाइनों का हिस्सा बदलने के लिए startLine, endLine और newContent साथ दें। फ़ाइल पहले से मौजूद होनी चाहिए; नई फ़ाइल बनाने के लिए cortex-write इस्तेमाल करें।",
+      "मौजूदा फ़ाइल का एक हिस्सा बदलें। हमेशा path दें। टेक्स्ट बदलने के लिए find और replace साथ दें। कुछ लाइनें बदलने के लिए startLine, endLine और newContent साथ दें। नई फ़ाइल बनाने या पूरी फ़ाइल बदलने के लिए cortex-write इस्तेमाल करें।",
     dynamicTitle: "{{path}} एडिट किया गया",
     status: {
       loading: "एडिट हो रहा है...",
@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
       },
       newContent: {
         label: "नया कंटेंट",
-        description: "उन लाइनों की जगह यह डालें",
+        description:
+          "चुनी हुई लाइनों की जगह डालने वाला टेक्स्ट। newContent के साथ startLine और endLine दें। पूरी फ़ाइल बदलने के लिए cortex-write इस्तेमाल करें।",
       },
     },
     submitButton: {

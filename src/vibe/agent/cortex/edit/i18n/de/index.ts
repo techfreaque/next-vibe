@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Datei bearbeiten",
     titleShort: "Datei bearbeiten",
     description:
-      "Bearbeite einen Teil der Datei. Gib immer path an. Zum Ersetzen von Text brauchst du find und replace. Für einen Zeilenbereich brauchst du startLine, endLine und newContent. Die Datei muss schon existieren; neue Dateien legst du mit cortex-write an.",
+      "Bearbeite einen Teil einer vorhandenen Datei. Gib immer path an. Zum Ersetzen von Text gib find und replace gemeinsam an. Für einen Zeilenbereich brauchst du startLine, endLine und newContent. Mit cortex-write legst du Dateien an oder ersetzt ihren gesamten Inhalt.",
     dynamicTitle: "Bearbeitet: {{path}}",
     status: {
       loading: "Bearbeiten...",
@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       newContent: {
         label: "Neuer Inhalt",
-        description: "Das stattdessen einsetzen",
+        description:
+          "Neuer Text für einen Zeilenbereich. Gib neben newContent auch startLine und endLine an. Nutze cortex-write für die gesamte Datei.",
       },
     },
     submitButton: {
