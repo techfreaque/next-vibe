@@ -7,7 +7,11 @@ import {
   extractHeaderRequestId,
   readProviderResponseDate,
 } from "../../../shared/provider-job-id";
-import { isStreamAbort } from "../../repository/core/constants";
+import {
+  type AbortReason,
+  isStreamAbort,
+  type StreamAbortError,
+} from "../../repository/core/constants";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
 
@@ -73,17 +77,48 @@ function readNativeErrorCode(error: Error): string | null {
     : null;
 }
 
-export function describeProviderTransportError(error: Error): {
+export function describeProviderTransportError(error: Error | undefined): {
   nativeErrorCode: string | null;
   nativeCauseCode: string | null;
   nativeCauseName: string | null;
 } {
-  const cause = error.cause instanceof Error ? error.cause : null;
+  const cause = error?.cause instanceof Error ? error.cause : null;
   return {
-    nativeErrorCode: readNativeErrorCode(error),
+    nativeErrorCode: error ? readNativeErrorCode(error) : null,
     nativeCauseCode: cause ? readNativeErrorCode(cause) : null,
     nativeCauseName:
       cause?.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0] ?? null,
+  };
+}
+
+function describeProviderAbort(signal: AbortSignal | null | undefined): {
+  aborted: boolean;
+  abortReason?: AbortReason | "signal_timeout";
+  cancelSource?: StreamAbortError["cancelSource"];
+  abortReasonName?: string;
+} {
+  if (!signal?.aborted) {
+    return { aborted: false };
+  }
+  const reason = z.instanceof(Error).safeParse(signal.reason).data;
+  if (reason && isStreamAbort(reason)) {
+    return {
+      aborted: true,
+      abortReason: reason.reason,
+      cancelSource: reason.cancelSource,
+    };
+  }
+  if (reason instanceof DOMException && reason.name === "TimeoutError") {
+    return { aborted: true, abortReason: "signal_timeout" };
+  }
+  return {
+    aborted: true,
+    abortReasonName:
+      reason === undefined
+        ? "non-error-reason"
+        : (`${reason.constructor.name}:${reason.name}`.match(
+            /^[a-z0-9_.:-]{1,96}$/i,
+          )?.[0] ?? "unnamed"),
   };
 }
 
@@ -376,7 +411,12 @@ export function waitForProviderStream(
                   result = await reader.read();
                 } catch (error) {
                   attempt.observeRead(0, readStartedAt, "failed");
-                  attempt.end("body-read-failed");
+                  attempt.end("body-read-failed", {
+                    ...describeProviderTransportError(
+                      error instanceof Error ? error : undefined,
+                    ),
+                    ...describeProviderAbort(init.signal),
+                  });
                   controller.error(error);
                   return;
                 }
@@ -397,7 +437,15 @@ export function waitForProviderStream(
                 // After `data: [DONE]` the completion is over; the consumer
                 // only closes a body the gateway left open. Before it, a
                 // cancel is a real stop (user, failover, guard).
-                attempt.end(endMarker.seen ? "completed" : "cancelled");
+                attempt.end(
+                  endMarker.seen ? "completed" : "cancelled",
+                  !endMarker.seen && init.signal?.aborted
+                    ? {
+                        ...describeProviderTransportError(undefined),
+                        ...describeProviderAbort(init.signal),
+                      }
+                    : undefined,
+                );
                 await reader.cancel(reason);
               },
             },
@@ -417,35 +465,9 @@ export function waitForProviderStream(
           return observed;
         },
         (error: Error) => {
-          const reason = init.signal?.aborted
-            ? z.instanceof(Error).safeParse(init.signal.reason).data
-            : undefined;
-          const streamAbort =
-            reason instanceof Error && isStreamAbort(reason) ? reason : null;
-          const timedOut =
-            reason instanceof DOMException && reason.name === "TimeoutError";
           attempt.end("request-failed", {
             ...describeProviderTransportError(error),
-            aborted: init.signal?.aborted ?? false,
-            ...(streamAbort && {
-              abortReason: streamAbort.reason,
-              cancelSource: streamAbort.cancelSource,
-            }),
-            ...(timedOut && { abortReason: "signal_timeout" }),
-            // An abort that is neither ours nor a timeout (a plain
-            // controller.abort() somewhere in the chain) left prod 59quY4SV
-            // with only `aborted: true`. Name the reason so the next one
-            // points at its source.
-            ...(init.signal?.aborted &&
-              !streamAbort &&
-              !timedOut && {
-                abortReasonName:
-                  reason === undefined
-                    ? "non-error-reason"
-                    : (`${reason.constructor.name}:${reason.name}`.match(
-                        /^[a-z0-9_.:-]{1,96}$/i,
-                      )?.[0] ?? "unnamed"),
-              }),
+            ...describeProviderAbort(init.signal),
           });
           return Promise.reject(error);
         },

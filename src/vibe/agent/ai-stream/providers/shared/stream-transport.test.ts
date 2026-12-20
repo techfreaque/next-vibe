@@ -20,6 +20,7 @@ import {
 } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import {
+  reportWireOutput,
   SseEndMarkerScanner,
   waitForProviderResponse,
   waitForProviderStream,
@@ -658,6 +659,97 @@ it("retains the slow failed gateway attempt with server header and status even w
     clock.mockRestore();
   }
 });
+
+it.each(["reset", "guard", "guard-after-gap", "guard-cancel"])(
+  "keeps upstream wait separate from a repetition stop: %s",
+  async (ending) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const first = timing.startAttempt();
+      now = 2_000;
+      first?.headers(200);
+      first?.observeRead(512, now, "chunk");
+      first?.wireOutput("text");
+      now = 10_000;
+      first?.end("eof");
+
+      const abort = new AbortController();
+      const reset = Object.assign(new Error("fixture reset"), {
+        code: "ECONNRESET",
+      });
+      let bodyEnded = false;
+      const fetcher = fixtureFetch(async () => {
+        now += 1_000;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (bodyEnded) {
+                controller.error(abort.signal.aborted ? abort.signal.reason : reset);
+              } else {
+                controller.enqueue(encoder.encode("data: fixture\n\n"));
+              }
+            },
+          }, { highWaterMark: 0 }),
+          { headers: sseHeaders },
+        );
+      });
+      const response = await waitForProviderStream(fetcher, timing)(input, {
+        method: "POST",
+        body: '{"stream":true}',
+        signal: abort.signal,
+      });
+      const body = response.body;
+      if (!body) {
+        return expect(body).not.toBeNull();
+      }
+      const reader = body.getReader();
+      for (let index = 0; index < 36; index += 1) {
+        now += ending === "guard-after-gap" && index === 1 ? 25_000 : 2_000;
+        await reader.read();
+        reportWireOutput(body, "text");
+      }
+      if (ending !== "reset") {
+        abort.abort(new StreamAbortError(AbortReason.REPETITION_LOOP));
+      }
+      if (ending === "guard-cancel") {
+        await reader.cancel();
+      } else {
+        bodyEnded = true;
+        await expect(reader.read()).rejects.toBe(
+          abort.signal.aborted ? abort.signal.reason : reset,
+        );
+      }
+
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log({ ...logger, warn }, ChatModelId.UNCENSORED_LM_V1_2, ApiProvider.UNCENSORED_AI, undefined);
+      if (ending === "guard" || ending === "guard-cancel") {
+        expect(warn).not.toHaveBeenCalled();
+      } else {
+        expect(warn).toHaveBeenCalledWith(
+          "[AI Stream] Slow upstream wait: uncensored-ai",
+          expect.objectContaining({
+            slowPhase: ending === "reset" ? "provider-stream" : "provider-output-gap",
+            slowTurnTiming: expect.objectContaining({
+              providerAttempts: expect.arrayContaining([expect.objectContaining({
+                index: 1,
+                transportFailure: expect.objectContaining(
+                  ending === "reset"
+                    ? { aborted: false, nativeErrorCode: "ECONNRESET" }
+                    : { aborted: true, abortReason: AbortReason.REPETITION_LOOP },
+                ),
+              })]),
+            }),
+          }),
+        );
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
 
 it("names transport failure details when a slow request fails before headers", async () => {
   let now = 0;
