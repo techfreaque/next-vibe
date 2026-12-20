@@ -552338,6 +552338,20 @@
                           "type": "number",
                           "isFinite": true
                         },
+                        "expectedVendorTierUnitPrice": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
                         "taxRate": {
                           "def": {
                             "type": "number",
@@ -552449,6 +552463,20 @@
                         },
                         "type": "number",
                         "isFinite": true
+                      },
+                      "expectedVendorTierUnitPrice": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
                       },
                       "taxRate": {
                         "def": {
