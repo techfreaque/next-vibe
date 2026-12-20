@@ -8,6 +8,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { encodeReasoningDelta } from "../../../chat/reasoning-content";
 import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
@@ -386,6 +387,27 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
       { type: "reasoning", text: "hm" },
       { type: "text", text: "Checking." },
       expect.objectContaining({ type: "tool-call", toolCallId: "lookup_2" }),
+    ]);
+  });
+
+  it("replays delimiter-like reasoning as a typed part with its signature", async () => {
+    const reasoning = "Check </think> and &lt; in the example.";
+    const message = chatMessage(
+      ChatMessageRole.ASSISTANT,
+      `<think>${encodeReasoningDelta(reasoning)}</think>Finished.`,
+    );
+    const result = await convert([
+      chatMessage(ChatMessageRole.USER, "Check the example."),
+      { ...message, metadata: { reasoningSignature: "synthetic-signature" } },
+    ]);
+
+    expect(result.find((part) => part.role === "assistant")?.content).toEqual([
+      {
+        type: "reasoning",
+        text: reasoning,
+        providerOptions: { anthropic: { signature: "synthetic-signature" } },
+      },
+      { type: "text", text: "Finished." },
     ]);
   });
 });

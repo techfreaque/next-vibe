@@ -19,6 +19,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { ThreadStreamingState } from "../../../chat/enum";
+import { splitThinking } from "../../../chat/threads/[threadId]/messages/widget/details-display";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
@@ -51,6 +52,7 @@ afterEach(() => mock.restore());
 const ANSWER = "All three files are updated and the build is green. ";
 const LOOP_UNIT = "Done. ";
 const LOOP_CHUNKS = 4_000;
+const REASONING_WITH_DELIMITER = ["Planning </Th", "InK> private reasoning."];
 
 function sse(content: string): string {
   return `data: ${JSON.stringify({
@@ -60,7 +62,7 @@ function sse(content: string): string {
 }
 
 function setup(
-  output: "answer" | "reasoning" | "tool" | "retry-content-filter" = "answer",
+  output: "answer" | "reasoning" | "tool" | "retry-content-filter" | "reasoning-delimiter" = "answer",
 ): {
   loop: StreamLoop;
   ctx: stream.ToolExecutionContextImpl;
@@ -130,6 +132,25 @@ function setup(
         pull(controller): void {
           if (signal?.aborted) {
             controller.error(signal.reason);
+            return;
+          }
+          if (output === "reasoning-delimiter") {
+            const deltas = [
+              ...REASONING_WITH_DELIMITER.map((text) => ({ reasoning_content: text })),
+              { content: ANSWER },
+            ];
+            for (const delta of deltas) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+                id: "reasoning-delimiter-fixture",
+                choices: [{ index: 0, delta, finish_reason: null }],
+              })}\n\n`));
+            }
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+              id: "reasoning-delimiter-fixture",
+              choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              usage: { prompt_tokens: 10, completion_tokens: 16 },
+            })}\n\ndata: [DONE]\n\n`));
+            controller.close();
             return;
           }
           if (output === "retry-content-filter") {
@@ -244,6 +265,26 @@ function setup(
     requestSignal: () => signal,
   };
 }
+
+it("keeps typed provider reasoning out of every live and final answer projection", async () => {
+  const { loop, ctx } = setup("reasoning-delimiter");
+  const delta = spyOn(ctx.dbWriter, "emitDeltaAndSchedule");
+  const done = spyOn(ctx.dbWriter, "emitContentDone");
+  spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+
+  await loop.run();
+
+  expect(delta.mock.calls.length).toBeGreaterThan(0);
+  for (const [, , snapshot] of delta.mock.calls) {
+    expect(["", ANSWER.trim()]).toContain(splitThinking(snapshot).text);
+  }
+  const finalContent = done.mock.calls[0]?.[0].content ?? "";
+  expect(splitThinking(finalContent)).toEqual({
+    thinking: [REASONING_WITH_DELIMITER.join("")],
+    thinkingOpen: false,
+    text: ANSWER.trim(),
+  });
+});
 
 it("aborts the provider request when the answer loops and bills only what streamed", async () => {
   const { loop, ctx, pulled, requestSignal } = setup();

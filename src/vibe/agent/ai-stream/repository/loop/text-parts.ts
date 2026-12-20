@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { encodeReasoningDelta } from "../../../chat/reasoning-content";
 import { advanceChainTip, chainPlaceholderAssistant } from "./chain-tip";
 import type { AssistantPrepResult, StreamLoopState } from "./state";
 
@@ -201,12 +202,9 @@ export function onReasoningDelta(
   }
 
   if (reasoningText && currentAssistantMessageId) {
-    const newContent = currentAssistantContent + reasoningText;
-    dbWriter.emitDeltaAndSchedule(
-      currentAssistantMessageId,
-      reasoningText,
-      newContent,
-    );
+    const delta = encodeReasoningDelta(reasoningText);
+    const newContent = currentAssistantContent + delta;
+    dbWriter.emitDeltaAndSchedule(currentAssistantMessageId, delta, newContent);
     return newContent;
   }
 

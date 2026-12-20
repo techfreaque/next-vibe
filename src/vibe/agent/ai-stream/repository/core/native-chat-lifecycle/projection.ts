@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
+import { encodeReasoningDelta } from "../../../../chat/reasoning-content";
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import type { ChatModelId } from "../../../models";
 import type {
@@ -119,7 +120,7 @@ export async function projectNativeRecord(params: {
       },
     };
     const content = reasoning
-      ? `<think>${reasoning}</think>\n\n${text}`
+      ? `<think>${encodeReasoningDelta(reasoning)}</think>\n\n${text}`
       : text || existing?.content || null;
     const [parent] =
       !existing && projection.parentId

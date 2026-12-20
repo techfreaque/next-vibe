@@ -21,6 +21,7 @@ import { type Context, createContext, useContext } from "react";
 
 import type { ChatMessage, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
+import { displayReasoningText } from "../../../../reasoning-content";
 import {
   DEFAULT_DETAILS_DISPLAY,
   DetailsDisplay,
@@ -153,7 +154,7 @@ export function splitThinking(content: string): SplitThinking {
   let text = "";
   let textStart = 0;
   while ((match = completeRegex.exec(content)) !== null) {
-    const section = match[1].replaceAll(/<\/?think>/gi, "").trim();
+    const section = displayReasoningText(match[1]);
     if (section) {
       thinking.push(section);
     }
@@ -165,7 +166,7 @@ export function splitThinking(content: string): SplitThinking {
   const open = /<think>([\s\S]*)$/i.exec(text);
   if (open) {
     thinkingOpen = true;
-    thinking.push(open[1].replaceAll(/<\/?think>/gi, "").trim());
+    thinking.push(displayReasoningText(open[1]));
     text = text.slice(0, open.index);
   }
   text = text.replaceAll(/<\/?think>/gi, "").trim();

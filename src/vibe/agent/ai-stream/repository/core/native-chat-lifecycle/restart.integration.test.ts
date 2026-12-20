@@ -39,6 +39,8 @@ import { CreditTransactionType } from "@/credits/enum";
 import type { AiStreamPostRequestOutput } from "../../../stream/definition";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import { encodeReasoningDelta } from "../../../../chat/reasoning-content";
+import { splitThinking } from "../../../../chat/threads/[threadId]/messages/widget/details-display";
 import { calculateTokenCostUsd } from "../../../../models/models";
 import { agentUsageLedger } from "../../../../usage-meter/db";
 import { agentPacingReservations } from "../../../../usage-policy/db";
@@ -96,8 +98,8 @@ const initial = "Synthetic initial apple.";
 const steer = "Synthetic steer banana.";
 const childPhase = process.env["NATIVE_CHAT_RECOVERY_PHASE"];
 const partialText = "Synthetic terminal ";
-const reasoningText = "Synthetic reason.";
-const terminalText = `<think>${reasoningText}</think>\n\n${partialText}output.`;
+const reasoningText = "Synthetic </think> reasoning.";
+const terminalText = `<think>${encodeReasoningDelta(reasoningText)}</think>\n\n${partialText}output.`;
 
 async function until(
   predicate: () => boolean | Promise<boolean>,
@@ -860,6 +862,13 @@ async function child(
             : "READY",
   );
   expect(answer?.metadata?.isStreaming).toBe(false);
+  if (method === "terminal" || method === "cursor" || pendingGateway) {
+    expect(splitThinking(answer?.content ?? "")).toEqual({
+      thinking: [reasoningText],
+      thinkingOpen: false,
+      text: `${partialText}output.`,
+    });
+  }
   const ledger = await db
     .select()
     .from(agentUsageLedger)

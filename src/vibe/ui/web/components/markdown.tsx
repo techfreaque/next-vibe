@@ -1,5 +1,6 @@
 "use client";
 
+import { displayReasoningText } from "next-vibe/agent/chat/reasoning-content";
 import { withAttachmentLinkVia } from "next-vibe/agent/chat/storage/signed-file-url-params";
 import {
   isStorageUrl,
@@ -347,7 +348,7 @@ function extractThinkingSections(content: string): {
   // Extract all complete thinking sections
   while ((match = completeThinkRegex.exec(content)) !== null) {
     // Strip any nested <think> tags that leaked into the captured content
-    thinkingSections.push(match[1].replaceAll(/<\/?think>/gi, "").trim());
+    thinkingSections.push(displayReasoningText(match[1]));
   }
 
   // Remove all complete <think>...</think> tags from content
@@ -359,9 +360,7 @@ function extractThinkingSections(content: string): {
   if (incompleteThinkMatch) {
     // Strip any nested/repeated <think> tags from the captured content
     // (can occur when model emits <think> as literal text inside reasoning)
-    incompleteThinking = incompleteThinkMatch[1]
-      .replaceAll(/<\/?think>/gi, "")
-      .trim();
+    incompleteThinking = displayReasoningText(incompleteThinkMatch[1]);
     // Remove the incomplete <think> tag and its content from processedContent
     processedContent = processedContent.replace(/<think>[\s\S]*$/i, "");
   }

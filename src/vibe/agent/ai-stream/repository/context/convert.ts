@@ -22,6 +22,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { decodeReasoningText } from "../../../chat/reasoning-content";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -734,7 +735,7 @@ export async function toAiSdkMessage(
         ...rawContent.matchAll(/<think>([\s\S]*?)<\/think>/g),
       ];
       const reasoningText = reasoningMatches
-        .map((m) => m[1])
+        .map((m) => decodeReasoningText(m[1]))
         .join("\n\n")
         .trim();
       // A stored model loop ("Done." x4173) would cost tokens every turn
