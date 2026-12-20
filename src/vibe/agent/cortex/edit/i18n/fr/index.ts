@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Rechercher",
         description:
-          "Texte à rechercher. Chaque occurrence est remplacée (pas besoin de replace_all)",
+          "Texte exact de ce fichier, copié tel que cortex-read l’affiche. Les aperçus de fichiers dans vos instructions sont raccourcis et reliés par ·, ils ne correspondent donc jamais. Chaque occurrence est remplacée (pas besoin de replace_all)",
       },
       replace: {
         label: "Remplacer",

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Suchen",
         description:
-          "Diesen Text finden. Jeder Treffer wird ersetzt (kein replace_all nötig)",
+          "Exakter Text aus genau dieser Datei, so wie cortex-read ihn zeigt. Die Dateivorschauen in deinen Anweisungen sind gekürzt und mit · verbunden, sie passen nie. Jeder Treffer wird ersetzt (kein replace_all nötig)",
       },
       replace: {
         label: "Ersetzen",

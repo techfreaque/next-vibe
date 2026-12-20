@@ -20,7 +20,7 @@ export const translations = {
       find: {
         label: "Find",
         description:
-          "Text to find. Every match is replaced (no replace_all flag needed)",
+          "Exact text copied from the file as cortex-read shows it, in this file. File previews in your instructions are shortened and joined with ·, so they never match. Every match is replaced (no replace_all flag needed)",
       },
       replace: {
         label: "Replace",

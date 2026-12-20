@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Znajdź",
         description:
-          "Tekst do znalezienia. Każde wystąpienie zostanie zastąpione (bez flagi replace_all)",
+          "Dokładny tekst z tego pliku, skopiowany tak, jak pokazuje go cortex-read. Podglądy plików w instrukcjach są skrócone i połączone znakiem ·, więc nigdy nie pasują. Każde wystąpienie zostanie zastąpione (bez flagi replace_all)",
       },
       replace: {
         label: "Zamień",

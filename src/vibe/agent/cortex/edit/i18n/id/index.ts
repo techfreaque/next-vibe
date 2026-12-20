@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Cari",
         description:
-          "Teks yang akan dicari. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
+          "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read. Pratinjau file di instruksimu dipendekkan dan digabung dengan ·, jadi tidak pernah cocok. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
       },
       replace: {
         label: "Ganti",

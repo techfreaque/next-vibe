@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Nájsť",
         description:
-          "Text, ktorý sa má nájsť. Nahradí sa každý výskyt (replace_all netreba)",
+          "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú. Nahradí sa každý výskyt (replace_all netreba)",
       },
       replace: {
         label: "Nahradiť",
