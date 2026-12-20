@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "NoFilterGPT Alternatives (2026): Free Uncensored AI Chat",
+    title: "NoFilterGPT Alternatives (2026): AI Without Restrictions",
     description:
-      "Compare NoFilterGPT's single unnamed model against {{appName}}, Venice, Unrestricted.chat and Ollama. Real prices, free monthly credits, privacy and API.",
+      "Compare uncensored AI alternatives to NoFilterGPT: {{appName}}, Venice, Unrestricted.chat and Ollama. Named models, free monthly credits, privacy and API.",
     category: "Comparison",
     imageAlt: "NoFilterGPT alternatives, compared side by side",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "8 min read",
-    title: "NoFilterGPT alternatives with real model choice and prices",
+    title: "NoFilterGPT alternatives: uncensored AI chat without restrictions",
     subtitle:
       "{{count}} alternatives and {{appName}}, compared on what their own pricing, privacy and filter pages say.",
   },

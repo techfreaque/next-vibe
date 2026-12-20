@@ -394,9 +394,9 @@ export const translations = {
         "There are no waiting queues and you are not locked into one hidden house model. You see the exact model name, context window and credit cost per turn, and you can switch between {{model}}, {{deepseekUncensored}} and GLM 5.3 Flash Uncensored inside the same story.",
     },
     coding: {
-      title: "Uncensored models for Claude Code: a first coding task",
+      title: "Uncensored Models for Claude Code (2026): Coding Agent API",
       description:
-        "Choose an uncensored model with tool support for Claude Code. Test it on a CSV refactor, then check the diff and run the regression tests.",
+        "Run Claude Code with an uncensored coding model over an Anthropic-compatible API. Pick a tool-calling model, set ANTHROPIC_BASE_URL and verify every diff.",
       lead: "Claude Code can use an uncensored model through an Anthropic-compatible endpoint. Choose one that supports tool calls, such as {{model}}, so the agent can read files, edit code and run tests. Try it on a small refactor and check the result before you give it a larger task.",
       workflowTitle: "Test a model on a CSV refactor",
       prepare:

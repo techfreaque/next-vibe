@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "La meilleure IA sans censure gratuite : en ligne ou en local",
+    title: "IA Sans Censure Gratuite (2026): Chat & Modèles Locaux",
     description:
-      "Comparez les IA sans censure gratuites en ligne et en local. Voyez quels services exigent un compte, comment fonctionnent les crédits et quels modèles essayer.",
+      "Testez une IA sans censure gratuite en ligne sans inscription ou en local via Ollama. Comparez vrais quotas gratuits, crédits mensuels, limites et vie privée.",
     category: "Guide",
     imageAlt: "Les IA sans censure gratuites comparées",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide",
     readTime: "8 min de lecture",
-    title: "Quelle IA sans censure gratuite essayer en premier ?",
+    title:
+      "IA sans censure gratuite (2026) : chat en ligne et modèles locaux comparés",
     subtitle:
       "{{count}} offres gratuites et {{appName}}, vérifiées sur leurs propres pages de tarifs, de filtres et de confidentialité. Avec toutes les limites que la page d'accueil oublie.",
   },

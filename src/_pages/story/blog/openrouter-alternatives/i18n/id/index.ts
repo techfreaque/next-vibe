@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model Tanpa Sensor OpenRouter & API Abliterated (2026)",
+    title: "Alternatif OpenRouter (2026): API Model Tanpa Sensor",
     description:
-      "OpenRouter punya 17 model roleplay dan 0 model abliterated. Bandingkan API abliterated aktif, NanoGPT, Venice, dan {{appName}} dari sisi format dan biaya.",
+      "OpenRouter punya 0 model abliterated. Bandingkan alternatif OpenRouter tanpa sensor ({{appName}}, NanoGPT, Venice) dari daftar model, format OpenAI, dan biaya.",
     category: "Panduan Developer",
     imageAlt: "Model tanpa sensor OpenRouter dan alternatif API abliterated",
     keywords:
@@ -14,8 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan Developer",
     readTime: "11 menit baca",
-    title:
-      "Model tanpa sensor OpenRouter: apa yang ada di OpenRouter dan di mana mencari model abliterated",
+    title: "Alternatif OpenRouter untuk model tanpa sensor dan API abliterated",
     subtitle:
       "OpenRouter memuat 17 tune roleplay dan 0 model abliterated. Bandingkan {{count}} API tanpa sensor dan {{appName}} soal cakupan, format, dan biaya. Dicek {{date}}.",
   },

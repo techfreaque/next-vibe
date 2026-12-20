@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI tanpa sensor gratis terbaik: di browser atau lokal",
+    title: "AI Tanpa Sensor Gratis (2026): Chat Online & Lokal",
     description:
-      "Bandingkan AI tanpa sensor gratis di browser dan perangkat sendiri. Cek layanan mana yang perlu akun, cara kerja kredit, dan model yang bisa dicoba.",
+      "Coba AI tanpa sensor gratis online tanpa daftar atau jalankan model lokal via Ollama. Bandingkan paket gratis asli, kredit bulanan, batas harian, dan privasi.",
     category: "Panduan",
     imageAlt: "Perbandingan pilihan AI tanpa sensor gratis",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan",
     readTime: "8 menit baca",
-    title: "AI tanpa sensor gratis mana yang sebaiknya dicoba dulu?",
+    title:
+      "AI tanpa sensor gratis (2026): perbandingan chat browser dan model lokal",
     subtitle:
       "{{count}} pilihan gratis plus {{appName}}, dicek di halaman harga, filter dan privasi masing-masing. Semua batas yang tidak disebut di landing page.",
   },

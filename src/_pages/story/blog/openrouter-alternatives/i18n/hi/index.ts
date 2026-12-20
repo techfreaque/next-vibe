@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "OpenRouter अनसेंसर्ड मॉडल और Abliterated API विकल्प (2026)",
+    title: "OpenRouter के विकल्प (2026): अनसेंसर्ड मॉडल API",
     description:
-      "OpenRouter पर 17 रोलप्ले ट्यून हैं और 0 abliterated मॉडल। लाइव abliterated LLM APIs, NanoGPT, Venice और {{appName}} की फ़ॉर्मेट और फीस पर तुलना करें।",
+      "OpenRouter में 0 एब्लिटरेटेड मॉडल हैं। अनसेंसर्ड OpenRouter विकल्पों ({{appName}}, NanoGPT, Venice) की तुलना मॉडल सूची, OpenAI API और शुल्क पर करें।",
     category: "डेवलपर गाइड",
     imageAlt: "OpenRouter अनसेंसर्ड मॉडल और abliterated API विकल्प",
     keywords:
@@ -14,8 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "डेवलपर गाइड",
     readTime: "11 मिनट में पढ़ें",
-    title:
-      "OpenRouter के अनसेंसर्ड मॉडल: OpenRouter पर क्या मिलता है और abliterated मॉडल कहाँ मिलेंगे",
+    title: "अनसेंसर्ड और एब्लिटरेटेड मॉडल के लिए OpenRouter के विकल्प",
     subtitle:
       "OpenRouter पर 17 रोलप्ले ट्यून और 0 abliterated मॉडल हैं। {{count}} अनसेंसर्ड APIs और {{appName}} की तुलना कवरेज, फ़ॉर्मेट और फ़ीस पर। {{date}} को जाँचा गया।",
   },

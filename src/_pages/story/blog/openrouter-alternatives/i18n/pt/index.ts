@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos sem censura no OpenRouter e APIs abliteradas (2026)",
+    title: "Alternativas ao OpenRouter (2026): APIs Sem Censura",
     description:
-      "O OpenRouter tem 17 modelos de roleplay e 0 abliterados. Compare APIs com modelos abliterados ativos, NanoGPT, Venice e {{appName}} em formatos e taxas.",
+      "O OpenRouter tem 0 modelos abliterados. Compare alternativas sem censura ao OpenRouter ({{appName}}, NanoGPT, Venice) em catálogo, formato OpenAI e taxas.",
     category: "Guia para devs",
     imageAlt:
       "Modelos sem censura no OpenRouter e alternativas de API abliterada",
@@ -15,8 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia para devs",
     readTime: "11 min de leitura",
-    title:
-      "Modelos sem censura no OpenRouter: o que há no OpenRouter e onde encontrar modelos abliterados",
+    title: "Alternativas ao OpenRouter para modelos sem censura e abliterados",
     subtitle:
       "O OpenRouter lista 17 tunes de roleplay e 0 modelos abliterados. Compare {{count}} APIs sem censura e o {{appName}} em cobertura, formatos e taxas. Verificado em {{date}}.",
   },

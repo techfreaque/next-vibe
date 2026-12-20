@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "OpenRouter unzensierte Modelle & abliterierte APIs (2026)",
+    title: "OpenRouter-Alternativen (2026): Unzensierte LLM-APIs",
     description:
-      "OpenRouter hat 17 Roleplay-Tunes und 0 abliterierte Modelle. Vergleiche abliterierte LLM-APIs, NanoGPT, Venice und {{appName}} bei Formaten und Gebühren.",
+      "OpenRouter führt 0 abliterierte Modelle. Vergleiche unzensierte OpenRouter-Alternativen ({{appName}}, NanoGPT, Venice) nach Modellliste, OpenAI-API & Gebühren.",
     category: "Entwickler-Guide",
     imageAlt:
       "Unzensierte Modelle auf OpenRouter und abliterierte API-Alternativen",
@@ -15,8 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Entwickler-Guide",
     readTime: "11 Min. Lesezeit",
-    title:
-      "Unzensierte Modelle auf OpenRouter: was es gibt und wo abliterierte Modelle laufen",
+    title: "OpenRouter-Alternativen für unzensierte und abliterierte Modelle",
     subtitle:
       "OpenRouter listet 17 Roleplay-Tunes und 0 abliterierte Modelle. Vergleiche {{count}} unzensierte APIs und {{appName}} nach Modellen, Formaten und Gebühren. Stand {{date}}.",
   },

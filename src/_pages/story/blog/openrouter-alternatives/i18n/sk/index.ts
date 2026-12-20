@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modely bez cenzúry v OpenRouter a abliterované API (2026)",
+    title: "Alternatívy k OpenRouter (2026): API Bez Cenzúry",
     description:
-      "OpenRouter ponúka 17 roleplay modelov a 0 abliterovaných. Porovnaj živé abliterované LLM API, NanoGPT, Venice a {{appName}} podľa formátov a poplatkov.",
+      "OpenRouter má 0 abliterovaných modelov. Porovnaj alternatívy bez cenzúry k OpenRouter ({{appName}}, NanoGPT, Venice) podľa zoznamu modelov, API a poplatkov.",
     category: "Pre vývojárov",
     imageAlt:
       "Modely bez cenzúry na OpenRouter a alternatívne abliterované API",
@@ -15,8 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Pre vývojárov",
     readTime: "11 min čítania",
-    title:
-      "Modely bez cenzúry na OpenRouter: čo nájdeš na OpenRouter a kde získať abliterované modely",
+    title: "Alternatívy k OpenRouter pre modely bez cenzúry a abliterované API",
     subtitle:
       "OpenRouter má 17 roleplay tunov a 0 abliterovaných modelov. Porovnaj {{count}} API bez cenzúry a {{appName}} podľa pokrytia, formátov a poplatkov. Overené {{date}}.",
   },

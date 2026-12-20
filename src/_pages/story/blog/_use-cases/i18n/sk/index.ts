@@ -396,9 +396,9 @@ export const translations: typeof enTranslations = {
         "Žiadne čakanie v rade a žiadny skrytý jednotný model. Vidíš presný názov modelu, dĺžku kontextu aj cenu správy a v rámci jedného príbehu prepínaš medzi {{model}}, {{deepseekUncensored}} a GLM 5.3 Flash Uncensored.",
     },
     coding: {
-      title: "Modely bez cenzúry na skúšku v Claude Code",
+      title: "Modely Bez Cenzúry pre Claude Code (2026): Coding API",
       description:
-        "Vyskúšaj v Claude Code model bez cenzúry, ktorý vie volať nástroje. Daj mu upraviť export CSV a zmeny over regresným testom.",
+        "Spusti Claude Code s modelom na programovanie bez cenzúry cez API kompatibilné s Anthropic. Vyber model s nástrojmi, nastav ANTHROPIC_BASE_URL a otestuj.",
       lead: "Claude Code vie používať model bez cenzúry cez koncový bod kompatibilný s Anthropic. Vyber si model s podporou volania nástrojov, napríklad {{model}}, aby agent dokázal čítať súbory, upravovať kód a spúšťať testy. Najprv ho vyskúšaj na malom refaktoringu a skontroluj výsledok, kým mu dáš väčšiu úlohu.",
       workflowTitle: "Otestuj model na refaktoringu CSV",
       prepare:

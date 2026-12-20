@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif NoFilterGPT (2026): Chat AI Tanpa Sensor Gratis",
+    title: "Alternatif NoFilterGPT (2026): Chat AI Tanpa Filter",
     description:
-      "Bandingkan satu model anonim NoFilterGPT dengan {{appName}}, Venice, Unrestricted.chat, dan Ollama. Cek harga asli, kredit gratis bulanan, privasi, dan API.",
+      "Bandingkan alternatif AI tanpa filter untuk NoFilterGPT: {{appName}}, Venice, Unrestricted.chat, dan Ollama. Pilihan model jelas, kredit gratis, privasi, API.",
     category: "Perbandingan",
     imageAlt: "Alternatif NoFilterGPT, dibandingkan berdampingan",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Perbandingan",
     readTime: "8 menit baca",
-    title: "Alternatif NoFilterGPT dengan pilihan model nyata",
+    title:
+      "Alternatif NoFilterGPT: chat AI tanpa filter dengan pilihan model nyata",
     subtitle:
       "{{count}} alternatif dan {{appName}}, dibandingkan berdasarkan isi halaman harga, privasi, dan filter mereka sendiri.",
   },

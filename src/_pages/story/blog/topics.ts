@@ -382,6 +382,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "seedream-uncensored-guide",
       "uncensored-ai-image-generator",
       "lustify-v8-image-guide",
+      "z-image-turbo-uncensored",
     ],
   },
   "uncensored-ai-pricing-guide": {
@@ -434,11 +435,17 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "kindroid-alternatives",
       "ai-roleplay-without-filter",
       "janitor-ai-alternatives",
+      "crushon-ai-alternatives",
     ],
   },
   "uncensored-models-for-claude-code": {
     hub: "uncensored",
-    related: ["unbottled-api-in-coding-tools", "uncensored-llm-api"],
+    related: [
+      "unbottled-api-in-coding-tools",
+      "uncensored-llm-api",
+      "openrouter-alternatives",
+      "typingmind-alternatives",
+    ],
   },
   "uncensored-ai-text-generator": {
     hub: "uncensored",
@@ -567,6 +574,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "seedream-5-5-uncensored",
       "uncensored-ai-image-generator",
       "seedream-uncensored-guide",
+      "z-image-turbo-uncensored",
     ],
   },
   "wan-video-model-guide": {
@@ -642,6 +650,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "deepseek-uncensored",
       "uncensored-llm-api",
       "glm-flash-vs-deepseek-flash",
+      "openrouter-alternatives",
     ],
   },
   "ai-fanfiction-writing-workflow": {
@@ -751,6 +760,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "claude-without-filters",
       "chatgpt-alternative-without-filters",
       "gemini-4-vs-gpt-6-2",
+      "poe-alternatives",
     ],
   },
   "poe-alternatives": {
@@ -810,6 +820,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "kimi-k3-uncensored-guide",
       "abliterated-vs-uncensored-models",
       "deepseek-r1-guide",
+      "deepseek-uncensored-api-quickstart",
     ],
   },
   "grok-alternative": {
@@ -831,7 +842,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     ],
   },
   "openrouter-alternatives": {
-    hub: null,
+    hub: "abliterated",
     related: [
       "freedomgpt-alternatives",
       "venice-vs-openrouter",
@@ -839,6 +850,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-llm-api",
       "openai-anthropic-compatible-api",
       "uncensored-models-for-claude-code",
+      "deepseek-uncensored-api-quickstart",
     ],
   },
   "best-uncensored-llm": {
@@ -937,6 +949,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "kindroid-alternatives",
       "spicychat-alternatives",
       "ai-roleplay-without-filter",
+      "crushon-ai-alternatives",
     ],
   },
   "abliterated-vs-uncensored-models": {

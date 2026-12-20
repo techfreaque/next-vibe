@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy k NoFilterGPT (2026): AI Chat Bez Cenzúry",
+    title: "Alternatívy k NoFilterGPT (2026): AI Bez Filtrov",
     description:
-      "Porovnaj jeden nepomenovaný model NoFilterGPT s {{appName}}, Venice, Unrestricted.chat a Ollama. Reálne ceny, kredity zadarmo, súkromie a prístup k API.",
+      "Porovnaj alternatívy bez filtrov k NoFilterGPT: {{appName}}, Venice, Unrestricted.chat a Ollama. Reálne modely, mesačné kredity zadarmo, súkromie a API.",
     category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k NoFilterGPT",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie",
     readTime: "8 min čítania",
-    title: "Alternatívy k NoFilterGPT s reálnym výberom modelov",
+    title: "Alternatívy k NoFilterGPT: AI chat bez filtrov a obmedzení",
     subtitle:
       "{{appName}} a ďalšie alternatívy ({{count}}) podľa cien, filtrov a zásad súkromia z ich vlastných stránok.",
   },

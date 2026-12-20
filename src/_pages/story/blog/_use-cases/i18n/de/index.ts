@@ -407,9 +407,9 @@ export const translations: typeof enTranslations = {
         "Es gibt keine Warteschlangen und kein verstecktes Einheitsmodell. Du siehst Modellname, Kontextfenster und Credit-Preis pro Antwort und wechselst innerhalb derselben Geschichte frei zwischen {{model}}, {{deepseekUncensored}} und GLM 5.3 Flash Uncensored.",
     },
     coding: {
-      title: "Unzensierte Modelle für Claude Code im Praxistest",
+      title: "Unzensierte Modelle für Claude Code (2026): Coding-API",
       description:
-        "Wähle für Claude Code ein unzensiertes Modell mit Tool-Aufrufen. Probier es an einer CSV-Funktion aus und prüf die Änderungen mit einem Regressionstest.",
+        "Starte Claude Code mit einem unzensierten Coding-Modell über eine Anthropic-kompatible API. Tool-Calling-Modell wählen, ANTHROPIC_BASE_URL setzen und testen.",
       lead: "Claude Code kann unzensierte Modelle über eine Anthropic-kompatible Schnittstelle nutzen. Ein Modell wie {{model}} unterstützt die Tool-Aufrufe, über die der Agent Dateien liest, Code bearbeitet und Tests startet. Gib ihm zuerst eine kleine Aufgabe mit einem Ergebnis, das du selbst prüfen kannst.",
       workflowTitle: "Ein erster Test mit einem CSV-Export",
       prepare:

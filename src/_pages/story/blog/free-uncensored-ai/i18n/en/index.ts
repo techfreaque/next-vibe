@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Best Free Uncensored AI: Browser Chat vs Local Models",
+    title: "Free Uncensored AI (2026): Online Chat & Local Models",
     description:
-      "Compare free uncensored AI in a browser and on your own hardware. See which services require sign-up, how credits work and which model you can try.",
+      "Try free uncensored AI online with no sign-up or run local models via Ollama. Compare real free tiers, monthly credits, daily caps and privacy side by side.",
     category: "Guide",
     imageAlt: "Free uncensored AI options compared",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "8 min read",
-    title: "Which free uncensored AI should you try first?",
+    title: "Free uncensored AI (2026): browser chat and local models compared",
     subtitle:
       "{{count}} free options and {{appName}}, checked on their own pricing, filter and privacy pages. Every limit the landing page leaves out.",
   },

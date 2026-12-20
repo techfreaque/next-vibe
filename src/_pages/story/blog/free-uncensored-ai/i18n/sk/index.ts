@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepšia AI bez cenzúry zadarmo: v prehliadači aj lokálne",
+    title: "AI Bez Cenzúry Zadarmo (2026): Online Chat a Lokálne",
     description:
-      "Porovnaj bezplatnú AI bez cenzúry v prehliadači a na vlastnom počítači. Zisti, kde treba účet, ako fungujú kredity a ktoré modely môžeš vyskúšať.",
+      "Vyskúšaj AI bez cenzúry zadarmo online bez registrácie alebo lokálne cez Ollama. Porovnaj skutočné bezplatné limity, mesačné kredity a súkromie vedľa seba.",
     category: "Návod",
     imageAlt: "Porovnanie bezplatných služieb AI bez cenzúry",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Návod",
     readTime: "8 min čítania",
-    title: "Ktorú bezplatnú AI bez cenzúry vyskúšať ako prvú?",
+    title:
+      "AI bez cenzúry zadarmo (2026): porovnanie online chatu a lokálnych modelov",
     subtitle:
       "{{appName}} a ďalšie bezplatné možnosti ({{count}}). Prešli sme ich ceny, filtre a zásady súkromia vrátane limitov, ktoré na úvodnej stránke nenájdeš.",
   },

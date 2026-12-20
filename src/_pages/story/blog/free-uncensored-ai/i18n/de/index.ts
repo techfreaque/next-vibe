@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Die beste kostenlose unzensierte KI: Browser oder lokal",
+    title: "Unzensierte KI kostenlos (2026): Online-Chat & Lokal",
     description:
-      "Kostenlose unzensierte KI im Browser und lokal im Vergleich: welche Anbieter ein Konto verlangen, wie Credits funktionieren und welche Modelle du testen kannst.",
+      "Unzensierte KI kostenlos im Browser ohne Anmeldung testen oder lokal per Ollama starten. Vergleiche echte Gratis-Kontingente, Limits und Datenschutz direkt.",
     category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title: "Welche kostenlose unzensierte KI lohnt sich zum Einstieg?",
+    title:
+      "Unzensierte KI kostenlos (2026): Browser-Chat und lokale Modelle im Vergleich",
     subtitle:
       "{{count}} Gratis-Angebote und {{appName}}, geprüft an ihren eigenen Preis-, Filter- und Datenschutzseiten. Mit allen Limits, die auf der Startseite fehlen.",
   },

@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "OpenRouter Uncensored Models & Abliterated APIs (2026)",
+    title: "OpenRouter Alternatives (2026): Uncensored Model APIs",
     description:
-      "OpenRouter carries 17 roleplay fine-tunes and 0 abliterated models. Compare live abliterated LLM APIs, NanoGPT, Venice and {{appName}} on format and fees.",
+      "OpenRouter has 0 abliterated models. Compare uncensored OpenRouter alternatives ({{appName}}, NanoGPT, Venice) on model list, OpenAI API format and fees.",
     category: "Developer Guide",
     imageAlt: "OpenRouter uncensored models and abliterated API alternatives",
     keywords:
@@ -12,8 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Developer Guide",
     readTime: "11 min read",
-    title:
-      "OpenRouter uncensored models: what is on OpenRouter, and where to get abliterated models",
+    title: "OpenRouter alternatives for uncensored and abliterated models",
     subtitle:
       "OpenRouter lists 17 roleplay tunes and 0 abliterated models. Compare {{count}} uncensored APIs and {{appName}} on coverage, formats and fees. Checked {{date}}.",
   },

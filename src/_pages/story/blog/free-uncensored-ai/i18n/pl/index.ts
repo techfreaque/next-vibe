@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepsza darmowa AI bez cenzury: w przeglądarce i lokalnie",
+    title: "Darmowe AI Bez Cenzury (2026): Czat Online i Lokalnie",
     description:
-      "Porównaj darmową AI bez cenzury w przeglądarce i na swoim sprzęcie. Sprawdź, gdzie trzeba mieć konto, jak działają kredyty i które modele możesz wypróbować.",
+      "Wypróbuj darmowe AI bez cenzury online bez rejestracji lub lokalnie przez Ollama. Porównaj realne darmowe pakiety, miesięczne kredyty, limity i prywatność.",
     category: "Poradnik",
     imageAlt: "Darmowe AI bez cenzury w porównaniu",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "8 min czytania",
-    title: "Od której darmowej AI bez cenzury zacząć?",
+    title:
+      "Darmowe AI bez cenzury (2026): czat w przeglądarce kontra modele lokalne",
     subtitle:
       "{{count}} darmowych opcji i {{appName}}, sprawdzonych na ich własnych stronach z cenami, filtrami i prywatnością. Ze wszystkimi limitami, o których strona główna milczy.",
   },

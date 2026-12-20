@@ -405,9 +405,9 @@ export const translations: typeof enTranslations = {
         "Aucune file d'attente et pas de modèle maison imposé en coulisses. Vous voyez le nom du modèle, son contexte et son coût par tour, et vous alternez librement entre {{model}}, {{deepseekUncensored}} et GLM 5.3 Flash Uncensored dans la même histoire.",
     },
     coding: {
-      title: "Modèles sans censure à tester dans Claude Code",
+      title: "Modèles Sans Censure pour Claude Code (2026): API Code",
       description:
-        "Choisissez un modèle sans censure capable d’appeler des outils dans Claude Code. Faites-lui reprendre un export CSV, puis vérifiez le résultat avec un test.",
+        "Lancez Claude Code avec un modèle de code sans censure via une API compatible Anthropic. Choisissez un modèle avec outils, réglez ANTHROPIC_BASE_URL et testez.",
       lead: "Claude Code peut s'appuyer sur un modèle sans censure via un point d'accès compatible Anthropic. Choisissez-en un qui gère les appels d'outils, comme {{model}}, afin que l'agent puisse lire vos fichiers, modifier le code et lancer les tests. Essayez-le sur un petit refactoring et vérifiez le résultat avant de lui confier un chantier plus vaste.",
       workflowTitle: "Tester un modèle sur un refactoring CSV",
       prepare:

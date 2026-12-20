@@ -400,9 +400,9 @@ export const translations: typeof enTranslations = {
         "Tidak ada antrean tunggu dan tidak terkunci pada satu model tersembunyi. Anda melihat nama model, ukuran konteks, dan tarif kredit per giliran, lalu bebas beralih antara {{model}}, {{deepseekUncensored}}, dan GLM 5.3 Flash Uncensored dalam satu cerita.",
     },
     coding: {
-      title: "Model tanpa sensor untuk dicoba di Claude Code",
+      title: "Model Tanpa Sensor untuk Claude Code (2026): API Coding",
       description:
-        "Pilih model tanpa sensor yang bisa memanggil alat di Claude Code. Rapikan kode ekspor CSV dan cek hasilnya dengan uji regresi.",
+        "Jalankan Claude Code dengan model coding tanpa sensor lewat API kompatibel Anthropic. Pilih model dengan tool calling, atur ANTHROPIC_BASE_URL, lalu uji.",
       lead: "Claude Code bisa menjalankan model tanpa sensor lewat endpoint yang kompatibel dengan Anthropic. Pilih model yang mendukung pemanggilan tool, seperti {{model}}, agar agen bisa membaca file, mengedit kode, dan menjalankan tes. Coba dulu pada refaktor kecil dan periksa hasilnya sebelum menyerahkan tugas yang lebih besar.",
       workflowTitle: "Uji model pada refaktor CSV",
       prepare:

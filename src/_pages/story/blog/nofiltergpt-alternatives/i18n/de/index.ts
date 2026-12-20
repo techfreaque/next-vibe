@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "NoFilterGPT-Alternativen (2026): Gratis unzensierter Chat",
+    title: "NoFilterGPT-Alternativen (2026): KI ohne Einschränkungen",
     description:
-      "NoFilterGPT bietet nur ein unbenanntes Modell. Vergleiche {{appName}}, Venice, Unrestricted.chat & Ollama nach Gratis-Credits, Preisen, Datenschutz & API.",
+      "Vergleiche unzensierte NoFilterGPT-Alternativen: {{appName}}, Venice, Unrestricted.chat & Ollama nach echten Modellen, Gratis-Credits, Datenschutz & API.",
     category: "Vergleich",
     imageAlt: "NoFilterGPT Alternativen im direkten Vergleich",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "NoFilterGPT-Alternativen: Mehr Modelle, klare Preise",
+    title:
+      "NoFilterGPT-Alternativen: unzensierter KI-Chat ohne Einschränkungen",
     subtitle:
       "{{count}} Alternativen und {{appName}}, verglichen mit dem, was ihre eigenen Preis-, Datenschutz- und Filterseiten sagen.",
   },

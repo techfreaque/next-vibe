@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "La migliore IA senza censura gratis: nel browser o in locale",
+    title: "IA Senza Censura Gratis (2026): Chat Online e Locale",
     description:
-      "Confronta le IA senza censura gratuite nel browser e in locale. Scopri dove serve un account, come funzionano i crediti e quali modelli puoi provare.",
+      "Prova un'IA senza censura gratis online senza registrazione o in locale con Ollama. Confronta piani gratuiti reali, crediti mensili, limiti e privacy.",
     category: "Guida",
     imageAlt: "Le AI senza censura gratis a confronto",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida",
     readTime: "8 min di lettura",
-    title: "Quale IA senza censura gratuita provare per prima?",
+    title:
+      "IA senza censura gratis (2026): chat nel browser e modelli locali a confronto",
     subtitle:
       "{{count}} offerte gratuite e {{appName}}, verificate sulle loro pagine di prezzi, filtri e privacy. Con tutti i limiti che la home page non dice.",
   },
