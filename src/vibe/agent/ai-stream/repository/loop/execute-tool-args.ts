@@ -42,7 +42,6 @@
  */
 
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
-import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
@@ -210,14 +209,6 @@ function plainTextCode(value: string): string | null {
   }
   return code;
 }
-
-/** Targets without an `input` field of their own. */
-const REPEATED_ENVELOPE_TARGETS: ReadonlySet<string> = new Set([
-  CORTEX_WRITE_ALIAS,
-  DESCRIBE_IMAGE_ALIAS,
-  TOOL_HELP_ALIAS,
-  THREAD_RENAME_ALIAS,
-]);
 
 const DISPATCH_CONTROL_LIKE =
   /^(?:end[_-]?loop|callback[_-]?mode|instance[_-]?id)$/i;
@@ -605,12 +596,16 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
         out["callbackMode"] === CallbackMode.END_LOOP) &&
       isRecord(repeatedInput) &&
       !Object.hasOwn(repeatedInput, "callbackMode");
-    // OpenRouter repeated the entire target envelope for these tools, and
-    // glm-5.3 on OpenUncensored did it for rename-thread (prod 2026-12-02..04,
-    // 18 rejected calls). Qwen also included the rename's endLoop in the
-    // repeated envelope. Keep conflicting dispatch controls for validation.
+    // OpenRouter repeated the entire target envelope (cortex-write,
+    // describe_image, tool-help), glm-5.3 on OpenUncensored did it for
+    // rename-thread (prod 2026-12-02..04, 18 rejected calls) and DeepSeek on
+    // NanoGPT for run-code (prod 2026-12-20 kETb7xlG). Qwen also included the
+    // rename's endLoop in the repeated envelope. Any local target qualifies:
+    // no local tool takes an object named input (the v1 routes take text or
+    // a list, see the second-input unwrap above), so an object there can only
+    // be the target's own fields. A per-tool list missed every new target.
+    // Keep conflicting dispatch controls for validation.
     const hasRepeatedEnvelope =
-      REPEATED_ENVELOPE_TARGETS.has(targetTool) &&
       out["instanceId"] === undefined &&
       (repeatedFields === 2 || nestedRenameEndLoop) &&
       isRecord(repeatedInput);
@@ -785,7 +780,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
  * place, lift input to the top level. An envelope naming the dispatcher
  * (glm-5.3 sent cortex-edit { toolName: "execute-tool", input }, prod
  * b5gmwfOS) names no other tool either: it is lifted the same way, and a
- * self envelope nested inside it is lifted once more. An envelope naming
+ * self envelope nested inside it is lifted once more. An input sent as JSON
+ * text is parsed first, as the execute-tool envelope does. An envelope naming
  * another tool stays as is: the validator tells the model to call that tool
  * directly.
  */
@@ -794,7 +790,10 @@ export function unwrapSelfToolEnvelope(
   schemaFields: readonly string[],
   args: ArgsRecord,
 ): ArgsRecord {
-  const input = args["input"];
+  // glm-5.3 sent cortex-edit { input: "{\"path\": ..., \"newContent\": ...}",
+  // callbackMode } with the fields as JSON text (prod 2026-12-20 MLbTaGiC);
+  // the execute-tool envelope already parses that form, this path did not.
+  const input = parseWrappedInput(args["input"]) ?? args["input"];
   const rawTarget = args["toolName"];
   const viaDispatcher =
     typeof rawTarget === "string" &&

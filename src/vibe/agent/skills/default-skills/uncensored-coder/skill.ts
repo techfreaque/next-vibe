@@ -3,6 +3,7 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -45,6 +46,11 @@ export const uncensoredCoderSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(TOOL_HELP_ALIAS),
+    // Written 7 h before run_code existed (3d4019627e, a10ddfb937, 2026-12-14),
+    // so the sandbox was missing from the one coding skill with a whitelist:
+    // DeepSeek called run-code and got not_in_whitelist (prod 2026-12-20
+    // ebjvm6FO). The tool's own role check still answers guests.
+    tool(RUN_CODE_ALIAS),
   ],
   pinnedTools: [tool(WEB_SEARCH_ALIAS), tool(FETCH_URL_SHORT_ALIAS)],
   // Keep uploaded files and the model's own code verbatim across turns.

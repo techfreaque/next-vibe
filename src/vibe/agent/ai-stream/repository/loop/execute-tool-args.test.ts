@@ -581,6 +581,11 @@ describe("normalizeExecuteToolArgs", () => {
         input: { toolName: "cortex-read" },
         callbackMode: "wait",
       },
+      // DeepSeek on NanoGPT, prod 2026-12-20 kETb7xlG: no per-tool list.
+      {
+        toolName: "run-code",
+        input: { code: "print(1)" },
+      },
     ]) {
       expect(
         normalizeExecuteToolArgs({
@@ -825,6 +830,21 @@ describe("describeExecuteToolValidationStage", () => {
 
 describe("unwrapSelfToolEnvelope", () => {
   const cortexFields = ["path", "find", "replace", "newContent", "callbackMode"];
+
+  it("parses an input sent as JSON text before lifting it (prod MLbTaGiC)", () => {
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
+        input: JSON.stringify({ path: "/memories/a.md", newContent: "Example" }),
+        callbackMode: "endLoop",
+      }),
+    ).toEqual({
+      path: "/memories/a.md",
+      newContent: "Example",
+      callbackMode: "endLoop",
+    });
+    const broken = { input: '{"path": "/memories/a.md", "newContent": ', callbackMode: "endLoop" };
+    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, broken)).toEqual(broken);
+  });
 
   it("lifts the input of an envelope that names the called tool (prod ShKryx5q)", () => {
     expect(
