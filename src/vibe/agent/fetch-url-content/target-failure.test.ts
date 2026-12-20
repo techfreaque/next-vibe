@@ -179,3 +179,66 @@ it.each(outcomes)(
     }
   },
 );
+
+it.each([false, true])(
+  "keeps the recorded browser deadline when request mode supplies the failure (cancelled: %s)",
+  async (cancelledByHedge) => {
+    const toolCallId = `call-${crypto.randomUUID()}`;
+    const fetchUrl = spyOn(service, "fetchUrl").mockResolvedValue({
+      ok: false,
+      error: "Scraper failed",
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0004",
+      deadlineFired: false,
+      scraperAttempts: [
+        { ...deadline, elapsedMs: 50_000, cancelledByHedge },
+        {
+          ...browser,
+          mode: "request",
+          failureStage: "proxy-status",
+          upstreamStatus: 500,
+          elapsedMs: 6_167,
+        },
+        {
+          ...browser,
+          mode: "request",
+          failureStage: "proxy-status",
+          upstreamStatus: 500,
+          elapsedMs: 5_397,
+        },
+      ],
+    });
+    const logger = createEndpointLogger(false, defaultLocale);
+    const log = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      await FetchUrlContentRepository.fetchUrl(
+        "https://example.org/article",
+        undefined,
+        logger,
+        t,
+        { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
+      );
+      expect(log).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          failureKind: "http-500-CODE-0004",
+          phases: expect.arrayContaining([
+            expect.objectContaining({
+              mode: "browser",
+              elapsedMs: 50_000,
+              deadlineFired: true,
+              cancelledByHedge,
+            }),
+          ]),
+        }),
+      );
+      expect(takeFetchUrlTurnTiming(toolCallId)?.scrappeyDeadlineRecorded).toBe(
+        cancelledByHedge ? undefined : true,
+      );
+    } finally {
+      fetchUrl.mockRestore();
+      log.mockRestore();
+    }
+  },
+);

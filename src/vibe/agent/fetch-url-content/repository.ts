@@ -3846,11 +3846,9 @@ export class FetchUrlContentRepository {
           lastCompletedLane,
           undefined,
           undefined,
-          logMessage === "Fetch URL error" &&
-            requestEvidence.provider === "scrappey" &&
-            result.failureStage === "proxy-headers" &&
-            result.deadlineFired === true &&
-            lastCompletedLane?.deadlineFired === true,
+          // The failure includes every lane. A request-mode error can name
+          // the final result while the browser lane accounts for the wait.
+          logMessage === "Fetch URL error" && scrappeyHeadersDeadline,
         );
       }
       const directOutcome = result.directOnlyReason
