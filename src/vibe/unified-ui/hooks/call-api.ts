@@ -109,8 +109,6 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
-  isContentBlockedTrackingResponse,
-  isContentBlockedWebVitalsResponse,
   isForeignProxyGatewayTimeoutResponse,
   isForeignProxyGatewayTimeoutWebVitalsResponse,
   isForeignProxyRateLimitResponse,
@@ -775,20 +773,23 @@ function browserCanRetryRead(): boolean {
 }
 
 function getResponseReceipt(
-  endpointPath: string,
-  method: string,
   diag: CallDiagnostics,
-): Parameters<typeof isContentBlockedWebVitalsResponse>[0] {
+): Parameters<typeof isUnattributedEmptyJsonResponse>[0] {
   const serverTiming = diag.responseServerTiming ?? null;
+  const transferTiming = lateFetchTiming(diag) ?? diag.transportTiming;
   return {
-    endpointPath,
-    method,
     status: diag.status ?? null,
     phase: diag.phase ?? null,
     hasThrown: diag.thrown !== undefined,
     responseRequestId: diag.responseRequestId ?? null,
-    edgeRequestId: readEdgeRequestTimingHeader(serverTiming),
-    edgeTimingNode: readEdgeTimingHeader(serverTiming),
+    edgeRequestId:
+      readEdgeRequestTimingHeader(serverTiming) ??
+      transferTiming?.edgeRequestId ??
+      null,
+    edgeTimingNode:
+      readEdgeTimingHeader(serverTiming) ??
+      transferTiming?.edgeTimingNode ??
+      null,
     malformedResponseShape: diag.malformedResponseShape,
   };
 }
@@ -1580,11 +1581,7 @@ function reportApiFailure(
       ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
     };
   const responseServerTiming = diag.responseServerTiming ?? null;
-  const receiptEvidence = getResponseReceipt(
-    endpointPath,
-    endpoint.method,
-    diag,
-  );
+  const receiptEvidence = getResponseReceipt(diag);
   const unconfirmedTracking =
     isEngagementEndpointPath(endpointPath) &&
     endpoint.method === Methods.POST &&
@@ -1843,48 +1840,18 @@ function reportApiFailure(
     onTransportFailureReported?.(diag.requestId);
     return;
   }
-  if (isContentBlockedWebVitalsResponse(receiptEvidence)) {
-    logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
-    return;
-  }
-  // The resend of a blocked engagement write (sent only after the first
-  // send got the same bare {}) is the same interception.
+  // An unattributed HTTP response cannot identify the responder or prove
+  // that telemetry reached the app. Preserve the failure even after a resend.
   if (
-    diag.retryOf !== undefined &&
-    unconfirmedTracking &&
-    isContentBlockedTrackingResponse({
-      ...receiptEvidence,
-      retryStatus: receiptEvidence.status,
-      retryEdgeRequestId: receiptEvidence.edgeRequestId,
-      retryEdgeTimingNode: receiptEvidence.edgeTimingNode,
-    })
+    unconfirmedTracking ||
+    (endpointPath === "analytics/web-vitals" &&
+      endpoint.method === Methods.POST &&
+      isUnattributedEmptyJsonResponse(receiptEvidence))
   ) {
-    logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
-    // The caller's own "write unconfirmed" warning would restate it as a
-    // failure (prod 1t2iU6jfM9Ukq5C- 12-19: HiBrowser, both sends {}).
-    onTransportFailureReported?.(diag.requestId);
-    return;
-  }
-  if (
-    diag.retryOutcome !== undefined &&
-    diag.retryOutcome.outcome === "failed" &&
-    diag.retryOutcome.failureProgress?.["phase"] === "response-body" &&
-    isContentBlockedTrackingResponse({
-      ...receiptEvidence,
-      retryStatus: diag.retryOutcome.status,
-      retryEdgeRequestId:
-        readEdgeRequestTimingHeader(diag.retryOutcome.serverTiming) ??
-        retryTransferTiming?.edgeRequestId ??
-        null,
-      retryEdgeTimingNode:
-        readEdgeTimingHeader(diag.retryOutcome.serverTiming) ??
-        retryTransferTiming?.edgeTimingNode ??
-        null,
-    })
-  ) {
-    logger.info(OperationalOutcome.TRACKING_BLOCKED, context);
-    // The caller's own "write unconfirmed" warning would restate it as a
-    // failure (prod 1t2iU6jfM9Ukq5C- 12-19: HiBrowser, both sends {}).
+    logger.error(
+      `Endpoint call failed: ${endpointPath}/${endpoint.method}`,
+      context,
+    );
     onTransportFailureReported?.(diag.requestId);
     return;
   }
@@ -2224,7 +2191,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     result: ErrorResponseType,
     diag: CallDiagnostics,
     durationMs: number,
-  ): void => {
+  ): boolean => {
+    let reported = false;
     try {
       reportApiFailure(
         endpoint,
@@ -2234,7 +2202,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         result,
         diag,
         durationMs,
-        onTransportFailureReported,
+        (reportedRequestId) => {
+          reported = true;
+          onTransportFailureReported?.(reportedRequestId);
+        },
         refetchesOnReconnect,
         readKey,
         signal,
@@ -2242,6 +2213,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     } catch {
       // Reporting must never turn a handled failure into a thrown one.
     }
+    return reported;
   };
   let retryOf: string | undefined;
   let retryCount = 0;
@@ -2288,9 +2260,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     const reportPrevious = (
       outcome: NonNullable<CallDiagnostics["retryOutcome"]>["outcome"],
       pagehidePersisted?: boolean,
-    ): void => {
+    ): boolean => {
       if (!previous || pendingReported) {
-        return;
+        return false;
       }
       pendingReported = true;
       removePageHide?.();
@@ -2350,7 +2322,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           waitedForVisibleMs: previous.waitedForVisibleMs,
         };
       }
-      reportFailure(previous.result, previous.diag, previous.durationMs);
+      return reportFailure(previous.result, previous.diag, previous.durationMs);
     };
     if (previous && typeof window !== "undefined") {
       removePageHide = pageLifecycle().onPageLifecycle("pagehide", (event) => {
@@ -2784,9 +2756,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryIdempotentTransport &&
       retryOf === undefined &&
       !signal?.aborted &&
-      isUnattributedEmptyJsonResponse(
-        getResponseReceipt(endpointPath, endpoint.method, diag),
-      );
+      isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
     const canRetryTransport =
       retryableReadFailure ||
       retryableTelemetryFailure ||
@@ -2958,13 +2928,25 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status !== 408 &&
       diag.status !== 429 &&
       diag.foreignProxyGatewayTimeout !== true;
-    reportPrevious(
+    const previousReported = reportPrevious(
       diag.lostResponseAdmitted || retryAnsweredCleanly
         ? "succeeded"
         : "failed",
     );
     if (!reportedOnPagehide) {
-      reportFailure(result, diag, durationMs);
+      // The first row contains the original and retry identities. A distinct
+      // failure on the retry still gets its own report.
+      const summarized =
+        previousReported &&
+        previous !== undefined &&
+        isTelemetryBeacon &&
+        isUnattributedEmptyJsonResponse(getResponseReceipt(previous.diag)) &&
+        isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
+      if (summarized) {
+        onTransportFailureReported?.(diag.requestId);
+      } else {
+        reportFailure(result, diag, durationMs);
+      }
     }
     // A foreign proxy's 504 page on a read is no response from us either.
     const lostBeforeResponse =

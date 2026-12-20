@@ -4,8 +4,7 @@ import { ErrorResponseTypes } from "../../core/route/response.schema";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
-  isContentBlockedTrackingResponse,
-  isContentBlockedWebVitalsResponse,
+  isUnattributedEmptyJsonResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   isReadTornDownByPageUnload,
   serverLoggedPublicRefusal,
@@ -84,10 +83,8 @@ describe("client failure report policy", () => {
     ).toBe(false);
   });
 
-  it("identifies content-blocked synthetic 200 {} responses only on analytics/web-vitals/POST", () => {
+  it("keeps empty 200 responses without app and edge evidence unattributed", () => {
     const blocked = {
-      endpointPath: "analytics/web-vitals",
-      method: "POST",
       status: 200,
       phase: "response-body",
       hasThrown: false,
@@ -102,23 +99,23 @@ describe("client failure report policy", () => {
         workerStartObserved: false,
       },
     };
-    expect(isContentBlockedWebVitalsResponse(blocked)).toBe(true);
+    expect(isUnattributedEmptyJsonResponse(blocked)).toBe(true);
 
     // Real origin/edge responses or non-empty bodies stay errors.
     expect(
-      isContentBlockedWebVitalsResponse({
+      isUnattributedEmptyJsonResponse({
         ...blocked,
         edgeRequestId: "edge-123",
       }),
     ).toBe(false);
     expect(
-      isContentBlockedWebVitalsResponse({
+      isUnattributedEmptyJsonResponse({
         ...blocked,
         responseRequestId: "req-123",
       }),
     ).toBe(false);
     expect(
-      isContentBlockedWebVitalsResponse({
+      isUnattributedEmptyJsonResponse({
         ...blocked,
         malformedResponseShape: {
           ...blocked.malformedResponseShape,
@@ -127,7 +124,7 @@ describe("client failure report policy", () => {
       }),
     ).toBe(false);
     expect(
-      isContentBlockedWebVitalsResponse({
+      isUnattributedEmptyJsonResponse({
         ...blocked,
         malformedResponseShape: {
           ...blocked.malformedResponseShape,
@@ -136,19 +133,12 @@ describe("client failure report policy", () => {
       }),
     ).toBe(false);
     expect(
-      isContentBlockedWebVitalsResponse({
+      isUnattributedEmptyJsonResponse({
         ...blocked,
         malformedResponseShape: {
           ...blocked.malformedResponseShape,
           bodyFieldCount: 1,
         },
-      }),
-    ).toBe(false);
-    // Any other endpoint receiving a synthetic 200 {} stays an error.
-    expect(
-      isContentBlockedWebVitalsResponse({
-        ...blocked,
-        endpointPath: "vibe/agent/ai-stream/stream",
       }),
     ).toBe(false);
   });
@@ -227,53 +217,7 @@ describe("extensionFetchWrapperFailure", () => {
   });
 });
 
-describe("isContentBlockedTrackingResponse (prod rfFJ34gJCiF60BGP)", () => {
-  const blocked = {
-    endpointPath: "leads/tracking",
-    method: "POST",
-    status: 200,
-    phase: "response-body",
-    hasThrown: false,
-    responseRequestId: null,
-    edgeRequestId: null,
-    edgeTimingNode: null,
-    malformedResponseShape: {
-      bodyKind: "object",
-      bodyFieldCount: 0,
-      hasAppCors: false,
-      hasHaUpstream: false,
-      workerStartObserved: false,
-    },
-    retryStatus: 200,
-    retryEdgeRequestId: null,
-    retryEdgeTimingNode: null,
-  };
-
-  it("counts a send and its resend both answered {} outside our edge", () => {
-    expect(isContentBlockedTrackingResponse(blocked)).toBe(true);
-  });
-
-  it("keeps resends our edge saw, other statuses and other endpoints", () => {
-    expect(
-      isContentBlockedTrackingResponse({
-        ...blocked,
-        retryEdgeRequestId: "edge-1",
-      }),
-    ).toBe(false);
-    expect(
-      isContentBlockedTrackingResponse({ ...blocked, retryStatus: 503 }),
-    ).toBe(false);
-    expect(
-      isContentBlockedTrackingResponse({ ...blocked, edgeTimingNode: "s1" }),
-    ).toBe(false);
-    expect(
-      isContentBlockedTrackingResponse({
-        ...blocked,
-        endpointPath: "analytics/web-vitals",
-      }),
-    ).toBe(false);
-  });
-
+describe("client lifecycle failure evidence", () => {
   it("counts a torn-down read only when the page lifecycle names teardown", () => {
     const teardown = {
       reason: "teardown" as const,

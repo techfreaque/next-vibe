@@ -3,15 +3,9 @@
 /**
  * One way for client code to write a lead engagement (wall, form block, ...).
  *
- * Every write carries a fresh `clientRequestId`. The server keeps one row per
- * (lead, clientRequestId), so callApi may resend a write whose reply never
- * came from our edge (a bare `{}` with no app or edge receipt) without
- * creating a duplicate. That resend is what tells the two cases apart: both
- * sends answered `{}` outside our edge is the browser's own tracker blocker
- * (counted as TRACKING_BLOCKED), a resend our server answered keeps the first
- * send's error. Writes without the id could not be resent, so a blocker's `{}`
- * stayed an error row forever (prod rfFJ34gJCiF60BGP: HiBrowser, form-block
- * and wall beacons).
+ * Each write has a client request ID. The server stores one row per lead and
+ * ID, so a response without an app or edge receipt can be retried safely.
+ * Both attempt IDs remain associated with the same engagement.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -64,8 +58,7 @@ export async function sendEngagement(params: {
       },
     },
   });
-  // callApi already logged the final attempt's transport failure (or counted
-  // the tracker blocker): the caller must not report it a second time.
+  // The shared transport reporter owns the failure and its retry evidence.
   if (
     result.success ||
     (requestId !== undefined && reportedTransportRequestId === requestId)

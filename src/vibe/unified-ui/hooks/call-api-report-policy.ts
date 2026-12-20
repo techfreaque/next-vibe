@@ -1,5 +1,4 @@
 import { ErrorResponseTypes } from "../../core/route/response.schema";
-import { isEngagementEndpointPath } from "../../logger/document-lead-timing";
 import type { LifecycleCause } from "../../logger/page-lifecycle";
 
 /**
@@ -104,44 +103,6 @@ export function isUnattributedEmptyJsonResponse(
     !params.malformedResponseShape.hasAppCors &&
     !params.malformedResponseShape.hasHaUpstream &&
     params.malformedResponseShape.workerStartObserved !== true
-  );
-}
-
-/** Browser tracker blockers can synthesize this response for web vitals. */
-export function isContentBlockedWebVitalsResponse(
-  params: EmptyJsonResponseEvidence & { endpointPath: string; method: string },
-): boolean {
-  return (
-    params.endpointPath === "analytics/web-vitals" &&
-    params.method === "POST" &&
-    isUnattributedEmptyJsonResponse(params)
-  );
-}
-
-/**
- * An engagement write the browser's own tracker blocker answered: the first
- * send and its same-payload resend both got a bare `{}` HTTP 200 with no app,
- * edge or worker receipt (prod rfFJ34gJCiF60BGP 12-17: HiBrowser on Android,
- * 3 response headers, 2-byte body, 30 ms; the lead has no engagement row at
- * all, so none of its tracking writes ever reached us). A resend that reached
- * our edge, or any other status, stays a failure.
- */
-export function isContentBlockedTrackingResponse(
-  params: EmptyJsonResponseEvidence & {
-    endpointPath: string;
-    method: string;
-    retryStatus: number | null;
-    retryEdgeRequestId: string | null;
-    retryEdgeTimingNode: string | null;
-  },
-): boolean {
-  return (
-    isEngagementEndpointPath(params.endpointPath) &&
-    params.method === "POST" &&
-    isUnattributedEmptyJsonResponse(params) &&
-    params.retryStatus === 200 &&
-    params.retryEdgeRequestId === null &&
-    params.retryEdgeTimingNode === null
   );
 }
 
