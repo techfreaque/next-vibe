@@ -20,6 +20,14 @@ import { uidValidityField } from "../mail-fields";
 
 const MarkSeenWidget = lazyWidget(() => import("./widget"));
 
+/**
+ * IDs per request. The mailbox marks them in chunks over one connection, so
+ * this only bounds one request; a larger list is refused with this number.
+ * (It was 50, the chunk size: a 159-ID clean-up got that refusal at the top of
+ * a long CLI hint and read as a silent no-op.)
+ */
+export const MARK_SEEN_MAX_UIDS = 5000;
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
@@ -54,7 +62,7 @@ const { POST } = createEndpoint({
               .refine((value) => Number(value) <= 4294967295),
           )
           .min(1)
-          .max(50),
+          .max(MARK_SEEN_MAX_UIDS),
       }),
       markedUids: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

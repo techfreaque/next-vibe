@@ -193,6 +193,20 @@ it("stores Seen by exact UID list and confirms which messages still exist", asyn
   expect(writes).toEqual([{ uids: [42, 43], flags: "\\Seen" }]);
 });
 
+it("marks any number of IDs in chunks over one connection", async () => {
+  const { markInboxSeen, MARK_SEEN_CHUNK } = await import("./imap-ops");
+  const uids = Array.from({ length: 200 }, (_, index) => index + 1);
+  // The fixture server holds 42 and 43 and reports 42 as Seen.
+  expect(await markInboxSeen(connection, 7, uids)).toEqual([42]);
+  const uidSearches = searches.filter((criteria) => !criteria.includes("SEEN"));
+  expect(uidSearches).toHaveLength(Math.ceil(200 / MARK_SEEN_CHUNK));
+  for (const criteria of uidSearches) {
+    const [set] = criteria;
+    expect(Array.isArray(set) && set.length - 1).toBeLessThanOrEqual(MARK_SEEN_CHUNK);
+  }
+  expect(writes).toEqual([{ uids: [42, 43], flags: "\\Seen" }]);
+});
+
 it("rejects a stale UIDVALIDITY before searching or mutating", async () => {
   const { markInboxSeen } = await import("./imap-ops");
   uidValidity = 8;

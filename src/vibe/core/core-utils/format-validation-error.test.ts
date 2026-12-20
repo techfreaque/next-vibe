@@ -1,0 +1,23 @@
+import { expect, it } from "bun:test";
+import { z } from "zod";
+
+import { scopedTranslation } from "../i18n/shared";
+import { formatValidationErrorDetails } from "./format-validation-error";
+
+const { t } = scopedTranslation.scopedT("en-GLOBAL");
+const schema = z.object({ ids: z.array(z.string()).max(2), name: z.string() });
+
+function headerOf(input: Record<string, string | string[]>): string {
+  const result = schema.safeParse(input, { reportInput: true });
+  if (result.success) {
+    return "";
+  }
+  return formatValidationErrorDetails(t, result.error.issues, null).split("\n")[0] ?? "";
+}
+
+it("calls only absent values missing, not an invalid present value", () => {
+  expect(headerOf({ ids: ["a"] })).toBe(t("validation.missingFields", { count: 1 }));
+  // 2026-12-20: a list over its limit was announced as "Missing required fields".
+  expect(headerOf({ ids: ["a", "b", "c"], name: "x" })).toBe(t("validation.failedOne"));
+  expect(headerOf({ ids: ["a", "b", "c"] })).toBe(t("validation.failedMany", { count: 2 }));
+});

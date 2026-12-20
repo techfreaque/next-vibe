@@ -134,6 +134,15 @@ function buildValidationData(
   };
 }
 
+/** An issue about a value that was not given at all. */
+function isMissingValueIssue(issue: ZodIssue): boolean {
+  return (
+    issue.code === "invalid_type" &&
+    "input" in issue &&
+    issue.input === undefined
+  );
+}
+
 /**
  * Format validation errors for CLI output.
  * Bullets per field + vibe example command + --interactive hint + vibe help.
@@ -153,7 +162,14 @@ export function formatValidationErrorDetails(
     inputData: input,
   } = buildValidationData(issues, endpoint, inputData);
 
-  const header = t("validation.missingFields", { count });
+  // "Missing" only when every issue is an absent value: a present but invalid
+  // value under that header read as "nothing happened" (2026-12-20: a 159-ID
+  // list over the 50 limit printed "Missing required fields").
+  const header = issues.every(isMissingValueIssue)
+    ? t("validation.missingFields", { count })
+    : count === 1
+      ? t("validation.failedOne")
+      : t("validation.failedMany", { count });
   const fieldLines = formatFieldLines(fields, true);
 
   let hints = "";

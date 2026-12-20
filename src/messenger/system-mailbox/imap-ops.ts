@@ -712,6 +712,9 @@ export function readInboxMessageAttachments(
   );
 }
 
+/** UIDs per SEARCH/STORE command when marking mail \\Seen. */
+export const MARK_SEEN_CHUNK = 50;
+
 /** Returns null when the IDs belong to a previous incarnation of the INBOX. */
 export function markInboxSeen(
   config: SystemMailboxConfig["imap"],
@@ -726,20 +729,27 @@ export function markInboxSeen(
         return null;
       }
 
-      const found = new Set(await searchUids(imap, [["UID", ...uids]]));
-      const existing = uids.filter((uid) => found.has(uid));
-      if (existing.length === 0) {
-        return [];
-      }
-      await new Promise<void>((resolve, reject) => {
-        imap.addFlags(existing, "\\Seen", (error) =>
-          error ? reject(error) : resolve(),
+      // One SEARCH/STORE per chunk keeps each command line short, so any
+      // number of IDs is marked over the one connection.
+      const marked: number[] = [];
+      for (let start = 0; start < uids.length; start += MARK_SEEN_CHUNK) {
+        const chunk = uids.slice(start, start + MARK_SEEN_CHUNK);
+        const found = new Set(await searchUids(imap, [["UID", ...chunk]]));
+        const existing = chunk.filter((uid) => found.has(uid));
+        if (existing.length === 0) {
+          continue;
+        }
+        await new Promise<void>((resolve, reject) => {
+          imap.addFlags(existing, "\\Seen", (error) =>
+            error ? reject(error) : resolve(),
+          );
+        });
+        const seen = new Set(
+          await searchUids(imap, [["UID", ...existing], "SEEN"]),
         );
-      });
-      const seen = new Set(
-        await searchUids(imap, [["UID", ...existing], "SEEN"]),
-      );
-      return existing.filter((uid) => seen.has(uid));
+        marked.push(...existing.filter((uid) => seen.has(uid)));
+      }
+      return marked;
     },
     true,
   );
