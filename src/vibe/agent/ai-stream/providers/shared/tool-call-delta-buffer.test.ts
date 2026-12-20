@@ -1314,6 +1314,48 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("retries a NanoGPT malformed-call error finish before any output", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const malformedFinish = data({
+      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+      error: { code: "malformed_tool_call", message: "Malformed tool call" },
+      usage: { prompt_tokens: 120, completion_tokens: 30 },
+    });
+    const original = sse([malformedFinish]);
+    original.headers.set("x-request-id", "first-malformed-finish");
+    const replacement = sse([text("Replacement answer."), finish("stop")]);
+    replacement.headers.set("x-request-id", "recovered-malformed-finish");
+    const resend = mock(async () => replacement);
+
+    const body = await withBufferedToolCalls(original, {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+    }).text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Replacement answer.");
+    expect(body).not.toContain('"tool_calls"');
+    expect(body).not.toContain("malformed_tool_call");
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call",
+      expect.objectContaining({
+        providerRequestId: "first-malformed-finish",
+        upstreamFailureKind: "malformed-tool-call",
+        recovered: true,
+      }),
+    );
+
+    const lateResend = mock(async () => sse([text("Do not replay"), finish("stop")]));
+    const visibleBody = await withBufferedToolCalls(
+      sse([text("A visible answer."), malformedFinish]),
+      { provider: "NanoGPT", logger, retry: { resend: lateResend, replaceVisible: true } },
+    ).text();
+    expect(lateResend).not.toHaveBeenCalled();
+    expect(visibleBody).toContain("A visible answer.");
+    expect(visibleBody).toContain("malformed_tool_call");
+  });
+
   it("fails over when the re-send after a socket reset cannot start", async () => {
     // Prod 2026-12-19 17:37 (uQsFM4cc): NanoGPT terra reset after 905 answer
     // chars, the re-send got HTTP 502, and the turn failed with an AI/ML API

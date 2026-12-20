@@ -2039,6 +2039,18 @@ async function* transformEvents(
           }
         }
         const malformed = errorKey === "errors.malformedToolCall";
+        // NanoGPT can attach its assembly error code to an error finish.
+        // Before any output or tool reaches the caller, this has the same
+        // retry contract as the provider's standalone malformed-call event.
+        const terminalErrorFinish =
+          failedFinish &&
+          !(
+            opts.provider === "NanoGPT" &&
+            codedMalformedToolCall &&
+            !visibleForwarded &&
+            !toolCallsForwarded &&
+            readProgress.finishBoundary === null
+          );
         // Busy/overloaded/timed out mid-stream: the AI SDK only retries the
         // initial request, so without this the turn ended in an error
         // bubble (prod 2026-11-25..27: NanoGPT GLM 5.3, DeepSeek V4.1,
@@ -2072,7 +2084,7 @@ async function* transformEvents(
         }
         const retryBlockedBy = noRetryReason();
         const canRetry =
-          !failedFinish &&
+          !terminalErrorFinish &&
           (malformed || busy || hostOverflow || interrupted) &&
           retryBlockedBy === null;
         // The supplier timed out after the stream opened. If another route
@@ -2161,7 +2173,7 @@ async function* transformEvents(
             )
           : null;
         const canFailOver =
-          !failedFinish && failoverEligible && failoverBlocked === null;
+          !terminalErrorFinish && failoverEligible && failoverBlocked === null;
         if (failedFinish || malformed || busy || interrupted || hostOverflow) {
           reportWirePrelude(activeBody, "terminal-error");
           const upstreamStatus =
@@ -2172,7 +2184,7 @@ async function* transformEvents(
             code < 600
               ? code
               : undefined);
-          const upstreamFailureKind = failedFinish
+          const upstreamFailureKind = terminalErrorFinish
             ? "error-finish"
             : malformed
               ? "malformed-tool-call"
@@ -2184,7 +2196,7 @@ async function* transformEvents(
                     ? "upstream-timeout"
                     : (upstreamHttpFailureClass(upstreamStatus) ??
                       "upstream-busy");
-          const failureMessage = failedFinish
+          const failureMessage = terminalErrorFinish
             ? `[${opts.provider}] Upstream ended the stream with an error finish`
             : malformed
               ? `[${opts.provider}] Upstream reported a malformed tool call`
@@ -2204,7 +2216,7 @@ async function* transformEvents(
             visibleForwarded,
             retrying: canRetry && !canFailOver,
             alreadyRetried: retried,
-            retryBlockedBy: failedFinish
+            retryBlockedBy: terminalErrorFinish
               ? "provider-error-finish"
               : retryBlockedBy,
             ...(failoverEligible && {
