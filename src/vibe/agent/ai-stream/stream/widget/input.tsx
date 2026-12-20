@@ -619,7 +619,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   );
   const setCreditRefusal = useAIStreamStore((s) => s.setCreditRefusal);
   // Submitting state - send clicked but stream hasn't confirmed start yet
-  const isSubmitting = useChatInputStore((s) => s.isSubmitting);
+  const isSubmitting = useChatInputStore((s) =>
+    s.pendingSubmissions.has(draftKey),
+  );
 
   const isPendingNewThread = useChatStore(
     (s) =>

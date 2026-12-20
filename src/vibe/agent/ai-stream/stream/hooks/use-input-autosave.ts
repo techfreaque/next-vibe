@@ -14,6 +14,10 @@ import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import { fileToBase64 } from "../../../chat/incognito/file-utils";
 import { isBackingFileGone } from "./attachment-readability";
 
+export function getThreadDraftKey(threadId: string): string {
+  return `chat-draft:${threadId}`;
+}
+
 /**
  * Generates a unique storage key for the current thread/folder context
  * Examples:
@@ -28,7 +32,7 @@ export function getDraftKey(
 ): string {
   // For existing threads, use the thread ID
   if (activeThreadId && activeThreadId !== NEW_MESSAGE_ID) {
-    return `chat-draft:${activeThreadId}`;
+    return getThreadDraftKey(activeThreadId);
   }
 
   // For new threads, use folder context

@@ -597,9 +597,8 @@ const { GET } = createEndpoint({
       responseFields: ["streamingState"] as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
-      // The composer's "submitting" flag (stop button) only clears here: a
-      // tab back from the background whose resync shows the run started or
-      // ended must clear it too, or the stop button stays until a reload.
+      // A stream event or resync hands the thread's Stop control from the
+      // submitting composer to the server's streaming state.
       replayOnResync: (data) =>
         data.streamingState === ThreadStreamingState.STREAMING ||
         data.streamingState === ThreadStreamingState.IDLE,
@@ -612,11 +611,15 @@ const { GET } = createEndpoint({
           const threadId = ctx.urlPathParams["threadId"] ?? "";
           if (threadId) {
             const { useChatStore } = await import("../../../hooks/store");
+            const { useChatInputStore } =
+              await import("../../../../ai-stream/stream/hooks/input-store");
+            const { getThreadDraftKey } =
+              await import("../../../../ai-stream/stream/hooks/use-input-autosave");
             useChatStore.getState().clearThreadPendingCreate(threadId);
+            useChatInputStore
+              .getState()
+              .clearSubmission(getThreadDraftKey(threadId));
           }
-          const { useChatInputStore } =
-            await import("../../../../ai-stream/stream/hooks/input-store");
-          useChatInputStore.getState().setIsSubmitting(false);
         }
       },
     },

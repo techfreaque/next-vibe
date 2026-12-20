@@ -1,5 +1,5 @@
+import { describe, expect, it, mock } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it, vi } from "vitest";
 
 import { createChatInputStore } from "./input-store";
 
@@ -11,18 +11,39 @@ function createPersistence() {
   return {
     text,
     files,
-    loadDraft: vi.fn(async (key: string) => text.get(key) ?? ""),
-    loadDraftAttachments: vi.fn(async (key: string) => files.get(key) ?? []),
-    saveDraft: vi.fn(async (key: string, value: string) => {
+    loadDraft: mock(async (key: string) => text.get(key) ?? ""),
+    loadDraftAttachments: mock(async (key: string) => files.get(key) ?? []),
+    saveDraft: mock(async (key: string, value: string) => {
       text.set(key, value);
     }),
-    saveDraftAttachments: vi.fn(async (key: string, value: File[]) => {
+    saveDraftAttachments: mock(async (key: string, value: File[]) => {
       files.set(key, value);
     }),
   };
 }
 
 describe("chat composer drafts", () => {
+  it("keeps pending sends scoped to their drafts during navigation and first-send adoption", () => {
+    const store = createChatInputStore(createPersistence());
+    const composer = store.getState();
+    const first = composer.beginSubmission("new");
+    composer.openDraft("idle", logger);
+    expect(store.getState().pendingSubmissions.has("idle")).toBe(false);
+
+    const second = composer.beginSubmission("idle");
+    first.moveTo("created");
+    expect(store.getState().pendingSubmissions.has("new")).toBe(false);
+    expect(store.getState().pendingSubmissions.has("created")).toBe(true);
+    composer.clearSubmission("created");
+    const next = composer.beginSubmission("created");
+    first.finish();
+    expect(store.getState().pendingSubmissions.has("created")).toBe(true);
+    expect(store.getState().pendingSubmissions.has("idle")).toBe(true);
+    next.finish();
+    second.finish();
+    expect(store.getState().pendingSubmissions.size).toBe(0);
+  });
+
   it("keeps typed text and selected files when an older read finishes after a remount", async () => {
     const persistence = createPersistence();
     const storedText = Promise.withResolvers<string>();
@@ -35,11 +56,11 @@ describe("chat composer drafts", () => {
     store.getState().setInput("  my next message\n");
     store.getState().setAttachments([file]);
 
-    store.getState().setIsSubmitting(true);
+    const submission = store.getState().beginSubmission("thread");
     store.getState().openDraft("thread", logger);
     storedText.resolve("old text");
     storedFiles.resolve([new File(["old"], "old.txt")]);
-    store.getState().setIsSubmitting(false);
+    submission.finish();
 
     await Bun.sleep(0);
     expect(persistence.text.get("thread")).toBe("  my next message\n");
@@ -77,7 +98,9 @@ describe("chat composer drafts", () => {
     const store = createChatInputStore(persistence);
     store.getState().openDraft("thread", logger);
     await Bun.sleep(0);
-    expect(store.getState().attachments.map((file) => [file.name, file.type])).toEqual([
+    expect(
+      store.getState().attachments.map((file) => [file.name, file.type]),
+    ).toEqual([
       ["notes.md", "text/markdown"],
       ["photo.png", "image/png"],
     ]);

@@ -17,7 +17,7 @@ import {
 } from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatInputStore } from "../hooks/input-store";
 import type { SendMessageResult } from "../hooks/send-message";
-import { getDraftKey } from "../hooks/use-input-autosave";
+import { getDraftKey, getThreadDraftKey } from "../hooks/use-input-autosave";
 import {
   getCommittedThreadUrl,
   ownsSendNavigation,
@@ -199,16 +199,26 @@ export function useInputHandlers({
       // Consume the submitted draft before the network request. From this point
       // the composer belongs to the next message, even while this send is pending.
       const restoreDraft = composer.consumeDraft(draftKey, true);
-      composer.setIsSubmitting(true);
-
-      const result = await sendMessageRef.current(
-        { content: input, attachments, imageSize, imageQuality, musicDuration },
-        (threadId, rootFolderId, subFolderId) => {
-          if (ownsSendNavigation(navigationStore.getState(), original, null)) {
-            adoptThread(threadId, rootFolderId, subFolderId);
-          }
-        },
-      );
+      const submission = composer.beginSubmission(draftKey);
+      const result = await sendMessageRef
+        .current(
+          {
+            content: input,
+            attachments,
+            imageSize,
+            imageQuality,
+            musicDuration,
+          },
+          (threadId, rootFolderId, subFolderId) => {
+            submission.moveTo(getThreadDraftKey(threadId));
+            if (
+              ownsSendNavigation(navigationStore.getState(), original, null)
+            ) {
+              adoptThread(threadId, rootFolderId, subFolderId);
+            }
+          },
+        )
+        .finally(submission.finish);
       publishThreadUrl(result, updateUrl);
       if (result.success) {
         return;
@@ -220,9 +230,6 @@ export function useInputHandlers({
         result.createdThreadId,
       );
       restoreDraft();
-      if (ownsComposer) {
-        composer.setIsSubmitting(false);
-      }
       if (result.createdThreadId) {
         if (ownsComposer) {
           revertThread(result.createdThreadId, original);

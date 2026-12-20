@@ -44,6 +44,7 @@ import {
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
+import { getDraftKey } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import {
@@ -270,8 +271,6 @@ export function useMessageOperations(
   // Prevents stale closures when React batches state updates during navigation.
   const depsRef = useRef(deps);
   const deletingMessageIdsRef = useRef<Set<string>>(new Set());
-  // Stop pressed while a new thread's first send had no real id yet.
-  const stopRequestedBeforeThreadIdRef = useRef(false);
   useLayoutEffect(() => {
     depsRef.current = deps;
   });
@@ -302,6 +301,15 @@ export function useMessageOperations(
     ): Promise<SendMessageResult> => {
       // Read latest deps from ref to avoid stale closure values
       const d = depsRef.current;
+      const pendingSubmission = useChatInputStore
+        .getState()
+        .pendingSubmissions.get(
+          getDraftKey(
+            d.activeThreadId,
+            d.currentRootFolderId,
+            d.currentSubFolderId,
+          ),
+        );
       const { t } = aiStreamScopedTranslation.scopedT(locale);
       if (!d.settings.selectedModel) {
         toastNoModel(t);
@@ -322,7 +330,6 @@ export function useMessageOperations(
       ) {
         return { success: false, createdThreadId: null };
       }
-      stopRequestedBeforeThreadIdRef.current = false;
       const result = await sendMessageOp(
         params,
         {
@@ -342,15 +349,16 @@ export function useMessageOperations(
         },
         onThreadCreated,
       );
-      if (stopRequestedBeforeThreadIdRef.current) {
-        stopRequestedBeforeThreadIdRef.current = false;
-        if (result.success && result.createdThreadId) {
-          logger.info(
-            "Message operations: applying the stop pressed before the new thread had an id",
-            { threadId: result.createdThreadId },
-          );
-          void depsRef.current.cancelStream(result.createdThreadId);
-        }
+      if (
+        pendingSubmission?.stopRequested &&
+        result.success &&
+        result.createdThreadId
+      ) {
+        logger.info(
+          "Message operations: applying the stop pressed before the new thread had an id",
+          { threadId: result.createdThreadId },
+        );
+        void depsRef.current.cancelStream(result.createdThreadId);
       }
       return result;
     },
@@ -733,15 +741,25 @@ export function useMessageOperations(
     logger.debug("Message operations: Stopping generation and TTS playback");
     if (activeThreadId && activeThreadId !== NEW_MESSAGE_ID) {
       void cancelStream(activeThreadId);
-    } else if (useChatInputStore.getState().isSubmitting) {
-      // Stop pressed on the new-thread page while the first send is still
-      // creating its thread: there is no real id to cancel yet, and cancelling
-      // "new" was a no-op that let the stream run on. sendMessage cancels the
-      // real thread as soon as its stream has started.
-      logger.info(
-        "Message operations: stop pressed before the new thread had an id - cancelling once its stream starts",
-      );
-      stopRequestedBeforeThreadIdRef.current = true;
+    } else {
+      const d = depsRef.current;
+      const pendingSubmission = useChatInputStore
+        .getState()
+        .pendingSubmissions.get(
+          getDraftKey(
+            activeThreadId,
+            currentRootFolderId,
+            d.currentSubFolderId,
+          ),
+        );
+      if (pendingSubmission) {
+        // The first send has no real thread id yet. Its own request will cancel
+        // the stream once the new id is available.
+        logger.info(
+          "Message operations: stop pressed before the new thread had an id - cancelling once its stream starts",
+        );
+        pendingSubmission.stopRequested = true;
+      }
     }
     // Otherwise there is no stream on the new-thread page: the button only
     // stopped TTS playback, handled below.
@@ -762,7 +780,7 @@ export function useMessageOperations(
           );
         });
     }
-  }, [logger, cancelStream, activeThreadId]);
+  }, [logger, cancelStream, activeThreadId, currentRootFolderId]);
 
   return useMemo(
     () => ({

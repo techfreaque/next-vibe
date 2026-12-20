@@ -28,6 +28,10 @@ type ImageSizeValue = (typeof ImageSize)[keyof typeof ImageSize];
 type ImageQualityValue = (typeof ImageQuality)[keyof typeof ImageQuality];
 type MusicDurationValue = (typeof MusicDuration)[keyof typeof MusicDuration];
 
+interface PendingSubmission {
+  stopRequested: boolean;
+}
+
 interface Draft {
   key: string;
   moved?: true;
@@ -53,8 +57,12 @@ export interface ChatInputStore {
   imageQuality: ImageQualityValue;
   /** Music generation settings */
   musicDuration: MusicDurationValue;
-  /** True from the moment send is clicked until the stream confirms it started (streaming-state-changed). Drives stop button visibility immediately. */
-  isSubmitting: boolean;
+  pendingSubmissions: ReadonlyMap<string, PendingSubmission>;
+  beginSubmission: (key: string) => {
+    moveTo: (key: string) => void;
+    finish: () => void;
+  };
+  clearSubmission: (key: string) => void;
   openDraft: (key: string, logger: EndpointLogger) => void;
   prefillDraft: (key: string, input: string, logger: EndpointLogger) => void;
   moveDraft: (from: string, to: string) => void;
@@ -65,7 +73,6 @@ export interface ChatInputStore {
   setImageSize: (size: ImageSizeValue) => void;
   setImageQuality: (quality: ImageQualityValue) => void;
   setMusicDuration: (duration: MusicDurationValue) => void;
-  setIsSubmitting: (value: boolean) => void;
 }
 
 function filterAllowedAttachments(files: readonly File[]): File[] {
@@ -185,7 +192,37 @@ export function createChatInputStore(
       imageSize: ImageSize.SQUARE_1024,
       imageQuality: ImageQuality.STANDARD,
       musicDuration: MusicDuration.MEDIUM,
-      isSubmitting: false,
+      pendingSubmissions: new Map(),
+      beginSubmission(key) {
+        const submission = { stopRequested: false };
+        let currentKey = key;
+        const nextSubmissions = new Map(get().pendingSubmissions);
+        nextSubmissions.set(currentKey, submission);
+        set({ pendingSubmissions: nextSubmissions });
+        return {
+          moveTo(nextKey) {
+            const moved = new Map(get().pendingSubmissions);
+            if (moved.get(currentKey) !== submission) {
+              return;
+            }
+            moved.delete(currentKey);
+            currentKey = nextKey;
+            moved.set(currentKey, submission);
+            set({ pendingSubmissions: moved });
+          },
+          finish() {
+            if (get().pendingSubmissions.get(currentKey) === submission) {
+              get().clearSubmission(currentKey);
+            }
+          },
+        };
+      },
+      clearSubmission(key) {
+        const remaining = new Map(get().pendingSubmissions);
+        if (remaining.delete(key)) {
+          set({ pendingSubmissions: remaining });
+        }
+      },
       openDraft(key, draftLogger) {
         const draft = getOrLoadDraft(key, draftLogger);
         if (active !== draft) {
@@ -290,7 +327,6 @@ export function createChatInputStore(
       setImageSize: (imageSize) => set({ imageSize }),
       setImageQuality: (imageQuality) => set({ imageQuality }),
       setMusicDuration: (musicDuration) => set({ musicDuration }),
-      setIsSubmitting: (isSubmitting) => set({ isSubmitting }),
     };
   });
 }
