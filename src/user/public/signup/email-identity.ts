@@ -42,15 +42,20 @@ export function emailDomain(email: string): string | null {
   return domain.length > 0 ? domain : null;
 }
 
-/** True when the domain, or any parent domain, is a known disposable provider */
-export function isDisposableEmailDomain(domain: string): boolean {
+/** Listed provider suffix for a disposable domain, including its subdomains. */
+export function disposableEmailDomain(domain: string): string | null {
   const labels = domain.toLowerCase().replace(/\.$/, "").split(".");
   for (let i = 0; i < labels.length - 1; i++) {
-    if (DISPOSABLE_EMAIL_DOMAINS.has(labels.slice(i).join("."))) {
-      return true;
+    const suffix = labels.slice(i).join(".");
+    if (DISPOSABLE_EMAIL_DOMAINS.has(suffix)) {
+      return suffix;
     }
   }
-  return false;
+  return null;
+}
+
+export function isDisposableEmailDomain(domain: string): boolean {
+  return disposableEmailDomain(domain) !== null;
 }
 
 export function isDisposableEmail(email: string): boolean {

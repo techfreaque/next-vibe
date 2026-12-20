@@ -3,7 +3,7 @@
  * - the exact address of an existing account (case-folded) is rejected
  * - an alias of an existing inbox (gmail dots, +tags) may sign up; the
  *   accounts then share one free pool (credits/anti-farming/guards.test.ts)
- * - disposable domains (and their subdomains) are rejected
+ * - deliverable disposable domains can request email confirmation
  * - rotating temp-mail domains are rejected by their MX host (fake resolver,
  *   no real DNS); DNS errors and timeouts fail open
  * - a normal distinct email still signs up
@@ -196,19 +196,16 @@ describe("signup email guard", () => {
     expect(res.message).toBe(t("errors.conflict.detail"));
   }, 60_000);
 
-  it("rejects disposable domains and their subdomains", async () => {
+  it("accepts deliverable disposable domains and their subdomains", async () => {
     const res = await signup(`farm${tag()}@mailinator.com`);
-    expect(res.success).toBe(false);
-    expect(res.message).toBe(t("errors.disposableEmail.detail"));
+    expect(res.success, res.message).toBe(true);
     const sub = await signup(`farm${tag()}@inbox.yopmail.com`);
-    expect(sub.success).toBe(false);
-    expect(sub.message).toBe(t("errors.disposableEmail.detail"));
+    expect(sub.success, sub.message).toBe(true);
   }, 60_000);
 
-  it("rejects a rotating temp-mail domain by its MX host", async () => {
+  it("accepts a rotating temp-mail domain by its MX host", async () => {
     const res = await signup(`pen${tag()}@rotating-temp.invalid`);
-    expect(res.success).toBe(false);
-    expect(res.message).toBe(t("errors.disposableEmail.detail"));
+    expect(res.success, res.message).toBe(true);
   }, 60_000);
 
   it("still signs up a normal distinct email", async () => {
@@ -218,16 +215,16 @@ describe("signup email guard", () => {
     expect(res.success, res.message).toBe(true);
   }, 60_000);
 
-  it("records an anti-farming event per disposable rejection, none for aliases", async () => {
+  it("records an anti-farming event per disposable address, none for aliases", async () => {
     const events = await recordedEvents();
     const count = (kind: string, domain: string): number =>
       events.filter((e) => e.kind === kind && e.domain === domain).length;
     // The alias signal is recorded when the account is created, not on submit.
     expect(count("duplicate_email", "gmail.com")).toBe(0);
     expect(count("duplicate_email", "example-test.invalid")).toBe(0);
-    expect(count("disposable_email", "mailinator.com")).toBe(1);
-    expect(count("disposable_email", "inbox.yopmail.com")).toBe(1);
-    expect(count("disposable_email", "rotating-temp.invalid")).toBe(1);
+    expect(count("shadow_disposable_email", "mailinator.com")).toBe(1);
+    expect(count("shadow_disposable_email", "inbox.yopmail.com")).toBe(1);
+    expect(count("shadow_disposable_email", "rotating-temp.invalid")).toBe(1);
   }, 60_000);
 });
 

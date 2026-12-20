@@ -39,6 +39,8 @@ export const shadowEventKinds = [
   "shadow_model",
   /** random 8+ char plus-tag on a big mail provider (signup-signals.ts) */
   "shadow_random_alias",
+  /** Deliverable temporary inbox observed on signup; signup stays available. */
+  "shadow_disposable_email",
   /** same name + UA, 3+ signups in 24 h across 2+ subnets (signup-signals.ts) */
   "shadow_signup_cluster",
   "related_pool_link",

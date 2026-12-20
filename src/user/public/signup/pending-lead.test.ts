@@ -1039,7 +1039,7 @@ it("throttles OTP sends per shared catch-all mail network across rotating domain
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   setMxResolverForTests(async (domain) =>
-    domain.endsWith(".biz.id")
+    /\.(?:biz|my|web)\.id$/.test(domain)
       ? ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"]
       : ["alt1.aspmx.l.google.com"],
   );
@@ -1073,7 +1073,7 @@ it("throttles OTP sends per shared catch-all mail network across rotating domain
     const throttled = await issueSignupChallenge(
       {
         leadId: throttledLead,
-        email: "farm.over@brand-new-domain.biz.id",
+        email: "farm.over@brand-new-domain.my.id",
         passwordHash: "fixture",
         privateName: "Fixture",
         publicName: "Fixture",

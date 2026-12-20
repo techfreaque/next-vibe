@@ -5,8 +5,9 @@ import "server-only";
 
 import { resolve4, resolve6, resolveMx } from "node:dns/promises";
 
-import { DISPOSABLE_MX_IPS } from "./disposable-mx-hosts";
+import { DISPOSABLE_MX_HOSTS, DISPOSABLE_MX_IPS } from "./disposable-mx-hosts";
 import {
+  disposableEmailDomain,
   emailDomain,
   isDisposableEmail,
   isDisposableMxHost,
@@ -179,29 +180,42 @@ const FARMED_FORWARDING_DOMAIN_SUFFIXES: readonly string[] = [
   "web.id",
 ];
 
+function forwardingFamily(domain: string): string | undefined {
+  return FARMED_FORWARDING_DOMAIN_SUFFIXES.find(
+    (suffix) =>
+      domain.endsWith(`.${suffix}`) && domain.length > suffix.length + 1,
+  );
+}
+
 function forwardingFamilyPoolKey(
-  normalizedDomain: string,
+  family: string,
   hosts: readonly string[],
 ): string | null {
-  const tld = FARMED_FORWARDING_DOMAIN_SUFFIXES.find(
-    (suffix) =>
-      normalizedDomain.endsWith(`.${suffix}`) &&
-      normalizedDomain.length > suffix.length + 1,
+  const provider = CATCH_ALL_FORWARDING_MX_PROVIDERS.find(({ suffix }) =>
+    hosts.every((host) => {
+      const clean = host.toLowerCase().replace(/\.$/, "");
+      return clean === suffix || clean.endsWith(`.${suffix}`);
+    }),
   );
-  if (!tld) {
+  if (!hosts.length || !provider) {
     return null;
   }
-  for (const host of hosts) {
-    const clean = host.toLowerCase().replace(/\.$/, "");
-    const provider = CATCH_ALL_FORWARDING_MX_PROVIDERS.find(
-      (candidate) =>
-        clean === candidate.suffix || clean.endsWith(`.${candidate.suffix}`),
-    );
-    if (provider) {
-      return `mx-fwd:${provider.key}:${tld}`;
-    }
+  // The recorded cross-family wave used Cloudflare Email Routing.
+  return provider.key === "cloudflare"
+    ? "mx-fwd:cloudflare"
+    : `mx-fwd:${provider.key}:${family}`;
+}
+
+export async function forwardingMailNetworkKey(
+  domain: string,
+): Promise<string | null> {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  const family = forwardingFamily(normalized);
+  if (!family) {
+    return null;
   }
-  return null;
+  const key = forwardingFamilyPoolKey(family, (await cachedMx(normalized)) ?? []);
+  return key === "mx-fwd:cloudflare" ? key : null;
 }
 
 /**
@@ -210,19 +224,39 @@ function forwardingFamilyPoolKey(
  * (major-mx-hosts.ts). Domains that share a self-run mail server share the
  * key, which links their accounts' free credit pools (related-pool.ts).
  * Also links bulk catch-all forwarding domains on evidenced throwaway TLD
- * families (`mx-fwd:<provider>:<tld>`). null for other major providers,
+ * families (`mx-fwd:<provider>:<family>`, or the shared Cloudflare pool).
+ * Returns null for other major providers,
  * missing MX and DNS failures.
  */
 export async function mailNetworkKey(domain: string): Promise<string | null> {
   const normalized = domain.toLowerCase().replace(/\.$/, "");
+  const listedDomain = disposableEmailDomain(normalized);
   const hosts = await cachedMx(normalized);
   if (!hosts?.length) {
-    return null;
+    return listedDomain ? `mx-disposable:${listedDomain}` : null;
   }
-  if (hosts.some(isMajorMxHost)) {
-    return forwardingFamilyPoolKey(normalized, hosts);
+  const disposableHost = [...DISPOSABLE_MX_HOSTS].find((suffix) =>
+    hosts.some((host) => {
+      const candidate = host.toLowerCase().replace(/\.$/, "");
+      return candidate === suffix || candidate.endsWith(`.${suffix}`);
+    }),
+  );
+  if (disposableHost || listedDomain) {
+    return `mx-disposable:${disposableHost ?? listedDomain ?? normalized}`;
   }
-  const [first] = await independentMxAddresses(hosts);
+  const family = forwardingFamily(normalized);
+  const forwarding = family ? forwardingFamilyPoolKey(family, hosts) : null;
+  if (forwarding || hosts.some(isMajorMxHost)) {
+    return forwarding;
+  }
+  const addresses = await independentMxAddresses(hosts);
+  const knownDisposableAddress = addresses.find((ip) =>
+    DISPOSABLE_MX_IPS.has(ip),
+  );
+  if (knownDisposableAddress) {
+    return `mx-disposable:${knownDisposableAddress}`;
+  }
+  const [first] = addresses;
   return first ? `mx:${first}` : null;
 }
 

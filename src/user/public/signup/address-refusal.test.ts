@@ -82,57 +82,27 @@ it("counts address refusals only for the signup form and accepts a corrected add
     };
 
     try {
-      for (const { email, reason, message } of [
-        {
-          email: `${nonce}@mailinator.com`,
-          reason: "signup-disposable-address",
-          message: t("errors.disposableEmail.detail"),
-        },
-        {
-          email: existingEmail,
-          reason: "signup-address-taken",
-          message: t("errors.conflict.detail"),
-        },
-      ]) {
-        const { result: refusal, request } = await register(email, "same-origin");
-        expect(refusal.success).toBe(false);
-        if (refusal.success) {
-          return;
-        }
-        expect(hasReportedHttpRefusal(refusal)).toBe(true);
-        const response = wrapErrorResponse(
-          refusal,
-          logger,
-          defaultLocale,
-          signupEndpoints.POST,
-          request,
-        );
-        expect(response.status).toBe(400);
-        expect(await response.json()).toMatchObject({
-          success: false,
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          message,
-        });
-        expect(info).toHaveBeenCalledWith(
-          OperationalOutcome.SIGNUP_ADDRESS_REFUSED,
-          { reason, signupForm: true },
-        );
-      }
-      expect(warn).not.toHaveBeenCalled();
-
-      // A listed throwaway domain is refused by design for any caller (prod
-      // VAIzuLGpTeY5elvW: a script spoofing Sec-Fetch-Site only).
-      const { result: scripted } = await register(
-        `${nonce}@mailinator.com`,
-        "cross-site",
+      const { result: refusal, request: formRequest } = await register(
+        existingEmail,
+        "same-origin",
       );
-      expect(scripted.success).toBe(false);
-      if (!scripted.success) {
-        expect(hasReportedHttpRefusal(scripted)).toBe(true);
+      expect(refusal.success).toBe(false);
+      if (refusal.success) {
+        return;
       }
+      expect(hasReportedHttpRefusal(refusal)).toBe(true);
+      const response = wrapErrorResponse(
+        refusal, logger, defaultLocale, signupEndpoints.POST, formRequest,
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t("errors.conflict.detail"),
+      });
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.SIGNUP_ADDRESS_REFUSED,
-        { reason: "signup-disposable-address", signupForm: false },
+        { reason: "signup-address-taken", signupForm: true },
       );
       expect(warn).not.toHaveBeenCalled();
 
@@ -164,7 +134,7 @@ it("counts address refusals only for the signup form and accepts a corrected add
       expect(deliver).not.toHaveBeenCalled();
 
       const { result: corrected } = await register(
-        `${nonce}@example.invalid`,
+        `${nonce}@mailinator.com`,
         "same-origin",
       );
       expect(corrected.success).toBe(true);

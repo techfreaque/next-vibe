@@ -6,7 +6,9 @@ import {
   eq,
   exists,
   gt,
+  gte,
   inArray,
+  lte,
   ne,
   notInArray,
   or,
@@ -28,9 +30,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
-import { mailNetworkKey } from "@/user/public/signup/disposable-mx";
+import {
+  forwardingMailNetworkKey,
+  mailNetworkKey,
+} from "@/user/public/signup/disposable-mx";
 import { findAliasAccounts } from "@/user/public/signup/email-guard";
-import { emailDomain } from "@/user/public/signup/email-identity";
+import {
+  emailDomain,
+  GMAIL_DOMAINS,
+} from "@/user/public/signup/email-identity";
 
 import { creditHolds, creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
@@ -39,16 +47,17 @@ import {
   userPoolLeadIdsSql,
 } from "../pool-members";
 import { notSignupCarryover } from "../usage-filter";
-import { IP_LINK_WINDOW_DAYS } from "./config";
 import { crawlerUserAgent } from "./crawler";
 import { freePoolClaims } from "./db";
 import { protectionEnv } from "./env";
 import { recordAntiFarmingEvent } from "./events";
+import { hasPurchased } from "./quota";
 
 const MINUTE_MS = 60_000;
 const RAPID_WINDOW_MS = 2 * MINUTE_MS;
 const DEVICE_WINDOW_MS = 30 * MINUTE_MS;
-const EXACT_WINDOW_MS = IP_LINK_WINDOW_DAYS * 24 * 60 * MINUTE_MS;
+// Existing exact-IP behavior for buyers is grandfathered during expansion.
+const PREVIOUS_EXACT_WINDOW_MS = 7 * 24 * 60 * MINUTE_MS;
 
 interface PoolIdentity {
   id: string;
@@ -82,7 +91,7 @@ function publicIp(ip: string | null): ip is string {
   return Boolean(ip && ipPoolKey(ip) && !isPrivateAddress(ip));
 }
 
-/** Match only recent identities. A generic browser fingerprint alone is weak. */
+/** Exact signup IPs have no age limit. Weaker device signals need recent signups. */
 export function relatedPoolMatch(
   current: PoolIdentity,
   prior: PoolIdentity,
@@ -98,7 +107,6 @@ export function relatedPoolMatch(
   const sameBrowser =
     current.fingerprint !== null && current.fingerprint === prior.fingerprint;
   if (
-    age <= EXACT_WINDOW_MS &&
     options.exact !== "off" &&
     ipPoolKey(current.ip) === ipPoolKey(prior.ip) &&
     (options.exact === "ip" || sameBrowser)
@@ -117,6 +125,22 @@ export function relatedPoolMatch(
     sameBrowser &&
     Boolean(current.name && current.name === prior.name)
   );
+}
+
+/** Limit historical candidates to the same IP family and pool prefix in SQL. */
+function sameSignupIp(ip: string): SQL | undefined {
+  const key = ipPoolKey(ip);
+  if (!key) {
+    return undefined;
+  }
+  const normalized = sql`lower(btrim(${signupIp}))`;
+  if (parseIp(ip)?.v === 4) {
+    const address = key.slice(0, -3);
+    return inArray(normalized, [address, `::ffff:${address}`]);
+  }
+  const unzoned = sql`split_part(${normalized}, '%', 1)`;
+  return sql`CASE WHEN pg_input_is_valid(${unzoned}, 'inet')
+    THEN ${unzoned}::inet <<= ${key}::inet ELSE false END`;
 }
 
 async function accounts(reader: Reader, filter: SQL): Promise<PoolIdentity[]> {
@@ -300,7 +324,13 @@ async function joinHostingPool(
   const result = await db.transaction(async (tx) => {
     await lockRelatedFreePool(tx, anchor, period);
     const assigned = await findLink(tx, period, member);
-    if (assigned && isHostingFreePool(assigned)) {
+    if (
+      assigned &&
+      (isHostingFreePool(assigned) ||
+        assigned.startsWith("inbox:") ||
+        assigned.startsWith("mx-fwd:") ||
+        assigned.startsWith("mx-disposable:"))
+    ) {
       return { anchor: assigned, joined: false };
     }
     const [existing] = await tx
@@ -396,7 +426,10 @@ async function joinHostingPool(
           freePoolClaims.poolKey,
         ],
         set: { subnet: anchor },
-        setWhere: sql`${freePoolClaims.subnet} NOT LIKE 'asn:%'`,
+        setWhere: sql`${freePoolClaims.subnet} NOT LIKE 'asn:%'
+          AND ${freePoolClaims.subnet} NOT LIKE 'mx-fwd:%'
+          AND ${freePoolClaims.subnet} NOT LIKE 'mx-disposable:%'
+          AND ${freePoolClaims.subnet} NOT LIKE 'inbox:%'`,
       });
     return {
       anchor: (await findLink(tx, period, member)) ?? anchor,
@@ -425,17 +458,26 @@ async function joinHostingPool(
  */
 async function joinMailNetworkPool(
   pool: RelatedFreePool,
-  ip: string,
+  ip: string | null,
   domain: string,
   logger: EndpointLogger,
+  forwarding = false,
 ): Promise<RelatedFreePool> {
   const { anchor, member, period } = pool;
   const result = await db.transaction(async (tx) => {
-    await lockRelatedFreePool(tx, anchor, period);
+    if (forwarding) {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
+      );
+    }
     const assigned = await findLink(tx, period, member);
-    if (assigned) {
+    if (assigned && (!forwarding || assigned === anchor)) {
       return { anchor: assigned, joined: false };
     }
+    if (assigned) {
+      await lockCurrentRelatedFreePool(tx, { ...pool, anchor: assigned });
+    }
+    await lockRelatedFreePool(tx, anchor, period);
     const [existing] = await tx
       .select({ key: freePoolClaims.poolKey })
       .from(freePoolClaims)
@@ -456,7 +498,15 @@ async function joinMailNetworkPool(
         poolKey: member,
         granted: true,
       })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: [
+          freePoolClaims.kind,
+          freePoolClaims.period,
+          freePoolClaims.poolKey,
+        ],
+        set: { subnet: anchor },
+        setWhere: sql`${forwarding} AND ${freePoolClaims.subnet} = ${assigned ?? anchor}`,
+      });
     return {
       anchor: (await findLink(tx, period, member)) ?? anchor,
       joined: Boolean(existing),
@@ -475,15 +525,8 @@ async function joinMailNetworkPool(
   return { ...pool, anchor: result.anchor };
 }
 
-/**
- * Accounts on one inbox (gmail dots, +tags: normalizeEmailForUniqueness) are
- * one person and share one free pool. Not time-windowed and not tied to a
- * network: the link is re-made every period on the first read of any of them.
- * The whole group joins at once, so every member sees the same pool no matter
- * who reads first. The pool is the one a member already belongs to this
- * period (oldest first), else the oldest account's. A member already linked
- * elsewhere this period keeps its pool (onConflictDoNothing).
- */
+/** Adopt accounts that address the same inbox. Gmail aliases can already
+ * have independent network assignments; move only the verified inbox group. */
 async function joinEmailAliasPool(
   user: { id: string; createdAt: Date; email: string },
   period: string,
@@ -501,42 +544,67 @@ async function joinEmailAliasPool(
         a.id.localeCompare(b.id),
     )
     .map(({ id }) => `user:${id}`);
-  const anchor = await db.transaction(async (tx) => {
+  const resolvedAnchor = await db.transaction(async (tx) => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
     );
-    const assigned = await findLink(tx, period, member);
-    if (assigned) {
-      return assigned;
+    const gmail = GMAIL_DOMAINS.includes(emailDomain(user.email) ?? "");
+    const memberships = await tx
+      .select({ anchor: freePoolClaims.subnet })
+      .from(freePoolClaims)
+      .where(
+        and(
+          eq(freePoolClaims.kind, "related"),
+          eq(freePoolClaims.period, period),
+          inArray(freePoolClaims.poolKey, group),
+        ),
+      );
+    const anchor = gmail
+      ? (memberships.find((membership) =>
+          membership.anchor.startsWith("inbox:"),
+        )?.anchor ?? `inbox:${group[0] ?? member}`)
+      : (memberships[0]?.anchor ?? group[0] ?? member);
+    // Reservations follow old -> new under row-independent advisory locks.
+    // Inbox migration only takes existing network locks before the inbox lock.
+    const networkAnchors = gmail
+      ? [
+          ...new Set(
+            memberships
+              .map((membership) => membership.anchor)
+              .filter((key) => key !== anchor),
+          ),
+        ].toSorted()
+      : [];
+    for (const key of [...networkAnchors, anchor]) {
+      await lockRelatedFreePool(tx, key, period);
     }
-    let shared: string | undefined;
-    for (const key of group) {
-      shared = await findLink(tx, period, key);
-      if (shared) {
-        break;
-      }
-    }
-    const poolAnchor = shared ?? group[0] ?? member;
-    await lockRelatedFreePool(tx, poolAnchor, period);
     await tx
       .insert(freePoolClaims)
       .values(
         group.map<typeof freePoolClaims.$inferInsert>((poolKey) => ({
           kind: "related",
-          subnet: poolAnchor,
+          subnet: anchor,
           period,
           poolKey,
           granted: true,
         })),
       )
-      .onConflictDoNothing();
-    return (await findLink(tx, period, member)) ?? poolAnchor;
+      .onConflictDoUpdate({
+        target: [
+          freePoolClaims.kind,
+          freePoolClaims.period,
+          freePoolClaims.poolKey,
+        ],
+        set: { subnet: anchor },
+        setWhere: sql`${gmail} AND ${freePoolClaims.subnet} NOT LIKE 'inbox:%'`,
+      });
+    return (await findLink(tx, period, member)) ?? anchor;
   });
   logger.debug("Free pool shared with accounts on the same inbox", {
     member,
     relatedAccounts: peers.length,
   });
-  return { anchor, member, period };
+  return { anchor: resolvedAnchor, member, period };
 }
 
 /** Record hosting visitors even when they only load a document. Credit reads
@@ -600,8 +668,11 @@ export async function resolveRelatedFreePool(
     account && short && (!known || known.startsWith("user:"));
   if (
     known &&
-    !canRecheckAccount &&
-    (!asnEnabled || isHostingFreePool(known))
+    (known.startsWith("inbox:") ||
+      /^mx-fwd:[^:]+$/.test(known) ||
+      (!account &&
+        !canRecheckAccount &&
+        (!asnEnabled || isHostingFreePool(known))))
   ) {
     return { anchor: known, member, period };
   }
@@ -618,8 +689,8 @@ export async function resolveRelatedFreePool(
           email: users.email,
         })
         .from(users)
-        .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
-        .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
+        .leftJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
+        .leftJoin(leads, eq(leads.id, userLeadLinks.leadId))
         .where(
           and(
             eq(users.id, id),
@@ -660,12 +731,43 @@ export async function resolveRelatedFreePool(
         )
       : null;
   const primaryIp = publicIp(identity.ip) ? identity.ip : null;
+  const domain = identity.email ? emailDomain(identity.email) : null;
+  if (domain && short) {
+    // Verified mail routing identifies the same cohort even if each signup
+    // uses a different IP, a VPN, or already opened a standalone free pool.
+    const forwarding = await forwardingMailNetworkKey(domain);
+    if (forwarding) {
+      return await joinMailNetworkPool(
+        { anchor: forwarding, member, period },
+        primaryIp,
+        domain,
+        logger,
+        true,
+      );
+    }
+    if (known?.startsWith("mx-fwd:")) {
+      return { anchor: known, member, period };
+    }
+  }
   const recentAccount =
     canRecheckAccount &&
     now.getTime() >= identity.createdAt.getTime() &&
     now.getTime() - identity.createdAt.getTime() <= DEVICE_WINDOW_MS;
-  if (!primaryIp && !recentAccount) {
-    return known ? { anchor: known, member, period } : await aliasPool();
+  const gmail = GMAIL_DOMAINS.includes(domain ?? "");
+  const inbox =
+    gmail && (!known || isHostingFreePool(known)) ? await aliasPool() : null;
+  if (inbox) {
+    return inbox;
+  }
+  const network =
+    !known && account && short && domain ? await mailNetworkKey(domain) : null;
+  if (domain && network?.startsWith("mx-disposable:")) {
+    return await joinMailNetworkPool(
+      { anchor: network, member, period },
+      primaryIp,
+      domain,
+      logger,
+    );
   }
   const lookup = asnEnabled
     ? await hostingIdentityLookup(logger, false)
@@ -682,16 +784,13 @@ export async function resolveRelatedFreePool(
   if (known && !recentAccount) {
     return { anchor: known, member, period };
   }
-  const inbox = known ? null : await aliasPool();
-  if (inbox) {
-    return inbox;
+  if (!known && !gmail) {
+    const otherAlias = await aliasPool();
+    if (otherAlias) {
+      return otherAlias;
+    }
   }
-  const domain = identity.email ? emailDomain(identity.email) : null;
-  const network =
-    !known && primaryIp && short && domain
-      ? await mailNetworkKey(domain)
-      : null;
-  if (domain && network && primaryIp) {
+  if (domain && network) {
     return await joinMailNetworkPool(
       { anchor: network, member, period },
       primaryIp,
@@ -699,14 +798,19 @@ export async function resolveRelatedFreePool(
       logger,
     );
   }
-  if (identity.createdAt < monthStart || (exact === "off" && !short)) {
+  if (!primaryIp && !recentAccount) {
+    return known ? { anchor: known, member, period } : null;
+  }
+  if (
+    (identity.createdAt < monthStart && exact === "off") ||
+    (exact === "off" && !short)
+  ) {
     return known ? { anchor: known, member, period } : null;
   }
   const from = new Date(
     Math.max(
       monthStart.getTime(),
-      identity.createdAt.getTime() -
-        (known || exact === "off" ? DEVICE_WINDOW_MS : EXACT_WINDOW_MS),
+      identity.createdAt.getTime() - DEVICE_WINDOW_MS,
     ),
   );
   // Guest pools only ever match prior guests in the same subnet (exact is
@@ -739,11 +843,20 @@ export async function resolveRelatedFreePool(
     const candidates = account
       ? await accounts(
           tx,
-          between(
-            users.createdAt,
-            from,
-            recentAccount ? now : identity.createdAt,
-          ),
+          or(
+            between(
+              users.createdAt,
+              from,
+              recentAccount ? now : identity.createdAt,
+            ),
+            !assigned && exact !== "off" && primaryIp
+              ? and(
+                  lte(users.createdAt, identity.createdAt),
+                  eq(userLeadLinks.linkReason, "signup"),
+                  sameSignupIp(primaryIp),
+                )
+              : undefined,
+          ) ?? gte(users.createdAt, from),
         )
       : await guests(
           tx,
@@ -790,8 +903,34 @@ export async function resolveRelatedFreePool(
       }
       if (
         !assigned &&
-        relatedPoolMatch(identity, candidate, { exact, short })
+        relatedPoolMatch(identity, candidate, {
+          exact,
+          short: short && candidate.createdAt >= from,
+        })
       ) {
+        // A known pair keeps sharing on later refills. A newly discovered
+        // match across distant signups also needs corroboration because IPs
+        // can be reassigned to unrelated households.
+        const oldSignupPair =
+          identity.createdAt.getTime() - candidate.createdAt.getTime() >
+          PREVIOUS_EXACT_WINDOW_MS;
+        if (
+          oldSignupPair &&
+          (!identity.name ||
+            identity.name !== candidate.name ||
+            !identity.fingerprint ||
+            identity.fingerprint !== candidate.fingerprint)
+        ) {
+          continue;
+        }
+        if (
+          account &&
+          (oldSignupPair || candidate.createdAt < monthStart) &&
+          ((await hasPurchased(identity.id, tx)) ||
+            (await hasPurchased(candidate.id, tx)))
+        ) {
+          continue;
+        }
         match = candidate;
         linkedIp = primaryIp;
         break;

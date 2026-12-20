@@ -199,24 +199,7 @@ export class SignupRepository {
             return recovered;
           }
         }
-        const screen = source?.evidence;
-        // A domain on the throwaway-inbox list is refused for every caller by
-        // design and recorded as an anti-farming event. Only the MX screen
-        // can misjudge a real provider, so it stays visible outside the form
-        // (prod VAIzuLGpTeY5elvW 2026-12-07 22:32: a script with a spoofed
-        // Sec-Fetch-Site and no Sec-Fetch-Mode tried a listed domain).
-        const listedDisposableDomain =
-          reason === "signup-disposable-address" &&
-          typeof screen === "object" &&
-          screen !== null &&
-          "addressScreen" in screen &&
-          screen.addressScreen === "domain";
-        if (
-          listedDisposableDomain ||
-          (signupForm &&
-            (reason === "signup-disposable-address" ||
-              reason === "signup-address-taken"))
-        ) {
+        if (signupForm && reason === "signup-address-taken") {
           // The signup form shows the refusal and lets the visitor edit the
           // address or sign in.
           logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, {
@@ -408,39 +391,22 @@ export class SignupRepository {
     request: NextRequest | undefined,
     checkDomain = signupDomainStatus,
   ): Promise<ResponseType<void>> {
-    // Throwaway inboxes never get an account (free-credit farming).
-    // Listed domains first, then the MX host (rotating temp-mail domains).
     const disposableByDomain = isDisposableEmail(email);
     const domain = emailDomain(email);
     let deliveryReason: UndeliverableDomainReason | undefined;
-    const status = disposableByDomain
-      ? "disposable"
-      : domain
-        ? await checkDomain(domain, undefined, (reason) => {
-            deliveryReason = reason;
-          })
-        : "undeliverable";
-    if (status === "disposable") {
-      logger.info("Signup blocked: disposable email", {
-        emailDomain: emailDomain(email),
-        by: disposableByDomain ? "domain" : "mx",
-      });
+    const status = domain
+      ? await checkDomain(domain, undefined, (reason) => {
+          deliveryReason = reason;
+        })
+      : "undeliverable";
+    if (disposableByDomain || status === "disposable") {
       await recordAntiFarmingEvent(
         {
-          kind: "disposable_email",
-          emailDomain: emailDomain(email),
+          kind: "shadow_disposable_email",
+          emailDomain: domain,
           subnet: SignupRepository.requestSubnet(request),
         },
         logger,
-      );
-      return withRouteFailureSource(
-        fail({
-          message: t("errors.disposableEmail.detail"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        }),
-        "handler-result",
-        "signup-disposable-address",
-        { addressScreen: disposableByDomain ? "domain" : "mx" },
       );
     }
 
@@ -775,11 +741,7 @@ export class SignupRepository {
         );
         if (!checked.success) {
           const reason = httpFailureSource(checked)?.denialCode;
-          if (
-            signupForm &&
-            (reason === "signup-disposable-address" ||
-              reason === "signup-address-taken")
-          ) {
+          if (signupForm && reason === "signup-address-taken") {
             // The confirmation form shows the refusal with edit and sign-in
             // recovery paths. External callers remain HTTP warnings.
             logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, {

@@ -213,8 +213,11 @@ async function everGrantedClaim(
 }
 
 /** Did the account ever buy credits (one-off pack or subscription)? */
-async function hasPurchased(userId: string): Promise<boolean> {
-  const [purchase] = await db
+export async function hasPurchased(
+  userId: string,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  const [purchase] = await reader
     .select({ id: creditPacks.id })
     .from(creditPacks)
     .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))

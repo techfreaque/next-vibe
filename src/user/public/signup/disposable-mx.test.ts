@@ -58,6 +58,12 @@ describe("mail network keys", () => {
     expect(await mailNetworkKey("other.example")).toBe("mx:198.51.100.7");
   });
 
+  it("uses a single key for rotating domains on a listed temporary MX", async () => {
+    setMxResolverForTests(async () => ["mx.smtp.is"]);
+    expect(await mailNetworkKey("a.example")).toBe("mx-disposable:mx.smtp.is");
+    expect(await mailNetworkKey("b.example")).toBe("mx-disposable:mx.smtp.is");
+  });
+
   it("never keys major providers or unresolved MX", async () => {
     perDomainMx({ "alt1.aspmx.l.google.com": [OWN_IP] });
     expect(await mailNetworkKey("team.gmail.test")).toBeNull();
@@ -68,27 +74,40 @@ describe("mail network keys", () => {
 
   it("links catch-all forwarding MX on farmed throwaway TLD families without sweeping regular domains or Google MX", async () => {
     setMxResolverForTests(async (domain) => {
+      if (domain === "mixed.my.id") {
+        return ["route1.mx.cloudflare.net", "alt1.aspmx.l.google.com"];
+      }
+      if (domain.startsWith("independent.")) {
+        return ["mx1.improvmx.com"];
+      }
       if (domain === "legit-google.my.id") {
         return ["alt1.aspmx.l.google.com"];
       }
       return ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"];
     });
     expect(await mailNetworkKey("wave-a.my.id")).toBe(
-      "mx-fwd:cloudflare:my.id",
+      "mx-fwd:cloudflare",
     );
     expect(await mailNetworkKey("wave-b.my.id")).toBe(
-      "mx-fwd:cloudflare:my.id",
+      "mx-fwd:cloudflare",
     );
     expect(await mailNetworkKey("wave-c.biz.id")).toBe(
-      "mx-fwd:cloudflare:biz.id",
+      "mx-fwd:cloudflare",
     );
     expect(await mailNetworkKey("wave-d.web.id")).toBe(
-      "mx-fwd:cloudflare:web.id",
+      "mx-fwd:cloudflare",
     );
     // Regular domains on Cloudflare Email Routing are never linked together.
     expect(await mailNetworkKey("personal-site.example")).toBeNull();
     // A .my.id domain backed by a real mailbox provider (Google) is not linked.
     expect(await mailNetworkKey("legit-google.my.id")).toBeNull();
+    expect(await mailNetworkKey("mixed.my.id")).toBeNull();
+    expect(await mailNetworkKey("independent.biz.id")).toBe(
+      "mx-fwd:improvmx:biz.id",
+    );
+    expect(await mailNetworkKey("independent.my.id")).toBe(
+      "mx-fwd:improvmx:my.id",
+    );
     // Signups are never blocked by this signal (only free-pool linked).
     expect(await signupDomainStatus("wave-a.my.id")).toBe("ok");
   });

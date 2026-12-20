@@ -44,19 +44,6 @@ export const FREE_POOL_CLAIMS_START = new Date("2026-11-14T00:00:00Z");
 export const ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY = 3;
 
 /**
- * Accounts created within this many days after an already-granted account,
- * sharing an exact IP (IPv4 /32, IPv6 /64) with it, share that account's one
- * free pool for the rest of the calendar month it was created in (the later
- * account gets none, sees why; a purchase lifts it, the next refill too).
- * FREE_IP_LINK_RULES=ip_ua (env.ts) also requires the same user agent, which
- * keeps households with different devices apart but let the same person
- * return with another browser (prod 2026-11-28..12-02). Other IPs in the same
- * subnet keep the per-subnet allowance (ACCOUNT_POOLS_PER_SUBNET_PER_MONTH).
- * Loopback/private IPs are exempt. Every guard has an env switch (env.ts).
- */
-export const IP_LINK_WINDOW_DAYS = 7;
-
-/**
  * Newsletter bonus: NEW bonuses per network (subnet, or the ASN for
  * hosting/VPN networks) per calendar month. Bonuses already granted stay.
  */
