@@ -64,7 +64,7 @@ import { ContactStatus, ContactSubject } from "../enum";
 import { scopedTranslation as contactScopedTranslation } from "../i18n";
 import { ContactRepository } from "../repository";
 import { generateTicketAccessToken } from "./access-token";
-import { formatTicketRef } from "./constants";
+import { formatTicketRef, TICKET_AUTO_RESOLVE_DAYS } from "./constants";
 import { contactTicketMessages } from "./db";
 import {
   type TicketAnswerCall,
@@ -881,6 +881,31 @@ describe("support ticket automation", () => {
     expect(detail.success && detail.data.ticket.feedbackState).toBe(
       TicketFeedbackState.LEGACY_PAID,
     );
+  });
+
+  it("auto-resolves only stale tickets whose linked tasks all shipped", async () => {
+    const done = await task("Verified support fix", ProjectTaskStatus.DONE);
+    const pending = await task("Support fix awaiting deploy", ProjectTaskStatus.WAITING_DEPLOY);
+    const complete = await openTicket(owner.user, `Verified support ticket. ${stamp}`);
+    const unfinished = await openTicket(owner.user, `Unfinished support ticket. ${stamp}`);
+    const lastActivityAt = new Date(Date.now() - (TICKET_AUTO_RESOLVE_DAYS + 1) * 86_400_000);
+    await db.update(contacts).set({
+      status: ContactStatus.WAITING_FOR_USER,
+      lastActivityAt,
+      feedbackTaskIds: [done],
+    }).where(eq(contacts.id, complete.id));
+    await db.update(contacts).set({
+      status: ContactStatus.WAITING_FOR_USER,
+      lastActivityAt,
+      feedbackTaskIds: [done, pending],
+    }).where(eq(contacts.id, unfinished.id));
+
+    const result = await SupportTicketRepository.autoResolveStale({ dryRun: false }, logger, t);
+    expect(result.success).toBe(true);
+    const rows = await db.select({ id: contacts.id, status: contacts.status })
+      .from(contacts).where(inArray(contacts.id, [complete.id, unfinished.id]));
+    expect(rows.find(({ id }) => id === complete.id)?.status).toBe(ContactStatus.RESOLVED);
+    expect(rows.find(({ id }) => id === unfinished.id)?.status).toBe(ContactStatus.WAITING_FOR_USER);
   });
 
   it("grants when already shipped tasks are linked and sends nothing for zero or unset impact", async () => {

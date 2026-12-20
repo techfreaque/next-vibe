@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Resolver solos los tickets sin respuesta",
     titleShort: "Autorresolver tickets",
     description:
-      "Marca como resueltos los tickets que esperan al cliente y llevan 7 días sin respuesta. Si el cliente escribe después, se vuelven a abrir. Se ejecuta a diario.",
+      "Resuelve los tickets sin respuesta una vez completadas todas las tareas vinculadas.",
     dryRun: {
       label: "Simulación",
       description: "Solo cuenta los tickets pendientes, sin cambiar nada.",
@@ -181,11 +181,12 @@ export const translations: typeof enTranslations = {
     due: "Pendientes",
     success: {
       title: "Revisión terminada",
-      description: "Los tickets sin respuesta están resueltos.",
+      description:
+        "Se revisaron los tickets de soporte que cumplían los requisitos.",
     },
     taskName: "Tickets de soporte: resolución automática",
     taskDescription:
-      "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
+      "Resuelve los tickets sin respuesta una vez completadas todas las tareas vinculadas.",
   },
 
   feedback: {
@@ -430,7 +431,7 @@ export const translations: typeof enTranslations = {
       "Soporte ya respondió. Si aún no está resuelto, responde abajo y el ticket se vuelve a abrir.",
     markSolved: "Ya está resuelto",
     autoResolveHint:
-      "Si no respondes en {{days}} días, se cierra como resuelto.",
+      "Si se completaron todas las tareas vinculadas, el ticket puede resolverse tras {{days}} días sin respuesta.",
     backToList: "Todos los tickets",
     openedOn: "Abierto el {{date}}",
     send: "Enviar",

@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Résoudre d'office les tickets sans réponse",
     titleShort: "Résolution auto des tickets",
     description:
-      "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+      "Résout les tickets sans réponse une fois toutes les tâches associées terminées.",
     dryRun: {
       label: "Simulation",
       description:
@@ -182,11 +182,11 @@ export const translations: typeof enTranslations = {
     due: "Concernés",
     success: {
       title: "Passage terminé",
-      description: "Les tickets sans réponse sont résolus.",
+      description: "Les tickets d’assistance admissibles ont été traités.",
     },
     taskName: "Tickets de support : résolution automatique",
     taskDescription:
-      "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
+      "Résout les tickets sans réponse une fois toutes les tâches associées terminées.",
   },
 
   feedback: {
@@ -434,7 +434,7 @@ export const translations: typeof enTranslations = {
       "Le support a répondu. Si le problème n'est pas encore réglé, répondez ci-dessous et le ticket sera rouvert.",
     markSolved: "C'est réglé",
     autoResolveHint:
-      "Sans réponse sous {{days}} jours, il sera clôturé comme résolu.",
+      "Si toutes les tâches associées sont terminées, le ticket peut être résolu après {{days}} jours sans réponse.",
     backToList: "Tous les tickets",
     openedOn: "Ouvert le {{date}}",
     send: "Envoyer",

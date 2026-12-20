@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
     titleShort: "Autozamykanie zgłoszeń",
     description:
-      "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+      "Zamyka zgłoszenia bez odpowiedzi po ukończeniu wszystkich powiązanych zadań.",
     dryRun: {
       label: "Próba",
       description: "Tylko policz zaległe zgłoszenia, niczego nie zmieniaj.",
@@ -181,11 +181,11 @@ export const translations: typeof enTranslations = {
     due: "Do zamknięcia",
     success: {
       title: "Przegląd zakończony",
-      description: "Zgłoszenia bez odpowiedzi są rozwiązane.",
+      description: "Przetworzono zgłoszenia pomocy spełniające warunki.",
     },
     taskName: "Zgłoszenia: automatyczne rozwiązywanie",
     taskDescription:
-      "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
+      "Zamyka zgłoszenia bez odpowiedzi po ukończeniu wszystkich powiązanych zadań.",
   },
 
   feedback: {
@@ -428,7 +428,7 @@ export const translations: typeof enTranslations = {
       "Support odpowiedział. Jeśli problem nie jest rozwiązany, odpisz poniżej, a zgłoszenie otworzy się ponownie.",
     markSolved: "Rozwiązane",
     autoResolveHint:
-      "Bez odpowiedzi w ciągu {{days}} dni zamkniemy je jako rozwiązane.",
+      "Jeśli wszystkie powiązane zadania są ukończone, zgłoszenie można uznać za rozwiązane po {{days}} dniach bez odpowiedzi.",
     backToList: "Wszystkie zgłoszenia",
     openedOn: "Otwarte {{date}}",
     send: "Wyślij",

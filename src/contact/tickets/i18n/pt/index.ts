@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Resolver automaticamente chamados sem resposta",
     titleShort: "Resolver chamados automaticamente",
     description:
-      "Marca como resolvidos os chamados que aguardam o cliente há 7 dias sem resposta. Se o cliente escrever depois, o chamado é reaberto. Roda todo dia.",
+      "Resolve os chamados sem resposta após a conclusão de todas as tarefas vinculadas.",
     dryRun: {
       label: "Simulação",
       description: "Só conta os chamados pendentes, sem alterar nada.",
@@ -181,11 +181,11 @@ export const translations: typeof enTranslations = {
     due: "Pendentes",
     success: {
       title: "Varredura concluída",
-      description: "Os chamados sem resposta foram resolvidos.",
+      description: "Os chamados de suporte elegíveis foram processados.",
     },
     taskName: "Chamados de suporte: resolução automática",
     taskDescription:
-      "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
+      "Resolve os chamados sem resposta após a conclusão de todas as tarefas vinculadas.",
   },
 
   feedback: {
@@ -430,7 +430,7 @@ export const translations: typeof enTranslations = {
       "O suporte respondeu. Se ainda não resolveu, responda abaixo e o chamado é reaberto.",
     markSolved: "Já resolveu",
     autoResolveHint:
-      "Sem resposta em {{days}} dias, o chamado é encerrado como resolvido.",
+      "Se todas as tarefas vinculadas estiverem concluídas, o chamado poderá ser resolvido após {{days}} dias sem resposta.",
     backToList: "Todos os chamados",
     openedOn: "Aberto em {{date}}",
     send: "Enviar",

@@ -36,6 +36,7 @@ import {
   ticketImpactCredits,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { linkedTicketWorkDone } from "./linked-work";
 import { sendTicketReplyMail } from "./notifications";
 import { ticketTitle } from "./title";
 
@@ -481,12 +482,8 @@ export async function settleOutstandingTicketFeedback(
       .where(
         and(
           ne(contacts.feedbackImpact, TicketImpact.NONE),
-          sql`${contacts.userId} IS NOT NULL AND cardinality(${contacts.feedbackTaskIds}) > 0`,
-          sql`NOT EXISTS (
-        SELECT 1 FROM unnest(${contacts.feedbackTaskIds}) AS linked(task_id)
-        LEFT JOIN ${projectTasks} ON ${projectTasks.id} = linked.task_id
-        WHERE ${projectTasks.status} IS DISTINCT FROM ${ProjectTaskStatus.DONE}
-      )`,
+          sql`${contacts.userId} IS NOT NULL`,
+          linkedTicketWorkDone,
           sql`NOT EXISTS (
         SELECT 1 FROM ${creditTransactions}
         WHERE ${grantKey} = ${IMPACT_PREFIX} || ${contacts.id}::text

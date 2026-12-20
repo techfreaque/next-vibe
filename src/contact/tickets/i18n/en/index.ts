@@ -168,7 +168,7 @@ export const translations = {
     title: "Auto-resolve quiet support tickets",
     titleShort: "Auto-resolve tickets",
     description:
-      "Resolves tickets that wait for the customer and got no answer for 7 days. A later customer message opens them again. Runs daily.",
+      "Resolves quiet support tickets after all linked tasks are complete.",
     dryRun: {
       label: "Dry run",
       description: "Only count the tickets that are due. Change nothing.",
@@ -177,11 +177,11 @@ export const translations = {
     due: "Due",
     success: {
       title: "Sweep finished",
-      description: "Quiet tickets are resolved.",
+      description: "Eligible support tickets were processed.",
     },
     taskName: "Support tickets: auto-resolve",
     taskDescription:
-      "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
+      "Resolves quiet support tickets after all linked tasks are complete.",
   },
 
   feedback: {
@@ -419,7 +419,8 @@ export const translations = {
     waitingHint:
       "Support answered. If it is not solved yet, reply below and the ticket opens again.",
     markSolved: "It's solved",
-    autoResolveHint: "No reply within {{days}} days closes it as resolved.",
+    autoResolveHint:
+      "If all linked tasks are complete, the ticket can resolve after {{days}} days without a reply.",
     backToList: "All tickets",
     openedOn: "Opened {{date}}",
     send: "Send",

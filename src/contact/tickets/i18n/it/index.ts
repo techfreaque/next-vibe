@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Chiudere da soli i ticket senza risposta",
     titleShort: "Risoluzione automatica ticket",
     description:
-      "Segna come risolti i ticket in attesa del cliente senza risposta da 7 giorni. Se il cliente scrive dopo, il ticket si riapre. Gira ogni giorno.",
+      "Risolve i ticket senza risposta dopo il completamento di tutte le attività collegate.",
     dryRun: {
       label: "Prova a vuoto",
       description: "Conta solo i ticket da chiudere, senza modificare nulla.",
@@ -181,11 +181,11 @@ export const translations: typeof enTranslations = {
     due: "Da chiudere",
     success: {
       title: "Controllo completato",
-      description: "I ticket senza risposta sono risolti.",
+      description: "I ticket di assistenza idonei sono stati elaborati.",
     },
     taskName: "Ticket di assistenza: risoluzione automatica",
     taskDescription:
-      "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
+      "Risolve i ticket senza risposta dopo il completamento di tutte le attività collegate.",
   },
 
   feedback: {
@@ -432,7 +432,7 @@ export const translations: typeof enTranslations = {
       "L'assistenza ha risposto. Se il problema non è ancora risolto, risponda qui sotto e il ticket si riapre.",
     markSolved: "È risolto",
     autoResolveHint:
-      "Senza risposta entro {{days}} giorni, viene chiuso come risolto.",
+      "Se tutte le attività collegate sono complete, il ticket può essere risolto dopo {{days}} giorni senza risposta.",
     backToList: "Tutti i ticket",
     openedOn: "Aperto il {{date}}",
     send: "Invia",

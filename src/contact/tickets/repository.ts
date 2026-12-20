@@ -111,6 +111,7 @@ import {
   validLegacyFeedbackGrant,
 } from "./feedback-credits";
 import type { SupportTicketsT } from "./i18n";
+import { linkedTicketWorkDone } from "./linked-work";
 import type {
   SupportTicketsListRequestOutput,
   SupportTicketsListResponseOutput,
@@ -709,9 +710,9 @@ export class SupportTicketRepository {
   }
 
   /**
-   * Resolves tickets waiting for the customer with no activity for
-   * TICKET_AUTO_RESOLVE_DAYS, in batches. A later customer message reopens
-   * them (REOPEN_ON_USER_MESSAGE).
+   * Resolves tickets waiting for the customer after their linked work ships.
+   * Silence alone leaves the ticket waiting. A later reply reopens a resolved
+   * ticket through REOPEN_ON_USER_MESSAGE.
    */
   static async autoResolveStale(
     data: SupportTicketsAutoResolveRequestOutput,
@@ -725,6 +726,7 @@ export class SupportTicketRepository {
     const stale = and(
       eq(contacts.status, ContactStatus.WAITING_FOR_USER),
       lt(contacts.lastActivityAt, cutoff),
+      linkedTicketWorkDone,
     );
     try {
       if (data.dryRun) {

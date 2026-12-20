@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Selesaikan otomatis tiket tanpa balasan",
     titleShort: "Selesaikan tiket otomatis",
     description:
-      "Menandai selesai tiket yang menunggu pelanggan dan sudah 7 hari tanpa balasan. Jika pelanggan menulis lagi, tiket terbuka kembali. Berjalan setiap hari.",
+      "Menyelesaikan tiket yang belum dibalas setelah semua tugas terkait selesai.",
     dryRun: {
       label: "Uji coba",
       description:
@@ -182,11 +182,11 @@ export const translations: typeof enTranslations = {
     due: "Jatuh tempo",
     success: {
       title: "Pemeriksaan selesai",
-      description: "Tiket tanpa balasan sudah diselesaikan.",
+      description: "Tiket dukungan yang memenuhi syarat telah diproses.",
     },
     taskName: "Tiket dukungan: selesaikan otomatis",
     taskDescription:
-      "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
+      "Menyelesaikan tiket yang belum dibalas setelah semua tugas terkait selesai.",
   },
 
   feedback: {
@@ -431,7 +431,7 @@ export const translations: typeof enTranslations = {
       "Tim dukungan sudah menjawab. Kalau masalahnya belum beres, balas di bawah dan tiket akan terbuka lagi.",
     markSolved: "Sudah beres",
     autoResolveHint:
-      "Tanpa balasan dalam {{days}} hari, tiket ditutup sebagai selesai.",
+      "Jika semua tugas terkait sudah selesai, tiket dapat ditandai selesai setelah {{days}} hari tanpa balasan.",
     backToList: "Semua tiket",
     openedOn: "Dibuka {{date}}",
     send: "Kirim",

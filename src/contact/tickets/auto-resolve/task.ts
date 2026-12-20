@@ -1,6 +1,6 @@
 /**
- * Support ticket auto-resolve cron: daily sweep that resolves tickets
- * waiting for the customer without an answer for TICKET_AUTO_RESOLVE_DAYS.
+ * Resolve quiet support tickets after all of their linked work is complete.
+ * A later customer reply reopens a resolved ticket.
  */
 
 import "server-only";

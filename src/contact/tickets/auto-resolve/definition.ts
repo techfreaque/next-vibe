@@ -1,7 +1,6 @@
 /**
- * Support ticket auto-resolve: tickets waiting for the customer with no
- * answer for TICKET_AUTO_RESOLVE_DAYS become resolved. Runs daily as a cron
- * task; admins can trigger it by hand. A later customer message reopens.
+ * Resolve quiet support tickets after all of their linked work is complete.
+ * A later customer reply reopens a resolved ticket.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";

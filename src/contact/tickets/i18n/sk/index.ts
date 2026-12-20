@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     title: "Automaticky vyriešiť tikety bez odpovede",
     titleShort: "Automatické riešenie tiketov",
     description:
-      "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+      "Vyrieši tikety bez odpovede po dokončení všetkých prepojených úloh.",
     dryRun: {
       label: "Skúšobný beh",
       description: "Iba spočíta tikety na vyriešenie, nič nemení.",
@@ -179,11 +179,11 @@ export const translations: typeof enTranslations = {
     due: "Na vyriešenie",
     success: {
       title: "Kontrola dokončená",
-      description: "Tikety bez odpovede sú vyriešené.",
+      description: "Tikety podpory, ktoré splnili podmienky, boli spracované.",
     },
     taskName: "Tikety podpory: automatické riešenie",
     taskDescription:
-      "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
+      "Vyrieši tikety bez odpovede po dokončení všetkých prepojených úloh.",
   },
 
   feedback: {
@@ -425,7 +425,7 @@ export const translations: typeof enTranslations = {
       "Podpora odpovedala. Ak to ešte nie je vyriešené, odpovedzte nižšie a tiket sa znova otvorí.",
     markSolved: "Je to vyriešené",
     autoResolveHint:
-      "Ak do {{days}} dní neodpoviete, uzavrieme ho ako vyriešený.",
+      "Ak sú všetky prepojené úlohy hotové, tiket možno označiť za vyriešený po {{days}} dňoch bez odpovede.",
     backToList: "Všetky tikety",
     openedOn: "Otvorené {{date}}",
     send: "Odoslať",

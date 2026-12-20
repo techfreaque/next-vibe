@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     title: "Ruhende Support-Tickets automatisch lösen",
     titleShort: "Tickets automatisch lösen",
     description:
-      "Setzt Tickets, die seit 7 Tagen ohne Antwort auf den Kunden warten, auf gelöst. Schreibt der Kunde später, öffnet sich das Ticket wieder. Läuft täglich.",
+      "Schließt Supporttickets ohne Antwort, sobald alle verknüpften Aufgaben erledigt sind.",
     dryRun: {
       label: "Probelauf",
       description: "Nur fällige Tickets zählen, nichts ändern.",
@@ -181,11 +181,11 @@ export const translations: typeof enTranslations = {
     due: "Fällig",
     success: {
       title: "Durchlauf beendet",
-      description: "Ruhende Tickets sind auf gelöst gesetzt.",
+      description: "Die infrage kommenden Supporttickets wurden bearbeitet.",
     },
     taskName: "Support-Tickets: automatisch lösen",
     taskDescription:
-      "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
+      "Schließt Supporttickets ohne Antwort, sobald alle verknüpften Aufgaben erledigt sind.",
   },
 
   feedback: {
@@ -431,7 +431,7 @@ export const translations: typeof enTranslations = {
       "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
     markSolved: "Problem gelöst",
     autoResolveHint:
-      "Kommt binnen {{days}} Tagen keine Antwort, schließen wir es als gelöst.",
+      "Sind alle verknüpften Aufgaben erledigt, kann das Ticket nach {{days}} Tagen ohne Antwort geschlossen werden.",
     backToList: "Alle Tickets",
     openedOn: "Eröffnet am {{date}}",
     send: "Senden",

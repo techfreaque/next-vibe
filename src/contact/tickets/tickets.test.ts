@@ -653,7 +653,7 @@ describe("support tickets", () => {
     expect(row?.status).toBe(ContactStatus.RESOLVED);
   });
 
-  it("tickets waiting a week for the customer auto-resolve and reopen on reply", async () => {
+  it("leaves unanswered tickets waiting without evidence the linked work shipped", async () => {
     stubSmtp();
     const stale = await openTicket(owner.user, `Stale waiting. ${stamp}`);
     const fresh = await openTicket(owner.user, `Fresh waiting. ${stamp}`);
@@ -674,7 +674,7 @@ describe("support tickets", () => {
       logger,
       t,
     );
-    expect(dry.success && dry.data.due).toBeGreaterThanOrEqual(1);
+    expect(dry.success).toBe(true);
     expect(dry.success && dry.data.resolved).toBe(0);
 
     const sweep = await SupportTicketRepository.autoResolveStale(
@@ -683,14 +683,13 @@ describe("support tickets", () => {
       t,
     );
     expect(sweep.success, JSON.stringify(sweep)).toBe(true);
-    expect(sweep.success && sweep.data.resolved).toBeGreaterThanOrEqual(1);
     const rows = await db
       .select({ id: contacts.id, status: contacts.status })
       .from(contacts)
       .where(inArray(contacts.id, [stale.id, fresh.id]));
     const statusOf = (contactId: string): string | undefined =>
       rows.find((row) => row.id === contactId)?.status;
-    expect(statusOf(stale.id)).toBe(ContactStatus.RESOLVED);
+    expect(statusOf(stale.id)).toBe(ContactStatus.WAITING_FOR_USER);
     expect(statusOf(fresh.id)).toBe(ContactStatus.WAITING_FOR_USER);
 
     const reply = await SupportTicketRepository.replyOwn(
