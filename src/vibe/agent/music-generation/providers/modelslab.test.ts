@@ -13,12 +13,12 @@ const params = {
   logger: createEndpointLogger(false, "en-US"),
 } as const;
 
-const originalKey = agentEnv.MODELSLAB_API_KEY;
+const originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
 beforeAll(() => {
-  agentEnv.MODELSLAB_API_KEY = "test-modelslab-key";
+  agentEnv.MODELSLAB_DEV_API_KEY = "test-modelslab-key";
 });
 afterAll(() => {
-  agentEnv.MODELSLAB_API_KEY = originalKey;
+  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
 });
 
 const fetchUrl = "https://modelslab.com/api/v7/voice/fetch/123";

@@ -23,7 +23,7 @@ import {
   isStreamAbort,
 } from "../../ai-stream/repository/core/constants";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { compactImageForVision } from "../../shared/compact-vision-image";
 import {
   parseBase64DataUri,
@@ -291,7 +291,7 @@ export async function generateWithVenice(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  if (!agentEnv.VENICE_AI_API_KEY) {
+  if (!resolveWalletProviderApiKey("veniceAI")) {
     return fail({
       message: t("post.errors.apiKeyNotConfigured"),
       errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -356,7 +356,7 @@ export async function generateWithVenice(params: {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+          Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -887,7 +887,7 @@ async function editWithVenice(params: {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+          Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

@@ -50,7 +50,11 @@ import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/quota-routes";
-import { agentEnv, resolveUncensoredAiApiKey } from "@/vibe/agent/env";
+import {
+  agentEnv,
+  resolveUncensoredAiApiKey,
+  resolveWalletProviderApiKey,
+} from "@/vibe/agent/env";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "./config";
@@ -236,7 +240,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       case FinanceSource.NANO_GPT:
         return nonEmpty(agentEnv.NANO_GPT_API_KEY);
       case FinanceSource.VENICE:
-        return nonEmpty(agentEnv.VENICE_AI_API_KEY);
+        return nonEmpty(resolveWalletProviderApiKey("veniceAI"));
       case FinanceSource.UNCENSORED_AI:
         return nonEmpty(resolveUncensoredAiApiKey());
       case FinanceSource.GAB:
@@ -250,7 +254,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       case FinanceSource.WHOP:
         return undefined;
       case FinanceSource.MODELSLAB:
-        return nonEmpty(agentEnv.MODELSLAB_API_KEY);
+        return nonEmpty(resolveWalletProviderApiKey("modelsLab"));
       case FinanceSource.AIMLAPI:
         return nonEmpty(agentEnv.AIMLAPI_API_KEY);
       case FinanceSource.EDEN_AI:

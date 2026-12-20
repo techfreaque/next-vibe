@@ -9,10 +9,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import { CliInputParser } from "next-vibe/platforms/cli/runtime/parsing";
@@ -23,6 +20,7 @@ import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../models";
 import definition from "./definition";
+import { scopedTranslation } from "./i18n";
 import { ModelPricesRepository } from "./repository";
 import tasks from "./task";
 
@@ -75,12 +73,7 @@ const models = {
     "const MOJEEK_SEARCH_BASE_COST_PER_1000_USD = 4.0;\n",
 };
 
-const user: JwtPrivatePayloadType = {
-  isPublic: false,
-  id: "00000000-0000-4000-8000-000000000002",
-  leadId: "00000000-0000-4000-8000-000000000001",
-  roles: [UserPermissionRole.ADMIN],
-};
+const { t } = scopedTranslation.scopedT(defaultLocale);
 
 it("reports a skipped comparison on a keyless instance without contacting providers", async () => {
   const previousEnv = { ...agentEnv };
@@ -100,12 +93,12 @@ it("reports a skipped comparison on a keyless instance without contacting provid
       ELEVENLABS_API_KEY: undefined,
       DEEPGRAM_API_KEY: undefined,
       EDEN_AI_API_KEY: undefined,
-      MODELSLAB_API_KEY: undefined,
+      MODELSLAB_DEV_API_KEY: undefined,
       UNCENSORED_AI_API_KEY: undefined,
       UNCENSORED_AI_DEV_API_KEY: undefined,
       FREEDOMGPT_API_KEY: undefined,
       GAB_AI_API_KEY: undefined,
-      VENICE_AI_API_KEY: undefined,
+      VENICE_AI_DEV_API_KEY: undefined,
       NANO_GPT_API_KEY: undefined,
     });
     const task = tasks.find((candidate) => candidate.type === "cron");
@@ -113,15 +106,9 @@ it("reports a skipped comparison on a keyless instance without contacting provid
     if (!task) {
       return;
     }
-    const result = await task.route({
-      data: { write: false },
-      urlPathParams: {},
-      user,
-      locale: defaultLocale,
-      logger,
-      platform: Platform.CRON,
-      toolExecutionContext: rootlessToolExecutionContext(),
-    });
+    const result = await ModelPricesRepository.fetchAndUpdate(
+      false, Platform.CRON, logger, t,
+    );
     expect(result).toEqual({
       success: true,
       data: {
@@ -219,13 +206,6 @@ it("reports the scheduled diff and writes that same diff only with the CLI flag"
 
   const info = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
   const logger = { ...createEndpointLogger(false, defaultLocale), info };
-  const handlerProps = {
-    urlPathParams: {},
-    user,
-    locale: defaultLocale,
-    logger,
-    toolExecutionContext: rootlessToolExecutionContext(),
-  };
   const cliData = async (rawTokens: string[]): Promise<{ write: boolean }> => {
     const { data } = await CliInputParser.collectCliRequestData(
       definition.GET,
@@ -259,11 +239,10 @@ it("reports the scheduled diff and writes that same diff only with the CLI flag"
     }
     expect(task.taskInput).toEqual({ write: false });
 
-    const scheduled = await task.route({
-      ...handlerProps,
-      data: definition.GET.requestSchema.parse(task.taskInput),
-      platform: Platform.CRON,
-    });
+    const scheduled = await ModelPricesRepository.fetchAndUpdate(
+      definition.GET.requestSchema.parse(task.taskInput).write,
+      Platform.CRON, logger, t,
+    );
     expect(scheduled).toMatchObject({
       success: true,
       data: { summary: { fileUpdated: false } },
@@ -275,29 +254,23 @@ it("reports the scheduled diff and writes that same diff only with the CLI flag"
     expect(readSource()).toEqual(sourceFiles);
 
     for (const data of [await cliData([]), { write: true }]) {
-      const preview = await task.route({
-        ...handlerProps,
-        data,
-        platform: Platform.CLI,
-      });
+      const preview = await ModelPricesRepository.fetchAndUpdate(
+        data.write, Platform.CLI, logger, t,
+      );
       expect(preview).toEqual(scheduled);
       expect(readSource()).toEqual(sourceFiles);
     }
 
     process.argv = [...process.argv, "update-model-prices", "--write"];
-    const cronWithWrite = await task.route({
-      ...handlerProps,
-      data: { write: true },
-      platform: Platform.CRON,
-    });
+    const cronWithWrite = await ModelPricesRepository.fetchAndUpdate(
+      true, Platform.CRON, logger, t,
+    );
     expect(cronWithWrite).toEqual(scheduled);
     expect(readSource()).toEqual(sourceFiles);
 
-    const written = await task.route({
-      ...handlerProps,
-      data: await cliData(["--write"]),
-      platform: Platform.CLI,
-    });
+    const written = await ModelPricesRepository.fetchAndUpdate(
+      (await cliData(["--write"])).write, Platform.CLI, logger, t,
+    );
     expect(written).toMatchObject({
       success: true,
       data: { summary: { fileUpdated: true } },

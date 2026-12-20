@@ -890,7 +890,7 @@ function getSetupRequiredMessage(
     case ApiProvider.VENICE_AI:
       return availability.veniceAI
         ? null
-        : `${t("selector.addEnvKey")}: VENICE_AI_API_KEY → venice.ai`;
+        : `${t("selector.addEnvKey")}: ${availability.veniceApiKeyEnvName ?? "VENICE_AI_API_KEY"} → venice.ai`;
     case ApiProvider.NANO_GPT:
       return availability.nanoGPT
         ? null
@@ -924,7 +924,7 @@ function getSetupRequiredMessage(
     case ApiProvider.MODELSLAB:
       return availability.modelsLab
         ? null
-        : `${t("selector.addEnvKey")}: MODELSLAB_API_KEY → modelslab.com`;
+        : `${t("selector.addEnvKey")}: ${availability.modelsLabApiKeyEnvName ?? "MODELSLAB_API_KEY"} → modelslab.com`;
     case ApiProvider.AIMLAPI:
       return availability.aimlApi === true
         ? null

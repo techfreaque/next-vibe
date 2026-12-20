@@ -90,12 +90,12 @@ const params = {
   logger,
 } as const;
 
-const originalKey = agentEnv.VENICE_AI_API_KEY;
+const originalKey = agentEnv.VENICE_AI_DEV_API_KEY;
 beforeAll(() => {
-  agentEnv.VENICE_AI_API_KEY = "test-venice-key";
+  agentEnv.VENICE_AI_DEV_API_KEY = "test-venice-key";
 });
 afterAll(() => {
-  agentEnv.VENICE_AI_API_KEY = originalKey;
+  agentEnv.VENICE_AI_DEV_API_KEY = originalKey;
 });
 
 describe("generateMusicWithVenice", () => {
@@ -224,6 +224,7 @@ describe("generateMusicWithVenice", () => {
             apiProvider: ApiProvider.VENICE_AI,
             providerModel: "lyria-3-pro",
           },
+          "",
         );
         expect(error).toHaveBeenCalledWith(
           "[MusicGen] Provider failed - not billed",

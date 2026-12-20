@@ -1,8 +1,9 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../../env";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -78,6 +79,32 @@ const baseParams: {
 };
 
 describe("generateVideoWithVenice", () => {
+  const originalDevKey = agentEnv.VENICE_AI_DEV_API_KEY;
+  const originalProdKey = agentEnv.VENICE_AI_API_KEY;
+  beforeEach(() => {
+    agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+  });
+  afterEach(() => {
+    agentEnv.VENICE_AI_DEV_API_KEY = originalDevKey;
+    agentEnv.VENICE_AI_API_KEY = originalProdKey;
+  });
+
+  test.each([undefined, "production-provider-fixture"])(
+    "keeps the production key out of local video dispatch when local key is %s",
+    async (devKey) => {
+      agentEnv.VENICE_AI_API_KEY = "production-provider-fixture";
+      agentEnv.VENICE_AI_DEV_API_KEY = devKey;
+      const { fetchImpl, calls } = scriptedFetch([]);
+      const result = await generateVideoWithVenice({
+        ...baseParams,
+        logger,
+        fetchImpl,
+      });
+      expect(result.success).toBe(false);
+      expect(calls).toHaveLength(0);
+    },
+  );
+
   test("text-to-video: queue, poll, inline mp4 bytes", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ model: baseParams.providerModel, queue_id: "q1" }),

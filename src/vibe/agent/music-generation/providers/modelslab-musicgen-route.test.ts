@@ -14,12 +14,12 @@ const params = {
 } as const;
 
 const audioUrl = "https://example.test/track.mp3";
-const originalKey = agentEnv.MODELSLAB_API_KEY;
+const originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
 beforeAll(() => {
-  agentEnv.MODELSLAB_API_KEY = "test-modelslab-key";
+  agentEnv.MODELSLAB_DEV_API_KEY = "test-modelslab-key";
 });
 afterAll(() => {
-  agentEnv.MODELSLAB_API_KEY = originalKey;
+  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
 });
 
 it("uses the dedicated MusicGen endpoint without the rejected model selector", async () => {

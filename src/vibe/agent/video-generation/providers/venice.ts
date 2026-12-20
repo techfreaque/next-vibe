@@ -13,7 +13,10 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import {
+  getWalletProviderApiKeyEnvName,
+  resolveWalletProviderApiKey,
+} from "../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   normalizeProviderJobId,
@@ -253,11 +256,12 @@ export async function generateVideoWithVenice(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  if (!agentEnv.VENICE_AI_API_KEY) {
+  const apiKey = resolveWalletProviderApiKey("veniceAI");
+  if (!apiKey) {
     return fail({
       message: t("post.errors.notConfigured", {
         label: "Venice.ai",
-        envKey: "VENICE_AI_API_KEY",
+        envKey: getWalletProviderApiKeyEnvName("veniceAI"),
         url: "https://venice.ai/settings/api",
       }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -266,7 +270,7 @@ export async function generateVideoWithVenice(params: {
 
   const headers = {
     // eslint-disable-next-line i18next/no-literal-string
-    Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+    Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
 

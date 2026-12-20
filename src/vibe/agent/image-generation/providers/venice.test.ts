@@ -38,14 +38,14 @@ import { ImageGenModelId } from "../models";
 import { ImageGenerationRepository } from "../repository";
 import { generateWithVenice } from "./venice";
 
-let originalKey: typeof agentEnv.VENICE_AI_API_KEY;
+let originalKey: typeof agentEnv.VENICE_AI_DEV_API_KEY;
 beforeEach(() => {
-  originalKey = agentEnv.VENICE_AI_API_KEY;
-  agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
+  originalKey = agentEnv.VENICE_AI_DEV_API_KEY;
+  agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
 });
 afterEach(() => {
   mock.restore();
-  agentEnv.VENICE_AI_API_KEY = originalKey;
+  agentEnv.VENICE_AI_DEV_API_KEY = originalKey;
 });
 
 it.each([
@@ -682,7 +682,7 @@ it.each([
     expect(absorbed).not.toHaveBeenCalled();
     if (scenario === "edit 422") {
       expect(settle).toHaveBeenCalledTimes(1);
-      expect(settle.mock.calls[0]?.[1]).toBe(4.52);
+      expect(settle.mock.calls[0]?.[1]).toBe(4.512291);
       expect(settle.mock.calls[0]?.[7]).toBe(0.04);
       expect(settle.mock.calls[0]?.[11]).toBe(true);
     } else {
@@ -710,11 +710,11 @@ it.each([
         isErrorResponse: true,
         data: {
           imageUrl: "",
-          creditCost: edit ? 4.52 : 0,
+          creditCost: edit ? 4.512291 : 0,
           refusal: {
             kind: "contentPolicy",
             message: expect.stringContaining(
-              edit ? "4,52 Credits abgebucht" : "keine Credits abgebucht",
+              edit ? "4,512291 Credits abgebucht" : "keine Credits abgebucht",
             ),
           },
         },

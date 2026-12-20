@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { parseMp3 } from "../../audio-concat/mp3";
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import { scopedTranslation } from "../i18n";
 
@@ -107,7 +107,8 @@ export async function generateMusicWithVenice(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  if (!agentEnv.VENICE_AI_API_KEY) {
+  const apiKey = resolveWalletProviderApiKey("veniceAI");
+  if (!apiKey) {
     return fail({
       message: t("post.errors.apiKeyNotConfigured"),
       errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -116,7 +117,7 @@ export async function generateMusicWithVenice(params: {
 
   const headers = {
     // eslint-disable-next-line i18next/no-literal-string
-    Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+    Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
   const sendsDuration = !VENICE_MODEL_PICKS_LENGTH.has(providerModel);

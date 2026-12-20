@@ -254,13 +254,13 @@ function fetchFrom(
 }
 
 describe("generateVideoWithModelsLab staging and submit failures", () => {
-  let originalKey: typeof agentEnv.MODELSLAB_API_KEY;
+  let originalKey: typeof agentEnv.MODELSLAB_DEV_API_KEY;
   beforeEach(() => {
-    originalKey = agentEnv.MODELSLAB_API_KEY;
-    agentEnv.MODELSLAB_API_KEY = "local-provider-fixture";
+    originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
+    agentEnv.MODELSLAB_DEV_API_KEY = "local-provider-fixture";
   });
   afterEach(() => {
-    agentEnv.MODELSLAB_API_KEY = originalKey;
+    agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
   });
 
   test("an inline image is staged through base64_to_url before the v7 submit", async () => {

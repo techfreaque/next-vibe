@@ -16,7 +16,7 @@ import type {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
@@ -128,7 +128,7 @@ export function createVeniceAI(
     label: "Venice.ai",
     clientCache,
     provider: ApiProvider.VENICE_AI,
-    apiKey: agentEnv.VENICE_AI_API_KEY,
+    apiKey: resolveWalletProviderApiKey("veniceAI"),
     logTag: "venice-ai",
     url: ({ path }) => `https://api.venice.ai/api/v1${path}`,
     waitForUsage: true, // token-based model

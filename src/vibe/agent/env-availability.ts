@@ -2,7 +2,11 @@ import "server-only";
 
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
 import { activeProviderModelHolds } from "./ai-stream/providers/route-stall-breaker";
-import { agentPublicFlags, getUncensoredAiApiKeyEnvName } from "./env";
+import {
+  agentPublicFlags,
+  getUncensoredAiApiKeyEnvName,
+  getWalletProviderApiKeyEnvName,
+} from "./env";
 import type { HeldRoute } from "./route-availability";
 
 export interface AgentEnvAvailability {
@@ -24,6 +28,7 @@ export interface AgentEnvAvailability {
    */
   gabPlanRoutes?: boolean;
   veniceAI: boolean;
+  veniceApiKeyEnvName?: string;
   nanoGPT: boolean;
   /**
    * OpenUncensored (optional route provider). Optional so hand-built
@@ -41,6 +46,7 @@ export interface AgentEnvAvailability {
   replicate: boolean;
   falAi: boolean;
   modelsLab: boolean;
+  modelsLabApiKeyEnvName?: string;
   /**
    * AI/ML API (optional media provider). Optional so hand-built availability
    * objects (tests, fixtures) default to "not configured".
@@ -87,6 +93,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     gabAI: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_AI,
     gabPlanRoutes: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES,
     veniceAI: agentPublicFlags.NEXT_PUBLIC_AGENT_VENICE_AI,
+    veniceApiKeyEnvName: getWalletProviderApiKeyEnvName("veniceAI"),
     nanoGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_NANO_GPT,
     openUncensored: agentPublicFlags.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
     computeCheap: agentPublicFlags.NEXT_PUBLIC_AGENT_COMPUTE_CHEAP,
@@ -96,6 +103,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     replicate: agentPublicFlags.NEXT_PUBLIC_AGENT_REPLICATE,
     falAi: agentPublicFlags.NEXT_PUBLIC_AGENT_FAL_AI,
     modelsLab: agentPublicFlags.NEXT_PUBLIC_AGENT_MODELS_LAB,
+    modelsLabApiKeyEnvName: getWalletProviderApiKeyEnvName("modelsLab"),
     aimlApi: agentPublicFlags.NEXT_PUBLIC_AGENT_AIMLAPI,
     edenAiStt: agentPublicFlags.NEXT_PUBLIC_AGENT_EDEN_AI_STT,
     deepgram: agentPublicFlags.NEXT_PUBLIC_AGENT_DEEPGRAM,
@@ -247,7 +255,11 @@ export function buildMissingKeyMessage(
 ): string {
   const info = PROVIDER_SETUP_INSTRUCTIONS[provider];
   const envKey =
-    provider === "uncensoredAI" ? getUncensoredAiApiKeyEnvName() : info.envKey;
+    provider === "veniceAI" || provider === "modelsLab"
+      ? getWalletProviderApiKeyEnvName(provider)
+      : provider === "uncensoredAI"
+        ? getUncensoredAiApiKeyEnvName()
+        : info.envKey;
   // eslint-disable-next-line i18next/no-literal-string
   return `${info.label} API key not configured. Add ${envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
 }

@@ -15,7 +15,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import {
   markRetryableElsewhere,
   type SlowProviderJob,
@@ -243,7 +243,7 @@ export async function generateImageWithModelsLab(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  const key = agentEnv.MODELSLAB_API_KEY;
+  const key = resolveWalletProviderApiKey("modelsLab");
   if (!key) {
     return fail({
       message: t("post.errors.apiKeyNotConfigured"),

@@ -12,7 +12,10 @@ import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import {
+  getWalletProviderApiKeyEnvName,
+  resolveWalletProviderApiKey,
+} from "../../env";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -477,11 +480,12 @@ export async function generateVideoWithModelsLab(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  if (!agentEnv.MODELSLAB_API_KEY) {
+  const apiKey = resolveWalletProviderApiKey("modelsLab");
+  if (!apiKey) {
     return fail({
       message: t("post.errors.notConfigured", {
         label: "ModelsLab",
-        envKey: "MODELSLAB_API_KEY",
+        envKey: getWalletProviderApiKeyEnvName("modelsLab"),
         url: "https://modelslab.com",
       }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -513,7 +517,7 @@ export async function generateVideoWithModelsLab(params: {
     ) {
       const staged = await stageModelsLabImage({
         dataUri: inputImageUrl,
-        key: agentEnv.MODELSLAB_API_KEY,
+        key: apiKey,
         providerModel,
         logger,
         signal,
@@ -591,7 +595,7 @@ export async function generateVideoWithModelsLab(params: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        key: agentEnv.MODELSLAB_API_KEY,
+        key: apiKey,
         ...request.body,
       }),
       signal,
@@ -792,7 +796,7 @@ export async function generateVideoWithModelsLab(params: {
         const pollResponse = await fetchImpl(fetchUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: agentEnv.MODELSLAB_API_KEY }),
+          body: JSON.stringify({ key: apiKey }),
           signal,
         });
         jobTiming.pollRequestMs += Math.round(

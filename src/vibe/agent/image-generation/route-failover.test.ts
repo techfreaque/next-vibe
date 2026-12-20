@@ -454,9 +454,9 @@ describe("same-model image route failover", () => {
  */
 describe("polled provider job failures", () => {
   const nanoBananaPro = models.ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW;
-  const originalKey = agentEnv.MODELSLAB_API_KEY;
+  const originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
   afterEach(() => {
-    agentEnv.MODELSLAB_API_KEY = originalKey;
+    agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
   });
 
   /** Fixture fetch: ModelsLab submits and polls from queues, else image bytes. */
@@ -464,7 +464,7 @@ describe("polled provider job failures", () => {
     submits: Array<Record<string, z.core.util.JSONType>>,
     polls: Array<Record<string, z.core.util.JSONType>>,
   ): Promise<{ urls: string[] }> {
-    agentEnv.MODELSLAB_API_KEY = "fixture-only";
+    agentEnv.MODELSLAB_DEV_API_KEY = "fixture-only";
     const png = await sharp({
       create: { width: 8, height: 8, channels: 3, background: "#2878c8" },
     })

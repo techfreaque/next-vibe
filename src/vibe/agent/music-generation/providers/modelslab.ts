@@ -11,7 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
@@ -94,7 +94,7 @@ export async function generateMusicWithModelsLab(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  const key = agentEnv.MODELSLAB_API_KEY;
+  const key = resolveWalletProviderApiKey("modelsLab");
   if (!key) {
     return fail({
       message: t("post.errors.apiKeyNotConfigured"),

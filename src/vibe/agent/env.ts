@@ -171,7 +171,7 @@ const baseFields = {
   VENICE_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-venice-ai-key",
-    comment: "Venice AI API key - get yours at https://venice.ai",
+    comment: "Production Venice AI API key - get yours at https://venice.ai",
     commented: true,
     sensitive: true,
     provider: {
@@ -184,6 +184,14 @@ const baseFields = {
         auth: "bearer",
       },
     },
+  },
+  VENICE_AI_DEV_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-venice-ai-dev-key",
+    comment:
+      "Separate Venice API key for local, development, test and preview instances.",
+    commented: true,
+    sensitive: true,
   },
   NANO_GPT_API_KEY: {
     schema: z.string().optional(),
@@ -382,13 +390,21 @@ const baseFields = {
     schema: z.string().optional(),
     example: "your-modelslab-key",
     comment:
-      "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
+      "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
     commented: true,
     sensitive: true,
     provider: {
       name: "ModelsLab",
       group: "media",
     },
+  },
+  MODELSLAB_DEV_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-modelslab-dev-key",
+    comment:
+      "Separate ModelsLab API key for local, development, test and preview instances.",
+    commented: true,
+    sensitive: true,
   },
   AIMLAPI_API_KEY: {
     schema: z.string().optional(),
@@ -609,6 +625,33 @@ export function getUncensoredAiApiKeyEnvName(
     : "UNCENSORED_AI_API_KEY";
 }
 
+const walletProviderApiKeyNames = {
+  veniceAI: { production: "VENICE_AI_API_KEY", local: "VENICE_AI_DEV_API_KEY" },
+  modelsLab: {
+    production: "MODELSLAB_API_KEY",
+    local: "MODELSLAB_DEV_API_KEY",
+  },
+} as const;
+
+export function getWalletProviderApiKeyEnvName(
+  provider: keyof typeof walletProviderApiKeyNames,
+): (typeof walletProviderApiKeyNames)[typeof provider]["production" | "local"] {
+  const keys = walletProviderApiKeyNames[provider];
+  return isLocalUncensoredAiEnvironment() ? keys.local : keys.production;
+}
+
+export function resolveWalletProviderApiKey(
+  provider: keyof typeof walletProviderApiKeyNames,
+): string | undefined {
+  const keys = walletProviderApiKeyNames[provider];
+  const activeKey = getWalletProviderApiKeyEnvName(provider);
+  const value = agentEnv[activeKey]?.trim();
+  if (activeKey === keys.local && value === agentEnv[keys.production]?.trim()) {
+    return undefined;
+  }
+  return value || undefined;
+}
+
 /**
  * Public agent availability flags — derived from validated API keys.
  * Written to process.env as a module side effect so Next.js bundler and child
@@ -627,7 +670,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_GAB_AI: Boolean(agentEnv.GAB_AI_API_KEY),
   NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES:
     Boolean(agentEnv.GAB_AI_API_KEY) && agentEnv.GAB_PLAN_ROUTES_ENABLED,
-  NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(agentEnv.VENICE_AI_API_KEY),
+  NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(resolveWalletProviderApiKey("veniceAI")),
   NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(agentEnv.NANO_GPT_API_KEY),
   NEXT_PUBLIC_AGENT_OPENUNCENSORED: Boolean(agentEnv.OPENUNCENSORED_API_KEY),
   NEXT_PUBLIC_AGENT_COMPUTE_CHEAP: Boolean(agentEnv.COMPUTE_CHEAP_API_KEY),
@@ -636,7 +679,9 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_REPLICATE: Boolean(agentEnv.REPLICATE_API_TOKEN),
   NEXT_PUBLIC_AGENT_FAL_AI: Boolean(agentEnv.FAL_AI_API_KEY),
-  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(agentEnv.MODELSLAB_API_KEY),
+  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(
+    resolveWalletProviderApiKey("modelsLab"),
+  ),
   NEXT_PUBLIC_AGENT_AIMLAPI: Boolean(agentEnv.AIMLAPI_API_KEY),
   NEXT_PUBLIC_AGENT_EDEN_AI_STT: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_DEEPGRAM: Boolean(agentEnv.DEEPGRAM_API_KEY),

@@ -16,7 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
@@ -120,7 +120,7 @@ export async function upscaleWithVenice(params: {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+          Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
           "Content-Type": "application/json",
         },
         body,

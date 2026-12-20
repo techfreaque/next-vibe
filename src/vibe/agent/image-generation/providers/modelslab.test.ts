@@ -22,18 +22,18 @@ const API = "https://modelslab.com/api";
 const IMAGE = "https://example.com/image.png";
 const locale: CountryLanguage = "en-GLOBAL";
 const logger = createEndpointLogger(false, locale);
-const originalKey = agentEnv.MODELSLAB_API_KEY;
+const originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
 const requestBody = z.record(
   z.string(),
   z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]),
 );
 
 beforeEach(() => {
-  agentEnv.MODELSLAB_API_KEY = "test-key";
+  agentEnv.MODELSLAB_DEV_API_KEY = "test-key";
 });
 
 afterEach(() => {
-  agentEnv.MODELSLAB_API_KEY = originalKey;
+  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
 });
 
 function run(

@@ -124,7 +124,13 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
     for (const provider of PROVIDER_KEYS) {
       const value = request.providerKeys[provider.envKey]?.trim();
       if (value) {
-        updates.push([provider.envKey, value]);
+        const envKey =
+          provider.envKey === "VENICE_AI_API_KEY"
+            ? "VENICE_AI_DEV_API_KEY"
+            : provider.envKey === "MODELSLAB_API_KEY"
+              ? "MODELSLAB_DEV_API_KEY"
+              : provider.envKey;
+        updates.push([envKey, value]);
       }
     }
   }

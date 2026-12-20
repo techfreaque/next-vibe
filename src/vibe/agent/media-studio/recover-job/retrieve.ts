@@ -12,7 +12,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { agentEnv, resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { readDeliveredMedia } from "../../shared/delivered-media";
 
@@ -112,7 +112,7 @@ async function retrieveVenice(
   const response = await fetchImpl(url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+      Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
       "Content-Type": "application/json",
     },
     // Venice keeps its copy until our stored file exists (releaseMediaJob).
@@ -169,7 +169,7 @@ async function retrieveModelsLab(
     const response = await fetchImpl(`${base}${encodeURIComponent(jobId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: agentEnv.MODELSLAB_API_KEY }),
+      body: JSON.stringify({ key: resolveWalletProviderApiKey("modelsLab") }),
     });
     const body = await response.text();
     const parsed = modelsLabFetchSchema.safeParse(safeJson(body));

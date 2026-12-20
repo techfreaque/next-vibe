@@ -22,7 +22,11 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../../chat/db";
-import { agentEnv, resolveUncensoredAiApiKey } from "../../../env";
+import {
+  agentEnv,
+  resolveUncensoredAiApiKey,
+  resolveWalletProviderApiKey,
+} from "../../../env";
 import {
   type AgentEnvAvailability,
   buildMissingKeyMessage,
@@ -132,7 +136,7 @@ export function getMissingProviderKeyMessage(
     case ApiProvider.GAB_AI:
       return agentEnv.GAB_AI_API_KEY ? null : buildMissingKeyMessage("gabAI");
     case ApiProvider.VENICE_AI:
-      return agentEnv.VENICE_AI_API_KEY
+      return resolveWalletProviderApiKey("veniceAI")
         ? null
         : buildMissingKeyMessage("veniceAI");
     case ApiProvider.NANO_GPT:

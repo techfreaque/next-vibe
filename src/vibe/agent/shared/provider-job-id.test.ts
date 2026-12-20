@@ -139,8 +139,8 @@ describe("media provider adapters capture providerJobId", () => {
     FAL_AI_API_KEY: agentEnv.FAL_AI_API_KEY,
     OPENAI_API_KEY: agentEnv.OPENAI_API_KEY,
     REPLICATE_API_TOKEN: agentEnv.REPLICATE_API_TOKEN,
-    VENICE_AI_API_KEY: agentEnv.VENICE_AI_API_KEY,
-    MODELSLAB_API_KEY: agentEnv.MODELSLAB_API_KEY,
+    VENICE_AI_DEV_API_KEY: agentEnv.VENICE_AI_DEV_API_KEY,
+    MODELSLAB_DEV_API_KEY: agentEnv.MODELSLAB_DEV_API_KEY,
   };
 
   beforeEach(() => {
@@ -148,8 +148,8 @@ describe("media provider adapters capture providerJobId", () => {
     agentEnv.FAL_AI_API_KEY = "test-fal-key";
     agentEnv.OPENAI_API_KEY = "test-oai-key";
     agentEnv.REPLICATE_API_TOKEN = "test-rep-key";
-    agentEnv.VENICE_AI_API_KEY = "test-venice-key";
-    agentEnv.MODELSLAB_API_KEY = "test-ml-key";
+    agentEnv.VENICE_AI_DEV_API_KEY = "test-venice-key";
+    agentEnv.MODELSLAB_DEV_API_KEY = "test-ml-key";
   });
 
   afterEach(() => {
@@ -157,8 +157,8 @@ describe("media provider adapters capture providerJobId", () => {
     agentEnv.FAL_AI_API_KEY = savedEnv.FAL_AI_API_KEY;
     agentEnv.OPENAI_API_KEY = savedEnv.OPENAI_API_KEY;
     agentEnv.REPLICATE_API_TOKEN = savedEnv.REPLICATE_API_TOKEN;
-    agentEnv.VENICE_AI_API_KEY = savedEnv.VENICE_AI_API_KEY;
-    agentEnv.MODELSLAB_API_KEY = savedEnv.MODELSLAB_API_KEY;
+    agentEnv.VENICE_AI_DEV_API_KEY = savedEnv.VENICE_AI_DEV_API_KEY;
+    agentEnv.MODELSLAB_DEV_API_KEY = savedEnv.MODELSLAB_DEV_API_KEY;
   });
 
   test("OpenRouter image reads x-generation-id header", async () => {
@@ -597,7 +597,7 @@ describe("media provider adapters capture providerJobId", () => {
       locale,
       fetchImpl: makeFetch([
         new Response(
-          `data: ${JSON.stringify({ id: "gen-music-chunk-1", choices: [{ delta: { audio: { data: "SUQz" } } }] })}\n\ndata: [DONE]\n\n`,
+          `data: ${JSON.stringify({ id: "gen-music-chunk-1", choices: [{ delta: { audio: { data: "SUQz" } } }], usage: { cost: 0.05 } })}\n\ndata: [DONE]\n\n`,
           {
             status: 200,
             headers: {

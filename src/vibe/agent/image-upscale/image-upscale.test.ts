@@ -5,7 +5,7 @@
  *
  * The folder is a real paid recording (one 2x upscale of a 256x256 test
  * image, 2026-12-06, $0.02). With no recording present the test runs live
- * once and records (needs VENICE_AI_API_KEY); with one present it is replay
+ * once and records (needs VENICE_AI_DEV_API_KEY); with one present it is replay
  * only.
  */
 
@@ -257,7 +257,7 @@ it("keeps the HTTP status of an unavailable image outside the tool response", as
 describe("Venice upscale (recorded)", () => {
   let buyer: E2ECreditUser | undefined;
   const scope = crypto.randomUUID();
-  const originalKey = agentEnv.VENICE_AI_API_KEY;
+  const originalKey = agentEnv.VENICE_AI_DEV_API_KEY;
   const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const recorded =
     existsSync(cacheDir(PREFIX)) &&
@@ -266,7 +266,7 @@ describe("Venice upscale (recorded)", () => {
   beforeAll(async () => {
     if (recorded) {
       process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
-      agentEnv.VENICE_AI_API_KEY = originalKey ?? "fixture-only";
+      agentEnv.VENICE_AI_DEV_API_KEY = originalKey ?? "fixture-only";
     }
     spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
       ...(await envAvailability.getEnvAvailability()),
@@ -281,7 +281,7 @@ describe("Venice upscale (recorded)", () => {
       await db.delete(fixtures).where(inArray(fixtures.threadId, [scope]));
       await buyer?.remove();
     } finally {
-      agentEnv.VENICE_AI_API_KEY = originalKey;
+      agentEnv.VENICE_AI_DEV_API_KEY = originalKey;
       if (originalReplayOnly === undefined) {
         delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
       } else {

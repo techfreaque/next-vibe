@@ -6,8 +6,8 @@ import { agentEnv } from "../../env";
 import { generateVideoWithModelsLab } from "./modelslab";
 
 test("stops polling when a completed ModelsLab job has no delivery link", async () => {
-  const oldKey = agentEnv.MODELSLAB_API_KEY;
-  agentEnv.MODELSLAB_API_KEY = "local-provider-fixture";
+  const oldKey = agentEnv.MODELSLAB_DEV_API_KEY;
+  agentEnv.MODELSLAB_DEV_API_KEY = "local-provider-fixture";
   const pollUrl = "https://modelslab.com/api/v7/video-fusion/fetch/123456";
   const headers = { "x-vibe-fixture-replay": "true" };
   const responses = [
@@ -47,6 +47,6 @@ test("stops polling when a completed ModelsLab job has no delivery link", async 
     expect(calls).toHaveLength(2);
     expect(calls[1]).toBe(pollUrl);
   } finally {
-    agentEnv.MODELSLAB_API_KEY = oldKey;
+    agentEnv.MODELSLAB_DEV_API_KEY = oldKey;
   }
 });

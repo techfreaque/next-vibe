@@ -261,7 +261,7 @@ it.each([
         { preconnect: fetch.preconnect },
       ),
     );
-    const key = isVenice ? "VENICE_AI_API_KEY" : "AIMLAPI_API_KEY";
+    const key = isVenice ? "VENICE_AI_DEV_API_KEY" : "AIMLAPI_API_KEY";
     const originalKey = agentEnv[key];
     agentEnv[key] = "local-provider-fixture";
     const logger = createEndpointLogger(false, "en-US");

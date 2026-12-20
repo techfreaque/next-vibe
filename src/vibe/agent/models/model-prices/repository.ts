@@ -26,7 +26,11 @@ import { getSrcDir } from "@/env/paths";
 import { generateMediaGenInlineEnumContent } from "../../ai-stream/model-enums-generator/media-gen-enum-generator";
 import { generateVisionEnumFileContent } from "../../ai-stream/model-enums-generator/vision-enum-generator";
 import { chatModelDefinitions, ChatModelId } from "../../ai-stream/models";
-import { agentEnv, resolveUncensoredAiApiKey } from "../../env";
+import {
+  agentEnv,
+  resolveUncensoredAiApiKey,
+  resolveWalletProviderApiKey,
+} from "../../env";
 import { imageGenModelDefinitions } from "../../image-generation/models";
 import { musicGenModelDefinitions } from "../../music-generation/models";
 import { sttModelDefinitions } from "../../speech-to-text/models";
@@ -915,11 +919,11 @@ export class ModelPricesRepository {
         agentEnv.ELEVENLABS_API_KEY,
         agentEnv.DEEPGRAM_API_KEY,
         agentEnv.EDEN_AI_API_KEY,
-        agentEnv.MODELSLAB_API_KEY,
+        resolveWalletProviderApiKey("modelsLab"),
         resolveUncensoredAiApiKey(),
         agentEnv.FREEDOMGPT_API_KEY,
         agentEnv.GAB_AI_API_KEY,
-        agentEnv.VENICE_AI_API_KEY,
+        resolveWalletProviderApiKey("veniceAI"),
         agentEnv.NANO_GPT_API_KEY,
       ].some((key) => key?.trim());
       if (!hasPricingProvider) {

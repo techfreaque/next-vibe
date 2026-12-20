@@ -12,7 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { agentEnv, resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../models";
 import {
   NANO_GPT_UNCENSORED_CATEGORIES,
@@ -232,7 +232,7 @@ async function fetchVenice(): Promise<UpstreamListing> {
   const base = { source: "venice", apiProvider: ApiProvider.VENICE_AI };
   const response = await fetchJson(
     "https://api.venice.ai/api/v1/models?type=all",
-    bearer(agentEnv.VENICE_AI_API_KEY),
+    bearer(resolveWalletProviderApiKey("veniceAI")),
   );
   if (!response.ok) {
     return { ...base, ok: false, error: response.error, models: [] };

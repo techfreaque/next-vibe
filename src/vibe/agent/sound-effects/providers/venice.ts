@@ -17,7 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import type { SoundEffectsT } from "../i18n";
 
@@ -91,7 +91,7 @@ export async function generateSoundWithVenice(params: {
     params;
   const headers = {
     // eslint-disable-next-line i18next/no-literal-string
-    Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+    Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
     "Content-Type": "application/json",
   };
   try {

@@ -34,6 +34,7 @@ describe("writeConfiguration provider keys", () => {
       providerKeys: {
         OPENROUTER_API_KEY: " sk-or-v1-abc ",
         VENICE_AI_API_KEY: "venice-key",
+        MODELSLAB_API_KEY: "modelslab-key",
         DEEPGRAM_API_KEY: "",
         JWT_SECRET_KEY: "injected",
         DATABASE_URL: "postgres://evil",
@@ -42,7 +43,10 @@ describe("writeConfiguration provider keys", () => {
     expect(result.ok).toBe(true);
     const env = readFileSync(path.join(dir, ".env"), "utf-8");
     expect(readEnvValue(env, "OPENROUTER_API_KEY")).toBe("sk-or-v1-abc");
-    expect(readEnvValue(env, "VENICE_AI_API_KEY")).toBe("venice-key");
+    expect(readEnvValue(env, "VENICE_AI_DEV_API_KEY")).toBe("venice-key");
+    expect(readEnvValue(env, "MODELSLAB_DEV_API_KEY")).toBe("modelslab-key");
+    expect(readEnvValue(env, "VENICE_AI_API_KEY")).toBeNull();
+    expect(readEnvValue(env, "MODELSLAB_API_KEY")).toBeNull();
     expect(readEnvValue(env, "DEEPGRAM_API_KEY")).toBeNull();
     expect(readEnvValue(env, "DATABASE_URL")).toBeNull();
     expect(readEnvValue(env, "JWT_SECRET_KEY")).not.toBe("injected");
