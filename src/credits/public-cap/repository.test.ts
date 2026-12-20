@@ -1602,7 +1602,7 @@ describe("PublicCapRepository", () => {
     expect(results.filter((r) => r.success)).toHaveLength(2);
   });
 
-  it("auto-resolves cleared pool threshold and global-cap warnings on cap raise and midnight reset", async () => {
+  it("keeps historical incidents open when a cap raise or UTC reset restores quota", async () => {
     const suffix = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const fp80 = `cap-t80-${suffix}`;
     const fp100 = `cap-t100-${suffix}`;
@@ -1655,52 +1655,39 @@ describe("PublicCapRepository", () => {
     };
 
     try {
-      // Raising the cap from 9500 -> 10000 when spend is 9525 clears 100%/global-cap
-      // while keeping threshold-80 open (95.25% >= 80%) and lead-cap open.
       await seedOpenAlerts();
-      await setRow({ spendToday: 9525, capAmount: 9500 });
-      expect((await PublicCapRepository.updateCap(10_000, logger, t)).success).toBe(
-        true,
-      );
-      expect(await resolvedMap()).toEqual({
+      const incidents = {
         [fp80]: false,
-        [fp100]: true,
-        [fpGlobal]: true,
+        [fp100]: false,
+        [fpGlobal]: false,
         [fpLead]: false,
-      });
-
-      // Raising further to 12000 brings spend below 80% (79.4%) -> threshold-80 clears too.
+      };
+      await setRow({ spendToday: 9525, capAmount: 9500 });
       expect((await PublicCapRepository.updateCap(12_000, logger, t)).success).toBe(
         true,
       );
-      expect(await resolvedMap()).toEqual({
-        [fp80]: true,
-        [fp100]: true,
-        [fpGlobal]: true,
-        [fpLead]: false,
-      });
-      // A system resolve stamps resolved_at like every other resolve.
-      const stamps = await db
-        .select({
-          fingerprint: errorLogs.fingerprint,
-          resolvedAt: errorLogs.resolvedAt,
-        })
-        .from(errorLogs)
-        .where(inArray(errorLogs.fingerprint, [fp80, fp100, fpGlobal]));
-      expect(stamps).toHaveLength(3);
-      expect(stamps.every((row) => row.resolvedAt instanceof Date)).toBe(true);
+      expect(await resolvedMap()).toEqual(incidents);
 
-      // Midnight reset clears all pool threshold + global-cap alerts while leaving lead-cap open.
-      await seedOpenAlerts();
       const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
-      await setRow({
-        spendToday: 12_000,
-        capAmount: 12_000,
-        lastResetAt: yesterday,
+      await setRow({ spendToday: 12_000, lastResetAt: yesterday });
+      expect(await PublicCapRepository.getStatus(logger, t)).toMatchObject({
+        success: true,
+        data: { spendToday: 0 },
       });
+      expect(await resolvedMap()).toEqual(incidents);
+
+      await setRow({ spendToday: 12_000, lastResetAt: yesterday });
+      await PublicCapRepository.incrementSpend(1, logger);
+      expect(await PublicCapRepository.getStatus(logger, t)).toMatchObject({
+        success: true,
+        data: { spendToday: 1 },
+      });
+      expect(await resolvedMap()).toEqual(incidents);
+
+      await setRow({ spendToday: 12_000, lastResetAt: yesterday });
       const afterReset = await PublicCapRepository.gate(
         {
-          leadId: lead("midnight-clear"),
+          leadId: lead("midnight-recovery"),
           ipAddress: undefined,
           expectedCost: 1,
           model: "fixture",
@@ -1709,12 +1696,7 @@ describe("PublicCapRepository", () => {
         defaultLocale,
       );
       expect(afterReset.success).toBe(true);
-      expect(await resolvedMap()).toEqual({
-        [fp80]: true,
-        [fp100]: true,
-        [fpGlobal]: true,
-        [fpLead]: false,
-      });
+      expect(await resolvedMap()).toEqual(incidents);
     } finally {
       await db
         .delete(errorLogs)

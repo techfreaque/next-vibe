@@ -28,8 +28,6 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { errorLogs } from "next-vibe/logger/error-monitor/db";
-import { errorLogResolution } from "next-vibe/logger/error-monitor/resolution";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -137,15 +135,6 @@ function slotEvidence(slot: HourlySlot): {
 const RESERVATION_LOCK_KEY = 7_311_026;
 /** An unbilled request (provider error, abort) frees its reservation after this. */
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
-const THRESHOLD_80_LOG_MESSAGE =
-  "[PublicCap] threshold-80: shared free-tier pool spend crossed";
-const POOL_EXHAUSTION_LOG_MESSAGES = [
-  "[PublicCap] threshold-100: shared free-tier pool spend crossed",
-  "[PublicCap] global-cap: guest request refused",
-  "[PublicCap] global-cap: signed-in free user request refused",
-  "[PublicCap] global-cap: free-tier request refused",
-] as const;
-
 // Both keys share a budget. Legacy settlement can only pop legacy holds.
 function exactReservationPoolKey(poolKey: string): string {
   return `exact:${poolKey}`;
@@ -504,51 +493,6 @@ export class PublicCapRepository {
   }
 
   /**
-   * Auto-resolve stale operational cap threshold / pool-exhaustion warnings in
-   * `error_logs` once the condition clears (midnight reset or raising the cap
-   * above the crossed threshold). Active breaches stay open; fail-closed and
-   * per-lead/IP/single-request warnings are untouched.
-   */
-  private static async resolveClearedPoolAlertLogs(
-    cleared: { below80: boolean; below100: boolean },
-    logger: EndpointLogger,
-  ): Promise<void> {
-    const messages: string[] = [];
-    if (cleared.below100) {
-      messages.push(...POOL_EXHAUSTION_LOG_MESSAGES);
-    }
-    if (cleared.below80) {
-      messages.push(THRESHOLD_80_LOG_MESSAGE);
-    }
-    if (messages.length === 0) {
-      return;
-    }
-    try {
-      await db
-        .update(errorLogs)
-        // System resolve: no resolver and no free-text note (a note would
-        // pin English text into an admin-visible field).
-        .set(errorLogResolution(null, null, new Date()))
-        .where(
-          and(
-            eq(errorLogs.resolved, false),
-            inArray(errorLogs.message, messages),
-          ),
-        );
-    } catch (error) {
-      const parsed = parseError(error);
-      if (databaseFailureDiagnostics(parsed).databaseCode === "42P01") {
-        // Minimal test fixtures that omit error_logs have nothing to resolve.
-        return;
-      }
-      logger.warn(
-        "[PublicCap] failed to resolve cleared pool alert logs",
-        parsed,
-      );
-    }
-  }
-
-  /**
    * Get or create the single config row, resetting spendToday if a new day has started.
    * Lazy midnight reset: happens on the first read/write after midnight.
    */
@@ -592,10 +536,6 @@ export class PublicCapRepository {
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
-        await PublicCapRepository.resolveClearedPoolAlertLogs(
-          { below80: true, below100: true },
-          logger,
-        );
         return success(reset);
       }
 
@@ -870,21 +810,6 @@ export class PublicCapRepository {
         return updated;
       }
 
-      const spendMicro = PublicCapRepository.toMicrocredits(
-        updated.data.spendToday,
-      );
-      const capMicro = PublicCapRepository.toMicrocredits(
-        updated.data.capAmount,
-      );
-      if (capMicro > BigInt(0)) {
-        await PublicCapRepository.resolveClearedPoolAlertLogs(
-          {
-            below80: spendMicro * BigInt(100) < capMicro * BigInt(80),
-            below100: spendMicro < capMicro,
-          },
-          logger,
-        );
-      }
       return success({
         message:
           capAmount !== undefined &&
@@ -931,7 +856,6 @@ export class PublicCapRepository {
         .returning({
           spendToday: publicFreeTierDailyCap.spendToday,
           capAmount: publicFreeTierDailyCap.capAmount,
-          lastResetAt: publicFreeTierDailyCap.lastResetAt,
           pacing: publicFreeTierDailyCap.pacing,
           alerts: publicFreeTierDailyCap.alerts,
         });
@@ -987,15 +911,6 @@ export class PublicCapRepository {
       const capMicro = PublicCapRepository.toMicrocredits(row.capAmount);
       const zeroMicro = BigInt(0);
       const hundred = BigInt(100);
-      if (row.lastResetAt.getTime() === now.getTime() && capMicro > zeroMicro) {
-        await PublicCapRepository.resolveClearedPoolAlertLogs(
-          {
-            below80: afterMicro * hundred < capMicro * BigInt(80),
-            below100: afterMicro < capMicro,
-          },
-          logger,
-        );
-      }
       // Hourly slot stage entries (once per slot: before < stage <= after).
       const slotAfter = hourlySlot({
         capAmount: row.capAmount,
@@ -1150,17 +1065,10 @@ export class PublicCapRepository {
       // Atomic lazy reset: only the first request after 00:00 UTC matches the WHERE.
       const now = new Date();
       const startOfToday = PublicCapRepository.startOfToday(now);
-      const resetRows = await db
+      await db
         .update(publicFreeTierDailyCap)
         .set({ spendToday: 0, lastResetAt: now, updatedAt: now })
-        .where(sql`${publicFreeTierDailyCap.lastResetAt} < ${startOfToday}`)
-        .returning({ id: publicFreeTierDailyCap.id });
-      if (resetRows.length > 0) {
-        await PublicCapRepository.resolveClearedPoolAlertLogs(
-          { below80: true, below100: true },
-          logger,
-        );
-      }
+        .where(sql`${publicFreeTierDailyCap.lastResetAt} < ${startOfToday}`);
 
       const [existing] = await db
         .select({ id: publicFreeTierDailyCap.id })
