@@ -11,11 +11,14 @@ it("counts the higher of provider spend and list value against the cap", () => {
     listValue,
   }, 0)).toBeCloseTo(3);
   expect(meteredBudgetCredits({
-    cashCost: { basis: "subscription", usd: 0 },
-    listValue,
-  }, 0)).toBe(2);
-  expect(meteredBudgetCredits({
     cashCost: { basis: "unavailable" },
     listValue: { basis: "unavailable" },
   }, 2)).toBe(2);
+});
+
+it("never counts own-subscription usage against a credit cap (pacing policy governs it)", () => {
+  expect(meteredBudgetCredits({
+    cashCost: { basis: "subscription", usd: 0 },
+    listValue: { basis: "listed-tariff", usd: 50 * CREDIT_VALUE_USD },
+  }, 7)).toBe(0);
 });
