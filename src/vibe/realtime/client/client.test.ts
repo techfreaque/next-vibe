@@ -990,6 +990,34 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(500);
     TestSocket.sockets.at(-1)?.open();
     expect(errors).toHaveLength(errorsBeforeShortHiddenDrop);
+
+    // Prod 8YJqDpD3i5wDO2Mv (12-20 06:05): socket drops in front, a foreground
+    // retry starts, then the device sleeps 48 s during the drop. On wake,
+    // absorbDeviceSleep must expire the overdue pre-sleep handshake immediately
+    // and holdPostWakeOutage must grant WAKE_SETTLE_MS so the woken tab can
+    // reconnect instead of reporting an outage 16 ms after wake.
+    const errorsBeforeMidDropSleep = errors.length;
+    const midDropSleepSocket = TestSocket.sockets.at(-1);
+    midDropSleepSocket?.dispatchEvent(new Event("error"));
+    midDropSleepSocket?.drop(1006, "", false);
+    jest.advanceTimersByTime(500);
+    const preSleepRetry = TestSocket.sockets.at(-1);
+    expect(preSleepRetry).not.toBe(midDropSleepSocket);
+    // Simulate 16 s awake + 48 s device sleep (wall clock jumps 48 s past the
+    // 5 s lifecycle tick) so noticeableDownMs crosses 20 s on wake.
+    jest.advanceTimersByTime(16_000);
+    jest.setSystemTime(Date.now() + 48_000);
+    jest.advanceTimersByTime(1_000);
+    expect(errors).toHaveLength(errorsBeforeMidDropSleep);
+    // Pre-sleep handshake was expired immediately on wake; a fresh post-wake
+    // retry opens and recovers cleanly without an error.
+    expect(preSleepRetry?.closeRequest?.code).toBe(4003);
+    preSleepRetry?.drop(4003, "handshake-deadline");
+    jest.advanceTimersByTime(2_500);
+    const postWakeRetry = TestSocket.sockets.at(-1);
+    expect(postWakeRetry).not.toBe(preSleepRetry);
+    postWakeRetry?.open();
+    expect(errors).toHaveLength(errorsBeforeMidDropSleep);
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();

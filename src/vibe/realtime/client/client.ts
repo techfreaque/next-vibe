@@ -1907,7 +1907,8 @@ function holdPostWakeOutage(
   if (drop.postWakeConfirmStartedAt === null) {
     if (
       drop.lifecycleReason !== "device-sleep" &&
-      drop.lifecycleReason !== "frozen"
+      drop.lifecycleReason !== "frozen" &&
+      drop.deviceSuspendedDuringDropMs === 0
     ) {
       return false;
     }
@@ -2152,7 +2153,7 @@ function absorbDeviceSleep(sleep: DeviceSleep): void {
     noticeableDownMs += Math.max(0, sleep.startedAt - noticeableSince);
     noticeableSince = sleep.endedAt;
   }
-  refreshHandshakeDeadline(true);
+  refreshHandshakeDeadline(true, true);
 }
 
 function livenessTick(): void {
@@ -3136,7 +3137,10 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   ws.addEventListener("close", (event) => handleClose(event, "native-event"));
 }
 
-function refreshHandshakeDeadline(expireOverdueBackground = false): void {
+function refreshHandshakeDeadline(
+  expireOverdueBackground = false,
+  expireAnyOverdue = false,
+): void {
   if (handshakeTimer !== null) {
     clearTimeout(handshakeTimer);
     handshakeTimer = null;
@@ -3210,10 +3214,9 @@ function refreshHandshakeDeadline(expireOverdueBackground = false): void {
   };
   const remainingMs = deadline - Date.now();
   if (
-    expireOverdueBackground &&
-    visible &&
-    !handshake.visibleAtStart &&
-    remainingMs <= 0
+    remainingMs <= 0 &&
+    ((expireAnyOverdue && (visible || hiddenStreamDeadline !== null)) ||
+      (expireOverdueBackground && visible && !handshake.visibleAtStart))
   ) {
     expireIfPending();
     return;
