@@ -35,6 +35,7 @@ import { applyClientCache } from "../openrouter/routing";
 import type { RouteChatRequest } from "../route-failover";
 import { logProviderRequest } from "./debug-file-logger";
 import type { ClientPromptCache } from "./prompt-cache";
+import { markResponseFailureLogged } from "./provider-failure-receipt";
 import { surfaceRefusalField } from "./refusal-field";
 import {
   type OpenAIResponse,
@@ -496,6 +497,7 @@ export function createPromptEngineeredProvider(
         statusText: response.statusText,
         body: upstreamError.summary,
         cfRay: upstreamError.cfRay,
+        upstreamResponseKind: upstreamError.isHtmlPage ? "html" : "api",
         model: parsedBody.model,
         requestChars: bodyString.length,
         providerStepEvidence: {
@@ -503,7 +505,11 @@ export function createPromptEngineeredProvider(
           imageSources,
         },
       });
-      return upstreamErrorResponse(response, upstreamError);
+      // The SDK builds another error from this response. Preserve the marker
+      // so the turn reports this provider's receipt only once.
+      return markResponseFailureLogged(
+        upstreamErrorResponse(response, upstreamError),
+      );
     }
 
     if (nativeTools && parsedBody.stream !== true) {

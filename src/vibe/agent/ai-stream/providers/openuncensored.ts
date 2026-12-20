@@ -71,6 +71,7 @@ import { recordRouteStall, routeStallRequester } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
+import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
 import {
   surfaceRefusalField,
   surfaceStreamRefusal,
@@ -1613,7 +1614,7 @@ interface OuFailedAttempt {
     upstreamErrorCode: string | number | null;
     retryAfter: string | null;
     providerRequestId: string | null;
-    attemptKind: "sdk-request" | "mid-stream-retry";
+    attemptKind: "sdk-request" | "mid-stream-retry" | "route-failover";
   };
 }
 
@@ -1712,6 +1713,7 @@ export function createOpenUncensored(
     fetchChatAttempt: typeof globalThis.fetch,
     modelId: string,
     failover: RouteFailoverAttempts | undefined,
+    initialKind: "sdk-request" | "route-failover",
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
     // Route-blocking failures of one kind in a row on this model instance:
     // the SDK retries a request by calling this fetch again, so the count
@@ -1849,7 +1851,7 @@ export function createOpenUncensored(
         logProviderRequest("openuncensored", init.body);
       }
       const request = async (
-        kind: "sdk-request" | "mid-stream-retry",
+        kind: typeof initialKind | "mid-stream-retry",
       ): Promise<Response> => {
         const startedAt = performance.now();
         const response = await fetchChatAttempt(input, init);
@@ -2057,9 +2059,14 @@ export function createOpenUncensored(
             void failoverResponse.body?.cancel().catch(() => undefined);
           }
         }
-        return upstreamErrorResponse(response, upstreamError);
+        const failureResponse = upstreamErrorResponse(response, upstreamError);
+        // A direct failover has no SDK retry pending. Its provider error was
+        // recorded above, so the caller can attach the routing outcome to it.
+        return kind === "route-failover"
+          ? markResponseFailureLogged(failureResponse)
+          : failureResponse;
       };
-      const response = await request("sdk-request");
+      const response = await request(initialKind);
       if (!response.ok) {
         return response;
       }
@@ -2148,6 +2155,7 @@ export function createOpenUncensored(
         fetchImpl,
         modelId,
         undefined,
+        "route-failover",
       )(`${OPENUNCENSORED_BASE_URL}/chat/completions`, {
         method: "POST",
         headers: openUncensoredHeaders(),
@@ -2179,7 +2187,7 @@ export function createOpenUncensored(
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
           fetch: Object.assign(
-            createFetch(fetchChatAttempt, modelId, failover),
+            createFetch(fetchChatAttempt, modelId, failover, "sdk-request"),
             {
               preconnect: fetchImpl.preconnect,
             },

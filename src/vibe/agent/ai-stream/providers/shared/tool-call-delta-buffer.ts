@@ -79,6 +79,7 @@ import {
 import {
   markProviderFailureLogged,
   markProviderRequestFailureLogged,
+  PROVIDER_FAILURE_LOGGED_HEADER,
 } from "./provider-failure-receipt";
 import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
@@ -1143,7 +1144,7 @@ async function* transformEvents(
     }
     if (!(response instanceof Response) || !response.ok || !response.body) {
       const httpResponse = response instanceof Response ? response : null;
-      opts.logger.error(`[${opts.provider}] Route failover could not start`, {
+      const evidence = {
         model,
         stallKind: kind,
         droppedRoute,
@@ -1164,7 +1165,18 @@ async function* transformEvents(
           ...(response instanceof Error &&
             describeProviderTransportError(response)),
         },
-      });
+      };
+      if (httpResponse?.headers.has(PROVIDER_FAILURE_LOGGED_HEADER)) {
+        opts.logger.info(
+          `[${opts.provider}] Alternate provider recorded failed failover start`,
+          evidence,
+        );
+      } else {
+        opts.logger.error(
+          `[${opts.provider}] Route failover could not start`,
+          evidence,
+        );
+      }
       if (response instanceof Response) {
         void response.body?.cancel().catch(() => undefined);
       }
