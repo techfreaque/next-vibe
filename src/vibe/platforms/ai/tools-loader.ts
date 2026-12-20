@@ -1246,6 +1246,15 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (
+    source === "model" &&
+    issues.length > 0 &&
+    endpoint.aliases?.includes(CONTACT_FORM_ALIAS)
+  ) {
+    issues.push(
+      "Use name and message for the sender and the approved request text. Use subject for the category. For an approved saved chat attachment, use threadId and threadRootFolderId.",
+    );
+  }
   if (source === "model" && endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
     const message = imageReferenceModelIssue(modelInput, trusted);
     if (message) {
@@ -1467,8 +1476,8 @@ function buildToolCatalog(
       lines.push(
         "Ask for the user's confirmation before submitting a support request. Use the user's name and the message they want to send. Leave email empty when the user is signed in.",
         e.native
-          ? "Send name, category, and message at the top level of the contact-form call."
-          : "Put name, category, and message together inside input for contact-form.",
+          ? "Send name and message at the top level of the contact-form call. Use subject for the category."
+          : "Put name and message inside input for contact-form. Use subject for the category.",
       );
     } else if (e.preferredName === AWAIT_TASK_ALIAS) {
       lines.push(

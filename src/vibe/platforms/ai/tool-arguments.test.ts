@@ -453,6 +453,7 @@ describe("model tool arguments", () => {
         "cortex-save-media",
         "cortex-search",
         "credits-history",
+        "contact-form",
         "generate_video",
         "extract_video_frame",
         "tool-help",
@@ -507,6 +508,17 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "Look up each exact name in a separate tool-help call.",
     );
+    expect(accountTools.systemPrompt).toContain(
+      "Put name and message inside input for contact-form. Use subject for the category.",
+    );
+    expect(await modelTargetIssues("contact-form", {
+      description: "Fixture support question",
+      category: "help",
+      threadUrl: "https://example.test/fixture-thread",
+    }, account)).toEqual(expect.arrayContaining([
+      expect.stringContaining("Use name and message"),
+      expect.stringContaining("threadId and threadRootFolderId"),
+    ]));
     const savedMessages = accountTools.tools?.["execute-tool"];
     expect(savedMessages).toBeDefined();
     if (savedMessages) {
