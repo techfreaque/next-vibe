@@ -1098658,9 +1098658,33 @@
         "VENICE_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Venice AI API key - get yours at https://venice.ai",
-          "description": "Venice AI API key - get yours at https://venice.ai",
+          "label": "Production Venice AI API key - get yours at https://venice.ai",
+          "description": "Production Venice AI API key - get yours at https://venice.ai",
           "placeholder": "your-venice-ai-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VENICE_AI_DEV_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Separate Venice API key for local, development, test and preview instances.",
+          "description": "Separate Venice API key for local, development, test and preview instances.",
+          "placeholder": "your-venice-ai-dev-key",
           "columns": 12,
           "schema": {
             "def": {
@@ -1099042,9 +1099066,33 @@
         "MODELSLAB_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
-          "description": "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
+          "label": "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
+          "description": "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
           "placeholder": "your-modelslab-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "MODELSLAB_DEV_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Separate ModelsLab API key for local, development, test and preview instances.",
+          "description": "Separate ModelsLab API key for local, development, test and preview instances.",
+          "placeholder": "your-modelslab-dev-key",
           "columns": 12,
           "schema": {
             "def": {
