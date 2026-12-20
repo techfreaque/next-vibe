@@ -48,6 +48,7 @@ export function musicProviderFailure(
     message: string;
     errorKey: string;
     kind?: MusicProviderFailureKind;
+    providerLogged?: boolean;
   },
   t: MusicGenerationT,
   logger: EndpointLogger,
@@ -64,10 +65,12 @@ export function musicProviderFailure(
     reason,
   };
   if (kind === "contentPolicy") {
-    logger.warn(
-      "[MusicGen] Provider refused the prompt - not billed",
-      logEvidence,
-    );
+    if (!failure.providerLogged) {
+      logger.warn(
+        "[MusicGen] Provider refused the prompt - not billed",
+        logEvidence,
+      );
+    }
     return fail({
       message: lessFiltered
         ? t("post.errors.contentRejected", {
@@ -78,7 +81,9 @@ export function musicProviderFailure(
       errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }
-  logger.error("[MusicGen] Provider failed - not billed", logEvidence);
+  if (!failure.providerLogged) {
+    logger.error("[MusicGen] Provider failed - not billed", logEvidence);
+  }
   if (kind === "providerBalance") {
     // Our account with the vendor is out of funds: ours to fix, never the
     // user's wallet, so the vendor's "add more credits" is not shown.

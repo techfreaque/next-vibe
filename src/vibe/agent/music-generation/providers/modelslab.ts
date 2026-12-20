@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
@@ -108,18 +109,23 @@ export async function generateMusicWithModelsLab(params: {
   });
 
   try {
+    // MusicGen has its own v6 endpoint with no model_id field. The v7
+    // model selector rejects music_gen before creating a job.
+    const standaloneMusicGen = providerModel === "music_gen";
     const request = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal,
     };
     let response = await fetchImpl(
-      "https://modelslab.com/api/v7/voice/music-gen",
+      standaloneMusicGen
+        ? "https://modelslab.com/api/v6/voice/music_gen"
+        : "https://modelslab.com/api/v7/voice/music-gen",
       {
         ...request,
         body: JSON.stringify({
           key,
-          model_id: providerModel,
+          ...(standaloneMusicGen ? {} : { model_id: providerModel }),
           prompt,
           ...lengthField(providerModel, durationSeconds),
           ...(inputMediaUrl ? { init_audio: inputMediaUrl } : {}),
@@ -190,8 +196,8 @@ export async function generateMusicWithModelsLab(params: {
         const evidence = {
           providerModel,
           providerJobId: providerJobId ?? null,
-          fetchUrl: fetchUrl ?? null,
           httpStatus: response.status,
+          providerCode: result?.code ?? null,
           providerResponse,
         };
         if (moderated) {
@@ -211,14 +217,14 @@ export async function generateMusicWithModelsLab(params: {
           result?.code === "insufficient_balance" ||
           classifyMusicProviderFailure(result?.message ?? "") ===
             "providerBalance";
-        const failureKind = moderated
+        const failureKind: MusicProviderFailureKind = moderated
           ? "contentPolicy"
           : outOfFunds
             ? "providerBalance"
             : response.status >= 500
               ? "outage"
               : "unknown";
-        return {
+        const failure = {
           ...fail({
             message: reason
               ? t("post.errors.externalServiceError", { message: reason })
@@ -233,6 +239,8 @@ export async function generateMusicWithModelsLab(params: {
           }),
           failureKind,
         };
+        markMediaFailureLogged(failure);
+        return failure;
       }
 
       logger.debug("[ModelsLab Music] Processing", {
@@ -272,12 +280,14 @@ export async function generateMusicWithModelsLab(params: {
       "[redacted]",
     );
     logger.error("[ModelsLab Music] Request failed", { error: errorMessage });
-    return {
+    const failure = {
       ...fail({
         message: t("post.errors.requestFailed", { message: errorMessage }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
       failureKind: classifyMusicProviderFailure(errorMessage),
     };
+    markMediaFailureLogged(failure);
+    return failure;
   }
 }

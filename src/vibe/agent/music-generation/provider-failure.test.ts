@@ -13,6 +13,29 @@ const evidence = {
 };
 
 describe("musicProviderFailure", () => {
+  it.each(["contentPolicy", "unknown"] as const)(
+    "keeps the result without a second event for the recorded %s attempt",
+    (kind) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      const result = musicProviderFailure(
+        { message: "Vendor reason", errorKey: "x", kind, providerLogged: true },
+        t,
+        logger,
+        evidence,
+        "",
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.message).toContain("Vendor reason");
+      }
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps the provider's reason and logs model + provider (prod 6gnQ3cxLXUafJDwk read only 'Music generation failed')", () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -88,7 +111,9 @@ describe("musicProviderFailure", () => {
       "",
     );
     if (!down.success) {
-      expect(down.message).toContain("Dienstfehler hat die Musikgenerierung unterbrochen");
+      expect(down.message).toContain(
+        "Dienstfehler hat die Musikgenerierung unterbrochen",
+      );
       expect(down.message).toContain("HTTP 503");
     }
   });
@@ -97,7 +122,10 @@ describe("musicProviderFailure", () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
     const result = musicProviderFailure(
-      { message: "Request timed out waiting for music generation", errorKey: "x" },
+      {
+        message: "Request timed out waiting for music generation",
+        errorKey: "x",
+      },
       t,
       logger,
       evidence,
@@ -105,7 +133,8 @@ describe("musicProviderFailure", () => {
     );
     expect(result).toMatchObject({
       success: false,
-      message: "Music generation failed: Request timed out waiting for music generation. You were not charged.",
+      message:
+        "Music generation failed: Request timed out waiting for music generation. You were not charged.",
     });
     expect(error).toHaveBeenCalledWith(
       "[MusicGen] Provider failed - not billed",
