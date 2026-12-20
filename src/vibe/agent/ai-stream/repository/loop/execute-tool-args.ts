@@ -782,6 +782,22 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   const mode = out["callbackMode"];
   const renameTarget = out["toolName"];
   const renameInput = out["input"];
+  // DeepSeek put the default wait control beside the local image prompt.
+  // Keep the explicit mode on the envelope and preserve conflicting modes
+  // and peer input for validation.
+  if (
+    mediaTarget === IMAGE_GEN_ALIAS &&
+    out["instanceId"] === undefined &&
+    (mode === undefined || mode === CallbackMode.WAIT) &&
+    isRecord(renameInput) &&
+    renameInput["callbackMode"] === CallbackMode.WAIT
+  ) {
+    return {
+      ...out,
+      callbackMode: CallbackMode.WAIT,
+      input: without(renameInput, "callbackMode"),
+    };
+  }
   // OpenUncensored GLM Flash put the title and repeated target one level
   // deeper than the description. Retain the supplied title, preview and mode.
   if (

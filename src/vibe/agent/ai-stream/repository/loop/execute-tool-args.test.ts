@@ -498,6 +498,33 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("moves a nested wait to the envelope for local image generation", () => {
+    const request = {
+      toolName: "generate_image",
+      input: { prompt: "A cedar tree", callbackMode: "wait" },
+    };
+    const expected = {
+      toolName: "generate_image",
+      input: { prompt: "A cedar tree" },
+      callbackMode: "wait",
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual(expected);
+    expect(normalizeExecuteToolArgs(expected)).toEqual(expected);
+    expect(
+      normalizeExecuteToolArgs({ ...request, callbackMode: "wait" }),
+    ).toEqual(expected);
+
+    const conflicting = { ...request, callbackMode: "detach" };
+    const remote = { ...request, instanceId: "peer" };
+    const approve = {
+      ...request,
+      input: { ...request.input, callbackMode: "approve" },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    expect(normalizeExecuteToolArgs(approve)).toEqual(approve);
+  });
+
   it("leaves valid and unrecoverable args unchanged", () => {
     const valid = {
       toolName: "rename-thread",
