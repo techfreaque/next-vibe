@@ -619,6 +619,14 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   ) {
     const repeatedInput = targetInput["input"];
     const repeatedFields = Object.keys(targetInput).length;
+    // The model can repeat the same preview on both levels of a local rename.
+    // Accept that envelope only when the two strings agree exactly.
+    const repeatedRenameDescription =
+      targetTool === THREAD_RENAME_ALIAS &&
+      repeatedFields === 3 &&
+      typeof targetInput["description"] === "string" &&
+      isRecord(repeatedInput) &&
+      targetInput["description"] === repeatedInput["description"];
     const nestedRenameEndLoop =
       targetTool === THREAD_RENAME_ALIAS &&
       repeatedFields === 3 &&
@@ -638,7 +646,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     // Keep conflicting dispatch controls for validation.
     const hasRepeatedEnvelope =
       out["instanceId"] === undefined &&
-      (repeatedFields === 2 || nestedRenameEndLoop) &&
+      (repeatedFields === 2 ||
+        nestedRenameEndLoop ||
+        repeatedRenameDescription) &&
       isRecord(repeatedInput);
     out = {
       ...out,

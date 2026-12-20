@@ -649,6 +649,25 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("unwraps a repeated local rename only when the two previews agree", () => {
+    const toolName = "rename-thread";
+    const input = { title: "Weekend plans", description: "Trip ideas" };
+    const repeated = { toolName, input: { toolName, input, description: input.description } };
+    expect(normalizeExecuteToolArgs(repeated)).toEqual({ toolName, input });
+    expect(normalizeExecuteToolArgs({
+      ...repeated,
+      input: { ...repeated.input, description: "Different preview" },
+    })).toEqual({
+      toolName,
+      input: { input, description: "Different preview" },
+    });
+    expect(normalizeExecuteToolArgs({ ...repeated, instanceId: "peer" })).toEqual({
+      toolName,
+      input: { input, description: input.description },
+      instanceId: "peer",
+    });
+  });
+
   it("unwraps a second local cortex-edit input without a repeated toolName", () => {
     const input = {
       path: "/documents/example.md",
