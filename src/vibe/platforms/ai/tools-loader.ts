@@ -774,12 +774,17 @@ const AI_RUN_SKILL_REFERENCE_HINT =
   "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.";
 const AI_RUN_SESSION_NAME_HINT =
   "Use taskTitle for a readable label. Omit name when you do not need a reusable session. Start a session name with a letter or digit and use letters, digits, hyphens and underscores.";
+const AI_RUN_FRESH_SESSION_HINT =
+  "Omit fresh for an unnamed run. An unnamed run already starts a new session. Use fresh only with a reusable session name.";
 const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
     favoriteId: z.string().optional(),
   })
   .refine(hasAiRunModelSource);
+const aiRunFreshWithoutName = z
+  .object({ fresh: z.literal(true), name: z.string().trim().optional() })
+  .refine(({ name }) => !name);
 
 function aiRunModelSourceIssues(input: WidgetData): string[] {
   const result = aiRunModelSourceSchema.safeParse(input);
@@ -1122,6 +1127,9 @@ export async function modelTargetIssues(
     // The AI field schema omits model and is rebuilt from individual fields.
     // Restore this endpoint's cross-field requirement for model arguments.
     issues.push(...aiRunModelSourceIssues(modelInput));
+    if (aiRunFreshWithoutName.safeParse(modelInput).success) {
+      issues.push(AI_RUN_FRESH_SESSION_HINT);
+    }
   }
   return issues;
 }
@@ -1204,7 +1212,7 @@ function buildToolCatalog(
     const credits = e.credits > 0 ? ` | ${e.credits} credits` : "";
     const sourceHint =
       e.preferredName === AI_RUN_ALIAS
-        ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT}`
+        ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT} ${AI_RUN_FRESH_SESSION_HINT}`
         : "";
     lines.push(
       `${e.preferredName}${native}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,

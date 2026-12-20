@@ -666,6 +666,7 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "Use a favorite ID returned by favorites.",
     );
+    expect(result.systemPrompt).toContain("Omit fresh for an unnamed run.");
     expect(result.systemPrompt).toContain(
       "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.",
     );
@@ -682,6 +683,14 @@ describe("model tool arguments", () => {
       expect(invalid.error.message).toContain(
         "Include an existing skill or favoriteId inside input",
       );
+    }
+    const unnamedFresh = await schema.validate?.({
+      toolName: "ai-run",
+      input: { ...input, skill: "fixture", fresh: true },
+    });
+    expect(unnamedFresh).toMatchObject({ success: false });
+    if (unnamedFresh?.success === false) {
+      expect(unnamedFresh.error.message).toContain("Omit fresh for an unnamed run.");
     }
     for (const modelSource of [
       { skill: "fixture" },
