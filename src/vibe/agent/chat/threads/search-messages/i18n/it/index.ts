@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
         "Cerca messaggi in tutti i thread utilizzando la ricerca full-text",
       container: {
         title: "Ricerca di messaggi globali",
-        description: "Cerca messaggi in tutti i tuoi filetti",
+        description: "Cerca messaggi in tutti i tuoi thread",
       },
       query: {
         label: "Ricerca di Query",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
               content: "Titolo del thread",
             },
             role: {
-              content: "Role",
+              content: "Ruolo",
             },
             headline: {
               content: "Contenuto:",

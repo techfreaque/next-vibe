@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     addToCollection: "Aggiungi alla tua collezione:",
     addAllToFavorites: "Aggiungi tutti i modelli",
     quickAdd: "Aggiungi",
-    tweakAndAdd: "Tweak & Add",
+    tweakAndAdd: "Personalizza e aggiungi",
     edit: "Modifica",
     copyAndCustomize: "Fai la mia versione",
     delete: "Elimina",
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
     name: {
       label: "abilità Nome",
       description:
-        "Dare alla vostra abilità un nome memorabile. Questo è il modo in cui voi e gli altri li identificherete.",
+        "Dai alla tua skill un nome facile da ricordare. È così che la riconoscerete tu e gli altri.",
       placeholder: "Inserisci il nome dell'abilità",
       validation: {
         minLength: "Il nome deve essere almeno 2 caratteri",
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
     isPublic: {
       label: "Rendere pubblico",
       description:
-        "Abilitare questo per condividere la vostra abilità con la comunità. Quando disattivato, l'abilità rimane privata e solo visibile a voi.",
+        "Attiva questa opzione per condividere la tua skill con la community. Se disattivata, resta privata e visibile solo a te.",
     },
     chatModel: {
       label: "Modello di chat",
@@ -339,7 +339,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Prompt di sistema",
       description:
-        "Definire il comportamento, la personalità e l'esperienza della vostra abilità. Questa è l'istruzione di base che modella come lo AI risponde. Siate dettagliati su tono, aree di conoscenza e stile di conversazione.",
+        "Definisci comportamento, personalità e competenze della tua skill. È l'istruzione principale che guida le risposte dell'IA. Indica con precisione tono, ambiti di conoscenza e stile di conversazione.",
       placeholder: "Sei un assistente utile che si specializza in...",
       validation: {
         minLength: "Il prompt dei sistemi deve essere di almeno 10 competenze",

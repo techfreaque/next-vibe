@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     response: {
       cutoff: "Taglio",
       namespacesScanned: "Spazi di nome scansionati",
-      storedThreadNamespaces: "Filetti salvati saltati",
+      storedThreadNamespaces: "Thread salvati saltati",
       filesScanned: "File scansionati",
       eligibleFiles: "File da eliminare",
       eligibleBytes: "Byte da eliminare",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       skippedUnowned: "Kept: nessun proprietario",
       skippedAccountLead: "Conservati: file di Studio associati a un account",
       deferred: "Deferito alla prossima corsa",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       rowsDeleted: "Record di Studio eliminati",
       scanComplete: "Scansione completata",
       executionTimeMs: "Tempo di esecuzione (ms)",

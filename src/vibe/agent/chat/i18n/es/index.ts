@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       private: "Privadas",
       shared: "Compartida",
       public: "Público",
-      incognito: "Incognito",
+      incognito: "Chats de incógnito",
       background: "Antecedentes",
       remote: "Remoto",
     },
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       deleted: "Suprimidos",
     },
     viewMode: {
-      linear: "Linear",
+      linear: "Lineal",
       threaded: "Traido",
       flat: "Piso",
       debug: "Depuración",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       authDialog: {
         title: "Desbloquear carpetas privadas y compartidas",
         description:
-          "Regístrese o inicie sesión para acceder a carpetas privadas y compartidas. Tus chats se sincronizarán entre dispositivos.",
+          "Regístrate o inicia sesión para acceder a carpetas privadas y compartidas. Tus chats se sincronizarán entre dispositivos.",
         continueTour: "Viaje continuo",
         signUp: "Regístrate / Acceder",
       },
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
         close: "Cerrar",
         last: "Acabado",
         next: "Siguiente",
-        skip: "Skip",
+        skip: "Omitir",
       },
       welcome: {
         title: "¡Bienvenido a {{appName}}!",
@@ -122,10 +122,10 @@ export const translations: typeof enTranslations = {
         subtitle: "Hagamos un recorrido rápido para empezar.",
       },
       aiCompanion: {
-        title: "Elija su compañero AI",
+        title: "Elige tu compañero de IA",
         description:
-          "Seleccione de los modelos {{modelCount}} AI incluyendo opciones estándar, de código abierto y sin censura.",
-        tip: "Haga clic para abrir el selector de modelo y elegir a su compañero.",
+          "Elige entre {{modelCount}} modelos de IA, con opciones convencionales, de código abierto y sin censura.",
+        tip: "Haz clic para abrir el selector de modelos y elegir tu compañero.",
       },
       rootFolders: {
         title: "Tus carpetas de chat",
@@ -150,39 +150,39 @@ export const translations: typeof enTranslations = {
       },
       privateFolder: {
         name: "Privadas",
-        suffix: "Folder",
+        suffix: "Carpeta",
         description:
           "Tus charlas privadas son sólo visibles para ti. Perfecto para temas sensibles.",
       },
       incognitoFolder: {
         name: "Incognito",
-        suffix: "Folder",
+        suffix: "Carpeta",
         description:
           "Chat sin guardar historia al servidor. Los mensajes se almacenan localmente en su navegador y persisten hasta que los despeje.",
         note: "No se almacenan datos en nuestros servidores durante las sesiones de incognito (los medios generados se almacenan temporalmente por razones técnicas).",
       },
       sharedFolder: {
         name: "Compartida",
-        suffix: "Folder",
+        suffix: "Carpeta",
         description:
           "Colabora con personas específicas compartiendo el acceso a esta carpeta.",
       },
       publicFolder: {
         name: "Público",
-        suffix: "Folder",
+        suffix: "Carpeta",
         description:
-          "Comparte tus conversaciones AI con el mundo. Otros pueden ver y tenedor sus hilos.",
+          "Comparte tus conversaciones de IA con el mundo. Otros pueden ver y bifurcar tus hilos.",
         note: "Todo en público es visible para todos los usuarios y motores de búsqueda.",
       },
       newChatButton: {
         title: "Iniciar un nuevo chat",
         description:
-          "Haga clic aquí para iniciar una conversación fresca en cualquier carpeta.",
+          "Haz clic aquí para iniciar una conversación nueva en cualquier carpeta.",
       },
       sidebarLogin: {
-        title: "Inicie sesión para desbloquear más",
+        title: "Inicia sesión para desbloquear más",
         description:
-          "Crear una cuenta gratuita para acceder a carpetas privadas y compartidas, sincronizar su historia de conversación a través de dispositivos, y dejar que el AI recuerde cosas sobre usted.",
+          "Crea una cuenta gratuita para acceder a carpetas Privadas y Compartidas, sincronizar tu historial entre dispositivos y dejar que la IA recuerde cosas sobre ti.",
         tip: "¡Es libre de registrarse!",
       },
       subscriptionButton: {
@@ -191,14 +191,14 @@ export const translations: typeof enTranslations = {
           "Obtenga créditos {{credits}}/mes con una suscripción para tan solo {{price}}/mes. Cuentas gratuitas obtienen créditos {{freeCredits}}/mes, {{freeCreditsMax}} con el boletín informativo.",
       },
       chatInput: {
-        title: "Escriba su mensaje",
+        title: "Escribe tu mensaje",
         description:
           "Escribe tu mensaje aquí y pulsa Entrar o haz clic en Enviar para chatear con tu compañero de AI.",
         tip: "Use Shift+Enter para una nueva línea. También puede adjuntar archivos e imágenes.",
       },
       voiceInput: {
         title: "Entrada de voz",
-        description: "Utilice su micrófono para hablar con su compañero de AI:",
+        description: "Usa tu micrófono para hablar con tu compañero de IA:",
         options: {
           transcribe: "Transcribe el discurso al texto",
           sendAudio: "Enviar audio directamente al AI",
@@ -215,25 +215,25 @@ export const translations: typeof enTranslations = {
         title: "¡Todo listo!",
         description:
           "¡Has completado la gira! Empieza a charlar con tu compañero de AI ahora.",
-        help: "¿Necesitas ayuda? Haga clic en el icono de marca de preguntas en la barra lateral en cualquier momento.",
+        help: "¿Necesitas ayuda? Haz clic en el icono de interrogación en la barra lateral cuando quieras.",
       },
       authUnlocked: {
         unlocked: "¡Desbloqueado!",
         privateDescription:
-          "Su carpeta privada está disponible ahora. Todas las conversaciones aquí son sólo visibles para ti.",
+          "Tu carpeta privada ya está disponible. Todos los chats aquí son visibles solo para ti.",
         privateNote:
           "Los chats privados sincronizan todos sus dispositivos automáticamente.",
         sharedDescription:
-          "Su carpeta compartida está disponible ahora. Invitar a otros a colaborar en conversaciones AI.",
+          "Tu carpeta compartida ya está disponible. Invita a otros a colaborar en conversaciones de IA.",
         sharedNote:
-          "Usted controla quién tiene acceso a sus carpetas e hilos compartidos.",
+          "Tú controlas quién tiene acceso a tus carpetas e hilos compartidos.",
       },
     },
   },
   selector: {
     loading: "Cargando...",
     best: "Mejor partido",
-    free: "FREE",
+    free: "GRATIS",
     creditsSingle: "1 crédito",
     creditsExact: "{{cost}} créditos",
     modelOnly: "Modelo",
@@ -242,15 +242,15 @@ export const translations: typeof enTranslations = {
     switchSkill: "Cambiar habilidad",
     editSkill: "Editar habilidad",
     delete: "Eliminar",
-    autoSelectedModel: "FILTER-BASED",
-    manualSelectedModel: "MANUALLY SELECTED",
+    autoSelectedModel: "POR FILTROS",
+    manualSelectedModel: "SELECCIÓN MANUAL",
     intelligence: "Inteligencia",
     contentFilter: "Contenido",
     maxPrice: "Precio máximo",
     modelSelection: "Selección de modelo",
     autoModeDescription:
       "El mejor modelo se selecciona en función de sus filtros",
-    manualModeDescription: "Elija un modelo específico manualmente",
+    manualModeDescription: "Elige un modelo concreto manualmente",
     autoMode: "Filtros de base",
     manualMode: "Manual",
     allModelsCount: "Todos los modelos {{count}}",
@@ -323,10 +323,10 @@ export const translations: typeof enTranslations = {
       deleteMessage: "Borrar el mensaje",
     },
     characterSelector: {
-      placeholder: "Seleccione la habilidad",
+      placeholder: "Elige una habilidad",
       addNewLabel: "Crear habilidad personalizada",
       grouping: {
-        bySource: "By Source",
+        bySource: "Por origen",
         byCategory: "Por categoría",
         sourceLabels: {
           builtIn: "Incorporación",
@@ -344,10 +344,10 @@ export const translations: typeof enTranslations = {
         fields: {
           name: {
             label: "Nombre",
-            placeholder: "Ingrese el nombre de habilidad",
+            placeholder: "Escribe el nombre de la habilidad",
           },
           icon: {
-            label: "Icon (emoji)",
+            label: "Icono (emoji)",
             placeholder: "😊",
           },
           description: {
@@ -371,10 +371,10 @@ export const translations: typeof enTranslations = {
         fields: {
           name: {
             label: "Categoría Nombre",
-            placeholder: "Escriba nombre de la categoría",
+            placeholder: "Escribe el nombre de la categoría",
           },
           icon: {
-            label: "Icon (emoji)",
+            label: "Icono (emoji)",
             placeholder: "📁",
           },
         },
@@ -413,25 +413,24 @@ export const translations: typeof enTranslations = {
   },
 
   screenshot: {
-    capturing: "Capturing...",
+    capturing: "Capturando...",
     capture: "Capture Captura de Pantalla",
-    failed: "Failed to capture screenshot",
-    failedWithMessage: "Failed to capture screenshot: {{message}}",
-    tryAgain:
-      "Falló para capturar la captura de pantalla. Por favor, inténtalo de nuevo.",
+    failed: "No se pudo capturar la pantalla",
+    failedWithMessage: "No se pudo capturar la pantalla: {{message}}",
+    tryAgain: "No se pudo capturar la pantalla. Inténtalo de nuevo.",
     noMessages:
-      "No podía encontrar el área de mensajes de chat. Por favor, asegúrese de tener mensajes en el chat.",
+      "No se encontró el área de mensajes. Asegúrate de tener mensajes en el chat.",
     quotaExceeded:
       "La cuota de almacenamiento superó. Captura de pantalla es demasiado grande.",
-    canvasError: "Failed to convert screenshot to image format.",
+    canvasError: "No se pudo convertir la captura a imagen.",
   },
   errors: {
     noResponse:
-      "No se ha recibido respuesta de AI. La solicitud completó pero devolvió contenido vacío. Por favor, inténtalo de nuevo.",
+      "No se recibió respuesta de la IA. La solicitud terminó pero volvió vacía. Inténtalo de nuevo.",
     noStream: "Failed to stream response: No hay lector disponible",
-    saveFailed: "Failed to save edit",
-    branchFailed: "Failed to branch",
-    retryFailed: "Failed to retry",
+    saveFailed: "No se pudo guardar la edición",
+    branchFailed: "No se pudo ramificar",
+    retryFailed: "No se pudo reintentar",
     answerFailed: "No contestado",
     deleteFailed: "Fallado para eliminar",
   },
@@ -440,8 +439,7 @@ export const translations: typeof enTranslations = {
   },
   hooks: {
     stt: {
-      "endpoint-not-available":
-        "No se dispone de un punto final de voz a texto",
+      "endpoint-not-available": "Servicio de voz a texto no disponible",
       "failed-to-start": "Falló para empezar a grabar",
       "permission-denied":
         "Acceso al micrófono bloqueado. Permitir el micrófono en la configuración de su navegador y volver a cargar la página.",
@@ -458,7 +456,7 @@ export const translations: typeof enTranslations = {
       "permission-dismissed":
         "El micrófono está cerrado. Toque el micrófono de nuevo y elija Permitir.",
       "permission-denied-site":
-        "El micrófono bloqueado para este sitio. Haga clic en el icono izquierdo de la barra de direcciones → Micrófono → Permitir, luego probar de nuevo.",
+        "Micrófono bloqueado para este sitio. Haz clic en el icono a la izquierda de la barra de direcciones → Micrófono → Permitir, y vuelve a intentarlo.",
       "permission-denied-windows":
         "El micrófono está bloqueado. Abrir configuración → Privacidad → Micrófono y asegúrese de que su navegador está permitido.",
       "no-microphone":
@@ -467,7 +465,7 @@ export const translations: typeof enTranslations = {
         "Su micrófono está siendo utilizado por otra aplicación. Cierralo y vuelve a intentarlo.",
       "not-supported":
         "Su navegador no admite el acceso al micrófono. Prueba Chrome, Firefox o Safari.",
-      "transcription-failed": "Failed to transcribe audio",
+      "transcription-failed": "No se pudo transcribir el audio",
       "microphone-silent":
         "Tu micrófono solo envía silencio. Comprueba que no esté silenciado y que el sistema permita usarlo a este navegador.",
       "audio-not-captured":
@@ -476,10 +474,10 @@ export const translations: typeof enTranslations = {
         "Grabando demasiado corto. Sostenga el micrófono y hable con claridad, luego inténtelo de nuevo.",
     },
     tts: {
-      "endpoint-not-available": "Punto final de texto a voz no disponible",
-      "failed-to-play": "Failed to play audio",
+      "endpoint-not-available": "Servicio de texto a voz no disponible",
+      "failed-to-play": "No se pudo reproducir el audio",
       "conversion-failed": "La conversión TTS falló",
-      "failed-to-generate": "Failed to generate audio",
+      "failed-to-generate": "No se pudo generar el audio",
     },
   },
   post: {

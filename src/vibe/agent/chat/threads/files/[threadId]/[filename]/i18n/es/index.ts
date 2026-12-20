@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Obtener archivo",
-    titleShort: "Thread File",
+    titleShort: "Archivo del hilo",
     description: "Recuperar un archivo cargado",
     success: {
       title: "Retrieved",
@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para acceder a este archivo",
+        description: "No tienes permiso para acceder a este archivo",
       },
       notFound: {
         title: "El archivo no se encontró",

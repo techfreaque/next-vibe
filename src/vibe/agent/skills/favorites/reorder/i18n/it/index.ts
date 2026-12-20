@@ -6,8 +6,8 @@ export const translations: typeof enTranslations = {
     favorites: "Preferiti",
   },
   post: {
-    title: "Reorder Favorites",
-    titleShort: "Reorder",
+    title: "Riordina preferiti",
+    titleShort: "Riordina",
     description: "Aggiorna l'ordine delle tue configurazioni preferite",
     positions: {
       label: "Posizione",
@@ -15,17 +15,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Ordine non valido",
-        description:
-          "Si prega di controllare le impostazioni dell'ordine e riprovare",
+        description: "Controlla l'ordine impostato e riprova",
       },
       network: {
         title: "Errore di connessione",
-        description:
-          "Incapace di salvare il nuovo ordine. Per favore prova di nuovo.",
+        description: "Impossibile salvare il nuovo ordine. Riprova",
       },
       unauthorized: {
         title: "Accedi per continuare",
-        description: "Si prega di firmare per riordinare i tuoi preferiti",
+        description: "Accedi per riordinare i tuoi preferiti",
       },
       forbidden: {
         title: "Deniego di autorizzazioni",
@@ -38,13 +36,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Qualcosa di strano",
-        description:
-          "Non potevamo salvare il tuo nuovo ordine. Per favore prova di nuovo.",
+        description: "Non siamo riusciti a salvare il nuovo ordine. Riprova",
       },
       unknown: {
         title: "Errore inaspettato",
-        description:
-          "E' successo qualcosa di inaspettato. Per favore prova di nuovo.",
+        description: "Si è verificato un errore imprevisto. Riprova",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -52,7 +48,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Ordine Conflitto",
-        description: "L'ordine è cambiato. Si prega di rinfrescare e riprovare",
+        description: "L'ordine è cambiato. Ricarica la pagina e riprova",
       },
     },
     success: {

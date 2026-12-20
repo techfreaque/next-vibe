@@ -63,10 +63,10 @@ export const translations: typeof enTranslations = {
         content: "Tipo di selezione: {{value}}",
       },
       minIntelligence: {
-        content: "Min Intelligence: {{value}}",
+        content: "Intelligenza minima: {{value}}",
       },
       maxIntelligence: {
-        content: "Max Intelligence: {{value}}",
+        content: "Intelligenza massima: {{value}}",
       },
       minPrice: {
         content: "Prezzo minimo: {{value}}",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflitto",
         description:
-          "Si è verificato un conflitto durante l'elaborazione della vostra richiesta",
+          "Si è verificato un conflitto durante l'elaborazione della tua richiesta",
       },
     },
     success: {
@@ -321,7 +321,7 @@ export const translations: typeof enTranslations = {
       label: "Attivo",
     },
     position: {
-      label: "Position",
+      label: "Posizione",
     },
     color: {
       label: "Colore",
@@ -388,7 +388,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Si prega di controllare il vostro input e riprovare",
+        description: "Controlla i dati inseriti e riprova",
       },
       network: {
         title: "Errore di rete",

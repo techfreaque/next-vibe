@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     addAnother: "Añadir otro",
     addAnotherTooltip: "Añadir otro ejemplo de esta habilidad a tu colección",
     variants: {
-      title: "Elija un modelo",
+      title: "Elige un modelo",
       strength: "Fuerza",
       weakness: "Debilidad",
     },
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     signupPrompt: {
       title: "Personalizar esta habilidad",
       description:
-        "Cree una versión personalizada con sus propios ajustes y preferencias. Inscríbete para empezar.",
+        "Crea una versión personalizada con tus propios ajustes y preferencias. Regístrate para empezar.",
       backButton: "Atrás",
       signupButton: "Crear cuenta",
       loginButton: "Iniciar sesión",
@@ -116,9 +116,9 @@ export const translations: typeof enTranslations = {
         stt: "Discurso al texto",
         tts: "Texto al discurso",
         audioVision: "Visión de audio",
-        imageGen: "Image gen",
-        musicGen: "Music gen",
-        videoGen: "Video gen",
+        imageGen: "Generación de imágenes",
+        musicGen: "Generación de música",
+        videoGen: "Generación de vídeo",
       },
     },
     response: {
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para acceder a este recurso",
+        description: "No tienes permiso para acceder a este recurso",
       },
       notFound: {
         title: "habilidad No se encontró",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
       title: "Compartir esta habilidad y ganar",
       description:
         "Comparte esta habilidad con tu enlace de referencia. Ganar un 10% de comisión recurrente de cada usuario que se registra.",
-      selectCode: "Seleccione el código de referencia:",
+      selectCode: "Elige un código de referido:",
       noCodesYet: "Aún no hay códigos de remisión",
       createCode: "Crear un código",
       codePlaceholder: "Por ejemplo. MYCODE",
@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
       copyLink: "Copiar Enlace",
       close: "Cerrar",
       authRequired:
-        "Cree una cuenta gratuita para obtener su enlace de referencia y empezar a ganar.",
+        "Crea una cuenta gratis para obtener tu enlace de referido y empezar a ganar.",
       signup: "Regístrate gratis",
       login: "¿Ya tienes una cuenta? Iniciar sesión",
     },
@@ -247,8 +247,8 @@ export const translations: typeof enTranslations = {
     name: {
       label: "Nombre",
       description:
-        "Dale a tu habilidad un nombre memorable. Así es como ustedes y otros los identificarán.",
-      placeholder: "Ingrese el nombre de habilidad",
+        "Ponle un nombre memorable a tu habilidad. Así te la reconocerán tú y los demás.",
+      placeholder: "Escribe el nombre de la habilidad",
       validation: {
         minLength: "El nombre debe ser por lo menos 2 caracteres",
         maxLength: "El nombre debe ser inferior a 100 caracteres",
@@ -258,7 +258,7 @@ export const translations: typeof enTranslations = {
       label: "etiquetado",
       description:
         "Un pegadizo de una línea que captura la esencia de su habilidad. Mantenlo corto y descriptivo.",
-      placeholder: "Ingrese un corto tagline",
+      placeholder: "Escribe un eslogan breve",
       validation: {
         minLength: "Tagline debe ser al menos 2 caracteres",
         maxLength: "Tagline debe ser inferior a 500 caracteres",
@@ -282,12 +282,12 @@ export const translations: typeof enTranslations = {
     category: {
       label: "Categoría",
       description:
-        "Elija la categoría que mejor se ajuste a su habilidad. Esto ayuda con la organización y el descubrimiento.",
+        "Elige la categoría que mejor encaje con tu habilidad. Ayuda a organizarla y encontrarla.",
     },
     isPublic: {
       label: "Hacer público",
       description:
-        "Permite esto para compartir su habilidad con la comunidad. Cuando está deshabilitado, la habilidad sigue siendo privada y sólo visible para usted.",
+        "Activa esta opción para compartir tu habilidad con la comunidad. Si está desactivada, seguirá siendo privada y solo visible para ti.",
     },
     chatModel: {
       label: "Modelo de Chat",
@@ -296,7 +296,7 @@ export const translations: typeof enTranslations = {
     voice: {
       label: "Voz",
       description:
-        "Seleccione una voz de texto a voz para las respuestas de audio. Cada habilidad puede tener su propia voz única.",
+        "Elige una voz de texto a voz para las respuestas de audio. Cada habilidad puede tener su propia voz.",
       placeholder: "Indeterminación del sistema",
     },
     sttModel: {
@@ -338,7 +338,7 @@ export const translations: typeof enTranslations = {
       label: "Prompt del sistema",
       description:
         "Define el comportamiento, la personalidad y la experiencia de tu habilidad. Esta es la instrucción básica que forma cómo responde el AI. Sea detallado sobre el tono, las áreas de conocimiento y el estilo de conversación.",
-      placeholder: "Usted es un asistente útil que se especializa en...",
+      placeholder: "Eres un asistente útil especializado en...",
       validation: {
         minLength:
           "El impulso del sistema debe ser por lo menos 10 habilidades",
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
     modelSelection: {
       label: "Selección de modelo",
       description:
-        "Elija cómo seleccionar el modelo AI - elegir un modelo específico o dejar que el sistema elija basado en filtros",
+        "Elige cómo seleccionar el modelo de IA: escoge un modelo concreto o deja que el sistema elija según filtros",
     },
     variants: {
       label: "Variantes",
@@ -404,7 +404,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para actualizar esta habilidad",
+        description: "No tienes permiso para actualizar esta habilidad",
       },
       notFound: {
         title: "habilidad No se encontró",
@@ -460,15 +460,15 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted no está autorizado a eliminar esta habilidad",
+        description: "No tienes autorización para eliminar esta habilidad",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para eliminar esta habilidad",
+        description: "No tienes permiso para eliminar esta habilidad",
       },
       notFound: {
         title: "habilidad No se encontró",

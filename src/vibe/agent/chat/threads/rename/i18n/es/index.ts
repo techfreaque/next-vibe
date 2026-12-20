@@ -6,26 +6,26 @@ export const translations: typeof enTranslations = {
     threads: "Conversaciones",
   },
   patch: {
-    title: "Rename Thread",
-    titleShort: "Rename Thread",
+    title: "Renombrar hilo",
+    titleShort: "Renombrar hilo",
     description: "Actualizar el título y la vista previa de un hilo de chat",
     container: {
-      title: "Rename Thread",
+      title: "Renombrar hilo",
       description: "Establecer un nuevo título o vista previa para el hilo",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo para renombrar",
     },
     threadTitle: {
       label: "Título",
       description: "Nuevo título para el hilo",
-      placeholder: "Ingrese el título del hilo...",
+      placeholder: "Escribe el título del hilo...",
     },
     preview: {
       label: "Vista previa",
       description: "Descripción corta o texto de vista previa para el hilo",
-      placeholder: "Introduzca el texto de vista previa...",
+      placeholder: "Escribe el texto de vista previa...",
     },
     userRequested: {
       label: "Título pedido por el usuario",
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       threadId: {
-        content: "Thread ID",
+        content: "ID del hilo",
       },
       title: {
         content: "Título",
@@ -53,15 +53,15 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Entrada inválida",
         description:
-          "Compruebe que threadId es un UUID válido y al menos un campo se proporciona",
+          "Comprueba que threadId sea un UUID válido y que hayas indicado al menos un campo",
         noActiveThread: "No hay hilo activo en el contexto de flujo",
         folderUnresolved: "No podría resolver la carpeta del hilo",
         titleRequired:
           "Esta conversación todavía no tiene título. Envía un título.",
       },
       unauthorized: {
-        title: "No está firmado",
-        description: "Inicie sesión para renombrar hilos",
+        title: "Sin iniciar sesión",
+        description: "Inicia sesión para renombrar hilos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -112,6 +112,6 @@ export const translations: typeof enTranslations = {
       label: "Guardar",
       loadingText: "Salvando...",
     },
-    dynamicTitle: "Rename Thread: {{title}}",
+    dynamicTitle: "Renombrar hilo: {{title}}",
   },
 };

@@ -87,8 +87,10 @@ export const translations: typeof enTranslations = {
         "{{model}} online: {{credits}} crediti per {{unit}}. Nel browser o dalla chat. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} di {{lab}} ({{type}}). Prezzo reale in crediti a ogni utilizzo, nel browser o dalla chat.",
-      titleUncensored: "{{model}} senza censura online: {{money}}/{{unit}}",
-      titleUncensoredShort: "{{model}} senza censura online | {{appName}}",
+      titleUncensored:
+        "{{model}} senza censura online: {{money}}/{{unit}} | {{appName}}",
+      titleUncensoredShort:
+        "{{model}} senza censura online: {{money}}/{{unit}}",
       titleUncensoredMin: "{{model}} senza censura online",
       titleUncensoredNamed:
         "{{model}} online: {{money}}/{{unit}}, prova gratis",

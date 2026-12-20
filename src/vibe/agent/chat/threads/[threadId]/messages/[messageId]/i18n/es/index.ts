@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       description: "Ver información del mensaje",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo que contiene el mensaje",
     },
     messageId: {
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       description: "ID del mensaje para recuperar",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
           content: "Mensaje ID",
         },
         threadId: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         role: {
           content: "Función",
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver este mensaje",
+        description: "No tienes permiso para ver este mensaje",
       },
       notFound: {
         title: "No encontrado",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
         description: "Se produjo un conflicto",
       },
       threadNotFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo especificado no existe",
       },
       messageNotFound: {
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       },
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo que contiene el mensaje",
     },
     messageId: {
@@ -173,14 +173,14 @@ export const translations: typeof enTranslations = {
       description: "ID del mensaje para actualizar",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
     content: {
       label: "Contenido",
       description: "Contenido de mensaje actualizado",
-      placeholder: "Introduzca el contenido del mensaje...",
+      placeholder: "Escribe el contenido del mensaje...",
     },
     role: {
       label: "Función",
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
           content: "Mensaje ID",
         },
         threadId: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         role: {
           content: "Función",
@@ -221,7 +221,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para actualizar este mensaje",
+        description: "No tienes permiso para actualizar este mensaje",
       },
       notFound: {
         title: "No encontrado",
@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
         description: "Se produjo un conflicto",
       },
       threadNotFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo especificado no existe",
       },
       messageNotFound: {
@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
       loadingText: "Eliminar...",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo que contiene el mensaje",
     },
     messageId: {
@@ -303,7 +303,7 @@ export const translations: typeof enTranslations = {
       description: "ID del mensaje para eliminar",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -324,15 +324,15 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para borrar mensajes",
+        description: "Debes iniciar sesión para eliminar mensajes",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para borrar este mensaje",
+        description: "No tienes permiso para eliminar este mensaje",
       },
       notFound: {
         title: "No encontrado",
@@ -355,7 +355,7 @@ export const translations: typeof enTranslations = {
         description: "No puede eliminar el mensaje con mensajes infantiles",
       },
       threadNotFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo especificado no existe",
       },
       messageNotFound: {

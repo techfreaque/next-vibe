@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       },
       offset: {
         label: "Offset",
-        description: "Numero di filetti da saltare per l'impaginazione",
+        description: "Numero di thread da saltare per la paginazione",
       },
     },
     response: {

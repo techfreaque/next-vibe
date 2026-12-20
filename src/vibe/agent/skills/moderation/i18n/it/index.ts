@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "AI Skills",
+  category: "Skill IA",
   tags: {
     moderation: "Moderazione",
   },
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
     },
     success: {
-      title: "Competenze Caricate",
+      title: "Skill caricate",
       description: "Abilità segnalate recuperate con successo",
     },
     empty: "Nessuna abilità segnalata - la comunità sembra sana!",

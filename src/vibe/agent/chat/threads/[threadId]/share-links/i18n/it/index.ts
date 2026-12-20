@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   // Top-level keys used across methods
   empty: "", // For hidden/internal fields
   linkId: {
-    label: "Link ID",
+    label: "ID link",
   },
   label: {
     label: "Etichetta",
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       shareLink: {
         title: "Link di condivisione",
         id: {
-          content: "Link ID",
+          content: "ID link",
         },
         token: {
           content: "Token di condivisione",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non riuscito a recuperare i link di condivisione",
+        description: "Impossibile recuperare i link di condivisione",
       },
       network: {
         title: "Errore di rete",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: {
-        content: "Link ID",
+        content: "ID link",
       },
       token: {
         content: "Token di condivisione",
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accesso negato",
         description:
-          "Solo i filetti nella cartella condivisa possono essere condivisi tramite link",
+          "Solo i thread nella cartella Condivisa possono essere condivisi tramite link",
       },
       notFound: {
         title: "Non trovato",
@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
       description: "Modificare le impostazioni del link di condivisione",
     },
     linkId: {
-      label: "Link ID",
+      label: "ID link",
       description: "ID del link per aggiornare",
     },
     label: {
@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: {
-        content: "Link ID",
+        content: "ID link",
       },
     },
     errors: {
@@ -306,20 +306,20 @@ export const translations: typeof enTranslations = {
     },
   },
   delete: {
-    title: "Revoke Share Link",
+    title: "Revoca link di condivisione",
     titleShort: "Link di fatturazione",
     description: "Revocare un link di condivisione attivo",
     container: {
-      title: "Revoke Share Link",
+      title: "Revoca link di condivisione",
       description: "Questo disattiva il link in modo permanente",
     },
     linkId: {
-      label: "Link ID",
+      label: "ID link",
       description: "ID del link per revocare",
     },
     response: {
       id: {
-        content: "Link ID",
+        content: "ID link",
       },
     },
     errors: {

@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
           content: "File ID",
         },
         role: {
-          content: "Role",
+          content: "Ruolo",
         },
         content: {
           content: "Contenuti",
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Inserisci il contenuto del messaggio...",
     },
     role: {
-      label: "Role",
+      label: "Ruolo",
       description: "Messaggio (utente, assistente, sistema)",
     },
     response: {
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
           content: "File ID",
         },
         role: {
-          content: "Role",
+          content: "Ruolo",
         },
         content: {
           content: "Contenuti",
@@ -309,7 +309,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       success: { content: "Operazione riuscita" },
-      role: { content: "Role" },
+      role: { content: "Ruolo" },
       content: { content: "Contenuti" },
       parentId: { content: "Messaggio principale ID" },
       authorId: { content: "Autore ID" },

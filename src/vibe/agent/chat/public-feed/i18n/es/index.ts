@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    publicFeed: "Public Feed",
+    publicFeed: "Foro público",
   },
   get: {
-    title: "Community Feed",
-    titleShort: "Community Feed",
+    title: "Foro comunitario",
+    titleShort: "Foro comunitario",
     description: "Hilos públicos compartidos con la comunidad",
     sortMode: {
       label: "Modo tipo",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       items: {
         item: {
           title: "Tema alimentado",
-          id: { content: "Thread ID" },
+          id: { content: "ID del hilo" },
           threadTitle: { content: "Título" },
           preview: { content: "Vista previa" },
           folderId: { content: "Carpeta ID" },
@@ -56,8 +56,8 @@ export const translations: typeof enTranslations = {
           messageCount: { content: "Mensajes" },
           authorCount: { content: "Participantes" },
           userVote: { content: "Tu voto" },
-          upvotes: { content: "Upvotes" },
-          downvotes: { content: "Downvotes" },
+          upvotes: { content: "Votos positivos" },
+          downvotes: { content: "Votos negativos" },
           score: { content: "Puntuación" },
           modelNames: { content: "Modelos usados" },
           startedByAI: { content: "Inicio por AI" },
@@ -109,11 +109,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       networkError: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",

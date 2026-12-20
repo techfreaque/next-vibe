@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accesso negato",
         incognitoNotAllowed:
-          "I filetti incisivi non possono essere accessibili sul server",
+          "I thread in incognito non sono accessibili sul server",
       },
       notFound: {
         title: "Non trovato",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Voto registrato",
-      description: "Il vostro voto è stato registrato con successo",
+      description: "Il tuo voto è stato registrato",
     },
   },
 };

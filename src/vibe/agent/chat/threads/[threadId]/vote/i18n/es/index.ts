@@ -17,23 +17,23 @@ export const translations: typeof enTranslations = {
   },
   post: {
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
     },
     vote: {
       label: "Votación",
       description: "Su voto: sube, sube o retire",
       options: {
         upvote: "Subtítulos",
-        downvote: "Downvote",
+        downvote: "Voto negativo",
         remove: "Eliminar el voto",
       },
     },
     response: {
       upvotes: {
-        content: "Upvotes",
+        content: "Votos positivos",
       },
       downvotes: {
-        content: "Downvotes",
+        content: "Votos negativos",
       },
       userVote: {
         content: "Tu voto",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",

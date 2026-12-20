@@ -10,10 +10,10 @@ export const translations: typeof enTranslations = {
     title: "Contenido notificado",
     titleShort: "Cola de moderación",
     description:
-      "Reported and hidden public-feed posts and shared threads, most urgent first",
+      "Publicaciones del foro público e hilos compartidos reportados u ocultos, los más urgentes primero",
     fields: {
       minReports: {
-        label: "Min Reports",
+        label: "Mín. reportes",
         description: "Informes mínimos abiertos para incluir (por defecto: 1)",
       },
       limit: {
@@ -27,9 +27,9 @@ export const translations: typeof enTranslations = {
     },
     response: {
       threads: {
-        id: { content: "Thread ID" },
+        id: { content: "ID del hilo" },
         title: { content: "Título" },
-        rootFolderId: { content: "Folder" },
+        rootFolderId: { content: "Carpeta" },
         authorId: { content: "Autor ID" },
         authorName: { content: "Autor" },
         authorBanned: { content: "Autores prohibidos" },
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       "Desestimar los informes y restaurar un hilo, eliminarlo o retirarlo y prohibir a su autor",
     fields: {
       id: {
-        label: "Thread ID",
+        label: "ID del hilo",
         description: "ID del hilo a moderado",
       },
       action: {
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       banAuthor: "Eliminar y prohibir el autor",
     },
     response: {
-      patchId: { content: "Thread ID" },
+      patchId: { content: "ID del hilo" },
       patchStatus: { content: "Estado nuevo" },
       patchReportCount: { content: "Cuenta del informe" },
       authorBanned: { content: "Autores prohibidos" },
@@ -152,7 +152,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to moderate the thread",
+        description: "No se pudo moderar el hilo",
       },
       unknown: {
         title: "Error desconocido",

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         description: "Buscar mensajes en este hilo",
       },
       threadId: {
-        label: "Thread ID",
+        label: "ID del hilo",
         description: "El ID del hilo para buscar en",
       },
       query: {
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       },
       sections: {
         pagination: {
-          title: "Pagination",
+          title: "Paginación",
           description: "Ajustes de navegación de página",
         },
       },
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
               content: "Relevancia Score",
             },
             headline: {
-              content: "Snippet",
+              content: "Fragmento",
             },
             createdAt: {
               content: "Creado en",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Incapaz de conectarse al servidor",
+          description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
           title: "Se requiere autenticación",
@@ -80,13 +80,11 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description:
-            "Usted no tiene permiso para buscar mensajes en este hilo",
+          description: "No tienes permiso para buscar mensajes en este hilo",
         },
         notFound: {
-          title: "Thread Not Found",
-          description:
-            "El hilo especificado no existe o usted no tiene acceso a él",
+          title: "Hilo no encontrado",
+          description: "El hilo indicado no existe o no tienes acceso a él",
         },
         serverError: {
           title: "Error del servidor",

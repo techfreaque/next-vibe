@@ -24,14 +24,14 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     not_implemented_on_native:
-      "{{method}} non è implementato sulla piattaforma nativa. Si prega di utilizzare la versione web per questa operazione.",
+      "{{method}} non è implementato sulla piattaforma nativa. Usa la versione web per questa operazione.",
   },
   get: {
     title: "Ottieni file di chat",
     titleShort: "File",
     description: "Recuperare un thread di chat specifico da ID",
     container: {
-      title: "Dettagli del filetto",
+      title: "Dettagli del thread",
       description: "Visualizza le informazioni dettagliate sul thread",
     },
     id: {
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       thread: {
-        title: "Dettagli del filetto",
+        title: "Dettagli del thread",
         description: "Informazioni complete sul thread",
         id: {
           content: "File ID",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
           content: "Archivio",
         },
         tags: {
-          content: "Tags",
+          content: "Tag",
         },
         published: {
           content: "Pubblicato",
@@ -113,11 +113,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Filetto non valido ID fornito",
+        description: "ID del thread non valido",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Devi essere connesso per visualizzare i filetti",
+        description: "Devi accedere per visualizzare i thread",
       },
       forbidden: {
         title: "Accesso negato",
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     },
     threadTitle: {
       label: "Titolo",
-      description: "Titolo del filetto",
+      description: "Titolo del thread",
       placeholder: "Inserire il titolo thread...",
     },
     rootFolderId: {
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
       description: "Archivio questo thread",
     },
     tags: {
-      label: "Tags",
+      label: "Tag",
       description: "Tags per l'organizzazione",
     },
     published: {
@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       thread: {
-        title: "Filetto aggiornato",
+        title: "Thread aggiornato",
         description: "Dettagli del thread dopo l'aggiornamento",
         id: {
           content: "File ID",
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
           content: "Archivio",
         },
         tags: {
-          content: "Tags",
+          content: "Tag",
         },
         published: {
           content: "Pubblicato",
@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Devi essere connesso per aggiornare i filetti",
+        description: "Devi accedere per aggiornare i thread",
       },
       forbidden: {
         title: "Accesso negato",
@@ -304,7 +304,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Filo non trovato",
         description: "Il thread per l'aggiornamento non è stato trovato",
-        detail: "Filetto non trovato: {{threadId}}",
+        detail: "Thread non trovato: {{threadId}}",
       },
       server: {
         title: "Errore del server",
@@ -380,11 +380,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Filetto non valido ID fornito",
+        description: "ID del thread non valido",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Devi essere connesso per eliminare i filetti",
+        description: "Devi accedere per eliminare i thread",
       },
       forbidden: {
         title: "Accesso negato",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Filo non trovato",
         description: "Il filo da eliminare non è stato trovato",
-        detail: "Filetto non trovato: {{threadId}}",
+        detail: "Thread non trovato: {{threadId}}",
       },
       server: {
         title: "Errore del server",

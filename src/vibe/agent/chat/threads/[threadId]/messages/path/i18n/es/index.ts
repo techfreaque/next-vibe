@@ -25,11 +25,11 @@ export const translations: typeof enTranslations = {
       description: "Mensajes en una sucursal de conversación seleccionada",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo para recuperar el camino de",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
             content: "Mensaje ID",
           },
           threadId: {
-            content: "Thread ID",
+            content: "ID del hilo",
           },
           role: {
             content: "Función",
@@ -95,13 +95,13 @@ export const translations: typeof enTranslations = {
             content: "Metadatos",
           },
           upvotes: {
-            content: "Upvotes",
+            content: "Votos positivos",
           },
           downvotes: {
-            content: "Downvotes",
+            content: "Votos negativos",
           },
           searchVector: {
-            content: "Search Vector",
+            content: "Vector de búsqueda",
           },
           createdAt: {
             content: "Creado en",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
         content: "Compactación Boundary ID",
       },
       newerChunkAnchorId: {
-        content: "Newer Chunk Anchor ID",
+        content: "ID de anclaje del bloque más reciente",
       },
     },
     errors: {
@@ -137,12 +137,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description:
-          "Usted debe estar conectado para ver los caminos de conversación",
+        description: "Debes iniciar sesión para ver las rutas de conversación",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -169,7 +168,7 @@ export const translations: typeof enTranslations = {
         description: "Se produjo un conflicto",
       },
       threadNotFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo especificado no existe",
       },
       noRootMessage: {
@@ -178,7 +177,7 @@ export const translations: typeof enTranslations = {
       },
       getFailed: {
         title: "¡Apártate!",
-        description: "Failed to retrieve conversation path",
+        description: "No se pudo obtener la ruta de conversación",
       },
     },
     success: {

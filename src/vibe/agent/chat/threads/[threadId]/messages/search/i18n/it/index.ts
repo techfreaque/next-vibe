@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       },
       sections: {
         pagination: {
-          title: "Pagination",
+          title: "Paginazione",
           description: "Impostazioni di navigazione pagina",
         },
       },
@@ -48,13 +48,13 @@ export const translations: typeof enTranslations = {
               content: "Contenuti",
             },
             role: {
-              content: "Role",
+              content: "Ruolo",
             },
             rank: {
               content: "Rilevamento Score",
             },
             headline: {
-              content: "Snippet",
+              content: "Estratto",
             },
             createdAt: {
               content: "Creato a",

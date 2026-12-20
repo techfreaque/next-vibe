@@ -2,8 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "System Prompt Debug",
-    titleShort: "Debug Prompt",
+    title: "Depuración del prompt del sistema",
+    titleShort: "Depurar prompt",
     description:
       "Muestra el sistema exacto que el AI se pone en un contexto dado. carpeta, habilidad, hilo, mensaje.",
     status: {
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       rootFolderId: {
-        label: "Root Folder",
+        label: "Carpeta raíz",
         description:
           "Contexto de carpeta para simular (privado, público, incógnito, cron, compartido, remoto)",
         placeholder: "private",
@@ -41,15 +41,15 @@ export const translations: typeof enTranslations = {
         placeholder: "¿Qué discutimos la última vez?",
       },
       threadId: {
-        label: "Thread ID",
+        label: "ID del hilo",
         description: "hilo opcional ID para contexto",
-        placeholder: "uuid or leave blank",
+        placeholder: "UUID o dejar en blanco",
       },
       userId: {
         label: "Usuario ID",
         description:
           "Usuario opcional ID para cargar datos de corteza para (defaults to self)",
-        placeholder: "uuid or leave blank",
+        placeholder: "UUID o dejar en blanco",
       },
       skillId: {
         label: "ID de la habilidad",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       subFolderId: {
         label: "Subcarpeta ID",
         description: "Subcarpeta opcional UUID",
-        placeholder: "uuid or leave blank",
+        placeholder: "UUID o dejar en blanco",
       },
       imageGenModelSelection: {
         label: "Imagen Gen Selección",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         placeholder: "dejar en blanco por defecto del usuario",
       },
       musicGenModelSelection: {
-        label: "Music Gen Selection",
+        label: "Modelo de música",
         description:
           "Selección del modelo de género musical de la UI activa favorita (dejar en blanco para utilizar el predeterminado del usuario)",
         placeholder: "dejar en blanco por defecto del usuario",
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       systemPrompt: { text: "Prompt del sistema" },
-      trailingSystemMessage: { text: "Trailing Context" },
+      trailingSystemMessage: { text: "Contexto final" },
       charCount: { text: "Skills" },
       tokenEstimate: { text: "~Tokens" },
       cortexDiagnostics: { text: "Diagnósticos de Embedding Cortex" },
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
         description: "Inicia sesión primero",
       },
       forbidden: {
-        title: "Admin Only",
+        title: "Solo administradores",
         description: "Requiere acceso de administración",
       },
       notFound: {
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
         description: "Usuario o recurso no encontrado",
       },
       threadNotFound: {
-        title: "El pan no se encuentra o no visible para usted",
+        title: "Hilo no encontrado o no visible para ti",
       },
       server: {
         title: "Error del servidor",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyTitle: "Escoge un contexto",
       emptyMessage:
-        "Elija una carpeta, opcionalmente un mensaje, y luego construya el aviso.",
+        "Elige una carpeta, opcionalmente un mensaje, y genera el prompt.",
       chars: "Características",
       tokens: "~Tokens",
       cortexFailed:
@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       noTrailing: "No hay contexto de seguimiento para esta solicitud.",
     },
     success: {
-      title: "Prompt Built",
+      title: "Prompt generado",
       description: "Inmediación del sistema con éxito",
     },
   },

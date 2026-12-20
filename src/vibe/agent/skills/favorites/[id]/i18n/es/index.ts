@@ -63,10 +63,10 @@ export const translations: typeof enTranslations = {
         content: "Tipo de selección: {{value}}",
       },
       minIntelligence: {
-        content: "Min Intelligence: {{value}}",
+        content: "Inteligencia mínima: {{value}}",
       },
       maxIntelligence: {
-        content: "Max Intelligence: {{value}}",
+        content: "Inteligencia máxima: {{value}}",
       },
       minPrice: {
         content: "Precio mínimo: {{value}}",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to load favorite",
+        description: "No se pudo cargar el favorito",
       },
       unknown: {
         title: "Error desconocido",
@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
         'Habilidad ID. Utilice " skillSlug" para la variante predeterminada, " skillSlug__variantId" para una variante específica.',
     },
     customVariantName: {
-      label: "Label",
+      label: "Etiqueta",
       description:
         "Nombre personalizado para esta variante (dejar vacío para usar el predeterminado de habilidades)",
     },
@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Igual que la habilidad",
     },
     voice: {
-      label: "AI Voice",
+      label: "Voz de IA",
       description:
         "Superar la voz TTS para este favorito. null = su configuración de voz global gana (modelo de puente: configuración del usuario toma prioridad). Establece aquí para darle a este favorito una voz diferente.",
       placeholder: "Igual que la habilidad",
@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
       label: "Activa",
     },
     position: {
-      label: "Position",
+      label: "Posición",
     },
     color: {
       label: "Color",
@@ -356,9 +356,9 @@ export const translations: typeof enTranslations = {
       blocked: "bloqueado",
     },
     promptAppend: {
-      label: "Prompt Append",
+      label: "Anexo al prompt",
       description:
-        "Instrucciones adicionales anexadas al sistema de habilidad para esta ranura sólo. Utilice esto para personalizar sin cambiar la habilidad compartida. Agentes AI: popula con el nombre del usuario, preferencia de idioma, nivel técnico, contexto de dominio (por ejemplo, 'Mi nombre es Max. Prefiero TypeScript y bun. Responder en inglés.').",
+        "Instrucciones adicionales añadidas al prompt del sistema de la habilidad solo para esta ranura. Úsalo para personalizar sin modificar la habilidad compartida. Agentes de IA: rellena con el nombre del usuario, idioma preferido, nivel técnico y contexto (p. ej., 'Me llamo Max. Prefiero TypeScript y Bun. Responde en español.').",
       placeholder:
         "Por ejemplo. Me llamo Alex. Prefiero respuestas concisas en inglés.",
     },
@@ -386,11 +386,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+        description: "Comprueba los datos introducidos e inténtalo de nuevo",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -406,7 +406,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to update favorite",
+        description: "No se pudo actualizar el favorito",
       },
       unknown: {
         title: "Error desconocido",
@@ -463,7 +463,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -471,7 +471,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para eliminar este favorito",
+        description: "No tienes permiso para eliminar este favorito",
       },
       notFound: {
         title: "No encontrado",
@@ -479,7 +479,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to delete favorite",
+        description: "No se pudo eliminar el favorito",
       },
       unknown: {
         title: "Error desconocido",

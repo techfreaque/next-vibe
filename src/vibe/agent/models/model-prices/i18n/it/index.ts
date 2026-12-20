@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Agent",
+  category: "Agente",
 
   get: {
     title: "Aggiorna tutti i prezzi del modello",

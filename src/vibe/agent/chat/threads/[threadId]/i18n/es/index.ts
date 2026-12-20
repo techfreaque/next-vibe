@@ -24,23 +24,23 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     not_implemented_on_native:
-      "{{method}} no se implementa en plataforma nativa. Por favor, utilice la versión web para esta operación.",
+      "{{method}} no está implementado en la plataforma nativa. Usa la versión web para esta operación.",
   },
   get: {
     title: "Consigue Chat Thread",
-    titleShort: "Thread",
+    titleShort: "Hilo",
     description: "Recuperar un hilo de chat específico por ID",
     container: {
       title: "Detalles del pan",
       description: "Ver información detallada sobre los hilos",
     },
     id: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "Identificador único para el hilo",
-      placeholder: "Ingrese el hilo ID...",
+      placeholder: "Introduce el ID del hilo...",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
         title: "Detalles del pan",
         description: "Información completa sobre los hilos",
         id: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         userId: {
           content: "Usuario ID",
@@ -79,13 +79,13 @@ export const translations: typeof enTranslations = {
           content: "Prompt del sistema",
         },
         pinned: {
-          content: "Pinned",
+          content: "Fijado",
         },
         archived: {
           content: "Archivado",
         },
         tags: {
-          content: "Tags",
+          content: "Etiquetas",
         },
         published: {
           content: "Publicado",
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
           content: "Estado de la corriente",
         },
         searchVector: {
-          content: "Search Vector",
+          content: "Vector de búsqueda",
         },
         preview: {
           content: "Vista previa",
@@ -117,14 +117,14 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para ver los hilos",
+        description: "Debes iniciar sesión para ver los hilos",
       },
       forbidden: {
         title: "Acceso denegado",
         description: "No tienes permiso para ver este hilo.",
       },
       notFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo solicitado no se pudo encontrar",
       },
       server: {
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -163,9 +163,9 @@ export const translations: typeof enTranslations = {
       description: "Modificar la configuración de los hilos",
     },
     id: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "Unico identificador para el hilo para actualizar",
-      placeholder: "Ingrese el hilo ID...",
+      placeholder: "Introduce el ID del hilo...",
     },
     sections: {
       updates: {
@@ -176,15 +176,15 @@ export const translations: typeof enTranslations = {
     threadTitle: {
       label: "Título",
       description: "Título del pan",
-      placeholder: "Ingrese el título del hilo...",
+      placeholder: "Escribe el título del hilo...",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
     folderId: {
-      label: "Folder",
+      label: "Carpeta",
       description: "Carpeta para colocar el hilo en",
     },
     status: {
@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
       description: "Sistema personalizado de impulso para este hilo",
     },
     pinned: {
-      label: "Pinned",
+      label: "Fijado",
       description: "Pin este hilo en la parte superior",
     },
     titleSetByUser: {
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
       description: "Archivar este hilo",
     },
     tags: {
-      label: "Tags",
+      label: "Etiquetas",
       description: "Etiquetas para la organización",
     },
     published: {
@@ -228,9 +228,9 @@ export const translations: typeof enTranslations = {
     response: {
       thread: {
         title: "Thread actualizado",
-        description: "Thread details after update",
+        description: "Detalles del hilo tras la actualización",
         id: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         userId: {
           content: "Usuario ID",
@@ -260,19 +260,19 @@ export const translations: typeof enTranslations = {
           content: "Prompt del sistema",
         },
         pinned: {
-          content: "Pinned",
+          content: "Fijado",
         },
         archived: {
           content: "Archivado",
         },
         tags: {
-          content: "Tags",
+          content: "Etiquetas",
         },
         published: {
           content: "Publicado",
         },
         searchVector: {
-          content: "Search Vector",
+          content: "Vector de búsqueda",
         },
         preview: {
           content: "Vista previa",
@@ -295,14 +295,14 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para actualizar los hilos",
+        description: "Debes iniciar sesión para actualizar los hilos",
       },
       forbidden: {
         title: "Acceso denegado",
         description: "No tienes permiso para actualizar este hilo",
       },
       notFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo para actualizar no se pudo encontrar",
         detail: "Pan no encontrado: {{threadId}}",
       },
@@ -313,7 +313,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -344,13 +344,13 @@ export const translations: typeof enTranslations = {
       description: "Retirar permanentemente el hilo",
     },
     id: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "Identificador único para el hilo para eliminar",
-      placeholder: "Ingrese el hilo ID...",
+      placeholder: "Introduce el ID del hilo...",
       helpText: "WARNING : Esta acción no puede ser deshecha",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -362,7 +362,7 @@ export const translations: typeof enTranslations = {
         content: "Título",
       },
       folderId: {
-        content: "Folder",
+        content: "Carpeta",
       },
       status: {
         content: "Situación",
@@ -384,14 +384,14 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para eliminar los hilos",
+        description: "Debes iniciar sesión para eliminar los hilos",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para borrar este hilo",
+        description: "No tienes permiso para eliminar este hilo",
       },
       notFound: {
-        title: "Thread Not Found",
+        title: "Hilo no encontrado",
         description: "El hilo para borrar no se pudo encontrar",
         detail: "Pan no encontrado: {{threadId}}",
       },
@@ -402,7 +402,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",

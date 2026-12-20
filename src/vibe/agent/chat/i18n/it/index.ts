@@ -25,8 +25,8 @@ export const translations: typeof enTranslations = {
       private: "Privato",
       shared: "Condividi",
       public: "Pubblico",
-      incognito: "Incognito",
-      background: "Sfondo",
+      incognito: "Chat in incognito",
+      background: "Thread in background",
       remote: "Telecomando",
     },
     foldersShort: {
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
         title: "Sblocca cartelle private e condivise",
         description:
           "Registrati o accedi per accedere a cartelle private e condivise. Le tue chat si sincronizzano tra i dispositivi.",
-        continueTour: "Continua a leggere",
+        continueTour: "Continua il tour",
         signUp: "Iscriviti / Accedi",
       },
       buttons: {
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
         title: "Scegli il tuo Companion AI",
         description:
           "Selezionare dai modelli {{modelCount}} AI, comprese le opzioni tradizionali, open source e non censurate.",
-        tip: "Fare clic per aprire il selettore modello e scegliere il tuo compagno.",
+        tip: "Clicca per aprire il selettore dei modelli e scegliere il tuo compagno.",
       },
       rootFolders: {
         title: "Le tue cartelle di chat",
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
         name: "Incognito",
         suffix: "Cartella",
         description:
-          "Chatta senza salvare la cronologia al server. I messaggi vengono memorizzati localmente nel vostro browser e persistono fino a quando non li si cancella.",
+          "Chatta senza salvare la cronologia sul server. I messaggi restano salvati localmente nel tuo browser finché non li cancelli.",
         note: "Nessun dato viene memorizzato sui nostri server durante le sessioni incognito (i supporti generati vengono memorizzati temporaneamente per motivi tecnici).",
       },
       sharedFolder: {
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
       chatInput: {
         title: "Digitare il messaggio",
         description:
-          "Digitare il messaggio qui e premere Invio o fare clic Invia a chattare con il tuo compagno AI.",
+          "Scrivi qui il tuo messaggio e premi Invio o clicca Invia per chattare con il tuo compagno IA.",
         tip: "Usa Shift+Enter per una nuova linea. È inoltre possibile allegare file e immagini.",
       },
       voiceInput: {
@@ -215,7 +215,7 @@ export const translations: typeof enTranslations = {
         title: "Sei tutto pronto!",
         description:
           "Hai completato il tour! Inizia a chattare con il tuo compagno AI ora.",
-        help: "Ti serve aiuto? Fare clic sull'icona del punto interrogativo nella barra laterale in qualsiasi momento.",
+        help: "Ti serve aiuto? Clicca sull'icona del punto interrogativo nella barra laterale quando vuoi.",
       },
       authUnlocked: {
         unlocked: "Sbloccato!",
@@ -226,14 +226,14 @@ export const translations: typeof enTranslations = {
         sharedDescription:
           "La cartella condivisa è ora disponibile. Invita gli altri a collaborare alle conversazioni AI.",
         sharedNote:
-          "Si controlla chi ha accesso alle cartelle e filetti condivisi.",
+          "Decidi tu chi ha accesso alle tue cartelle e ai tuoi thread condivisi.",
       },
     },
   },
   selector: {
     loading: "Caricamento...",
     best: "La migliore corrispondenza",
-    free: "FREE",
+    free: "GRATIS",
     creditsSingle: "1 credito",
     creditsExact: "{{cost}} crediti",
     modelOnly: "Solo modello",
@@ -242,8 +242,8 @@ export const translations: typeof enTranslations = {
     switchSkill: "Cambia skill",
     editSkill: "Modifica skill",
     delete: "Elimina",
-    autoSelectedModel: "FILTER-BASED",
-    manualSelectedModel: "MANUALLY SELECTED",
+    autoSelectedModel: "IN BASE AI FILTRI",
+    manualSelectedModel: "SCELTA MANUALE",
     intelligence: "Intelligenza",
     contentFilter: "Contenuti",
     maxPrice: "Prezzo massimo",
@@ -298,7 +298,7 @@ export const translations: typeof enTranslations = {
     lightMode: "Modalità di luce",
     darkMode: "Modalità oscura",
     searchPlaceholder: "Cerca...",
-    searchThreadsPlaceholder: "Ricerca di filetti...",
+    searchThreadsPlaceholder: "Cerca thread...",
     searchResults: "Risultati della ricerca",
     noChatsFound: "Nessuna chat trovata",
     noThreadsFound: "Nessun thread trovato",
@@ -414,11 +414,11 @@ export const translations: typeof enTranslations = {
   screenshot: {
     capturing: "Catturare...",
     capture: "Immagine di schermo di cattura",
-    failed: "Non riuscito a catturare screenshot",
-    failedWithMessage: "Non riuscito a catturare screenshot: {{message}}",
-    tryAgain: "Non ha catturato lo screenshot. Per favore, riprovate.",
+    failed: "Impossibile acquisire lo screenshot",
+    failedWithMessage: "Impossibile acquisire lo screenshot: {{message}}",
+    tryAgain: "Impossibile acquisire lo screenshot. Riprova.",
     noMessages:
-      "Non sono riuscito a trovare l'area messaggi di chat. Si prega di assicurarsi di avere messaggi nella chat.",
+      "Area messaggi non trovata. Assicurati di avere messaggi nella chat.",
     quotaExceeded:
       "La quota di stoccaggio è superata. L'immagine è troppo grande.",
     canvasError:
@@ -426,7 +426,7 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     noResponse:
-      "Nessuna risposta ricevuta da AI. La richiesta è stata completata ma restituita a contenuto vuoto. Per favore, riprovate.",
+      "Nessuna risposta ricevuta dall'IA. La richiesta è terminata con contenuto vuoto. Riprova.",
     noStream: "Risposte in streaming: Nessun lettore disponibile",
     saveFailed: "Non è riuscito a salvare la modifica",
     branchFailed: "Non ha fatto il ramo",
@@ -439,7 +439,7 @@ export const translations: typeof enTranslations = {
   },
   hooks: {
     stt: {
-      "endpoint-not-available": "Punto finale vocale-testo non disponibile",
+      "endpoint-not-available": "Servizio voce-testo non disponibile",
       "failed-to-start": "Non è possibile avviare la registrazione",
       "permission-denied":
         "L'accesso al microfono bloccato. Consentire microfono nelle impostazioni del browser e ricaricare la pagina.",
@@ -456,7 +456,7 @@ export const translations: typeof enTranslations = {
       "permission-dismissed":
         "Pronti per microfono chiuso. Toccare nuovamente il microfono e scegliere Consentire.",
       "permission-denied-site":
-        "Microfono bloccato per questo sito. Fare clic sull'icona a sinistra della barra degli indirizzi → Microfono → Consentire, quindi riprovare.",
+        "Microfono bloccato per questo sito. Clicca sull'icona a sinistra della barra degli indirizzi → Microfono → Consenti, poi riprova.",
       "permission-denied-windows":
         "Microfono bloccato. Impostazioni aperte → Privacy → Microfono e assicurarsi che il browser è consentito.",
       "no-microphone":

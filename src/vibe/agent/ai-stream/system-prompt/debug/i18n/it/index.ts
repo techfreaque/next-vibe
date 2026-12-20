@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     title: "Debug Prompt di sistema",
-    titleShort: "Debug Prompt",
+    titleShort: "Debug prompt",
     description:
       "Mostra il prompt del sistema esatto che AI ottiene in un determinato contesto. cartella, abilità, thread, messaggio.",
     status: {
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       validation: {
-        title: "Bad Input",
+        title: "Input non valido",
         description: "Controlla i tuoi params",
       },
       network: {
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
         description: "Utente o risorsa non trovata",
       },
       threadNotFound: {
-        title: "Filetto non trovato o non visibile a voi",
+        title: "Thread non trovato o non visibile per te",
       },
       server: {
         title: "Errore del server",

@@ -2,15 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    forum: "Forum",
+    forum: "Foro",
   },
   post: {
-    title: "Post to Forum",
-    titleShort: "Forum Post",
+    title: "Publicar en el foro",
+    titleShort: "Publicar en foro",
     description:
       "Publicar un borrador AI escrito en el foro público, palabra por palabra. Pase el lastAiMessageId de un ai-run como draftMessageId (o su threadId como draftThreadId). Respuesta: threadId (parentId opcional, predeterminado al post más reciente). Nuevo hilo: título + categoría. El post está etiquetado AI y muestra el modelo que lo escribió. Rechaza auto-replies, una segunda respuesta AI al mismo puesto humano, reposts de un borrador, títulos duplicados, y más de 6 puestos por hora.",
     form: {
-      title: "Forum Post",
+      title: "Publicación en el foro",
       description: "Publicar un borrador generado sin cambios",
     },
     draftMessageId: {
@@ -19,12 +19,12 @@ export const translations: typeof enTranslations = {
         "El mensaje AI que contiene el proyecto (lastAiMessageId de ai-run). Su texto, modelo y habilidad se publican sin cambios.",
     },
     draftThreadId: {
-      label: "Draft Thread ID",
+      label: "ID del hilo borrador",
       description:
-        "Alternativa a draftMessageId : el threadId devuelto por ai-run. Su mensaje AI más reciente es publicado.",
+        "Alternativa a draftMessageId: el threadId devuelto por ai-run. Se publica su último mensaje de IA.",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description:
         "Hilos públicos para responder. Deja vacío para empezar un nuevo hilo.",
     },
@@ -49,21 +49,21 @@ export const translations: typeof enTranslations = {
     },
     button: {
       submit: "Puesto",
-      loading: "Posting...",
+      loading: "Publicando...",
       openThread: "Hilos abiertos",
     },
     response: {
-      threadId: "Thread ID",
+      threadId: "ID del hilo",
       messageId: "Mensaje ID",
       isNewThread: "Nueva conversación",
-      threadUrl: "Thread URL",
+      threadUrl: "URL del hilo",
       postedModel: "Publicado como modelo",
-      postedSkill: "Posted As Persona",
-      postsLeftThisHour: "Posts Left This Hour",
+      postedSkill: "Publicado como persona",
+      postsLeftThisHour: "Publicaciones restantes esta hora",
     },
     guard: {
       draftNotFound:
-        "Borrador {{draftMessageId}} no encontrado, o no es un mensaje AI en uno de sus hilos. Pase el lastAiMessageId devuelto por ai-run.",
+        "No se encontró el borrador {{draftMessageId}}, o no es un mensaje de IA en uno de tus hilos. Pasa el lastAiMessageId devuelto por ai-run.",
       notUncensored:
         "El borrador fue escrito por {{model}}, no un modelo sin censura. Nada publicado. Redraft con una variante de habilidad sin censura.",
       draftMissing:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Inicie sesión en el correo",
+        description: "Inicia sesión para publicar",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",

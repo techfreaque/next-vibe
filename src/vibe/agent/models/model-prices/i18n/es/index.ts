@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Agent",
+  category: "Agente",
 
   get: {
     title: "Actualizar todos los precios del modelo",
@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     errors: {
       server: {
         title: "Error del servidor",
-        description: "Failed to update model prices",
+        description: "No se pudieron actualizar los precios de los modelos",
       },
       network: {
         title: "Error de red",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted no está autorizado para realizar esta acción",
+        description: "No tienes autorización para realizar esta acción",
       },
       forbidden: {
         title: "Acceso denegado",

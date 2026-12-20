@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Agent",
+  category: "Agente",
   tags: {
     models: "Modelli",
   },
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
   },
 
   response: {
-    scan: "Scan",
+    scan: "Scansione",
     report: "Relazione",
     history: "Scansioni precedenti",
     skipped: "Asciutto (scava di retroscena)",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       description: "Controlla le opzioni di scansione.",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description:
         "Accedi come amministratore per visualizzare le scansioni del catalogo.",
     },

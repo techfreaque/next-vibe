@@ -29,12 +29,12 @@ export const translations: typeof enTranslations = {
       query: {
         label: "Búsqueda",
         description:
-          "Ingrese los términos de búsqueda. Soporta frases en comillas, operadores AND / OR",
+          "Introduce términos de búsqueda. Admite frases entre comillas y operadores AND/OR",
         placeholder: "Búsqueda de hilos...",
       },
       sections: {
         pagination: {
-          title: "Pagination",
+          title: "Paginación",
           description: "Pagina de resultados de control",
         },
       },
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
           description: "Panes que coinciden con su búsqueda",
           thread: {
             id: {
-              label: "Thread ID",
+              label: "ID del hilo",
             },
             title: {
               label: "Título",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
                 "Las puntuaciones más altas indican mejores coincidencias",
             },
             headline: {
-              label: "Snippet",
+              label: "Fragmento",
               description:
                 "Extracto destacado que muestra términos coincidentes",
             },
@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Incapaz de conectarse al servidor",
+          description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
           title: "Se requiere autenticación",
-          description: "Usted debe estar conectado para buscar hilos",
+          description: "Debes iniciar sesión para buscar hilos",
         },
         forbidden: {
           title: "Acceso denegado",

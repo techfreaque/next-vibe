@@ -49,11 +49,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted no puede informar de este contenido",
+        description: "No puedes reportar este contenido",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no puede informar de su propio contenido",
+        description: "No puedes reportar tu propio contenido",
       },
       notFound: {
         title: "No encontrado",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       description: "Gracias. Revisamos todos los informes.",
     },
     response: {
-      reported: { content: "Reported" },
+      reported: { content: "Reportado" },
       reportCount: { content: "Cuenta del informe" },
       hidden: { content: "Oculto" },
     },

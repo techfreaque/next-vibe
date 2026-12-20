@@ -15,20 +15,19 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Solicitud inválida",
-        description:
-          "Por favor, compruebe lo que está eliminando e intente de nuevo.",
+        description: "Comprueba qué estás eliminando e inténtalo de nuevo",
       },
       network: {
         title: "Error de conexión",
         description:
-          "Incapaz de quitar los favoritos. Por favor, inténtelo de nuevo.",
+          "No se pudieron eliminar los favoritos. Inténtalo de nuevo",
       },
       unauthorized: {
         title: "Inicia sesión para continuar",
-        description: "Por favor, regístrese para eliminar sus favoritos",
+        description: "Inicia sesión para eliminar tus favoritos",
       },
       forbidden: {
-        title: "Permission Denied",
+        title: "Permiso denegado",
         description: "No tienes permiso para quitar estos favoritos",
       },
       notFound: {
@@ -37,12 +36,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Algo que estaba mal.",
-        description:
-          "No podíamos quitar tus favoritos. Por favor, inténtelo de nuevo.",
+        description: "No pudimos eliminar tus favoritos. Inténtalo de nuevo",
       },
       unknown: {
         title: "Error inesperado",
-        description: "Algo inesperado sucedió. Por favor, inténtelo de nuevo.",
+        description: "Ocurrió un error inesperado. Inténtalo de nuevo",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -51,7 +49,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflicto de eliminación",
         description:
-          "Estos favoritos cambiaron. Por favor, refresca y prueba de nuevo",
+          "Estos favoritos cambiaron. Recarga la página e inténtalo de nuevo",
       },
     },
     widget: {

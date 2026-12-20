@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Si prega di fornire un motivo",
+        description: "Indica un motivo",
       },
       network: {
         title: "Errore di rete",

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
     selectEndpointHint:
       "Selezionare un endpoint per configurare i suoi parametri.",
-    resolvingEndpoint: "Risolvere il punto finale...",
+    resolvingEndpoint: "Risoluzione dell'endpoint...",
     preCallsDescription:
       "Le chiamate degli strumenti eseguite prima del prompt. Risultati iniettati come contesto.",
     addPreCall: "Aggiungi Pre-Call",

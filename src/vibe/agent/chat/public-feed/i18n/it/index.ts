@@ -19,11 +19,11 @@ export const translations: typeof enTranslations = {
     },
     limit: {
       label: "Limite",
-      description: "Numero di filetti per pagina",
+      description: "Numero di thread per pagina",
     },
     search: {
       label: "Cerca",
-      description: "Ricerca di filetti per titolo",
+      description: "Cerca thread per titolo",
     },
     needsReply: {
       label: "Necessità di risposta",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       title: "Risposta del mangime",
-      description: "Elenco dei filetti pubblici arricchiti",
+      description: "Elenco dei thread pubblici arricchiti",
       items: {
         item: {
           title: "Voce principale",

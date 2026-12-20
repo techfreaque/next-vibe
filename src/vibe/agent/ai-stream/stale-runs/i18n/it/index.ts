@@ -6,12 +6,12 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Reapertore di corsa Stale",
-    titleShort: "Stale Runs",
+    titleShort: "Esecuzioni bloccate",
     description:
       "Frees chat thread bloccato in 'streaming' dopo il processo di scrittura la risposta è morta. Mantiene la risposta parziale, segna l'interruzione e avvia qualsiasi messaggio in coda. Le corse dal vivo su qualsiasi nodo non sono mai toccate.",
     container: {
       title: "Reapertore di corsa Stale",
-      description: "Anteprima o filetti bloccati gratuiti",
+      description: "Anteprima o sblocco dei thread bloccati",
     },
     fields: {
       localThresholdMinutes: {
@@ -30,14 +30,14 @@ export const translations: typeof enTranslations = {
       },
       dryRun: {
         label: "Simulazione",
-        description: "Elencare i filetti bloccati, non cambiare nulla",
+        description: "Elenca i thread bloccati senza modificare nulla",
       },
     },
     response: {
-      candidates: "Trovati i filetti stuck",
-      reaped: "Filetti liberati",
+      candidates: "Thread bloccati trovati",
+      reaped: "Thread liberati",
       lost: "Asciutto: tornato in vita",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       queuedStarted: "I messaggi queued sono iniziati",
       threadIds: "ID filettati",
       executionTimeMs: "Tempo di esecuzione (ms)",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "Il server ha ricominciato mentre questa risposta era scritta. La risposta parziale viene salvata. Cercate di continuare.",
+      "Il server si è riavviato mentre scrivevo questa risposta. La risposta parziale è stata salvata. Riprova per continuare.",
   },
   errors: {
     failed: "Stale run spazzata fallita: {{error}}",

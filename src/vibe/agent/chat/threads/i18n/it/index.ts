@@ -19,10 +19,10 @@ export const translations: typeof enTranslations = {
     title: "Conversazioni",
     titleShort: "Conversazioni",
     description:
-      "Recuperare un elenco impaginato di filetti di chat con opzioni di filtraggio",
+      "Recupera un elenco paginato di thread di chat con opzioni di filtro",
     container: {
       title: "Elenco dei file",
-      description: "Sfoglia e filtra i filetti di chat",
+      description: "Sfoglia e filtra i thread di chat",
     },
     sections: {
       pagination: {
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     },
     limit: {
       label: "Limite",
-      description: "Numero di filetti per pagina",
+      description: "Numero di thread per pagina",
     },
     rootFolderId: {
       label: "Cartella di radice",
@@ -57,24 +57,24 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cerca",
-      description: "Ricerca di filetti per titolo o contenuto",
-      placeholder: "Ricerca di filetti...",
+      description: "Cerca thread per titolo o contenuto",
+      placeholder: "Cerca thread...",
     },
     isPinned: {
       label: "Solo perno",
-      description: "Filtro per mostrare solo filetti pinned",
+      description: "Filtra per mostrare solo i thread fissati",
     },
     dateFrom: {
       label: "Data da",
-      description: "Filtro filetti creati dopo questa data",
+      description: "Filtra i thread creati dopo questa data",
     },
     dateTo: {
       label: "Data di",
-      description: "Filtro filetti creati prima di questa data",
+      description: "Filtra i thread creati prima di questa data",
     },
     response: {
       title: "Risposta dell'elenco dei file",
-      description: "Elenco dei filetti",
+      description: "Elenco paginato dei thread",
       threads: {
         thread: {
           title: "File",
@@ -148,11 +148,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Devi essere connesso per visualizzare i filetti",
+        description: "Devi accedere per visualizzare i thread",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Non hai il permesso di visualizzare i filetti",
+        description: "Non hai il permesso di visualizzare i thread",
       },
       notFound: {
         title: "Non trovato",
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operazione riuscita",
-      description: "Filetti recuperati con successo",
+      description: "Thread recuperati",
     },
   },
   post: {
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     sections: {
       thread: {
-        title: "Dettagli del filetto",
+        title: "Dettagli del thread",
         description: "Informazioni di base sul thread",
       },
     },
@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     },
     threadTitle: {
       label: "Titolo",
-      description: "Titolo del filetto",
+      description: "Titolo del thread",
       placeholder: "Inserire il titolo thread...",
       default: "Nuova chat",
     },
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Inserire il prompt del sistema...",
     },
     response: {
-      title: "Filetto creato",
+      title: "Thread creato",
       description: "Nuovi dettagli filettati creati",
       thread: {
         title: "File",
@@ -280,13 +280,13 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Devi essere connesso per creare filetti",
+        description: "Devi accedere per creare thread",
       },
       forbidden: {
         title: "Accesso negato",
         description: "Non hai il permesso di creare fili",
         incognitoNotAllowed:
-          "I filetti incisivi non possono essere creati sul server",
+          "I thread in incognito non possono essere creati sul server",
         cannotCreateHere:
           "Non è possibile creare un thread in questa posizione",
       },

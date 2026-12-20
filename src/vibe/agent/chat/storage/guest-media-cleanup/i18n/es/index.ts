@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      cutoff: "Cutoff",
+      cutoff: "Límite",
       namespacesScanned: "Espacios de nombre escaneados",
       storedThreadNamespaces: "Hilos guardados saltados",
       filesScanned: "Archivos escaneados",
@@ -36,11 +36,11 @@ export const translations: typeof enTranslations = {
       bytesDeleted: "Bytes eliminados",
       skippedTooNew: "Kept: retención interna",
       skippedUserOwned: "Kept: Account-owned",
-      skippedUnowned: "Kept: no owner",
+      skippedUnowned: "Conservados: sin propietario",
       skippedAccountLead:
         "Conservados: archivos de Studio vinculados a una cuenta",
       deferred: "Diferido a la próxima carrera",
-      failed: "Failed",
+      failed: "Fallidos",
       rowsDeleted: "Registros de Studio eliminados",
       scanComplete: "Análisis completo",
       executionTimeMs: "Hora de ejecución (ms)",

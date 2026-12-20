@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to retrieve models",
+        description: "No se pudieron obtener los modelos",
       },
       unknown: {
         title: "Error desconocido",

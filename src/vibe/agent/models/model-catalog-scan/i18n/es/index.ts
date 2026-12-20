@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Agent",
+  category: "Agente",
   tags: {
     models: "Modelos",
   },
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
           "Omita al guardia de 5 días. Sin ella, un escaneo menor de 5 días es devuelto como es.",
       },
       sendEmail: {
-        label: "Envíe el informe",
+        label: "Enviar informe por correo",
         description: "Enviar el informe a hi@ y thea@unbottled.ai.",
       },
     },
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
   },
 
   response: {
-    scan: "Scan",
+    scan: "Escaneo",
     report: "Informe",
     history: "Escaneos anteriores",
     skipped: "Salteado (escaneo de recreo)",
@@ -117,12 +117,12 @@ export const translations: typeof enTranslations = {
       description: "Revisa las opciones de exploración.",
     },
     unauthorized: {
-      title: "No está firmado",
+      title: "Sin iniciar sesión",
       description:
-        "Inicie sesión como administrador para ver los escaneos del catálogo.",
+        "Inicia sesión como administrador para ver los escaneos del catálogo.",
     },
     forbidden: {
-      title: "Admins only",
+      title: "Solo administradores",
       description:
         "Sólo los administradores pueden ver o ejecutar escaneos de catálogo.",
     },

@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       description: "Ver y gestionar permisos de acceso a los hilos",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "El identificador único del hilo",
     },
     response: {
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para ver permisos de rosca",
+        description: "Debes iniciar sesión para ver los permisos del hilo",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operación completada",
-      description: "Thread permissions retrieved successfully",
+      description: "Permisos del hilo obtenidos",
     },
   },
   patch: {
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       description: "Modificar los permisos de acceso a roscas",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "El identificador único del hilo para actualizar",
     },
     rolesView: {
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
         description: "Funciones con pleno acceso administrativo",
       },
       message: {
-        content: "Thread permissions updated successfully",
+        content: "Permisos del hilo actualizados",
       },
       moderatorIds: {
         title: "Moderadores actuales",
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Acceso denegado",
         description:
-          "Usted no tiene permiso para actualizar los permisos de este hilo",
+          "No tienes permiso para actualizar los permisos de este hilo",
       },
       notFound: {
         title: "No encontrado",
@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operación completada",
-      description: "Thread permissions updated successfully",
+      description: "Permisos del hilo actualizados",
     },
   },
 };

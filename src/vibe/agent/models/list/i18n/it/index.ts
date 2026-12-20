@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
         inputs: "Ingressi",
         outputs: "Uscite",
         supportedDurations: "Durata (s)",
-        supportedAspectRatios: "Aspect Ratios",
+        supportedAspectRatios: "Proporzioni",
         supportedResolutions: "Risoluzioni",
         supportedFrameImages: "Tipi di immagine della cornice",
         generateAudio: "Genera Audio",
@@ -114,8 +114,7 @@ export const translations: typeof enTranslations = {
     errors: {
       server: {
         title: "Errore del server",
-        description:
-          "Non ha recuperato l'elenco dei modelli. Per favore, riprovate.",
+        description: "Impossibile recuperare l'elenco dei modelli. Riprova.",
       },
       network: {
         title: "Errore di rete",

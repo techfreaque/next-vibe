@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       matchedCount: "Coincidido",
       currentPage: "Página",
       totalPages: "Páginas",
-      hint: "Hint",
+      hint: "Pista",
       model: {
         id: "Modelo ID",
         name: "Nombre",
@@ -88,10 +88,10 @@ export const translations: typeof enTranslations = {
         priceUnit: "Base del precio",
         supportsTools: "Herramientas",
         utilities: "Capacidades",
-        inputs: "Inputs",
+        inputs: "Entradas",
         outputs: "Productos",
         supportedDurations: "Duración s)",
-        supportedAspectRatios: "Aspect Ratios",
+        supportedAspectRatios: "Relaciones de aspecto",
         supportedResolutions: "Resoluciones",
         supportedFrameImages: "Tipos de imagen del marco",
         generateAudio: "Genera Audio",
@@ -115,12 +115,11 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Error del servidor",
         description:
-          "Fallado para recuperar la lista de modelos. Por favor, inténtalo de nuevo.",
+          "No se pudo obtener la lista de modelos. Inténtalo de nuevo.",
       },
       network: {
         title: "Error de red",
-        description:
-          "La conexión de red falló. Por favor, compruebe su conexión.",
+        description: "Error de conexión de red. Comprueba tu conexión.",
       },
       unknown: {
         title: "Error desconocido",
@@ -136,7 +135,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para acceder a este recurso.",
+        description: "No tienes permiso para acceder a este recurso.",
       },
       notFound: {
         title: "No encontrado",
@@ -161,11 +160,11 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Todos los modelos de la plataforma con su precio, ventana de contexto y nivel de contenido.",
       emptyTitle: "Ningún modelo coincide con estos filtros",
-      emptyHint: "Elija otro tipo o nivel de contenido, o borre la búsqueda.",
+      emptyHint: "Prueba otro tipo o nivel de contenido, o borra la búsqueda.",
       clearFilters: "Borrar filtros",
       toolCalls: "Llamadas a herramientas",
       context: "{{size}} de contexto",
-      supportsTools: "✓ tools",
+      supportsTools: "✓ herramientas",
       noModels: "No hay modelos que coincidan con sus filtros.",
       allLabel: "Todos",
       statsLabel: "{{matched}} de los modelos {{total}}",

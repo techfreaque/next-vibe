@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       "Habilidades de lista con informes, ordenados por número de informe",
     fields: {
       minReports: {
-        label: "Min Reports",
+        label: "Mín. reportes",
         description: "El informe mínimo cuenta para incluir (por defecto: 1)",
       },
       limit: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to load reported skills",
+        description: "No se pudieron cargar las habilidades reportadas",
       },
       unknown: {
         title: "Error desconocido",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to moderate skill",
+        description: "No se pudo moderar la habilidad",
       },
       unknown: {
         title: "Error desconocido",

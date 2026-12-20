@@ -4,14 +4,14 @@ export const translations: typeof enTranslations = {
   enums: {
     category: {
       companion: "Compañeros",
-      assistant: "Assistants",
+      assistant: "Asistentes",
       coding: "Programación",
       creative: "Creativo",
       writing: "Escribir",
       analysis: "Análisis",
       roleplay: "Juego de rol",
       education: "Educación",
-      controversial: "Controversial",
+      controversial: "Polémico",
       background: "Antecedentes",
       custom: "Personalizado",
     },
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     },
     ownershipType: {
       system: "Capacidad incorporada",
-      user: "Creado por usted",
+      user: "Creado por ti",
       public: "De la comunidad",
     },
     voice: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     voteDirection: {
       up: "Subtítulos",
-      down: "Downvote",
+      down: "Voto negativo",
     },
   },
   modelSelection: {

@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         description: "Roles che possono modificare le impostazioni del thread",
       },
       rolesPost: {
-        label: "Post Roles",
+        label: "Ruoli pubblicazione",
         description: "Ruoli che possono inviare messaggi",
       },
       rolesModerate: {
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         description: "Ruoli che possono moderare il contenuto",
       },
       rolesAdmin: {
-        label: "Admin Roles",
+        label: "Ruoli amministrazione",
         description: "Ruoli con accesso amministrativo completo",
       },
       moderatorIds: {
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       description: "Roles che possono modificare le impostazioni del thread",
     },
     rolesPost: {
-      label: "Post Roles",
+      label: "Ruoli pubblicazione",
       description: "Ruoli che possono inviare messaggi",
     },
     rolesModerate: {
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       description: "Ruoli che possono moderare il contenuto",
     },
     rolesAdmin: {
-      label: "Admin Roles",
+      label: "Ruoli amministrazione",
       description: "Ruoli con accesso amministrativo completo",
     },
     permissions: {
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
         description: "Roles che possono modificare le impostazioni del thread",
       },
       rolesPost: {
-        label: "Post Roles",
+        label: "Ruoli pubblicazione",
         description: "Ruoli che possono inviare messaggi",
       },
       rolesModerate: {
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
         description: "Ruoli che possono moderare il contenuto",
       },
       rolesAdmin: {
-        label: "Admin Roles",
+        label: "Ruoli amministrazione",
         description: "Ruoli con accesso amministrativo completo",
       },
       message: {

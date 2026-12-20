@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
         "Buscar mensajes a través de todos los hilos usando búsqueda de texto completo",
       container: {
         title: "Búsqueda de mensajes globales",
-        description: "Buscar mensajes a través de todos sus hilos",
+        description: "Busca mensajes en todos tus hilos",
       },
       query: {
         label: "Búsqueda",
@@ -26,12 +26,12 @@ export const translations: typeof enTranslations = {
             "Filtros opcionales para reducir los resultados de búsqueda",
         },
         pagination: {
-          title: "Pagination",
+          title: "Paginación",
           description: "Ajustes de navegación de página",
         },
       },
       rootFolderId: {
-        label: "Root Folder",
+        label: "Carpeta raíz",
         description:
           "Búsqueda limitada a un tipo específico de carpeta raíz (privado, compartido, público, fondo)",
       },
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
               content: "Mensaje ID",
             },
             threadId: {
-              content: "Thread ID",
+              content: "ID del hilo",
             },
             threadTitle: {
               content: "Título del texto",
@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
               content: "Creado en",
             },
             rootFolderId: {
-              content: "Root Folder",
+              content: "Carpeta raíz",
             },
           },
         },
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Incapaz de conectarse al servidor",
+          description: "No se pudo conectar con el servidor",
         },
         unauthorized: {
           title: "Se requiere autenticación",

@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       label: "Dirección",
       description: "Dirección de voto: arriba (ayuda) o abajo (no útil).",
       up: "Subtítulos",
-      down: "Downvote",
+      down: "Voto negativo",
     },
     errors: {
       validation: {
@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     response: {
       userVote: { content: "Tu voto" },
       voteCount: { content: "Puntuación" },
-      upCount: { content: "Upvotes" },
-      downCount: { content: "Downvotes" },
+      upCount: { content: "Votos positivos" },
+      downCount: { content: "Votos negativos" },
       trustLevel: { content: "Nivel de confianza" },
     },
     backButton: {

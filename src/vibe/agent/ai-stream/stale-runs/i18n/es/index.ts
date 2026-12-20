@@ -5,12 +5,12 @@ export const translations: typeof enTranslations = {
     maintenance: "Mantenimiento",
   },
   post: {
-    title: "Stale Run Reaper",
-    titleShort: "Stale Runs",
+    title: "Limpiador de ejecuciones atascadas",
+    titleShort: "Ejecuciones atascadas",
     description:
       "Libera los hilos de chat atrapados en 'streaming' después del proceso de escritura de la respuesta murió. Mantiene la respuesta parcial, marca que interrumpió, y comienza cualquier mensaje apagado. Las carreras en vivo en cualquier nodo nunca se tocan.",
     container: {
-      title: "Stale Run Reaper",
+      title: "Limpiador de ejecuciones atascadas",
       description: "Vista previa o hilos pegados libres",
     },
     fields: {
@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       candidates: "Hilos atornillados encontrados",
       reaped: "Los panes liberados",
       lost: "Skipped: Regresó a la vida",
-      failed: "Failed",
+      failed: "Fallidas",
       queuedStarted: "Mensajes solicitados comenzados",
       threadIds: "ID de pan",
       executionTimeMs: "Hora de ejecución (ms)",

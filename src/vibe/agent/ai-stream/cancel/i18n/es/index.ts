@@ -7,18 +7,18 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Cancelar AI Stream",
-    titleShort: "Cancel Stream",
+    titleShort: "Cancelar flujo",
     description: "Cancelar una respuesta de streaming AI activa",
     container: {
-      title: "Cancel Stream",
+      title: "Cancelar flujo",
       description: "Detenga un flujo AI activo para un hilo",
     },
     form: {
-      title: "Cancel Stream",
-      description: "Proporcione el hilo ID para cancelar su flujo activo",
+      title: "Cancelar flujo",
+      description: "Indica el ID del hilo para cancelar su flujo activo",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo cuyo flujo para cancelar",
     },
     response: {
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "Cancel conflict occurred",
+        description: "Conflicto al cancelar el flujo",
       },
     },
     success: {

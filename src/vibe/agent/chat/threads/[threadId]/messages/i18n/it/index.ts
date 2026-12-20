@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
             content: "File ID",
           },
           role: {
-            content: "Role",
+            content: "Ruolo",
           },
           content: {
             content: "Contenuti",
@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Inserisci il contenuto del messaggio...",
     },
     role: {
-      label: "Role",
+      label: "Ruolo",
       description: "Messaggio (utente, assistente, sistema)",
     },
     parentId: {
@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
     },
     metadata: {
       label: "Metadati",
-      description: "metadati del messaggio (attaccamenti, gettoni, ecc.)",
+      description: "Metadati del messaggio (allegati, token, ecc.)",
     },
     response: {
       title: "Messaggio creato",
@@ -309,7 +309,7 @@ export const translations: typeof enTranslations = {
           content: "File ID",
         },
         role: {
-          content: "Role",
+          content: "Ruolo",
         },
         content: {
           content: "Contenuti",
@@ -343,7 +343,7 @@ export const translations: typeof enTranslations = {
         title: "Accesso negato",
         description: "Non hai il permesso di creare messaggi",
         incognitoNotAllowed:
-          "I filetti incisivi non possono essere accessibili sul server",
+          "I thread in incognito non sono accessibili sul server",
       },
       notFound: {
         title: "Non trovato",
@@ -406,10 +406,10 @@ export const translations: typeof enTranslations = {
         linearView: "Vista lineare",
         threadedView: "Vista filettata",
         flatView: "Vista piana",
-        debugView: "Debug View",
+        debugView: "Vista debug",
       },
       userMessageActions: {
-        branch: "Branch",
+        branch: "Dirama",
         retry: "Recuperare",
         deleteMessage: "Cancella messaggio",
         cancelLoading: "Annulla carico",
@@ -427,10 +427,10 @@ export const translations: typeof enTranslations = {
         tokensUsed: "Tokens utilizzati",
         inputTokens: "Input",
         outputTokens: "Produzione",
-        cachedTokens: "Cached",
+        cachedTokens: "In cache",
         cachedPercent: "{{percent}} % memorizzato",
         cachedPercentTitle:
-          "{{percent}} % dei gettoni di ingresso sono stati serviti dalla cache, riducendo i costi",
+          "Il {{percent}}% dei token in ingresso è stato servito dalla cache, riducendo i costi",
         cached: "cache",
         pipeline: "Pipeline",
         timeToFirstToken: "{{seconds}} s a prima token",
@@ -447,7 +447,7 @@ export const translations: typeof enTranslations = {
       },
       generatedMediaActions: {
         copy: "Copia",
-        copied: "Affrontato",
+        copied: "Copiato",
         download: "Scarica",
         showPrompt: "Mostra il prompt",
         hidePrompt: "Nascondi il prompt",
@@ -489,7 +489,7 @@ export const translations: typeof enTranslations = {
       actions: {
         reply: "Rispondi",
         replyToMessage: "Rispondi a questo messaggio",
-        branch: "Branch",
+        branch: "Dirama",
         branchMessage: "Modifica &amp; branch",
         retry: "Recuperare",
         retryWithDifferent: "Rettifica con modello differente",
@@ -541,7 +541,7 @@ export const translations: typeof enTranslations = {
       actions: {
         reply: "Rispondi",
         replyToMessage: "Rispondi a questo messaggio",
-        branch: "Branch",
+        branch: "Dirama",
         branchMessage: "Modifica &amp; branch",
         retry: "Recuperare",
         retryWithDifferent: "Rettifica con modello differente",
@@ -634,7 +634,7 @@ export const translations: typeof enTranslations = {
       title: "Confermare le chiamate degli strumenti batch",
     },
     queue: {
-      badge: "Queued",
+      badge: "In coda",
       cancelTooltip: "Rimuovere dalla coda e ripristinare l'ingresso",
     },
   },

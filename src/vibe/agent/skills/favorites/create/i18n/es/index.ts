@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
         'Habilidad ID en formato fusionado: " skillSlug" para la variante predeterminada, " skillSlug__variantId " para una variante específica (por ejemplo, " thea__brilliant "). Ejecute habilidades para ver los IDs disponibles.',
     },
     customVariantName: {
-      label: "Label",
+      label: "Etiqueta",
       description:
         "Nombre personalizado para esta variante (dejar vacío para usar el predeterminado de habilidades)",
     },
@@ -120,10 +120,10 @@ export const translations: typeof enTranslations = {
       description: "Nivel mínimo de inteligencia requerido",
     },
     intelligenceRange: {
-      label: "Intelligence Range",
+      label: "Rango de inteligencia",
       description: "Nivel de inteligencia/capacidad requerido para el modelo",
-      minLabel: "Min Intelligence",
-      maxLabel: "Max Intelligence",
+      minLabel: "Inteligencia mínima",
+      maxLabel: "Inteligencia máxima",
     },
     minIntelligence: {
       label: "Inteligencia mínima",
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     priceRange: {
       label: "Precio Rango",
       description: "Rango de costes de crédito por mensaje",
-      minLabel: "Min Price",
+      minLabel: "Precio mínimo",
       maxLabel: "Precio máximo",
     },
     minPrice: {
@@ -152,8 +152,8 @@ export const translations: typeof enTranslations = {
     contentRange: {
       label: "Rango de contenido",
       description: "Rango de nivel de moderación del contenido",
-      minLabel: "Min Content",
-      maxLabel: "Max Content",
+      minLabel: "Contenido mínimo",
+      maxLabel: "Contenido máximo",
     },
     minContent: {
       label: "Nivel mínimo de contenido",
@@ -207,15 +207,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+        description: "Comprueba los datos introducidos e inténtalo de nuevo",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para añadir favoritos",
+        description: "Debes iniciar sesión para añadir favoritos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to add to favorites",
+        description: "No se pudo añadir a favoritos",
       },
       unknown: {
         title: "Error desconocido",
@@ -254,7 +254,7 @@ export const translations: typeof enTranslations = {
     },
     character: {
       name: "Nombre",
-      tagline: "Tagline",
+      tagline: "Eslogan",
       description: "Descripción",
     },
   },

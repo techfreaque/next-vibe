@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Por favor, proporcione una razón",
+        description: "Indica un motivo",
       },
       network: {
         title: "Error de red",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       description: "Gracias por ayudar a mantener la comunidad segura",
     },
     response: {
-      reported: { content: "Reported" },
+      reported: { content: "Reportado" },
       reportCount: { content: "Cuenta del informe" },
     },
     backButton: {

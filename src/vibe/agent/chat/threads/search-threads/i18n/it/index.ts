@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     get: {
-      title: "Ricerca di filetti",
-      titleShort: "Ricerca di filetti",
+      title: "Cerca thread",
+      titleShort: "Cerca thread",
       description:
         "Cerca tra i titoli, le anteprime e le richieste di sistema utilizzando la ricerca full-text",
       container: {
@@ -30,11 +30,11 @@ export const translations: typeof enTranslations = {
         label: "Ricerca di Query",
         description:
           "Inserisci i termini di ricerca. Supporta frasi in preventivi, operatori AND / OR",
-        placeholder: "Ricerca di filetti...",
+        placeholder: "Cerca thread...",
       },
       sections: {
         pagination: {
-          title: "Pagination",
+          title: "Paginazione",
           description: "Risultato di controllo",
         },
       },
@@ -56,12 +56,12 @@ export const translations: typeof enTranslations = {
       },
       includeArchived: {
         label: "Includere Archiviato",
-        description: "Includere filetti archiviati nei risultati di ricerca",
+        description: "Includi i thread archiviati nei risultati di ricerca",
       },
       response: {
         results: {
           title: "Risultati della ricerca",
-          description: "Filetti che corrispondono alla tua ricerca",
+          description: "Thread che corrispondono alla tua ricerca",
           thread: {
             id: {
               label: "File ID",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
               description: "I punteggi più alti indicano partite migliori",
             },
             headline: {
-              label: "Snippet",
+              label: "Estratto",
               description: "Estratto evidenziato che mostra i termini abbinati",
             },
             status: {
@@ -93,8 +93,7 @@ export const translations: typeof enTranslations = {
         },
         totalResults: {
           label: "Risultati totali",
-          description:
-            "Numero totale di filetti corrispondenti alla query di ricerca",
+          description: "Numero totale di thread corrispondenti alla ricerca",
         },
       },
       errors: {
@@ -108,11 +107,11 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Autenticazione richiesta",
-          description: "Devi essere connesso ai filetti di ricerca",
+          description: "Devi accedere per cercare nei thread",
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Non hai il permesso di cercare i filetti",
+          description: "Non hai il permesso di cercare nei thread",
         },
         notFound: {
           title: "Non trovato",

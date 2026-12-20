@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     },
     result: {
       imported: "{{name}} è pronto.",
-      alreadyImported: "Hai già importato {{name}}. Aprite la vostra copia.",
+      alreadyImported: "Hai già importato {{name}}. Apro la tua copia.",
       credit: "Originariamente {{creator}} su {{platform}}",
       creditUnknown: "Importato da {{platform}}",
       cardCredit: "Scheda di {{creator}}",

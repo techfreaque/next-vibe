@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     },
     sections: {
       pagination: {
-        title: "Pagination",
+        title: "Paginación",
         description: "Ajustes de navegación de página",
       },
       filters: {
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       description: "Número de hilos por página",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Filtro por carpeta raíz (privado, compartido, público, incognito)",
     },
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Búsqueda de hilos...",
     },
     isPinned: {
-      label: "Pinned Only",
+      label: "Solo fijados",
       description: "Filtro para mostrar sólo hilos enfilados",
     },
     dateFrom: {
@@ -76,15 +76,15 @@ export const translations: typeof enTranslations = {
       description: "Listado de hilos empañados",
       threads: {
         thread: {
-          title: "Thread",
+          title: "Hilo",
           id: {
-            content: "Thread ID",
+            content: "ID del hilo",
           },
           threadTitle: {
             content: "Título",
           },
           rootFolderId: {
-            content: "Root Folder",
+            content: "Carpeta raíz",
           },
           folderId: {
             content: "Subcarpeta ID",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
             content: "Vista previa",
           },
           pinned: {
-            content: "Pinned",
+            content: "Fijado",
           },
           archived: {
             content: "Archivado",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
             content: "Puede editar",
           },
           canPost: {
-            content: "Can Post",
+            content: "Puede publicar",
           },
           canModerate: {
             content: "Puede moderar",
@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para ver los hilos",
+        description: "Debes iniciar sesión para ver los hilos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -199,17 +199,17 @@ export const translations: typeof enTranslations = {
       },
     },
     id: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "Hilo generado por el cliente ID",
     },
     threadTitle: {
       label: "Título",
       description: "Título del pan",
-      placeholder: "Ingrese el título del hilo...",
+      placeholder: "Escribe el título del hilo...",
       default: "Nuevo chat",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description: "Carpeta de raíz (privada, compartida, pública, incognito)",
     },
     subFolderId: {
@@ -227,21 +227,21 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Prompt del sistema",
       description: "Sistema personalizado de impulso para este hilo",
-      placeholder: "Ingrese el sistema rápido...",
+      placeholder: "Escribe el prompt del sistema...",
     },
     response: {
       title: "Creado pan",
       description: "Nuevos detalles de hilo creados",
       thread: {
-        title: "Thread",
+        title: "Hilo",
         id: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         threadTitle: {
           content: "Título",
         },
         rootFolderId: {
-          content: "Root Folder",
+          content: "Carpeta raíz",
         },
         subFolderId: {
           content: "Subcarpeta ID",
@@ -259,7 +259,7 @@ export const translations: typeof enTranslations = {
           content: "Puede editar",
         },
         canPost: {
-          content: "Can Post",
+          content: "Puede publicar",
         },
         canModerate: {
           content: "Puede moderar",
@@ -279,7 +279,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para crear hilos",
+        description: "Debes iniciar sesión para crear hilos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -300,7 +300,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -327,7 +327,7 @@ export const translations: typeof enTranslations = {
       cancel: "Cancelar",
     },
     actions: {
-      menu: "Thread actions",
+      menu: "Acciones del hilo",
       rename: "Cambiar nombre",
       unpin: "Dejar de fijar",
       pin: "Fijar arriba",

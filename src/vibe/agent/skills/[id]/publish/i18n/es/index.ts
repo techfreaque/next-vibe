@@ -13,8 +13,8 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
-    title: "Publish Skill",
-    titleShort: "Publish Skill",
+    title: "Publicar habilidad",
+    titleShort: "Publicar habilidad",
     description:
       "Publica o retira una habilidad personalizada. El estado PUBLISHED la hace visible en el catálogo de la comunidad.",
     dynamicTitle: "Publicar: {{name}}",

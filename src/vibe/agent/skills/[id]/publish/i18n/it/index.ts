@@ -67,8 +67,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Skill Pubblicato",
-      description:
-        "La vostra abilità è ora visibile nel negozio della comunità",
+      description: "La tua skill è ora visibile nello store della community",
     },
     response: {
       status: { content: "Stato" },

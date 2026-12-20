@@ -4,12 +4,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   widget: {
-    selectEndpoint: "Seleccione el punto final...",
+    selectEndpoint: "Elige un endpoint...",
     searchEndpoints: "Buscar puntos finales...",
     value: "{{value}}",
-    selectEndpointHint:
-      "Seleccione un punto final para configurar sus parámetros.",
-    resolvingEndpoint: "Resolver el punto final...",
+    selectEndpointHint: "Elige un endpoint para configurar sus parámetros.",
+    resolvingEndpoint: "Resolviendo endpoint...",
     preCallsDescription:
       "La herramienta llama ejecutada antes del aviso. Resultados inyectados como contexto.",
     addPreCall: "Añadir Pre-Call",
@@ -22,7 +21,7 @@ export const translations: typeof enTranslations = {
     emptyState: {
       title: "Escoge una habilidad o favorito para empezar",
       description:
-        "Utilice el selector de abajo para elegir una habilidad o cargar un favorito guardado. El modelo se resuelve automáticamente.",
+        "Usa el selector de abajo para elegir una habilidad o cargar un favorito guardado. El modelo se selecciona automáticamente.",
     },
     noResponse: "No hay respuesta",
     cli: {
@@ -31,7 +30,7 @@ export const translations: typeof enTranslations = {
       skillPrefix: "habilidad ",
       promptHint:
         "entrar: enviar · esc: salida · pestaña: campo de conmutación",
-      promptPlaceholder: "Ingrese su mensaje...",
+      promptPlaceholder: "Escribe tu prompt...",
       skillLabel: "habilidad: {{skill}}",
     },
   },

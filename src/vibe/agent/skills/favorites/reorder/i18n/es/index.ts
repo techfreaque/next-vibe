@@ -8,27 +8,25 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Reorder Favoritos",
     titleShort: "Reordenado",
-    description: "Actualice el orden de sus configuraciones favoritas",
+    description: "Actualiza el orden de tus configuraciones favoritas",
     positions: {
       label: "Posiciones",
     },
     errors: {
       validation: {
         title: "Orden inválida",
-        description:
-          "Por favor, compruebe la configuración de su pedido e inténtelo de nuevo",
+        description: "Comprueba el orden indicado e inténtalo de nuevo",
       },
       network: {
         title: "Error de conexión",
-        description:
-          "Incapaz de salvar el nuevo orden. Por favor, inténtelo de nuevo.",
+        description: "No se pudo guardar el nuevo orden. Inténtalo de nuevo",
       },
       unauthorized: {
         title: "Inicia sesión para continuar",
-        description: "Por favor, regístrese para reordenar sus favoritos",
+        description: "Inicia sesión para reordenar tus favoritos",
       },
       forbidden: {
-        title: "Permission Denied",
+        title: "Permiso denegado",
         description: "No tienes permiso para reordenar favoritos",
       },
       notFound: {
@@ -37,12 +35,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Algo que estaba mal.",
-        description:
-          "No podíamos salvar tu nueva orden. Por favor, inténtelo de nuevo.",
+        description: "No pudimos guardar el nuevo orden. Inténtalo de nuevo",
       },
       unknown: {
         title: "Error inesperado",
-        description: "Algo inesperado sucedió. Por favor, inténtelo de nuevo.",
+        description: "Ocurrió un error inesperado. Inténtalo de nuevo",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -50,8 +47,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto de orden",
-        description:
-          "La orden ha cambiado. Por favor, refresca y prueba de nuevo",
+        description: "El orden cambió. Recarga la página e inténtalo de nuevo",
       },
     },
     success: {

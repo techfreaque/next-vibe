@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Voto registrato",
-      description: "Il vostro voto è stato aggiornato",
+      description: "Il tuo voto è stato aggiornato",
     },
     response: {
       userVote: { content: "Votazioni" },

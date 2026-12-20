@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
       threadUrl: "File URL",
       postedModel: "Pubblicato come modello",
       postedSkill: "Pubblicato come Persona",
-      postsLeftThisHour: "Posts Left This Hour",
+      postsLeftThisHour: "Post rimanenti quest'ora",
     },
     guard: {
       draftNotFound:
-        "Si tratta di {{draftMessageId}} non trovato, o non è un messaggio AI in uno dei tuoi filetti. Passare la lastAiMessageId restituito da ai-run.",
+        "Bozza {{draftMessageId}} non trovata, oppure non è un messaggio IA in uno dei tuoi thread. Passa il lastAiMessageId restituito da ai-run.",
       notUncensored:
         "Il progetto è stato scritto da {{model}}, non un modello non censurato. Niente postato. Redraft con una variante di abilità non censurata.",
       draftMissing:
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Incapace di raggiungere il server",
+        description: "Impossibile raggiungere il server",
       },
       unknown: {
         title: "Errore sconosciuto",

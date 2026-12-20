@@ -60,8 +60,8 @@ export const translations: typeof enTranslations = {
           "Questa conversazione non ha ancora un titolo. Invia un titolo.",
       },
       unauthorized: {
-        title: "Non firmato",
-        description: "Accedi per rinominare i filetti",
+        title: "Accesso non effettuato",
+        description: "Accedi per rinominare i thread",
       },
       forbidden: {
         title: "Accesso negato",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Conversazione non trovata",
         description: "Nessun filo esiste con questo ID",
-        detail: "Filetto non trovato: {{threadId}}",
+        detail: "Thread non trovato: {{threadId}}",
       },
       server: {
         title: "Errore del server",

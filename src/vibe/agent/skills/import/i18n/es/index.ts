@@ -24,14 +24,14 @@ export const translations: typeof enTranslations = {
       "Importar un personaje de un personaje público. AI (character.ai, c.ai) o Talkie (talkie-ai.com) link. Copias nombre, avatar, saludo, descripción, definición y etiquetas en un nuevo personaje que posee, acredita al creador original y enlaces de vuelta a la fuente. Importar el mismo enlace vuelve a devolver el carácter existente.",
     dynamicTitle: "Importación: {{url}}",
     intro:
-      "Pruebe un enlace de carácter público. Copiamos lo que la página muestra públicamente y acreditamos al creador original.",
+      "Pega un enlace público de un personaje. Copiamos lo que la página muestra públicamente y damos crédito al creador original.",
     supported: "Funciona con el personaje. AI y Talkie.",
     url: {
       label: "Enlace de carácter",
       description: "Enlace público a la página de caracteres",
       placeholder: "https://character.ai/character/...",
       validation: {
-        invalid: "Pruebe un enlace completo comenzando con https://",
+        invalid: "Pega un enlace completo que empiece por https://",
       },
     },
     visibility: {
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Enlace inválido",
-        description: "Pruebe un enlace de carácter público completo.",
+        description: "Pega un enlace público completo de un personaje.",
       },
       network: {
         title: "Error de red",
@@ -79,11 +79,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Inicia sesión para continuar",
-        description: "Inicie sesión para importar caracteres.",
+        description: "Inicia sesión para importar personajes.",
       },
       forbidden: {
         title: "Operación no permitida",
-        description: "Su cuenta no puede importar caracteres.",
+        description: "Tu cuenta no puede importar personajes.",
       },
       notFound: {
         title: "Carácter no encontrado",
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
         description: "Ya importaste este personaje.",
       },
       unsupported:
-        "Un enlace sin apoyo. Pruebe un personaje. AI (character.ai, c.ai) o Talkie (talkie-ai.com) enlace de caracteres.",
+        "Enlace no compatible. Pega un enlace de personaje de Character.AI (character.ai, c.ai) o Talkie (talkie-ai.com).",
       blocked:
         "{{platform}} bloqueó la solicitud. Prueba de nuevo en unos minutos o crea el personaje a mano.",
       noPublicData:

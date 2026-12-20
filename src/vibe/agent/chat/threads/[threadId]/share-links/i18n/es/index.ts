@@ -11,33 +11,33 @@ export const translations: typeof enTranslations = {
     label: "Enlace ID",
   },
   label: {
-    label: "Label",
+    label: "Etiqueta",
     description: "Etiquetas opcionales para identificar este enlace",
-    placeholder: "Introduzca una etiqueta para este enlace de participación",
+    placeholder: "Escribe una etiqueta para este enlace compartido",
   },
   allowPosting: {
     label: "Permitir la publicación",
     description: "Permitir a los destinatarios publicar mensajes en este hilo",
   },
   requireAuth: {
-    label: "Require Authentication",
+    label: "Requerir autenticación",
     description:
       "Solicitar a los usuarios que se inscriban para acceder a este enlace",
   },
   shareLink: {
-    label: "Label",
+    label: "Etiqueta",
     shareUrl: "Compartir URL",
     active: "Activa",
     allowPosting: "Permitir la publicación",
-    requireAuth: "Require Auth",
-    accessCount: "Access Count",
+    requireAuth: "Requiere inicio de sesión",
+    accessCount: "Accesos",
     lastAccessedAt: "Último acceso",
     createdAt: "Creado",
     editAction: "Editar",
     deleteAction: "Revocación",
   },
   shareLinks: {
-    emptyTitle: "No Share Links",
+    emptyTitle: "Sin enlaces compartidos",
     emptyDescription: "Crear un enlace para compartir este hilo con otros",
   },
   get: {
@@ -58,19 +58,19 @@ export const translations: typeof enTranslations = {
           content: "Compartir Token",
         },
         label: {
-          content: "Label",
+          content: "Etiqueta",
         },
         allowPosting: {
           content: "Permitir la publicación",
         },
         requireAuth: {
-          content: "Require Auth",
+          content: "Requiere inicio de sesión",
         },
         active: {
           content: "Activa",
         },
         accessCount: {
-          content: "Access Count",
+          content: "Accesos",
         },
         lastAccessedAt: {
           content: "Último acceso",
@@ -97,8 +97,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description:
-          "Usted no tiene permiso para ver estos enlaces de acciones",
+        description: "No tienes permiso para ver estos enlaces compartidos",
       },
       removed: {
         title: "Retirada o sometida a examen",
@@ -111,11 +110,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to retrieve share links",
+        description: "No se pudieron obtener los enlaces compartidos",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -144,12 +143,12 @@ export const translations: typeof enTranslations = {
     description: "Crear un nuevo enlace para compartir un hilo",
     container: {
       title: "Nuevo vínculo de participación",
-      description: "Configure su nuevo enlace de compartir",
+      description: "Configura tu nuevo enlace compartido",
     },
     label: {
-      label: "Label",
+      label: "Etiqueta",
       description: "Etiquetas opcionales para identificar este enlace",
-      placeholder: "Introduzca una etiqueta para este enlace de participación",
+      placeholder: "Escribe una etiqueta para este enlace compartido",
     },
     allowPosting: {
       label: "Permitir la publicación",
@@ -157,7 +156,7 @@ export const translations: typeof enTranslations = {
         "Permitir a los destinatarios publicar mensajes en este hilo",
     },
     requireAuth: {
-      label: "Require Authentication",
+      label: "Requerir autenticación",
       description:
         "Solicitar a los usuarios que se inscriban para acceder a este enlace",
     },
@@ -189,11 +188,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to create share link",
+        description: "No se pudo crear el enlace compartido",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -233,9 +232,9 @@ export const translations: typeof enTranslations = {
       description: "ID del enlace para actualizar",
     },
     label: {
-      label: "Label",
+      label: "Etiqueta",
       description: "Etiquetas opcionales para identificar este enlace",
-      placeholder: "Introduzca una etiqueta para este enlace de participación",
+      placeholder: "Escribe una etiqueta para este enlace compartido",
     },
     allowPosting: {
       label: "Permitir la publicación",
@@ -243,7 +242,7 @@ export const translations: typeof enTranslations = {
         "Permitir a los destinatarios publicar mensajes en este hilo",
     },
     requireAuth: {
-      label: "Require Authentication",
+      label: "Requerir autenticación",
       description:
         "Solicitar a los usuarios que se inscriban para acceder a este enlace",
     },
@@ -267,7 +266,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para actualizar este enlace",
+        description: "No tienes permiso para actualizar este enlace",
       },
       notFound: {
         title: "No encontrado",
@@ -275,11 +274,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to update share link",
+        description: "No se pudo actualizar el enlace compartido",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -307,11 +306,11 @@ export const translations: typeof enTranslations = {
     },
   },
   delete: {
-    title: "Revoke Share Link",
+    title: "Revocar enlace compartido",
     titleShort: "Enlace de revocación",
     description: "Rechazar un enlace de participación activo",
     container: {
-      title: "Revoke Share Link",
+      title: "Revocar enlace compartido",
       description: "Esto desactivará el enlace permanentemente",
     },
     linkId: {
@@ -330,8 +329,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description:
-          "Usted debe estar conectado para revocar enlaces de compartir",
+        description: "Debes iniciar sesión para revocar enlaces compartidos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -347,7 +345,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unknown: {
         title: "Error desconocido",
@@ -384,7 +382,7 @@ export const translations: typeof enTranslations = {
       publicDescription:
         "El hilo está en la carpeta compartida. el enlace está en vivo.",
       privateTitle: "Privadas",
-      privateDescription: "Sólo usted puede acceder a este hilo.",
+      privateDescription: "Solo tú puedes acceder a este hilo.",
       makePublic: "Hacer público",
       makePrivate: "Hacer privado",
       toggling: "Salvando...",

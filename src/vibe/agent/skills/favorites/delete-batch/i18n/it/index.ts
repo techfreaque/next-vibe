@@ -15,17 +15,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Richiesta non valida",
-        description:
-          "Si prega di controllare che cosa stai rimuovendo e riprovare",
+        description: "Controlla cosa stai rimuovendo e riprova",
       },
       network: {
         title: "Errore di connessione",
-        description:
-          "Incapace di rimuovere i preferiti. Per favore prova di nuovo.",
+        description: "Impossibile rimuovere i preferiti. Riprova",
       },
       unauthorized: {
         title: "Accedi per continuare",
-        description: "Si prega di firmare per rimuovere i tuoi preferiti",
+        description: "Accedi per rimuovere i tuoi preferiti",
       },
       forbidden: {
         title: "Deniego di autorizzazioni",
@@ -37,13 +35,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Qualcosa di strano",
-        description:
-          "Non siamo riusciti a rimuovere i tuoi preferiti. Per favore prova di nuovo.",
+        description: "Non siamo riusciti a rimuovere i tuoi preferiti. Riprova",
       },
       unknown: {
         title: "Errore inaspettato",
-        description:
-          "E' successo qualcosa di inaspettato. Per favore prova di nuovo.",
+        description: "Si è verificato un errore imprevisto. Riprova",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -52,7 +48,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflitto di rimozione",
         description:
-          "Questi preferiti sono cambiati. Si prega di rinfrescare e riprovare",
+          "Questi preferiti sono cambiati. Ricarica la pagina e riprova",
       },
     },
     widget: {

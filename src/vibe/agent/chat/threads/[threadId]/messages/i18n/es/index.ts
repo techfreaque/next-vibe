@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
   compacting: {
     title: "Historia compactada",
     loading: "Historia compacta...",
-    summarizing: "Summarizing conversation...",
+    summarizing: "Resumiendo conversación...",
     failed: "Fallo de compactación",
   },
   get: {
@@ -134,11 +134,11 @@ export const translations: typeof enTranslations = {
       description: "Lista de mensajes de texto",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo para recuperar mensajes de",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
             content: "Mensaje ID",
           },
           threadId: {
-            content: "Thread ID",
+            content: "ID del hilo",
           },
           role: {
             content: "Función",
@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver estos mensajes",
+        description: "No tienes permiso para ver estos mensajes",
         accessRecovery:
           "No tienes acceso a estos mensajes. Cambia a una cuenta con acceso o vuelve a tus conversaciones.",
         incognitoNotAllowed:
@@ -261,11 +261,11 @@ export const translations: typeof enTranslations = {
       },
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo para añadir mensaje a",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
     content: {
       label: "Contenido",
       description: "Contenido del mensaje",
-      placeholder: "Introduzca el contenido del mensaje...",
+      placeholder: "Escribe el contenido del mensaje...",
     },
     role: {
       label: "Función",
@@ -307,7 +307,7 @@ export const translations: typeof enTranslations = {
           content: "Mensaje ID",
         },
         threadId: {
-          content: "Thread ID",
+          content: "ID del hilo",
         },
         role: {
           content: "Función",
@@ -334,7 +334,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -368,7 +368,7 @@ export const translations: typeof enTranslations = {
         description: "Se produjo un conflicto",
       },
       createFailed: {
-        title: "Failed to create message",
+        title: "No se pudo crear el mensaje",
         description: "Se produjo un error al crear el mensaje",
       },
     },
@@ -424,7 +424,7 @@ export const translations: typeof enTranslations = {
         actualCostUsed: "Costo real utilizado",
         credits: "Créditos",
         tokens: "Tokens",
-        tokensUsed: "Tokens used",
+        tokensUsed: "Tokens usados",
         inputTokens: "Input",
         outputTokens: "Producto",
         cachedTokens: "Caché",
@@ -443,7 +443,7 @@ export const translations: typeof enTranslations = {
           "{{tokens}} tokens written to cache this request (billed at cache writing rate)",
         deleteMessage: "Borrar el mensaje",
         upvote: "Subtítulos",
-        downvote: "Downvote",
+        downvote: "Voto negativo",
       },
       generatedMediaActions: {
         copy: "Copiar",
@@ -504,7 +504,7 @@ export const translations: typeof enTranslations = {
         share: "Compartir",
         copyPermalink: "Copiar Permalink",
         upvote: "Subtítulos",
-        downvote: "Downvote",
+        downvote: "Voto negativo",
         play: "Jugar",
         cancel: "Cancelar",
         parent: "Ve con el padre.",
@@ -551,7 +551,7 @@ export const translations: typeof enTranslations = {
         deleteMessage: "Borrar el mensaje",
         copyReference: "Copia de la referencia",
         upvote: "Subtítulos",
-        downvote: "Downvote",
+        downvote: "Voto negativo",
       },
       answerModal: {
         title: "Respuesta como AI",
@@ -569,8 +569,8 @@ export const translations: typeof enTranslations = {
       youLabel: "Tú.",
       replyingTo: "Responder a",
       replies: "Respuestas:",
-      clickToCopyRef: "Haga clic para copiar referencia",
-      postsById: "{{count}} posts by this ID",
+      clickToCopyRef: "Clic para copiar referencia",
+      postsById: "{{count}} publicaciones de este ID",
       idLabel: "ID: {{id}}",
     },
     debugView: {
@@ -631,10 +631,10 @@ export const translations: typeof enTranslations = {
       durationMinutes: "{{minutes}} min {{seconds}} s",
     },
     batchToolConfirmation: {
-      title: "Confirme las llamadas de la herramienta por lotes",
+      title: "Confirma las llamadas de herramientas por lotes",
     },
     queue: {
-      badge: "Queued",
+      badge: "En cola",
       cancelTooltip: "Eliminar de la cola y restaurar a la entrada",
     },
   },

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       description: "Subir, revocar o eliminar su voto",
     },
     threadId: {
-      label: "Thread ID",
+      label: "ID del hilo",
       description: "ID del hilo que contiene el mensaje",
     },
     messageId: {
@@ -36,17 +36,17 @@ export const translations: typeof enTranslations = {
       description: "ID del mensaje para votar",
     },
     rootFolderId: {
-      label: "Root Folder",
+      label: "Carpeta raíz",
       description:
         "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
     },
     vote: {
       label: "Votación",
       description: "Su voto: sube, sube o retire",
-      placeholder: "Seleccione el tipo de voto...",
+      placeholder: "Elige el tipo de voto...",
       options: {
         upvote: "Subtítulos",
-        downvote: "Downvote",
+        downvote: "Voto negativo",
         remove: "Eliminar el voto",
       },
     },
@@ -54,10 +54,10 @@ export const translations: typeof enTranslations = {
       title: "Resultado de la votación",
       description: "Conteos de votación actualizados",
       upvotes: {
-        content: "Upvotes",
+        content: "Votos positivos",
       },
       downvotes: {
-        content: "Downvotes",
+        content: "Votos negativos",
       },
       userVote: {
         content: "Tu voto",
@@ -70,15 +70,15 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para votar sobre mensajes",
+        description: "Debes iniciar sesión para votar mensajes",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para votar sobre este mensaje",
+        description: "No tienes permiso para votar este mensaje",
         incognitoNotAllowed:
           "Los hilos de incógnito no se pueden acceder en el servidor",
       },

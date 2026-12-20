@@ -607,7 +607,7 @@ export const translations: typeof enTranslations = {
     deleteVariantAction: "Retirar",
     deleteGroup: {
       trigger: "Quitar la habilidad",
-      confirm: "Quitar esta habilidad y sus modelos {{count}}?",
+      confirm: "¿Quitar esta habilidad y sus {{count}} modelos?",
       cancel: "Cancelar",
       action: "Retirar",
     },
@@ -662,10 +662,10 @@ export const translations: typeof enTranslations = {
           content: "Tipo de selección: {{value}}",
         },
         minIntelligence: {
-          content: "Min Intelligence: {{value}}",
+          content: "Inteligencia mínima: {{value}}",
         },
         maxIntelligence: {
-          content: "Max Intelligence: {{value}}",
+          content: "Inteligencia máxima: {{value}}",
         },
         minPrice: {
           content: "Precio mínimo: {{value}}",
@@ -708,7 +708,7 @@ export const translations: typeof enTranslations = {
         },
       },
       hasCompanion: {
-        content: "Has Companion: {{value}}",
+        content: "Tiene compañero: {{value}}",
       },
     },
     errors: {
@@ -718,7 +718,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -726,7 +726,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para acceder a este recurso",
+        description: "No tienes permiso para acceder a este recurso",
       },
       notFound: {
         title: "No encontrado",
@@ -734,7 +734,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to load favorites",
+        description: "No se pudieron cargar los favoritos",
       },
       unknown: {
         title: "Error desconocido",
@@ -774,7 +774,7 @@ export const translations: typeof enTranslations = {
     },
     skillId: {
       label: "Habilidad",
-      description: "Seleccione la habilidad para este favorito",
+      description: "Elige la habilidad para este favorito",
     },
     customVariantName: {
       label: "Nombre de la variable",
@@ -796,7 +796,7 @@ export const translations: typeof enTranslations = {
     modelSelection: {
       title: "Selección de modelo",
       description:
-        "Elija cómo seleccionar el modelo AI - elegir un modelo específico o dejar que el sistema elija basado en filtros",
+        "Elige cómo seleccionar el modelo de IA: escoge un modelo concreto o deja que el sistema elija según filtros",
     },
     selectionType: {
       label: "Tipo de selección",
@@ -808,10 +808,10 @@ export const translations: typeof enTranslations = {
       description: "Nivel mínimo de inteligencia requerido",
     },
     intelligenceRange: {
-      label: "Intelligence Range",
+      label: "Rango de inteligencia",
       description: "Nivel de inteligencia/capacidad requerido para el modelo",
-      minLabel: "Min Intelligence",
-      maxLabel: "Max Intelligence",
+      minLabel: "Inteligencia mínima",
+      maxLabel: "Inteligencia máxima",
     },
     minIntelligence: {
       label: "Inteligencia mínima",
@@ -826,7 +826,7 @@ export const translations: typeof enTranslations = {
     priceRange: {
       label: "Precio Rango",
       description: "Rango de costes de crédito por mensaje",
-      minLabel: "Min Price",
+      minLabel: "Precio mínimo",
       maxLabel: "Precio máximo",
     },
     minPrice: {
@@ -840,8 +840,8 @@ export const translations: typeof enTranslations = {
     contentRange: {
       label: "Rango de contenido",
       description: "Rango de nivel de moderación del contenido",
-      minLabel: "Min Content",
-      maxLabel: "Max Content",
+      minLabel: "Contenido mínimo",
+      maxLabel: "Contenido máximo",
     },
     minContent: {
       label: "Nivel mínimo de contenido",
@@ -875,15 +875,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+        description: "Comprueba los datos introducidos e inténtalo de nuevo",
       },
       network: {
         title: "Error de red",
-        description: "Incapaz de conectarse al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Usted debe estar conectado para añadir favoritos",
+        description: "Debes iniciar sesión para añadir favoritos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -895,7 +895,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to add to favorites",
+        description: "No se pudo añadir a favoritos",
       },
       unknown: {
         title: "Error desconocido",

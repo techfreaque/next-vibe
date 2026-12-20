@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
             content: "File ID",
           },
           role: {
-            content: "Role",
+            content: "Ruolo",
           },
           content: {
             content: "Contenuti",
@@ -179,7 +179,7 @@ export const translations: typeof enTranslations = {
       },
       getFailed: {
         title: "Lasciati andare",
-        description: "Non riuscito a recuperare il percorso di conversazione",
+        description: "Impossibile recuperare il percorso della conversazione",
       },
     },
     success: {
