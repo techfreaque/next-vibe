@@ -911,6 +911,7 @@ export async function processStreamingResponseWithToolCalls(
       let missingChoiceIndexEvents = 0;
       let retriedEmptyStream = false;
       let firstIncomplete: Record<string, LoggerMetadata> | undefined;
+      let replacedEcho: Record<string, LoggerMetadata> | undefined;
       let echoOnlyResend = false;
       const buildIncompleteEvidence = ({
         recovered = false,
@@ -1007,10 +1008,12 @@ export async function processStreamingResponseWithToolCalls(
           );
           return false;
         }
-        logger.warn(
-          `[${providerName}] Reply was only an echoed tool result, re-sent once`,
-          echoEvidence,
-        );
+        replacedEcho = {
+          ...echoEvidence,
+          proxyRequestId:
+            readStreamTraceId(activeResponse.headers.get("sb-request-id")) ??
+            readStreamTraceId(activeResponse.headers.get("x-request-id")),
+        };
         retryEmptyStream.onAccepted?.(retryResponse);
         activeResponse = retryResponse;
         reader.releaseLock();
@@ -1034,6 +1037,7 @@ export async function processStreamingResponseWithToolCalls(
         accumulatedContent = "";
         forwardedUpTo = 0;
         forwardedReasoningChars = 0;
+        echoedToolResults = 0;
         finishReason = null;
         hasFinished = false;
         hasSentFinalChunks = false;
@@ -1650,6 +1654,34 @@ export async function processStreamingResponseWithToolCalls(
           return;
         }
       } finally {
+        if (replacedEcho) {
+          logger.warn(
+            `[${providerName}] Reply was only an echoed tool result, re-sent once`,
+            {
+              ...replacedEcho,
+              recovered:
+                completedWithOutput &&
+                !upstreamErrorReceived &&
+                !cancelled &&
+                !retryEmptyStream?.signal?.aborted,
+              replacementReceipt: {
+                responseId: readStreamTraceId(baseId),
+                proxyRequestId:
+                  readStreamTraceId(
+                    activeResponse.headers.get("sb-request-id"),
+                  ) ??
+                  readStreamTraceId(activeResponse.headers.get("x-request-id")),
+                httpStatus: activeResponse.status,
+                finishReason,
+                cancelled:
+                  cancelled || retryEmptyStream?.signal?.aborted === true,
+                sawDoneMarker,
+                upstreamErrorReceived,
+                echoedBlocks: echoedToolResults,
+              },
+            },
+          );
+        }
         if (firstIncomplete) {
           logger.error(
             `[${providerName}] Upstream stream ended before the completion event`,

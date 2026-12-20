@@ -368,7 +368,10 @@ describe("echoed tool results", () => {
     const resend = mock(async () => {
       const body = await upstream(["The title is set."], "stop").text();
       return new Response(body, {
-        headers: { "content-type": "text/event-stream" },
+        headers: {
+          "content-type": "text/event-stream",
+          "sb-request-id": "fixture-replacement",
+        },
       });
     });
     const out = await processStreamingResponseWithToolCalls(
@@ -383,11 +386,20 @@ describe("echoed tool results", () => {
     expect(text.match(/"finish_reason":"stop"/g)?.length).toBe(1);
     expect(warn).toHaveBeenCalledWith(
       "[UncensoredAI] Reply was only an echoed tool result, re-sent once",
-      expect.objectContaining({ echoedBlocks: 1 }),
+      expect.objectContaining({
+        echoedBlocks: 1,
+        recovered: true,
+        replacementReceipt: expect.objectContaining({
+          proxyRequestId: "fixture-replacement",
+          finishReason: "stop",
+          echoedBlocks: 0,
+        }),
+      }),
     );
   });
 
   it("finishes empty once when the re-sent reply is an echo again", async () => {
+    const warn = mock<typeof logger.warn>(() => undefined);
     const resend = mock(async () => {
       const body = await upstream([RESULT], "stop").text();
       return new Response(body, {
@@ -395,7 +407,7 @@ describe("echoed tool results", () => {
       });
     });
     const out = await processStreamingResponseWithToolCalls(
-      upstream([RESULT], "stop"), logger, "UncensoredAI", true,
+      upstream([RESULT], "stop"), { ...logger, warn }, "UncensoredAI", true,
       undefined, true, undefined, undefined, { resend },
     );
     const text = await out.text();
@@ -403,6 +415,17 @@ describe("echoed tool results", () => {
     expect(resend).toHaveBeenCalledTimes(1);
     expect(text).not.toContain("Tool Result for");
     expect(text.match(/"finish_reason":"stop"/g)?.length).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[UncensoredAI] Reply was only an echoed tool result, re-sent once",
+      expect.objectContaining({
+        echoedBlocks: 1,
+        recovered: false,
+        replacementReceipt: expect.objectContaining({
+          finishReason: "stop",
+          echoedBlocks: 1,
+        }),
+      }),
+    );
   });
 
   it("keeps the answer without a re-send when text follows the echo", async () => {
