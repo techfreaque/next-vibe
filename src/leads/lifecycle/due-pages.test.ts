@@ -18,6 +18,9 @@ import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
+import { newsletterSubscriptions } from "@/newsletter/db";
+import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
+
 import { lifecycleEnrollments, lifecycleSends } from "./db";
 import { advanceDue, planContacts, type SettingsValues } from "./engine";
 import { scopedTranslation } from "./i18n";
@@ -71,6 +74,9 @@ afterAll(async () => {
   await db
     .delete(lifecycleEnrollments)
     .where(inArray(lifecycleEnrollments.email, everyone));
+  await db
+    .delete(newsletterSubscriptions)
+    .where(inArray(newsletterSubscriptions.email, [held]));
   if (leadIds.length) {
     await db.delete(leads).where(inArray(leads.id, leadIds));
   }
@@ -206,11 +212,19 @@ describe("lifecycle due pages", () => {
         privateName: "Test",
         publicName: "Test",
         locale: defaultLocale,
-        emailVerified: true,
+        emailVerified: false,
         marketingConsent: true,
       })
       .returning({ id: users.id });
     userIds.push(user.id);
+    // The newsletter opt-in makes the contact eligible while the unverified
+    // account still uses the domain reachability check.
+    await db.insert(newsletterSubscriptions).values({
+      email: held,
+      status: NewsletterSubscriptionStatus.SUBSCRIBED,
+      confirmedAt: NOW,
+      marketingConsent: true,
+    });
     const scheduled = new Date(NOW.getTime() - 3 * HOUR);
     // Held once already: the earlier hold moved next_due_at, not first_due_at.
     await db.insert(lifecycleEnrollments).values({
