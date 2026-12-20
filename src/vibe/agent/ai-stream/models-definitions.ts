@@ -8081,11 +8081,13 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3.1-flash",
         creditCost: calculateCreditCost,
-        // ModelRun FP4 is pinned in the OpenRouter request.
-        inputTokenCost: 0.09, // updated: 2026-12-17 from openrouter-endpoints
-        outputTokenCost: 0.45, // updated: 2026-12-17 from openrouter-endpoints
-        cacheReadTokenCost: 0.0075, // updated: 2026-12-17 from openrouter-endpoints
-        maxOutputTokens: 524288, // updated: 2026-12-09 from openrouter-api
+        // Venice is pinned in the OpenRouter request. ModelRun repeatedly
+        // billed output absent from the completion stream.
+        inputTokenCost: 0.0975, // updated: 2026-12-20 from openrouter-endpoints
+        outputTokenCost: 0.39, // updated: 2026-12-20 from openrouter-endpoints
+        cacheReadTokenCost: 0.00975, // updated: 2026-12-20 from openrouter-endpoints
+        maxContextTokens: 1_000_000, // updated: 2026-12-20 from openrouter-endpoints
+        maxOutputTokens: 131_072, // updated: 2026-12-20 from openrouter-endpoints
       },
     ],
     utilities: [

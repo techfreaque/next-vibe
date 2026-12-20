@@ -12,7 +12,7 @@ import type { ClientPromptCache } from "../shared/prompt-cache";
 const CATALOG_ENDPOINTS = new Map([
   ["deepseek/deepseek-v4-pro", "relace/fp4"],
   ["deepseek/deepseek-v4.1-flash-1017", "ambient/fp4"],
-  ["minimax/minimax-m3.1-flash", "modelrun/fp4"],
+  ["minimax/minimax-m3.1-flash", "venice"],
   ["qwen/qwen4-35b-a3b", "darkbloom/int4"],
   ["z-ai/glm-5.2", "wafer/us"],
   ["z-ai/glm-5.3-flash", "wafer/us"],
@@ -29,17 +29,6 @@ export function isOpenRouterTextOnlyCatalogEndpoint(model: string): boolean {
   return (
     model === "z-ai/glm-5.3-flash" &&
     getOpenRouterCatalogEndpoint(model) === "wafer/us"
-  );
-}
-
-/** ModelRun FP4 is excluded from OpenRouter's MiniMax video routes. */
-export function isOpenRouterVideoIneligibleCatalogEndpoint(
-  model: string,
-): boolean {
-  return (
-    isOpenRouterTextOnlyCatalogEndpoint(model) ||
-    (model === "minimax/minimax-m3.1-flash" &&
-      getOpenRouterCatalogEndpoint(model) === "modelrun/fp4")
   );
 }
 

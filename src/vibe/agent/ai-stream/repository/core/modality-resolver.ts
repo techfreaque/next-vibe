@@ -85,7 +85,6 @@ import {
 } from "../../models";
 import {
   isOpenRouterTextOnlyCatalogEndpoint,
-  isOpenRouterVideoIneligibleCatalogEndpoint,
 } from "../../providers/openrouter/routing";
 import type { AiStreamT } from "../../stream/i18n";
 import {
@@ -942,10 +941,7 @@ export class ModalityResolver {
     this: void,
     model: Pick<VideoVisionModelOption, "apiProvider" | "providerModel">,
   ): boolean {
-    return (
-      model.apiProvider !== ApiProvider.OPENROUTER ||
-      !isOpenRouterVideoIneligibleCatalogEndpoint(model.providerModel)
-    );
+    return ModalityResolver.isVisionRoute(model);
   }
 
   /** Resolve audio vision model: favorite → skill variant → system default */

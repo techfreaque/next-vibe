@@ -185,6 +185,15 @@ describe("price routing", () => {
     });
   });
 
+  it("pins MiniMax M3.1 Flash to Venice so ModelRun cannot serve the request", () => {
+    const body = {
+      model: "minimax/minimax-m3.1-flash",
+      provider: { order: ["modelrun/fp4"] },
+    };
+    applyPriceRouting(body);
+    expect(body.provider).toMatchObject({ only: ["venice"] });
+  });
+
   it("routes x-ai/grok-4.7 past Google and holds dynamically stalled hosts for the stall window", () => {
     clearOpenRouterHostStalls();
     const grok: JsonRecord = { model: "x-ai/grok-4.7", messages: [] };
