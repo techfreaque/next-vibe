@@ -480,12 +480,31 @@ export async function generateVideoWithAimlapi(params: {
     const submitData = parseBody(submitText);
     if (!submitRes.ok) {
       const detail = aimlapiErrorText(submitData, submitText);
+      // Rejected submissions have no job ID. Retain the gateway receipt so
+      // the supplier can locate their access or policy decision.
+      const requestId = extractHeaderRequestId(submitRes.headers, [
+        "x-request-id",
+        "request-id",
+      ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+      const edgeRequestId = submitRes.headers
+        .get("cf-ray")
+        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       logger.error("[AIMLAPI Video] Submit failed", {
         status: submitRes.status,
         error: detail.slice(0, 300),
         model: body.model,
         resolution: resolution ?? null,
         duration: durationSeconds,
+        ...(requestId || edgeRequestId
+          ? {
+              occurrenceEvidence: {
+                model: body.model,
+                status: submitRes.status,
+                requestId,
+                edgeRequestId,
+              },
+            }
+          : {}),
       });
       return aimlapiFailure(detail, t, body.model, submitRes.status);
     }
