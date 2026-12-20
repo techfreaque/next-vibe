@@ -12,6 +12,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import * as envAvailability from "../env-availability";
 import * as consent from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
 import definition from "./definition";
@@ -23,15 +24,26 @@ afterEach(() => mock.restore());
 
 const { t } = scopedTranslation.scopedT("en-US");
 
-function setup(): {
+async function setup(): Promise<{
   balance: ReturnType<typeof spyOn<typeof media, "checkMediaBalance">>;
   generate: (
     model: models.VideoGenModelId,
     frameReferences: { role: "first" | "last"; url: string }[],
   ) => ReturnType<typeof VideoGenerationRepository.generateVideo>;
-} {
+}> {
   const logger = createEndpointLogger(false, "en-US");
   spyOn(logger, "warn").mockImplementation(() => undefined);
+  spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+    ...(await envAvailability.getEnvAvailability()),
+    aimlApi: true,
+    falAi: true,
+    modelsLab: true,
+    openRouter: true,
+    replicate: true,
+    veniceAI: true,
+    heldRoutes: [],
+    unbottledForce: false,
+  });
   spyOn(consent.UncensoredConsentRepository, "gate").mockResolvedValue({
     success: true,
     data: undefined,
@@ -71,7 +83,7 @@ const START = [{ role: "first" as const, url: "https://example.test/a.png" }];
 
 describe("no video model substitution", () => {
   it("rejects a start image on a text-only model before any charge and lists capable models", async () => {
-    const { balance, generate } = setup();
+    const { balance, generate } = await setup();
     const id = models.VideoGenModelId.SEEDANCE_2_5_UNCENSORED;
     const requested = models.getVideoGenModelById(id);
     if (!requested) {
@@ -95,7 +107,7 @@ describe("no video model substitution", () => {
   });
 
   it("rejects an end image on a start-image-only model and names models with both", async () => {
-    const { balance, generate } = setup();
+    const { balance, generate } = await setup();
     const id = models.VideoGenModelId.RUNWAY_GEN_4_5;
     const requested = models.getVideoGenModelById(id);
     if (!requested) {
@@ -124,7 +136,7 @@ describe("no video model substitution", () => {
       if (!caps?.acceptsStartFrame || caps.editsVideo) {
         continue;
       }
-      const { balance, generate } = setup();
+      const { balance, generate } = await setup();
       await generate(option.id, START);
       expect(balance).toHaveBeenCalledTimes(1);
       expect({ requested: option.id, billed: balance.mock.calls[0]?.[4] }).toEqual({
