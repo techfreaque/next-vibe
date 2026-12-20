@@ -399,6 +399,7 @@ it.each([
 ])(
   "a robots.txt 5xx after scraper lanes ran: site outage when $name (prod yM6fG744NllD3z5M)",
   async ({ browser, request, refusal }) => {
+    const toolCallId = `call-${crypto.randomUUID()}`;
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
@@ -437,8 +438,9 @@ it.each([
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
+      const lanes = takeFetchUrlTurnTiming(toolCallId);
       if (refusal) {
         expect(result).toMatchObject({
           success: true,
@@ -450,6 +452,11 @@ it.each([
           "[Fetch URL] Site returned a refusal",
           expect.objectContaining({ failureKind: "robots-server-error" }),
         );
+        expect(lanes).toMatchObject({
+          winningLane: undefined,
+          directLaneMs: 19_399,
+          otherLane: { mode: "request", elapsedMs: attempt.elapsedMs },
+        });
       } else {
         // A supplier error is ours: the error row stays.
         expect(error).toHaveBeenCalledWith(
@@ -549,6 +556,7 @@ it.each([
 ])(
   "a robots.txt silent to our lane after scraper lanes ran: site unreachable when $name (prod yM6fG744NllD3z5M libgen 12:36)",
   async ({ request, refusal, reset }) => {
+    const toolCallId = `call-${crypto.randomUUID()}`;
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
     const service = FetchUrlContentRepository.getFetchUrlService();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
@@ -597,8 +605,9 @@ it.each([
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
+      const lanes = takeFetchUrlTurnTiming(toolCallId);
       if (refusal) {
         expect(result).toMatchObject({
           success: true,
@@ -619,6 +628,11 @@ it.each([
             failureKind: "robots-no-response",
           }),
         );
+        expect(lanes).toMatchObject({
+          winningLane: undefined,
+          directLaneMs: 25_001,
+          otherLane: { mode: "request", elapsedMs: 25_002 },
+        });
       } else {
         // A supplier error is ours: the error row stays.
         expect(error).toHaveBeenCalledWith("Fetch URL error", expect.anything());

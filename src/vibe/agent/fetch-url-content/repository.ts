@@ -3315,8 +3315,8 @@ export class FetchUrlContentRepository {
       },
       undefined,
     );
-    // Baseline for every exit of this call; the outcome branches below
-    // replace it with the lane that decided the answer.
+    // Baseline for every exit. A robots.txt refusal still includes the
+    // scraper wait that preceded it (prod ppUNMVzo 12-20 12:19Z).
     recordLaneTiming(lastCompletedLane, undefined);
 
     if (!result.ok) {
@@ -3687,7 +3687,6 @@ export class FetchUrlContentRepository {
           ...evidence,
           failureKind: "robots-server-error",
         });
-        recordLaneTiming(undefined, undefined);
         return success(
           {
             message: t("get.errors.robotsUnavailable"),
@@ -3738,7 +3737,6 @@ export class FetchUrlContentRepository {
           failureStage: "target-network",
           failureKind: "robots-no-response",
         });
-        recordLaneTiming(undefined, undefined);
         return success(
           {
             message: robotsReset
